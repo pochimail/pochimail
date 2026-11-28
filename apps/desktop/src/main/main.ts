@@ -112,7 +112,7 @@ const processStorageGate = (): StorageGate => {
 
 // Demo mode (fixture mailbox, no real account) is for dev and E2E only: a packaged app never honours it.
 const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
-const { demoEnv, workerEnv } = hostEnvironments(demo, process.env);
+const { demoEnv, workerEnv } = hostEnvironments(demo, process.env, app.getPath("userData"));
 
 // One lifecycle per process: it owns every window's worker and model host (restart, orderly shutdown).
 let workerLifecycle: WorkerLifecycle<BrowserWindow> | undefined;

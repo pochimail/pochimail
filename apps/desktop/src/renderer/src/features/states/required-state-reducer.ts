@@ -58,6 +58,7 @@ export function reduceRequiredStates(
       return { ...state, modelDownloadFailed: true };
     case "ModelDownloadStarted":
       return { ...state, modelDownloadFailed: false };
+    case "ModelsStatusChanged":
     case "ActionApplied":
     case "ActionUndone":
     case "ActionFailed":

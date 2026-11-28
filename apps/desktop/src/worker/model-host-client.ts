@@ -21,6 +21,11 @@ import {
   type HostRequest,
   hostResponseSchema,
 } from "../shared/model-host-protocol.ts";
+import {
+  type ModelsStatus,
+  modelsStatusSchema,
+  UNAVAILABLE_STATUS,
+} from "../shared/models-status.ts";
 
 type Method = Exclude<HostRequest["method"], "cancel">;
 type Body<M extends Method> = Omit<Extract<HostRequest, { method: M }>, "id" | "method">;
@@ -35,6 +40,12 @@ type Pending = {
 
 const parse = (data: unknown) => hostResponseSchema.safeParse(data);
 
+export interface ModelsControl {
+  status(): Promise<ModelsStatus>;
+  start(): Promise<void>;
+  retry(): Promise<void>;
+}
+
 export interface ModelHostClient {
   readonly classifier: Classifier;
   readonly llm: JsonLlmProvider;
@@ -44,6 +55,8 @@ export interface ModelHostClient {
    * previous port are sent again on this one, so a host crash is invisible to the scan (ADR 0002).
    */
   attach(transport: Transport): void;
+  /** The first-launch model download. `status` answers `unavailable` when there is no host. */
+  readonly models: ModelsControl;
   /** Tells the host to forget what it remembers of mail; resolves once it did, or at once if there is no host. */
   clearCache(): Promise<void>;
   /** Main stopped restarting the host: fail what waits, and every request until a new port arrives. */
@@ -158,6 +171,14 @@ export const createModelHostClient = (options: {
   return {
     clearCache: async () => {
       await call("clear-cache", {}, never);
+    },
+    models: {
+      status: async () => {
+        const answer = await asResult(call("models-status", {}, never), modelsStatusSchema);
+        return answer.ok ? answer.value : UNAVAILABLE_STATUS;
+      },
+      start: async () => void (await call("models-start", {}, never)),
+      retry: async () => void (await call("models-retry", {}, never)),
     },
     markUnavailable() {
       unavailable = true;

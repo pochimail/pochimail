@@ -173,4 +173,12 @@ describe("loadEngine", () => {
     }).embedder.embed(["a"], live());
     expect(embedded.ok ? "ok" : embedded.error.code).toBe("ai.unavailable");
   });
+
+  // Guards: a user install whose host has no download to start, so it never leaves rules-only.
+  it("with a models folder the engine carries the provisioner, idle until main starts it", async () => {
+    const engine = await loadEngine({ POCHIMAIL_MODELS_DIR: "/nonexistent/models" });
+    expect(engine?.models?.status().state).toBe("idle");
+    const embedded = await engine?.embedder.embed(["a"], live());
+    expect(embedded?.ok).toBe(false);
+  });
 });

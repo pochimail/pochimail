@@ -3,6 +3,7 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 import { DEMO_PACED_PAGE_SIZE, demoFirstRun, demoScale, demoScanPaceMs } from "../shared/demo.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import { serveRpc } from "../shared/ipc/server.ts";
+import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
 import { createPlatformAdapter } from "../shared/platform.ts";
 import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
 import { DATABASE_CLOSED } from "../shared/worker-shutdown.ts";
@@ -74,6 +75,8 @@ const started = new Promise<WorkerStart>((resolve) => acceptStart(process.parent
 const emptyHandlers: Handlers = {
   procedures: {
     "app.state": () => ({ status: "ready", hasConnectedAccount: false, needsReauth: [] }),
+    "models.status": () => UNAVAILABLE_STATUS,
+    "models.retry": () => undefined,
     "device.name": () => platform.deviceName(),
     "accounts.list": () => [],
     "accounts.connect": () => ({ status: "failed" as const, reason: "unknown" as const }),
@@ -190,6 +193,7 @@ const realHandlers = async (): Promise<Handlers> => {
     deviceName: () => platform.deviceName(),
     classifier: modelHost.classifier,
     activity: windowActivity,
+    models: modelHost.models,
     power: power.monitor,
     sendNotification: (message) => process.parentPort.postMessage(message),
     clearClassifierCache: () => void modelHost.clearCache(),

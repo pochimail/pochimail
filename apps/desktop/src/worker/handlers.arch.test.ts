@@ -20,6 +20,8 @@ describe("worker architecture", () => {
         path === "@pochimail/kernel/ids" ||
         path === "@pochimail/pipeline/event-bus" ||
         path === "../shared/platform-port.ts" ||
+        path === "../shared/models-status.ts" ||
+        path === "./model-host-client.ts" ||
         path === "../shared/ipc/contract.ts" ||
         path === "../shared/ipc/server.ts";
       expect(allowed, `handlers.ts must not import ${path}`).toBe(true);
