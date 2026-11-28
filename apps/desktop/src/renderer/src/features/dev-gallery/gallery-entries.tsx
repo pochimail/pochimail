@@ -2,6 +2,7 @@ import { Mascot } from "@pochimail/ui/components/mascot";
 import * as mascotStories from "@pochimail/ui/components/mascot.stories";
 import * as motionStories from "@pochimail/ui/components/motion.stories";
 import { type ComponentType, createElement, type ReactElement } from "react";
+import * as scanDockStories from "../shell/scan-dock.stories.tsx";
 import * as stateStories from "../states/required-states.stories.tsx";
 
 export type GalleryEntry = { id: string; name: string; render: () => ReactElement };
@@ -19,7 +20,10 @@ const fromStories = (module: StoryModule): GalleryEntry[] =>
         : [{ id: key, name: key, render: () => createElement(render) }];
     });
 
-export const stateEntries: GalleryEntry[] = fromStories(stateStories);
+export const stateEntries: GalleryEntry[] = [
+  ...fromStories(stateStories),
+  ...fromStories(scanDockStories),
+];
 
 // Pochi's two moments (docs/design.md › Motion catalog) live in the mascot stories as args-only stories, so they render the same Mascot with those stories' args.
 const mascotArgs = mascotStories.default.args;

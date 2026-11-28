@@ -1,12 +1,16 @@
 import { activityMessages } from "./activity-messages.ts";
-import { appearanceMessages } from "./appearance-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
+import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
+import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
+import { scanMessages } from "./scan-messages.ts";
+import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
 import { summaryMessages } from "./summary-messages.ts";
+import { syncMessages } from "./sync-messages.ts";
 
 /**
  * Japanese catalog. Polite です・ます register, natural product Japanese, no machine-literal
@@ -16,7 +20,6 @@ export const ja = {
   "overview.title": entry("概要", []),
   "overview.privacy": entry("すべてこの端末の中に留まります。どこにも送信されません。", []),
   "overview.promise.device": entry("メールがこの{device}の外に出ることはありません。", ["device"]),
-  "overview.sorting": entry("この{device}の中だけで整理しています。", ["device"]),
   "overview.email.count": entry("{count, plural, =0 {メールはありません} other {#件のメール}}", [
     "count",
   ]),
@@ -24,10 +27,6 @@ export const ja = {
   "overview.figure.archived": entry("アーカイブしたメール", []),
   "overview.figure.saved": entry("保存した添付ファイル", []),
   "overview.figure.unsubscribed": entry("登録解除したニュースレター", []),
-  "scan.failed": entry(
-    "仕分けを最後まで終えられませんでした。何も変更していません。もう一度始めると、止まったところから続けます。",
-    [],
-  ),
   "overview.review": entry("確認する", []),
   "review.counts.title": entry("見つけたもの", []),
   "review.counts.toReview": entry("確認するもの", []),
@@ -35,12 +34,12 @@ export const ja = {
   "review.counts.deadlines": entry("期限のあるもの", []),
   "review.counts.important": entry("大切な人からのもの", []),
   "review.cleanable.title": entry("整理できるもの", []),
+  ...errorMessages.ja,
+  ...scanMessages.ja,
   ...reviewMessages.ja,
   ...activityMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),
   "review.error.title": entry("確認する内容を読み込めませんでした。", []),
-  "overview.pause": entry("一時停止", []),
-  "overview.resume": entry("再開", []),
   "overview.viewSummary": entry("まとめを見る", []),
   "overview.catch.title": entry("大切なこと", []),
   "overview.clean.title": entry("整理", []),
@@ -77,31 +76,26 @@ export const ja = {
     "自動送信された通知メールで、個人からのメールではありません。「確認する」を押すと一覧が開き、承認するまで何もアーカイブされません。",
     [],
   ),
-  "overview.scan.progress": entry("{total, number}件中{processed, number}件を整理しました", [
-    "processed",
-    "total",
-  ]),
-  "overview.scan.progressNoTotal": entry("これまでに{processed, number}件を整理しました", [
-    "processed",
-  ]),
+  "overview.sorting": entry("この{device}の中だけで整理しています。", ["device"]),
+  "overview.pause": entry("一時停止", []),
+  "overview.resume": entry("再開", []),
   "overview.nothingToCatch": entry("今、対応が必要なものはありません。", []),
   "overview.nothingToClean": entry("今、整理できるものはありません。", []),
   "overview.empty.title": entry("まだメールがありません", []),
   "overview.empty.description": entry("アカウントを接続すると、この端末の中で整理を始めます。", []),
   "overview.empty.action": entry("アカウントを接続する", []),
+  "overview.syncing.title": entry("最初のメールを同期しています", []),
+  "overview.syncing.description": entry(
+    "まだ整理されたメールはありません。この端末の中でメールを読み込みます。空のままなら、もう一度お試しください。",
+    [],
+  ),
   "overview.worker.unavailable": entry("概要を読み込めませんでした。", []),
   "overview.retry": entry("もう一度試す", []),
-  "overview.scan.paused": entry("一時停止中です。何も変更されていません。", []),
   "overview.loading": entry("概要を読み込んでいます", []),
   ...summaryMessages.ja,
 
-  "sync.progress": entry("メールを同期しています", []),
+  ...syncMessages.ja,
   "shell.loading": entry("起動しています…", []),
-  "shell.error.title": entry("問題が発生しました", []),
-  "shell.error.body": entry(
-    "Pochimailで問題が発生しました。アプリを閉じてもう一度開いてください。",
-    [],
-  ),
 
   "tray.open": entry("Pochimailを開く", []),
   "tray.quit": entry("Pochimailを終了", []),
@@ -173,7 +167,8 @@ export const ja = {
 
   "settings.title": entry("設定", []),
   "settings.description": entry("環境設定とアカウント設定がここに表示されます。", []),
-  ...appearanceMessages.ja,
+  ...settingsMessages.ja,
+  ...pochimailNotificationMessages.ja,
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("メインナビゲーション", []),
@@ -184,6 +179,8 @@ export const ja = {
   "switcher.menu": entry("アカウント", []),
   "switcher.all": entry("すべてのアカウント", []),
   "switcher.add": entry("別のアカウントを追加", []),
+  "nav.empty": entry("{name}、空", ["name"]),
+  "nav.topics": entry("トピック", []),
   "type.personal": entry("個人", []),
   "type.transactional": entry("取引", []),
   "type.notification": entry("通知メール", []),
@@ -259,11 +256,4 @@ export const ja = {
     [],
   ),
   "state.nothingToDo.action": entry("概要に戻る", []),
-  "state.updateReady.title": entry("新しいバージョンの準備ができました", []),
-  "state.updateReady.body": entry(
-    "Pochimail {version} の準備ができました。再起動するとインストールされ、メールはそのままです。",
-    ["version"],
-  ),
-  "state.updateReady.restart": entry("今すぐ再起動", []),
-  "state.updateReady.whatsNew": entry("新機能", []),
 } satisfies Catalog;

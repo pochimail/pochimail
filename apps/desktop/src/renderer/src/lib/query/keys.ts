@@ -1,8 +1,11 @@
 /** Query keys for worker-backed data. Centralized so subscriptions can update the same caches without refetching. */
 export const queryKeys = {
+  /** Accounts that lost access, filled by worker events only (never invalidated: nothing could refetch it). */
+  needsReauth: () => ["needs-reauth"] as const,
   appState: () => ["app", "state"] as const,
   accounts: () => ["accounts", "list"] as const,
   typeCounts: (accountIds: readonly string[]) => ["mailbox", "types", accountIds] as const,
+  topicCounts: (accountIds: readonly string[]) => ["mailbox", "topics", accountIds] as const,
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   review: (accountId?: string) => ["review", accountId ?? "all"] as const,
@@ -12,5 +15,6 @@ export const queryKeys = {
   settings: () => ["settings"] as const,
   deviceName: () => ["device", "name"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,
+  syncStatus: (accountIds: readonly string[]) => ["sync", "status", accountIds] as const,
   scanProgress: (accountId: string) => ["scan", "progress", accountId] as const,
 };

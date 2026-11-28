@@ -1,16 +1,25 @@
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
+import type { ScanFailureReason } from "../scan-failure.ts";
 import type { OptimisticActionRegistry } from "./optimistic.ts";
 
 const INITIAL_BACKOFF_MS = 250;
 const MAX_BACKOFF_MS = 4000;
 
+/** The events that change which accounts are connected and in what state. */
+export type AccountEvent = Extract<
+  EventOf<"app.events">,
+  { type: "NeedsReauth" | "Reconnected" | "AccountRemoved" }
+>;
+
 type AppEventHandlers = {
   readonly registry: OptimisticActionRegistry;
   readonly onMailboxChanged: () => void;
-  readonly onScanFailed: () => void;
+  readonly onScanFailed: (reason: ScanFailureReason) => void;
   readonly onScanEnded: () => void;
   readonly onDigestReady: () => void;
+  readonly onAccountChanged: (event: AccountEvent) => void;
+  readonly onSyncChanged: (finished: boolean) => void;
 };
 
 /** Routes one global app event to the reconciliation or shell callback that owns it. */
@@ -31,7 +40,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
       handlers.onMailboxChanged();
       break;
     case "ScanFailed":
-      handlers.onScanFailed();
+      handlers.onScanFailed(event.reason);
       handlers.onScanEnded();
       break;
     case "ScanCancelled":
@@ -40,6 +49,14 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
     case "DigestReady":
       handlers.onDigestReady();
       break;
+    case "NeedsReauth":
+    case "Reconnected":
+    case "AccountRemoved":
+      handlers.onAccountChanged(event);
+      break;
+    case "SyncChanged":
+      handlers.onSyncChanged(!event.running);
+      break;
   }
 };
 
@@ -47,13 +64,17 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
 export const subscribeAppEvents = (
   client: RpcClient,
   registry: OptimisticActionRegistry,
-  onScanFailed: () => void = () => {},
+  onScanFailed: (reason: ScanFailureReason) => void = () => {},
   /** Emails were scanned or moved: counts derived from the mailbox are stale. */
   onMailboxChanged: () => void = () => {},
   /** A scan ended without completing: the shell's progress state must be re-read. */
   onScanEnded: () => void = () => {},
   /** A digest was tallied: the summary's counts must be re-read. */
   onDigestReady: () => void = () => {},
+  /** An account lost access, got it back or was removed. */
+  onAccountChanged: AppEventHandlers["onAccountChanged"] = () => {},
+  /** A sync started or ended: the shell's Scan button state must be re-read, and the figures when it ended. */
+  onSyncChanged: (finished: boolean) => void = () => {},
 ): (() => void) => {
   let closed = false;
   let currentUnsubscribe: (() => void) | undefined;
@@ -74,6 +95,8 @@ export const subscribeAppEvents = (
             onScanFailed,
             onScanEnded,
             onDigestReady,
+            onAccountChanged,
+            onSyncChanged,
           });
         },
         (error) => {

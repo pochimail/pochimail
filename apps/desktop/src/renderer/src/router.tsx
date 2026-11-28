@@ -1,9 +1,11 @@
 import type { MascotPose } from "@pochimail/ui/components/mascot";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  type ErrorRouteComponent,
   lazyRouteComponent,
   Outlet,
   redirect,
@@ -22,8 +24,12 @@ import { AppearanceControls } from "./features/settings/appearance-controls.tsx"
 import { SettingsPage } from "./features/settings/settings-page.tsx";
 import { SetupPage } from "./features/setup/setup-page.tsx";
 import { AppFrame } from "./features/shell/app-frame.tsx";
+import { ReconnectGate } from "./features/states/reconnect-gate.tsx";
+import { TopicPage } from "./features/topic/topic-page.tsx";
 import { TypePage } from "./features/type/type-page.tsx";
+import { UpdatesSection } from "./features/updates/updates-section.tsx";
 import { WelcomePage } from "./features/welcome/welcome-page.tsx";
+import { ErrorScreen } from "./lib/error-screen.tsx";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
 
 export type RouterContext = {
@@ -121,32 +127,45 @@ const setupRoute = createRoute({
   },
 });
 
-const overviewRoute = createRoute({
+// Settings stays outside the gate: it is where an account that lost access is reconnected or removed.
+const gateRoute = createRoute({
   getParentRoute: () => shellRoute,
+  id: "gate",
+  component: ReconnectGate,
+});
+
+const overviewRoute = createRoute({
+  getParentRoute: () => gateRoute,
   path: "/overview",
   component: OverviewPage,
 });
 
 const reviewRoute = createRoute({
-  getParentRoute: () => shellRoute,
+  getParentRoute: () => gateRoute,
   path: "/review",
   component: ReviewPage,
 });
 
 const typeRoute = createRoute({
-  getParentRoute: () => shellRoute,
+  getParentRoute: () => gateRoute,
   path: "/type/$typeId",
   component: TypePage,
 });
 
+const topicRoute = createRoute({
+  getParentRoute: () => gateRoute,
+  path: "/topic/$topicId",
+  component: TopicPage,
+});
+
 const documentsRoute = createRoute({
-  getParentRoute: () => shellRoute,
+  getParentRoute: () => gateRoute,
   path: "/documents",
   component: DocumentsPage,
 });
 
 const activityRoute = createRoute({
-  getParentRoute: () => shellRoute,
+  getParentRoute: () => gateRoute,
   path: "/activity",
   component: ActivityPage,
 });
@@ -154,7 +173,11 @@ const activityRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/settings",
-  component: SettingsPage,
+  component: () => (
+    <SettingsPage>
+      <UpdatesSection />
+    </SettingsPage>
+  ),
 });
 
 // Dev and E2E builds only: __POCHIMAIL_GALLERY__ is a build-time literal, so a production bundle drops this branch and the gallery chunk.
@@ -175,11 +198,14 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   onboardingRoute.addChildren([welcomeRoute, connectRoute, setupRoute]),
   shellRoute.addChildren([
-    overviewRoute,
-    reviewRoute,
-    typeRoute,
-    documentsRoute,
-    activityRoute,
+    gateRoute.addChildren([
+      overviewRoute,
+      reviewRoute,
+      typeRoute,
+      topicRoute,
+      documentsRoute,
+      activityRoute,
+    ]),
     settingsRoute,
   ]),
   ...galleryRoutes,
@@ -190,6 +216,20 @@ const startPath = (): string => (__POCHIMAIL_GALLERY__ ? location.hash.slice(1) 
 
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
+/** A screen that throws shows the shared error page inside the frame instead of the library's unstyled default. */
+function RouteError({ error, reset }: { error: Error; reset: () => void }) {
+  const t = useT();
+  return (
+    <ErrorScreen
+      title={t("shell.error.title")}
+      description={t("shell.error.body")}
+      details={error.message}
+      onRetry={reset}
+      className="min-h-full"
+    />
+  );
+}
+
 /** Creates the renderer router. File-based loading (file://) has no server, so it uses in-memory history. */
 export const createAppRouter = (
   context: RouterContext,
@@ -198,6 +238,7 @@ export const createAppRouter = (
   createRouter({
     routeTree,
     context,
+    defaultErrorComponent: RouteError as ErrorRouteComponent,
     history: createMemoryHistory({ initialEntries: options.initialEntries ?? [startPath()] }),
   });
 

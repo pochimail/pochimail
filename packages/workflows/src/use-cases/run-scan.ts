@@ -1,12 +1,20 @@
+import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-account-needs-reauth";
 import { BuildDigest } from "@pochimail/cleanup/use-cases/build-digest";
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
+import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
 import { type DomainError, StorageError } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
+import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { DomainEventOf } from "../events.ts";
 import { createScanPipeline, type ScanPipelineDeps } from "../jobs/scan-pipeline.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
+import { ClassifyPending } from "./classify-pending.ts";
+
+/** Written in the transaction that completes the first scan: from then on the account is kept up to date by the incremental sync. */
+export const FIRST_SCAN_DONE: SyncCursor = { scope: "first-scan", token: "done" };
 
 export interface RunScanDeps extends Omit<ScanPipelineDeps, "onBatchProcessed"> {
+  /** Say so with a `ScanFailed` event when the scan fails. Default true; a quiet retry by the scheduler sets false. */
+  readonly announceFailure?: boolean;
   /** Delivers committed events to subscribers (the outbox relay's drain). */
   readonly flush: () => Promise<void>;
 }
@@ -33,7 +41,10 @@ export interface RunScanOutcome {
 export class RunScan {
   constructor(private readonly deps: RunScanDeps) {}
 
-  /** A failed run announces `ScanFailed` (code only) so the screen can say so, then returns the error. */
+  /**
+   * A failed run announces `ScanFailed` (code only) so the screen can say so, then returns the error.
+   * Expired credentials also put the account in `needs_reauth`, so the person is asked to reconnect.
+   */
   async execute(
     request: RunScanRequest,
     signal: CancelSignal,
@@ -44,10 +55,18 @@ export class RunScan {
       const outcome = await this.run(request, signal);
       if (outcome.ok) return outcome;
       failure = outcome.error;
-    } catch {
-      failure = new StorageError();
+    } catch (cause) {
+      failure = new StorageError("Scan crashed", { cause });
     }
     if (failure.code !== "operation.cancelled") {
+      // A grant the provider refuses even after a token refresh is dead: only reconnecting helps (ADR 0007).
+      if (failure.code === "provider.auth_expired")
+        await new MarkAccountNeedsReauth({ uow, clock }).execute(
+          { workspaceId, accountId },
+          createCancelSource().signal,
+        );
+      // A sync's own scan reports through the sync, not as a failed scan.
+      if (this.deps.announceFailure === false) return err(failure);
       const event = {
         id: `scan:${request.jobId}:failed:${clock.now().getTime()}`,
         type: "ScanFailed",
@@ -97,14 +116,24 @@ export class RunScan {
     if (!retried.ok) return err(retried.error);
     if (signal.aborted) return ok({ status: "paused", processed });
 
-    const completed = await append({
+    // Mail an earlier scan stored but never classified (a crash, a classifier that was down) is not listed again by the provider.
+    const leftovers = await new ClassifyPending(this.deps).execute(signal);
+    if (!leftovers.ok) return err(leftovers.error);
+    if (signal.aborted) return ok({ status: "paused", processed });
+
+    const done = {
       id: `scan:${request.jobId}:done`,
       type: "ScanCompleted",
       version: 1,
       workspaceId,
       occurredAt: clock.now().toISOString(),
       payload: { accountId, processed },
-    } satisfies DomainEventOf<"ScanCompleted">);
+    } satisfies DomainEventOf<"ScanCompleted">;
+    const completed = await uow.run(async (tx) => {
+      const marked = await tx.repositories.cursors.set(workspaceId, accountId, FIRST_SCAN_DONE);
+      if (!marked.ok) return marked;
+      return tx.outbox.append({ kind: "event", event: done });
+    });
     if (!completed.ok) return err(completed.error);
     const digest = await new BuildDigest({ uow, clock }).execute(
       { workspaceId, accountId },

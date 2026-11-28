@@ -5,6 +5,7 @@ import {
   emailTypeSchema,
 } from "@pochimail/classification/model/email-type";
 import { NotFound } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MessageQuery } from "@pochimail/mailbox/ports/message-repository";
@@ -18,6 +19,7 @@ import { MESSAGE_COLUMNS, messageOf } from "./message-row.ts";
 import { encodeReasons } from "./suspicious-reasons.ts";
 
 const categoryCountRow = z.object({ category: emailTypeSchema, value: z.number() });
+const topicCountRow = z.object({ topic_id: z.string(), value: z.number() });
 
 /** Repository over one connection. */
 export function createMessageRepository(db: Database, context: RepositoryContext) {
@@ -210,6 +212,18 @@ export function createMessageRepository(db: Database, context: RepositoryContext
         );
         return countRow.parse(r).value;
       }),
+    listUnclassified: (ws: string, account: string, limit: number) =>
+      guard(() =>
+        all(
+          `SELECT m.id AS value FROM message m
+             WHERE m.workspace_id = ? AND m.account_id = ?
+               AND NOT EXISTS (SELECT 1 FROM derived d WHERE d.workspace_id = m.workspace_id AND d.message_id = m.id)
+             ORDER BY m.id LIMIT ?`,
+          ws,
+          account,
+          Math.max(0, Math.floor(limit)),
+        ).map((r) => text(r.value) as MessageId),
+      ),
     countByCategory: (ws: string, accountIds: readonly string[]) =>
       guard(() => {
         const counts = Object.fromEntries(EMAIL_TYPES.map((c) => [c, 0])) as Record<
@@ -226,6 +240,24 @@ export function createMessageRepository(db: Database, context: RepositoryContext
         for (const r of rows) {
           const { category, value } = categoryCountRow.parse(r);
           counts[category] = value;
+        }
+        return counts;
+      }),
+    countByTopic: (ws: string, accountIds: readonly string[]) =>
+      guard(() => {
+        const counts: Record<string, number> = {};
+        if (accountIds.length === 0) return counts;
+        const marks = accountIds.map(() => "?").join(", ");
+        const rows = all(
+          `SELECT j.value AS topic_id, count(*) AS value
+           FROM message m, json_each(m.topic_ids) j
+           WHERE m.workspace_id = ? AND m.account_id IN (${marks}) GROUP BY j.value`,
+          ws,
+          ...accountIds,
+        );
+        for (const r of rows) {
+          const { topic_id, value } = topicCountRow.parse(r);
+          counts[topic_id] = value;
         }
         return counts;
       }),

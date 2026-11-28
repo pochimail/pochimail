@@ -1,5 +1,6 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
+import type { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import type { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import type { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import type { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
@@ -8,6 +9,7 @@ import { AccountId } from "@pochimail/kernel/ids";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { EventOf, OutputOf } from "../shared/ipc/contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
@@ -21,10 +23,12 @@ export interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
   readonly listAccounts: ListAccounts;
   readonly getOverview: GetOverview;
-  readonly categories: CountTypes;
+  readonly types: CountTypes;
+  readonly topics: CountTopics;
   readonly digestStatus: GetDigestStatus;
   readonly settings: ManageSettings;
   readonly scans: ScanRunner;
+  readonly syncs: Pick<SyncRunner, "now" | "status" | "onChange" | "settled">;
   readonly events: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly deviceName: () => DeviceName;
 }
@@ -33,6 +37,9 @@ const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["
   gmail: "google",
   graph: "microsoft",
 };
+
+/** The provider's name as the person knows it; the screen puts it in "I lost access to your … account". */
+const PROVIDER_NAMES: Record<Account["provider"], string> = { gmail: "Gmail", graph: "Outlook" };
 
 type FailureReason = Extract<EventOf<"app.events">, { type: "ActionFailed" }>["reason"];
 
@@ -44,6 +51,13 @@ const scanFailureReason = (code: string): ScanFailureReason => {
   if (code === "provider.auth_expired") return "auth-expired";
   return "unknown";
 };
+
+type SyncResultView = OutputOf<"sync.now">["results"][number]["result"];
+
+const syncView = (result: SyncResult): SyncResultView =>
+  result.status === "rate-limited"
+    ? { status: "rate-limited", resumeAt: Date.parse(result.resumeAt) }
+    : result;
 
 const failureReason = (code: string): FailureReason => {
   if (code === "storage.not_found") return "not-found";
@@ -59,18 +73,41 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-export function createHandlers(deps: HandlerDeps): Handlers {
+/** The handlers, plus the way to tell every `app.events` subscriber something that has no domain event. */
+export interface WorkerHandlers extends Handlers {
+  emitAppEvent(event: EventOf<"app.events">): void;
+}
+
+export function createHandlers(deps: HandlerDeps): WorkerHandlers {
   const { workspaceId } = deps;
   // UI-only events have no domain counterpart: tell every app.events subscriber when a scan is cancelled.
   const appEventEmitters = new Set<(event: EventOf<"app.events">) => void>();
+  // The accounts that lost access, kept here (not per subscriber) so a screen that reloads is told again.
+  const needsReauth = new Map<string, string>();
   const emitAppEvent = (event: EventOf<"app.events">) => {
+    if (event.type === "NeedsReauth") needsReauth.set(event.accountId, event.provider);
+    if (event.type === "Reconnected" || event.type === "AccountRemoved")
+      needsReauth.delete(event.accountId);
     for (const emit of appEventEmitters) emit(event);
   };
+  deps.events.subscribe("AccountStateChanged", async (event) => {
+    if (event.payload.state !== "needs_reauth") return;
+    const { accountId } = event.payload;
+    const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
+    const account = accounts.find((item) => item.id === accountId);
+    if (account === undefined) return;
+    emitAppEvent({ type: "NeedsReauth", accountId, provider: PROVIDER_NAMES[account.provider] });
+  });
   return {
+    emitAppEvent,
     procedures: {
       "app.state": async () => {
         const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
-        return { status: "ready", hasConnectedAccount: accounts.length > 0 };
+        return {
+          status: "ready",
+          hasConnectedAccount: accounts.length > 0,
+          needsReauth: [...needsReauth].map(([accountId, provider]) => ({ accountId, provider })),
+        };
       },
       "device.name": () => deps.deviceName(),
       "accounts.list": async () =>
@@ -107,12 +144,19 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       },
       "mailbox.types": async ({ accountIds }) => {
         return unwrapOrThrow(
-          await deps.categories.execute(
+          await deps.types.execute(
             workspaceId,
             accountIds.map((id) => unwrapOrThrow(AccountId(id))),
           ),
         );
       },
+      "mailbox.topics": async ({ accountIds }) =>
+        unwrapOrThrow(
+          await deps.topics.execute(
+            workspaceId,
+            accountIds.map((id) => unwrapOrThrow(AccountId(id))),
+          ),
+        ).map((topic) => ({ ...topic })),
       "scan.status": ({ accountIds }) =>
         deps.scans.live(accountIds.map((id) => unwrapOrThrow(AccountId(id)))),
       "digest.get": ({ accountId }) =>
@@ -123,8 +167,30 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       "settings.update": async (patch) => {
         unwrapOrThrow(await deps.settings.update(workspaceId, patch));
       },
+      "sync.status": ({ accountIds }) =>
+        deps.syncs.status(accountIds.map((id) => unwrapOrThrow(AccountId(id)))).map((entry) => ({
+          accountId: entry.accountId,
+          running: entry.running,
+          last:
+            entry.last === null
+              ? null
+              : { result: syncView(entry.last.result), at: Date.parse(entry.last.at) },
+        })),
+      "sync.now": async ({ accountId }) => {
+        const results = await deps.syncs.now(
+          accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId)),
+        );
+        return {
+          results: results.map((entry) => ({
+            accountId: entry.accountId,
+            result: syncView(entry.result),
+          })),
+        };
+      },
       "scan.start": async ({ accountId }) => {
         const id = unwrapOrThrow(AccountId(accountId));
+        // A sync in flight holds the account's cursor: the scan starts after it, never beside it.
+        await deps.syncs.settled(id);
         return unwrapOrThrow(await deps.scans.start(id));
       },
       "scan.pause": ({ jobId }) => {
@@ -165,6 +231,14 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       "app.events": (_input, emit) => {
         appEventEmitters.add(emit);
         const stops = [
+          deps.syncs.onChange((change) =>
+            emit({
+              type: "SyncChanged",
+              accountId: change.accountId,
+              running: change.running,
+              ...(change.result === undefined ? {} : { result: syncView(change.result) }),
+            }),
+          ),
           deps.events.subscribe("ActionApplied", (event) =>
             emit({ type: "ActionApplied", actionId: event.payload.actionId }),
           ),

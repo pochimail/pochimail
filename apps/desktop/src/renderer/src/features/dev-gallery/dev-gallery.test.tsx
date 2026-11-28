@@ -90,7 +90,6 @@ const stateEntry: Record<string, string> = {
   RateLimitState: "RateLimit",
   EmptyCategoryState: "EmptyCategory",
   NothingToDoState: "NothingToDo",
-  UpdateReadyState: "UpdateReady",
 };
 
 describe("dev gallery", () => {
@@ -103,9 +102,11 @@ describe("dev gallery", () => {
     expect(entries("motion")).toEqual(expect.arrayContaining(moments.map((m) => momentEntry[m])));
     expect(Object.keys(requiredStates).filter((s) => stateEntry[s] === undefined)).toEqual([]);
     expect(entries("state").sort()).toEqual(
-      Object.keys(requiredStates)
-        .map((s) => stateEntry[s])
-        .sort(),
+      [
+        ...Object.keys(requiredStates).map((s) => stateEntry[s]),
+        // The Scan dock's own states (features/shell/scan-dock.stories.tsx) are reviewable here too.
+        ...["ScanIdle", "ScanFirstRun", "ScanRunning", "ScanPaused", "ScanDone", "ScanFailed"],
+      ].sort(),
     );
   });
 

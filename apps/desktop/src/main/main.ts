@@ -9,16 +9,20 @@ import {
   ipcMain,
   Menu,
   MessageChannelMain,
+  Notification,
   nativeImage,
   nativeTheme,
+  powerMonitor,
   safeStorage,
   session,
   shell,
   Tray,
   utilityProcess,
 } from "electron";
-import { demoScale, demoSwitches } from "../shared/demo.ts";
+import { demoScale } from "../shared/demo.ts";
+import { type NotificationScreen, openScreenChannel } from "../shared/notifications.ts";
 import { databasePathFor } from "./database-path.ts";
+import { hostEnvironments } from "./host-env.ts";
 import { registerOsCalls } from "./os-calls.ts";
 import { createSecretVault, type SecretVault } from "./secret-vault.ts";
 import {
@@ -28,11 +32,15 @@ import {
   sessionEgress,
   webPreferences,
 } from "./security.ts";
+import { focusOrCreateWindow, holdSingleInstanceLock } from "./single-instance.ts";
+import { smokeRuntimes } from "./smoke-runtimes.ts";
 import { smokeStorage } from "./smoke-storage.ts";
 import { registerStorageCalls } from "./storage-calls.ts";
 import { createStorageGate, type StorageGate } from "./storage-gate.ts";
 import { createAppTray } from "./tray.ts";
+import { startUpdates } from "./updater/start-updates.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
+import { attachWorkerServices } from "./worker-services.ts";
 
 // A packaged app never honours the dev-server variable, so an environment override cannot point the window elsewhere.
 const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
@@ -104,41 +112,11 @@ const processStorageGate = (): StorageGate => {
 
 // Demo mode (fixture mailbox, no real account) is for dev and E2E only: a packaged app never honours it.
 const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
-// Hosts get no copy of the parent environment: only what a process needs to start, plus the demo switch.
-const SYSTEM_ENV = [
-  "PATH",
-  "HOME",
-  "TMPDIR",
-  "TMP",
-  "TEMP",
-  "SystemRoot",
-  "LANG",
-  "LC_ALL",
-] as const;
-const demoEnv: Record<string, string> = {
-  ...Object.fromEntries(
-    SYSTEM_ENV.flatMap((name) => {
-      const value = process.env[name];
-      return value === undefined ? [] : [[name, value] as const];
-    }),
-  ),
-  ...demoSwitches(demo, process.env),
-};
-
-// The worker alone gets the sign-in configuration; the database path travels in its start message.
-const workerEnv = (): Record<string, string> => ({
-  ...demoEnv,
-  ...Object.fromEntries(
-    ["POCHIMAIL_GOOGLE_CLIENT_ID", "POCHIMAIL_GOOGLE_CLIENT_SECRET"].flatMap((name) => {
-      const value = process.env[name];
-      return value === undefined ? [] : [[name, value] as const];
-    }),
-  ),
-});
+const { demoEnv, workerEnv } = hostEnvironments(demo, process.env);
 
 // One lifecycle per process: it owns every window's worker and model host (restart, orderly shutdown).
-let workerLifecycle: WorkerLifecycle | undefined;
-const processWorkerLifecycle = (): WorkerLifecycle => {
+let workerLifecycle: WorkerLifecycle<BrowserWindow> | undefined;
+const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
   workerLifecycle ??= createWorkerLifecycle({
     forkWorker: () =>
       utilityProcess.fork(join(import.meta.dirname, "worker.js"), [], {
@@ -152,6 +130,18 @@ const processWorkerLifecycle = (): WorkerLifecycle => {
         env: demoEnv,
       }),
     createChannel: () => new MessageChannelMain(),
+    attachToWorker: (worker, window) =>
+      attachWorkerServices(
+        {
+          power: powerMonitor,
+          createNotification: (content) =>
+            Notification.isSupported() ? new Notification(content) : undefined,
+          osLocale: localeFromLanguages(app.getPreferredSystemLanguages()),
+          openScreen,
+        },
+        worker,
+        window,
+      ),
     timer: {
       set: (fn, ms) => {
         const handle = setTimeout(fn, ms);
@@ -168,7 +158,7 @@ const processWorkerLifecycle = (): WorkerLifecycle => {
   return workerLifecycle;
 };
 
-const createWindow = (): void => {
+const createWindow = (): BrowserWindow => {
   const window = new BrowserWindow({
     width: 1100,
     height: 760,
@@ -185,11 +175,16 @@ const createWindow = (): void => {
     },
   });
   window.once("ready-to-show", () => window.show());
+  // A renderer crash screen must leave its error (message and stack, no mail data) in the app's own log.
+  window.webContents.on("console-message", (details) => {
+    if (details.message.includes('"event":"renderer-error"'))
+      process.stderr.write(`${details.message}\n`);
+  });
   processWorkerLifecycle().connect(window);
   // Packaging smoke test (M0-10): report that the renderer loaded, then quit.
   if (process.env.POCHIMAIL_SMOKE === "1")
     window.webContents.once("did-finish-load", () => {
-      process.stdout.write("smoke:window-loaded\n");
+      process.stdout.write(`smoke:window-loaded version=${app.getVersion()}\n`);
       void smokeStorage({
         vault: safeStorage,
         keyFile: process.env.POCHIMAIL_SMOKE_KEY_FILE,
@@ -197,93 +192,107 @@ const createWindow = (): void => {
           utilityProcess.fork(join(import.meta.dirname, "storage-smoke.js"), [], {
             serviceName: "pochimail-storage-smoke",
           }),
-      }).finally(() => app.quit());
+      })
+        .then(() =>
+          smokeRuntimes(() =>
+            utilityProcess.fork(join(import.meta.dirname, "runtime-smoke.js"), [], {
+              serviceName: "pochimail-runtime-smoke",
+            }),
+          ),
+        )
+        .finally(() => app.quit());
     });
   if (devServerUrl === undefined) void window.loadFile(rendererFile);
   else void window.loadURL(devServerUrl);
+  return window;
 };
 
-app.on("web-contents-created", (_event, contents) =>
-  hardenWebContents(contents, (url) => isAppUrl(url, { devServerOrigin, rendererFile })),
-);
+const appUrl = (url: string): boolean => isAppUrl(url, { devServerOrigin, rendererFile });
+const openExternal = (url: string): Promise<void> => shell.openExternal(url);
+const windows = (): BrowserWindow[] => BrowserWindow.getAllWindows();
 
-void app.whenReady().then(() => {
-  nativeTheme.themeSource = "system";
-  if (devIconPath !== undefined && process.platform === "darwin")
-    app.dock?.setIcon(nativeImage.createFromPath(devIconPath));
-  lockDownSession();
-  registerOsCalls({
-    ipc: ipcMain,
-    openExternal: (url) => shell.openExternal(url),
-    showItemInFolder: (path) => shell.showItemInFolder(path),
-    chooseFolder: async () => {
-      const result = await dialog.showOpenDialog({
-        properties: ["openDirectory", "createDirectory"],
-      });
-      return result.canceled ? null : (result.filePaths[0] ?? null);
-    },
-    isAppUrl: (url) => isAppUrl(url, { devServerOrigin, rendererFile }),
-    appDataDirs: () => [app.getPath("userData")],
-  });
-  registerStorageCalls({
-    ipc: ipcMain,
-    gate: processStorageGate(),
-    isAppUrl: (url) => isAppUrl(url, { devServerOrigin, rendererFile }),
-  });
-  createWindow();
-  const locale = localeFromLanguages(app.getPreferredSystemLanguages());
-  // Packaged: the images ship as extra resources next to app.asar (electron-builder.config.ts).
-  const trayImages = app.isPackaged
-    ? join(process.resourcesPath, "tray")
-    : join(import.meta.dirname, "../../resources/tray");
-  const appTray = createAppTray({
-    platform: process.platform,
-    imagesDir: trayImages,
-    theme: nativeTheme,
-    createTray: (image) => new Tray(image),
-    imageFromPath: (path, template) => {
-      const image = nativeImage.createFromPath(path);
-      image.setTemplateImage(template);
-      return image;
-    },
-    buildMenu: (items) => Menu.buildFromTemplate([...items]),
-    labels: {
-      tooltip: t("nav.brand", undefined, { locale }),
-      open: t("tray.open", undefined, { locale }),
-      quit: t("tray.quit", undefined, { locale }),
-    },
-    openApp: () => {
-      const [window] = BrowserWindow.getAllWindows();
-      if (window === undefined) createWindow();
-      else {
-        if (window.isMinimized()) window.restore();
-        window.show();
-        window.focus();
-      }
-    },
-    quit: () => app.quit(),
-  });
-  // Quitting waits (briefly) for each worker to release its database, then lets the app go.
-  let workersStopped = false;
-  app.on("will-quit", (event) => {
-    if (!workersStopped) {
-      event.preventDefault();
-      void processWorkerLifecycle()
-        .shutdown()
-        .catch(() => undefined)
-        .finally(() => {
-          workersStopped = true;
-          app.quit();
+app.on("web-contents-created", (_event, contents) => hardenWebContents(contents, appUrl));
+
+const openOrFocus = (): void => focusOrCreateWindow(windows(), createWindow);
+
+/** A notification was clicked: show the window and tell the page which screen to open. */
+const openScreen = (screen: NotificationScreen): void => {
+  openOrFocus();
+  const contents = windows()[0]?.webContents;
+  const send = (): void => contents?.send(openScreenChannel, screen);
+  if (contents?.isLoading()) contents.once("did-finish-load", send);
+  else send();
+};
+// Before anything opens the database: a refused process starts nothing (#320).
+const holdsLock = holdSingleInstanceLock(app, openOrFocus);
+
+if (holdsLock)
+  void app.whenReady().then(() => {
+    nativeTheme.themeSource = "system";
+    if (devIconPath !== undefined && process.platform === "darwin")
+      app.dock?.setIcon(nativeImage.createFromPath(devIconPath));
+    lockDownSession();
+    registerOsCalls({
+      ipc: ipcMain,
+      openExternal,
+      showItemInFolder: (path) => shell.showItemInFolder(path),
+      chooseFolder: async () => {
+        const result = await dialog.showOpenDialog({
+          properties: ["openDirectory", "createDirectory"],
         });
-      return;
-    }
-    appTray.dispose();
-    processStorageGate().dispose();
+        return result.canceled ? null : (result.filePaths[0] ?? null);
+      },
+      isAppUrl: appUrl,
+      appDataDirs: () => [app.getPath("userData")],
+    });
+    registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), isAppUrl: appUrl });
+    startUpdates({ app, ipc: ipcMain, openExternal, isAppUrl: appUrl, windows, logger });
+    createWindow();
+    const locale = localeFromLanguages(app.getPreferredSystemLanguages());
+    // Packaged: the images ship as extra resources next to app.asar (electron-builder.config.ts).
+    const trayImages = app.isPackaged
+      ? join(process.resourcesPath, "tray")
+      : join(import.meta.dirname, "../../resources/tray");
+    const appTray = createAppTray({
+      platform: process.platform,
+      imagesDir: trayImages,
+      theme: nativeTheme,
+      createTray: (image) => new Tray(image),
+      imageFromPath: (path, template) => {
+        const image = nativeImage.createFromPath(path);
+        image.setTemplateImage(template);
+        return image;
+      },
+      buildMenu: (items) => Menu.buildFromTemplate([...items]),
+      labels: {
+        tooltip: t("nav.brand", undefined, { locale }),
+        open: t("tray.open", undefined, { locale }),
+        quit: t("tray.quit", undefined, { locale }),
+      },
+      openApp: openOrFocus,
+      quit: () => app.quit(),
+    });
+    // Quitting waits (briefly) for each worker to release its database, then lets the app go.
+    let workersStopped = false;
+    app.on("will-quit", (event) => {
+      if (!workersStopped) {
+        event.preventDefault();
+        void processWorkerLifecycle()
+          .shutdown()
+          .catch(() => undefined)
+          .finally(() => {
+            workersStopped = true;
+            app.quit();
+          });
+        return;
+      }
+      appTray.dispose();
+      processStorageGate().dispose();
+    });
+    app.on("activate", () => {
+      if (windows().length === 0) createWindow();
+    });
   });
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
-});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

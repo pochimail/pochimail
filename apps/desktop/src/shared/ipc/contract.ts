@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DEVICE_NAMES } from "../platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
+import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 /**
  * The typed contract every screen uses (ADR 0002, M4-01). Handlers backed by core use cases live in worker/handlers.ts (M4-02).
@@ -90,17 +91,17 @@ const queries = {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z.record(emailTypeSchema, z.number().int().nonnegative()),
   },
+  /** Emails per topic over the given accounts, for every topic (0 when empty); names and counts only, never content. */
+  "mailbox.topics": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.array(z.object({ id: z.string().min(1), name: z.string().min(1), count })).max(500),
+  },
   /** Read-only: the live (running or paused) scan jobs of the given accounts, so a screen can show Pause or Resume after a reload. */
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
       .array(
-        z.object({
-          accountId,
-          jobId,
-          status: z.enum(["running", "paused"]),
-          processed: z.number().int().nonnegative(),
-        }),
+        z.object({ accountId, jobId, status: z.enum(["running", "paused"]), processed: count }),
       )
       .max(100),
   },
@@ -109,6 +110,7 @@ const queries = {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({ ready: z.boolean(), itemCount: count }).extend(digestFiguresSchema.shape),
   },
+  ...syncQueries,
   "settings.get": {
     input: z.undefined(),
     // Optional so a caller written before these preferences existed stays valid; the controller defaults it.
@@ -127,6 +129,8 @@ const queries = {
     output: z.object({
       status: z.enum(["starting", "ready", "locked"]),
       hasConnectedAccount: z.boolean(),
+      /** Accounts that lost access and wait for a reconnect, so a reloaded screen asks again. */
+      needsReauth: z.array(z.object({ accountId, provider: z.string().max(50) })).max(100),
     }),
   },
   /** M4-07: copy uses deviceName(), never a hard-coded OS name (brief §5.9). */
@@ -145,6 +149,10 @@ export const CONNECT_FAILURES = [
   "unknown",
 ] as const;
 
+/** Why a reconnect failed: the sign-in reasons, plus a consent for another mailbox than the account's. */
+export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
+const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
+
 /** Sign-in waits for the person in their browser (five minutes, ADR 0007), so this one call outlives the default RPC timeout. */
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
@@ -159,7 +167,24 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
-  /** Stops a sign-in that is waiting for the person; the waiting `accounts.connect` then answers `cancelled`. */
+  /** Consent again for an account in `needs_reauth`: stores the new token, then the scan resumes from its cursor. */
+  "accounts.reconnect": {
+    input: z.object({ accountId }),
+    output: z.discriminatedUnion("status", [
+      z.object({ status: z.literal("reconnected") }),
+      z.object({ status: z.literal("cancelled") }),
+      z.object({ status: z.literal("failed"), reason: z.enum(RECONNECT_FAILURES) }),
+    ]),
+  },
+  /** Revokes the account at the provider, deletes its keychain entry and rows; `remoteRevoked: false`: the provider may still list Pochimail. */
+  "accounts.remove": {
+    input: z.object({ accountId }),
+    output: z.discriminatedUnion("status", [
+      z.object({ status: z.literal("removed"), remoteRevoked: z.boolean() }),
+      z.object({ status: z.literal("failed"), reason: z.enum(REMOVE_FAILURES) }),
+    ]),
+  },
+  /** Stops a sign-in or reconnect that is waiting for the person; the waiting call then answers `cancelled`. */
   "accounts.cancelConnect": {
     input: z.undefined(),
     output: z.undefined(),
@@ -181,6 +206,7 @@ const mutations = {
     input: z.object({ jobId }),
     output: z.undefined(),
   },
+  ...syncMutations,
   "settings.update": {
     input: z.object({
       autonomy: autonomySchema.optional(),
@@ -218,33 +244,26 @@ const subscriptions = {
         actionId,
         reason: z.enum(["not-found", "conflict", "provider-error", "cancelled", "unknown"]),
       }),
-      z.object({
-        type: z.literal("ScanCompleted"),
-        accountId,
-        processed: z.number().int().nonnegative(),
-      }),
+      z.object({ type: z.literal("ScanCompleted"), accountId, processed: count }),
       z.object({
         type: z.literal("ScanFailed"),
         accountId,
         reason: z.enum(["offline", "rate-limited", "auth-expired", "unknown"]),
       }),
       z.object({ type: z.literal("ScanCancelled"), accountId, jobId }),
+      syncChangedEvent,
       z.object({ type: z.literal("DigestReady"), itemCount: z.number().int().nonnegative() }),
       // Required-state triggers (M4-16). M2/M3/M8 emit the real events; fixtures emit them until then.
       z.object({ type: z.literal("Offline") }),
       z.object({ type: z.literal("Online") }),
-      z.object({
-        type: z.literal("RateLimited"),
-        provider: z.string().min(1),
-        /** Epoch milliseconds when sync resumes by itself. */
-        resumeAt: z.number().int().nonnegative(),
-      }),
+      // `resumeAt`: epoch milliseconds when sync resumes by itself.
+      z.object({ type: z.literal("RateLimited"), provider: z.string().min(1), resumeAt: count }),
       z.object({ type: z.literal("SyncResumed") }),
       z.object({ type: z.literal("NeedsReauth"), accountId, provider: z.string().min(1) }),
       z.object({ type: z.literal("Reconnected"), accountId }),
+      z.object({ type: z.literal("AccountRemoved"), accountId }),
       z.object({ type: z.literal("ModelDownloadFailed") }),
       z.object({ type: z.literal("ModelDownloadStarted") }),
-      z.object({ type: z.literal("UpdateReady"), version: z.string().min(1) }),
     ]),
     coalesceKey: undefined,
   },

@@ -27,7 +27,7 @@ export function PageHeading({
   action?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-baseline gap-x-4">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <h1 id={id} tabIndex={id === undefined ? undefined : -1} className={PAGE_TITLE_CLASS}>
         {title}
       </h1>

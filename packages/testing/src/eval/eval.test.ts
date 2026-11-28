@@ -11,6 +11,7 @@ import { degradeClassifier } from "./degraded-classifier.ts";
 import { runEval } from "./harness.ts";
 import { scoreMultiLabel, scoreSingleLabel } from "./metrics.ts";
 import { type EvalReport, evalReportSchema } from "./report.ts";
+import { describeSlowdown, emailsPerMinute } from "./throughput.ts";
 
 const mailbox = generateMailbox({ seed: 20261117, scale: "small" });
 const labels = new Map<string, EmailType>(
@@ -133,5 +134,16 @@ describe("runEval", () => {
         expect(json).not.toContain(message.subject);
         expect(json).not.toContain(message.from);
       }
+  });
+});
+
+describe("throughput gate", () => {
+  const floors = { schemaVersion: 1 as const, floors: { T0: 1000 } };
+
+  it("a speed under the tier's floor fails, at it passes, and a tier without a floor fails (guards a silent slowdown)", () => {
+    expect(describeSlowdown(floors, "T0", 1000)).toEqual([]);
+    expect(describeSlowdown(floors, "T0", 999)).toHaveLength(1);
+    expect(describeSlowdown(floors, "T1", 5000)).toHaveLength(1);
+    expect(emailsPerMinute(500, 30_000)).toBe(1000);
   });
 });

@@ -1,4 +1,3 @@
-import type { EmailType } from "@pochimail/classification/model/email-type";
 import {
   AccountSwitcher,
   AccountSwitcherContent,
@@ -32,39 +31,28 @@ import {
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  AtSignIcon,
   ChevronDownIcon,
-  FileTextIcon,
   LayoutGridIcon,
-  NewspaperIcon,
   PaperclipIcon,
   PlusIcon,
   SettingsIcon,
-  TagIcon,
   Undo2Icon,
-  UserIcon,
   UsersIcon,
 } from "lucide-react";
-import { type ComponentType, useEffect } from "react";
+import type { ComponentType } from "react";
 import { isMacDesktop } from "../../lib/platform.ts";
+import { ProviderIcon } from "../../lib/provider-icon.tsx";
 import { queryKeys } from "../../lib/query/keys.ts";
-import { TYPE_LABELS } from "../../lib/type-labels.ts";
+import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
+import { useTopics } from "../../lib/use-topics.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
-import { ProviderIcon } from "./provider-icon.tsx";
+import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
+import { ScanDock } from "./scan-dock.tsx";
 import { SyncProgress } from "./sync-progress.tsx";
-import { visibleTypes } from "./visible-types.ts";
-
-const TYPE_NAV: Record<EmailType, { label: MessageKey; icon: ComponentType }> = {
-  personal: { label: TYPE_LABELS.personal, icon: UserIcon },
-  transactional: { label: TYPE_LABELS.transactional, icon: FileTextIcon },
-  notification: { label: TYPE_LABELS.notification, icon: AtSignIcon },
-  newsletter: { label: TYPE_LABELS.newsletter, icon: NewspaperIcon },
-  promotion: { label: TYPE_LABELS.promotion, icon: TagIcon },
-};
+import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 
 type NavTarget = "/overview" | "/documents" | "/activity" | "/settings";
 
@@ -92,65 +80,22 @@ function NavItem({
   );
 }
 
-const REFRESH_EVERY_MS = 2000;
-
-/** A type appears when it gets mail (D5): while an account scans, refresh the counts at most every 2 s. */
-function useRefreshCountsWhileScanning(accounts: readonly { id: string }[]) {
-  const accountIds = accounts.map((a) => a.id);
-  const client = useWorkerClient();
-  const queryClient = useQueryClient();
-  const key = accountIds.join("\u0000");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the stable identity of `accountIds`.
-  useEffect(() => {
-    let last = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
-      last = Date.now();
-      timer = undefined;
-      void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
-    };
-    const stops = accountIds.map((accountId) =>
-      client.subscribe(
-        "scan.progress",
-        { accountId },
-        () => {
-          const wait = REFRESH_EVERY_MS - (Date.now() - last);
-          if (wait <= 0) refresh();
-          else timer ??= setTimeout(refresh, wait);
-        },
-        () => {},
-      ),
-    );
-    return () => {
-      for (const stop of stops) stop();
-      if (timer !== undefined) clearTimeout(timer);
-    };
-  }, [client, queryClient, key]);
-}
-
 /** The signed-in shell: sidebar/tabs, account switcher (`?account=`) and counts. */
 export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const t = useT();
-  const locale = useLocale();
+  const _locale = useLocale();
   const client = useWorkerClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { account } = useSearch({ strict: false });
-  const accounts = useQuery({
-    queryKey: queryKeys.accounts(),
-    queryFn: () => client.call("accounts.list"),
-  });
-  const accountList = accounts.data ?? [];
+  const { list: accountList, selected, accountIds, loaded } = useSelectedAccounts();
   const allAccountIds = accountList.map((a) => a.id);
-  const selected = accountList.some((a) => a.id === account) ? (account ?? null) : null;
-  const accountIds = selected === null ? allAccountIds : [selected];
 
   const counts = useQuery({
     queryKey: queryKeys.typeCounts(accountIds),
     queryFn: () => client.call("mailbox.types", { accountIds }),
-    enabled: accounts.isSuccess,
+    enabled: loaded,
   });
-  const types = visibleTypes(counts.data);
+  const topics = useTopics(accountIds, loaded).data ?? [];
   const current = accountList.find((a) => a.id === selected);
   const currentLabel = current?.displayName ?? t("switcher.all");
   const selectAccount = (next: string) =>
@@ -161,7 +106,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
         return next === ALL_ACCOUNTS ? rest : { ...rest, account: next };
       },
     });
-  useRefreshCountsWhileScanning(accountList);
+  useRefreshCategoriesWhileScanning(accountList);
 
   const onMac = isMacDesktop();
 
@@ -221,29 +166,10 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   icon={LayoutGridIcon}
                   active={pathname}
                 />
-                {types.map(({ id, count }) => {
-                  const nav = TYPE_NAV[id];
-                  const Icon = nav.icon;
-                  const target = `/type/${id}`;
-                  return (
-                    <SidebarMenuItem key={id} reach="wide">
-                      <SidebarMenuButton
-                        asChild
-                        isActive={pathname === target}
-                        tone="muted"
-                        tooltip={t(nav.label)}
-                      >
-                        <Link to="/type/$typeId" params={{ typeId: id }} search={(prev) => prev}>
-                          <Icon />
-                          <SidebarMenuLabel>{t(nav.label)}</SidebarMenuLabel>
-                          <SidebarMenuBadge>{count.toLocaleString(locale)}</SidebarMenuBadge>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+                <TypeItems counts={counts.data} pathname={pathname} />
               </SidebarMenu>
             </SidebarGroup>
+            <TopicsGroup topics={topics} pathname={pathname} />
             <SidebarGroup>
               <SidebarGroupLabel>{t("nav.tools")}</SidebarGroupLabel>
               <SidebarMenu>
@@ -268,7 +194,8 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
               </SidebarMenu>
             </SidebarGroup>
           </SidebarContent>
-          <SidebarFooter>
+          <SidebarFooter className="flex flex-col gap-3">
+            <ScanDock accountIds={accountIds} />
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tone="muted" tooltip={t("nav.teams")}>
