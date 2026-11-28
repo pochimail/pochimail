@@ -50,6 +50,7 @@ import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useTopics } from "../../lib/use-topics.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
+import { ScanDock } from "./scan-dock.tsx";
 import { SyncProgress } from "./sync-progress.tsx";
 
 type NavTarget = "/overview" | "/documents" | "/activity" | "/settings";
@@ -228,7 +229,8 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
               </SidebarMenu>
             </SidebarGroup>
           </SidebarContent>
-          <SidebarFooter>
+          <SidebarFooter className="flex flex-col gap-3">
+            <ScanDock accountIds={accountIds} />
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tone="muted" tooltip={t("nav.teams")}>

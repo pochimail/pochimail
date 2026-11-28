@@ -3,6 +3,7 @@ import { errorMessages } from "./error-messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
+import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
@@ -34,7 +35,6 @@ export const messages = {
   "overview.title": entry("Overview", []),
   "overview.privacy": entry("Everything stays on this device. Nothing is sent anywhere.", []),
   "overview.promise.device": entry("Your email never leaves this {device}.", ["device"]),
-  "overview.sorting": entry("Sorting privately on this {device}", ["device"]),
   "overview.email.count": entry("{count, plural, =0 {No emails} one {# email} other {# emails}}", [
     "count",
   ]),
@@ -44,10 +44,6 @@ export const messages = {
   "overview.figure.archived": entry("emails archived", []),
   "overview.figure.saved": entry("attachments saved", []),
   "overview.figure.unsubscribed": entry("newsletters unsubscribed", []),
-  "scan.failed": entry(
-    "I could not finish sorting. Nothing was changed. Start again and I will continue where I stopped.",
-    [],
-  ),
   "overview.review": entry("Review", []),
   "review.counts.title": entry("What I found", []),
   "review.counts.toReview": entry("To review", []),
@@ -56,11 +52,10 @@ export const messages = {
   "review.counts.important": entry("From important people", []),
   "review.cleanable.title": entry("Safe to clean up", []),
   ...errorMessages.en,
+  ...scanMessages.en,
   ...reviewMessages.en,
   "review.loading": entry("Loading your review", []),
   "review.error.title": entry("I could not load your review.", []),
-  "overview.pause": entry("Pause", []),
-  "overview.resume": entry("Resume", []),
   "overview.viewSummary": entry("View summary", []),
   "overview.catch.title": entry("Catch what matters", []),
   "overview.clean.title": entry("Clean up", []),
@@ -101,13 +96,9 @@ export const messages = {
     "Automated alerts, not emails from people. Review opens the list — nothing is archived until you approve.",
     [],
   ),
-  "overview.scan.progress": entry("{processed, number} of {total, number} emails sorted", [
-    "processed",
-    "total",
-  ]),
-  "overview.scan.progressNoTotal": entry("{processed, number} emails sorted so far", ["processed"]),
-  "overview.scan.starting": entry("Reading your first emails…", []),
-  "overview.scan.action": entry("Scan", []),
+  "overview.sorting": entry("Sorting privately on this {device}", ["device"]),
+  "overview.pause": entry("Pause", []),
+  "overview.resume": entry("Resume", []),
   "overview.nothingToCatch": entry("Nothing needs you right now.", []),
   "overview.nothingToClean": entry("Nothing to clean up right now.", []),
   "overview.empty.title": entry("No emails yet", []),
@@ -123,7 +114,6 @@ export const messages = {
   ),
   "overview.worker.unavailable": entry("I could not load your overview.", []),
   "overview.retry": entry("Try again", []),
-  "overview.scan.paused": entry("Paused. Nothing was changed.", []),
   "overview.loading": entry("Loading your overview", []),
   ...summaryMessages.en,
   "sync.progress": entry("Syncing your email", []),
