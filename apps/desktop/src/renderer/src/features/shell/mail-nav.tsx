@@ -54,12 +54,15 @@ function RowContent({
 export function TypeItems({
   counts,
   pathname,
+  unclassified = 0,
 }: {
   counts: Readonly<Partial<Record<EmailType, number>>> | undefined;
   pathname: string;
+  /** Emails with no type yet: said plainly under the types, never counted as one of them. */
+  unclassified?: number;
 }) {
   const t = useT();
-  return EMAIL_TYPES.map((id) => {
+  const rows = EMAIL_TYPES.map((id) => {
     const count = counts?.[id] ?? 0;
     const label = t(TYPE_NAV[id].label);
     return (
@@ -82,6 +85,18 @@ export function TypeItems({
       </SidebarMenuItem>
     );
   });
+  return (
+    <>
+      {rows}
+      {unclassified > 0 ? (
+        <SidebarMenuItem reach="wide">
+          <p role="status" className="m-0 px-2 py-1 text-ui text-muted-foreground">
+            {t("nav.unclassified", { count: unclassified })}
+          </p>
+        </SidebarMenuItem>
+      ) : null}
+    </>
+  );
 }
 
 /** Every topic that exists, with its count; the group is absent only while no topic exists. */

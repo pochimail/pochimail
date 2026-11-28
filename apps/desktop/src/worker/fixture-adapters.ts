@@ -27,7 +27,8 @@ import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
-import type { DocumentAdapters, WorkerAdapters } from "./app.ts";
+import type { WorkerAdapters } from "./app.ts";
+import type { DocumentAdapters } from "./document-procedures.ts";
 import { createInMemorySettingsStore } from "./in-memory-settings-store.ts";
 import { ALWAYS_VISIBLE } from "./static-environment.ts";
 

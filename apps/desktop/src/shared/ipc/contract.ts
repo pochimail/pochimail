@@ -1,5 +1,4 @@
 import { AUTONOMY_LEVELS } from "@pochimail/actions/policies/autonomy";
-import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import { z } from "zod";
@@ -7,6 +6,7 @@ import { DEVICE_NAMES } from "../platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
+import { mailboxQueries } from "./mailbox-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
@@ -37,6 +37,7 @@ const capabilitiesSchema = z.object(
 );
 
 const queries = {
+  ...mailboxQueries,
   ...cleanupQueries,
   ...documentsQueries,
   "accounts.list": {
@@ -85,16 +86,6 @@ const queries = {
       /** True only when no stored account matches the selection, not a live session probe. */
       noAccount: z.boolean(),
     }),
-  },
-  /** Email counts per type over the given accounts (the switcher's selection); counts only, never content. */
-  "mailbox.types": {
-    input: z.object({ accountIds: z.array(accountId).max(100) }),
-    output: z.record(emailTypeSchema, z.number().int().nonnegative()),
-  },
-  /** Emails per topic over the given accounts, for every topic (0 when empty); names and counts only, never content. */
-  "mailbox.topics": {
-    input: z.object({ accountIds: z.array(accountId).max(100) }),
-    output: z.array(z.object({ id: z.string().min(1), name: z.string().min(1), count })).max(500),
   },
   /** Read-only: the live (running or paused) scan jobs of the given accounts, so a screen can show Pause or Resume after a reload. */
   "scan.status": {

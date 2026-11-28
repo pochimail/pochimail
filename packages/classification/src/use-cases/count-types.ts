@@ -13,10 +13,10 @@ export class CountTypes {
     workspaceId: WorkspaceId,
     accountIds: readonly AccountId[],
   ): AsyncResult<Readonly<Record<EmailType, number>>, StorageError> {
-    const counted = await this.deps.uow.reads.messages.countByCategory(workspaceId, accountIds);
+    const counted = await this.deps.uow.reads.messages.countByType(workspaceId, accountIds);
     if (!counted.ok) return counted;
     return ok(
-      Object.fromEntries(EMAIL_TYPES.map((c) => [c, counted.value[c] ?? 0])) as Record<
+      Object.fromEntries(EMAIL_TYPES.map((c) => [c, counted.value.classified[c] ?? 0])) as Record<
         EmailType,
         number
       >,

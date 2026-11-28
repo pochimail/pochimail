@@ -51,6 +51,11 @@ describe("a real-mode scan while the model host is unavailable", () => {
     expect((await h.client.call("review.get", { accountId })).cleanable).toEqual([]);
     expect(h.events.some((e) => e.type === "ScanCompleted")).toBe(false);
 
+    // Mail the model has not sorted is "not classified yet", never counted under a type.
+    expect(await h.client.call("mailbox.unclassified", { accountIds: [accountId] })).toBe(5);
+    const before = await h.client.call("mailbox.types", { accountIds: [accountId] });
+    expect(Object.values(before).reduce((a, b) => a + b, 0)).toBe(0);
+
     host.start();
     await h.client.call("scan.start", { accountId });
     await eventually(() =>
@@ -61,6 +66,7 @@ describe("a real-mode scan while the model host is unavailable", () => {
     await h.idle();
     const types = await h.client.call("mailbox.types", { accountIds: [accountId] });
     expect(Object.values(types).reduce((a, b) => a + b, 0)).toBe(5);
+    expect(await h.client.call("mailbox.unclassified", { accountIds: [accountId] })).toBe(0);
     expect((await h.client.call("overview.get", {})).scanned).toBe(5);
   });
 });
