@@ -10,6 +10,7 @@ import { createInMemoryClassification } from "./testing/in-memory-classification
 import { ACCOUNT_1, live, WS_A } from "./testing/samples.ts";
 import { CountTopics } from "./use-cases/count-topics.ts";
 import { DiscoverTopics } from "./use-cases/discover-topics.ts";
+import { ManageTopics } from "./use-cases/manage-topics.ts";
 
 const SHOP = { from: "orders@shop.example.com" };
 const CLUB = { from: "news@club.example.com" };
@@ -118,5 +119,58 @@ describe("DiscoverTopics", () => {
     ]);
     const none = unwrap(await new CountTopics({ uow: c.uow }).execute(WS_A, []));
     expect(none.map((t) => t.count)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("ManageTopics", () => {
+  const setup = async () => {
+    const m = await mailbox();
+    unwrap(await m.discover());
+    const [club, shop] = [...unwrap(await m.c.uow.reads.topics.list(WS_A))].sort((a, b) =>
+      a.name < b.name ? -1 : 1,
+    );
+    if (club === undefined || shop === undefined) throw new Error("topics missing");
+    const manage = new ManageTopics({ uow: m.c.uow });
+    const counts = async () =>
+      unwrap(await new CountTopics({ uow: m.c.uow }).execute(WS_A, [ACCOUNT_1])).map(
+        (t) => `${t.name}:${t.count}`,
+      );
+    return { ...m, club, shop, manage, counts };
+  };
+
+  // Guards: a renamed topic that comes back under its old name, or two topics the person cannot tell apart.
+  it("renames a topic, refuses a name another topic has, and a later scan keeps the new name", async () => {
+    const { discover, club, shop, manage, counts } = await setup();
+    unwrap(await manage.rename(WS_A, club.id, "  Sports   club "));
+    expect((await manage.rename(WS_A, shop.id, "sports CLUB")).ok).toBe(false);
+    expect((await manage.rename(WS_A, shop.id, "   ")).ok).toBe(false);
+    const renamingMissing = await manage.rename(WS_A, "top_nope" as typeof club.id, "Anything");
+    expect(renamingMissing.ok).toBe(false);
+    expect(await counts()).toEqual(["Shop:2", "Sports club:2"]);
+    expect(unwrap(await discover()).topics.map((t) => t.name)).toContain("Sports club");
+  });
+
+  // Guards: a hidden topic still listed, lost, or dropped from its emails.
+  it("hides a topic from the counts, keeps its emails filed, and shows it again", async () => {
+    const { c, club, manage, counts } = await setup();
+    const filed = c.topicAssignments();
+    unwrap(await manage.setHidden(WS_A, club.id, true));
+    expect(await counts()).toEqual(["Shop:2"]);
+    expect(c.topicAssignments()).toEqual(filed);
+    unwrap(await manage.setHidden(WS_A, club.id, false));
+    expect(await counts()).toEqual(["Club:2", "Shop:2"]);
+  });
+
+  // Guards: a merge that loses emails, lists the merged-away topic, or lets a later scan recreate it.
+  it("merges one topic into another: counts add up, the old name leads to the target, no topic comes back", async () => {
+    const { discover, club, shop, manage, counts } = await setup();
+    const merged = unwrap(await manage.merge(WS_A, club.id, shop.id));
+    expect(merged.id).toBe(shop.id);
+    expect(await counts()).toEqual(["Shop:4"]);
+    const report = unwrap(await discover());
+    expect(report.topics.map((t) => t.name)).toEqual(["Shop"]);
+    expect(await counts()).toEqual(["Shop:4"]);
+    expect((await manage.merge(WS_A, shop.id, shop.id)).ok).toBe(false);
+    expect((await manage.merge(WS_A, shop.id, club.id)).ok).toBe(false);
   });
 });

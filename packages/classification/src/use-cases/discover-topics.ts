@@ -57,7 +57,11 @@ export class DiscoverTopics {
     }
     const known = await uow.reads.topics.list(workspaceId);
     if (!known.ok) return known;
-    const proposals = await discoverer.discover(messages, known.value, signal);
+    const proposals = await discoverer.discover(
+      messages,
+      known.value.filter((t) => t.mergedInto === undefined),
+      signal,
+    );
     if (!proposals.ok) return proposals;
 
     const { topics, created, topicsOf } = resolve(
@@ -98,7 +102,9 @@ function resolve(
   inBatch: ReadonlySet<string>,
   scope: { readonly workspaceId: WorkspaceId; readonly ids: IdGenerator },
 ) {
-  const byKey = new Map(known.map((t) => [keyOf(t.name), t]));
+  // A merged topic's name leads to the topic it was merged into.
+  const live = new Map(known.map((t) => [t.id, t]));
+  const byKey = new Map(known.map((t) => [keyOf(t.name), live.get(t.mergedInto ?? t.id) ?? t]));
   const created: Topic[] = [];
   const topicsOf = new Map<MessageId, Set<TopicId>>();
   const topicFor = (raw: string): Topic | undefined => {
@@ -126,6 +132,6 @@ function resolve(
       if (inBatch.has(messageId))
         topicsOf.set(messageId, (topicsOf.get(messageId) ?? new Set()).add(topic.id));
   }
-  const topics = [...byKey.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+  const topics = [...new Set(byKey.values())].sort((a, b) => (a.name < b.name ? -1 : 1));
   return { topics, created, topicsOf };
 }
