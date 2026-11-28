@@ -5,6 +5,7 @@ import { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
+import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
 import type { AttachmentSource } from "@pochimail/documents/ports/attachment-source";
 import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
@@ -27,19 +28,17 @@ import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
 import { CLASSIFY_LIMITS, limitClassifier } from "@pochimail/workflows/jobs/limit-classifier";
 import { pauseScansOnLowPower } from "@pochimail/workflows/jobs/pause-scans-on-low-power";
-import { pollAccounts } from "@pochimail/workflows/jobs/poll-accounts";
-import { scanCursorCodec } from "@pochimail/workflows/jobs/scan-pipeline";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
-import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
-import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { SettingsStore } from "../shared/settings.ts";
+import { startAccountSync } from "./account-sync.ts";
+import { createActivityProcedures } from "./activity-procedures.ts";
+import { createCleanupProcedures } from "./cleanup-procedures.ts";
 import { createDigestTally } from "./digest-tally.ts";
 import { createDocumentProcedures } from "./document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
@@ -47,7 +46,6 @@ import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
-import { ALWAYS_PLUGGED } from "./static-environment.ts";
 
 /** What the Documents screen needs: where candidates and saves are recorded, the provider's attachments, the folder and its dialog. */
 export interface DocumentAdapters {
@@ -191,39 +189,33 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
 
   if (adapters.power) pauseScansOnLowPower(scans, adapters.power);
 
-  const syncs = new SyncRunner({
+  const { syncs, stopPolling } = startAccountSync({
     uow,
     workspaceId,
     clock,
     scans,
-    syncFor: (account) =>
-      new RunIncrementalSync({
-        uow,
-        provider: adapters.providerFor(account),
-        clock,
-        cursorCodec: scanCursorCodec,
-      }),
-    classifyFor: (account) =>
-      new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
+    classifier,
     flush,
-  });
-  // A signed-in-again account is worth syncing again; until then a poll leaves it alone.
-  bus.subscribe("AccountConnected", (event) => syncs.reconnected(event.payload.accountId));
-  bus.subscribe("AccountStateChanged", (event) => {
-    if (event.payload.state === "connected") syncs.reconnected(event.payload.accountId);
-  });
-  const stopPolling = pollAccounts({
-    uow,
-    workspaceId,
-    syncs,
-    timer: adapters.timer,
-    onError: () => adapters.logger.error("sync poll failed", { operation: "sync.poll" }),
-    power: adapters.power ?? ALWAYS_PLUGGED,
-    activity: adapters.activity,
-    events: bus,
+    bus,
+    adapters,
   });
 
-  const handlers = createHandlers({
+  const propose = new ProposeSuggestions({ uow, clock });
+  // Review is not empty after the first scan: a completed scan proposes. A failure is logged, never fatal.
+  bus.subscribe("ScanCompleted", async (event) => {
+    try {
+      const proposed = await propose.execute(
+        { workspaceId, accountId: event.payload.accountId },
+        new AbortController().signal,
+      );
+      if (!proposed.ok)
+        adapters.logger.error("suggestions not proposed", { code: proposed.error.code });
+    } catch {
+      adapters.logger.error("suggestions not proposed", { code: "storage.failed" });
+    }
+  });
+
+  const base = createHandlers({
     workspaceId,
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
@@ -236,6 +228,28 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     events: bus,
     deviceName: adapters.deviceName,
   });
+  const handlers: Handlers = {
+    procedures: {
+      ...base.procedures,
+      ...createCleanupProcedures({
+        workspaceId,
+        clock,
+        ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
+        uow,
+        propose,
+        flush,
+        providerFor: adapters.providerFor,
+        autonomy: async () => {
+          const current = await settings.get(workspaceId);
+          if (!current.ok) throw current.error;
+          return current.value.autonomy;
+        },
+      }),
+      ...createActivityProcedures({ workspaceId, uow }),
+    },
+    subscriptions: base.subscriptions,
+  };
+
   const { documents } = adapters;
   if (documents) {
     const folder = new FolderChoice({ store: documents.store });
@@ -262,7 +276,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   }
   return {
     handlers,
-    emitAppEvent: handlers.emitAppEvent,
+    emitAppEvent: base.emitAppEvent,
     stopScans: async (accountId) => {
       const id = AccountId(accountId);
       if (id.ok) await scans.stopAccount(id.value);

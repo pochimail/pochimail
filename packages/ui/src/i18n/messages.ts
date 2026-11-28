@@ -1,3 +1,4 @@
+import { activityMessages } from "./activity-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
@@ -56,6 +57,7 @@ export const messages = {
   ...errorMessages.en,
   ...scanMessages.en,
   ...reviewMessages.en,
+  ...activityMessages.en,
   ...documentsMessages.en,
   "review.loading": entry("Loading your review", []),
   "review.error.title": entry("I could not load your review.", []),

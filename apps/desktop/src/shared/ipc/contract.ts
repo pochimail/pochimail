@@ -5,6 +5,7 @@ import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import { z } from "zod";
 import { DEVICE_NAMES } from "../platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settings.ts";
+import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
@@ -36,6 +37,7 @@ const capabilitiesSchema = z.object(
 );
 
 const queries = {
+  ...cleanupQueries,
   ...documentsQueries,
   "accounts.list": {
     input: z.undefined(),
@@ -155,6 +157,7 @@ const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
 const mutations = {
+  ...cleanupMutations,
   ...documentsMutations,
   /** Real sign-in in the system browser, run by the worker. The answer carries no token: those never leave it. */
   "accounts.connect": {
@@ -236,6 +239,7 @@ const subscriptions = {
     input: z.undefined(),
     event: z.discriminatedUnion("type", [
       z.object({ type: z.literal("ActionApplied"), actionId }),
+      z.object({ type: z.literal("ActionUndone"), actionId }),
       z.object({
         type: z.literal("ActionFailed"),
         actionId,
@@ -253,12 +257,8 @@ const subscriptions = {
       // Required-state triggers (M4-16). M2/M3/M8 emit the real events; fixtures emit them until then.
       z.object({ type: z.literal("Offline") }),
       z.object({ type: z.literal("Online") }),
-      z.object({
-        type: z.literal("RateLimited"),
-        provider: z.string().min(1),
-        /** Epoch milliseconds when sync resumes by itself. */
-        resumeAt: count,
-      }),
+      // `resumeAt`: epoch milliseconds when sync resumes by itself.
+      z.object({ type: z.literal("RateLimited"), provider: z.string().min(1), resumeAt: count }),
       z.object({ type: z.literal("SyncResumed") }),
       z.object({ type: z.literal("NeedsReauth"), accountId, provider: z.string().min(1) }),
       z.object({ type: z.literal("Reconnected"), accountId }),

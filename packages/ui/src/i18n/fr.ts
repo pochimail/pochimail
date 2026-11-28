@@ -1,3 +1,4 @@
+import { activityMessages } from "./activity-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
@@ -38,6 +39,7 @@ export const fr = {
   ...errorMessages.fr,
   ...scanMessages.fr,
   ...reviewMessages.fr,
+  ...activityMessages.fr,
   ...documentsMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
   "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),

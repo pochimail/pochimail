@@ -7,6 +7,7 @@ export const queryKeys = {
   typeCounts: (accountIds: readonly string[]) => ["mailbox", "types", accountIds] as const,
   topicCounts: (accountIds: readonly string[]) => ["mailbox", "topics", accountIds] as const,
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
+  activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   review: (accountId?: string) => ["review", accountId ?? "all"] as const,
   /** Without an account this is the prefix that invalidates every account's digest cache. */
   digest: (accountId?: string) =>

@@ -1,3 +1,4 @@
+import { activityMessages } from "./activity-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
@@ -37,6 +38,7 @@ export const ja = {
   ...errorMessages.ja,
   ...scanMessages.ja,
   ...reviewMessages.ja,
+  ...activityMessages.ja,
   ...documentsMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),
   "review.error.title": entry("確認する内容を読み込めませんでした。", []),
