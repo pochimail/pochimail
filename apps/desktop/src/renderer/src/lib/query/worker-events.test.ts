@@ -227,3 +227,89 @@ describe("query-from-events", () => {
     close();
   });
 });
+
+describe("app event routing", () => {
+  // Guards: an event kind that reaches no screen callback (a stale count, a dock stuck running, a lost reauth).
+  it("routes every kind of app event to the callback that owns it", async () => {
+    let emit: ((event: EventOf<"app.events">) => void) | undefined;
+    const { client, server, close } = createFakeIpc();
+    serveRpc(server, {
+      procedures: {},
+      subscriptions: {
+        "app.events": (_input, push) => {
+          emit = push;
+          return undefined;
+        },
+      },
+    });
+    const registry = createOptimisticActionRegistry();
+    const seen: string[] = [];
+    const apply = vi.spyOn(registry, "apply");
+    const fail = vi.spyOn(registry, "fail");
+    const stop = subscribeAppEvents(
+      client,
+      registry,
+      (reason) => seen.push(`failed:${reason}`),
+      () => seen.push("mailbox"),
+      () => seen.push("ended"),
+      () => seen.push("digest"),
+      (event) => seen.push(`account:${event.type}`),
+      (finished) => seen.push(`sync:${finished}`),
+    );
+    await vi.waitFor(() => expect(emit).toBeTypeOf("function"));
+    for (const event of [
+      { type: "ActionApplied", actionId: "a1" },
+      { type: "ActionFailed", actionId: "a2", reason: "conflict" },
+      { type: "ScanCompleted", accountId: "x", processed: 1 },
+      { type: "ScanFailed", accountId: "x", reason: "model-unavailable" },
+      { type: "ScanCancelled", accountId: "x", jobId: "j" },
+      { type: "DigestReady", itemCount: 1 },
+      { type: "NeedsReauth", accountId: "x", provider: "Gmail" },
+      { type: "Reconnected", accountId: "x" },
+      { type: "AccountRemoved", accountId: "x" },
+      { type: "SyncChanged", accountId: "x", running: false },
+    ] as EventOf<"app.events">[])
+      emit?.(event);
+    // Events arrive in order: when the last one's callback ran, every earlier one did.
+    await vi.waitFor(() => expect(seen).toContain("sync:true"), { timeout: 10_000 });
+    expect(apply).toHaveBeenCalledWith("a1");
+    expect(fail).toHaveBeenCalledWith("a2");
+    expect(seen).toEqual([
+      "mailbox", // ActionApplied
+      "mailbox", // ActionFailed
+      "mailbox", // ScanCompleted
+      "failed:model-unavailable",
+      "ended",
+      "ended",
+      "digest",
+      "account:NeedsReauth",
+      "account:Reconnected",
+      "account:AccountRemoved",
+      "sync:true",
+    ]);
+    stop();
+    close();
+  });
+
+  // Guards: a subscription that throws leaving optimistic rows pending forever, or retrying in a hot loop.
+  it("fails pending optimistic actions and retries with growing waits when subscribing throws", () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const registry = createOptimisticActionRegistry();
+    const failAll = vi.spyOn(registry, "failAll");
+    const client = {
+      subscribe: vi.fn(() => {
+        throw Object.assign(new Error("closed"), { code: "CLOSED" });
+      }),
+    } as unknown as Parameters<typeof subscribeAppEvents>[0];
+    const stop = subscribeAppEvents(client, registry);
+    expect(failAll).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(250);
+    expect(client.subscribe).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(500);
+    expect(client.subscribe).toHaveBeenCalledTimes(3);
+    stop();
+    vi.advanceTimersByTime(10_000);
+    expect(client.subscribe).toHaveBeenCalledTimes(3);
+  });
+});

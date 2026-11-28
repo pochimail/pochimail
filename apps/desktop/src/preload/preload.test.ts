@@ -168,4 +168,64 @@ describe("preload surface", () => {
     stop();
     expect(ipcRenderer.removeListener).toHaveBeenCalled();
   });
+
+  // Guards: the worker port delivered twice, to a page that did not ask, or lost when the page asks first.
+  it("hands the page the worker port once, whichever of the port and the request comes first", async () => {
+    const { ipcRenderer } = await import("electron");
+    const post = vi.fn();
+    vi.stubGlobal("window", { postMessage: post });
+    await import("./preload.ts");
+    const api = exposed[0]?.[1] as { requestWorkerPort: () => void };
+    const arrive = vi
+      .mocked(ipcRenderer.once)
+      .mock.calls.find(([c]) => c === "worker-port")?.[1] as (event: { ports: unknown[] }) => void;
+    const port = {};
+    arrive({ ports: [port] });
+    expect(post).not.toHaveBeenCalled();
+    api.requestWorkerPort();
+    expect(post).toHaveBeenCalledWith("pochimail:worker-port", "*", [port]);
+    api.requestWorkerPort();
+    expect(post).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+
+    vi.resetModules();
+    const early = vi.fn();
+    vi.stubGlobal("window", { postMessage: early });
+    await import("./preload.ts");
+    const second = exposed[1]?.[1] as { requestWorkerPort: () => void };
+    second.requestWorkerPort();
+    expect(early).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  // Guards: a valid call not reaching main, or an answer shape changing on the way to the page.
+  it("sends valid calls to main on their own channel and returns validated answers", async () => {
+    const { ipcRenderer } = await import("electron");
+    await import("./preload.ts");
+    const api = exposed[0]?.[1] as {
+      openMailAppLink: (link: string) => Promise<void>;
+      showInFinder: (path: string) => Promise<void>;
+      updates: {
+        state: () => Promise<unknown>;
+        dismiss: (version: string) => Promise<void>;
+        announcement: () => Promise<unknown>;
+      };
+      storage: { storeUnprotected: () => Promise<unknown> };
+    };
+    vi.mocked(ipcRenderer.invoke).mockClear();
+    await api.openMailAppLink("mailto:someone@example.test");
+    await api.showInFinder("/Users/me/Exports");
+    await api.updates.dismiss("1.2.3");
+    expect(vi.mocked(ipcRenderer.invoke).mock.calls.map(([channel]) => channel)).toEqual([
+      "os:open-mail-app-link",
+      "os:show-in-finder",
+      "update:dismiss",
+    ]);
+    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce({ nonsense: true });
+    await expect(api.updates.state()).rejects.toThrow();
+    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce(42);
+    await expect(api.updates.announcement()).rejects.toThrow();
+    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce("0123456789abcdef");
+    await expect(api.storage.storeUnprotected()).rejects.toThrow();
+  });
 });

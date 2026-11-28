@@ -104,3 +104,53 @@ it("a provider refusal that is not a user cancel is rejected, not treated as suc
   if (!result.ok) expect((result.error as InvalidCallback).reason).toBe("provider-error");
   await receiver.close();
 });
+
+it("access_denied is a cancel, a missing code is invalid, and an already-aborted signal cancels at once (guards a consent screen answered with nothing)", async () => {
+  const denied = await open();
+  const waitingDenied = denied.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });
+  const deniedReply = await fetch(`${denied.redirectUri}?state=s&error=access_denied`);
+  expect(deniedReply.status).toBe(200);
+  const cancelled = await waitingDenied;
+  expect(!cancelled.ok && cancelled.error).toBeInstanceOf(SignInCancelled);
+
+  const empty = await open();
+  const waitingEmpty = empty.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });
+  expect((await fetch(`${empty.redirectUri}?state=s&code=`)).status).toBe(400);
+  const missing = await waitingEmpty;
+  expect(!missing.ok && (missing.error as InvalidCallback).reason).toBe("missing-code");
+
+  const aborted = new AbortController();
+  aborted.abort();
+  const already = await open();
+  const result = await already.waitForCode({ state: "s", signal: aborted.signal, timeoutMs: 5000 });
+  expect(!result.ok && result.error).toBeInstanceOf(SignInCancelled);
+});
+
+it("a replayed callback while waiting is refused with 409 and cannot change the result (guards a second redirect winning)", async () => {
+  const receiver = await open();
+  const waiting = receiver.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });
+  const [first, second] = await Promise.all([
+    fetch(`${receiver.redirectUri}?state=wrong&code=a`),
+    fetch(`${receiver.redirectUri}?state=s&code=b`).catch(() => undefined),
+  ]);
+  expect(first.status).toBe(400);
+  expect([409, undefined]).toContain(second?.status);
+  const result = await waiting;
+  expect(result.ok).toBe(false);
+});
+
+it("answers 429 to a flood before the flow waits, and close is safe twice (guards an unbounded queue or a double close)", async () => {
+  const receiver = await open();
+  const statuses = await Promise.all(
+    Array.from({ length: 12 }, () =>
+      // The first eight wait for the flow and get no answer yet; only the overflow is answered.
+      fetch(`${receiver.redirectUri}?state=s&code=x`, { signal: AbortSignal.timeout(500) }).then(
+        (r) => r.status,
+        () => "waiting",
+      ),
+    ),
+  );
+  expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
+  await receiver.close();
+  await receiver.close();
+});

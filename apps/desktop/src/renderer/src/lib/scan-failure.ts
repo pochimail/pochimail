@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 /** Why the last scan stopped, as `ScanFailed` reports it; `undefined` until one fails and again once the person retries. */
-export type ScanFailureReason = "offline" | "rate-limited" | "auth-expired" | "unknown";
+export type ScanFailureReason =
+  | "offline"
+  | "rate-limited"
+  | "auth-expired"
+  | "model-unavailable"
+  | "unknown";
 
 let failure: ScanFailureReason | undefined;
 const listeners = new Set<() => void>();

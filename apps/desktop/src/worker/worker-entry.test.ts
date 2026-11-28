@@ -146,4 +146,60 @@ describe("worker entry", () => {
     });
     close();
   });
+
+  // Guards: a worker with no key serving made-up data, or throwing on a read instead of answering empty.
+  it("without a database key answers every read empty and says storage is unavailable", async () => {
+    const { client, close } = await boot(join(tempDir(), "pochimail.db"), undefined);
+    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+      status: "failed",
+      reason: "storage-unavailable",
+    });
+    expect(await client.call("app.state")).toEqual({
+      status: "ready",
+      hasConnectedAccount: false,
+      needsReauth: [],
+    });
+    expect(await client.call("accounts.list")).toEqual([]);
+    expect(await client.call("overview.get", {})).toMatchObject({ scanned: 0, cleanable: [] });
+    expect(await client.call("review.get", {})).toMatchObject({ noAccount: true });
+    expect(await client.call("mailbox.topics", { accountIds: [] })).toEqual([]);
+    expect(await client.call("scan.status", { accountIds: [] })).toEqual([]);
+    expect(await client.call("digest.get", {})).toMatchObject({ ready: false });
+    expect(await client.call("settings.get")).toMatchObject({ autonomy: "suggest" });
+    expect(await client.call("device.name")).toMatch(/Mac|PC|device/);
+    expect(Object.values(await client.call("mailbox.types", { accountIds: [] }))).toEqual([
+      0, 0, 0, 0, 0,
+    ]);
+    close();
+  });
+
+  // Guards: a message main sends (model host state, power) crashing the worker or leaving a scan with no model.
+  it("takes main's model-host and power messages without failing", async () => {
+    const parent = Object.assign(new EventEmitter(), { postMessage: () => undefined });
+    process.parentPort = parent as never;
+    await import("./worker.ts");
+    expect(() => {
+      parent.emit("message", { data: { type: "model-host-unavailable" }, ports: [] });
+      parent.emit("message", { data: { type: "power", onBattery: true }, ports: [] });
+      parent.emit("message", { data: { type: "model-port" }, ports: [] });
+      const model = new MessageChannel();
+      parent.emit("message", { data: { type: "model-port" }, ports: [asWorkerPort(model.port1)] });
+      parent.emit("message", { data: { type: "shutdown" }, ports: [] });
+      model.port1.close();
+      model.port2.close();
+    }).not.toThrow();
+  });
+
+  // Guards: the demo build serving the empty answers instead of its fixture mailbox.
+  it("serves the fixture mailbox in demo mode", async () => {
+    process.env.POCHIMAIL_DEMO = "small";
+    process.env.POCHIMAIL_DEMO_FIRST_RUN = "1";
+    const { client, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
+    expect(await client.call("accounts.list")).toEqual([]);
+    const connected = await client.call("accounts.connect", { provider: "google" });
+    expect(connected.status).toBe("connected");
+    expect((await client.call("accounts.list")).length).toBeGreaterThan(0);
+    delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
+    close();
+  });
 });

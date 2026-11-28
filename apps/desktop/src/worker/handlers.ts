@@ -49,6 +49,7 @@ const scanFailureReason = (code: string): ScanFailureReason => {
   if (code === "provider.offline") return "offline";
   if (code === "provider.rate_limited") return "rate-limited";
   if (code === "provider.auth_expired") return "auth-expired";
+  if (code === "ai.unavailable") return "model-unavailable";
   return "unknown";
 };
 
