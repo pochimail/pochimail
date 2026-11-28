@@ -380,14 +380,26 @@ describe("overview", () => {
     const state = setup({ all: empty });
     expect(await screen.findByRole("heading", { name: "Syncing your first emails" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Connect an account" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
     await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
+  // Guards: "0 emails sorted so far" and empty sections while the first scan has read nothing.
+  it("shows the first-run state, not zero figures, while the first scan has sorted nothing", async () => {
+    const state = setup({ all: empty });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }];
+    expect(await screen.findByRole("heading", { name: "Syncing your first emails" })).toBeTruthy();
+    expect(screen.queryByText(/0 emails sorted/)).toBeNull();
+    expect(screen.queryByText("Nothing to clean up right now.")).toBeNull();
+  });
+
   it("says nothing needs attention when the mailbox is sorted and clean (guards an empty section with no sentence)", async () => {
-    setup({ all: { ...empty, scanned: 40 } });
+    const state = setup({ all: { ...empty, scanned: 40 } });
     expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
     expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
+    // Guards: a clean Overview with no way to look again by hand.
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
   // Guards: Clean up first, then Catch what matters, stacked as in the reference screen.

@@ -1,9 +1,11 @@
 import type { MascotPose } from "@pochimail/ui/components/mascot";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
   createMemoryHistory,
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  type ErrorRouteComponent,
   lazyRouteComponent,
   Outlet,
   redirect,
@@ -27,6 +29,7 @@ import { TopicPage } from "./features/topic/topic-page.tsx";
 import { TypePage } from "./features/type/type-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
 import { WelcomePage } from "./features/welcome/welcome-page.tsx";
+import { ErrorScreen } from "./lib/error-screen.tsx";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
 
 export type RouterContext = {
@@ -213,6 +216,20 @@ const startPath = (): string => (__POCHIMAIL_GALLERY__ ? location.hash.slice(1) 
 
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
+/** A screen that throws shows the shared error page inside the frame instead of the library's unstyled default. */
+function RouteError({ error, reset }: { error: Error; reset: () => void }) {
+  const t = useT();
+  return (
+    <ErrorScreen
+      title={t("shell.error.title")}
+      description={t("shell.error.body")}
+      details={error.message}
+      onRetry={reset}
+      className="min-h-full"
+    />
+  );
+}
+
 /** Creates the renderer router. File-based loading (file://) has no server, so it uses in-memory history. */
 export const createAppRouter = (
   context: RouterContext,
@@ -221,6 +238,7 @@ export const createAppRouter = (
   createRouter({
     routeTree,
     context,
+    defaultErrorComponent: RouteError as ErrorRouteComponent,
     history: createMemoryHistory({ initialEntries: options.initialEntries ?? [startPath()] }),
   });
 
