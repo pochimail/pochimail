@@ -15,6 +15,7 @@
     "./llm/json-schema": "./src/llm/json-schema.ts",
     "./llm/llama-runtime": "./src/llm/llama-runtime.ts",
     "./llm/llm-provider": "./src/llm/llm-provider.ts",
+    "./llm/topic-discoverer": "./src/llm/topic-discoverer.ts",
     "./manifest": "./src/manifest.ts",
     "./model-store": "./src/model-store.ts",
     "./runtime-smoke": "./src/runtime-smoke.ts",
