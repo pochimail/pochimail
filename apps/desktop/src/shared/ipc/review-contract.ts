@@ -1,4 +1,5 @@
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
+import { reasonCodeSchema } from "@pochimail/classification/model/reason-code";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
@@ -35,6 +36,8 @@ export const reviewQueries = {
               archived: z.boolean(),
               /** The sender was marked Keep: it is never unsubscribed from. */
               kept: z.boolean(),
+              /** Why it is filed here, as a code only: the screen turns them into words (#288). `null`: an older decision. */
+              explanation: z.object({ reason: reasonCodeSchema.nullable() }),
             }),
           )
           .max(REVIEW_PAGE_SIZE),

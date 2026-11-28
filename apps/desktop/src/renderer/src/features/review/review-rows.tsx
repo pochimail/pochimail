@@ -5,12 +5,17 @@ import { type ReviewItem, rowKey } from "./use-review-list.ts";
 
 const FLAG = "font-semibold text-foreground";
 
+/** Why it is filed here, in words: only when the reason is a known code, so an older decision says nothing. */
+const explanationParts = (item: ReviewItem, t: T): string[] =>
+  item.explanation.reason === null ? [] : [t(`explain.reason.${item.explanation.reason}`)];
+
 /** Size and the flags that matter, in words: Suspicious, Protected, Archived. */
 function Details({ item, t }: { readonly item: ReviewItem; readonly t: T }) {
   const parts = [
     item.snippet,
     item.sizeBytes === null ? "" : sizeLabel(item.sizeBytes, t),
     item.archived ? t("review.row.archived") : "",
+    ...explanationParts(item, t),
   ].filter((part) => part !== "");
   return (
     <>

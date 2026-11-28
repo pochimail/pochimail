@@ -285,6 +285,7 @@ describe("Setup screen", () => {
     });
     await screen.findByRole("checkbox", { name: "Declutter" });
     expect(screen.queryByText("Getting Pochi's brain ready")).toBeNull();
+    expect(await screen.findByText(/small local model/)).toBeTruthy();
     expect(ready.calls).toEqual([]);
     cleanup();
     const failed = harness({
@@ -300,4 +301,28 @@ describe("Setup screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(failed.calls.join()).toBe("models.retry"));
   });
+
+  // Guards: the weak-machine promise missing on T0, or shown on a machine that runs a model.
+  it.each([
+    ["T0", /uses simple rules on this computer/, /local model/],
+    ["T1", /small local model/, /simple rules/],
+    ["T2", /stronger local model/, /simple rules/],
+  ] as const)(
+    "says in plain words what a %s machine does, and not the others' words",
+    async (tier, shown, hidden) => {
+      harness({
+        models: {
+          state: "ready",
+          tier,
+          failure: null,
+          receivedBytes: 1,
+          totalBytes: 1,
+          etaSeconds: null,
+        },
+      });
+      await screen.findByRole("checkbox", { name: "Declutter" });
+      await waitFor(() => expect(document.body.textContent).toMatch(shown));
+      expect(document.body.textContent).not.toMatch(hidden);
+    },
+  );
 });

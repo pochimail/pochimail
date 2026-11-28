@@ -10,6 +10,7 @@
     "./model/derived": "./src/model/derived.ts",
     "./model/email-type": "./src/model/email-type.ts",
     "./model/message-facts": "./src/model/message-facts.ts",
+    "./model/reason-code": "./src/model/reason-code.ts",
     "./model/scores": "./src/model/scores.ts",
     "./model/sender-score": "./src/model/sender-score.ts",
     "./model/signal": "./src/model/signal.ts",
@@ -40,6 +41,7 @@
     "./use-cases/evaluate-signals": "./src/use-cases/evaluate-signals.ts",
     "./use-cases/evaluate-suspicious": "./src/use-cases/evaluate-suspicious.ts",
     "./use-cases/manage-topics": "./src/use-cases/manage-topics.ts",
+    "./use-cases/explain": "./src/use-cases/explain.ts",
     "./use-cases/rank-useless-senders": "./src/use-cases/rank-useless-senders.ts"
   },
   "scripts": {
