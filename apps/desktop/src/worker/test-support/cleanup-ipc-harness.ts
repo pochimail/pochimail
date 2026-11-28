@@ -12,8 +12,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-import type { WorkerAdapters } from "../adapters.ts";
-import { createWorkerApp } from "../app.ts";
+import { createWorkerApp, type WorkerAdapters } from "../app.ts";
 import { createFixtureAdapters } from "../fixture-adapters.ts";
 
 /** Test harness for the cleanup and activity procedures: the real IPC layer over the fixture adapters. */

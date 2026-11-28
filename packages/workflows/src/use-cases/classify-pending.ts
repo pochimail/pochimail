@@ -1,3 +1,4 @@
+import { AiUnavailable } from "@pochimail/classification/errors";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { type DomainError, StorageError } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
@@ -13,6 +14,8 @@ export interface ClassifyPendingDeps
 export interface ClassifyPendingReport {
   /** Messages that got a decision in this run. */
   readonly classified: number;
+  /** The classifier was unavailable, so some stored mail still has no decision. */
+  readonly unavailable: boolean;
 }
 
 const BATCH_SIZE = 100;
@@ -35,6 +38,7 @@ export class ClassifyPending {
   async execute(signal: CancelSignal): AsyncResult<ClassifyPendingReport, StorageError> {
     const attempted = new Set<MessageId>();
     let classified = 0;
+    let unavailable = false;
     while (!signal.aborted) {
       const listed = await this.deps.uow.reads.messages.listUnclassified(
         this.deps.workspaceId,
@@ -49,16 +53,25 @@ export class ClassifyPending {
 
       const done = await this.classify(ids);
       if (!done.ok) return done;
+      if (done.value === "unavailable") {
+        unavailable = true;
+        break;
+      }
       if (done.value === undefined) break;
       classified += done.value;
     }
-    return ok({ classified });
+    return ok({ classified, unavailable });
   }
 
-  /** Classes one batch; `undefined` when the classifier could not answer. */
-  private async classify(ids: readonly MessageId[]): AsyncResult<number | undefined, StorageError> {
+  /** Classes one batch; `undefined` when the classifier gave no answer, "unavailable" when it is not there at all. */
+  private async classify(
+    ids: readonly MessageId[],
+  ): AsyncResult<number | "unavailable" | undefined, StorageError> {
     const decided = await this.stages.classify.process({ ids });
-    if (!decided.ok) return fatal(decided.error) ? err(decided.error) : ok(undefined);
+    if (!decided.ok) {
+      if (decided.error instanceof AiUnavailable) return ok("unavailable");
+      return fatal(decided.error) ? err(decided.error) : ok(undefined);
+    }
     const signals = await this.stages.signals.process(decided.value);
     if (!signals.ok) return fatal(signals.error) ? err(signals.error) : ok(undefined);
     const { uow, workspaceId } = this.deps;

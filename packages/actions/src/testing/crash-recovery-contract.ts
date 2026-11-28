@@ -170,7 +170,7 @@ export function describeCrashRecovery(name: string, create: () => ActionHarness)
         expect(logged.map((e) => e.outcome)).toEqual(["pending", "applied"]);
       });
 
-      it.each(["trash", "archive"] as const)(
+      it.each(["trash", "archive", "untrash", "unarchive", "apply-label", "remove-label"] as const)(
         "a %s left pending past the replay window is closed as outcome unknown, not applied again (guards a long-gone request undoing what the user did since)",
         async (kind) => {
           const h = create();
@@ -187,6 +187,24 @@ export function describeCrashRecovery(name: string, create: () => ActionHarness)
           expect(unwrap(await h.uow.reads.actionLog.listPending(ws, ALL_ENTRIES))).toEqual([]);
         },
       );
+
+      it("an entry whose provider cannot be reached stays pending in the window and closes as expired after it (guards an entry stuck forever or dropped early)", async () => {
+        const h = create();
+        await crash(h, 1, "mark-handled");
+        const unreachable = async (later: number) =>
+          new ResolvePendingActions({
+            ...h,
+            clock: { now: () => new Date(h.clock.now().getTime() + later) },
+            providerFor: async () => err(new StorageError("keychain locked")),
+          }).execute(ws, unwrap(await h.uow.reads.actionLog.lastSeq(ws)), signal);
+        expect(unwrap(await unreachable(1000))).toEqual({ settled: 0, deferred: 1 });
+        expect(unwrap(await unreachable(MAX_REPLAY_AGE_MS + 1000))).toEqual({
+          settled: 1,
+          deferred: 0,
+        });
+        const logged = unwrap(await h.uow.reads.actionLog.listForKey(ws, "key-1"));
+        expect(logged.at(-1)?.errorCode).toBe("action.replay_expired");
+      });
 
       it("a clock stepped back does not bring a settled entry back (guards a replay of finished work after a clock change)", async () => {
         const h = create();

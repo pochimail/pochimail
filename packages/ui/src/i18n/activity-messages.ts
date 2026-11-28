@@ -60,6 +60,19 @@ export const activityMessages = {
     "activity.loading": { text: "Loading your activity", params: [] },
     "activity.error.title": { text: "I could not load your activity.", params: [] },
     "activity.more": { text: "Show more", params: [] },
+    "activity.unknown.trash": {
+      text: "This may or may not have been deleted. Check your Trash, then try again if it is still in your inbox.",
+      params: [],
+    },
+    "activity.unknown.archive": {
+      text: "This may or may not have been archived. Check your Archive, then try again if it is still in your inbox.",
+      params: [],
+    },
+    "activity.unknown.label": {
+      text: "This label change may or may not have happened. Check the label on the email, then try again.",
+      params: [],
+    },
+    "activity.unknown.retry": { text: "Try again", params: [] },
   },
   fr: {
     "activity.subtitle": {
@@ -124,6 +137,19 @@ export const activityMessages = {
     "activity.loading": { text: "Chargement de votre activité", params: [] },
     "activity.error.title": { text: "Je n’ai pas pu charger votre activité.", params: [] },
     "activity.more": { text: "Afficher plus", params: [] },
+    "activity.unknown.trash": {
+      text: "Cet email a peut-être été supprimé, peut-être pas. Vérifiez votre corbeille, puis réessayez s’il est toujours dans votre boîte de réception.",
+      params: [],
+    },
+    "activity.unknown.archive": {
+      text: "Cet email a peut-être été archivé, peut-être pas. Vérifiez vos archives, puis réessayez s’il est toujours dans votre boîte de réception.",
+      params: [],
+    },
+    "activity.unknown.label": {
+      text: "Ce changement d’étiquette a peut-être eu lieu, peut-être pas. Vérifiez l’étiquette de l’email, puis réessayez.",
+      params: [],
+    },
+    "activity.unknown.retry": { text: "Réessayer", params: [] },
   },
   ja: {
     "activity.subtitle": { text: "実行した内容と、元に戻せるもの", params: [] },
@@ -185,5 +211,18 @@ export const activityMessages = {
     "activity.loading": { text: "アクティビティを読み込み中", params: [] },
     "activity.error.title": { text: "アクティビティを読み込めませんでした。", params: [] },
     "activity.more": { text: "もっと見る", params: [] },
+    "activity.unknown.trash": {
+      text: "削除されたかどうか確認できていません。ゴミ箱を確認し、まだ受信トレイにある場合はもう一度お試しください。",
+      params: [],
+    },
+    "activity.unknown.archive": {
+      text: "アーカイブされたかどうか確認できていません。アーカイブを確認し、まだ受信トレイにある場合はもう一度お試しください。",
+      params: [],
+    },
+    "activity.unknown.label": {
+      text: "ラベルの変更が行われたかどうか確認できていません。メールのラベルを確認し、もう一度お試しください。",
+      params: [],
+    },
+    "activity.unknown.retry": { text: "もう一度試す", params: [] },
   },
 } as const;

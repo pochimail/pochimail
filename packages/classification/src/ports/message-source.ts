@@ -3,14 +3,24 @@ import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, TopicId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { ClassifiableMessage, SignalFacts } from "../model/message-facts.ts";
 
+export interface TypeCounts {
+  /** Per type; a type with no email may be absent. */
+  readonly classified: Readonly<Record<string, number>>;
+  /** Mail with no decision yet (the model was unavailable, or the scan has not reached it). */
+  readonly unclassified: number;
+}
+
 /** Read access to the mailbox's messages as plain data; the adapter maps from the mailbox rows. */
 export interface MessageSource extends UnclassifiedSource {
   get(ws: WorkspaceId, id: MessageId): AsyncResult<ClassifiableMessage, StorageError | NotFound>;
-  /** Emails per stored label for the given accounts; a label with no email may be absent. */
-  countByCategory(
+  /**
+   * Emails of the given accounts per type, counting only mail that has a decision, plus the mail that has none yet.
+   * A stored label alone is not a type: it is a default until the classifier answers, so it is never counted as one.
+   */
+  countByType(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
-  ): AsyncResult<Readonly<Record<string, number>>, StorageError>;
+  ): AsyncResult<TypeCounts, StorageError>;
   /** Emails per topic id for the given accounts; a topic with no email may be absent. */
   countByTopic(
     ws: WorkspaceId,

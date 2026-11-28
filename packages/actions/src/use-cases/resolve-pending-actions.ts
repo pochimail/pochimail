@@ -34,8 +34,11 @@ const TRY_AGAIN_LATER: readonly ErrorCode[] = [
   "provider.failed",
 ];
 
-/** Re-applying these after a long absence could undo what the user did meanwhile (restored or moved the mail back). */
-const NOT_REPLAYED_WHEN_STALE: readonly Command["kind"][] = ["trash", "archive"];
+/**
+ * The only kinds replayed after a long absence: a mark only records what Pochimail handled and cannot undo what the
+ * user did. Every other kind (and any new one) can overwrite the user's own change, so it is closed instead.
+ */
+const REPLAYED_WHEN_STALE: readonly Command["kind"][] = ["mark-handled", "unmark-handled"];
 
 /** A `pending` entry older than this whose replay still fails transiently is closed `failed` (`action.replay_expired`). */
 export const MAX_REPLAY_AGE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -46,9 +49,9 @@ export const MAX_REPLAY_AGE_MS = 3 * 24 * 60 * 60 * 1000;
  * happened changes nothing, and one that never happened completes what the user asked. The entry
  * then becomes `applied` with the provider's inverse, so Activity shows it and Undo reverses it.
  * An unsubscribe is never sent twice: it is closed as `failed` (`action.outcome_unknown`, the
- * request may or may not have left) and the user may ask again. Past `MAX_REPLAY_AGE_MS` a trash
- * or archive is closed the same way instead of being replayed: the mail may have been moved back
- * since. Every other entry gets one replay, however old; one whose replay fails transiently past
+ * request may or may not have left) and the user may ask again. Past `MAX_REPLAY_AGE_MS` only an
+ * allow-listed kind (`REPLAYED_WHEN_STALE`) is replayed; any other is closed the same way, because the mail may have
+ * been moved, restored or relabelled since. A replayed entry whose replay fails transiently past
  * that age is closed `failed` (`action.replay_expired`). Only entries written up to `bootSeq`, the log's last sequence number when this
  * process started, are touched: actions running now are never replayed.
  */
@@ -105,7 +108,7 @@ export class ResolvePendingActions {
 
     if (entry.command.kind === "unsubscribe") return close("action.outcome_unknown");
     const expired = () => clock.now().getTime() - Date.parse(entry.at) > MAX_REPLAY_AGE_MS;
-    if (expired() && NOT_REPLAYED_WHEN_STALE.includes(entry.command.kind)) {
+    if (expired() && !REPLAYED_WHEN_STALE.includes(entry.command.kind)) {
       return close("action.outcome_unknown");
     }
     const provider = await this.deps.providerFor(entry);

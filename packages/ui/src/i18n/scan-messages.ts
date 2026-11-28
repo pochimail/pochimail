@@ -1,6 +1,10 @@
 /** Scan dock copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const scanMessages = {
   en: {
+    "nav.unclassified": {
+      text: "{count, plural, one {# email is} other {# emails are}} not classified yet.",
+      params: ["count"],
+    },
     "scan.dock.label": { text: "Scan", params: [] },
     "scan.dock.action": { text: "Scan", params: [] },
     "scan.dock.last": {
@@ -35,12 +39,20 @@ export const scanMessages = {
       params: [],
     },
     "scan.dock.reason.auth-expired": { text: "An account needs to be reconnected.", params: [] },
+    "scan.dock.reason.model-unavailable": {
+      text: "The local model is not available, so your email is not sorted yet. Try again in a moment.",
+      params: [],
+    },
     "scan.dock.reason.unknown": {
       text: "Something interrupted the scan. Nothing was changed.",
       params: [],
     },
   },
   fr: {
+    "nav.unclassified": {
+      text: "{count, plural, one {# email n’est pas classé} other {# emails ne sont pas classés}} pour l’instant.",
+      params: ["count"],
+    },
     "scan.dock.label": { text: "Analyse", params: [] },
     "scan.dock.action": { text: "Analyser", params: [] },
     "scan.dock.last": {
@@ -75,12 +87,20 @@ export const scanMessages = {
       params: [],
     },
     "scan.dock.reason.auth-expired": { text: "Un compte doit être reconnecté.", params: [] },
+    "scan.dock.reason.model-unavailable": {
+      text: "Le modèle local n’est pas disponible : vos emails ne sont pas encore triés. Réessayez dans un instant.",
+      params: [],
+    },
     "scan.dock.reason.unknown": {
       text: "Quelque chose a interrompu l’analyse. Rien n’a été modifié.",
       params: [],
     },
   },
   ja: {
+    "nav.unclassified": {
+      text: "{count, number} 件のメールはまだ分類されていません。",
+      params: ["count"],
+    },
     "scan.dock.label": { text: "スキャン", params: [] },
     "scan.dock.action": { text: "スキャン", params: [] },
     "scan.dock.last": {
@@ -112,6 +132,10 @@ export const scanMessages = {
       params: [],
     },
     "scan.dock.reason.auth-expired": { text: "再接続が必要なアカウントがあります。", params: [] },
+    "scan.dock.reason.model-unavailable": {
+      text: "ローカルモデルを利用できないため、メールはまだ整理されていません。しばらくしてからもう一度お試しください。",
+      params: [],
+    },
     "scan.dock.reason.unknown": {
       text: "スキャンが中断されました。何も変更されていません。",
       params: [],

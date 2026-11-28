@@ -2,6 +2,7 @@ import type { Account } from "@pochimail/accounts/model/account";
 import type { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import type { CountTypes } from "@pochimail/classification/use-cases/count-types";
+import type { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import type { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import type { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
@@ -24,6 +25,7 @@ export interface HandlerDeps {
   readonly listAccounts: ListAccounts;
   readonly getOverview: GetOverview;
   readonly types: CountTypes;
+  readonly unclassified: CountUnclassified;
   readonly topics: CountTopics;
   readonly digestStatus: GetDigestStatus;
   readonly settings: ManageSettings;
@@ -49,6 +51,7 @@ const scanFailureReason = (code: string): ScanFailureReason => {
   if (code === "provider.offline") return "offline";
   if (code === "provider.rate_limited") return "rate-limited";
   if (code === "provider.auth_expired") return "auth-expired";
+  if (code === "ai.unavailable") return "model-unavailable";
   return "unknown";
 };
 
@@ -150,6 +153,13 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           ),
         );
       },
+      "mailbox.unclassified": async ({ accountIds }) =>
+        unwrapOrThrow(
+          await deps.unclassified.execute(
+            workspaceId,
+            accountIds.map((id) => unwrapOrThrow(AccountId(id))),
+          ),
+        ),
       "mailbox.topics": async ({ accountIds }) =>
         unwrapOrThrow(
           await deps.topics.execute(

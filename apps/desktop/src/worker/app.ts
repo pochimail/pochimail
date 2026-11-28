@@ -1,35 +1,77 @@
+import type { Account } from "@pochimail/accounts/model/account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
+import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import { CountTypes } from "@pochimail/classification/use-cases/count-types";
+import { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
-import { FolderChoice } from "@pochimail/documents/use-cases/folder-choice";
-import { ListDocuments } from "@pochimail/documents/use-cases/list-documents";
-import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
-import { AccountId } from "@pochimail/kernel/ids";
+import type { Clock } from "@pochimail/kernel/clock";
+import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import type { Logger } from "@pochimail/logger/logger";
+import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createInMemoryEventBus } from "@pochimail/pipeline/in-memory-event-bus";
+import type { JobQueue } from "@pochimail/pipeline/job-queue";
+import type { OutboxStore } from "@pochimail/pipeline/outbox";
 import { createOutboxRelay } from "@pochimail/pipeline/outbox-relay";
 import { createPowerLimiter } from "@pochimail/pipeline/power-limiter";
+import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
+import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
 import { CLASSIFY_LIMITS, limitClassifier } from "@pochimail/workflows/jobs/limit-classifier";
 import { pauseScansOnLowPower } from "@pochimail/workflows/jobs/pause-scans-on-low-power";
+import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
+import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import type { Handlers } from "../shared/ipc/server.ts";
+import type { NotifyMessage } from "../shared/notifications.ts";
+import type { DeviceName } from "../shared/platform-port.ts";
+import type { SettingsStore } from "../shared/settings.ts";
 import { startAccountSync } from "./account-sync.ts";
 import { createActivityProcedures } from "./activity-procedures.ts";
-import type { WorkerAdapters } from "./adapters.ts";
 import { createCleanupProcedures } from "./cleanup-procedures.ts";
 import { createDigestTally } from "./digest-tally.ts";
-import { createDocumentProcedures } from "./document-procedures.ts";
+import { composeDocumentProcedures, type DocumentAdapters } from "./document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
-import { createReviewProcedures } from "./review-procedures.ts";
+
+/**
+ * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real
+ * provider adapters are two implementations of this one shape; nothing in `createWorkerApp` or the handlers names either.
+ */
+export interface WorkerAdapters {
+  readonly workspaceId: WorkspaceId;
+  readonly clock: Clock;
+  readonly random: () => number;
+  readonly timer: Timer;
+  readonly logger: Logger;
+  /** A new, unique id for a scan job. */
+  readonly newJobId: () => string;
+  readonly uow: UnitOfWork;
+  readonly outboxStore: OutboxStore;
+  readonly queue: JobQueue;
+  readonly settings: SettingsStore;
+  readonly classifier: Classifier;
+  /** Without it scans keep one classify batch at a time and never pause for power. */
+  readonly power?: PowerMonitor;
+  /** What the main window is doing, for the polling cadence (ADR 0004). */
+  readonly activity: WindowActivity;
+  /** One way to main, which shows Pochimail's own notifications; without it nothing is announced. */
+  readonly sendNotification?: (message: NotifyMessage) => void;
+  /** Drops what the model host remembers of mail; called when an account is removed. */
+  readonly clearClassifierCache?: () => void;
+  /** The mail provider of one connected account. */
+  readonly providerFor: (account: Account) => MailProvider;
+  readonly deviceName: () => DeviceName;
+  /** Without it the Documents procedures are not served. */
+  readonly documents?: DocumentAdapters;
+}
 
 export interface WorkerApp {
   readonly handlers: Handlers;
@@ -162,6 +204,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
     types: new CountTypes({ uow }),
+    unclassified: new CountUnclassified({ uow }),
     topics: new CountTopics({ uow }),
     digestStatus: new GetDigestStatus({ tally }),
     settings,
@@ -188,40 +231,15 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         },
       }),
       ...createActivityProcedures({ workspaceId, uow }),
-      ...createReviewProcedures({
-        workspaceId,
-        clock,
-        uow,
-        ...(adapters.displayFor === undefined ? {} : { displayFor: adapters.displayFor }),
-      }),
     },
     subscriptions: base.subscriptions,
   };
 
-  const { documents } = adapters;
-  if (documents) {
-    const folder = new FolderChoice({ store: documents.store });
+  if (adapters.documents)
     Object.assign(
       handlers.procedures,
-      createDocumentProcedures({
-        workspaceId,
-        folder,
-        chooseFolder: documents.chooseFolder,
-        list: new ListDocuments({
-          index: documents.index,
-          source: documents.attachments,
-          store: documents.store,
-        }),
-        save: new SaveDocuments({
-          source: documents.attachments,
-          store: documents.store,
-          writer: documents.writer,
-          folder,
-          clock,
-        }),
-      }),
+      composeDocumentProcedures({ workspaceId, clock, documents: adapters.documents }),
     );
-  }
   return {
     handlers,
     emitAppEvent: base.emitAppEvent,
