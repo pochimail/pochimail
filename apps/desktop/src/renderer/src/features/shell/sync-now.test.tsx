@@ -20,13 +20,11 @@ const accounts = [
   { id: "a2", provider: "google" as const, displayName: "bob@example.test" },
 ];
 const zeroCounts = {
-  people: 0,
-  records: 0,
-  "purchases-travel": 0,
-  "sign-ins-security": 0,
-  notifications: 0,
-  newsletters: 0,
-  promotions: 0,
+  personal: 0,
+  transactional: 0,
+  notification: 0,
+  newsletter: 0,
+  promotion: 0,
 };
 
 const setup = (options: { path?: string; status?: Status } = {}) => {
@@ -41,10 +39,11 @@ const setup = (options: { path?: string; status?: Status } = {}) => {
   };
   serveRpc(fromDomPort(port2), {
     procedures: {
-      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true }),
+      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "device.name": () => "device" as const,
       "accounts.list": () => accounts,
-      "mailbox.categories": () => zeroCounts,
+      "mailbox.types": () => zeroCounts,
+      "mailbox.topics": () => [],
       "overview.get": () => ({
         scanned: 0,
         toReview: 0,
@@ -100,18 +99,18 @@ const finish = async (state: ReturnType<typeof setup>, outcome: Outcome, last: S
   state.release(outcome);
 };
 
-describe("Sync now in the shell", () => {
+describe("Scan in the shell", () => {
   it("shows the running state, stays disabled during the run and is enabled again after it", async () => {
-    // Guards: a Sync now that can be pressed twice, or that never comes back after the run.
+    // Guards: a Scan that can be pressed twice, or that never comes back after the run.
     const state = setup();
-    await userEvent.click(await button("Sync now"));
-    const running = await button("Syncing…");
+    await userEvent.click(await button("Scan"));
+    const running = await button("Scanning…");
     expect((running as HTMLButtonElement).disabled).toBe(true);
     expect(running.getAttribute("aria-busy")).toBe("true");
     expect(state.calls).toEqual([{}]);
 
     await finish(state, { results: [] }, []);
-    const again = await button("Sync now");
+    const again = await button("Scan");
     await waitFor(() => expect((again as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -119,14 +118,14 @@ describe("Sync now in the shell", () => {
   it("syncs only the selected account, and All accounts when none is selected", async () => {
     // Guards: a button that syncs every account while one is selected, or the reverse.
     const one = setup({ path: "/overview?account=a2" });
-    await userEvent.click(await button("Sync now"));
+    await userEvent.click(await button("Scan"));
     expect(one.calls).toEqual([{ accountId: "a2" }]);
   });
 
   it("a button that finds a sync already running after a reload is disabled", async () => {
     // Guards: a reload that lets a second sync start while one is running.
     setup({ status: [{ accountId: "a1", running: true, last: null }] });
-    const running = await button("Syncing…");
+    const running = await button("Scanning…");
     expect((running as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -161,11 +160,11 @@ describe("Sync now in the shell", () => {
     it(`enables the button again after ${name} and says what to do`, async () => {
       // Guards: an error that is swallowed, leaves the button stuck, or names no next step.
       const state = setup();
-      await userEvent.click(await button("Sync now"));
+      await userEvent.click(await button("Scan"));
       await finish(state, { results: [{ accountId: "a1", result }] }, [
         { accountId: "a1", running: false, last: { result, at: 1 } },
       ]);
-      const again = await button("Sync now");
+      const again = await button("Scan");
       await waitFor(() => expect((again as HTMLButtonElement).disabled).toBe(false));
       const message = await screen.findByRole("status");
       expect(message.textContent).toMatch(shows);
@@ -177,7 +176,7 @@ describe("Sync now in the shell", () => {
   it("names the account that failed when All accounts is synced, and the other is not blamed", async () => {
     // Guards: a failure that does not say which account, or one that taints the others.
     const state = setup();
-    await userEvent.click(await button("Sync now"));
+    await userEvent.click(await button("Scan"));
     await finish(
       state,
       {
@@ -203,7 +202,7 @@ describe("Sync now in the shell", () => {
   it("a Reconnect on an expired sign-in opens Connect", async () => {
     // Guards: an expired sign-in that offers no way back.
     const state = setup();
-    await userEvent.click(await button("Sync now"));
+    await userEvent.click(await button("Scan"));
     await finish(state, { results: [{ accountId: "a1", result: { status: "needs-reauth" } }] }, [
       { accountId: "a1", running: false, last: { result: { status: "needs-reauth" }, at: 1 } },
     ]);

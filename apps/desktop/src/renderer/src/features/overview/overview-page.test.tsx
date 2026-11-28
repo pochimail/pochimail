@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -37,8 +37,8 @@ const sorted: Overview = {
   important: 2,
   oldestWaitingDays: 9,
   cleanable: [
-    { category: "newsletters", count: 300 },
-    { category: "notifications", count: 120 },
+    { category: "newsletter", count: 300 },
+    { category: "notification", count: 120 },
   ],
   figures: {
     archived: 120,
@@ -53,7 +53,7 @@ const sorted: Overview = {
 const smallSizes: Overview = {
   ...sorted,
   scanned: 24,
-  cleanable: [{ category: "promotions", count: 6 }],
+  cleanable: [{ category: "promotion", count: 6 }],
   figures: {
     archived: 3,
     savedCount: 4,
@@ -68,6 +68,7 @@ const setup = (
   initial: Record<string, Overview>,
   path = "/overview",
   locale?: "en" | "fr" | "ja",
+  noAccounts = false,
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -79,6 +80,7 @@ const setup = (
     /** The worker's live scan jobs; Pause and Resume change them like the real runner does. */
     jobs: [] as OutputOf<"scan.status">,
     failOverview: false,
+    noAccounts,
     statusAsked: 0,
     stopped: 0,
     emitters: new Map<string, ((e: EventOf<"scan.progress">) => void)[]>(),
@@ -90,20 +92,25 @@ const setup = (
   };
   serveRpc(fromDomPort(port2), {
     procedures: {
-      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true }),
+      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "device.name": () => "device" as const,
-      "accounts.list": () => [
-        { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
-        { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
-      ],
-      "mailbox.categories": () => ({
-        people: 0,
-        records: 0,
-        "purchases-travel": 0,
-        "sign-ins-security": 0,
-        notifications: 0,
-        newsletters: 0,
-        promotions: 0,
+      "accounts.list": () =>
+        state.noAccounts
+          ? []
+          : [
+              { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
+              { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
+            ],
+      "scan.start": ({ accountId }) => {
+        state.calls.push(`start:${accountId}`);
+        return { jobId: `job-${accountId}` };
+      },
+      "mailbox.types": () => ({
+        personal: 0,
+        transactional: 0,
+        notification: 0,
+        newsletter: 0,
+        promotion: 0,
       }),
       "scan.status": ({ accountIds }) => {
         state.statusAsked++;
@@ -361,10 +368,20 @@ describe("overview", () => {
     expect(within(document.body).getByText("1 account")).toBeTruthy();
   });
 
-  it("shows the empty state, not a ledger of zeros, for an account with no emails (guards zeros on a fresh account)", async () => {
-    setup({ all: empty });
+  it("asks to connect only when no account exists (guards the connect prompt on a connected account)", async () => {
+    const state = setup({ all: empty }, "/overview", undefined, true);
     expect(await screen.findByRole("heading", { name: "No emails yet" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect an account" })).toBeTruthy();
+    expect(state.noAccounts).toBe(true);
     expect(screen.queryByText("Catch what matters")).toBeNull();
+  });
+
+  it("says it is syncing, with a retry that restarts the scan, for a connected account with no mail (guards 'Connect an account' after a connect)", async () => {
+    const state = setup({ all: empty });
+    expect(await screen.findByRole("heading", { name: "Syncing your first emails" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Connect an account" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
   it("says nothing needs attention when the mailbox is sorted and clean (guards an empty section with no sentence)", async () => {
@@ -397,29 +414,23 @@ describe("overview", () => {
       all: {
         ...sorted,
         cleanable: [
-          { category: "promotions", count: 400 },
-          { category: "notifications", count: 120 },
-          { category: "sign-ins-security", count: 80 },
-          { category: "newsletters", count: 300 },
+          { category: "promotion", count: 400 },
+          { category: "notification", count: 120 },
+          { category: "newsletter", count: 300 },
         ],
       },
     });
     await screen.findByText("Delete old promotions");
     const cases = [
-      { label: "Delete old promotions", path: "/category/promotions", review: "delete" },
-      {
-        label: "Delete expired sign-in codes",
-        path: "/category/sign-ins-security",
-        review: "delete",
-      },
+      { label: "Delete old promotions", path: "/type/promotion", review: "delete" },
       {
         label: "Archive alert emails",
-        path: "/category/notifications",
+        path: "/type/notification",
         review: "archive",
       },
       {
         label: "Unsubscribe from newsletters",
-        path: "/category/newsletters",
+        path: "/type/newsletter",
         review: "unsubscribe",
       },
     ];
@@ -445,7 +456,7 @@ describe("overview", () => {
     ];
     for (const [label, review] of cases) {
       await user.click(reviewButton(label));
-      await waitFor(() => expect(router.state.location.pathname).toBe("/category/people"));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/type/personal"));
       expect(router.state.location.search).toMatchObject({ review });
       expect(router.state.location.search).not.toMatchObject({ review: "delete" });
       await user.click(await screen.findByRole("button", { name: "Back to overview" }));
@@ -459,7 +470,7 @@ describe("overview", () => {
       all: {
         ...sorted,
         figures: empty.figures,
-        cleanable: [{ category: "promotions", count: 400 }],
+        cleanable: [{ category: "promotion", count: 400 }],
       },
     });
     await screen.findByText("Delete old promotions");

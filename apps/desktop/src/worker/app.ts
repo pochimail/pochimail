@@ -1,12 +1,13 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
-import { CountCategories } from "@pochimail/classification/use-cases/count-categories";
+import { CountTopics } from "@pochimail/classification/use-cases/count-topics";
+import { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
+import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createInMemoryEventBus } from "@pochimail/pipeline/in-memory-event-bus";
@@ -29,10 +30,13 @@ import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { Handlers } from "../shared/ipc/server.ts";
+import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { SettingsStore } from "../shared/settings.ts";
 import { createDigestTally } from "./digest-tally.ts";
-import { createHandlers } from "./handlers.ts";
+import { createHandlers, type WorkerHandlers } from "./handlers.ts";
+import { logScanFailure } from "./log-scan-failure.ts";
+import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
 import { ALWAYS_PLUGGED } from "./static-environment.ts";
@@ -58,6 +62,8 @@ export interface WorkerAdapters {
   readonly power?: PowerMonitor;
   /** What the main window is doing, for the polling cadence (ADR 0004). */
   readonly activity: WindowActivity;
+  /** One way to main, which shows Pochimail's own notifications; without it nothing is announced. */
+  readonly sendNotification?: (message: NotifyMessage) => void;
   /** Drops what the model host remembers of mail; called when an account is removed. */
   readonly clearClassifierCache?: () => void;
   /** The mail provider of one connected account. */
@@ -67,6 +73,12 @@ export interface WorkerAdapters {
 
 export interface WorkerApp {
   readonly handlers: Handlers;
+  /** Tells every `app.events` subscriber about something the worker did outside a scan or an action. */
+  readonly emitAppEvent: WorkerHandlers["emitAppEvent"];
+  /** Stops an account's scans and resolves once they have ended; for the account's removal. */
+  stopScans(accountId: string): Promise<void>;
+  /** Drops the figures the worker keeps in memory for a removed account. */
+  forgetDigest(accountId: string): void;
   /** Resolves once every running scan and sync has stopped (orderly shutdown, tests). */
   idle(): Promise<void>;
   /** Stops polling and waits for the syncs it started: call before the database closes. */
@@ -106,6 +118,20 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     if (event.payload.state === "disconnected") adapters.clearClassifierCache?.();
   });
 
+  const settings = new ManageSettings({ store: adapters.settings, logger: adapters.logger });
+  const { sendNotification } = adapters;
+  if (sendNotification) {
+    const notifier = createMainNotifier({ settings, workspaceId, send: sendNotification });
+    bus.subscribe("ScanCompleted", async (event) => {
+      if (event.payload.processed > 0)
+        await notifier.notify({ kind: "scan-complete", count: event.payload.processed });
+    });
+    bus.subscribe("DigestReady", async (event) => {
+      if (event.payload.itemCount > 0)
+        await notifier.notify({ kind: "digest-ready", count: event.payload.itemCount });
+    });
+  }
+
   const limiter = adapters.power && createPowerLimiter(adapters.power, CLASSIFY_LIMITS);
   // The scan and the sync after it classify through the same, power-limited classifier.
   const classifier = limiter ? limitClassifier(adapters.classifier, limiter) : adapters.classifier;
@@ -113,8 +139,8 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     uow,
     workspaceId,
     newJobId: adapters.newJobId,
-    scanFor: (account, { announceFailure }) =>
-      new RunScan({
+    scanFor: (account, { announceFailure }) => {
+      const run = new RunScan({
         announceFailure,
         uow,
         provider: adapters.providerFor(account),
@@ -131,7 +157,16 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         workspaceId,
         accountId: account.id,
         flush,
-      }),
+      });
+      return {
+        execute: async (request, signal) => {
+          const outcome = await run.execute(request, signal);
+          if (!outcome.ok && outcome.error.code !== "operation.cancelled")
+            logScanFailure(adapters.logger, outcome.error);
+          return outcome;
+        },
+      };
+    },
   });
 
   if (adapters.power) pauseScansOnLowPower(scans, adapters.power);
@@ -172,9 +207,10 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     workspaceId,
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
-    categories: new CountCategories({ uow }),
+    types: new CountTypes({ uow }),
+    topics: new CountTopics({ uow }),
     digestStatus: new GetDigestStatus({ tally }),
-    settings: new ManageSettings({ store: adapters.settings }),
+    settings,
     scans,
     syncs,
     events: bus,
@@ -182,6 +218,15 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
   return {
     handlers,
+    emitAppEvent: handlers.emitAppEvent,
+    stopScans: async (accountId) => {
+      const id = AccountId(accountId);
+      if (id.ok) await scans.stopAccount(id.value);
+    },
+    forgetDigest: (accountId) => {
+      const id = AccountId(accountId);
+      if (id.ok) tally.forget(id.value);
+    },
     idle: async () => {
       await recovery;
       await syncs.idle();

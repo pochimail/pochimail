@@ -1,26 +1,25 @@
-import { CATEGORIES } from "@pochimail/classification/model/category";
+import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import { ok, type Result } from "@pochimail/kernel/result";
 import { byText, type Data, key } from "../in-memory-store-data.ts";
+import { countMessages } from "./in-memory-reads.ts";
 import type { ReadRepositories } from "../uow-types.ts";
 
 type Guarded = <T>(
   read: () => Result<T, StorageError | NotFound>,
 ) => Promise<Result<T, StorageError | NotFound>>;
 
-/** The in-memory message reads that look at classification: emails per label, and mail with no decision yet. */
+/** The in-memory message reads that look at classification: emails per type and per topic, and mail with no decision yet. */
 export const categoryReads = (
   data: () => Data,
   guarded: Guarded,
-): Pick<ReadRepositories["messages"], "countByCategory" | "listUnclassified"> => ({
+): Pick<ReadRepositories["messages"], "countByCategory" | "countByTopic" | "listUnclassified"> => ({
   countByCategory: (ws, accountIds) =>
-    guarded(() => {
-      const counts: Record<string, number> = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
-      for (const m of data().messages.values())
-        if (m.workspaceId === ws && accountIds.includes(m.accountId))
-          counts[m.category] = (counts[m.category] ?? 0) + 1;
-      return ok(counts);
-    }) as never,
+    guarded(() =>
+      ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),
+    ) as never,
+  countByTopic: (ws, accountIds) =>
+    guarded(() => ok(countMessages(data(), ws, accountIds, (m) => m.topicIds))) as never,
   listUnclassified: (ws, accountId, limit) =>
     guarded(() =>
       ok(

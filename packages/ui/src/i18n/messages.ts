@@ -1,7 +1,8 @@
-import { appearanceMessages } from "./appearance-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
+import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
+import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
 import { summaryMessages } from "./summary-messages.ts";
@@ -9,7 +10,6 @@ import { syncMessages } from "./sync-messages.ts";
 
 /** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
 export const USER_LOCALES = ["en", "fr", "ja"] as const;
-
 export type UserLocale = (typeof USER_LOCALES)[number];
 /** `pseudo` is a dev-only layout probe: never user-selectable, never shipped as a choice. */
 export type Locale = UserLocale | "pseudo";
@@ -100,8 +100,6 @@ export const messages = {
     "Automated alerts, not emails from people. Review opens the list — nothing is archived until you approve.",
     [],
   ),
-  "overview.rec.signins.sentence": entry("Delete expired sign-in codes", []),
-  "overview.rec.signins.reason": entry("One-time codes and login alerts", []),
   "overview.scan.progress": entry("{processed, number} of {total, number} emails sorted", [
     "processed",
     "total",
@@ -115,6 +113,11 @@ export const messages = {
     [],
   ),
   "overview.empty.action": entry("Connect an account", []),
+  "overview.syncing.title": entry("Syncing your first emails", []),
+  "overview.syncing.description": entry(
+    "Nothing is sorted yet. I read your mail on this device; if this stays empty, try again.",
+    [],
+  ),
   "overview.worker.unavailable": entry("I could not load your overview.", []),
   "overview.retry": entry("Try again", []),
   "overview.scan.paused": entry("Paused. Nothing was changed.", []),
@@ -189,7 +192,8 @@ export const messages = {
   "activity.title": entry("Activity", []),
   "settings.title": entry("Settings", []),
   "settings.description": entry("Preferences and account settings will appear here.", []),
-  ...appearanceMessages.en,
+  ...settingsMessages.en,
+  ...pochimailNotificationMessages.en,
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Main navigation", []),
   "nav.email": entry("Email", []),
@@ -199,14 +203,13 @@ export const messages = {
   "switcher.menu": entry("Account", []),
   "switcher.all": entry("All accounts", []),
   "switcher.add": entry("Add another account", []),
-  "category.people": entry("People", []),
-  "category.records": entry("Records", []),
-  "category.purchasesTravel": entry("Purchases & travel", []),
-  "category.signInsSecurity": entry("Sign-ins & security", []),
-  "category.notifications": entry("Alert emails", []),
-  "category.newsletters": entry("Newsletters", []),
-  "category.promotions": entry("Promotions", []),
-  "category.placeholder": entry("Emails in this category will appear here.", []),
+  "nav.empty": entry("{name}, empty", ["name"]),
+  "nav.topics": entry("Topics", []),
+  "type.personal": entry("Personal", []),
+  "type.transactional": entry("Transactional", []),
+  "type.notification": entry("Alert emails", []),
+  "type.newsletter": entry("Newsletters", []),
+  "type.promotion": entry("Promotions", []),
   ...notificationMessages.en,
   "devGallery.title": entry("Dev gallery", []),
   "devGallery.description": entry("States and motion previews for development.", []),
@@ -273,13 +276,6 @@ export const messages = {
     [],
   ),
   "state.nothingToDo.action": entry("Back to overview", []),
-  "state.updateReady.title": entry("A new version is ready", []),
-  "state.updateReady.body": entry(
-    "Pochimail {version} is ready. It installs when you restart, and your emails stay where they are.",
-    ["version"],
-  ),
-  "state.updateReady.restart": entry("Restart now", []),
-  "state.updateReady.whatsNew": entry("What’s new", []),
 } as const;
 export type MessageKey = keyof typeof messages;
 /** Params are derived from the catalog entry, so a renamed placeholder breaks the call site. */

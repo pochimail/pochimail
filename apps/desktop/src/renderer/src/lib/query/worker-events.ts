@@ -5,12 +5,19 @@ import type { OptimisticActionRegistry } from "./optimistic.ts";
 const INITIAL_BACKOFF_MS = 250;
 const MAX_BACKOFF_MS = 4000;
 
+/** The events that change which accounts are connected and in what state. */
+export type AccountEvent = Extract<
+  EventOf<"app.events">,
+  { type: "NeedsReauth" | "Reconnected" | "AccountRemoved" }
+>;
+
 type AppEventHandlers = {
   readonly registry: OptimisticActionRegistry;
   readonly onMailboxChanged: () => void;
   readonly onScanFailed: () => void;
   readonly onScanEnded: () => void;
   readonly onDigestReady: () => void;
+  readonly onAccountChanged: (event: AccountEvent) => void;
   readonly onSyncChanged: (finished: boolean) => void;
 };
 
@@ -37,6 +44,11 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
     case "DigestReady":
       handlers.onDigestReady();
       break;
+    case "NeedsReauth":
+    case "Reconnected":
+    case "AccountRemoved":
+      handlers.onAccountChanged(event);
+      break;
     case "SyncChanged":
       handlers.onSyncChanged(!event.running);
       break;
@@ -54,7 +66,9 @@ export const subscribeAppEvents = (
   onScanEnded: () => void = () => {},
   /** A digest was tallied: the summary's counts must be re-read. */
   onDigestReady: () => void = () => {},
-  /** A sync started or ended: the shell's Sync now state must be re-read, and the figures when it ended. */
+  /** An account lost access, got it back or was removed. */
+  onAccountChanged: AppEventHandlers["onAccountChanged"] = () => {},
+  /** A sync started or ended: the shell's Scan button state must be re-read, and the figures when it ended. */
   onSyncChanged: (finished: boolean) => void = () => {},
 ): (() => void) => {
   let closed = false;
@@ -76,6 +90,7 @@ export const subscribeAppEvents = (
             onScanFailed,
             onScanEnded,
             onDigestReady,
+            onAccountChanged,
             onSyncChanged,
           });
         },

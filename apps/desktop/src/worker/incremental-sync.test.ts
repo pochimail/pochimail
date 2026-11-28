@@ -167,8 +167,8 @@ describe("incremental sync after the first scan, on the real database", () => {
 });
 
 type Counts = Record<string, number>;
-const categories = async (kit: Awaited<ReturnType<typeof createSyncKit>>) =>
-  (await kit.call("mailbox.categories", { accountIds: await accountIds(kit) })) as Counts;
+const typeCounts = async (kit: Awaited<ReturnType<typeof createSyncKit>>) =>
+  (await kit.call("mailbox.types", { accountIds: await accountIds(kit) })) as Counts;
 const accountIds = async (kit: Awaited<ReturnType<typeof createSyncKit>>) =>
   ((await kit.call("accounts.list")) as { id: string }[]).map((a) => a.id);
 
@@ -182,11 +182,11 @@ describe("mail that the sync stores after the first scan", () => {
     gmail.add(mail(5, "box0"));
     await kit.advance(60_000);
     expect(await kit.scanned()).toBe(5);
-    const counts = await categories(kit);
+    const counts = await typeCounts(kit);
     // The three plain mails of the first scan and the plain one synced later have the same facts: one type.
-    expect(counts.people).toBe(4);
-    expect(counts.newsletters).toBe(1);
-    expect(counts.notifications).toBe(0);
+    expect(counts.personal).toBe(4);
+    expect(counts.newsletter).toBe(1);
+    expect(counts.notification).toBe(0);
   });
 
   it("is stored with the cursor advanced when the classifier is down, and classified once on the next run with no repeated event", async () => {
@@ -196,12 +196,12 @@ describe("mail that the sync stores after the first scan", () => {
     gmail.add(newsletter(4));
     await kit.advance(60_000);
     expect(await kit.scanned()).toBe(4);
-    expect((await categories(kit)).newsletters).toBe(0);
+    expect((await typeCounts(kit)).newsletter).toBe(0);
     const calls = gmail.requests().length;
 
     kit.classifier.faults.clear();
     await kit.advance(60_000);
-    expect((await categories(kit)).newsletters).toBe(1);
+    expect((await typeCounts(kit)).newsletter).toBe(1);
     // The mail was not read again: the second run only caught up on what was left unclassified.
     expect(
       gmail
@@ -213,7 +213,7 @@ describe("mail that the sync stores after the first scan", () => {
 
     const ids = await kit.committedEventIds();
     expect(ids.filter((id) => id.startsWith("classified:box0-m4:"))).toEqual([
-      "classified:box0-m4:newsletters",
+      "classified:box0-m4:newsletter",
     ]);
   });
 

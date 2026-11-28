@@ -1,6 +1,7 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
+import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { openStorage } from "@pochimail/db/open-storage";
 import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
@@ -26,6 +27,7 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import type { Handlers } from "../shared/ipc/server.ts";
+import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
 import { createAccountProcedures } from "./account-procedures.ts";
@@ -42,11 +44,14 @@ export interface AccountsRuntimeOptions {
   readonly logger: Logger;
   readonly deviceName: () => DeviceName;
   readonly classifier: Classifier;
+  /** Lets scans slow down or pause on battery and sleep. */
+  readonly power?: PowerMonitor;
+  /** Sends a notification to main, which shows it (ADR 0008). */
+  readonly sendNotification?: (message: NotifyMessage) => void;
   /** Drops what the model host remembers of mail; called when an account is removed. */
   readonly clearClassifierCache?: () => void;
   /** Tests drive time and the machine's state; the app leaves these out. */
   readonly clock?: Clock;
-  readonly power?: PowerMonitor;
   /** What the window is doing; main feeds it through the worker entry. */
   readonly activity: WindowActivity;
   /** Tests point the providers at local fakes; the app leaves this out and uses the real hosts. */
@@ -65,7 +70,11 @@ export interface AccountsRuntimeOptions {
 export const createAccountsRuntime = (
   start: WorkerStart,
   options: AccountsRuntimeOptions,
-): (WorkerApp & { readonly close: () => Promise<void> }) | undefined => {
+):
+  | (Pick<WorkerApp, "handlers" | "idle" | "stop" | "accountConnected"> & {
+      readonly close: () => Promise<void>;
+    })
+  | undefined => {
   if (start.databaseKey === undefined) return undefined;
   const storage = openStorage(start.databasePath, start.databaseKey);
   start.databaseKey.fill(0);
@@ -119,6 +128,9 @@ export const createAccountsRuntime = (
     classifier: options.classifier,
     ...(options.power === undefined ? {} : { power: options.power }),
     activity: options.activity,
+    ...(options.sendNotification === undefined
+      ? {}
+      : { sendNotification: options.sendNotification }),
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
@@ -143,8 +155,16 @@ export const createAccountsRuntime = (
   });
   const accounts = createAccountProcedures({
     revoke: (token, signal) => revoker.revoke("gmail", token, signal),
+    forgetTokens: (accountId) => tokenSources.delete(accountId),
+    stopScans: app.stopScans,
+    forgetDigest: app.forgetDigest,
+    ...(options.clearClassifierCache === undefined
+      ? {}
+      : { clearClassifierCache: options.clearClassifierCache }),
+    emit: app.emitAppEvent,
     workspaceId: LOCAL_WORKSPACE,
     uow,
+    removeAccount: new RemoveAccount({ uow, secrets: start.secrets, revoker, clock }),
     connectAccount: new ConnectAccount({
       uow,
       secrets: start.secrets,
@@ -157,19 +177,21 @@ export const createAccountsRuntime = (
         { provider: "google", autonomy: DEFAULT_APP_SETTINGS.autonomy, config: oauthConfig },
         signal,
       ),
-    // The first scan of a new account starts right after connecting; a failure is the scan's own event, never the connect's.
+    // A scan of a new or reconnected account starts right after; a failure is the scan's own event, never the connect's.
     startScan: async (accountId) => {
       // Signing in again is how an expired sign-in is repaired; syncing is worth trying again.
       const parsed = AccountId(accountId);
       if (parsed.ok) app.accountConnected(parsed.value);
       try {
-        await app.handlers.procedures["scan.start"]?.({ accountId });
+        const started = await app.handlers.procedures["scan.start"]?.({ accountId });
+        if (started === undefined) throw new Error("scan.start is not served");
+        return started;
       } catch {
-        options.logger.error("first scan could not start", {
+        options.logger.error("scan could not start", {
           operation: "scan.start",
           code: "storage.failed",
         });
-        throw new Error("first scan could not start");
+        throw new Error("scan could not start");
       }
     },
   });

@@ -4,7 +4,7 @@ import { useWorkerClient } from "../../lib/worker-context.tsx";
 
 const REFRESH_EVERY_MS = 2000;
 
-/** A category appears when it gets mail (D5): while an account scans, refresh the counts at most every 2 s. */
+/** A section's count follows the mail it gets: while an account scans, refresh the counts at most every 2 s. */
 export function useRefreshCategoriesWhileScanning(accounts: readonly { id: string }[]) {
   const accountIds = accounts.map((a) => a.id);
   const client = useWorkerClient();

@@ -61,6 +61,7 @@ export function createSqliteRepositories(
     query: lift(core.messages.query),
     latestSequence: lift(core.messages.latestSequence),
     countByCategory: lift(core.messages.countByCategory),
+    countByTopic: lift(core.messages.countByTopic),
     listUnclassified: lift(core.messages.listUnclassified),
   };
   const derived = {
@@ -83,6 +84,7 @@ export function createSqliteRepositories(
     listForAction: lift(core.actionLog.listForAction),
     listForKey: lift(core.actionLog.listForKey),
     listForBatch: lift(core.actionLog.listForBatch),
+    lastSeq: lift(core.actionLog.lastSeq),
     listPending: lift(core.actionLog.listPending),
     list: lift(core.actionLog.list),
   };
@@ -118,6 +120,7 @@ export function createSqliteRepositories(
       ...messages,
       upsertMany: lift(core.messages.upsertMany),
       setCategory: lift(core.messages.setCategory),
+      setTopics: lift(core.messages.setTopics),
     },
     threads: { ...threads, upsert: lift(core.threads.upsert) },
     derived: { ...derived, save: lift(core.derived.save) },

@@ -15,7 +15,7 @@ interface Props {
   readonly onReconnect: () => void;
 }
 
-/** "Sync now" for the selected account or All accounts, with the plain-words result of the last sync under it. */
+/** The Scan button for the selected account or All accounts, with the plain-words result of the last sync under it. */
 export function SyncNow({ accounts, selected, onReconnect }: Props) {
   const t = useT();
   const locale = useLocale();

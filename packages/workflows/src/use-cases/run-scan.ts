@@ -1,5 +1,6 @@
+import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-account-needs-reauth";
 import { BuildDigest } from "@pochimail/cleanup/use-cases/build-digest";
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
+import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
 import { type DomainError, StorageError } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
@@ -39,7 +40,10 @@ export interface RunScanOutcome {
 export class RunScan {
   constructor(private readonly deps: RunScanDeps) {}
 
-  /** A failed run announces `ScanFailed` (code only) so the screen can say so, then returns the error. */
+  /**
+   * A failed run announces `ScanFailed` (code only) so the screen can say so, then returns the error.
+   * Expired credentials also put the account in `needs_reauth`, so the person is asked to reconnect.
+   */
   async execute(
     request: RunScanRequest,
     signal: CancelSignal,
@@ -50,10 +54,18 @@ export class RunScan {
       const outcome = await this.run(request, signal);
       if (outcome.ok) return outcome;
       failure = outcome.error;
-    } catch {
-      failure = new StorageError();
+    } catch (cause) {
+      failure = new StorageError("Scan crashed", { cause });
     }
-    if (failure.code !== "operation.cancelled" && this.deps.announceFailure !== false) {
+    if (failure.code !== "operation.cancelled") {
+      // A grant the provider refuses even after a token refresh is dead: only reconnecting helps (ADR 0007).
+      if (failure.code === "provider.auth_expired")
+        await new MarkAccountNeedsReauth({ uow, clock }).execute(
+          { workspaceId, accountId },
+          createCancelSource().signal,
+        );
+      // A sync's own scan reports through the sync, not as a failed scan.
+      if (this.deps.announceFailure === false) return err(failure);
       const event = {
         id: `scan:${request.jobId}:failed:${clock.now().getTime()}`,
         type: "ScanFailed",

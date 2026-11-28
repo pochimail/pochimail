@@ -36,7 +36,10 @@ export interface ScanRunnerDeps {
   /** A new, unique job id. */
   readonly newJobId: () => string;
   /** The scan for one account; the composition root wires its provider and classifier. */
-  readonly scanFor: (account: Account, options: { readonly announceFailure: boolean }) => RunScan;
+  readonly scanFor: (
+    account: Account,
+    options: { readonly announceFailure: boolean },
+  ) => Pick<RunScan, "execute">;
 }
 
 /**
@@ -107,6 +110,13 @@ export class ScanRunner {
       job.stop?.();
     }
     return ok(undefined);
+  }
+
+  /** Stops every scan of an account and waits until each run has ended, so nothing of it is written afterwards. */
+  async stopAccount(accountId: AccountId): Promise<void> {
+    const mine = [...this.jobs.values()].filter((job) => job.accountId === accountId);
+    for (const job of mine) this.cancel(job.id);
+    await Promise.all(mine.map((job) => job.run));
   }
 
   /** Read-only: the running and paused jobs, optionally for some accounts. Never starts or changes anything. */
@@ -194,10 +204,13 @@ export class ScanRunner {
       if (stop.signal.aborted) return;
       const found = await this.deps.uow.reads.accounts.get(this.deps.workspaceId, job.accountId);
       const outcome = found.ok
-        ? await this.deps
-            .scanFor(found.value, { announceFailure: job.announceFailure })
-            .execute({ jobId: job.id, processedBefore: job.processed }, stop.signal)
-            .catch(() => undefined)
+        ? // Building the scan can throw (a missing client id): that fails the job, it never leaves it running.
+          await (async () =>
+            this.deps
+              .scanFor(found.value, { announceFailure: job.announceFailure })
+              .execute({ jobId: job.id, processedBefore: job.processed }, stop.signal))().catch(
+            () => undefined,
+          )
         : undefined;
       if (outcome?.ok) {
         job.processed = outcome.value.processed;

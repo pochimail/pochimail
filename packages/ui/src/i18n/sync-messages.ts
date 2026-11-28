@@ -1,9 +1,9 @@
-/** Sync now copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
+/** Scan button copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const syncMessages = {
   en: {
     "sync.progress": { text: "Syncing your email", params: [] },
-    "sync.now": { text: "Sync now", params: [] },
-    "sync.running": { text: "Syncing…", params: [] },
+    "sync.now": { text: "Scan", params: [] },
+    "sync.running": { text: "Scanning…", params: [] },
     "sync.offline": { text: "You’re offline. We’ll sync when you’re back.", params: [] },
     "sync.authExpired": { text: "{account} needs you to sign in again.", params: ["account"] },
     "sync.reconnect": { text: "Reconnect", params: [] },
@@ -19,8 +19,8 @@ export const syncMessages = {
   },
   fr: {
     "sync.progress": { text: "Synchronisation de vos emails", params: [] },
-    "sync.now": { text: "Synchroniser maintenant", params: [] },
-    "sync.running": { text: "Synchronisation…", params: [] },
+    "sync.now": { text: "Analyser", params: [] },
+    "sync.running": { text: "Analyse en cours…", params: [] },
     "sync.offline": {
       text: "Vous êtes hors ligne. Nous synchroniserons dès votre retour.",
       params: [],
@@ -45,8 +45,8 @@ export const syncMessages = {
   },
   ja: {
     "sync.progress": { text: "メールを同期しています", params: [] },
-    "sync.now": { text: "今すぐ同期", params: [] },
-    "sync.running": { text: "同期しています…", params: [] },
+    "sync.now": { text: "スキャン", params: [] },
+    "sync.running": { text: "スキャン中…", params: [] },
     "sync.offline": {
       text: "オフラインです。接続が戻ったら同期します。",
       params: [],
