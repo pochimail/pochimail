@@ -1,4 +1,5 @@
 import { connectMessages } from "./connect-messages.ts";
+import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
@@ -36,6 +37,7 @@ export const fr = {
   "review.counts.deadlines": entry("Avec une échéance", []),
   "review.counts.important": entry("De personnes importantes", []),
   "review.cleanable.title": entry("À nettoyer sans risque", []),
+  ...errorMessages.fr,
   ...reviewMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
   "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),
@@ -114,14 +116,6 @@ export const fr = {
 
   "sync.progress": entry("Synchronisation de vos emails", []),
   "shell.loading": entry("Démarrage…", []),
-  "shell.error.title": entry("Un problème est survenu", []),
-  "shell.error.body": entry(
-    "Pochimail a rencontré un imprévu. Vos emails sont en sécurité. Réessayez ; si cela continue, redémarrez l’application.",
-    [],
-  ),
-  "error.tryAgain": entry("Réessayer", []),
-  "error.showDetails": entry("Afficher les détails", []),
-  "error.hideDetails": entry("Masquer les détails", []),
 
   "tray.open": entry("Ouvrir Pochimail", []),
   "tray.quit": entry("Quitter Pochimail", []),

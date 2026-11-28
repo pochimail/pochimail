@@ -1,4 +1,5 @@
 import { connectMessages } from "./connect-messages.ts";
+import { errorMessages } from "./error-messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -54,6 +55,7 @@ export const messages = {
   "review.counts.deadlines": entry("With deadlines", []),
   "review.counts.important": entry("From important people", []),
   "review.cleanable.title": entry("Safe to clean up", []),
+  ...errorMessages.en,
   ...reviewMessages.en,
   "review.loading": entry("Loading your review", []),
   "review.error.title": entry("I could not load your review.", []),
@@ -126,14 +128,6 @@ export const messages = {
   ...summaryMessages.en,
   "sync.progress": entry("Syncing your email", []),
   "shell.loading": entry("Starting…", []),
-  "shell.error.title": entry("Something went wrong", []),
-  "shell.error.body": entry(
-    "Pochimail hit a snag. Your emails are safe. Try again; if it keeps happening, restart the app.",
-    [],
-  ),
-  "error.tryAgain": entry("Try again", []),
-  "error.showDetails": entry("Show details", []),
-  "error.hideDetails": entry("Hide details", []),
   "tray.open": entry("Open Pochimail", []),
   "tray.quit": entry("Quit Pochimail", []),
   "welcome.headline": entry("Clean up your email. Keep what matters.", []),
