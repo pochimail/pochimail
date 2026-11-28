@@ -6,7 +6,7 @@ import { startSorting, walkToSetup } from "./onboarding.ts";
 // A scan of the small fixture is 483 messages; 20 per 200 ms page keeps it running for several seconds.
 const SCAN_PACE_MS = 200;
 
-// "<n> emails sorted so far" while the total is unknown, "<n> of <total> emails sorted" once it is.
+// The dock counts "<n> emails so far" while the total is unknown, "<n> / <total> emails" once it is.
 const COUNT_LINE = /^[\d,]+ /;
 
 // Guards: a screen of the first-run path that throws, or a Pause/Resume that does not reach the scan.
@@ -27,22 +27,21 @@ test("a new user gets from Welcome to the first summary, and can pause and resum
         const seen: number[] = [];
         Object.assign(window, { sortedCounts: seen });
         new MutationObserver(() => {
-          const text = document.querySelector('[data-slot="status-finding"]')?.textContent ?? "";
+          const text = document.querySelector('[data-slot="scan-dock-count"]')?.textContent ?? "";
           const count = /^[\d,]+/.exec(text)?.[0];
           if (count !== undefined) seen.push(Number.parseInt(count.replace(/,/g, ""), 10));
         }).observe(document.body, { childList: true, characterData: true, subtree: true });
       });
-      const line = page.locator('[data-slot="status-finding"]');
+      const line = page.locator('[data-slot="scan-dock-count"]');
       await expect(line).toHaveText(COUNT_LINE);
       const first = (await line.textContent()) ?? "";
       await expect(line).not.toHaveText(first);
     });
     await test.step("Pause holds the scan, Resume carries it on", async () => {
-      await page.getByRole("button", { name: copy("overview.pause") }).click();
-      const line = page.locator('[data-slot="status-finding"]');
-      await expect(line).toHaveText(copy("overview.scan.paused"));
-      await page.getByRole("button", { name: copy("overview.resume") }).click();
-      await expect(line).toHaveText(COUNT_LINE);
+      await page.getByRole("button", { name: copy("scan.dock.pause") }).click();
+      await expect(page.locator('[data-slot="scan-dock-title"]')).toHaveText(/^Paused/);
+      await page.getByRole("button", { name: copy("scan.dock.resume") }).click();
+      await expect(page.locator('[data-slot="scan-dock-count"]')).toHaveText(COUNT_LINE);
     });
     await test.step("The summary sheet opens when the scan is done, and closes", async () => {
       const sheet = page.getByRole("dialog", { name: copy("summary.title") });

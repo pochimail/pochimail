@@ -4,6 +4,7 @@ import { type Catalog, entry } from "./messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
+import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
@@ -18,7 +19,6 @@ export const fr = {
   "overview.title": entry("Vue d’ensemble", []),
   "overview.privacy": entry("Tout reste sur cet appareil. Rien n’est envoyé nulle part.", []),
   "overview.promise.device": entry("Vos emails ne quittent jamais votre {device}.", ["device"]),
-  "overview.sorting": entry("Je trie en privé sur votre {device}", ["device"]),
   "overview.email.count": entry(
     "{count, plural, =0 {Aucun email} one {# email} other {# emails}}",
     ["count"],
@@ -27,10 +27,6 @@ export const fr = {
   "overview.figure.archived": entry("emails archivés", []),
   "overview.figure.saved": entry("pièces jointes enregistrées", []),
   "overview.figure.unsubscribed": entry("newsletters désabonnées", []),
-  "scan.failed": entry(
-    "Je n'ai pas pu finir le tri. Rien n'a été modifié. Relancez-le et je reprendrai là où je me suis arrêté.",
-    [],
-  ),
   "overview.review": entry("Examiner", []),
   "review.counts.title": entry("Ce que j’ai trouvé", []),
   "review.counts.toReview": entry("À examiner", []),
@@ -39,11 +35,10 @@ export const fr = {
   "review.counts.important": entry("De personnes importantes", []),
   "review.cleanable.title": entry("À nettoyer sans risque", []),
   ...errorMessages.fr,
+  ...scanMessages.fr,
   ...reviewMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
   "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),
-  "overview.pause": entry("Pause", []),
-  "overview.resume": entry("Reprendre", []),
   "overview.viewSummary": entry("Voir le résumé", []),
   "overview.catch.title": entry("Ce qui compte vraiment", []),
   "overview.clean.title": entry("Faire le tri", []),
@@ -87,15 +82,9 @@ export const fr = {
     "Des alertes automatiques, pas des emails de personnes. Examiner ouvre la liste : rien n’est archivé avant votre accord.",
     [],
   ),
-  "overview.scan.progress": entry("{processed, number} emails triés sur {total, number}", [
-    "processed",
-    "total",
-  ]),
-  "overview.scan.progressNoTotal": entry("{processed, number} emails triés pour l’instant", [
-    "processed",
-  ]),
-  "overview.scan.starting": entry("Lecture de vos premiers emails…", []),
-  "overview.scan.action": entry("Analyser", []),
+  "overview.sorting": entry("Je trie en privé sur votre {device}", ["device"]),
+  "overview.pause": entry("Pause", []),
+  "overview.resume": entry("Reprendre", []),
   "overview.nothingToCatch": entry("Rien ne demande votre attention pour le moment.", []),
   "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
   "overview.empty.title": entry("Aucun email pour l’instant", []),
@@ -111,7 +100,6 @@ export const fr = {
   ),
   "overview.worker.unavailable": entry("Je n’ai pas pu charger la vue d’ensemble.", []),
   "overview.retry": entry("Réessayer", []),
-  "overview.scan.paused": entry("En pause. Rien n’a été modifié.", []),
   "overview.loading": entry("Chargement de la vue d’ensemble", []),
   ...summaryMessages.fr,
 

@@ -1,5 +1,6 @@
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
+import type { ScanFailureReason } from "../scan-failure.ts";
 import type { OptimisticActionRegistry } from "./optimistic.ts";
 
 const INITIAL_BACKOFF_MS = 250;
@@ -14,7 +15,7 @@ export type AccountEvent = Extract<
 type AppEventHandlers = {
   readonly registry: OptimisticActionRegistry;
   readonly onMailboxChanged: () => void;
-  readonly onScanFailed: () => void;
+  readonly onScanFailed: (reason: ScanFailureReason) => void;
   readonly onScanEnded: () => void;
   readonly onDigestReady: () => void;
   readonly onAccountChanged: (event: AccountEvent) => void;
@@ -35,7 +36,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
       handlers.registry.fail(event.actionId);
       break;
     case "ScanFailed":
-      handlers.onScanFailed();
+      handlers.onScanFailed(event.reason);
       handlers.onScanEnded();
       break;
     case "ScanCancelled":
@@ -59,7 +60,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
 export const subscribeAppEvents = (
   client: RpcClient,
   registry: OptimisticActionRegistry,
-  onScanFailed: () => void = () => {},
+  onScanFailed: (reason: ScanFailureReason) => void = () => {},
   /** Emails were scanned or moved: counts derived from the mailbox are stale. */
   onMailboxChanged: () => void = () => {},
   /** A scan ended without completing: the shell's progress state must be re-read. */
