@@ -1,14 +1,19 @@
+import type { Account } from "@pochimail/accounts/model/account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
+import type { Logger } from "@pochimail/logger/logger";
+import type { Timer } from "@pochimail/pipeline/event-batching";
+import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
+import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { pollAccounts } from "@pochimail/workflows/jobs/poll-accounts";
 import { scanCursorCodec } from "@pochimail/workflows/jobs/scan-pipeline";
+import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
-import type { WorkerAdapters } from "./app.ts";
 import { ALWAYS_PLUGGED } from "./static-environment.ts";
 
 type Bus = Parameters<typeof pollAccounts>[0]["events"];
@@ -22,10 +27,13 @@ export const startAccountSync = (deps: {
   readonly classifier: Classifier;
   readonly flush: () => Promise<void>;
   readonly bus: Bus;
-  readonly adapters: Pick<
-    WorkerAdapters,
-    "providerFor" | "timer" | "logger" | "power" | "activity"
-  >;
+  readonly adapters: {
+    readonly providerFor: (account: Account) => MailProvider;
+    readonly timer: Timer;
+    readonly logger: Logger;
+    readonly power?: PowerMonitor | undefined;
+    readonly activity: WindowActivity;
+  };
 }) => {
   const { uow, workspaceId, clock, scans, classifier, flush, bus, adapters } = deps;
   const syncs = new SyncRunner({
