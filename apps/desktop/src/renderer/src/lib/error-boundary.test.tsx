@@ -13,7 +13,7 @@ function Broken(): never {
   throw new Error("screen failed");
 }
 
-// Guards: a rename of the logged event blinding the E2E smoke, which looks for "renderer-error" in the console.
+// Guards: a crash screen with no stack to diagnose it, or a rename of the logged event blinding the E2E smoke, which looks for "renderer-error" in the console.
 it("logs a render failure as the renderer-error event", () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   render(
@@ -25,12 +25,16 @@ it("logs a render failure as the renderer-error event", () => {
   );
   const events = logged.mock.calls.flatMap(([line]) => {
     try {
-      return [JSON.parse(String(line)) as { event?: string; message?: string }];
+      return [JSON.parse(String(line)) as { event?: string; message?: string; stack?: string }];
     } catch {
       return [];
     }
   });
   expect(events).toContainEqual(
-    expect.objectContaining({ event: "renderer-error", message: "screen failed" }),
+    expect.objectContaining({
+      event: "renderer-error",
+      message: "screen failed",
+      stack: expect.stringContaining("screen failed"),
+    }),
   );
 });

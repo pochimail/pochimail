@@ -174,6 +174,11 @@ const createWindow = (): BrowserWindow => {
     },
   });
   window.once("ready-to-show", () => window.show());
+  // A renderer crash screen must leave its error (message and stack, no mail data) in the app's own log.
+  window.webContents.on("console-message", (details) => {
+    if (details.message.includes('"event":"renderer-error"'))
+      process.stderr.write(`${details.message}\n`);
+  });
   processWorkerLifecycle().connect(window);
   // Packaging smoke test (M0-10): report that the renderer loaded, then quit.
   if (process.env.POCHIMAIL_SMOKE === "1")
