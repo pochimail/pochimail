@@ -4,7 +4,7 @@ import { z } from "zod";
 export const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 /** Quota units of the calls that net's table does not list (Gmail "usage limits" page). */
-export const EXTRA_QUOTA_UNITS = { profile: 1, trash: 5, labels: 1 } as const;
+export const EXTRA_QUOTA_UNITS = { profile: 1, trash: 5, labels: 1, attachment: 5 } as const;
 
 export const profileSchema = z.object({ historyId: z.string() });
 
@@ -79,3 +79,31 @@ export const displaySchema = z.object({
   snippet: z.string().default(""),
   payload: z.object({ headers: z.array(headerSchema).default([]) }).default({ headers: [] }),
 });
+
+export interface GmailAttachmentPart {
+  partId: string;
+  mimeType: string;
+  filename: string;
+  headers: { name: string; value: string }[];
+  body: { attachmentId?: string | undefined; size: number; data?: string | undefined };
+  parts: GmailAttachmentPart[];
+}
+const filePartSchema: z.ZodType<GmailAttachmentPart> = z.lazy(() =>
+  z.object({
+    partId: z.string().default(""),
+    mimeType: z.string().default(""),
+    filename: z.string().default(""),
+    headers: z.array(headerSchema).default([]),
+    body: z
+      .object({
+        attachmentId: z.string().optional(),
+        size: z.number().default(0),
+        data: z.string().optional(),
+      })
+      .default({ size: 0 }),
+    parts: z.array(filePartSchema).default([]),
+  }),
+);
+/** The part tree of a message, with its filenames: read live for the Documents screen, never stored (ADR 0014). */
+export const attachmentMessageSchema = z.object({ id: z.string(), payload: filePartSchema });
+export const attachmentDataSchema = z.object({ data: z.string() });

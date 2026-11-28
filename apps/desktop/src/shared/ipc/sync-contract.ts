@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-const accountId = z.string().min(1).max(200);
-const count = z.number().int().nonnegative();
+import { accountId, count } from "./schema-parts.ts";
 
 /** How one sync ended, as a closed set the screen can explain; never a provider message, URL or token. */
 const syncResultSchema = z.discriminatedUnion("status", [

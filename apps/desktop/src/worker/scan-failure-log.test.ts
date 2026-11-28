@@ -33,6 +33,7 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
       secrets: Object.assign(secrets, {
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
       }),
+      chooseFolder: async () => null,
       openBrowser: async (url) => {
         const consent = await fetch(url, { redirect: "manual" });
         const location = consent.headers.get("location");

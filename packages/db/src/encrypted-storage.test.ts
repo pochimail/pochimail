@@ -61,7 +61,7 @@ describe("migrator", () => {
         "INSERT INTO digest_state (workspace_id, account_id, last_digest_at) VALUES ('w', 'a', '2026-01-01T00:00:00.000Z')",
       )
       .run();
-    expect(unwrap(migrate(first.writer))).toEqual({ from: 8, to: 8 });
+    expect(unwrap(migrate(first.writer))).toEqual({ from: 9, to: 9 });
     first.close();
     const again = open(path);
     expect(again.writer.prepare("SELECT count(*) AS n FROM digest_state").get()).toEqual({ n: 1 });
@@ -84,7 +84,7 @@ describe("migrator", () => {
       .run();
     old.close();
     const storage = open(path);
-    expect(storage.writer.pragma("user_version", { simple: true })).toBe(8);
+    expect(storage.writer.pragma("user_version", { simple: true })).toBe(9);
     const stored = unwrap(
       createMessageRepository(storage.writer, {
         cache: new DisplayFieldsCache(),

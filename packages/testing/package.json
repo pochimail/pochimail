@@ -5,7 +5,6 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    "./blob-store-contract": "./src/blob-store-contract.ts",
     "./contract": "./src/contract.ts",
     "./device-name-contract": "./src/device-name-contract.ts",
     "./domain-samples": "./src/domain-samples.ts",
@@ -39,7 +38,6 @@
     "./fixture-mailbox/mbox": "./src/fixture-mailbox/mbox.ts",
     "./fixtures": "./src/fixtures.ts",
     "./http-client-contract": "./src/http-client-contract.ts",
-    "./in-memory-blob-store": "./src/in-memory-blob-store.ts",
     "./in-memory-job-queue": "./src/in-memory-job-queue.ts",
     "./in-memory-notifier": "./src/in-memory-notifier.ts",
     "./in-memory-scheduler": "./src/in-memory-scheduler.ts",

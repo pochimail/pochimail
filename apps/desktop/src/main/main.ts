@@ -153,6 +153,7 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
     loadKey: () => processStorageGate().key(),
     // Sign-in consent opens in the user's browser, never in an app window (ADR 0007).
     openExternal: (url) => shell.openExternal(url),
+    chooseFolder: () => chooseFolder(),
     logger,
   });
   return workerLifecycle;
@@ -209,6 +210,10 @@ const createWindow = (): BrowserWindow => {
 
 const appUrl = (url: string): boolean => isAppUrl(url, { devServerOrigin, rendererFile });
 const openExternal = (url: string): Promise<void> => shell.openExternal(url);
+const chooseFolder = async (): Promise<string | null> => {
+  const result = await dialog.showOpenDialog({ properties: ["openDirectory", "createDirectory"] });
+  return result.canceled ? null : (result.filePaths[0] ?? null);
+};
 const windows = (): BrowserWindow[] => BrowserWindow.getAllWindows();
 
 app.on("web-contents-created", (_event, contents) => hardenWebContents(contents, appUrl));
@@ -236,12 +241,7 @@ if (holdsLock)
       ipc: ipcMain,
       openExternal,
       showItemInFolder: (path) => shell.showItemInFolder(path),
-      chooseFolder: async () => {
-        const result = await dialog.showOpenDialog({
-          properties: ["openDirectory", "createDirectory"],
-        });
-        return result.canceled ? null : (result.filePaths[0] ?? null);
-      },
+      chooseFolder,
       isAppUrl: appUrl,
       appDataDirs: () => [app.getPath("userData")],
     });

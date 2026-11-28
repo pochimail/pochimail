@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { StorageError } from "./errors.ts";
-import { andThen, err, mapResult, ok, type Result } from "./result.ts";
+import { andThen, err, mapResult, ok, type Result, unwrap } from "./result.ts";
 
 // Guards: forgetting the failure branch must not compile, and expected failures are values.
 it("narrows exhaustively and carries typed errors without throwing", () => {
@@ -23,4 +23,10 @@ it("maps and chains Ok values", () => {
       (n) => ok(n * 10),
     ),
   ).toEqual(ok(20));
+});
+
+// Guards: a test helper that hands back garbage for an Err instead of failing the test that unwrapped it.
+it("unwrap returns an Ok value and throws for an Err", () => {
+  expect(unwrap(ok(3))).toBe(3);
+  expect(() => unwrap(err(new StorageError()))).toThrow();
 });

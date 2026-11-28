@@ -208,4 +208,51 @@ describe("Gmail adapter", () => {
     expect(!second.ok && second.error).toBeInstanceOf(RateLimited);
     expect(h.server.requests().length).toBe(calls);
   });
+
+  // Guards: listing that leaks inline images as documents, or a download that fails once Gmail changes the attachment id.
+  it("lists a message's attachments live and downloads one by part id even when Gmail renumbers it", async () => {
+    const h = createGmailHarness();
+    h.deliver(makeIncomingMessage(1));
+    h.server.attach("msg-1", {
+      name: "invoice.pdf",
+      mimeType: "application/pdf",
+      bytes: new Uint8Array([1, 2, 3]),
+    });
+    h.server.attach("msg-1", {
+      name: "logo.png",
+      mimeType: "image/png",
+      bytes: new Uint8Array(9),
+      inline: true,
+    });
+    const listed = unwrap(await h.provider.listAttachments(["msg-1", "msg-404"], live()));
+    expect(listed).toEqual([
+      {
+        messageId: "msg-1",
+        partId: "1",
+        name: "invoice.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 3,
+        inline: false,
+      },
+      {
+        messageId: "msg-1",
+        partId: "2",
+        name: "logo.png",
+        mimeType: "image/png",
+        sizeBytes: 9,
+        inline: true,
+      },
+    ]);
+    expect(unwrap(await h.provider.downloadAttachment("msg-1", "1", live()))).toEqual(
+      new Uint8Array([1, 2, 3]),
+    );
+    expect((await h.provider.downloadAttachment("msg-1", "9", live())).ok).toBe(false);
+  });
+
+  // Guards: a document screen that reads as empty when Gmail is unreachable.
+  it("an attachment read that fails says so", async () => {
+    const h = createGmailHarness();
+    h.server.failNext(500);
+    expect((await h.provider.listAttachments(["msg-1"], live())).ok).toBe(false);
+  });
 });

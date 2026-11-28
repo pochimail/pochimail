@@ -32,7 +32,7 @@ it("moves every stored label and derived decision to its type and leaves the res
   }
   insertMessage.run("m-new", "newsletter", 99);
 
-  expect(unwrap(migrate(db))).toEqual({ from: 7, to: 8 });
+  expect(unwrap(migrate(db, MIGRATIONS.slice(0, 8)))).toEqual({ from: 7, to: 8 });
   const labels = (table: string) =>
     db.prepare(`SELECT category FROM ${table} ORDER BY rowid`).all() as { category: string }[];
   expect(labels("message").map((r) => r.category)).toEqual([

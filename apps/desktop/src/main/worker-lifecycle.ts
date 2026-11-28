@@ -31,6 +31,8 @@ export type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   /** The storage gate: waits for the person's choice, then hands a fresh copy of the key each time. */
   loadKey: () => Promise<Result<Buffer | undefined, DatabaseKeyError>>;
   openExternal: (url: string) => Promise<void>;
+  /** The folder dialog the worker asks for when the person saves documents. */
+  chooseFolder?: () => Promise<string | null>;
   /** Wires per-worker main-side services (power state, notifications) to a freshly forked worker; returns how to unwire them. */
   attachToWorker?: (worker: HostProcess, window: W) => () => void;
   logger: Logger;
@@ -91,6 +93,7 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
           loadKey: ports.loadKey,
           createChannel: ports.createChannel,
           openExternal: ports.openExternal,
+          ...(ports.chooseFolder === undefined ? {} : { chooseFolder: ports.chooseFolder }),
           logger,
         }).catch(() => {
           logger.error("worker start failed", { operation: "start", code: "storage.failed" });
