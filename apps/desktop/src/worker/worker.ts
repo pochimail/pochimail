@@ -111,6 +111,7 @@ const emptyHandlers: Handlers = {
       promotion: 0,
     }),
     "mailbox.topics": () => [],
+    "mailbox.unclassified": () => 0,
     "scan.status": () => [],
     "sync.status": () => [],
     "sync.now": () => ({ results: [] }),

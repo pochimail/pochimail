@@ -33,6 +33,24 @@ export const unclassifiedChecks: readonly Check<H>[] = [
       ]);
     },
   ),
+  check(
+    "countByType counts only mail with a decision per type and the rest as unclassified (guards a default label shown as a real type)",
+    async (h) => {
+      const other = "acc-2" as AccountId;
+      await write(h, (tx) =>
+        tx.repositories.messages.upsertMany([
+          ...[1, 2, 3].map((n) => makeIncomingMessage(n)),
+          makeIncomingMessage(4, { accountId: other }),
+        ]),
+      );
+      await write(h, (tx) => tx.repositories.derived.save(makeDerived(1)));
+      const counted = unwrap(await h.uow.reads.messages.countByType(WS_A, [ACCOUNT_1]));
+      expect(Object.values(counted.classified).reduce((a, b) => a + b, 0)).toBe(1);
+      expect(counted.unclassified).toBe(2);
+      const none = unwrap(await h.uow.reads.messages.countByType(WS_A, []));
+      expect(none.unclassified).toBe(0);
+    },
+  ),
 ];
 
 /** The read that finds stored mail with no classification yet, for any unit of work: in-memory and SQLite alike. */

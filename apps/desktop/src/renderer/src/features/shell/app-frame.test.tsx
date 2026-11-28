@@ -33,12 +33,17 @@ const mailboxes: Record<string, Counts> = {
   a2: { ...zero, personal: 2, transactional: 3 },
 };
 
-const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "system") => {
+const setup = (
+  initialPath = "/overview",
+  theme: "system" | "light" | "dark" = "system",
+  unclassified = 0,
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   const state = {
     mailboxes: structuredClone(mailboxes),
+    unclassified,
     emit: (_e: EventOf<"app.events">) => {},
     emitters: [] as ((event: EventOf<"scan.progress">) => void)[],
     progress: (event: EventOf<"scan.progress">) => {
@@ -53,6 +58,7 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
         { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
         { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
       ],
+      "mailbox.unclassified": () => state.unclassified,
       "mailbox.types": ({ accountIds }) => {
         const sum: Counts = { ...zero };
         for (const id of accountIds)
@@ -389,6 +395,16 @@ describe("app frame", () => {
     state.mailboxes.a1 = { ...zero, personal: 10, newsletter: 5, promotion: 4 };
     state.progress({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
     await waitFor(() => expect(link(nav, "Promotions").textContent).toContain("4"));
+  });
+
+  // Guards: mail with no type yet shown under a type (the "everything is an alert" symptom) or not said at all.
+  it("says how many emails are not classified yet, apart from the types, and nothing when none", async () => {
+    setup("/overview", "system", 7);
+    expect(await (await sidebar()).findByText("7 emails are not classified yet.")).toBeTruthy();
+    cleanup();
+    setup();
+    await sidebar();
+    expect(screen.queryByText(/not classified yet/)).toBeNull();
   });
 
   it("tabs through the switcher, then Overview and the types in order (guards a rail or tab bar that reorders focus)", async () => {

@@ -1,6 +1,10 @@
 /** Scan dock copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const scanMessages = {
   en: {
+    "nav.unclassified": {
+      text: "{count, plural, one {# email is} other {# emails are}} not classified yet.",
+      params: ["count"],
+    },
     "scan.dock.label": { text: "Scan", params: [] },
     "scan.dock.action": { text: "Scan", params: [] },
     "scan.dock.last": {
@@ -45,6 +49,10 @@ export const scanMessages = {
     },
   },
   fr: {
+    "nav.unclassified": {
+      text: "{count, plural, one {# email n’est pas classé} other {# emails ne sont pas classés}} pour l’instant.",
+      params: ["count"],
+    },
     "scan.dock.label": { text: "Analyse", params: [] },
     "scan.dock.action": { text: "Analyser", params: [] },
     "scan.dock.last": {
@@ -89,6 +97,10 @@ export const scanMessages = {
     },
   },
   ja: {
+    "nav.unclassified": {
+      text: "{count, number} 件のメールはまだ分類されていません。",
+      params: ["count"],
+    },
     "scan.dock.label": { text: "スキャン", params: [] },
     "scan.dock.action": { text: "スキャン", params: [] },
     "scan.dock.last": {

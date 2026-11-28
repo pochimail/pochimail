@@ -62,6 +62,7 @@ export function createSqliteRepositories(
     latestSequence: lift(core.messages.latestSequence),
     countByCategory: lift(core.messages.countByCategory),
     countByTopic: lift(core.messages.countByTopic),
+    countByType: lift(core.messages.countByType),
     listUnclassified: lift(core.messages.listUnclassified),
   };
   const derived = {

@@ -91,6 +91,11 @@ const queries = {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z.record(emailTypeSchema, z.number().int().nonnegative()),
   },
+  /** Emails of the given accounts with no type yet (the model was unavailable, or the scan has not reached them); a count only. */
+  "mailbox.unclassified": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: count,
+  },
   /** Emails per topic over the given accounts, for every topic (0 when empty); names and counts only, never content. */
   "mailbox.topics": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),

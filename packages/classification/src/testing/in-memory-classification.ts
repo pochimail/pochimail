@@ -3,7 +3,6 @@ import type { EventEnvelope } from "@pochimail/kernel/event";
 import type { TopicId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DerivedMessage } from "../model/derived.ts";
-import { EMAIL_TYPES } from "../model/email-type.ts";
 import type { ClassifiableMessage, SignalFacts } from "../model/message-facts.ts";
 import type { StoredSignal } from "../model/signal.ts";
 import type { SuspiciousFlag } from "../model/suspicious-flag.ts";
@@ -153,12 +152,15 @@ export function createInMemoryClassification(): InMemoryClassification {
             .sort(byText)
             .slice(0, Math.max(0, limit)),
         ),
-      countByCategory: async (ws, accountIds) => {
-        const counts: Record<string, number> = Object.fromEntries(EMAIL_TYPES.map((c) => [c, 0]));
-        for (const [key, m] of data().messages)
-          if (key.startsWith(`${ws}/`) && accountIds.includes(m.accountId))
-            counts[m.category] = (counts[m.category] ?? 0) + 1;
-        return ok(counts);
+      countByType: async (ws, accountIds) => {
+        const classified: Record<string, number> = {};
+        let unclassified = 0;
+        for (const [key, m] of data().messages) {
+          if (!key.startsWith(`${ws}/`) || !accountIds.includes(m.accountId)) continue;
+          if (data().derived.has(key)) classified[m.category] = (classified[m.category] ?? 0) + 1;
+          else unclassified += 1;
+        }
+        return ok({ classified, unclassified });
       },
       countByTopic: async (ws, accountIds) => {
         const counts: Record<string, number> = {};

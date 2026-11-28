@@ -13,11 +13,26 @@ type Guarded = <T>(
 export const categoryReads = (
   data: () => Data,
   guarded: Guarded,
-): Pick<ReadRepositories["messages"], "countByCategory" | "countByTopic" | "listUnclassified"> => ({
+): Pick<
+  ReadRepositories["messages"],
+  "countByCategory" | "countByTopic" | "countByType" | "listUnclassified"
+> => ({
   countByCategory: (ws, accountIds) =>
     guarded(() =>
       ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),
     ) as never,
+  countByType: (ws, accountIds) =>
+    guarded(() => {
+      const classified: Record<string, number> = {};
+      let unclassified = 0;
+      for (const m of data().messages.values()) {
+        if (m.workspaceId !== ws || !accountIds.includes(m.accountId)) continue;
+        if (data().derived.has(key(ws, m.id)))
+          classified[m.category] = (classified[m.category] ?? 0) + 1;
+        else unclassified += 1;
+      }
+      return ok({ classified, unclassified });
+    }) as never,
   countByTopic: (ws, accountIds) =>
     guarded(() => ok(countMessages(data(), ws, accountIds, (m) => m.topicIds))) as never,
   listUnclassified: (ws, accountId, limit) =>

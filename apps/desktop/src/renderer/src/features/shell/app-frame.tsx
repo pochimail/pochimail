@@ -95,6 +95,11 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
     queryFn: () => client.call("mailbox.types", { accountIds }),
     enabled: loaded,
   });
+  const unclassified = useQuery({
+    queryKey: queryKeys.unclassified(accountIds),
+    queryFn: () => client.call("mailbox.unclassified", { accountIds }),
+    enabled: loaded,
+  });
   const topics = useTopics(accountIds, loaded).data ?? [];
   const current = accountList.find((a) => a.id === selected);
   const currentLabel = current?.displayName ?? t("switcher.all");
@@ -166,7 +171,11 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   icon={LayoutGridIcon}
                   active={pathname}
                 />
-                <TypeItems counts={counts.data} pathname={pathname} />
+                <TypeItems
+                  counts={counts.data}
+                  pathname={pathname}
+                  unclassified={unclassified.data ?? 0}
+                />
               </SidebarMenu>
             </SidebarGroup>
             <TopicsGroup topics={topics} pathname={pathname} />

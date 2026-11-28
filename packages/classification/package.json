@@ -33,6 +33,7 @@
     "./use-cases/classify-batch": "./src/use-cases/classify-batch.ts",
     "./use-cases/count-topics": "./src/use-cases/count-topics.ts",
     "./use-cases/count-types": "./src/use-cases/count-types.ts",
+    "./use-cases/count-unclassified": "./src/use-cases/count-unclassified.ts",
     "./use-cases/detect-signals": "./src/use-cases/detect-signals.ts",
     "./use-cases/discover-topics": "./src/use-cases/discover-topics.ts",
     "./use-cases/rank-useless-senders": "./src/use-cases/rank-useless-senders.ts",

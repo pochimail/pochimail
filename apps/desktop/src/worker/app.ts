@@ -3,6 +3,7 @@ import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import { CountTypes } from "@pochimail/classification/use-cases/count-types";
+import { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
@@ -220,6 +221,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
     types: new CountTypes({ uow }),
+    unclassified: new CountUnclassified({ uow }),
     topics: new CountTopics({ uow }),
     digestStatus: new GetDigestStatus({ tally }),
     settings,
