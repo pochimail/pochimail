@@ -1,9 +1,14 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { type ActionLog, actionLogSchema, inverseOf } from "@pochimail/actions/model/action";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
+import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
+import { createFakeAttachmentSource } from "@pochimail/documents/testing/fake-attachment-source";
+import { createFakeFolderWriter } from "@pochimail/documents/testing/fake-folder-writer";
+import { createInMemorySavedDocumentStore } from "@pochimail/documents/testing/in-memory-saved-document-store";
 import type { Clock } from "@pochimail/kernel/clock";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
-import { unwrap } from "@pochimail/kernel/result";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createFixtureMailProvider } from "@pochimail/testing/fixture-mailbox/fixture-mail-provider";
@@ -22,7 +27,7 @@ import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
-import type { WorkerAdapters } from "./app.ts";
+import type { DocumentAdapters, WorkerAdapters } from "./app.ts";
 import { createInMemorySettingsStore } from "./in-memory-settings-store.ts";
 import { ALWAYS_VISIBLE } from "./static-environment.ts";
 
@@ -39,6 +44,41 @@ export interface FixtureAdapterOptions {
   /** Each page takes this long to arrive, so a scan stays in progress (E2E). Default none. */
   readonly pageDelayMs?: number;
 }
+
+const FILES = [
+  { name: "Invoice-2026-01.pdf", mimeType: "application/pdf", sizeBytes: 182_000 },
+  { name: "Lease-agreement.pdf", mimeType: "application/pdf", sizeBytes: 640_000 },
+  { name: "Boarding-pass.pdf", mimeType: "application/pdf", sizeBytes: 48_000 },
+  { name: "Receipt-scan.jpg", mimeType: "image/jpeg", sizeBytes: 920_000 },
+] as const;
+
+/** The demo's Documents: invented files on the first selected account, saved to a folder that exists only in memory. */
+const createDemoDocuments = (): DocumentAdapters => {
+  const source = createFakeAttachmentSource();
+  const messageIds = FILES.map((_, index) => `demo-doc-${index + 1}` as MessageId);
+  FILES.forEach((file, index) => {
+    source.attach(
+      { messageId: `demo-doc-${index + 1}`, partId: "1", inline: false, ...file },
+      new Uint8Array([index + 1]),
+    );
+  });
+  const index: DocumentIndex = {
+    async candidates(_ws, accountIds, { offset, limit }) {
+      const [accountId] = accountIds;
+      const all =
+        accountId === undefined ? [] : messageIds.map((messageId) => ({ accountId, messageId }));
+      return ok(all.slice(offset, offset + limit));
+    },
+  };
+  const store = createInMemorySavedDocumentStore();
+  return {
+    index,
+    store,
+    attachments: source,
+    writer: createFakeFolderWriter(),
+    chooseFolder: async () => "/Demo/Documents",
+  };
+};
 
 /** How many of the fixture's own clean-up candidates the demo history already carried out (#114). */
 export const DEMO_HISTORY_CAPS = { archived: 120, trashed: 40, unsubscribed: 30 } as const;
@@ -215,5 +255,6 @@ export async function createFixtureAdapters(
     },
     deviceName: options.deviceName,
     activity: ALWAYS_VISIBLE,
+    documents: createDemoDocuments(),
   };
 }

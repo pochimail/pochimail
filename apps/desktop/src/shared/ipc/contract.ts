@@ -5,21 +5,20 @@ import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import { z } from "zod";
 import { DEVICE_NAMES } from "../platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settings.ts";
+import { documentsMutations, documentsQueries } from "./documents-contract.ts";
+import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 /**
  * The typed contract every screen uses (ADR 0002, M4-01). Handlers backed by core use cases live in worker/handlers.ts (M4-02).
  * Nothing here carries message bodies (D11): the renderer only ever sees counts, ids, states and progress.
  */
-const accountId = z.string().min(1).max(200);
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
-
 const autonomySchema = z.enum(AUTONOMY_LEVELS);
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
 const tidyCadenceSchema = z.enum(TIDY_CADENCES);
-const count = z.number().int().nonnegative();
 /** The cleanable types, shared by the Overview and Review figures; counts only (ADR 0014). */
 const cleanableSchema = z
   .array(
@@ -37,6 +36,7 @@ const capabilitiesSchema = z.object(
 );
 
 const queries = {
+  ...documentsQueries,
   "accounts.list": {
     input: z.undefined(),
     output: z
@@ -155,6 +155,7 @@ const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
 const mutations = {
+  ...documentsMutations,
   /** Real sign-in in the system browser, run by the worker. The answer carries no token: those never leave it. */
   "accounts.connect": {
     input: z.object({ provider: z.literal("google") }),

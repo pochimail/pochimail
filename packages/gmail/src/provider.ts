@@ -6,12 +6,15 @@ import type {
   MailProviderCapabilities,
   MailProviderError,
 } from "@pochimail/actions/ports/mail-commands";
+import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
+import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err } from "@pochimail/kernel/result";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
+import { GmailAttachments } from "./attachments.ts";
 import { GmailClient } from "./client.ts";
 import { BATCH_MODIFY_MAX, GmailCommands } from "./commands.ts";
 import { type DisplayFields, GmailDisplay } from "./display-fields.ts";
@@ -39,6 +42,16 @@ export interface GmailProvider extends MailReader<MailProviderError>, MailComman
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<readonly DisplayFields[], MailProviderError>;
+  /** The attachments of these messages, read live and never stored (ADR 0014). */
+  listAttachments(
+    messageIds: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
+  downloadAttachment(
+    messageId: string,
+    partId: string,
+    signal: CancelSignal,
+  ): AsyncResult<Uint8Array, AttachmentSourceError>;
 }
 
 /** The Gmail API behind the mailbox and actions ports (OAuth sign-in lives in net). */
@@ -48,6 +61,7 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
   const sync = new GmailSync(client, deps, deps.sync);
   const commands = new GmailCommands(client);
   const display = new GmailDisplay(client);
+  const attachments = new GmailAttachments(client);
   const live = <T>(signal: CancelSignal, run: () => AsyncResult<T, MailProviderError>) =>
     signal.aborted ? Promise.resolve(err(new Cancelled())) : run();
   return {
@@ -60,5 +74,8 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
       live(signal, () => commands.execute(list, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
+    listAttachments: (ids, signal) => live(signal, () => attachments.list(ids, signal)),
+    downloadAttachment: (messageId, partId, signal) =>
+      live(signal, () => attachments.download(messageId, partId, signal)),
   };
 }

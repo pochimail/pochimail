@@ -1,4 +1,5 @@
 import { connectMessages } from "./connect-messages.ts";
+import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
@@ -36,6 +37,7 @@ export const ja = {
   ...errorMessages.ja,
   ...scanMessages.ja,
   ...reviewMessages.ja,
+  ...documentsMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),
   "review.error.title": entry("確認する内容を読み込めませんでした。", []),
   "overview.viewSummary": entry("まとめを見る", []),
@@ -235,11 +237,6 @@ export const ja = {
   "state.emptyActivity.title": entry("まだ何もありません", []),
   "state.emptyActivity.body": entry(
     "アーカイブ、削除、登録解除をしたときに、取り消せる場合は「元に戻す」と一緒にここに表示されます。",
-    [],
-  ),
-  "state.emptyDocuments.title": entry("まだ保存されたものはありません", []),
-  "state.emptyDocuments.body": entry(
-    "あなたのために保存したドキュメントが、この端末に表示されます。",
     [],
   ),
   "state.emptyCategory.title": entry("ここに整理するものはありません", []),

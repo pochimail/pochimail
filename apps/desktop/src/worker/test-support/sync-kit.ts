@@ -95,6 +95,7 @@ export async function createSyncKit(accounts = 1) {
       {
         databasePath,
         databaseKey: Buffer.from(key),
+        chooseFolder: async () => null,
         secrets,
         openBrowser: async (url) => {
           const consent = await fetch(url, { redirect: "manual" });

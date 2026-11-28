@@ -1,5 +1,6 @@
 import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
 import { z } from "zod";
+import { createFolderPicker } from "../shared/ipc/folder-picker.ts";
 import { createBrowserOpener } from "../shared/ipc/open-browser.ts";
 import { createSecretsClient, type ProtectionState } from "../shared/ipc/secrets.ts";
 import type { Transport } from "../shared/ipc/transport.ts";
@@ -19,6 +20,8 @@ export type WorkerStart = {
   secrets: SecretStore & { protection: () => Promise<ProtectionState> };
   /** Asks main to open a provider consent page in the system browser (never in an app window). */
   openBrowser: (url: string) => Promise<void>;
+  /** Asks main to show the folder dialog: the picked folder, or null when the person cancelled. */
+  chooseFolder: () => Promise<string | null>;
 };
 
 type SecretsPort = {
@@ -67,6 +70,7 @@ export const acceptStart = (
             ),
       secrets: createWorkerSecretStore(transport),
       openBrowser: createBrowserOpener(transport),
+      chooseFolder: createFolderPicker(transport),
     });
   });
 };

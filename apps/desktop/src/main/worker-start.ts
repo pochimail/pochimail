@@ -1,6 +1,7 @@
 import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MessageChannelMain, MessagePortMain } from "electron";
+import { serveFolderPicker } from "../shared/ipc/folder-picker.ts";
 import { serveOpenBrowser } from "../shared/ipc/open-browser.ts";
 import { serveSecrets } from "../shared/ipc/secrets.ts";
 import type { SecretVault } from "./secret-vault.ts";
@@ -20,6 +21,7 @@ export const startWorker = (
   openExternal: (url: string) => Promise<void> = async () => {
     throw new Error("no system browser");
   },
+  chooseFolder: () => Promise<string | null> = async () => null,
 ): void => {
   const { port1, port2 } = createChannel();
   const transport = {
@@ -29,6 +31,7 @@ export const startWorker = (
   };
   serveSecrets(transport, secrets);
   serveOpenBrowser(transport, openExternal);
+  serveFolderPicker(transport, chooseFolder);
   port1.start();
   worker.postMessage(
     {
@@ -57,6 +60,8 @@ export const bootWorker = async (options: {
   createChannel: () => Pick<MessageChannelMain, "port1" | "port2">;
   /** Main opens the system browser for sign-in; the worker only ever asks for a consent URL. */
   openExternal?: (url: string) => Promise<void>;
+  /** Main shows the folder dialog for the worker, which stores only the folder it returns. */
+  chooseFolder?: () => Promise<string | null>;
   logger: Logger;
 }): Promise<boolean> => {
   const { worker, secrets, loadKey, createChannel, logger } = options;
@@ -79,6 +84,7 @@ export const bootWorker = async (options: {
       options.databasePath,
       createChannel,
       options.openExternal,
+      options.chooseFolder,
     );
   } finally {
     key.value?.fill(0);

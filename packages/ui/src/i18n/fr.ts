@@ -1,4 +1,5 @@
 import { connectMessages } from "./connect-messages.ts";
+import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
@@ -37,6 +38,7 @@ export const fr = {
   ...errorMessages.fr,
   ...scanMessages.fr,
   ...reviewMessages.fr,
+  ...documentsMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
   "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),
   "overview.viewSummary": entry("Voir le résumé", []),
@@ -255,11 +257,6 @@ export const fr = {
   "state.emptyActivity.title": entry("Rien pour l’instant", []),
   "state.emptyActivity.body": entry(
     "Quand j’archive, je supprime ou je me désabonne pour vous, l’action apparaît ici avec un Annuler lorsque c’est possible.",
-    [],
-  ),
-  "state.emptyDocuments.title": entry("Rien d’enregistré pour l’instant", []),
-  "state.emptyDocuments.body": entry(
-    "Les documents que je vous enregistre apparaîtront ici, sur cet appareil.",
     [],
   ),
   "state.emptyCategory.title": entry("Rien à nettoyer ici", []),

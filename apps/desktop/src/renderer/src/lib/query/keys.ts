@@ -11,6 +11,7 @@ export const queryKeys = {
   /** Without an account this is the prefix that invalidates every account's digest cache. */
   digest: (accountId?: string) =>
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),
+  documents: (accountIds: readonly string[]) => ["documents", accountIds] as const,
   settings: () => ["settings"] as const,
   deviceName: () => ["device", "name"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,

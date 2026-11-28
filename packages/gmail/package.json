@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./api": "./src/api.ts",
+    "./attachments": "./src/attachments.ts",
     "./client": "./src/client.ts",
     "./commands": "./src/commands.ts",
     "./cursor": "./src/cursor.ts",
@@ -23,6 +24,7 @@
   "dependencies": {
     "@pochimail/accounts": "workspace:*",
     "@pochimail/actions": "workspace:*",
+    "@pochimail/documents": "workspace:*",
     "@pochimail/kernel": "workspace:*",
     "@pochimail/mailbox": "workspace:*",
     "@pochimail/net": "workspace:*",

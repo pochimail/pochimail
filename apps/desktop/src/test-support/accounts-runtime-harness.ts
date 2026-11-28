@@ -54,6 +54,10 @@ export interface RuntimeHarness {
   rowsOf(accountId: string): number;
   /** Reads or writes the worker's real database through a second connection. */
   sql(statement: string, ...parameters: string[]): unknown[];
+  /** While set, Gmail cannot be reached at all, as with no network. */
+  setGmailOffline(offline: boolean): void;
+  /** What the folder dialog answers from now on: a folder, or null for a person who cancels. */
+  pickFolder(folder: string | null): void;
   idle(): Promise<void>;
   close(): Promise<void>;
 }
@@ -116,6 +120,8 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
   let consent: Hold | undefined;
   let revocation: Hold | undefined;
   let revocationOffline = false;
+  let pickedFolder: string | null = null;
+  let gmailOffline = false;
 
   const learn = (body: string, usedRefreshToken: string | null): void => {
     const tokens = JSON.parse(body) as {
@@ -140,6 +146,7 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
     return response;
   };
   const gmailFetch: Fetch = async (url, init) => {
+    if (gmailOffline) throw new Error("offline");
     const bearer = (init.headers?.authorization ?? init.headers?.Authorization ?? "").replace(
       "Bearer ",
       "",
@@ -159,6 +166,7 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
       secrets: Object.assign(secrets, {
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
       }),
+      chooseFolder: async () => pickedFolder,
       openBrowser: async (url) => {
         const held = consent;
         const answer = async () => {
@@ -288,6 +296,12 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
           rows += count(name, "account_id");
       }
       return rows;
+    },
+    setGmailOffline: (offline) => {
+      gmailOffline = offline;
+    },
+    pickFolder: (folder) => {
+      pickedFolder = folder;
     },
     idle: () => runtime.idle(),
     close: async () => {

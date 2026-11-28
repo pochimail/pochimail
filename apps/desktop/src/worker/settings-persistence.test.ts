@@ -29,6 +29,7 @@ it("a worker reopened on the same database finds theme, language and autonomy un
         secrets: Object.assign(createInMemorySecretStore(), {
           protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
         }),
+        chooseFolder: async () => null,
         openBrowser: async () => undefined,
       },
       {
