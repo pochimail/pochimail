@@ -1,4 +1,5 @@
 import { type DemoScale, demoSwitches } from "../shared/demo.ts";
+import { e2eSeamEnv } from "../shared/e2e-seam.ts";
 
 // Hosts get no copy of the parent environment: only what a process needs to start, plus the demo switch.
 const SYSTEM_ENV = [
@@ -37,6 +38,7 @@ export const hostEnvironments = (
     workerEnv: () => ({
       ...demoEnv,
       ...pick(env, ["POCHIMAIL_GOOGLE_CLIENT_ID", "POCHIMAIL_GOOGLE_CLIENT_SECRET"]),
+      ...e2eSeamEnv(env),
     }),
   };
 };

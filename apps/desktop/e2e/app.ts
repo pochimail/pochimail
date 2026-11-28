@@ -7,6 +7,7 @@ import {
   _electron as electron,
   type Page,
 } from "@playwright/test";
+import type { E2eSeam } from "#shared/e2e-seam.ts";
 import { E2E_OUT_DIR } from "#shared/gallery-build.ts";
 
 export type ColorScheme = "light" | "dark";
@@ -21,6 +22,11 @@ export interface AppOptions {
   readonly locale?: "en-US" | "fr" | "ja";
   /** Wait until the page is exactly `WINDOW` big. Needed for pictures; a small CI display (macOS, Windows) may not allow it. */
   readonly exactSize?: boolean;
+  /**
+   * Real mode: no demo worker. The real worker, database, key and sign-in run, with the OAuth and Gmail clients pointed at
+   * these fake servers (the test seam of the E2E build, #255). `userData` keeps the profile between launches, so a test can relaunch.
+   */
+  readonly real?: { readonly seam: E2eSeam; readonly userData?: string };
 }
 
 export interface RunningApp {
@@ -60,9 +66,14 @@ const mainEntry = join(appRoot, E2E_OUT_DIR, "main", "index.js");
 const BLOCKED = /^(ELECTRON_RENDERER_URL|ELECTRON_RUN_AS_NODE|NODE_OPTIONS|POCHIMAIL_)/;
 
 const environment = (options: AppOptions): Record<string, string> => {
-  const env: Record<string, string> = { TZ: "UTC", POCHIMAIL_DEMO: "small" };
+  const env: Record<string, string> = { TZ: "UTC" };
+  if (options.real === undefined) env.POCHIMAIL_DEMO = "small";
   for (const [name, value] of Object.entries(process.env)) {
     if (value !== undefined && !BLOCKED.test(name) && name !== "TZ") env[name] = value;
+  }
+  if (options.real !== undefined) {
+    env.POCHIMAIL_E2E_SEAM = JSON.stringify(options.real.seam);
+    env.POCHIMAIL_GOOGLE_CLIENT_ID = "e2e-client";
   }
   if (options.firstRun === true) env.POCHIMAIL_DEMO_FIRST_RUN = "1";
   if (options.scanPaceMs !== undefined)
@@ -76,7 +87,7 @@ const environment = (options: AppOptions): Record<string, string> => {
  * xvfb and has no setuid chrome-sandbox helper, hence --no-sandbox there only (packaging/smoke.ts does the same).
  */
 export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
-  const userData = mkdtempSync(join(tmpdir(), "pochimail-e2e-"));
+  const userData = options.real?.userData ?? mkdtempSync(join(tmpdir(), "pochimail-e2e-"));
   // Linux CI has no keychain, so main would ask how to protect the data first (ADR 0005). The demo keeps nothing, and the
   // prompt has its own tests: start as if "store without protection" was chosen already (storage-choice.ts).
   writeFileSync(join(userData, "storage-protection.json"), JSON.stringify({ mode: "unprotected" }));
@@ -137,7 +148,9 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
       try {
         await app.close();
       } finally {
-        rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        // A profile the test brought is the test's to remove (it relaunches on it).
+        if (options.real?.userData === undefined)
+          rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
       }
     },
   };

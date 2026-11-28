@@ -7,6 +7,7 @@ import type { Plugin } from "vite";
 import { isReleaseBuild } from "./packaging/signing-mode.ts";
 import { buildCsp } from "./src/shared/csp.ts";
 import { adoptRuntimeStyles } from "./src/shared/csp-safe-styles.ts";
+import { e2eSeamDefine } from "./src/shared/e2e-seam.ts";
 import { E2E_OUT_DIR, galleryDefine, galleryEnabled } from "./src/shared/gallery-build.ts";
 
 const injectCsp = (): Plugin => {
@@ -36,7 +37,10 @@ const outRoot = resolve(
 export default defineConfig(({ command }) => ({
   main: {
     // The update notice runs only in a build made by the release workflow (#300).
-    define: { __POCHIMAIL_RELEASE__: JSON.stringify(isReleaseBuild(process.env)) },
+    define: {
+      __POCHIMAIL_RELEASE__: JSON.stringify(isReleaseBuild(process.env)),
+      ...e2eSeamDefine(process.env),
+    },
     build: {
       outDir: resolve(outRoot, "main"),
       rollupOptions: {

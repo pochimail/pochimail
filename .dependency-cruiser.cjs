@@ -4,8 +4,8 @@
  * Paths are resolved paths, so `@pochimail/x/...` imports land on `packages/x/src/...`.
  */
 
-/** Files that never ship: tests, stories, benches, test support. They may reach into testing. */
-const NOT_SHIPPED = "\\.(test|stories|bench|arch\\.test)\\.tsx?$|/test-support/|/bench/";
+/** Files that never ship: tests, e2e specs, stories, benches, test support. They may reach into testing. */
+const NOT_SHIPPED = "\\.(test|stories|bench|arch\\.test|e2e)\\.tsx?$|/test-support/|/bench/";
 
 /**
  * Production files allowed to import @pochimail/testing. Each one is compiled out of release
