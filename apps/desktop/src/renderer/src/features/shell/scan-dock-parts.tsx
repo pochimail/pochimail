@@ -15,7 +15,7 @@ export const REVEAL =
 
 type Active = Extract<ScanDockState, { processed: number }>;
 
-export const progressText = (state: Active, t: T): string =>
+const progressText = (state: Active, t: T): string =>
   state.total === null
     ? t("scan.dock.progressNoTotal", { processed: state.processed })
     : t("scan.dock.progress", { processed: state.processed, total: state.total });
