@@ -282,6 +282,28 @@ describe("restart and resume on SQLite", () => {
     expect(new Set(classifiedEvents).size).toBe(3);
   });
 
+  it("a first scan over mail stored but never classified (the provider lists nothing new) classifies it before it is called done", async () => {
+    // Guards: a Scan on an account with no first-scan marker that finishes while stored mail has no type.
+    const path = await seededPath();
+    const mail = provider();
+    const count = (storage: Launched["storage"], table: string) =>
+      (storage.reader.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+
+    // The state an earlier version left: mail and cursor stored, no decision, no first-scan marker.
+    const before = await launch(path, mail, []);
+    expect(succeeded(await before.scan("job-1"))).toBe(true);
+    before.storage.writer.exec(
+      "DELETE FROM derived; DELETE FROM cursor WHERE scope = 'first-scan'",
+    );
+    expect(count(before.storage, "derived")).toBe(0);
+    before.close();
+
+    const after = await launch(path, mail, []);
+    expect(succeeded(await after.scan("job-2"))).toBe(true);
+    expect(count(after.storage, "derived")).toBe(7);
+    expect(count(after.storage, "cursor WHERE scope = 'first-scan'")).toBe(1);
+  });
+
   const outages = [
     { name: "rate-limited", failure: () => new RateLimited({ retryAfterMs: 60_000 }) },
     { name: "offline", failure: () => new Offline() },

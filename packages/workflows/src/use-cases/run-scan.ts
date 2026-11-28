@@ -7,6 +7,7 @@ import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { DomainEventOf } from "../events.ts";
 import { createScanPipeline, type ScanPipelineDeps } from "../jobs/scan-pipeline.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
+import { ClassifyPending } from "./classify-pending.ts";
 
 /** Written in the transaction that completes the first scan: from then on the account is kept up to date by the incremental sync. */
 export const FIRST_SCAN_DONE: SyncCursor = { scope: "first-scan", token: "done" };
@@ -113,6 +114,11 @@ export class RunScan {
     // Items that failed a stage (e.g. the model was briefly unavailable) are retried before the scan is called done.
     const retried = await pipeline.drainRetries(signal);
     if (!retried.ok) return err(retried.error);
+    if (signal.aborted) return ok({ status: "paused", processed });
+
+    // Mail an earlier scan stored but never classified (a crash, a classifier that was down) is not listed again by the provider.
+    const leftovers = await new ClassifyPending(this.deps).execute(signal);
+    if (!leftovers.ok) return err(leftovers.error);
     if (signal.aborted) return ok({ status: "paused", processed });
 
     const done = {
