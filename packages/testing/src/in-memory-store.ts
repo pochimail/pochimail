@@ -20,7 +20,7 @@ import { applyActionEffects, storeMessage } from "./read-models/action-effects.t
 import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
-import { countMessages, inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
+import { inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
 import type { ReadRepositories, Transaction, UnitOfWork, WriteRepositories } from "./uow-types.ts";
 
 export interface InMemoryUnitOfWork {

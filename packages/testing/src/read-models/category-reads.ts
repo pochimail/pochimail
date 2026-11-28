@@ -2,8 +2,8 @@ import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import { ok, type Result } from "@pochimail/kernel/result";
 import { byText, type Data, key } from "../in-memory-store-data.ts";
-import { countMessages } from "./in-memory-reads.ts";
 import type { ReadRepositories } from "../uow-types.ts";
+import { countMessages } from "./in-memory-reads.ts";
 
 type Guarded = <T>(
   read: () => Result<T, StorageError | NotFound>,
