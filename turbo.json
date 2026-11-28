@@ -9,7 +9,13 @@
     "eval": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["EVAL_DEGRADE", "EVAL_SCALE", "EVAL_SLOWDOWN", "EVAL_TIER", "EVAL_TOLERANCE"]
+      "passThroughEnv": [
+        "EVAL_DEGRADE",
+        "EVAL_SCALE",
+        "EVAL_SLOWDOWN",
+        "EVAL_TIER",
+        "EVAL_TOLERANCE"
+      ]
     }
   }
 }
