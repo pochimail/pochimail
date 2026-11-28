@@ -12,6 +12,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { queryKeys } from "../../lib/query/keys.ts";
 import { useScanStatus } from "../../lib/scan-status.tsx";
 import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { sinceLabel } from "../../lib/since-label.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { FiguresSection } from "./figures-section.tsx";
 import { NoFiguresState } from "./no-figures-state.tsx";
@@ -25,7 +26,6 @@ import {
   type RowView,
   signalRows,
 } from "./overview-figures.ts";
-import { ScanButton, ScanProgress } from "./scan-button.tsx";
 import { SummarySheet } from "./summary-sheet.tsx";
 import { SUMMARY_FOCUS_TARGET_ID, useSummarySheet } from "./use-summary-sheet.ts";
 
@@ -199,7 +199,6 @@ export function OverviewPage() {
     });
   const review = (target: ReviewTarget) => goToType(target.category, target.review);
 
-  const running = scan.active && !scan.paused;
   const view = overviewView(data, overview.isError, scopedAccounts.length > 0);
   const rows = data === undefined ? [] : cleanRows(data, t);
   const signals = data === undefined ? [] : signalRows(data, t);
@@ -209,31 +208,33 @@ export function OverviewPage() {
       <PageHeading
         id={SUMMARY_FOCUS_TARGET_ID}
         title={t("overview.title")}
-        note={accounts.data ? t("overview.accounts", { count: scopedAccounts.length }) : undefined}
+        note={
+          <>
+            {accounts.data ? t("overview.accounts", { count: scopedAccounts.length }) : null}
+            {scan.lastRun === null ? null : (
+              <span className="ml-3">
+                {t("scan.dock.last", {
+                  when: sinceLabel(scan.lastRun.at, Date.now(), locale, t),
+                  count: scan.lastRun.processed,
+                })}
+              </span>
+            )}
+          </>
+        }
         action={
-          <div className="flex items-center gap-3">
-            {view === "content" || scan.active ? (
-              <ScanButton
-                running={running || startSync.isPending}
-                onScan={() => startSync.mutate()}
-              />
-            ) : null}
-            {summary.digest?.ready === true ? (
-              <SummarySheet
-                open={summary.open}
-                onOpenChange={summary.setOpen}
-                digest={summary.digest}
-                device={device}
-                cadence={summary.cadence}
-                onCadenceChange={summary.selectCadence}
-                onReview={goToType}
-              />
-            ) : null}
-          </div>
+          summary.digest?.ready === true ? (
+            <SummarySheet
+              open={summary.open}
+              onOpenChange={summary.setOpen}
+              digest={summary.digest}
+              device={device}
+              cadence={summary.cadence}
+              onCadenceChange={summary.selectCadence}
+              onReview={goToType}
+            />
+          ) : undefined
         }
       />
-
-      {scan.active ? <ScanProgress scan={scan} device={device} /> : null}
 
       {view === "loading" && (
         <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">

@@ -261,9 +261,10 @@ describe("overview", () => {
 
     await waitFor(() => expect(screen.getByText("8")).toBeTruthy(), { timeout: 3000 });
     expect(screen.queryByRole("status", { name: "Loading your overview" })).toBeNull();
-    const strip = await screen.findByText("500 of 2,000 emails sorted");
-    expect(strip).toBeTruthy();
-    expect(screen.getByText("25%")).toBeTruthy();
+    expect(await screen.findByText("500 / 2,000 emails")).toBeTruthy();
+    expect(
+      screen.getByRole("progressbar", { name: "Scanning…" }).getAttribute("aria-valuenow"),
+    ).toBe("25");
   });
 
   // Guards: the sorted count falling when one account finishes and leaves the worker's live jobs while another still scans.
@@ -276,11 +277,11 @@ describe("overview", () => {
     await screen.findByText("people are waiting on you");
     await state.progress({ accountId: "a1", phase: "classifying", processed: 200, total: null });
     await state.progress({ accountId: "a2", phase: "classifying", processed: 160, total: null });
-    await screen.findByText("360 emails sorted so far");
+    await screen.findByText("360 emails so far");
 
     const counts: number[] = [];
     const read = () => {
-      const text = document.querySelector('[data-slot="status-finding"]')?.textContent;
+      const text = document.querySelector('[data-slot="scan-dock-count"]')?.textContent;
       if (text) counts.push(Number.parseInt(text.replace(",", ""), 10));
     };
     new MutationObserver(read).observe(document.body, {
@@ -294,7 +295,7 @@ describe("overview", () => {
     await state.progress({ accountId: "a1", phase: "done", processed: 200, total: 200 });
     await waitFor(() => expect(state.statusAsked).toBeGreaterThan(asked));
     await state.progress({ accountId: "a2", phase: "classifying", processed: 180, total: null });
-    await screen.findByText("380 emails sorted so far");
+    await screen.findByText("380 emails so far");
 
     expect(counts.length).toBeGreaterThan(0);
     expect(Math.min(...counts)).toBeGreaterThanOrEqual(360);
@@ -306,11 +307,11 @@ describe("overview", () => {
     state.jobs = [{ accountId: "a1", jobId: "job-a1", status: "running", processed: 10 }];
     await screen.findByText("people are waiting on you");
 
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    await user.click(await screen.findByRole("button", { name: "Pause scan" }));
     expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
-    expect(screen.getByText("Paused. Nothing was changed.")).toBeTruthy();
+    expect(screen.getByText(/^Paused/, { selector: '[data-slot="scan-dock-title"]' })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Resume" }));
-    expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Pause scan" })).toBeTruthy();
     expect(state.calls).toEqual(["pause:job-a1", "resume:job-a1"]);
   });
 
@@ -318,7 +319,7 @@ describe("overview", () => {
     const state = setup({ all: sorted });
     state.jobs = [{ accountId: "a1", jobId: "job-a1", status: "paused", processed: 400 }];
     expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
-    expect(screen.getByText("Paused. Nothing was changed.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
   });
 
   it("offers a retry when the figures cannot be loaded and recovers (guards skeletons forever after a failed first load)", async () => {
@@ -380,16 +381,17 @@ describe("overview", () => {
     const state = setup({ all: empty });
     expect(await screen.findByRole("heading", { name: "Syncing your first emails" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Connect an account" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
-  // Guards: a second Scan started by hand while one already runs.
-  it("disables the header Scan while a scan runs", async () => {
-    const state = setup({ all: sorted });
-    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 5 }];
-    const button = await screen.findByRole("button", { name: "Scanning…" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+  // Guards: a screen without Scan, or a Scan that only starts the first account.
+  it("keeps Scan in the dock, and it starts every account", async () => {
+    const state = setup({ all: { ...empty, scanned: 40 } });
+    const scan = await screen.findByRole("button", { name: "Scan" });
+    await waitFor(() => expect((scan as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(scan);
+    await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
   // Guards: "0 emails sorted so far" and empty sections while the first scan has read nothing.
@@ -402,12 +404,9 @@ describe("overview", () => {
   });
 
   it("says nothing needs attention when the mailbox is sorted and clean (guards an empty section with no sentence)", async () => {
-    const state = setup({ all: { ...empty, scanned: 40 } });
+    setup({ all: { ...empty, scanned: 40 } });
     expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
     expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
-    // Guards: a clean Overview with no way to look again by hand, or a Scan that can be started twice while one runs.
-    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
-    await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
   // Guards: Clean up first, then Catch what matters, stacked as in the reference screen.

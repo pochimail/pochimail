@@ -31,7 +31,7 @@ export function NoFiguresState({
     syncing: {
       title: t("overview.syncing.title"),
       description: t("overview.syncing.description"),
-      label: t("overview.scan.action"),
+      label: t("overview.retry"),
       onClick: onSync,
     },
   } as const;

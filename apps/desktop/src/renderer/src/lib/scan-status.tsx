@@ -1,5 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { queryKeys } from "./query/keys.ts";
 import type { ScanJob, ScanProgressEvent } from "./scan-status-types.ts";
 import { useWorkerClient } from "./worker-context.tsx";
@@ -7,8 +15,12 @@ import { useWorkerClient } from "./worker-context.tsx";
 /** At most one figure refresh per interval while events stream in; between refreshes the old figures stay on screen. */
 const REFRESH_EVERY_MS = 1000;
 
+type LastRun = { readonly at: number; readonly processed: number };
+
 type ScanState = {
   readonly jobs: readonly ScanJob[];
+  /** The newest scan that ended in this session. A restart forgets it: the worker keeps no scan history. */
+  readonly lastRun: LastRun | null;
   readonly progress: Readonly<Record<string, ScanProgressEvent>>;
 };
 
@@ -24,8 +36,12 @@ export type ScanStatus = {
   readonly processed: number;
   /** `null` while any account cannot say how many emails it has. */
   readonly total: number | null;
+  /** Set once a scan has ended in this session. */
+  readonly lastRun: LastRun | null;
   pause(): void;
   resume(): void;
+  /** Stops for good; the next Scan continues from the stored cursor. */
+  stop(): void;
 };
 
 /**
@@ -84,9 +100,21 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     };
   }, [client, queryClient, key]);
 
+  const [lastRun, setLastRun] = useState<LastRun | null>(null);
+  const liveCount = jobs.data?.length ?? 0;
+  const wasLive = useRef(false);
+  useEffect(() => {
+    if (liveCount > 0) wasLive.current = true;
+    else if (wasLive.current && jobs.isSuccess) {
+      wasLive.current = false;
+      const processed = Object.values(progress).reduce((sum, event) => sum + event.processed, 0);
+      setLastRun({ at: Date.now(), processed });
+    }
+  }, [liveCount, jobs.isSuccess, progress]);
+
   const value = useMemo<ScanState>(
-    () => ({ jobs: jobs.data ?? [], progress }),
-    [jobs.data, progress],
+    () => ({ jobs: jobs.data ?? [], lastRun, progress }),
+    [jobs.data, lastRun, progress],
   );
   return <ScanStateContext.Provider value={value}>{children}</ScanStateContext.Provider>;
 }
@@ -130,6 +158,7 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
   };
 
   return {
+    lastRun: state.lastRun,
     active: live.length > 0,
     paused: live.some((job) => job.status === "paused"),
     percent,
@@ -137,5 +166,10 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
     total,
     pause: () => act("running", "scan.pause"),
     resume: () => act("paused", "scan.resume"),
+    stop: () => {
+      void Promise.all(live.map((job) => client.call("scan.cancel", { jobId: job.jobId }))).finally(
+        () => void queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+      );
+    },
   };
 }
