@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
-import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { I18nProvider, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { DocumentsPage } from "../features/documents/documents-page.tsx";
 import { useAppLocale } from "./locale.ts";
+import { PageHeading } from "./screen-heading.tsx";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
+/** A screen that needs no worker: its heading is all this test reads. */
+function Screen() {
+  return <PageHeading title={useT()("documents.title")} />;
+}
+
 function Root() {
   return (
     <I18nProvider locale={useAppLocale()}>
-      <DocumentsPage />
+      <Screen />
     </I18nProvider>
   );
 }
