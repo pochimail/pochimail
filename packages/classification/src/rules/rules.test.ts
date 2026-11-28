@@ -1,0 +1,77 @@
+import { createCancelSource } from "@pochimail/kernel/common";
+import { describe, expect, it } from "vitest";
+import { AiUnavailable } from "../errors.ts";
+import type { Classifier } from "../ports/classifier.ts";
+import { makeMessage } from "../testing/samples.ts";
+import { createLayeredClassifier } from "./layered-classifier.ts";
+import { decide } from "./rule-engine.ts";
+import { createRulesClassifier } from "./rules-classifier.ts";
+
+const live = () => createCancelSource().signal;
+const FALLBACK = { category: "personal", confidence: 0.3, reason: "rules.unsure" } as const;
+
+/** Varied mail as a real mailbox has it; Gmail ingest keeps no subject or snippet, so none is given. */
+const MAIL = [
+  ["orders@shop.example.com", false, "transactional"],
+  ["billing@cloud.example.com", false, "transactional"],
+  ["newsletter@writers.example.org", true, "newsletter"],
+  ["digest@weekly.example.org", true, "newsletter"],
+  ["deals@store.example.net", true, "promotion"],
+  ["noreply@github.com", false, "notification"],
+  ["notifications@linkedin.com", true, "notification"],
+  ["no-reply@accounts.example.com", false, "notification"],
+  ["marie.dupont@gmail.com", false, "personal"],
+  ["alex@hotmail.com", false, "personal"],
+] as const;
+
+describe("rules and layers on varied realistic mail", () => {
+  it("spreads mail over the five types instead of one bucket (guards: all mail landing in notification)", async () => {
+    const messages = MAIL.map(([from, hasListUnsubscribe], i) =>
+      makeMessage(i, { from, hasListUnsubscribe }),
+    );
+    const classifier = createLayeredClassifier([createRulesClassifier()], FALLBACK);
+    const result = await classifier.classify(messages, live());
+    if (!result.ok) throw result.error;
+    expect(result.value.map((c) => c.category)).toEqual(MAIL.map(([, , type]) => type));
+  });
+
+  it("a person is never a newsletter, promotion or notification by rules alone (guards bulk header on a person)", async () => {
+    const person = makeMessage(1, { from: "marie.dupont@gmail.com", hasListUnsubscribe: true });
+    expect(decide({ hasListUnsubscribe: true, sender: "person" })).toBeUndefined();
+    const result = await createRulesClassifier().classify([person], live());
+    expect(result).toEqual({ ok: true, value: [] });
+  });
+
+  it("a sender with mixed behaviour is not collapsed (guards one bulk mail making a person's mail a newsletter)", async () => {
+    const from = "unknown@odd.example.com";
+    const result = await createRulesClassifier().classify(
+      [makeMessage(1, { from, hasListUnsubscribe: true }), makeMessage(2, { from })],
+      live(),
+    );
+    expect(result).toEqual({ ok: true, value: [] });
+  });
+
+  it("a sender of N messages costs one decision (guards deciding per message)", async () => {
+    let decisions = 0;
+    const counting: typeof decide = (facts) => {
+      decisions += 1;
+      return decide(facts);
+    };
+    const same = [1, 2, 3, 4, 5].map((n) => makeMessage(n, { from: "orders@shop.example.com" }));
+    const result = await createRulesClassifier(counting).classify(same, live());
+    expect(result.ok && result.value).toHaveLength(5);
+    expect(decisions).toBe(1);
+  });
+
+  it("an unavailable model layer leaves the rules' answers (guards a model outage emptying the scan)", async () => {
+    const down: Classifier = { classify: async () => ({ ok: false, error: new AiUnavailable() }) };
+    const messages = [
+      makeMessage(1, { from: "deals@store.example.net", hasListUnsubscribe: true }),
+    ];
+    const result = await createLayeredClassifier(
+      [createRulesClassifier(), down],
+      FALLBACK,
+    ).classify(messages, live());
+    expect(result.ok && result.value[0]?.category).toBe("promotion");
+  });
+});

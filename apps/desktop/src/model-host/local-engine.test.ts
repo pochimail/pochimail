@@ -130,9 +130,36 @@ describe("local engine behind the model host", () => {
 });
 
 describe("loadEngine", () => {
-  // Guards: native model libraries starting in a host that has no model paths, and a stubbed engine in production.
-  it("has no engine without demo mode or model paths", async () => {
-    expect(await loadEngine({})).toBeUndefined();
+  // Guards: real mail all landing in one type because a host without model paths had no classifier (the "all alerts" bug).
+  it("classifies real mail by rules even without model paths", async () => {
+    const engine = await loadEngine({});
+    const mail = (n: number, from: string, hasListUnsubscribe: boolean) => ({
+      id: `m${n}`,
+      accountId: "a",
+      threadId: `t${n}`,
+      from,
+      to: ["me@example.com"],
+      subject: "",
+      snippet: "",
+      receivedAt: "2026-11-01T00:00:00.000Z",
+      hasListUnsubscribe,
+      opened: false,
+    });
+    const out = await engine?.classifier?.classify(
+      [
+        mail(1, "orders@shop.example.com", false),
+        mail(2, "newsletter@news.example.org", true),
+        mail(3, "marie.dupont@gmail.com", false),
+        mail(4, "noreply@github.com", false),
+      ] as never,
+      live(),
+    );
+    expect(out?.ok && out.value.map((c) => c.category)).toEqual([
+      "transactional",
+      "newsletter",
+      "personal",
+      "notification",
+    ]);
   });
 
   // Guards: a missing model file taking the host down at start.
