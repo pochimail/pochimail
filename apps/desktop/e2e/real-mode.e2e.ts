@@ -9,9 +9,7 @@ import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { startSorting } from "./onboarding.ts";
 
-// The sign-in keeps its refresh token in the OS keychain; macOS and Windows CI runners have no unlocked one to hand a test, so this runs on Linux (the vault there is the same code path as a user without a keyring).
-test.skip(process.platform !== "linux", "Real mode needs a keychain: Linux only for now.");
-
+// The E2E build swaps the OS keychain for a stand-in (main/e2e-vault.ts), so this runs on every OS; the vault code around it is the real one.
 const ADDRESS = "person@example.test";
 const MAILS = 6;
 
