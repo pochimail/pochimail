@@ -217,8 +217,8 @@ export function loggerContract(name: string, make: (sink: LogSink) => Logger): v
         `${"a ".repeat(50_000)}<x@y>`,
       ];
       for (const input of inputs) {
-          logger.info(input, { detail: input });
-        }
+        logger.info(input, { detail: input });
+      }
     });
 
     it("leak: an over-long string is replaced by a truncation marker, not logged", () => {
