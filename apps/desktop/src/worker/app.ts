@@ -8,13 +8,6 @@ import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status"
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
-import type { AttachmentSource } from "@pochimail/documents/ports/attachment-source";
-import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
-import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
-import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
-import { FolderChoice } from "@pochimail/documents/use-cases/folder-choice";
-import { ListDocuments } from "@pochimail/documents/use-cases/list-documents";
-import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
@@ -41,22 +34,12 @@ import { startAccountSync } from "./account-sync.ts";
 import { createActivityProcedures } from "./activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup-procedures.ts";
 import { createDigestTally } from "./digest-tally.ts";
-import { createDocumentProcedures } from "./document-procedures.ts";
+import { composeDocumentProcedures, type DocumentAdapters } from "./document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
-
-/** What the Documents screen needs: where candidates and saves are recorded, the provider's attachments, the folder and its dialog. */
-export interface DocumentAdapters {
-  readonly index: DocumentIndex;
-  readonly store: SavedDocumentStore;
-  readonly attachments: AttachmentSource;
-  readonly writer: FolderWriter;
-  /** Main shows the folder dialog: the folder, or null when the person cancelled. */
-  readonly chooseFolder: () => Promise<string | null>;
-}
 
 /**
  * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real
@@ -252,30 +235,11 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     subscriptions: base.subscriptions,
   };
 
-  const { documents } = adapters;
-  if (documents) {
-    const folder = new FolderChoice({ store: documents.store });
+  if (adapters.documents)
     Object.assign(
       handlers.procedures,
-      createDocumentProcedures({
-        workspaceId,
-        folder,
-        chooseFolder: documents.chooseFolder,
-        list: new ListDocuments({
-          index: documents.index,
-          source: documents.attachments,
-          store: documents.store,
-        }),
-        save: new SaveDocuments({
-          source: documents.attachments,
-          store: documents.store,
-          writer: documents.writer,
-          folder,
-          clock,
-        }),
-      }),
+      composeDocumentProcedures({ workspaceId, clock, documents: adapters.documents }),
     );
-  }
   return {
     handlers,
     emitAppEvent: base.emitAppEvent,

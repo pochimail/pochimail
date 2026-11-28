@@ -12,6 +12,7 @@ import { createCursorRepository } from "./mailbox/cursor-repository.ts";
 import { createMessageRepository } from "./mailbox/message-repository.ts";
 import { createSenderRepository } from "./mailbox/sender-repository.ts";
 import { createThreadRepository } from "./mailbox/thread-repository.ts";
+import { createTypeCounts } from "./mailbox/type-counts.ts";
 import { mailboxFactsOver } from "./read-models/mailbox-facts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
 import { signalFactsOver } from "./read-models/signal-facts.ts";
@@ -22,7 +23,7 @@ import type { ReadRepositories, WriteRepositories } from "./unit-of-work-types.t
 export function createSqliteCore(db: Database, context: RepositoryContext) {
   return {
     accounts: createAccountRepository(db),
-    messages: createMessageRepository(db, context),
+    messages: { ...createMessageRepository(db, context), ...createTypeCounts(db) },
     threads: createThreadRepository(db, context.cache),
     derived: createDerivedRepository(db, context),
     senders: createSenderRepository(db, context),
