@@ -43,14 +43,13 @@ export const storageMessages = {
     "storage.unlock.submit": { text: "Unlock", params: [] },
     "storage.unlock.pending": { text: "Unlocking…", params: [] },
     "storage.unlock.wrong": { text: "That isn’t the right passphrase.", params: [] },
-    "storage.blocked.title": { text: "I can’t open your local data", params: [] },
+    "storage.blocked.title": { text: "Pochimail can’t open its data right now", params: [] },
     "storage.blocked.description": {
-      text: "The key to your local data, or your choice of how to protect it, is missing or damaged. I won’t create a new one: that would make the data I already keep unreadable.",
+      text: "Your emails are safe with your provider. Close Pochimail and open it again. If this keeps happening, the details below can help whoever supports you.",
       params: [],
     },
-    "storage.blocked.todo.title": { text: "What you can do", params: [] },
-    "storage.blocked.todo.body": {
-      text: "Quit Pochimail and put back the files you backed up. Or delete Pochimail’s data folder to start over: your emails stay with your provider.",
+    "storage.blocked.details": {
+      text: "The key to the local data, or the saved choice of how to protect it, is missing or damaged. A new key was not created, so the existing data stays readable.",
       params: [],
     },
     "storage.failed": {
@@ -107,14 +106,16 @@ export const storageMessages = {
     "storage.unlock.submit": { text: "Déverrouiller", params: [] },
     "storage.unlock.pending": { text: "Déverrouillage en cours…", params: [] },
     "storage.unlock.wrong": { text: "Ce n’est pas la bonne phrase secrète.", params: [] },
-    "storage.blocked.title": { text: "Je ne peux pas ouvrir vos données locales", params: [] },
-    "storage.blocked.description": {
-      text: "La clé de vos données locales, ou votre choix de protection, est absente ou abîmée. Je n’en créerai pas une nouvelle : les données que je garde déjà deviendraient illisibles.",
+    "storage.blocked.title": {
+      text: "Pochimail ne peut pas ouvrir ses données pour le moment",
       params: [],
     },
-    "storage.blocked.todo.title": { text: "Ce que vous pouvez faire", params: [] },
-    "storage.blocked.todo.body": {
-      text: "Quittez Pochimail et remettez les fichiers que vous aviez sauvegardés. Ou supprimez le dossier de données de Pochimail pour repartir de zéro : vos emails restent chez votre fournisseur.",
+    "storage.blocked.description": {
+      text: "Vos emails sont en sécurité chez votre fournisseur. Fermez Pochimail et rouvrez-le. Si cela continue, les détails ci-dessous peuvent aider votre dépannage.",
+      params: [],
+    },
+    "storage.blocked.details": {
+      text: "La clé des données locales, ou le choix de protection enregistré, est absent ou abîmé. Aucune nouvelle clé n’a été créée : les données existantes restent lisibles.",
       params: [],
     },
     "storage.failed": {
@@ -165,14 +166,13 @@ export const storageMessages = {
     "storage.unlock.submit": { text: "ロック解除", params: [] },
     "storage.unlock.pending": { text: "ロックを解除しています…", params: [] },
     "storage.unlock.wrong": { text: "パスフレーズが正しくありません。", params: [] },
-    "storage.blocked.title": { text: "ローカルデータを開けません", params: [] },
+    "storage.blocked.title": { text: "Pochimailがデータを開けません", params: [] },
     "storage.blocked.description": {
-      text: "ローカルデータの鍵、または保護方法の選択が見つからないか壊れています。新しく作ると今あるデータが読めなくなるため、私は作成しません。",
+      text: "メールはプロバイダーに安全に残っています。Pochimailを閉じてもう一度開いてください。続く場合は、下の詳細がサポートの助けになります。",
       params: [],
     },
-    "storage.blocked.todo.title": { text: "できること", params: [] },
-    "storage.blocked.todo.body": {
-      text: "Pochimailを終了し、バックアップしたファイルを元に戻してください。または、Pochimailのデータフォルダーを削除してやり直してください。メール本体はプロバイダーに残ります。",
+    "storage.blocked.details": {
+      text: "ローカルデータの鍵、または保存された保護方法の選択が見つからないか壊れています。新しい鍵は作成していないため、既存のデータは読める状態のままです。",
       params: [],
     },
     "storage.failed": {

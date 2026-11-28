@@ -91,6 +91,8 @@ export const fr = {
   "overview.scan.progressNoTotal": entry("{processed, number} emails triés pour l’instant", [
     "processed",
   ]),
+  "overview.scan.starting": entry("Lecture de vos premiers emails…", []),
+  "overview.scan.action": entry("Analyser", []),
   "overview.nothingToCatch": entry("Rien ne demande votre attention pour le moment.", []),
   "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
   "overview.empty.title": entry("Aucun email pour l’instant", []),
@@ -114,9 +116,12 @@ export const fr = {
   "shell.loading": entry("Démarrage…", []),
   "shell.error.title": entry("Un problème est survenu", []),
   "shell.error.body": entry(
-    "Pochimail a rencontré un problème. Fermez et rouvrez l’application pour réessayer.",
+    "Pochimail a rencontré un imprévu. Vos emails sont en sécurité. Réessayez ; si cela continue, redémarrez l’application.",
     [],
   ),
+  "error.tryAgain": entry("Réessayer", []),
+  "error.showDetails": entry("Afficher les détails", []),
+  "error.hideDetails": entry("Masquer les détails", []),
 
   "tray.open": entry("Ouvrir Pochimail", []),
   "tray.quit": entry("Quitter Pochimail", []),

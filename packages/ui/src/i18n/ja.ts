@@ -83,6 +83,8 @@ export const ja = {
   "overview.scan.progressNoTotal": entry("これまでに{processed, number}件を整理しました", [
     "processed",
   ]),
+  "overview.scan.starting": entry("最初のメールを読み込んでいます…", []),
+  "overview.scan.action": entry("スキャン", []),
   "overview.nothingToCatch": entry("今、対応が必要なものはありません。", []),
   "overview.nothingToClean": entry("今、整理できるものはありません。", []),
   "overview.empty.title": entry("まだメールがありません", []),
@@ -103,9 +105,12 @@ export const ja = {
   "shell.loading": entry("起動しています…", []),
   "shell.error.title": entry("問題が発生しました", []),
   "shell.error.body": entry(
-    "Pochimailで問題が発生しました。アプリを閉じてもう一度開いてください。",
+    "Pochimailで問題が発生しました。メールは安全です。もう一度お試しください。続く場合はアプリを再起動してください。",
     [],
   ),
+  "error.tryAgain": entry("もう一度試す", []),
+  "error.showDetails": entry("詳細を表示", []),
+  "error.hideDetails": entry("詳細を隠す", []),
 
   "tray.open": entry("Pochimailを開く", []),
   "tray.quit": entry("Pochimailを終了", []),

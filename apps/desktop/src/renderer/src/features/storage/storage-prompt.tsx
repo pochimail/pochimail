@@ -22,6 +22,12 @@ const STEP_FOR_STATUS: Record<StorageStatus, Step> = {
  * asked, it says so instead of leaving a blank window. With nothing to ask it renders nothing.
  */
 export function StoragePrompt({ storage }: { storage: StorageApi }) {
+  const [attempt, setAttempt] = useState(0);
+  // Trying again remounts the prompt, which asks main again.
+  return <PromptSteps key={attempt} storage={storage} onRetry={() => setAttempt((n) => n + 1)} />;
+}
+
+function PromptSteps({ storage, onRetry }: { storage: StorageApi; onRetry: () => void }) {
   const [step, setStep] = useState<Step>("loading");
 
   useEffect(() => {
@@ -38,6 +44,9 @@ export function StoragePrompt({ storage }: { storage: StorageApi }) {
   }, [storage]);
 
   if (step === "loading" || step === "ready") return null;
+  if (step === "blocked") {
+    return <BlockedStep onRetry={onRetry} />;
+  }
   const ready = () => setStep("ready");
   return (
     <Dialog open>
@@ -61,7 +70,6 @@ export function StoragePrompt({ storage }: { storage: StorageApi }) {
           />
         ) : null}
         {step === "unlock" ? <UnlockStep storage={storage} onReady={ready} /> : null}
-        {step === "blocked" ? <BlockedStep /> : null}
       </DialogContent>
     </Dialog>
   );
