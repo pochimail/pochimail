@@ -41,13 +41,13 @@ export const hostEnvironments = (
     ...(demo === undefined && userData !== undefined
       ? { POCHIMAIL_MODELS_DIR: join(userData, "models") }
       : {}),
+    ...e2eSeamEnv(env),
   };
   return {
     demoEnv,
     workerEnv: () => ({
       ...demoEnv,
       ...pick(env, ["POCHIMAIL_GOOGLE_CLIENT_ID", "POCHIMAIL_GOOGLE_CLIENT_SECRET"]),
-      ...e2eSeamEnv(env),
     }),
   };
 };

@@ -6,6 +6,8 @@ import { decide, type RuleDecision } from "./rule-engine.ts";
 import { type SenderHint, senderHint } from "./sender-hints.ts";
 
 export const RULES_VERSION = "rules-1";
+/** The reason of a message no layer decided: it was filed under the fallback type and is worth another look once a model is ready. */
+export const RULES_UNSURE_REASON = "rules.unsure";
 
 /** Sender classes whose address alone decides; for the others the headers do, so mixed headers mean unsure. */
 const SENDER_DECIDES: ReadonlySet<SenderHint> = new Set([

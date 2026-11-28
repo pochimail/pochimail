@@ -2,6 +2,7 @@ import { activityMessages } from "./activity-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
+import { modelsMessages } from "./models-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -122,6 +123,7 @@ export const messages = {
   "overview.retry": entry("Try again", []),
   "overview.loading": entry("Loading your overview", []),
   ...summaryMessages.en,
+  ...modelsMessages.en,
   ...syncMessages.en,
   "shell.loading": entry("Starting…", []),
   "tray.open": entry("Open Pochimail", []),

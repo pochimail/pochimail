@@ -67,15 +67,16 @@ export function createProvisioner(options: {
       set({ state: "failed", failure: "failed" });
       return;
     }
-    const files = resolved.models.flatMap((m) =>
-      m.files.map((f) => ({ role: m.role, path: f.path })),
-    );
-    const llm = files.find((f) => f.role === "generative")?.path;
-    const embedding = files.find((f) => f.role === "embedding")?.path;
-    loaded = {
-      llm,
-      embeddingDir: embedding === undefined ? undefined : embedding.replace(/[\\/][^\\/]*$/, ""),
+    const root = (role: "generative" | "embedding") => {
+      const model = resolved.models.find((m) => m.role === role);
+      const first = model?.files[0];
+      // A model's folder is its first file's path without the file's own relative name.
+      return first === undefined
+        ? undefined
+        : first.path.slice(0, first.path.length - first.name.length - 1);
     };
+    const llm = resolved.models.find((m) => m.role === "generative")?.files[0]?.path;
+    loaded = { llm, embeddingDir: root("embedding") };
     set({ state: "ready", failure: null, etaSeconds: null, receivedBytes: status.totalBytes });
   };
 
@@ -118,6 +119,8 @@ export function createProvisioner(options: {
 
   const start = (): void => {
     if (running || status.state === "ready") return;
+    // At once, not after the tier is known: the worker's first look must already see a download in progress.
+    set({ state: "downloading", failure: null });
     void run();
   };
   return {

@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
+import { bundledManifest } from "@pochimail/ai/manifest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import type { ModelsStatus } from "#shared/models-status.ts";
+import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
 import type { AppSettings } from "#shared/settings.ts";
 import { App } from "../../app/app.tsx";
 import { createAppRouter } from "../../router.tsx";
@@ -24,6 +27,8 @@ type Options = {
   /** Hold the real save/scan calls so the pose can be observed mid-flight. */
   holdSave?: boolean;
   holdScan?: boolean;
+  /** What `models.status` answers; unavailable (nothing to show) by default. */
+  models?: ModelsStatus;
 };
 
 const harness = (opts: Options = {}) => {
@@ -58,6 +63,11 @@ const harness = (opts: Options = {}) => {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "device.name": () => "Mac" as const,
+      "models.status": () => opts.models ?? UNAVAILABLE_STATUS,
+      "models.retry": () => {
+        calls.push("models.retry");
+        return undefined;
+      },
       "accounts.list": () => [
         { id: "acc-1", provider: "google" as const, displayName: "a@example.test" },
         { id: "acc-2", provider: "microsoft" as const, displayName: "b@example.test" },
@@ -235,5 +245,59 @@ describe("Setup screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: "Start sorting" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  // Guards: Setup asking for a model choice or naming a model, tier or file, and no sign of the download.
+  it("shows 'Getting Pochi's brain ready' with the size and time left, no model choice and no model name", async () => {
+    harness({
+      models: {
+        state: "downloading",
+        tier: "T1",
+        failure: null,
+        receivedBytes: 300 * 1024 ** 2,
+        totalBytes: 1500 * 1024 ** 2,
+        etaSeconds: 240,
+      },
+    });
+    const region = await screen.findByRole("status");
+    expect(region.textContent).toContain("Getting Pochi's brain ready");
+    expect(region.textContent).toMatch(/1\.2 GB left/);
+    expect(region.textContent).toContain("A few minutes");
+    expect(screen.queryByRole("radio", { name: /model|brain/i })).toBeNull();
+    const text = document.body.textContent ?? "";
+    for (const name of [
+      bundledManifest.models.map((m) => m.id),
+      ["T0", "T1", "T2", "gguf", "onnx"],
+    ].flat())
+      expect(text, name).not.toContain(name);
+  });
+
+  it("shows nothing before sign-in or when the models are ready, and a failed download offers Try again", async () => {
+    const ready = harness({
+      models: {
+        state: "ready",
+        tier: "T1",
+        failure: null,
+        receivedBytes: 1,
+        totalBytes: 1,
+        etaSeconds: null,
+      },
+    });
+    await screen.findByRole("checkbox", { name: "Declutter" });
+    expect(screen.queryByText("Getting Pochi's brain ready")).toBeNull();
+    expect(ready.calls).toEqual([]);
+    cleanup();
+    const failed = harness({
+      models: {
+        state: "failed",
+        tier: "T1",
+        failure: "hash-mismatch",
+        receivedBytes: 0,
+        totalBytes: 9,
+        etaSeconds: null,
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(failed.calls.join()).toBe("models.retry"));
   });
 });

@@ -17,6 +17,7 @@ export const queryKeys = {
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),
   documents: (accountIds: readonly string[]) => ["documents", accountIds] as const,
   settings: () => ["settings"] as const,
+  modelsStatus: () => ["models", "status"] as const,
   deviceName: () => ["device", "name"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,
   syncStatus: (accountIds: readonly string[]) => ["sync", "status", accountIds] as const,

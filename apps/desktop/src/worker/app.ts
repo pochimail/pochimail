@@ -195,7 +195,16 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
 
   const modelsApp =
     adapters.models &&
-    wireModels({ models: adapters.models, timer: adapters.timer, bus, uow, workspaceId });
+    wireModels({
+      models: adapters.models,
+      timer: adapters.timer,
+      bus,
+      uow,
+      workspaceId,
+      classifier,
+      clock,
+      logger: adapters.logger,
+    });
 
   const base = createHandlers({
     ...(modelsApp ? { models: modelsApp.control } : {}),

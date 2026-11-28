@@ -3,6 +3,7 @@ import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
+import { modelsMessages } from "./models-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -97,6 +98,7 @@ export const ja = {
   "overview.loading": entry("概要を読み込んでいます", []),
   ...summaryMessages.ja,
 
+  ...modelsMessages.ja,
   ...syncMessages.ja,
   "shell.loading": entry("起動しています…", []),
 

@@ -97,6 +97,21 @@ const run = (answers: ModelTransportResponse[]) => {
 };
 
 describe("downloadFile", () => {
+  // Guards: a real fetch body (one reader only) failing every download when it is released after the last byte.
+  it("finishes with a body that can only be iterated once", async () => {
+    let taken = false;
+    const once: AsyncIterable<Uint8Array> = {
+      [Symbol.asyncIterator]: () => {
+        if (taken) throw new TypeError("ReadableStream is locked");
+        taken = true;
+        return bodyOf(bytes)[Symbol.asyncIterator]();
+      },
+    };
+    const { result, final } = run([{ status: 200, body: once }]);
+    expect(await result).toEqual({ ok: true, value: undefined });
+    expect(await readFile(final)).toEqual(Buffer.from(bytes));
+  });
+
   // Guards: a failing disk (EIO, EPERM, EDQUOT) being retried as if the network had dropped.
   it.each([
     ["EIO", "failed"],
