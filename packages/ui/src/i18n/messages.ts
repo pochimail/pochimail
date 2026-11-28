@@ -1,4 +1,5 @@
 import { connectMessages } from "./connect-messages.ts";
+import { errorMessages } from "./error-messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -55,6 +56,7 @@ export const messages = {
   "review.counts.deadlines": entry("With deadlines", []),
   "review.counts.important": entry("From important people", []),
   "review.cleanable.title": entry("Safe to clean up", []),
+  ...errorMessages.en,
   ...reviewMessages.en,
   "review.loading": entry("Loading your review", []),
   "review.error.title": entry("I could not load your review.", []),
@@ -105,6 +107,8 @@ export const messages = {
     "total",
   ]),
   "overview.scan.progressNoTotal": entry("{processed, number} emails sorted so far", ["processed"]),
+  "overview.scan.starting": entry("Reading your first emails…", []),
+  "overview.scan.action": entry("Scan", []),
   "overview.nothingToCatch": entry("Nothing needs you right now.", []),
   "overview.nothingToClean": entry("Nothing to clean up right now.", []),
   "overview.empty.title": entry("No emails yet", []),
@@ -125,8 +129,6 @@ export const messages = {
   ...summaryMessages.en,
   ...syncMessages.en,
   "shell.loading": entry("Starting…", []),
-  "shell.error.title": entry("Something went wrong", []),
-  "shell.error.body": entry("Pochimail hit a problem. Close and reopen the app to try again.", []),
   "tray.open": entry("Open Pochimail", []),
   "tray.quit": entry("Quit Pochimail", []),
   "welcome.headline": entry("Clean up your email. Keep what matters.", []),

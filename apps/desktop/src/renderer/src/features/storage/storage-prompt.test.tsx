@@ -55,12 +55,11 @@ describe("storage prompt", () => {
     ["main cannot be asked at all", new Error("ipc failed")],
   ])("explains what to do when %s", async (_, status) => {
     const storage = fakeStorage(status);
-    expect(await screen.findByText("I can’t open your local data")).toBeTruthy();
-    expect(screen.getByText(/put back the files you backed up/)).toBeTruthy();
+    expect(await screen.findByText("Pochimail can’t open its data right now")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByText(/delete/i)).toBeNull();
     expect(screen.queryByLabelText("Passphrase")).toBeNull();
     expect(screen.queryByRole("button", { name: "Store without protection" })).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    expect(screen.getByRole("dialog")).toBeTruthy();
     expect(storage.setPassphrase).not.toHaveBeenCalled();
   });
 

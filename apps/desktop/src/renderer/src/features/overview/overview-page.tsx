@@ -32,6 +32,7 @@ import { SUMMARY_FOCUS_TARGET_ID, useSummarySheet } from "./use-summary-sheet.ts
 
 const scanStatusLine = (scan: ScanStatus, t: T): string => {
   if (scan.paused) return t("overview.scan.paused");
+  if (scan.processed === 0) return t("overview.scan.starting");
   if (scan.total === null) return t("overview.scan.progressNoTotal", { processed: scan.processed });
   return t("overview.scan.progress", { processed: scan.processed, total: scan.total });
 };
@@ -52,7 +53,8 @@ function CleanUpSection({
   t,
   locale,
   onReview,
-}: SectionProps & { data: OverviewData; rows: CleanRowView[] }) {
+  onScan,
+}: SectionProps & { data: OverviewData; rows: CleanRowView[]; onScan: () => void }) {
   const { deletable, keep } = cleanSplit(data);
   const freeingRows = rows.filter((row) => row.freesSpace);
   const otherRows = rows.filter((row) => !row.freesSpace);
@@ -65,7 +67,10 @@ function CleanUpSection({
         <span className="text-ui text-muted-foreground">{t("overview.clean.note")}</span>
       </div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">{t("overview.nothingToClean")}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="m-0 text-muted-foreground">{t("overview.nothingToClean")}</p>
+          <Button onClick={onScan}>{t("overview.scan.action")}</Button>
+        </div>
       ) : (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3">
@@ -206,7 +211,7 @@ export function OverviewPage() {
     });
   const review = (target: ReviewTarget) => goToType(target.category, target.review);
 
-  const view = overviewView(data, scan.active, overview.isError, scopedAccounts.length > 0);
+  const view = overviewView(data, overview.isError, scopedAccounts.length > 0);
   const rows = data === undefined ? [] : cleanRows(data, t);
   const signals = data === undefined ? [] : signalRows(data, t);
 
@@ -259,7 +264,14 @@ export function OverviewPage() {
       />
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">
-          <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
+          <CleanUpSection
+            data={data}
+            rows={rows}
+            t={t}
+            locale={locale}
+            onReview={review}
+            onScan={() => startSync.mutate()}
+          />
           <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
           <FiguresSection data={data} t={t} locale={locale} />
         </div>

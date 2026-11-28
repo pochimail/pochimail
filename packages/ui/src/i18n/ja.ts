@@ -1,4 +1,5 @@
 import { connectMessages } from "./connect-messages.ts";
+import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
@@ -36,6 +37,7 @@ export const ja = {
   "review.counts.deadlines": entry("期限のあるもの", []),
   "review.counts.important": entry("大切な人からのもの", []),
   "review.cleanable.title": entry("整理できるもの", []),
+  ...errorMessages.ja,
   ...reviewMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),
   "review.error.title": entry("確認する内容を読み込めませんでした。", []),
@@ -84,6 +86,8 @@ export const ja = {
   "overview.scan.progressNoTotal": entry("これまでに{processed, number}件を整理しました", [
     "processed",
   ]),
+  "overview.scan.starting": entry("最初のメールを読み込んでいます…", []),
+  "overview.scan.action": entry("スキャン", []),
   "overview.nothingToCatch": entry("今、対応が必要なものはありません。", []),
   "overview.nothingToClean": entry("今、整理できるものはありません。", []),
   "overview.empty.title": entry("まだメールがありません", []),
@@ -102,11 +106,6 @@ export const ja = {
 
   ...syncMessages.ja,
   "shell.loading": entry("起動しています…", []),
-  "shell.error.title": entry("問題が発生しました", []),
-  "shell.error.body": entry(
-    "Pochimailで問題が発生しました。アプリを閉じてもう一度開いてください。",
-    [],
-  ),
 
   "tray.open": entry("Pochimailを開く", []),
   "tray.quit": entry("Pochimailを終了", []),
