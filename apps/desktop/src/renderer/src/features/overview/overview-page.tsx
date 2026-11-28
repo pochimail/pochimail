@@ -11,6 +11,7 @@ import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { ScanLineIcon } from "lucide-react";
 import { queryKeys } from "../../lib/query/keys.ts";
 import { type ScanStatus, useScanStatus } from "../../lib/scan-status.tsx";
 import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
@@ -53,8 +54,7 @@ function CleanUpSection({
   t,
   locale,
   onReview,
-  onScan,
-}: SectionProps & { data: OverviewData; rows: CleanRowView[]; onScan: () => void }) {
+}: SectionProps & { data: OverviewData; rows: CleanRowView[] }) {
   const { deletable, keep } = cleanSplit(data);
   const freeingRows = rows.filter((row) => row.freesSpace);
   const otherRows = rows.filter((row) => !row.freesSpace);
@@ -67,10 +67,7 @@ function CleanUpSection({
         <span className="text-ui text-muted-foreground">{t("overview.clean.note")}</span>
       </div>
       {rows.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="m-0 text-muted-foreground">{t("overview.nothingToClean")}</p>
-          <Button onClick={onScan}>{t("overview.scan.action")}</Button>
-        </div>
+        <p className="text-muted-foreground">{t("overview.nothingToClean")}</p>
       ) : (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3">
@@ -211,12 +208,47 @@ export function OverviewPage() {
     });
   const review = (target: ReviewTarget) => goToType(target.category, target.review);
 
+  const running = scan.active && !scan.paused;
   const view = overviewView(data, overview.isError, scopedAccounts.length > 0);
   const rows = data === undefined ? [] : cleanRows(data, t);
   const signals = data === undefined ? [] : signalRows(data, t);
 
   return (
     <main className={cn(PAGE_MAIN_CLASS, "@container")}>
+      <PageHeading
+        id={SUMMARY_FOCUS_TARGET_ID}
+        title={t("overview.title")}
+        note={accounts.data ? t("overview.accounts", { count: scopedAccounts.length }) : undefined}
+        action={
+          <div className="flex items-center gap-3">
+            {view === "content" || scan.active ? (
+              <Button
+                size="lg"
+                disabled={running || startSync.isPending}
+                onClick={() => startSync.mutate()}
+              >
+                <ScanLineIcon
+                  aria-hidden="true"
+                  className={running ? "motion-safe:animate-pulse" : undefined}
+                />
+                {running ? t("overview.scan.running") : t("overview.scan.action")}
+              </Button>
+            ) : null}
+            {summary.digest?.ready === true ? (
+              <SummarySheet
+                open={summary.open}
+                onOpenChange={summary.setOpen}
+                digest={summary.digest}
+                device={device}
+                cadence={summary.cadence}
+                onCadenceChange={summary.selectCadence}
+                onReview={goToType}
+              />
+            ) : null}
+          </div>
+        }
+      />
+
       {scan.active ? (
         <StatusStrip
           progress={scan.percent}
@@ -228,25 +260,6 @@ export function OverviewPage() {
           </Button>
         </StatusStrip>
       ) : null}
-
-      <PageHeading
-        id={SUMMARY_FOCUS_TARGET_ID}
-        title={t("overview.title")}
-        note={accounts.data ? t("overview.accounts", { count: scopedAccounts.length }) : undefined}
-        action={
-          summary.digest?.ready === true ? (
-            <SummarySheet
-              open={summary.open}
-              onOpenChange={summary.setOpen}
-              digest={summary.digest}
-              device={device}
-              cadence={summary.cadence}
-              onCadenceChange={summary.selectCadence}
-              onReview={goToType}
-            />
-          ) : undefined
-        }
-      />
 
       {view === "loading" && (
         <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
@@ -264,14 +277,7 @@ export function OverviewPage() {
       />
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">
-          <CleanUpSection
-            data={data}
-            rows={rows}
-            t={t}
-            locale={locale}
-            onReview={review}
-            onScan={() => startSync.mutate()}
-          />
+          <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
           <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
           <FiguresSection data={data} t={t} locale={locale} />
         </div>

@@ -87,6 +87,7 @@ export const ja = {
   ]),
   "overview.scan.starting": entry("最初のメールを読み込んでいます…", []),
   "overview.scan.action": entry("スキャン", []),
+  "overview.scan.running": entry("スキャン中…", []),
   "overview.nothingToCatch": entry("今、対応が必要なものはありません。", []),
   "overview.nothingToClean": entry("今、整理できるものはありません。", []),
   "overview.empty.title": entry("まだメールがありません", []),

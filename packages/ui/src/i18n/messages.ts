@@ -108,6 +108,7 @@ export const messages = {
   "overview.scan.progressNoTotal": entry("{processed, number} emails sorted so far", ["processed"]),
   "overview.scan.starting": entry("Reading your first emails…", []),
   "overview.scan.action": entry("Scan", []),
+  "overview.scan.running": entry("Scanning…", []),
   "overview.nothingToCatch": entry("Nothing needs you right now.", []),
   "overview.nothingToClean": entry("Nothing to clean up right now.", []),
   "overview.empty.title": entry("No emails yet", []),

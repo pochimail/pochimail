@@ -95,6 +95,7 @@ export const fr = {
   ]),
   "overview.scan.starting": entry("Lecture de vos premiers emails…", []),
   "overview.scan.action": entry("Analyser", []),
+  "overview.scan.running": entry("Analyse en cours…", []),
   "overview.nothingToCatch": entry("Rien ne demande votre attention pour le moment.", []),
   "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
   "overview.empty.title": entry("Aucun email pour l’instant", []),

@@ -384,6 +384,14 @@ describe("overview", () => {
     await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
 
+  // Guards: a second Scan started by hand while one already runs.
+  it("disables the header Scan while a scan runs", async () => {
+    const state = setup({ all: sorted });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 5 }];
+    const button = await screen.findByRole("button", { name: "Scanning…" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
   // Guards: "0 emails sorted so far" and empty sections while the first scan has read nothing.
   it("shows the first-run state, not zero figures, while the first scan has sorted nothing", async () => {
     const state = setup({ all: empty });
@@ -397,7 +405,7 @@ describe("overview", () => {
     const state = setup({ all: { ...empty, scanned: 40 } });
     expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
     expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
-    // Guards: a clean Overview with no way to look again by hand.
+    // Guards: a clean Overview with no way to look again by hand, or a Scan that can be started twice while one runs.
     fireEvent.click(screen.getByRole("button", { name: "Scan" }));
     await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
   });
