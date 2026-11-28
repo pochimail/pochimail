@@ -3,8 +3,8 @@ import { demoScale } from "../shared/demo.ts";
 import type { ModelHostEngine } from "./serve.ts";
 
 /**
- * Demo (dev/E2E) fixture stubs from `@pochimail/testing`, or the local models when their paths are set. With neither,
- * there is no engine and every request is answered `unavailable`.
+ * Demo (dev/E2E) fixture stubs from `@pochimail/testing`, or the local engine: the rules classifier always answers, and
+ * the models answer once their paths are set (until then they are `unavailable`).
  */
 export const loadEngine = async (env: {
   POCHIMAIL_DEMO?: string | undefined;
@@ -19,8 +19,6 @@ export const loadEngine = async (env: {
     const cache = createCachingClassifier(engine.classifier);
     return { ...engine, classifier: cache, clearCache: cache.clear };
   }
-  if (env.POCHIMAIL_LLM_MODEL === undefined && env.POCHIMAIL_EMBEDDING_MODEL_DIR === undefined)
-    return undefined;
   const { createLocalEngine } = await import("./local-engine.ts");
   return createLocalEngine({
     llmModel: env.POCHIMAIL_LLM_MODEL,

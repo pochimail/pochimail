@@ -4,6 +4,8 @@ import { createEmbedder } from "@pochimail/ai/embeddings/embedder";
 import { loadTransformersExtractor } from "@pochimail/ai/embeddings/transformers-extractor";
 import { createLlamaRuntime } from "@pochimail/ai/llm/llama-runtime";
 import { createLlmProvider } from "@pochimail/ai/llm/llm-provider";
+import { createLayeredClassifier } from "@pochimail/classification/rules/layered-classifier";
+import { createRulesClassifier } from "@pochimail/classification/rules/rules-classifier";
 import type { ModelHostEngine } from "./serve.ts";
 
 /** Where the model files are. Until the downloader lands (#281) the owner points the host at them. */
@@ -29,7 +31,10 @@ const present = (path: string | undefined) => async (): Promise<string | undefin
   }
 };
 
-/** The real generative model and embedder. Nothing loads until the first request. No classifier yet (M3). */
+/**
+ * The real generative model and embedder. Nothing loads until the first request. The classifier is the rules layer
+ * (headers and sender class) with a low-confidence `personal` for what no rule decides; the model layers join it in M3.
+ */
 export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
   const llm = createLlmProvider({
     runtime: createLlamaRuntime(),
@@ -42,5 +47,10 @@ export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
   setInterval(() => {
     if (availableMemory() < LOW_MEMORY_BYTES) void llm.unload();
   }, MEMORY_CHECK_MS).unref();
-  return { llm, embedder };
+  const classifier = createLayeredClassifier([createRulesClassifier()], {
+    category: "personal",
+    confidence: 0.3,
+    reason: "rules.unsure",
+  });
+  return { classifier, llm, embedder };
 };
