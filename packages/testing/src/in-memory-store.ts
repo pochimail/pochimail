@@ -1,5 +1,4 @@
 import { type ActionLog, unresolvedPending } from "@pochimail/actions/model/action";
-import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled, NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { MessageId, WorkspaceId } from "@pochimail/kernel/ids";
@@ -18,9 +17,10 @@ import {
   removeAccount,
 } from "./in-memory-store-data.ts";
 import { applyActionEffects, storeMessage } from "./read-models/action-effects.ts";
+import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
-import { countMessages, inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
+import { inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
 import type { ReadRepositories, Transaction, UnitOfWork, WriteRepositories } from "./uow-types.ts";
 
 export interface InMemoryUnitOfWork {
@@ -81,12 +81,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
               .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id));
             return ok(paginate(rows, q));
           }) as never,
-        countByCategory: (ws, accountIds) =>
-          guarded(() =>
-            ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),
-          ) as never,
-        countByTopic: (ws, accountIds) =>
-          guarded(() => ok(countMessages(data(), ws, accountIds, (m) => m.topicIds))) as never,
+        ...categoryReads(data, guarded),
         latestSequence: (ws, acc) =>
           guarded(() => {
             const d = data();

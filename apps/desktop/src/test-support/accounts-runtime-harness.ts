@@ -17,6 +17,7 @@ import type { EventOf } from "../shared/ipc/contract.ts";
 import { serveRpc } from "../shared/ipc/server.ts";
 import { fromDomPort } from "../shared/ipc/transport.ts";
 import { createAccountsRuntime } from "../worker/accounts-runtime.ts";
+import { ALWAYS_VISIBLE } from "../worker/static-environment.ts";
 import { createHold, type Hold } from "./hold.ts";
 
 type AppEvent = EventOf<"app.events">;
@@ -54,7 +55,7 @@ export interface RuntimeHarness {
   /** Reads or writes the worker's real database through a second connection. */
   sql(statement: string, ...parameters: string[]): unknown[];
   idle(): Promise<void>;
-  close(): void;
+  close(): Promise<void>;
 }
 
 /** Waits for something the worker does in the background; generous, because a busy CI machine is slow, never a pause. */
@@ -66,7 +67,7 @@ const servers: FakeOAuthServer[] = [];
 
 /** Closes every harness a test started; call it from `afterEach`. */
 export const closeHarnesses = async (): Promise<void> => {
-  for (const harness of started.splice(0)) harness.close();
+  for (const harness of started.splice(0)) await harness.close();
   await Promise.all(servers.splice(0).map((server) => server.close()));
 };
 
@@ -172,6 +173,7 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
     },
     {
       env: { POCHIMAIL_GOOGLE_CLIENT_ID: "test-client" },
+      activity: ALWAYS_VISIBLE,
       timer: {
         set: (fn, ms) => {
           const handle = setTimeout(fn, ms);
@@ -288,8 +290,8 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
       return rows;
     },
     idle: () => runtime.idle(),
-    close: () => {
-      runtime.close();
+    close: async () => {
+      await runtime.close();
       rmSync(dir, { recursive: true, force: true });
     },
   };

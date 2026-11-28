@@ -21,7 +21,7 @@ export type WindowPort = {
 };
 
 /** Everything that touches the OS, so the order of startup and shutdown can be driven without Electron. */
-export type WorkerLifecyclePorts = {
+export type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   forkWorker: () => HostProcess;
   forkModelHost: () => HostProcess;
   createChannel: () => MessageChannelMain;
@@ -32,7 +32,7 @@ export type WorkerLifecyclePorts = {
   loadKey: () => Promise<Result<Buffer | undefined, DatabaseKeyError>>;
   openExternal: (url: string) => Promise<void>;
   /** Wires per-worker main-side services (power state, notifications) to a freshly forked worker; returns how to unwire them. */
-  attachToWorker?: (worker: HostProcess) => () => void;
+  attachToWorker?: (worker: HostProcess, window: W) => () => void;
   logger: Logger;
 };
 
@@ -49,11 +49,11 @@ type Running = {
  * and a restarted worker reuse the person's one choice. An unexpected exit restarts the worker and reloads the page so it
  * gets a fresh port; closing a window, or quitting, asks the worker to release the database before stopping it.
  */
-export const createWorkerLifecycle = (ports: WorkerLifecyclePorts) => {
+export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyclePorts<W>) => {
   const { logger, timer } = ports;
   const closers = new Set<() => Promise<void>>();
 
-  const connect = (window: WindowPort): void => {
+  const connect = (window: W): void => {
     let closing: Promise<void> | undefined;
     let restarts = 0;
     let current: Running | undefined;
@@ -68,7 +68,7 @@ export const createWorkerLifecycle = (ports: WorkerLifecyclePorts) => {
         logger,
       });
       const unlink = linkWorkerOnEveryLoad(window.webContents, worker, ports.createChannel);
-      const detach = ports.attachToWorker?.(worker);
+      const detach = ports.attachToWorker?.(worker, window);
       let cancelStable = (): void => undefined;
       let stopped = false;
       let markExited = (): void => undefined;
@@ -165,4 +165,6 @@ export const createWorkerLifecycle = (ports: WorkerLifecyclePorts) => {
   };
 };
 
-export type WorkerLifecycle = ReturnType<typeof createWorkerLifecycle>;
+export type WorkerLifecycle<W extends WindowPort = WindowPort> = ReturnType<
+  typeof createWorkerLifecycle<W>
+>;

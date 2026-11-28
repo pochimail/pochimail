@@ -24,7 +24,6 @@ import { type NotificationScreen, openScreenChannel } from "../shared/notificati
 import { databasePathFor } from "./database-path.ts";
 import { hostEnvironments } from "./host-env.ts";
 import { registerOsCalls } from "./os-calls.ts";
-import { bridgePowerToWorker } from "./power-bridge.ts";
 import { createSecretVault, type SecretVault } from "./secret-vault.ts";
 import {
   hardenWebContents,
@@ -41,7 +40,7 @@ import { createStorageGate, type StorageGate } from "./storage-gate.ts";
 import { createAppTray } from "./tray.ts";
 import { startUpdates } from "./updater/start-updates.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
-import { showWorkerNotifications } from "./worker-notifications.ts";
+import { attachWorkerServices } from "./worker-services.ts";
 
 // A packaged app never honours the dev-server variable, so an environment override cannot point the window elsewhere.
 const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
@@ -116,8 +115,8 @@ const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
 const { demoEnv, workerEnv } = hostEnvironments(demo, process.env);
 
 // One lifecycle per process: it owns every window's worker and model host (restart, orderly shutdown).
-let workerLifecycle: WorkerLifecycle | undefined;
-const processWorkerLifecycle = (): WorkerLifecycle => {
+let workerLifecycle: WorkerLifecycle<BrowserWindow> | undefined;
+const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
   workerLifecycle ??= createWorkerLifecycle({
     forkWorker: () =>
       utilityProcess.fork(join(import.meta.dirname, "worker.js"), [], {
@@ -131,16 +130,18 @@ const processWorkerLifecycle = (): WorkerLifecycle => {
         env: demoEnv,
       }),
     createChannel: () => new MessageChannelMain(),
-    attachToWorker: (worker) => {
-      showWorkerNotifications({
+    attachToWorker: (worker, window) =>
+      attachWorkerServices(
+        {
+          power: powerMonitor,
+          createNotification: (content) =>
+            Notification.isSupported() ? new Notification(content) : undefined,
+          osLocale: localeFromLanguages(app.getPreferredSystemLanguages()),
+          openScreen,
+        },
         worker,
-        create: (content) => (Notification.isSupported() ? new Notification(content) : undefined),
-        now: Date.now,
-        osLocale: localeFromLanguages(app.getPreferredSystemLanguages()),
-        open: openScreen,
-      });
-      return bridgePowerToWorker(powerMonitor, worker);
-    },
+        window,
+      ),
     timer: {
       set: (fn, ms) => {
         const handle = setTimeout(fn, ms);
@@ -217,10 +218,9 @@ const openOrFocus = (): void => focusOrCreateWindow(windows(), createWindow);
 /** A notification was clicked: show the window and tell the page which screen to open. */
 const openScreen = (screen: NotificationScreen): void => {
   openOrFocus();
-  const [window] = windows();
-  if (window === undefined) return;
-  const send = (): void => window.webContents.send(openScreenChannel, screen);
-  if (window.webContents.isLoading()) window.webContents.once("did-finish-load", send);
+  const contents = windows()[0]?.webContents;
+  const send = (): void => contents?.send(openScreenChannel, screen);
+  if (contents?.isLoading()) contents.once("did-finish-load", send);
   else send();
 };
 // Before anything opens the database: a refused process starts nothing (#320).

@@ -12,6 +12,7 @@ import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EventOf } from "../shared/ipc/contract.ts";
 import { createAccountsRuntime } from "./accounts-runtime.ts";
+import { ALWAYS_VISIBLE } from "./static-environment.ts";
 
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
@@ -40,6 +41,7 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
     },
     {
       env: { POCHIMAIL_GOOGLE_CLIENT_ID: "test-client" },
+      activity: ALWAYS_VISIBLE,
       timer: {
         set: (fn, ms) => {
           const h = setTimeout(fn, ms);

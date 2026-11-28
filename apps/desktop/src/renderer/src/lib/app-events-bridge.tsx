@@ -27,6 +27,11 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
         recordAccountEvent(queryClient, event);
         if (event.type === "AccountRemoved") dropAccountQueries(queryClient, event.accountId);
       },
+      (finished) => {
+        if (!finished) return;
+        void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
+        void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      },
     );
     // Read after subscribing, so no event falls between the two.
     void seedNeedsReauth(queryClient, client);

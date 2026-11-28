@@ -124,7 +124,7 @@ describe("worker entry", () => {
     await client.call("accounts.connect", { provider: "google" });
     expect(sent).toEqual([]);
     close();
-    expect(sent).toEqual([{ type: "database-closed" }]);
+    await vi.waitFor(() => expect(sent).toEqual([{ type: "database-closed" }]));
   });
 
   // Guards: main waiting out the whole grace period on a worker that has no database open.
@@ -132,7 +132,7 @@ describe("worker entry", () => {
     const { client, sent, close } = await boot(tempDir(), randomBytes(32));
     await client.call("accounts.connect", { provider: "google" });
     close();
-    expect(sent).toEqual([{ type: "database-closed" }]);
+    await vi.waitFor(() => expect(sent).toEqual([{ type: "database-closed" }]));
   });
 
   // Guards: a genuinely unusable database still gets a clear, closed failure.

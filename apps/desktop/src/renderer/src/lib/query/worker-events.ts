@@ -19,6 +19,7 @@ type AppEventHandlers = {
   readonly onScanEnded: () => void;
   readonly onDigestReady: () => void;
   readonly onAccountChanged: (event: AccountEvent) => void;
+  readonly onSyncChanged: (finished: boolean) => void;
 };
 
 /** Routes one global app event to the reconciliation or shell callback that owns it. */
@@ -49,6 +50,9 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
     case "AccountRemoved":
       handlers.onAccountChanged(event);
       break;
+    case "SyncChanged":
+      handlers.onSyncChanged(!event.running);
+      break;
   }
 };
 
@@ -65,6 +69,8 @@ export const subscribeAppEvents = (
   onDigestReady: () => void = () => {},
   /** An account lost access, got it back or was removed. */
   onAccountChanged: AppEventHandlers["onAccountChanged"] = () => {},
+  /** A sync started or ended: the shell's Scan button state must be re-read, and the figures when it ended. */
+  onSyncChanged: (finished: boolean) => void = () => {},
 ): (() => void) => {
   let closed = false;
   let currentUnsubscribe: (() => void) | undefined;
@@ -86,6 +92,7 @@ export const subscribeAppEvents = (
             onScanEnded,
             onDigestReady,
             onAccountChanged,
+            onSyncChanged,
           });
         },
         (error) => {

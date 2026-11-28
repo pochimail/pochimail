@@ -12,6 +12,7 @@ import { createModelHostClient } from "./model-host-client.ts";
 import { acceptPorts } from "./ports.ts";
 import { createMainPowerMonitor } from "./power-adapter.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
+import { createWindowActivity } from "./window-activity-adapter.ts";
 
 // Runs inside Electron's utilityProcess: the composition root of the app (M4-02).
 const platform = createPlatformAdapter(process.platform, process.cwd());
@@ -31,23 +32,26 @@ const logger = createLogger({
 });
 
 // A graceful shutdown from main releases the database handle before the worker stops.
-let closeDatabase: (() => void) | undefined;
+let closeDatabase: (() => Promise<void>) | undefined;
 let shuttingDown = false;
 const requestShutdown = (): void => {
   shuttingDown = true;
   const close = closeDatabase;
   closeDatabase = undefined;
-  close?.();
+  const closed = close?.() ?? Promise.resolve();
   // Main waits for this before it stops the process, so the handle is never cut off mid-close. Also sent when no database is open, so main never waits out the grace period for nothing.
-  process.parentPort.postMessage(DATABASE_CLOSED);
+  void closed.catch(() => undefined).then(() => process.parentPort.postMessage(DATABASE_CLOSED));
 };
 
 // Models run in their own process; main hands this worker a new port every time that process (re)starts.
 const modelHost = createModelHostClient({ timer });
+// Main tells the worker what its window is doing, so polling can slow down or stop (ADR 0004).
+const windowActivity = createWindowActivity();
 // Main reports the machine's power state; scans slow down or pause from it.
 const power = createMainPowerMonitor();
 process.parentPort.on("message", (event) => {
   const type = (event.data as { type?: unknown } | null | undefined)?.type;
+  if (type === "window-activity") windowActivity.receive(event.data);
   if (type === "shutdown") requestShutdown();
   if (type === "model-host-unavailable") modelHost.markUnavailable();
   if (type === "power") power.receive(event.data);
@@ -108,6 +112,8 @@ const emptyHandlers: Handlers = {
     }),
     "mailbox.topics": () => [],
     "scan.status": () => [],
+    "sync.status": () => [],
+    "sync.now": () => ({ results: [] }),
     "digest.get": () => ({ ready: false, itemCount: 0, archived: 0, saved: 0, unsubscribed: 0 }),
     "settings.get": () => DEFAULT_APP_SETTINGS,
   },
@@ -182,6 +188,7 @@ const realHandlers = async (): Promise<Handlers> => {
     logger,
     deviceName: () => platform.deviceName(),
     classifier: modelHost.classifier,
+    activity: windowActivity,
     power: power.monitor,
     sendNotification: (message) => process.parentPort.postMessage(message),
     clearClassifierCache: () => void modelHost.clearCache(),
@@ -216,7 +223,8 @@ const handlers: Promise<Handlers> =
         )
         .then((adapters) =>
           withDemoConnect(
-            createWorkerApp({ ...adapters, power: power.monitor }).handlers,
+            createWorkerApp({ ...adapters, power: power.monitor, activity: windowActivity })
+              .handlers,
             demoFirstRun(process.env.POCHIMAIL_DEMO_FIRST_RUN),
           ),
         )
