@@ -16,7 +16,7 @@
   "scripts": {
     "check": "turbo run typecheck lint && pnpm coverage && pnpm knip && pnpm lint:root && pnpm manypkg && pnpm arch && pnpm quality",
     "arch": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json apps packages",
-    "quality": "node tooling/ci/src/check-quality.ts",
+    "quality": "node tooling/ci/src/check-quality.ts && node tooling/ci/src/check-migrations.ts",
     "gates": "node tooling/ci/src/assert-gates.ts",
     "mascot:rim": "node tooling/ci/src/make-mascot-rim.ts",
     "typecheck": "turbo run typecheck",

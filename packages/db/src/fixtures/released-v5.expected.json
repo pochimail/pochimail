@@ -1,0 +1,41 @@
+{
+  "account": [
+    "{\"workspace_id\":\"w1\",\"id\":\"a1\",\"provider\":\"gmail\",\"address\":\"owner@example.test\",\"connected_at\":\"2026-01-01T00:00:00.000Z\",\"granted_scopes\":\"[]\"}"
+  ],
+  "action_log": [
+    "{\"seq\":1,\"workspace_id\":\"w1\",\"id\":\"log1\",\"action_id\":\"act1\",\"idempotency_key\":\"k1\",\"batch_id\":\"b1\",\"outcome\":\"applied\",\"account_id\":\"a1\",\"command_kind\":\"archive\",\"message_count\":1,\"inverse_kind\":\"unarchive\",\"command\":\"{\\\"kind\\\":\\\"archive\\\",\\\"messageIds\\\":[\\\"m1\\\"]}\",\"inverse\":\"{\\\"kind\\\":\\\"unarchive\\\",\\\"messageIds\\\":[\\\"m1\\\"]}\",\"irreversible\":0,\"irreversible_reason\":null,\"error_code\":null,\"denial_reason\":null,\"at\":\"2026-01-04T00:00:00.000Z\"}"
+  ],
+  "cursor": [
+    "{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"scope\":\"inbox\",\"token\":\"hist-1\"}"
+  ],
+  "derived": [
+    "{\"workspace_id\":\"w1\",\"message_id\":\"m1\",\"account_id\":\"a1\",\"category\":\"newsletter\",\"reason_code\":\"\",\"confidence\":0.9,\"model_version\":\"rules-1\",\"derived_at\":\"2026-01-02T00:00:00.000Z\"}"
+  ],
+  "digest_state": [
+    "{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"last_digest_at\":\"2026-01-04T00:00:00.000Z\",\"last_sequence\":0}"
+  ],
+  "ingest_counter": ["{\"id\":1,\"value\":0}"],
+  "job": [],
+  "keep_rule": [],
+  "message": [
+    "{\"workspace_id\":\"w1\",\"id\":\"m1\",\"account_id\":\"a1\",\"thread_id\":\"t1\",\"sender_hash\":\"\",\"received_at\":\"2026-01-02T00:00:00.000Z\",\"has_list_unsubscribe\":1,\"opened\":0,\"size\":2048,\"saved_count\":null,\"saved_size\":null,\"archived\":1,\"topic_ids\":\"[]\",\"suspicious_reason_code\":null,\"suspicious_confidence\":null,\"category\":\"newsletter\",\"ingest_seq\":1}",
+    "{\"workspace_id\":\"w1\",\"id\":\"m2\",\"account_id\":\"a1\",\"thread_id\":\"t2\",\"sender_hash\":\"\",\"received_at\":\"2026-01-03T00:00:00.000Z\",\"has_list_unsubscribe\":0,\"opened\":1,\"size\":4096,\"saved_count\":1,\"saved_size\":1000,\"archived\":null,\"topic_ids\":\"[]\",\"suspicious_reason_code\":null,\"suspicious_confidence\":null,\"category\":\"transactional\",\"ingest_seq\":2}"
+  ],
+  "outbox": [
+    "{\"seq\":1,\"kind\":\"event\",\"workspace_id\":\"w1\",\"payload\":\"{\\\"id\\\":\\\"e1\\\",\\\"type\\\":\\\"MessagesSynced\\\",\\\"workspaceId\\\":\\\"w1\\\"}\",\"created_at\":\"2026-01-04T00:00:00.000Z\",\"delivered_at\":\"2026-01-04T00:00:01.000Z\",\"account_id\":null}"
+  ],
+  "removal_guard": ["{\"id\":1,\"active\":0}"],
+  "saved_document": [],
+  "sender_stats": [],
+  "settings": [],
+  "signal": [
+    "{\"workspace_id\":\"w1\",\"message_id\":\"m2\",\"kind\":\"has-document\",\"confidence\":0.9,\"detected_at\":\"2026-01-03T00:00:00.000Z\",\"reason_code\":\"\"}"
+  ],
+  "suggestion": [
+    "{\"workspace_id\":\"w1\",\"id\":\"s1\",\"account_id\":\"a1\",\"state\":\"pending\",\"confidence\":0.9,\"created_at\":\"2026-01-02T00:00:00.000Z\",\"command\":\"{\\\"kind\\\":\\\"archive\\\",\\\"messageIds\\\":[\\\"m1\\\"]}\",\"reason_codes\":\"[]\"}"
+  ],
+  "thread": [
+    "{\"workspace_id\":\"w1\",\"id\":\"t1\",\"account_id\":\"a1\",\"message_ids\":\"[\\\"m1\\\"]\",\"last_message_at\":\"2026-01-02T00:00:00.000Z\"}"
+  ],
+  "topic": []
+}

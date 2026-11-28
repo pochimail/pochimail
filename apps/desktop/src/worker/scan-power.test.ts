@@ -43,7 +43,7 @@ const engine = () => {
       state.startedWith.push(state.inFlight);
       state.inferred += messages.length;
       if (state.hold) await new Promise<void>((resolve) => state.release.push(resolve));
-      else await new Promise((resolve) => setTimeout(resolve, 2));
+      else await Promise.resolve(); // no real clock: a loaded machine cannot make the engine slower than the event loop
       state.inFlight -= 1;
       return inner.classify(messages, signal);
     },

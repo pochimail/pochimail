@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
@@ -126,6 +126,13 @@ const harness = (opts: Options = {}) => {
     releaseScan: () => releaseScan(),
   };
 };
+
+// The first render of the app loads its lazy screens; pay for that once, here, so no test's own wait depends on a cold machine.
+beforeAll(async () => {
+  harness();
+  await screen.findAllByRole("checkbox", {}, { timeout: 30_000 });
+  cleanup();
+}, 60_000);
 
 describe("Setup screen", () => {
   it("starts with every capability on and Suggest selected (guards shipping a riskier default than the brief)", async () => {
