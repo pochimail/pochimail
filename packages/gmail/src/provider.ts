@@ -20,6 +20,7 @@ import { BATCH_MODIFY_MAX, GmailCommands } from "./commands.ts";
 import { type DisplayFields, GmailDisplay } from "./display-fields.ts";
 import type { Identity } from "./mapping.ts";
 import { GmailSync, type GmailSyncOptions } from "./sync.ts";
+import type { OneClickSender } from "./unsubscribe-headers.ts";
 
 export const GMAIL_CAPABILITIES: MailProviderCapabilities = {
   organization: "labels",
@@ -27,13 +28,15 @@ export const GMAIL_CAPABILITIES: MailProviderCapabilities = {
   batchModify: { maxCommands: BATCH_MODIFY_MAX },
   deltaSync: true,
   pushWakeups: false,
-  unsubscribeSend: false,
+  unsubscribeSend: true,
 };
 
 export interface GmailProviderDeps extends Identity {
   readonly http: RateLimitedClient;
   readonly tokens: OAuthTokenSource;
   readonly sync?: GmailSyncOptions;
+  /** The one-click unsubscribe path; without it unsubscribe is refused. */
+  readonly unsubscribe?: OneClickSender;
 }
 
 export interface GmailProvider extends MailReader<MailProviderError>, MailCommands {
@@ -59,7 +62,7 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
   const account: { id: AccountId } = { id: deps.accountId };
   const client = new GmailClient({ http: deps.http, tokens: deps.tokens, account });
   const sync = new GmailSync(client, deps, deps.sync);
-  const commands = new GmailCommands(client);
+  const commands = new GmailCommands(client, deps.unsubscribe);
   const display = new GmailDisplay(client);
   const attachments = new GmailAttachments(client);
   const live = <T>(signal: CancelSignal, run: () => AsyncResult<T, MailProviderError>) =>

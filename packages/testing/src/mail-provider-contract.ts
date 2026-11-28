@@ -50,7 +50,8 @@ export const mailProviderChecks: readonly Check<MailProviderHarness>[] = [
   ),
   check(
     "applyCommands answers each command in order and records an inverse for the reversible ones (guards undo that has to guess)",
-    async ({ provider }) => {
+    async ({ provider, deliver }) => {
+      await deliver(makeIncomingMessage(1), makeIncomingMessage(2, { hasListUnsubscribe: true }));
       const commands: Command[] = [
         { kind: "archive", messageIds: [id(1)] },
         { kind: "unsubscribe", messageIds: [id(2)] },

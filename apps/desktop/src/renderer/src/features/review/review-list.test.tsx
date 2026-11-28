@@ -29,6 +29,7 @@ const row = (
   protectedMail: false,
   suspicious: false,
   archived: false,
+  kept: false,
   ...extra,
 });
 const ok = (items: ReturnType<typeof row>[], total = items.length): List => ({
@@ -156,6 +157,26 @@ describe("review lists (#133-#137)", () => {
         { accountId: "a1", kind: "label", label: "Travel", messageIds: ["1"], confirmed: true },
       ]),
     );
+  });
+
+  // Guards: an unsubscribe sent before the confirmation, one that hides it cannot be undone, or one offering an Undo.
+  it("unsubscribes only after a confirmation that says it cannot be undone, and offers no Undo", async () => {
+    const user = userEvent.setup();
+    const { applied } = setup(ok([row("1")]));
+    await user.click(await checkbox("Subject 1"));
+    await user.click(screen.getByRole("button", { name: "Unsubscribe" }));
+    expect(await screen.findByText("This can’t be undone.")).toBeTruthy();
+    expect(applied).toEqual([]);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Unsubscribe" }),
+    );
+    await waitFor(() =>
+      expect(applied).toEqual([
+        { accountId: "a1", kind: "unsubscribe", messageIds: ["1"], confirmed: true },
+      ]),
+    );
+    const toast = (await screen.findByText(/Unsubscribed from/u)).closest("li") as HTMLElement;
+    expect(within(toast).queryByRole("button")).toBeNull();
   });
 
   // Guards: an offline list pretending to be empty, or showing what it could not read.

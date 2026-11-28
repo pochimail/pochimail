@@ -72,6 +72,14 @@ export class ProposeSuggestions {
     const proposals: Suggestion[] = [];
     for (const [senderHash, rows] of [...collected.value].sort(([a], [b]) => (a < b ? -1 : 1))) {
       if (!mayPropose(rows)) continue;
+      // A sender the person chose to Keep is never proposed again (ADR 0013).
+      const kept = await uow.reads.keepRules.list(
+        request.workspaceId,
+        request.accountId,
+        senderHash,
+      );
+      if (!kept.ok) return kept;
+      if (kept.value.length > 0) continue;
       const proposal = propose(rows);
       if (!proposal) continue;
       const id = SuggestionId(`sug:${request.accountId}:${senderHash}:${proposal.kind}`);

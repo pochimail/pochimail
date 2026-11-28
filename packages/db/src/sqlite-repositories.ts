@@ -1,4 +1,3 @@
-import type { KeepRuleRepository } from "@pochimail/cleanup/ports/keep-rule-repository";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { createAccountRepository } from "./accounts/account-repository.ts";
 import { createActionLogRepository } from "./actions/action-log-repository.ts";
@@ -44,7 +43,6 @@ export function createSqliteRepositories(
 ): {
   reads: ReadRepositories;
   writes: WriteRepositories;
-  keepRules: KeepRuleRepository;
 } {
   const core = createSqliteCore(db, context);
   // The core is synchronous (better-sqlite3 is); the ports are async.
@@ -93,6 +91,7 @@ export function createSqliteRepositories(
   const topics = { get: lift(core.topics.get), list: lift(core.topics.list) };
   const cursors = { get: lift(core.cursors.get) };
   const signals = { listForMessages: lift(core.signals.listForMessages) };
+  const keepRules = { list: core.keepRules.list };
   const digestState = {
     get: lift(core.digestState.get),
     getSequence: lift(core.digestState.getSequence),
@@ -110,6 +109,7 @@ export function createSqliteRepositories(
     cursors,
     signals,
     digestState,
+    keepRules,
   };
   const reads: ReadRepositories = {
     ...base,
@@ -133,6 +133,7 @@ export function createSqliteRepositories(
     cursors: { ...cursors, set: lift(core.cursors.set) },
     signals: { ...signals, replaceForMessages: lift(core.signals.replaceForMessages) },
     digestState: { ...digestState, set: lift(core.digestState.set) },
+    keepRules: core.keepRules,
   };
-  return { reads, writes, keepRules: core.keepRules };
+  return { reads, writes };
 }

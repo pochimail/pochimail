@@ -28,6 +28,28 @@ async function drain(provider: MailProvider, from: SyncCursor | null) {
 const seed = (n: number) => Array.from({ length: n }, (_, i) => makeIncomingMessage(i + 1));
 
 describe("Gmail adapter", () => {
+  // Guards: an unsubscribe that reads another URL than the message's own header, repeats a sender, or claims one that has no header.
+  it("unsubscribe sends each distinct header once and reports what it could not send", async () => {
+    const h = createGmailHarness();
+    h.deliver(
+      makeIncomingMessage(1, { hasListUnsubscribe: true }),
+      makeIncomingMessage(2, { hasListUnsubscribe: true }),
+      makeIncomingMessage(3, { hasListUnsubscribe: false }),
+    );
+    const ok = unwrap(
+      await h.provider.applyCommands([{ kind: "unsubscribe", messageIds: [id(1), id(2)] }], live()),
+    );
+    expect(ok[0]?.inverse).toBeNull();
+    expect(h.unsubscribed).toHaveLength(1);
+    expect(h.unsubscribed[0]?.listUnsubscribe).toContain("https://unsub.example.com/u/1");
+    const partial = await h.provider.applyCommands(
+      [{ kind: "unsubscribe", messageIds: [id(1), id(3)] }],
+      live(),
+    );
+    expect(partial.ok).toBe(false);
+    if (!partial.ok) expect(partial.error).toBeInstanceOf(PartiallyApplied);
+  });
+
   // Guards: a stale history id leaving the mailbox half-synced, or a restart that loses mail.
   it("an expired history id ends in the same state as a clean backfill, flagged restarted", async () => {
     const h = createGmailHarness({ pageSize: 2 });

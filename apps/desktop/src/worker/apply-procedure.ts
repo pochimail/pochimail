@@ -86,8 +86,17 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     return applier;
   };
 
+  /** A sender the person marked Keep is never unsubscribed from (ADR 0013). */
+  const isKept = async (accountId: AccountId, senderHash: string): Promise<boolean> =>
+    senderHash !== "" &&
+    unwrapOrThrow(await uow.reads.keepRules.list(workspaceId, accountId, senderHash)).length > 0;
+
   /** Keeps the messages of this account that no protection stops; the rest are counted as refused. */
-  const vet = async (accountId: AccountId, requested: readonly string[]) => {
+  const vet = async (
+    accountId: AccountId,
+    requested: readonly string[],
+    kind: InputOf<"cleanup.apply">["kind"],
+  ) => {
     const ids: MessageId[] = [];
     const categories = new Set<string>();
     let refused = 0;
@@ -95,7 +104,11 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       const id = MessageId(raw);
       const message = id.ok ? await uow.reads.messages.get(workspaceId, id.value) : undefined;
       const mine = message?.ok === true && message.value.accountId === accountId;
-      if (!mine || PROTECTED_CATEGORIES.some((c) => c === message.value.category)) {
+      if (
+        !mine ||
+        PROTECTED_CATEGORIES.some((c) => c === message.value.category) ||
+        (kind === "unsubscribe" && (await isKept(accountId, message.value.senderHash)))
+      ) {
         refused += 1;
         continue;
       }
@@ -123,7 +136,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
   return async (input: InputOf<"cleanup.apply">): Promise<OutputOf<"cleanup.apply">> => {
     const accountId = unwrapOrThrow(AccountId(input.accountId));
     const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
-    const { allowed, categories, refused } = await vet(accountId, input.messageIds);
+    const { allowed, categories, refused } = await vet(accountId, input.messageIds, input.kind);
     const batchId = `batch_${crypto.randomUUID()}`;
     if (allowed.length === 0) return { batchId, applied: 0, refused, failed: 0 };
 

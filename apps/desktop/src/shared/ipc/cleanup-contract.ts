@@ -13,7 +13,7 @@ const actionId = z.string().min(1).max(200);
 /** Entries per page when the caller names no limit. */
 export const ACTIVITY_PAGE_SIZE = 50;
 
-const APPLY_KINDS = ["archive", "trash", "label"] as const;
+const APPLY_KINDS = ["archive", "trash", "label", "unsubscribe"] as const;
 /** What Activity lists: the apply kinds plus the unsubscribe the Review sends on its own path (#135). */
 const ENTRY_KINDS = ["archive", "unarchive", "trash", "untrash", "unsubscribe", "other"] as const;
 const ENTRY_OUTCOMES = ["applied", "undone", "failed", "refused"] as const;
@@ -81,6 +81,14 @@ export const cleanupMutations = {
       })
       .refine((input) => (input.kind === "label") === (input.label !== undefined)),
     output: z.object({ batchId, applied: count, refused: count, failed: count }),
+  },
+  /** Marks the senders of these emails Keep (ADR 0013): never proposed again, never unsubscribed from. */
+  "cleanup.keep": {
+    input: z.object({
+      accountId,
+      messageIds: z.array(z.string().min(1).max(200)).min(1).max(20_000),
+    }),
+    output: z.object({ kept: count }),
   },
   "cleanup.undo": {
     input: z.union([z.object({ batchId }).strict(), z.object({ actionId }).strict()]),

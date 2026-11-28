@@ -20,6 +20,7 @@ export type ReviewItem = Extract<Page, { status: "ok" }>["items"][number];
 export type ReviewAction =
   | { readonly kind: "archive" }
   | { readonly kind: "trash" }
+  | { readonly kind: "unsubscribe" }
   | { readonly kind: "label"; readonly label: string };
 
 /** One key per email across accounts: ids are only unique inside an account. */
@@ -30,6 +31,7 @@ const DONE = {
   archive: "review.done.archive",
   trash: "review.done.trash",
   label: "review.done.label",
+  unsubscribe: "review.done.unsubscribe",
 } as const;
 
 type Pages = InfiniteData<Page, string | undefined>;
@@ -123,7 +125,32 @@ export function useReviewList(type: EmailType) {
         return;
       }
       const note = refused + failed > 0 ? ` ${t("review.done.partial", { refused, failed })}` : "";
-      undoToast(`${t(DONE[action.kind], { count: applied })}${note}`, () => undo.mutate(batchIds));
+      const message = `${t(DONE[action.kind], { count: applied })}${note}`;
+      // An unsubscribe cannot be taken back (ADR 0013): its toast offers no Undo.
+      if (action.kind === "unsubscribe") toast(message);
+      else undoToast(message, () => undo.mutate(batchIds));
+    },
+    onError: () => toast.error(t("review.failed")),
+    onSettled: refresh,
+  });
+
+  const keep = useMutation({
+    mutationFn: async () => {
+      let kept = 0;
+      for (const accountId of new Set(chosen.map((item) => item.accountId)))
+        kept += (
+          await client.call("cleanup.keep", {
+            accountId,
+            messageIds: chosen
+              .filter((item) => item.accountId === accountId)
+              .map((item) => item.id),
+          })
+        ).kept;
+      return kept;
+    },
+    onSuccess: (kept) => {
+      setPicked(new Set());
+      toast(t("review.done.keep", { count: kept }));
     },
     onError: () => toast.error(t("review.failed")),
     onSettled: refresh,
@@ -148,6 +175,7 @@ export function useReviewList(type: EmailType) {
     pickAll,
     clear: () => setPicked(new Set()),
     apply,
+    keep,
     noAccount: loaded && accountIds.length === 0,
     accountIds,
   };

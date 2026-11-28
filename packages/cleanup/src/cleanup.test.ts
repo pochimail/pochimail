@@ -1,14 +1,17 @@
 // Guards: a protected sender proposed for cleanup, an Overview figure that drifts, and a lost or phantom event.
 import { unwrap } from "@pochimail/kernel/result";
+import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import { describe, expect, it } from "vitest";
 import { createSuggestion } from "./model/suggestion.ts";
 import { digestContract } from "./testing/digest-contract.ts";
 import { digestStateContract } from "./testing/digest-state-contract.ts";
 import { createInMemoryCleanup } from "./testing/in-memory-cleanup.ts";
-import { ACCOUNT_1, makeSuggestion, WS_A } from "./testing/samples.ts";
+import { ACCOUNT_1, live, makeSuggestion, WS_A } from "./testing/samples.ts";
 import { suggestionRepositoryContract } from "./testing/suggestion-repository-contract.ts";
 import { suggestionsContract } from "./testing/suggestions-contract.ts";
 import { GetOverview } from "./use-cases/get-overview.ts";
+import { KeepSender } from "./use-cases/keep-sender.ts";
+import { ProposeSuggestions } from "./use-cases/propose-suggestions.ts";
 
 const fakeClock = () => {
   let at = Date.parse("2026-01-01T00:00:00.000Z");
@@ -97,5 +100,32 @@ describe("GetOverview", () => {
       unsubscribed: 0,
       totalSize: 3_000_000_000,
     });
+  });
+});
+
+describe("Keep", () => {
+  // Guards: a sender the person chose to Keep being proposed for cleanup again (ADR 0013).
+  it("a kept sender is never proposed, and keeping twice changes nothing", async () => {
+    const cleanup = createInMemoryCleanup();
+    const promos = Object.fromEntries(
+      [1, 2, 3].map((n) => [
+        n,
+        {
+          category: "promotion",
+          message: { from: "promo@example.com", hasListUnsubscribe: true, savedCount: 0 },
+          reason: "Weekly promo, never opened",
+          confidence: 0.95,
+        },
+      ]),
+    );
+    await cleanup.seed(promos);
+    const clock = fakeClock();
+    const keep = new KeepSender({ uow: cleanup.uow, clock });
+    const hash = fakeSenderHash(ACCOUNT_1, "promo@example.com");
+    expect((await keep.execute(WS_A, ACCOUNT_1, hash)).ok).toBe(true);
+    expect((await keep.execute(WS_A, ACCOUNT_1, hash)).ok).toBe(true);
+    const propose = new ProposeSuggestions({ uow: cleanup.uow, clock });
+    const made = unwrap(await propose.execute({ workspaceId: WS_A, accountId: ACCOUNT_1 }, live()));
+    expect(made).toEqual([]);
   });
 });

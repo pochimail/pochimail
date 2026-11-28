@@ -1,10 +1,11 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
 import { UndoAction, type UndoOutcome } from "@pochimail/actions/use-cases/undo-action";
+import { KeepSender } from "@pochimail/cleanup/use-cases/keep-sender";
 import type { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
-import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { OutputOf } from "../shared/ipc/contract.ts";
@@ -87,6 +88,23 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       } finally {
         await deps.flush();
       }
+    },
+    "cleanup.keep": async ({ accountId, messageIds }) => {
+      const account = unwrapOrThrow(AccountId(accountId));
+      const hashes = new Set<string>();
+      for (const raw of new Set(messageIds)) {
+        const id = MessageId(raw);
+        const message = id.ok ? await uow.reads.messages.get(workspaceId, id.value) : undefined;
+        if (
+          message?.ok === true &&
+          message.value.accountId === account &&
+          message.value.senderHash !== ""
+        )
+          hashes.add(message.value.senderHash);
+      }
+      const keep = new KeepSender({ uow, clock: deps.clock });
+      for (const hash of hashes) unwrapOrThrow(await keep.execute(workspaceId, account, hash));
+      return { kept: hashes.size };
     },
     "cleanup.undo": async (input) => {
       const target =

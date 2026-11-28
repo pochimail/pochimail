@@ -45,6 +45,26 @@ export const reviewListMessages = {
       text: "Undo it from Activity while your provider keeps the Trash.",
       params: [],
     },
+    "review.row.kept": { text: "Kept", params: [] },
+    "review.action.unsubscribe": { text: "Unsubscribe", params: [] },
+    "review.action.keep": { text: "Keep these senders", params: [] },
+    "review.confirm.unsubscribe.title": {
+      text: "Unsubscribe from {count, plural, one {# email’s sender} other {the senders of # emails}}?",
+      params: ["count"],
+    },
+    "review.confirm.unsubscribe.body": {
+      text: "I send each sender a one-click request. They learn your address is active. Senders you keep are skipped.",
+      params: [],
+    },
+    "review.confirm.unsubscribe.final": { text: "This can’t be undone.", params: [] },
+    "review.done.unsubscribe": {
+      text: "Unsubscribed from {count, plural, one {# email’s sender} other {the senders of # emails}}",
+      params: ["count"],
+    },
+    "review.done.keep": {
+      text: "Kept {count, plural, one {# sender} other {# senders}}. I won’t suggest them again.",
+      params: ["count"],
+    },
     "review.confirm.cancel": { text: "Cancel", params: [] },
     "review.done.archive": {
       text: "Archived {count, plural, one {# email} other {# emails}}",
@@ -116,6 +136,26 @@ export const reviewListMessages = {
       text: "Annulez depuis Activité tant que votre fournisseur garde la corbeille.",
       params: [],
     },
+    "review.row.kept": { text: "Conservé", params: [] },
+    "review.action.unsubscribe": { text: "Se désabonner", params: [] },
+    "review.action.keep": { text: "Garder ces expéditeurs", params: [] },
+    "review.confirm.unsubscribe.title": {
+      text: "Se désabonner de {count, plural, one {l’expéditeur de # email} other {les expéditeurs de # emails}} ?",
+      params: ["count"],
+    },
+    "review.confirm.unsubscribe.body": {
+      text: "J’envoie à chaque expéditeur une demande en un clic. Il apprend que votre adresse est active. Les expéditeurs gardés sont ignorés.",
+      params: [],
+    },
+    "review.confirm.unsubscribe.final": { text: "Impossible à annuler.", params: [] },
+    "review.done.unsubscribe": {
+      text: "Désabonné de {count, plural, one {l’expéditeur de # email} other {les expéditeurs de # emails}}",
+      params: ["count"],
+    },
+    "review.done.keep": {
+      text: "{count, plural, one {# expéditeur gardé} other {# expéditeurs gardés}}. Je ne les proposerai plus.",
+      params: ["count"],
+    },
     "review.confirm.cancel": { text: "Annuler", params: [] },
     "review.done.archive": {
       text: "{count, plural, one {# email archivé} other {# emails archivés}}",
@@ -180,6 +220,26 @@ export const reviewListMessages = {
     "review.confirm.trash.undoNote": {
       text: "プロバイダーがゴミ箱を保持している間は、アクティビティから元に戻せます。",
       params: [],
+    },
+    "review.row.kept": { text: "保持", params: [] },
+    "review.action.unsubscribe": { text: "配信停止", params: [] },
+    "review.action.keep": { text: "この送信元を残す", params: [] },
+    "review.confirm.unsubscribe.title": {
+      text: "{count, number} 件のメールの送信元の配信を停止しますか？",
+      params: ["count"],
+    },
+    "review.confirm.unsubscribe.body": {
+      text: "各送信元にワンクリックの依頼を送ります。あなたのアドレスが有効だと相手に伝わります。残す設定の送信元は除きます。",
+      params: [],
+    },
+    "review.confirm.unsubscribe.final": { text: "元に戻せません。", params: [] },
+    "review.done.unsubscribe": {
+      text: "{count, number} 件のメールの送信元の配信を停止しました",
+      params: ["count"],
+    },
+    "review.done.keep": {
+      text: "{count, number} 件の送信元を残しました。今後は提案しません。",
+      params: ["count"],
     },
     "review.confirm.cancel": { text: "キャンセル", params: [] },
     "review.done.archive": { text: "{count, number} 件をアーカイブしました", params: ["count"] },

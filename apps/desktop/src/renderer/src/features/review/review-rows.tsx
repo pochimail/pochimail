@@ -17,6 +17,7 @@ function Details({ item, t }: { readonly item: ReviewItem; readonly t: T }) {
       {item.suspicious && (
         <span className={`${FLAG} text-destructive`}>{t("review.row.suspicious")} · </span>
       )}
+      {item.kept && <span className={FLAG}>{t("review.row.kept")} · </span>}
       {item.protectedMail && <span className={FLAG}>{t("review.row.protected")} · </span>}
       {parts.join(" · ")}
     </>

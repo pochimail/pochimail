@@ -103,7 +103,10 @@ export function createFakeGmailServer(): FakeGmailServer {
       ["To", s.message.to.join(", ")],
       ["Subject", s.message.subject],
       ...(s.message.hasListUnsubscribe
-        ? ([["List-Unsubscribe", "<mailto:unsub@example.com>"]] as [string, string][])
+        ? ([
+            ["List-Unsubscribe", "<mailto:unsub@example.com>, <https://unsub.example.com/u/1>"],
+            ["List-Unsubscribe-Post", "List-Unsubscribe=One-Click"],
+          ] as [string, string][])
         : []),
     ];
     const headers = all

@@ -11,6 +11,7 @@ import { useTopics } from "../../lib/use-topics.ts";
 import { ReviewActionBar } from "./review-action-bar.tsx";
 import { ReviewRows } from "./review-rows.tsx";
 import { TrashDialog } from "./trash-dialog.tsx";
+import { UnsubscribeDialog } from "./unsubscribe-dialog.tsx";
 import { useReviewList } from "./use-review-list.ts";
 
 type Listed = Extract<OutputOf<"review.list">, { status: "ok" }>;
@@ -40,7 +41,7 @@ function Listing({
 }) {
   const t = useT();
   const topics = useTopics(r.accountIds, r.accountIds.length > 0);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"trash" | "unsubscribe" | null>(null);
   const protectedOnly = type === "personal";
   const sizes = r.chosen.map((item) => item.sizeBytes);
   const freed = sizes.every((size) => size !== null)
@@ -58,7 +59,10 @@ function Listing({
           topics={topics.data ?? []}
           onAll={r.pickAll}
           onClear={r.clear}
-          onTrash={() => setConfirming(true)}
+          canUnsubscribe={type === "newsletter" || type === "promotion"}
+          onUnsubscribe={() => setConfirming("unsubscribe")}
+          onKeep={() => r.keep.mutate()}
+          onTrash={() => setConfirming("trash")}
           onAct={(action) => r.apply.mutate(action)}
           t={t}
         />
@@ -74,15 +78,26 @@ function Listing({
           {t("review.list.more")}
         </Button>
       )}
-      {confirming && (
+      {confirming === "trash" && (
         <TrashDialog
           count={r.chosen.length}
           sizeBytes={freed}
           t={t}
-          onCancel={() => setConfirming(false)}
+          onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            setConfirming(false);
+            setConfirming(null);
             r.apply.mutate({ kind: "trash" });
+          }}
+        />
+      )}
+      {confirming === "unsubscribe" && (
+        <UnsubscribeDialog
+          count={r.chosen.length}
+          t={t}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            r.apply.mutate({ kind: "unsubscribe" });
           }}
         />
       )}

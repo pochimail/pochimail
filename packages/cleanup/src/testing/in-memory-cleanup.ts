@@ -3,6 +3,7 @@ import { Cancelled, NotFound } from "@pochimail/kernel/errors";
 import type { EventEnvelope } from "@pochimail/kernel/event";
 import { err, ok } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
+import type { KeepRule } from "../model/keep-rule.ts";
 import type { Suggestion } from "../model/suggestion.ts";
 import type { AccountFigures, DecisionFact, MessageFact } from "../ports/mailbox-facts.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
@@ -22,11 +23,17 @@ interface StoredFact extends MessageFact {
 interface Data {
   suggestions: Map<string, Suggestion>;
   digestState: Map<string, { at: string; sequence: number }>;
+  keepRules: Map<string, KeepRule>;
 }
-const empty = (): Data => ({ suggestions: new Map(), digestState: new Map() });
+const empty = (): Data => ({
+  suggestions: new Map(),
+  digestState: new Map(),
+  keepRules: new Map(),
+});
 const clone = (d: Data): Data => ({
   suggestions: new Map(d.suggestions),
   digestState: new Map(d.digestState),
+  keepRules: new Map(d.keepRules),
 });
 
 export interface InMemoryCleanup extends Seeder {
@@ -118,6 +125,14 @@ export function createInMemoryCleanup(): InMemoryCleanup {
         return ok({ items, nextCursor: end < rows.length ? String(end) : null });
       },
     },
+    keepRules: {
+      list: async (ws, accountId, senderHash) =>
+        ok(
+          [...data().keepRules.values()].filter(
+            (r) => r.workspaceId === ws && r.accountId === accountId && r.senderHash === senderHash,
+          ),
+        ),
+    },
     digestState: {
       get: async (ws, accountId) => ok(data().digestState.get(`${ws}/${accountId}`)?.at ?? null),
       getSequence: async (ws, accountId) =>
@@ -138,6 +153,16 @@ export function createInMemoryCleanup(): InMemoryCleanup {
             ...r.suggestions,
             save: async (s) => {
               draft.suggestions.set(`${s.workspaceId}/${s.id}`, copy(s));
+              return ok(undefined);
+            },
+          },
+          keepRules: {
+            ...r.keepRules,
+            save: async (rule) => {
+              draft.keepRules.set(
+                `${rule.workspaceId}/${rule.accountId}/${rule.senderHash}/${rule.ruleType}`,
+                copy(rule),
+              );
               return ok(undefined);
             },
           },
