@@ -80,6 +80,72 @@ const isLocalName = (host: string): boolean =>
   host.endsWith(".local") ||
   !host.includes(".");
 
+const statusError = (status: number): OneClickError | undefined => {
+  if (status >= 300 && status < 400) return "redirected";
+  return status < 200 || status >= 300 ? "rejected" : undefined;
+};
+
+/** The POST itself: no cookies, no Referer, no redirect; the response is discarded. */
+const post = async (
+  transport: OneClickFetch,
+  url: URL,
+  timeoutMs: number,
+): Promise<Result<void, OneClickError>> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const reply = await transport(url.href, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: BODY,
+      redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+    });
+    const failure = statusError(reply.status);
+    return failure === undefined ? ok(undefined) : err(failure);
+  } catch (error) {
+    const redirect =
+      error instanceof TypeError && /redirect/i.test(String(error.cause ?? error.message));
+    return err(redirect ? "redirected" : "unreachable");
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** The URL to POST to: the https one of the header, only for a message that offers one-click. */
+const targetOf = (headers: OneClickHeaders): Result<URL, OneClickError> => {
+  if (!/List-Unsubscribe=One-Click/i.test(headers.listUnsubscribePost ?? ""))
+    return err("no-one-click");
+  let url: URL;
+  try {
+    url = new URL(httpsTargetOf(headers.listUnsubscribe) ?? "");
+  } catch {
+    return err("no-one-click");
+  }
+  if (url.protocol !== "https:" || url.username !== "" || url.password !== "")
+    return err("not-https");
+  return ok(url);
+};
+
+/** A name that is no IP literal or local name, and resolves only to public addresses. */
+const hostIsPublic = async (
+  host: string,
+  resolve: ResolveAll,
+): Promise<Result<void, OneClickError>> => {
+  if (isIP(host.replace(/^\[|\]$/g, "")) !== 0 || isLocalName(host)) return err("blocked-address");
+  let addresses: readonly string[];
+  try {
+    addresses = await resolve(host);
+  } catch {
+    return err("unreachable");
+  }
+  return addresses.length === 0 || addresses.some(isPrivateAddress)
+    ? err("blocked-address")
+    : ok(undefined);
+};
+
 /**
  * The one dedicated path for RFC 8058 one-click unsubscribe (ADR 0013, docs/security.md): a POST of
  * `List-Unsubscribe=One-Click` to the exact `https` URL of the message's own header, only when the
@@ -93,54 +159,19 @@ export const createOneClickUnsubscribe = (options: {
   readonly timeoutMs?: number;
 }): ((headers: OneClickHeaders) => Promise<Result<void, OneClickError>>) => {
   const transport = options.fetch ?? (globalThis.fetch as unknown as OneClickFetch);
-  return async ({ listUnsubscribe, listUnsubscribePost }) => {
-    if (!/List-Unsubscribe=One-Click/i.test(listUnsubscribePost ?? "")) return err("no-one-click");
-    const target = httpsTargetOf(listUnsubscribe);
-    let url: URL;
-    try {
-      url = new URL(target ?? "");
-    } catch {
-      return err("no-one-click");
-    }
-    if (url.protocol !== "https:" || url.username !== "" || url.password !== "")
-      return err("not-https");
+  return async (headers) => {
+    const target = targetOf(headers);
+    if (!target.ok) return target;
+    const url = target.value;
     const host = canonicalHost(url.hostname);
-    if (isIP(host.replace(/^\[|\]$/g, "")) !== 0 || isLocalName(host)) {
-      options.logger?.warn(`One-click unsubscribe refused: ${host}`);
-      return err("blocked-address");
+    const allowed = await hostIsPublic(host, options.resolve);
+    if (!allowed.ok) {
+      if (allowed.error === "blocked-address")
+        options.logger?.warn(`One-click unsubscribe refused: ${host}`);
+      return allowed;
     }
-    let addresses: readonly string[];
-    try {
-      addresses = await options.resolve(host);
-    } catch {
-      return err("unreachable");
-    }
-    if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-      options.logger?.warn(`One-click unsubscribe refused: ${host}`);
-      return err("blocked-address");
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 8_000);
-    try {
-      const reply = await transport(url.href, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: BODY,
-        redirect: "error",
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        signal: controller.signal,
-      });
-      if (reply.status >= 300 && reply.status < 400) return err("redirected");
-      if (reply.status < 200 || reply.status >= 300) return err("rejected");
-      options.logger?.info(`One-click unsubscribe sent: ${host}`);
-      return ok(undefined);
-    } catch (error) {
-      const redirect =
-        error instanceof TypeError && /redirect/i.test(String(error.cause ?? error.message));
-      return err(redirect ? "redirected" : "unreachable");
-    } finally {
-      clearTimeout(timer);
-    }
+    const sent = await post(transport, url, options.timeoutMs ?? 8_000);
+    if (sent.ok) options.logger?.info(`One-click unsubscribe sent: ${host}`);
+    return sent;
   };
 };
