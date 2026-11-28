@@ -75,7 +75,7 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     queue: deps.queue,
     clock: deps.clock,
     random: deps.random,
-    itemKey: (item) => `${item.messages[0]?.id ?? "empty"}:${item.messages.length}`,
+    itemKey: batchKey,
     ...(deps.maxInFlightBatches === undefined
       ? {}
       : { maxInFlightBatches: deps.maxInFlightBatches }),
@@ -95,6 +95,16 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     .stage(stages.classify)
     .stage(stages.signals)
     .build();
+}
+
+/**
+ * One key for a batch at any stage: the pipeline asks for it when a later stage fails, with the item that stage held
+ * (stored ids), not only for the fetched messages.
+ */
+function batchKey(item: Fetched): string {
+  const stored = item as Partial<StoredBatch>;
+  const ids = stored.ids ?? item.messages.map((m) => m.id);
+  return `${ids[0] ?? "empty"}:${ids.length}`;
 }
 
 /** Messages already in the store, as ids: what the classify and signals stages work on. */

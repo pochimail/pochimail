@@ -1,4 +1,5 @@
 import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-account-needs-reauth";
+import { AiUnavailable } from "@pochimail/classification/errors";
 import { BuildDigest } from "@pochimail/cleanup/use-cases/build-digest";
 import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
 import { type DomainError, StorageError } from "@pochimail/kernel/errors";
@@ -120,6 +121,8 @@ export class RunScan {
     const leftovers = await new ClassifyPending(this.deps).execute(signal);
     if (!leftovers.ok) return err(leftovers.error);
     if (signal.aborted) return ok({ status: "paused", processed });
+    // Mail that cannot be sorted yet is not a finished scan: say so, keep the mail, and let the next run classify it.
+    if (leftovers.value.unavailable) return err(new AiUnavailable());
 
     const done = {
       id: `scan:${request.jobId}:done`,

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
+import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
@@ -94,7 +95,9 @@ const unauthorized = (): Awaited<ReturnType<Fetch>> => ({
  * The real worker (real database, real sign-in, token refresh and Gmail adapter) over the real RPC layer,
  * against a fake authorization server and one fake Gmail per address. Nothing here talks to a provider.
  */
-export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
+export const startRuntimeHarness = async (
+  options: { readonly classifier?: Classifier } = {},
+): Promise<RuntimeHarness> => {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-accounts-"));
   const databasePath = join(dir, "pochimail.db");
   const key = randomBytes(32);
@@ -190,7 +193,7 @@ export const startRuntimeHarness = async (): Promise<RuntimeHarness> => {
       },
       logger: createLogger({ sink: { write: (record) => void logs.push(JSON.stringify(record)) } }),
       deviceName: () => "Mac",
-      classifier: createFakeClassifier(),
+      classifier: options.classifier ?? createFakeClassifier(),
       network: {
         oauthConfig: {
           ...oauthProviderConfig("google"),
