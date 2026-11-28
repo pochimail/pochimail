@@ -40,6 +40,7 @@ import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
+import { createReviewProcedures, type DisplayReader } from "./review-procedures.ts";
 
 /**
  * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real
@@ -68,6 +69,8 @@ export interface WorkerAdapters {
   readonly clearClassifierCache?: () => void;
   /** The mail provider of one connected account. */
   readonly providerFor: (account: Account) => MailProvider;
+  /** Subjects and snippets of one account's emails, read live for the Review lists; without it they show counts only. */
+  readonly displayFor?: (account: Account) => DisplayReader;
   readonly deviceName: () => DeviceName;
   /** Without it the Documents procedures are not served. */
   readonly documents?: DocumentAdapters;
@@ -231,6 +234,12 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         },
       }),
       ...createActivityProcedures({ workspaceId, uow }),
+      ...createReviewProcedures({
+        workspaceId,
+        clock,
+        uow,
+        ...(adapters.displayFor === undefined ? {} : { displayFor: adapters.displayFor }),
+      }),
     },
     subscriptions: base.subscriptions,
   };

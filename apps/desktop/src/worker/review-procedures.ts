@@ -80,13 +80,14 @@ export function createReviewProcedures(
         const parsed = AccountId(id);
         return parsed.ok ? [parsed.value] : [];
       });
-      const counted = unwrapOrThrow(await uow.reads.messages.countByCategory(workspaceId, ids));
-      const total = counted[type] ?? 0;
+      // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
+      const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
+      const total = counted.classified[type] ?? 0;
       const { index, inner } = splitCursor(cursor);
       const accountId = ids[index];
       if (accountId === undefined) return { status: "ok", total, items: [], nextCursor: null };
 
-      const page = unwrapOrThrow(
+      const stored = unwrapOrThrow(
         await uow.reads.messages.query(workspaceId, {
           accountId,
           category: type,
@@ -94,6 +95,15 @@ export function createReviewProcedures(
           ...(inner === undefined ? {} : { cursor: inner }),
         }),
       );
+      const decided = new Set(
+        unwrapOrThrow(
+          await uow.reads.mailboxFacts.decisions(
+            workspaceId,
+            stored.items.map((m) => m.id),
+          ),
+        ).map((d) => d.messageId),
+      );
+      const page = { ...stored, items: stored.items.filter((m) => decided.has(m.id)) };
       const nextCursor = nextCursorOf(page.nextCursor, index, ids.length);
       const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
       const reader = deps.displayFor?.(account);

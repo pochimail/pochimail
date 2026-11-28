@@ -7,6 +7,7 @@ import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settin
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
+import { reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
@@ -38,6 +39,7 @@ const capabilitiesSchema = z.object(
 
 const queries = {
   ...mailboxQueries,
+  ...reviewQueries,
   ...cleanupQueries,
   ...documentsQueries,
   "accounts.list": {
