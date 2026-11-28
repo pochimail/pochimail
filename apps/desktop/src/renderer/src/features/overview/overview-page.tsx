@@ -1,9 +1,7 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
-import { Button } from "@pochimail/ui/components/button";
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import { SignalRow } from "@pochimail/ui/components/signal-row";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
@@ -11,9 +9,8 @@ import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ScanLineIcon } from "lucide-react";
 import { queryKeys } from "../../lib/query/keys.ts";
-import { type ScanStatus, useScanStatus } from "../../lib/scan-status.tsx";
+import { useScanStatus } from "../../lib/scan-status.tsx";
 import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { FiguresSection } from "./figures-section.tsx";
@@ -28,15 +25,9 @@ import {
   type RowView,
   signalRows,
 } from "./overview-figures.ts";
+import { ScanButton, ScanProgress } from "./scan-button.tsx";
 import { SummarySheet } from "./summary-sheet.tsx";
 import { SUMMARY_FOCUS_TARGET_ID, useSummarySheet } from "./use-summary-sheet.ts";
-
-const scanStatusLine = (scan: ScanStatus, t: T): string => {
-  if (scan.paused) return t("overview.scan.paused");
-  if (scan.processed === 0) return t("overview.scan.starting");
-  if (scan.total === null) return t("overview.scan.progressNoTotal", { processed: scan.processed });
-  return t("overview.scan.progress", { processed: scan.processed, total: scan.total });
-};
 
 /** The route's account scopes both reads; no account means All accounts (#110). */
 const scopeInput = (accountId: string | undefined): { accountId?: string } =>
@@ -222,17 +213,10 @@ export function OverviewPage() {
         action={
           <div className="flex items-center gap-3">
             {view === "content" || scan.active ? (
-              <Button
-                size="lg"
-                disabled={running || startSync.isPending}
-                onClick={() => startSync.mutate()}
-              >
-                <ScanLineIcon
-                  aria-hidden="true"
-                  className={running ? "motion-safe:animate-pulse" : undefined}
-                />
-                {running ? t("overview.scan.running") : t("overview.scan.action")}
-              </Button>
+              <ScanButton
+                running={running || startSync.isPending}
+                onScan={() => startSync.mutate()}
+              />
             ) : null}
             {summary.digest?.ready === true ? (
               <SummarySheet
@@ -249,17 +233,7 @@ export function OverviewPage() {
         }
       />
 
-      {scan.active ? (
-        <StatusStrip
-          progress={scan.percent}
-          headline={t("overview.sorting", { device })}
-          status={scanStatusLine(scan, t)}
-        >
-          <Button variant="secondary" size="sm" onClick={scan.paused ? scan.resume : scan.pause}>
-            {scan.paused ? t("overview.resume") : t("overview.pause")}
-          </Button>
-        </StatusStrip>
-      ) : null}
+      {scan.active ? <ScanProgress scan={scan} device={device} /> : null}
 
       {view === "loading" && (
         <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
