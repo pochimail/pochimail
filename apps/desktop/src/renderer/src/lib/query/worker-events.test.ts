@@ -268,19 +268,15 @@ describe("app event routing", () => {
       { type: "Reconnected", accountId: "x" },
       { type: "AccountRemoved", accountId: "x" },
       { type: "SyncChanged", accountId: "x", running: false },
-    ] as EventOf<"app.events">[]) {
-      const before = seen.length + apply.mock.calls.length + fail.mock.calls.length;
+    ] as EventOf<"app.events">[])
       emit?.(event);
-      await vi.waitFor(() =>
-        expect(seen.length + apply.mock.calls.length + fail.mock.calls.length).toBeGreaterThan(
-          before,
-        ),
-      );
-    }
+    // Events arrive in order: when the last one's callback ran, every earlier one did.
+    await vi.waitFor(() => expect(seen).toContain("sync:true"), { timeout: 10_000 });
     expect(apply).toHaveBeenCalledWith("a1");
     expect(fail).toHaveBeenCalledWith("a2");
     expect(seen).toEqual([
       "mailbox", // ActionApplied
+      "mailbox", // ActionFailed
       "mailbox", // ScanCompleted
       "failed:model-unavailable",
       "ended",
