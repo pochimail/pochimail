@@ -1,6 +1,6 @@
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { sizeLabel } from "../overview/overview-figures.ts";
+import { sizeLabel } from "../../lib/size-label.ts";
 import { type ReviewItem, rowKey } from "./use-review-list.ts";
 
 const FLAG = "font-semibold text-foreground";

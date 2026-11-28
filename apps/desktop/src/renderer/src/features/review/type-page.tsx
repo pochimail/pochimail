@@ -4,7 +4,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { PAGE_MAIN_CLASS, PageHeading } from "../../lib/screen-heading.tsx";
 import { typeLabelKey } from "../../lib/type-labels.ts";
-import { ReviewList } from "../review/review-list.tsx";
+import { ReviewList } from "./review-list.tsx";
 
 const isType = (id: string): id is EmailType => EMAIL_TYPES.some((type) => type === id);
 

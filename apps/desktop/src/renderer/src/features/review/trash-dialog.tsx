@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { sizeLabel } from "../overview/overview-figures.ts";
+import { sizeLabel } from "../../lib/size-label.ts";
 
 /** One figure of the confirmation, as the design's tiles. */
 function Figure({ value, label }: { readonly value: string; readonly label: string }) {
