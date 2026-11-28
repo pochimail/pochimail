@@ -11,7 +11,7 @@ export interface TopicCount {
   readonly count: number;
 }
 
-/** Counts only: every topic with its emails for the selected accounts (0 when empty), by name (the sidebar's numbers). */
+/** Counts only: every shown topic with its emails for the selected accounts (0 when empty), by name (the sidebar's numbers). */
 export class CountTopics {
   constructor(private readonly deps: { readonly uow: ClassificationUnitOfWork }) {}
 
@@ -24,9 +24,17 @@ export class CountTopics {
     if (!counted.ok) return counted;
     const known = await topics.list(workspaceId);
     if (!known.ok) return known;
+    // A merged topic's emails count under the topic it was merged into; a hidden topic is not listed.
+    const total = new Map<Topic["id"], number>();
+    for (const t of known.value)
+      total.set(
+        t.mergedInto ?? t.id,
+        (total.get(t.mergedInto ?? t.id) ?? 0) + (counted.value[t.id] ?? 0),
+      );
     return ok(
       known.value
-        .map((t) => ({ id: t.id, name: t.name, count: counted.value[t.id] ?? 0 }))
+        .filter((t) => t.mergedInto === undefined && !t.hidden)
+        .map((t) => ({ id: t.id, name: t.name, count: total.get(t.id) ?? 0 }))
         .sort((a, b) => (a.name < b.name ? -1 : 1)),
     );
   }
