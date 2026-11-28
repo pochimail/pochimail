@@ -22,7 +22,6 @@ import {
 //   EVAL_DEGRADE          1 runs a deliberately worse classifier (the gate must then fail)
 //   EVAL_SLOWDOWN        milliseconds of waiting added per email (the throughput gate must then fail)
 //   EVAL_TIER             hardware tier whose throughput floor applies (T0 default: the CI runner has no GPU)
-//   EVAL_THROUGHPUT       throughput floors file (default eval/throughput.json)
 //   EVAL_TOLERANCE        allowed drop of precision or recall per class (default 0.02)
 const SEED = 20261117;
 const env = (name: string) => process.env[name] || undefined;
@@ -76,7 +75,7 @@ describe(`eval gate (${scale})`, () => {
     expect(describeRegressions(comparison), "eval regression against baseline").toEqual([]);
 
     const floors = throughputBaselineSchema.parse(
-      JSON.parse(readFileSync(env("EVAL_THROUGHPUT") ?? "eval/throughput.json", "utf8")),
+      JSON.parse(readFileSync("eval/throughput.json", "utf8")),
     );
     const tier = env("EVAL_TIER") ?? "T0";
     console.log(`throughput ${tier}: ${speed} emails/min`);
