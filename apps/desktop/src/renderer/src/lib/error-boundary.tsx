@@ -29,6 +29,7 @@ export class AppErrorBoundary extends Component<Props, State> {
       JSON.stringify({
         event: "renderer-error",
         message: error.message,
+        stack: error.stack,
         componentStack: info.componentStack,
       }),
     );
