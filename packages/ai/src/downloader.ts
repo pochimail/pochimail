@@ -92,6 +92,11 @@ const retryAfterMs = (header: string | undefined, now: number): number | undefin
   return Number.isNaN(ms) ? undefined : Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
 };
 
+/** Lets go of a body we are reading, through the iterator already taken: a fetch body allows only one reader. */
+const release = (iterator: AsyncIterator<Uint8Array>): void => {
+  void Promise.resolve(iterator.return?.()).catch(() => undefined);
+};
+
 /** Lets go of a body we will not read, so its connection is closed. */
 const discard = (body: AsyncIterable<Uint8Array>): void => {
   void Promise.resolve(body[Symbol.asyncIterator]().return?.()).catch(() => undefined);
@@ -145,14 +150,14 @@ const writeBody = async (
       try {
         await handle.writeFile(slice);
       } catch (error) {
-        discard(body);
+        release(iterator);
         return err(failureOf(error));
       }
     }
     offset += slice.length;
     ports.report("downloading", offset);
   }
-  discard(body);
+  release(iterator);
   return ok(offset);
 };
 

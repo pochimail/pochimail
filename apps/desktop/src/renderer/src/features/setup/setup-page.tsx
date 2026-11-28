@@ -17,6 +17,7 @@ import { type AppSettings, CAPABILITIES, type Capability } from "#shared/setting
 import { queryKeys } from "../../lib/query/keys.ts";
 import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { ModelsProgress } from "./models-progress.tsx";
 
 type Choice = Pick<AppSettings, "autonomy" | "capabilities">;
 type Phase = "saving" | "reading";
@@ -107,6 +108,7 @@ function SetupForm({ initial, idlePose }: { initial: Choice; idlePose: MascotPos
       }}
     >
       <SpeechBubble pose={phase ?? idlePose}>{t("setup.bubble")}</SpeechBubble>
+      <ModelsProgress />
 
       <section aria-labelledby="setup-capabilities" className="flex flex-col gap-3">
         <h2 id="setup-capabilities" className={SECTION_TITLE_CLASS}>

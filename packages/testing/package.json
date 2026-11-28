@@ -22,6 +22,7 @@
     "./fake-display-fields-reader": "./src/fake-display-fields-reader.ts",
     "./fake-exporter": "./src/fake-exporter.ts",
     "./fake-gmail-http": "./src/fake-gmail-http.ts",
+    "./fake-model-http": "./src/fake-model-http.ts",
     "./fake-gmail-server": "./src/fake-gmail-server.ts",
     "./fake-mail-provider": "./src/fake-mail-provider.ts",
     "./fake-model-server": "./src/fake-model-server.ts",

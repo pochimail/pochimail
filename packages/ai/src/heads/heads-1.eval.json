@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "embedderId": "multilingual-e5-small",
+  "seed": 20261130,
+  "ece": 0,
+  "groups": [
+    {
+      "type": "personal",
+      "language": "en",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "personal",
+      "language": "fr",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "personal",
+      "language": "ja",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "transactional",
+      "language": "en",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "transactional",
+      "language": "fr",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "transactional",
+      "language": "ja",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "notification",
+      "language": "en",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "notification",
+      "language": "fr",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "notification",
+      "language": "ja",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "newsletter",
+      "language": "en",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "newsletter",
+      "language": "fr",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "newsletter",
+      "language": "ja",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "promotion",
+      "language": "en",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "promotion",
+      "language": "fr",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "type": "promotion",
+      "language": "ja",
+      "support": 60,
+      "answered": 1,
+      "precision": 1,
+      "recall": 1
+    }
+  ]
+}

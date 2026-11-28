@@ -12,6 +12,8 @@ export const loadEngine = async (env: {
   POCHIMAIL_EMBEDDING_MODEL_DIR?: string | undefined;
   /** Where main keeps the downloaded models; set in a user install, absent when the owner points at files by hand. */
   POCHIMAIL_MODELS_DIR?: string | undefined;
+  /** The real-mode E2E's fake servers; only an E2E build reads it. */
+  POCHIMAIL_E2E_SEAM?: string | undefined;
 }): Promise<ModelHostEngine | undefined> => {
   const scale = demoScale(env.POCHIMAIL_DEMO);
   if (scale !== undefined) {
@@ -24,7 +26,7 @@ export const loadEngine = async (env: {
   const { createLocalEngine } = await import("./local-engine.ts");
   if (env.POCHIMAIL_MODELS_DIR !== undefined) {
     const { createProductionProvisioner } = await import("./production-provisioner.ts");
-    const models = createProductionProvisioner(env.POCHIMAIL_MODELS_DIR);
+    const models = createProductionProvisioner(env.POCHIMAIL_MODELS_DIR, env);
     return {
       ...createLocalEngine({
         llmModel: () => models.paths().llm,

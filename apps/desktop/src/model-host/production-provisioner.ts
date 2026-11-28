@@ -5,6 +5,7 @@ import { createModelStore } from "@pochimail/ai/model-store";
 import { createLogger } from "@pochimail/logger/logger";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createModelDownloader } from "@pochimail/net/egress/model-download";
+import { e2eModels } from "./e2e-models.ts";
 import { detectHostTier } from "./hardware.ts";
 import { createProvisioner, type ModelProvisioner } from "./provisioner.ts";
 
@@ -12,7 +13,12 @@ import { createProvisioner, type ModelProvisioner } from "./provisioner.ts";
  * The real provisioner: the bundled manifest, downloads over the egress allow-list into `dir`, and the tier detected
  * on this machine (remembered in `dir`, so a relaunch makes no measurement and no network call).
  */
-export const createProductionProvisioner = (dir: string): ModelProvisioner => {
+export const createProductionProvisioner = (
+  dir: string,
+  env: Readonly<Record<string, string | undefined>> = {},
+): ModelProvisioner => {
+  const e2e = e2eModels(env);
+  const manifest = e2e?.manifest ?? bundledManifest;
   const detectionFile = join(dir, "hardware.json");
   const log = createLogger({
     sink: {
@@ -24,12 +30,14 @@ export const createProductionProvisioner = (dir: string): ModelProvisioner => {
   });
   const store = createModelStore({
     dir,
-    manifest: bundledManifest,
-    transport: createModelDownloader({ allowlist: egressPolicy.createForModelDownloads() }),
+    manifest,
+    transport:
+      e2e?.transport ??
+      createModelDownloader({ allowlist: egressPolicy.createForModelDownloads() }),
   });
   return createProvisioner({
     store,
-    manifest: bundledManifest,
+    manifest,
     detectTier: async () => {
       await mkdir(dir, { recursive: true });
       return detectHostTier({

@@ -11,6 +11,7 @@
     "./embeddings/embedder": "./src/embeddings/embedder.ts",
     "./embeddings/transformers-extractor": "./src/embeddings/transformers-extractor.ts",
     "./gpu-probe": "./src/gpu-probe.ts",
+    "./heads/bundled-heads": "./src/heads/bundled-heads.ts",
     "./heads/head-weights": "./src/heads/head-weights.ts",
     "./heads/heads": "./src/heads/heads.ts",
     "./llm/deadline-extraction": "./src/llm/deadline-extraction.ts",

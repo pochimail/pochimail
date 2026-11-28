@@ -14,7 +14,7 @@ const status = (over: Partial<ModelsStatus>): ModelsStatus => ({
   ...over,
 });
 
-function setup(script: ModelsStatus[]) {
+function setup(script: ModelsStatus[], onReady: () => void = () => undefined) {
   const events: EventOf<"app.events">[] = [];
   let tick: (() => void) | undefined;
   let polls = 0;
@@ -32,6 +32,7 @@ function setup(script: ModelsStatus[]) {
       },
     },
     emit: (event) => events.push(event),
+    onReady,
   });
   const advance = async () => {
     const run = tick;
@@ -67,5 +68,18 @@ describe("createModelsWatch", () => {
     await watch.retry();
     expect(events.filter((e) => e.type === "ModelDownloadFailed")).toHaveLength(1);
     expect(calls).toEqual(["start", "retry"]);
+  });
+
+  // Guards: stored mail never getting its second look once the models are ready, or getting it on every poll.
+  it("announces ready once", async () => {
+    let ready = 0;
+    const { watch, advance } = setup(
+      [status({ state: "downloading" }), status({ state: "ready" }), status({ state: "ready" })],
+      () => void ready++,
+    );
+    await watch.start();
+    await advance();
+    await watch.retry();
+    expect(ready).toBe(1);
   });
 });

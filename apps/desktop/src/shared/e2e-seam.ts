@@ -11,6 +11,8 @@ const seamSchema = z.object({
   oauth: z.object({ authorizeUrl: z.url(), tokenUrl: z.url(), revokeUrl: z.url() }),
   /** Where the fake Gmail listens, instead of gmail.googleapis.com. */
   gmailOrigin: z.url(),
+  /** Where the fake model host listens and the tiny manifest to download from it, instead of Hugging Face. */
+  models: z.object({ origin: z.url(), manifest: z.unknown() }).optional(),
 });
 export type E2eSeam = z.infer<typeof seamSchema>;
 

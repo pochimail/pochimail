@@ -1,9 +1,13 @@
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
+import type { Classifier } from "@pochimail/classification/ports/classifier";
+import type { Clock } from "@pochimail/kernel/clock";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
+import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import { ReclassifyUnsure } from "@pochimail/workflows/use-cases/reclassify-unsure";
 import type { EventOf } from "../shared/ipc/contract.ts";
 import type { ModelsStatus } from "../shared/models-status.ts";
 import type { ModelsControl } from "./model-host-client.ts";
@@ -18,25 +22,36 @@ export function createModelsWatch(options: {
   readonly models: ModelsControl;
   readonly timer: Timer;
   readonly emit: (event: EventOf<"app.events">) => void;
+  /** Once per run of the app, when the models are ready. */
+  readonly onReady?: () => void;
 }) {
   let last: ModelsStatus | undefined;
   let cancel: (() => void) | undefined;
+  let announcedReady = false;
+
+  const announce = (before: ModelsStatus | undefined, now: ModelsStatus): void => {
+    if (
+      before !== undefined &&
+      now.state === before.state &&
+      now.receivedBytes === before.receivedBytes
+    )
+      return;
+    if (now.state === "downloading" && before?.state !== "downloading")
+      options.emit({ type: "ModelDownloadStarted" });
+    if (now.state === "failed" && before?.state !== "failed")
+      options.emit({ type: "ModelDownloadFailed" });
+    options.emit({ type: "ModelsStatusChanged" });
+  };
 
   const poll = async (): Promise<void> => {
     cancel = undefined;
     const now = await options.models.status();
-    if (
-      last === undefined ||
-      now.state !== last.state ||
-      now.receivedBytes !== last.receivedBytes
-    ) {
-      if (now.state === "downloading" && last?.state !== "downloading")
-        options.emit({ type: "ModelDownloadStarted" });
-      if (now.state === "failed" && last?.state !== "failed")
-        options.emit({ type: "ModelDownloadFailed" });
-      options.emit({ type: "ModelsStatusChanged" });
-    }
+    announce(last, now);
     last = now;
+    if (now.state === "ready" && !announcedReady) {
+      announcedReady = true;
+      options.onReady?.();
+    }
     if (now.state === "downloading" || now.state === "verifying" || now.state === "paused-offline")
       cancel = options.timer.set(() => void poll(), POLL_MS);
   };
@@ -64,12 +79,35 @@ export function wireModels(options: {
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
+  readonly classifier: Classifier;
+  readonly clock: Clock;
+  readonly logger: Logger;
 }) {
+  const { uow, workspaceId, classifier, clock } = options;
+  /** Mail the rules-only pass left unsure gets a second look with the models, without a new full scan. */
+  const reclassify = async (): Promise<void> => {
+    const accounts = await new ListAccounts({ uow }).execute(workspaceId);
+    if (!accounts.ok) return;
+    for (const account of accounts.value) {
+      const done = await new ReclassifyUnsure({
+        uow,
+        classifier,
+        clock,
+        workspaceId,
+        accountId: account.id,
+      })
+        .execute(new AbortController().signal)
+        .catch(() => undefined);
+      if (done === undefined || !done.ok)
+        options.logger.error("reclassify failed", { operation: "models.reclassify" });
+    }
+  };
   let emit: (event: EventOf<"app.events">) => void = () => undefined;
   const watch = createModelsWatch({
     models: options.models,
     timer: options.timer,
     emit: (event) => emit(event),
+    onReady: () => void reclassify(),
   });
   options.bus.subscribe("AccountStateChanged", async (event) => {
     if (event.payload.state === "connected") await watch.start();

@@ -2,10 +2,16 @@ import { access } from "node:fs/promises";
 import { availableMemory } from "node:process";
 import { createEmbedder } from "@pochimail/ai/embeddings/embedder";
 import { loadTransformersExtractor } from "@pochimail/ai/embeddings/transformers-extractor";
+import { loadBundledHeads } from "@pochimail/ai/heads/bundled-heads";
+import { createHeadsClassifier } from "@pochimail/ai/heads/heads";
 import { createLlamaRuntime } from "@pochimail/ai/llm/llama-runtime";
 import { createLlmProvider } from "@pochimail/ai/llm/llm-provider";
+import { bundledHeads } from "@pochimail/ai/manifest";
 import { createLayeredClassifier } from "@pochimail/classification/rules/layered-classifier";
-import { createRulesClassifier } from "@pochimail/classification/rules/rules-classifier";
+import {
+  createRulesClassifier,
+  RULES_UNSURE_REASON,
+} from "@pochimail/classification/rules/rules-classifier";
 import type { ModelHostEngine } from "./serve.ts";
 
 /** Where the model files are. Until the downloader lands (#281) the owner points the host at them. */
@@ -36,7 +42,7 @@ const present = (where: Path) => async (): Promise<string | undefined> => {
 
 /**
  * The real generative model and embedder. Nothing loads until the first request. The classifier is the rules layer
- * (headers and sender class) with a low-confidence `personal` for what no rule decides; the model layers join it in M3.
+ * (headers and sender class), then the decision heads once the embedding model is on disk, with a low-confidence `personal` for what neither decides. The LLM layer is not composed yet.
  */
 export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
   const llm = createLlmProvider({
@@ -50,10 +56,16 @@ export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
   setInterval(() => {
     if (availableMemory() < LOW_MEMORY_BYTES) void llm.unload();
   }, MEMORY_CHECK_MS).unref();
-  const classifier = createLayeredClassifier([createRulesClassifier()], {
+  // Rules first (no model), then the decision heads on the embedding; what neither decides gets the unsure fallback.
+  const weights = loadBundledHeads();
+  const heads =
+    weights === undefined
+      ? []
+      : [createHeadsClassifier({ embedder, embedderId: bundledHeads.embedderId, weights })];
+  const classifier = createLayeredClassifier([createRulesClassifier(), ...heads], {
     category: "personal",
     confidence: 0.3,
-    reason: "rules.unsure",
+    reason: RULES_UNSURE_REASON,
   });
   return { classifier, llm, embedder };
 };

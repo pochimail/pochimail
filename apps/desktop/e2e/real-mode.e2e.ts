@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { startFakeGmailHttp } from "@pochimail/testing/fake-gmail-http";
 import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
+import { startFakeModelHttp } from "@pochimail/testing/fake-model-http";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
@@ -12,6 +14,28 @@ import { startSorting } from "./onboarding.ts";
 // The E2E build swaps the OS keychain for a stand-in (main/e2e-vault.ts), so this runs on every OS; the vault code around it is the real one.
 const ADDRESS = "person@example.test";
 const MAILS = 6;
+
+// A tiny stand-in for the models: the first launch downloads it from the fake host, never from Hugging Face.
+const MODEL_PATH = `/e2e/model/resolve/${"a".repeat(40)}/model.bin`;
+const MODEL_BYTES = Uint8Array.from({ length: 50_000 }, (_unused, at) => (at * 7) % 251);
+const MODELS_MANIFEST = {
+  models: [
+    {
+      id: "e2e-embedding",
+      role: "embedding",
+      tiers: ["T0", "T1", "T2"],
+      license: "MIT",
+      files: [
+        {
+          name: "model.bin",
+          url: `https://huggingface.co${MODEL_PATH}`,
+          bytes: MODEL_BYTES.length,
+          sha256: createHash("sha256").update(MODEL_BYTES).digest("hex"),
+        },
+      ],
+    },
+  ],
+};
 
 // Guards: a first run that breaks only when the real worker, the encrypted database, the key and the Gmail and sign-in clients run together.
 test("real mode: Welcome, sign-in against the fake provider, first scan, and the same data after a relaunch", async () => {
@@ -30,6 +54,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       opened: false,
     });
   const http = await startFakeGmailHttp(gmail);
+  const models = await startFakeModelHttp({ [MODEL_PATH]: MODEL_BYTES }, { hold: true });
   const userData = mkdtempSync(join(tmpdir(), "pochimail-real-"));
   const seam = {
     oauth: {
@@ -38,6 +63,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       revokeUrl: oauth.revokeUrl,
     },
     gmailOrigin: http.origin,
+    models: { origin: models.origin, manifest: MODELS_MANIFEST },
   };
   try {
     const first = await launchApp({ real: { seam, userData } });
@@ -48,6 +74,12 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await page.getByRole("link", { name: copy("welcome.cta") }).click();
       await page.getByRole("button", { name: copy("connect.gmail") }).click();
       await expect(page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
+      // The download starts by itself after sign-in and shows plain progress: no model choice, no model name.
+      const brain = page.getByRole("status").filter({ hasText: copy("models.title") });
+      await expect(brain).toBeVisible();
+      await expect(brain).not.toContainText("e2e-embedding");
+      models.release();
+      await expect(brain).toBeHidden();
       await startSorting(page);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       await expect(nav).toContainText(copy("overview.title"));
@@ -83,6 +115,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await second.close();
     }
   } finally {
+    await models.close();
     await http.close();
     await oauth.close();
     rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

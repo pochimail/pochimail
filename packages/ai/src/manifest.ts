@@ -57,6 +57,16 @@ export const manifestSchema = z
   );
 export type ModelManifest = z.infer<typeof manifestSchema>;
 
+/**
+ * The decision-head weights ship in the app (`src/heads/heads-1.json`), fitted on `multilingual-e5-small` by
+ * `bench/train/run.ts`; they are never downloaded. The canonical JSON of the file (`JSON.stringify` of its parsed form) must hash to this before it is used.
+ */
+export const bundledHeads = {
+  file: "src/heads/heads-1.json",
+  embedderId: "multilingual-e5-small",
+  sha256: "c0326d1f23c3532b5d4ad049b160103d42535a13edadfe7b4e4a6936ee38f941",
+} as const;
+
 /** ADR 0006 models, verified on Hugging Face on 2026-11-25. Each URL is pinned to a commit. */
 const bundled = {
   models: [
