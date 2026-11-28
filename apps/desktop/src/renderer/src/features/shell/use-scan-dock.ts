@@ -1,6 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { queryKeys } from "../../lib/query/keys.ts";
 import {
   clearScanFailure,
   type ScanFailureReason,
@@ -24,15 +23,11 @@ export type ScanDockState =
  * The one state of the Scan dock, for every screen: idle, running, paused, done (a few seconds after a scan ends) or
  * error. It reads the shell's shared scan status and the last failure; nothing here is stored on disk.
  */
-export function useScanDock(accountIds: readonly string[], account: string | undefined) {
+export function useScanDock(accountIds: readonly string[]) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const scan = useScanStatus(accountIds);
   const failure = useScanFailure();
-  const overview = useQuery({
-    queryKey: queryKeys.overview(account),
-    queryFn: () => client.call("overview.get", account === undefined ? {} : { accountId: account }),
-  });
   const [now, setNow] = useState(() => Date.now());
   const lastAt = scan.lastRun?.at ?? null;
   const settling = lastAt !== null && now - lastAt < DONE_MS;
@@ -50,7 +45,7 @@ export function useScanDock(accountIds: readonly string[], account: string | und
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
   });
 
-  const sorted = scan.lastRun?.processed ?? overview.data?.scanned ?? 0;
+  const sorted = scan.lastRun?.processed ?? 0;
   let state: ScanDockState;
   if (scan.active) {
     state = {

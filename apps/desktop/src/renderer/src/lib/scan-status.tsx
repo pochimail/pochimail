@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { type LastScan, readLastScan, writeLastScan } from "./last-scan-store.ts";
 import { queryKeys } from "./query/keys.ts";
 import type { ScanJob, ScanProgressEvent } from "./scan-status-types.ts";
 import { useWorkerClient } from "./worker-context.tsx";
@@ -15,12 +16,10 @@ import { useWorkerClient } from "./worker-context.tsx";
 /** At most one figure refresh per interval while events stream in; between refreshes the old figures stay on screen. */
 const REFRESH_EVERY_MS = 1000;
 
-type LastRun = { readonly at: number; readonly processed: number };
-
 type ScanState = {
   readonly jobs: readonly ScanJob[];
   /** The newest scan that ended in this session. A restart forgets it: the worker keeps no scan history. */
-  readonly lastRun: LastRun | null;
+  readonly lastRun: LastScan | null;
   readonly progress: Readonly<Record<string, ScanProgressEvent>>;
 };
 
@@ -37,7 +36,7 @@ export type ScanStatus = {
   /** `null` while any account cannot say how many emails it has. */
   readonly total: number | null;
   /** Set once a scan has ended in this session. */
-  readonly lastRun: LastRun | null;
+  readonly lastRun: LastScan | null;
   pause(): void;
   resume(): void;
   /** Stops for good; the next Scan continues from the stored cursor. */
@@ -100,7 +99,7 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     };
   }, [client, queryClient, key]);
 
-  const [lastRun, setLastRun] = useState<LastRun | null>(null);
+  const [lastRun, setLastRun] = useState<LastScan | null>(readLastScan);
   const liveCount = jobs.data?.length ?? 0;
   const wasLive = useRef(false);
   useEffect(() => {
@@ -108,7 +107,9 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     else if (wasLive.current && jobs.isSuccess) {
       wasLive.current = false;
       const processed = Object.values(progress).reduce((sum, event) => sum + event.processed, 0);
-      setLastRun({ at: Date.now(), processed });
+      const next = { at: Date.now(), processed };
+      writeLastScan(next);
+      setLastRun(next);
     }
   }, [liveCount, jobs.isSuccess, progress]);
 

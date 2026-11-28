@@ -32,7 +32,7 @@ import {
 } from "@pochimail/ui/components/sidebar";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDownIcon,
   LayoutGridIcon,
@@ -121,7 +121,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const _locale = useLocale();
   const client = useWorkerClient();
   const navigate = useNavigate();
-  const search = useSearch({ strict: false });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { list: accountList, selected, accountIds, loaded } = useSelectedAccounts();
   const allAccountIds = accountList.map((a) => a.id);
@@ -231,7 +230,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="flex flex-col gap-3">
-            <ScanDock accountIds={accountIds} account={search.account} />
+            <ScanDock accountIds={accountIds} />
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tone="muted" tooltip={t("nav.teams")}>

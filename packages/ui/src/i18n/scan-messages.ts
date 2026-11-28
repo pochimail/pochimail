@@ -7,7 +7,6 @@ export const scanMessages = {
       text: "Last scan {when} · {count, number} sorted",
       params: ["when", "count"],
     },
-    "scan.dock.sortedOnly": { text: "{count, number} sorted", params: ["count"] },
     "scan.dock.never": { text: "Not scanned yet", params: [] },
     "scan.dock.justNow": { text: "just now", params: [] },
     "scan.dock.running": { text: "Scanning…", params: [] },
@@ -27,7 +26,6 @@ export const scanMessages = {
     "scan.dock.view": { text: "View", params: [] },
     "scan.dock.failed": { text: "Scan failed", params: [] },
     "scan.dock.retry": { text: "Retry", params: [] },
-    "scan.dock.details": { text: "Details", params: [] },
     "scan.dock.reason.offline": {
       text: "You’re offline. I’ll continue where I stopped.",
       params: [],
@@ -49,7 +47,6 @@ export const scanMessages = {
       text: "Dernière analyse {when} · {count, number} triés",
       params: ["when", "count"],
     },
-    "scan.dock.sortedOnly": { text: "{count, number} triés", params: ["count"] },
     "scan.dock.never": { text: "Pas encore analysé", params: [] },
     "scan.dock.justNow": { text: "à l’instant", params: [] },
     "scan.dock.running": { text: "Analyse en cours…", params: [] },
@@ -69,7 +66,6 @@ export const scanMessages = {
     "scan.dock.view": { text: "Voir", params: [] },
     "scan.dock.failed": { text: "Échec de l’analyse", params: [] },
     "scan.dock.retry": { text: "Réessayer", params: [] },
-    "scan.dock.details": { text: "Détails", params: [] },
     "scan.dock.reason.offline": {
       text: "Vous êtes hors ligne. Je reprendrai là où je me suis arrêté.",
       params: [],
@@ -91,7 +87,6 @@ export const scanMessages = {
       text: "前回のスキャン {when} · {count, number}件を整理",
       params: ["when", "count"],
     },
-    "scan.dock.sortedOnly": { text: "{count, number}件を整理", params: ["count"] },
     "scan.dock.never": { text: "まだスキャンしていません", params: [] },
     "scan.dock.justNow": { text: "たった今", params: [] },
     "scan.dock.running": { text: "スキャン中…", params: [] },
@@ -108,7 +103,6 @@ export const scanMessages = {
     "scan.dock.view": { text: "見る", params: [] },
     "scan.dock.failed": { text: "スキャンに失敗しました", params: [] },
     "scan.dock.retry": { text: "再試行", params: [] },
-    "scan.dock.details": { text: "詳細", params: [] },
     "scan.dock.reason.offline": {
       text: "オフラインです。止まったところから続けます。",
       params: [],
