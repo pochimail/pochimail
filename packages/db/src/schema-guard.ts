@@ -88,6 +88,15 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "last_message_at",
     "vip",
   ],
+  saved_document: [
+    "workspace_id",
+    "account_id",
+    "message_id",
+    "part_id",
+    "sha256",
+    "destination",
+    "saved_at",
+  ],
   settings: ["workspace_id", "data"],
   signal: ["workspace_id", "message_id", "kind", "confidence", "detected_at", "reason_code"],
   suggestion: [

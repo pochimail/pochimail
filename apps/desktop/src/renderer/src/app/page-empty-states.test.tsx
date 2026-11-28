@@ -82,8 +82,8 @@ const cases = [
   {
     name: "documents",
     path: "/documents",
-    title: "Nothing saved yet",
-    body: "Documents I save for you will appear here, on this device.",
+    title: "No documents found",
+    body: "When an email carries a document, it shows up here, ready to save.",
     pose: "reading",
   },
   {

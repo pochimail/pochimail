@@ -290,6 +290,9 @@ importers:
       '@pochimail/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pochimail/documents':
+        specifier: workspace:*
+        version: link:../../packages/documents
       '@pochimail/gmail':
         specifier: workspace:*
         version: link:../../packages/gmail
@@ -588,6 +591,9 @@ importers:
       '@pochimail/actions':
         specifier: workspace:*
         version: link:../actions
+      '@pochimail/documents':
+        specifier: workspace:*
+        version: link:../documents
       '@pochimail/kernel':
         specifier: workspace:*
         version: link:../kernel

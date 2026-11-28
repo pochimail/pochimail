@@ -1,4 +1,13 @@
 import type { Fetch, FetchInit, FetchResponse } from "@pochimail/net/egress/http-client";
+import {
+  attachmentData,
+  type FakeGmailFile,
+  fileParts,
+  metadataParts,
+} from "./fake-gmail-files.ts";
+import { project, reply } from "./fake-gmail-reply.ts";
+
+export type { FakeGmailFile };
 
 /**
  * An invented Gmail: just enough of the REST API (profile, messages.list/get, history.list,
@@ -27,6 +36,7 @@ export interface RecordedRequest {
 interface Stored {
   readonly message: FakeGmailMessage;
   readonly labels: Set<string>;
+  readonly files: FakeGmailFile[];
   body: string;
   /** Position in arrival order. */
   readonly seq: number;
@@ -40,6 +50,8 @@ export interface FakeGmailServer {
   /** Mail arriving at the mailbox: one history entry per message. */
   add(message: FakeGmailMessage): void;
   setBody(id: string, body: string): void;
+  /** Attaches a file to a message: `format=full` then lists it as a part, and its bytes can be downloaded. */
+  attach(id: string, file: FakeGmailFile): void;
   labelsOf(id: string): readonly string[];
   /** The user reads a message in Gmail itself. */
   markRead(id: string): void;
@@ -67,37 +79,10 @@ export function createFakeGmailServer(): FakeGmailServer {
   let historyId = 1000;
   let oldestKept = 0;
   let seq = 0;
+  let attachmentReads = 0;
   let token: string | null = null;
   let fault: { status: number; times: number; skip: number; retryAfter?: string } | null = null;
   const log: RecordedRequest[] = [];
-
-  const reply = (
-    status: number,
-    json: unknown,
-    headers: Record<string, string> = {},
-  ): FetchResponse => ({
-    status,
-    ok: status >= 200 && status < 300,
-    headers: { get: (name) => headers[name.toLowerCase()] ?? null },
-    text: async () => (json === null ? "" : JSON.stringify(json)),
-  });
-
-  const project = (full: Record<string, unknown>, fields: string | null) => {
-    if (fields === null) return full;
-    const out: Record<string, unknown> = {};
-    for (const field of fields.split(",")) {
-      const [top, nested] = field.split("/");
-      if (top === undefined || !(top in full)) continue;
-      const value = full[top];
-      if (nested === undefined) out[top] = value;
-      else
-        out[top] = {
-          ...(out[top] as object | undefined),
-          [nested]: (value as Record<string, unknown>)[nested],
-        };
-    }
-    return out;
-  };
 
   /** Changes labels and writes the history entries Gmail would, for the labels that really changed. */
   const relabel = (s: Stored, add: readonly string[], remove: readonly string[]) => {
@@ -126,8 +111,13 @@ export function createFakeGmailServer(): FakeGmailServer {
       .map(([name, value]) => ({ name, value }));
     const payload =
       query.get("format") === "full"
-        ? { mimeType: "text/plain", headers, body: { data: B64(s.body) }, parts: [] }
-        : { headers };
+        ? {
+            mimeType: "text/plain",
+            headers,
+            body: { data: B64(s.body) },
+            parts: fileParts(s.message.id, s.files, ++attachmentReads),
+          }
+        : { headers, ...metadataParts(s.files) };
     return {
       id: s.message.id,
       threadId: s.message.threadId,
@@ -195,6 +185,16 @@ export function createFakeGmailServer(): FakeGmailServer {
       }
       return reply(204, null);
     }
+    const file = /^messages\/([^/]+)\/attachments\/([^/]+)$/.exec(path);
+    if (file !== null && method === "GET") {
+      const data = attachmentData(
+        messages.get(decodeURIComponent(file[1] ?? ""))?.files,
+        decodeURIComponent(file[2] ?? ""),
+      );
+      return data === undefined
+        ? reply(404, { error: { code: 404, message: "Not Found" } })
+        : reply(200, data);
+    }
     const one = /^messages\/([^/]+)(?:\/(trash|untrash))?$/.exec(path);
     if (one !== null) {
       const stored = messages.get(decodeURIComponent(one[1] ?? ""));
@@ -207,7 +207,10 @@ export function createFakeGmailServer(): FakeGmailServer {
         relabel(stored, ["INBOX"], ["TRASH"]);
         return reply(200, { id: stored.message.id, labelIds: [...stored.labels] });
       }
-      if (method === "GET") return reply(200, project(render(stored, query), query.get("fields")));
+      const fields = query.get("fields");
+      // A nested selection (`payload(...)`) is answered whole: the projection only knows `a,b/c`.
+      if (method === "GET")
+        return reply(200, project(render(stored, query), fields?.includes("(") ? null : fields));
     }
     if (method === "GET" && path === "labels")
       return reply(200, { labels: [...labels].map(([name, id]) => ({ id, name })) });
@@ -249,12 +252,15 @@ export function createFakeGmailServer(): FakeGmailServer {
     add(message) {
       const labelSet = new Set(["INBOX"]);
       if (!message.opened) labelSet.add("UNREAD");
-      messages.set(message.id, { message, labels: labelSet, body: "", seq: ++seq });
+      messages.set(message.id, { message, labels: labelSet, files: [], body: "", seq: ++seq });
       history.push({ id: ++historyId, type: "messageAdded", messageId: message.id });
     },
     setBody(id, body) {
       const s = messages.get(id);
       if (s) s.body = body;
+    },
+    attach(id, file) {
+      messages.get(id)?.files.push(file);
     },
     labelsOf: (id) => [...(messages.get(id)?.labels ?? [])],
     markRead(id) {

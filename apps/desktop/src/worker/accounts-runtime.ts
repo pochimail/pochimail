@@ -4,6 +4,7 @@ import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { openStorage } from "@pochimail/db/open-storage";
+import { createSqliteDocumentStore } from "@pochimail/db/sqlite-document-store";
 import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
 import { createSqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { createGmailProvider } from "@pochimail/gmail/provider";
@@ -30,8 +31,10 @@ import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
+import { createAccountAttachments } from "./account-attachments.ts";
 import { createAccountProcedures } from "./account-procedures.ts";
 import { createWorkerApp, type WorkerApp } from "./app.ts";
+import { createNodeFolderWriter } from "./node-folder-writer.ts";
 import { createSqliteSettingsStore } from "./sqlite-settings-store.ts";
 import type { WorkerStart } from "./start.ts";
 
@@ -114,6 +117,15 @@ export const createAccountsRuntime = (
     return source;
   };
 
+  const gmailFor = (account: Account) =>
+    createGmailProvider({
+      workspaceId: account.workspaceId,
+      accountId: account.id,
+      http,
+      tokens: tokensFor(account),
+    });
+  const documentStore = createSqliteDocumentStore(storage.value);
+
   const app = createWorkerApp({
     workspaceId: LOCAL_WORKSPACE,
     clock,
@@ -134,14 +146,19 @@ export const createAccountsRuntime = (
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
-    providerFor: (account) =>
-      createGmailProvider({
-        workspaceId: account.workspaceId,
-        accountId: account.id,
-        http,
-        tokens: tokensFor(account),
-      }),
+    providerFor: gmailFor,
     deviceName: options.deviceName,
+    documents: {
+      index: documentStore,
+      store: documentStore,
+      attachments: createAccountAttachments({
+        workspaceId: LOCAL_WORKSPACE,
+        uow,
+        providerFor: gmailFor,
+      }),
+      writer: createNodeFolderWriter(),
+      chooseFolder: start.chooseFolder,
+    },
   });
 
   const signIn = new OAuthSignIn({

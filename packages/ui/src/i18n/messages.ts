@@ -1,5 +1,6 @@
 import { activityMessages } from "./activity-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
+import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
@@ -57,6 +58,7 @@ export const messages = {
   ...scanMessages.en,
   ...reviewMessages.en,
   ...activityMessages.en,
+  ...documentsMessages.en,
   "review.loading": entry("Loading your review", []),
   "review.error.title": entry("I could not load your review.", []),
   "overview.viewSummary": entry("View summary", []),
@@ -251,11 +253,6 @@ export const messages = {
   "state.emptyActivity.title": entry("Nothing yet", []),
   "state.emptyActivity.body": entry(
     "When I archive, delete or unsubscribe for you, it shows up here with an Undo where one is possible.",
-    [],
-  ),
-  "state.emptyDocuments.title": entry("Nothing saved yet", []),
-  "state.emptyDocuments.body": entry(
-    "Documents I save for you will appear here, on this device.",
     [],
   ),
   "state.emptyCategory.title": entry("Nothing to clean here", []),

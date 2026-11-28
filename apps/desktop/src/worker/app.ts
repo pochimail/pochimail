@@ -7,6 +7,13 @@ import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status"
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
+import type { AttachmentSource } from "@pochimail/documents/ports/attachment-source";
+import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
+import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
+import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
+import { FolderChoice } from "@pochimail/documents/use-cases/folder-choice";
+import { ListDocuments } from "@pochimail/documents/use-cases/list-documents";
+import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
@@ -21,28 +28,34 @@ import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
 import { CLASSIFY_LIMITS, limitClassifier } from "@pochimail/workflows/jobs/limit-classifier";
 import { pauseScansOnLowPower } from "@pochimail/workflows/jobs/pause-scans-on-low-power";
-import { pollAccounts } from "@pochimail/workflows/jobs/poll-accounts";
-import { scanCursorCodec } from "@pochimail/workflows/jobs/scan-pipeline";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
-import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
-import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { SettingsStore } from "../shared/settings.ts";
+import { startAccountSync } from "./account-sync.ts";
 import { createActivityProcedures } from "./activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup-procedures.ts";
 import { createDigestTally } from "./digest-tally.ts";
+import { createDocumentProcedures } from "./document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
-import { ALWAYS_PLUGGED } from "./static-environment.ts";
+
+/** What the Documents screen needs: where candidates and saves are recorded, the provider's attachments, the folder and its dialog. */
+export interface DocumentAdapters {
+  readonly index: DocumentIndex;
+  readonly store: SavedDocumentStore;
+  readonly attachments: AttachmentSource;
+  readonly writer: FolderWriter;
+  /** Main shows the folder dialog: the folder, or null when the person cancelled. */
+  readonly chooseFolder: () => Promise<string | null>;
+}
 
 /**
  * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real
@@ -72,6 +85,8 @@ export interface WorkerAdapters {
   /** The mail provider of one connected account. */
   readonly providerFor: (account: Account) => MailProvider;
   readonly deviceName: () => DeviceName;
+  /** Without it the Documents procedures are not served. */
+  readonly documents?: DocumentAdapters;
 }
 
 export interface WorkerApp {
@@ -174,36 +189,15 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
 
   if (adapters.power) pauseScansOnLowPower(scans, adapters.power);
 
-  const syncs = new SyncRunner({
+  const { syncs, stopPolling } = startAccountSync({
     uow,
     workspaceId,
     clock,
     scans,
-    syncFor: (account) =>
-      new RunIncrementalSync({
-        uow,
-        provider: adapters.providerFor(account),
-        clock,
-        cursorCodec: scanCursorCodec,
-      }),
-    classifyFor: (account) =>
-      new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
+    classifier,
     flush,
-  });
-  // A signed-in-again account is worth syncing again; until then a poll leaves it alone.
-  bus.subscribe("AccountConnected", (event) => syncs.reconnected(event.payload.accountId));
-  bus.subscribe("AccountStateChanged", (event) => {
-    if (event.payload.state === "connected") syncs.reconnected(event.payload.accountId);
-  });
-  const stopPolling = pollAccounts({
-    uow,
-    workspaceId,
-    syncs,
-    timer: adapters.timer,
-    onError: () => adapters.logger.error("sync poll failed", { operation: "sync.poll" }),
-    power: adapters.power ?? ALWAYS_PLUGGED,
-    activity: adapters.activity,
-    events: bus,
+    bus,
+    adapters,
   });
 
   const propose = new ProposeSuggestions({ uow, clock });
@@ -255,6 +249,31 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     },
     subscriptions: base.subscriptions,
   };
+
+  const { documents } = adapters;
+  if (documents) {
+    const folder = new FolderChoice({ store: documents.store });
+    Object.assign(
+      handlers.procedures,
+      createDocumentProcedures({
+        workspaceId,
+        folder,
+        chooseFolder: documents.chooseFolder,
+        list: new ListDocuments({
+          index: documents.index,
+          source: documents.attachments,
+          store: documents.store,
+        }),
+        save: new SaveDocuments({
+          source: documents.attachments,
+          store: documents.store,
+          writer: documents.writer,
+          folder,
+          clock,
+        }),
+      }),
+    );
+  }
   return {
     handlers,
     emitAppEvent: base.emitAppEvent,

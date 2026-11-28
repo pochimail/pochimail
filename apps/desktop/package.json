@@ -39,6 +39,7 @@
     "@pochimail/classification": "workspace:*",
     "@pochimail/cleanup": "workspace:*",
     "@pochimail/db": "workspace:*",
+    "@pochimail/documents": "workspace:*",
     "@pochimail/gmail": "workspace:*",
     "@pochimail/kernel": "workspace:*",
     "@pochimail/logger": "workspace:*",
