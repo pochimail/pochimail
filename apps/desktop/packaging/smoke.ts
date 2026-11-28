@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { FuseState, FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
 import { fuses } from "../src/main/fuses.ts";
 import { electronBinaryPath } from "./apply-fuses.ts";
+import { e2eSeamLeaksIn } from "./e2e-seam-check.ts";
 import { galleryLeaksIn } from "./gallery-check.ts";
 import { launchSmoke } from "./launch-smoke.ts";
 import { checkRuntimesOutput, checkUnpackedRuntimes } from "./runtime-check.ts";
@@ -49,6 +50,12 @@ const leaked = galleryLeaksIn(readFileSync(asarPath));
 if (leaked.length > 0)
   throw new Error(`The packaged app contains the dev gallery (${leaked.join(", ")})`);
 console.log("gallery: absent");
+
+// #255: the real-mode E2E seam must not ship either.
+const seamLeaks = e2eSeamLeaksIn(readFileSync(asarPath));
+if (seamLeaks.length > 0)
+  throw new Error(`The packaged app contains the E2E seam (${seamLeaks.join(", ")})`);
+console.log("e2e seam: absent");
 
 // M3: the local model runtimes ship unpacked, for the target OS only.
 const unpacked = checkUnpackedRuntimes(resourcesDir, process.platform);

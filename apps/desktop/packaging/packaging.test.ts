@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { electronBinaryPath, isUniversalSlice } from "./apply-fuses.ts";
+import { e2eSeamLeaksIn } from "./e2e-seam-check.ts";
 import { galleryLeaksIn } from "./gallery-check.ts";
 import { sizeTable } from "./size-report.ts";
 import { checkKeychainRestart, type StorageSmoke } from "./storage-check.ts";
@@ -94,6 +95,39 @@ describe("gallery leak check", () => {
         }),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("E2E seam leak check", () => {
+  const archive = (files: Record<string, string>) => {
+    const tree: Record<string, unknown> = {};
+    let offset = 0;
+    for (const [path, content] of Object.entries(files)) {
+      const parts = path.split("/");
+      let dir = tree;
+      for (const part of parts.slice(0, -1)) {
+        const next = (dir[part] as { files: Record<string, unknown> } | undefined) ?? { files: {} };
+        dir[part] = next;
+        dir = next.files;
+      }
+      dir[parts.at(-1) as string] = { size: content.length, offset: String(offset) };
+      offset += content.length;
+    }
+    const json = Buffer.from(JSON.stringify({ files: tree }));
+    const header = Buffer.alloc(16);
+    header.writeUInt32LE(4, 0);
+    header.writeUInt32LE(json.length + 8, 4);
+    header.writeUInt32LE(json.length + 4, 8);
+    header.writeUInt32LE(json.length, 12);
+    return Buffer.concat([header, json, Buffer.from(Object.values(files).join(""))]);
+  };
+
+  // Guards: a packaged app that still carries the test seam (a way to point sign-in and Gmail at another host).
+  it("flags the seam's variable name in a bundled script and passes a clean app", () => {
+    expect(e2eSeamLeaksIn(archive({ "out/main/chunks/a.js": "env.POCHIMAIL_E2E_SEAM" }))).toEqual([
+      "out/main/chunks/a.js (E2E seam)",
+    ]);
+    expect(e2eSeamLeaksIn(archive({ "out/main/index.js": "clean" }))).toEqual([]);
   });
 });
 

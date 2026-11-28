@@ -8,6 +8,7 @@ import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
 import { DATABASE_CLOSED } from "../shared/worker-shutdown.ts";
 import { createAccountsRuntime } from "./accounts-runtime.ts";
 import { createWorkerApp } from "./app.ts";
+import { e2eNetwork, e2eOpenBrowser } from "./e2e-network.ts";
 import { createModelHostClient } from "./model-host-client.ts";
 import { acceptPorts } from "./ports.ts";
 import { createMainPowerMonitor } from "./power-adapter.ts";
@@ -183,12 +184,15 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean): Handlers => {
 /** The real app over the empty answers; with no database key or an unopenable file they stay empty. */
 const realHandlers = async (): Promise<Handlers> => {
   const start = await started;
-  const app = createAccountsRuntime(start, {
+  const network = e2eNetwork(process.env);
+  const openBrowser = e2eOpenBrowser(process.env);
+  const app = createAccountsRuntime(openBrowser === undefined ? start : { ...start, openBrowser }, {
     env: process.env,
     timer,
     logger,
     deviceName: () => platform.deviceName(),
     classifier: modelHost.classifier,
+    ...(network === undefined ? {} : { network }),
     activity: windowActivity,
     power: power.monitor,
     sendNotification: (message) => process.parentPort.postMessage(message),

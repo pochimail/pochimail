@@ -27,6 +27,7 @@ import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
+import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
@@ -124,6 +125,13 @@ export const createAccountsRuntime = (
       http,
       tokens: tokensFor(account),
     });
+  // The one place an account's kind picks its provider; nothing else branches on it. Outlook arrives in v1.1 (ADR 0011).
+  const providerFactories: Record<Account["provider"], (account: Account) => MailProvider> = {
+    gmail: gmailFor,
+    graph: () => {
+      throw new Error("Outlook is not supported yet");
+    },
+  };
   const documentStore = createSqliteDocumentStore(storage.value);
 
   const app = createWorkerApp({
@@ -146,7 +154,7 @@ export const createAccountsRuntime = (
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
-    providerFor: gmailFor,
+    providerFor: (account) => providerFactories[account.provider](account),
     displayFor: gmailFor,
     deviceName: options.deviceName,
     documents: {

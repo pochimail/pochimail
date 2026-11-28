@@ -22,6 +22,7 @@ import {
 import { demoScale } from "../shared/demo.ts";
 import { type NotificationScreen, openScreenChannel } from "../shared/notifications.ts";
 import { databasePathFor } from "./database-path.ts";
+import { e2eVaultOr } from "./e2e-vault.ts";
 import { hostEnvironments } from "./host-env.ts";
 import { registerOsCalls } from "./os-calls.ts";
 import { createSecretVault, type SecretVault } from "./secret-vault.ts";
@@ -87,7 +88,7 @@ const logger = createLogger({
 let secretVault: SecretVault | undefined;
 const processSecretVault = (): SecretVault => {
   secretVault ??= createSecretVault({
-    vault: safeStorage,
+    vault: e2eVaultOr(safeStorage),
     file: join(app.getPath("userData"), "secrets.json"),
     platform: process.platform,
     passphraseKey: () => processStorageGate().passphraseKey(),
@@ -217,7 +218,6 @@ const chooseFolder = async (): Promise<string | null> => {
 const windows = (): BrowserWindow[] => BrowserWindow.getAllWindows();
 
 app.on("web-contents-created", (_event, contents) => hardenWebContents(contents, appUrl));
-
 const openOrFocus = (): void => focusOrCreateWindow(windows(), createWindow);
 
 /** A notification was clicked: show the window and tell the page which screen to open. */
