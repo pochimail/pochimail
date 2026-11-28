@@ -1,7 +1,8 @@
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { describe, expect, it } from "vitest";
+import { freeSizeLabel, sizeLabel } from "../../lib/size-label.ts";
 import type { OverviewData } from "./overview-figures.ts";
-import { cleanSplit, freeSizeLabel, sizeLabel } from "./overview-figures.ts";
+import { cleanSplit } from "./overview-figures.ts";
 
 const data: OverviewData = {
   scanned: 1000,

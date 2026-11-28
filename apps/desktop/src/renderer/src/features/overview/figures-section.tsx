@@ -1,7 +1,8 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { freeSizeLabel, sizeLabel } from "../../lib/size-label.ts";
 import type { OverviewData } from "./overview-figures.ts";
-import { freeSizeLabel, overviewFigures, sizeLabel } from "./overview-figures.ts";
+import { overviewFigures } from "./overview-figures.ts";
 
 /** Cumulative action figures and deletable size (#114), apart from the two decision sections. */
 export function FiguresSection({

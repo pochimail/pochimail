@@ -2,8 +2,8 @@ import { activityMessages } from "./activity-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
-import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
@@ -57,6 +57,7 @@ export const messages = {
   ...errorMessages.en,
   ...scanMessages.en,
   ...reviewMessages.en,
+  ...reviewListMessages.en,
   ...activityMessages.en,
   ...documentsMessages.en,
   "review.loading": entry("Loading your review", []),
@@ -206,7 +207,6 @@ export const messages = {
   "type.notification": entry("Alert emails", []),
   "type.newsletter": entry("Newsletters", []),
   "type.promotion": entry("Promotions", []),
-  ...notificationMessages.en,
   "devGallery.title": entry("Dev gallery", []),
   "devGallery.description": entry("States and motion previews for development.", []),
   "devGallery.dark": entry("Dark theme", []),

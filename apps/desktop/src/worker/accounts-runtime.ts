@@ -147,6 +147,7 @@ export const createAccountsRuntime = (
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
     providerFor: gmailFor,
+    displayFor: gmailFor,
     deviceName: options.deviceName,
     documents: {
       index: documentStore,

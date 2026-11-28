@@ -3,8 +3,8 @@ import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
-import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
@@ -38,6 +38,7 @@ export const ja = {
   ...errorMessages.ja,
   ...scanMessages.ja,
   ...reviewMessages.ja,
+  ...reviewListMessages.ja,
   ...activityMessages.ja,
   ...documentsMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),
@@ -188,7 +189,6 @@ export const ja = {
   "type.notification": entry("通知メール", []),
   "type.newsletter": entry("ニュースレター", []),
   "type.promotion": entry("プロモーション", []),
-  ...notificationMessages.ja,
 
   "devGallery.title": entry("開発ギャラリー", []),
   "devGallery.description": entry("開発用の状態とモーションのプレビューです。", []),

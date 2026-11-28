@@ -1,0 +1,154 @@
+import type { EmailType } from "@pochimail/classification/model/email-type";
+import { toast, undoToast } from "@pochimail/ui/components/sonner";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useState } from "react";
+import type { OutputOf } from "#shared/ipc/contract.ts";
+import { queryKeys } from "../../lib/query/keys.ts";
+import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
+import { useWorkerClient } from "../../lib/worker-context.tsx";
+
+type Page = OutputOf<"review.list">;
+export type ReviewItem = Extract<Page, { status: "ok" }>["items"][number];
+
+/** What the person can ask for on a selection (ADR 0012: delete is the Trash; unsubscribe has its own path). */
+export type ReviewAction =
+  | { readonly kind: "archive" }
+  | { readonly kind: "trash" }
+  | { readonly kind: "label"; readonly label: string };
+
+/** One key per email across accounts: ids are only unique inside an account. */
+export const rowKey = (item: Pick<ReviewItem, "accountId" | "id">): string =>
+  `${item.accountId}|${item.id}`;
+
+const DONE = {
+  archive: "review.done.archive",
+  trash: "review.done.trash",
+  label: "review.done.label",
+} as const;
+
+type Pages = InfiniteData<Page, string | undefined>;
+
+/** The review list's data: the paged emails, the picks, and the actions with their undo (#133-#137). */
+export function useReviewList(type: EmailType) {
+  const t = useT();
+  const client = useWorkerClient();
+  const queryClient = useQueryClient();
+  const { accountIds, loaded } = useSelectedAccounts();
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const key = queryKeys.reviewList(type, accountIds);
+
+  const list = useInfiniteQuery({
+    queryKey: key,
+    enabled: loaded && accountIds.length > 0,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      client.call("review.list", {
+        accountIds,
+        type,
+        ...(pageParam === undefined ? {} : { cursor: pageParam }),
+      }),
+    getNextPageParam: (last) => (last.status === "ok" ? (last.nextCursor ?? undefined) : undefined),
+  });
+  const first = list.data?.pages[0];
+  const items = list.data?.pages.flatMap((page) => (page.status === "ok" ? page.items : [])) ?? [];
+  // Nothing protected is ever pickable, whatever the picks hold (ADR 0012).
+  const chosen = items.filter((item) => picked.has(rowKey(item)) && !item.protectedMail);
+
+  const refresh = () => {
+    for (const root of ["review", "mailbox", "overview", "activity"])
+      void queryClient.invalidateQueries({ queryKey: [root] });
+  };
+  const patch = (change: (item: ReviewItem) => ReviewItem | null) =>
+    queryClient.setQueryData<Pages>(key, (data) =>
+      data === undefined
+        ? data
+        : {
+            ...data,
+            pages: data.pages.map((page) =>
+              page.status === "ok"
+                ? {
+                    ...page,
+                    items: page.items.flatMap((item) => {
+                      const next = change(item);
+                      return next === null ? [] : [next];
+                    }),
+                  }
+                : page,
+            ),
+          },
+    );
+
+  const undo = useMutation({
+    mutationFn: async (batchIds: readonly string[]) => {
+      for (const batchId of batchIds) await client.call("cleanup.undo", { batchId });
+    },
+    onError: () => toast.error(t("review.failed")),
+    onSettled: refresh,
+  });
+
+  const apply = useMutation({
+    mutationFn: async (action: ReviewAction) => {
+      const total = { applied: 0, refused: 0, failed: 0, batchIds: [] as string[] };
+      for (const accountId of new Set(chosen.map((item) => item.accountId))) {
+        const answer = await client.call("cleanup.apply", {
+          accountId,
+          kind: action.kind,
+          ...(action.kind === "label" ? { label: action.label } : {}),
+          messageIds: chosen.filter((item) => item.accountId === accountId).map((item) => item.id),
+          confirmed: true,
+        });
+        total.applied += answer.applied;
+        total.refused += answer.refused;
+        total.failed += answer.failed;
+        if (answer.applied > 0) total.batchIds.push(answer.batchId);
+      }
+      return { ...total, action };
+    },
+    onMutate: (action) => {
+      const keys = new Set(chosen.map(rowKey));
+      if (action.kind === "archive")
+        patch((item) => (keys.has(rowKey(item)) ? { ...item, archived: true } : item));
+      if (action.kind === "trash") patch((item) => (keys.has(rowKey(item)) ? null : item));
+    },
+    onSuccess: ({ applied, refused, failed, batchIds, action }) => {
+      setPicked(new Set());
+      if (applied === 0) {
+        toast.error(t(failed > 0 ? "review.failed" : "review.done.none"));
+        return;
+      }
+      const note = refused + failed > 0 ? ` ${t("review.done.partial", { refused, failed })}` : "";
+      undoToast(`${t(DONE[action.kind], { count: applied })}${note}`, () => undo.mutate(batchIds));
+    },
+    onError: () => toast.error(t("review.failed")),
+    onSettled: refresh,
+  });
+
+  const toggle = (item: ReviewItem, checked: boolean) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      if (checked) next.add(rowKey(item));
+      else next.delete(rowKey(item));
+      return next;
+    });
+  const pickAll = () =>
+    setPicked(new Set(items.filter((item) => !item.protectedMail).map((item) => rowKey(item))));
+  return {
+    list,
+    first,
+    items,
+    picked,
+    chosen,
+    toggle,
+    pickAll,
+    clear: () => setPicked(new Set()),
+    apply,
+    noAccount: loaded && accountIds.length === 0,
+    accountIds,
+  };
+}

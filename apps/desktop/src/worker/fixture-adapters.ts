@@ -11,6 +11,7 @@ import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
+import { createFakeDisplayFieldsReader } from "@pochimail/testing/fake-display-fields-reader";
 import { createFixtureMailProvider } from "@pochimail/testing/fixture-mailbox/fixture-mail-provider";
 import {
   FIXTURE_NOW,
@@ -237,6 +238,16 @@ export async function createFixtureAdapters(
       return [account.id, paced] as const;
     }),
   );
+  const readers = new Map(
+    mailbox.accounts.map((account) => [
+      account.id,
+      createFakeDisplayFieldsReader(
+        readMailbox(account.mbox, { accountId: account.id, workspaceId: mailbox.workspaceId }).map(
+          ({ message }) => ({ id: message.id, subject: message.subject, snippet: message.snippet }),
+        ),
+      ),
+    ]),
+  );
   return {
     workspaceId,
     clock: clock,
@@ -254,6 +265,7 @@ export async function createFixtureAdapters(
       if (provider === undefined) throw new Error("no fixture for this account");
       return provider;
     },
+    displayFor: (account) => readers.get(account.id) ?? createFakeDisplayFieldsReader(),
     deviceName: options.deviceName,
     activity: ALWAYS_VISIBLE,
     documents: createDemoDocuments(),
