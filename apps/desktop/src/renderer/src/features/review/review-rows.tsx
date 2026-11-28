@@ -36,10 +36,11 @@ export function ReviewRows({
   readonly t: T;
 }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+    <ul className="m-0 flex list-none flex-col border-t p-0">
       {items.map((item) => (
-        <li key={rowKey(item)}>
+        <li key={rowKey(item)} className="border-b">
           <CheckboxCard
+            className="rounded-none bg-transparent shadow-none"
             title={item.subject === "" ? t("review.list.noSubject") : item.subject}
             description={<Details item={item} t={t} />}
             checked={!item.protectedMail && picked.has(rowKey(item))}

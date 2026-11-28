@@ -33,11 +33,16 @@ export const reviewListMessages = {
       params: ["count"],
     },
     "review.confirm.trash.body": {
-      text: "This frees about {size}. They stay in the Trash for about 30 days, and Undo in Activity brings them back.",
-      params: ["size"],
+      text: "Nothing is deleted without your OK. Deleted emails go to the Trash, and you can undo.",
+      params: [],
     },
-    "review.confirm.trash.sizeUnknown": {
-      text: "They stay in the Trash for about 30 days, and Undo in Activity brings them back.",
+    "review.confirm.trash.emails": {
+      text: "{count, plural, one {email} other {emails}}",
+      params: ["count"],
+    },
+    "review.confirm.trash.free": { text: "to free", params: [] },
+    "review.confirm.trash.undoNote": {
+      text: "Undo it from Activity while your provider keeps the Trash.",
       params: [],
     },
     "review.confirm.cancel": { text: "Cancel", params: [] },
@@ -99,11 +104,16 @@ export const reviewListMessages = {
       params: ["count"],
     },
     "review.confirm.trash.body": {
-      text: "Cela libère environ {size}. Ils restent à la corbeille environ 30 jours, et Annuler dans Activité les ramène.",
-      params: ["size"],
+      text: "Rien n’est supprimé sans votre accord. Les emails supprimés vont à la corbeille, et vous pouvez annuler.",
+      params: [],
     },
-    "review.confirm.trash.sizeUnknown": {
-      text: "Ils restent à la corbeille environ 30 jours, et Annuler dans Activité les ramène.",
+    "review.confirm.trash.emails": {
+      text: "{count, plural, one {email} other {emails}}",
+      params: ["count"],
+    },
+    "review.confirm.trash.free": { text: "à libérer", params: [] },
+    "review.confirm.trash.undoNote": {
+      text: "Annulez depuis Activité tant que votre fournisseur garde la corbeille.",
       params: [],
     },
     "review.confirm.cancel": { text: "Annuler", params: [] },
@@ -162,11 +172,13 @@ export const reviewListMessages = {
       params: ["count"],
     },
     "review.confirm.trash.body": {
-      text: "約 {size} を空けられます。約30日間はゴミ箱に残り、アクティビティの「元に戻す」で戻せます。",
-      params: ["size"],
+      text: "ご承認なしに削除はしません。削除したメールはゴミ箱に入り、元に戻せます。",
+      params: [],
     },
-    "review.confirm.trash.sizeUnknown": {
-      text: "約30日間はゴミ箱に残り、アクティビティの「元に戻す」で戻せます。",
+    "review.confirm.trash.emails": { text: "{count, plural, other {件}}", params: ["count"] },
+    "review.confirm.trash.free": { text: "空き容量", params: [] },
+    "review.confirm.trash.undoNote": {
+      text: "プロバイダーがゴミ箱を保持している間は、アクティビティから元に戻せます。",
       params: [],
     },
     "review.confirm.cancel": { text: "キャンセル", params: [] },

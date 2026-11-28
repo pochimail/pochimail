@@ -119,7 +119,7 @@ describe("review lists (#133-#137)", () => {
     await user.click(await checkbox("Subject 2"));
     await user.click(screen.getByRole("button", { name: "Move to Trash" }));
     expect(await screen.findByText("Move 2 emails to the Trash?")).toBeTruthy();
-    expect(screen.getByText(/frees about 2 MB/u)).toBeTruthy();
+    expect(screen.getByText("2 MB")).toBeTruthy();
     expect(applied).toEqual([]);
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Move to Trash" }),
