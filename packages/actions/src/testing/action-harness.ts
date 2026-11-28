@@ -1,4 +1,4 @@
-import { Offline } from "@pochimail/kernel/errors";
+import { Offline, ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { type Command, inverseOf } from "../model/action.ts";
 import {
@@ -45,7 +45,7 @@ function applyOne(
       ),
     );
   }
-  if (ids.some((id) => state.failing.has(id))) return err(new Offline());
+  if (ids.some((id) => state.failing.has(id))) return err(new ProviderFailed("provider is down"));
   for (const id of ids) {
     if (command.kind === "archive") state.archived.add(id);
     if (command.kind === "unarchive") state.archived.delete(id);

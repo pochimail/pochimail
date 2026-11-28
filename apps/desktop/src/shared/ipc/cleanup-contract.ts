@@ -80,7 +80,8 @@ export const cleanupMutations = {
         confirmed: z.literal(true),
       })
       .refine((input) => (input.kind === "label") === (input.label !== undefined)),
-    output: z.object({ batchId, applied: count, refused: count, failed: count }),
+    /** `queued`: approved while the provider was unreachable; it applies by itself when the connection is back. */
+    output: z.object({ batchId, applied: count, queued: count, refused: count, failed: count }),
   },
   "cleanup.undo": {
     input: z.union([z.object({ batchId }).strict(), z.object({ actionId }).strict()]),

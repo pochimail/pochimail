@@ -22,6 +22,8 @@ export interface ApplyProcedureDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly providerFor: (account: Account) => MailProvider;
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
+  /** An action was approved while the provider was unreachable: it waits, and the connection watch starts. */
+  readonly onQueued: () => void;
 }
 
 /** People mail is never touched by a clean-up, even with the person's approval (ADR 0012). */
@@ -125,7 +127,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
     const { allowed, categories, refused } = await vet(accountId, input.messageIds);
     const batchId = `batch_${crypto.randomUUID()}`;
-    if (allowed.length === 0) return { batchId, applied: 0, refused, failed: 0 };
+    if (allowed.length === 0) return { batchId, applied: 0, queued: 0, refused, failed: 0 };
 
     const decisions = unwrapOrThrow(await uow.reads.mailboxFacts.decisions(workspaceId, allowed));
     const confidence =
@@ -153,12 +155,22 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     const outcome = report.outcomes[0];
     if (outcome === undefined || outcome.status === "failed") {
       const applied = await appliedBeforeFailure(action.idempotencyKey);
-      return { batchId, applied, refused, failed: allowed.length - applied };
+      return { batchId, applied, queued: 0, refused, failed: allowed.length - applied };
     }
     if (outcome.status === "refused")
-      return { batchId, applied: 0, refused: refused + allowed.length, failed: 0 };
+      return { batchId, applied: 0, queued: 0, refused: refused + allowed.length, failed: 0 };
+    if (outcome.status === "queued") {
+      deps.onQueued();
+      return { batchId, applied: 0, queued: allowed.length, refused, failed: 0 };
+    }
     // An action that was already applied answers with its own batch, so the screen undoes the right one.
     const first = unwrapOrThrow(await uow.reads.actionLog.get(workspaceId, outcome.logId));
-    return { batchId: first.batchId ?? batchId, applied: allowed.length, refused, failed: 0 };
+    return {
+      batchId: first.batchId ?? batchId,
+      applied: allowed.length,
+      queued: 0,
+      refused,
+      failed: 0,
+    };
   };
 }

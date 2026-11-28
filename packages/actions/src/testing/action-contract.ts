@@ -5,9 +5,11 @@ import { ApplyAction } from "../use-cases/apply-action.ts";
 import { UndoAction } from "../use-cases/undo-action.ts";
 import { type ActionHarness, confirmed, item, signal, ws } from "./contract-support.ts";
 import { describeCrashRecovery } from "./crash-recovery-contract.ts";
+import { describeOfflineActions } from "./offline-contract.ts";
 
 export function describeActionUseCases(name: string, create: () => ActionHarness): void {
   describeCrashRecovery(name, create);
+  describeOfflineActions(name, create);
   describe(`action use cases: ${name}`, () => {
     const usecases = (h: ActionHarness) => ({
       apply: new ApplyAction(h),

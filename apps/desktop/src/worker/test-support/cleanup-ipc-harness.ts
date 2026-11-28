@@ -1,10 +1,10 @@
 import { PartiallyApplied } from "@pochimail/actions/ports/mail-commands";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { SuggestionId } from "@pochimail/cleanup/model/suggestion";
-import { ProviderFailed } from "@pochimail/kernel/errors";
+import { Offline, ProviderFailed } from "@pochimail/kernel/errors";
 import { MessageId } from "@pochimail/kernel/ids";
 import { createLogger } from "@pochimail/logger/logger";
-import { createFakeTimer } from "@pochimail/testing/fake-timer";
+import { createFakeTimer, type FakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
 import { expect, vi } from "vitest";
 import { DEMO_SEED } from "#shared/demo.ts";
@@ -25,20 +25,27 @@ export interface Spy {
   calls: string[];
   /** Makes the next provider call fail after applying the first message of its command. */
   failNext: boolean;
+  /** While set, every provider call fails as if there were no connection. */
+  offline: boolean;
 }
 
 /** The fixture adapters with a provider that records what reaches it. */
-export const makeAdapters = async (): Promise<{ adapters: WorkerAdapters; spy: Spy }> => {
+export const makeAdapters = async (): Promise<{
+  adapters: WorkerAdapters;
+  spy: Spy;
+  timer: FakeTimer;
+}> => {
   let jobs = 0;
+  const timer = createFakeTimer();
   const base = await createFixtureAdapters({
     scale: "small",
-    timer: createFakeTimer(),
+    timer,
     logger: silent,
     deviceName: () => "Mac",
     classifier: createGroundTruthClassifier(labels),
     newJobId: () => `job-${++jobs}`,
   });
-  const spy: Spy = { calls: [], failNext: false };
+  const spy: Spy = { calls: [], failNext: false, offline: false };
   const adapters: WorkerAdapters = {
     ...base,
     providerFor: (account) => {
@@ -48,6 +55,7 @@ export const makeAdapters = async (): Promise<{ adapters: WorkerAdapters; spy: S
         applyCommands: async (commands, signal) => {
           spy.calls.push(...commands.map((c) => c.kind));
           const first = commands[0];
+          if (spy.offline) return { ok: false, error: new Offline() };
           if (spy.failNext && first !== undefined) {
             spy.failNext = false;
             const done = await provider.applyCommands(
@@ -64,7 +72,7 @@ export const makeAdapters = async (): Promise<{ adapters: WorkerAdapters; spy: S
       };
     },
   };
-  return { adapters, spy };
+  return { adapters, spy, timer };
 };
 
 /** The real RPC layer over a MessageChannel; a second call on the same adapters is a worker restart. */
