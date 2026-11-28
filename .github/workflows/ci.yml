@@ -121,7 +121,7 @@ jobs:
 
   # Eval regression gate (M1-11): runs the pipeline over the small seeded fixture, scores precision and
   # recall per category and per signal, and fails when any class drops more than the tolerance below
-  # eval/baseline.small.json. Refresh the baseline on purpose with `pnpm --filter @pochimail/testing eval:update-baseline`.
+  # eval/baseline.small.json or emails per minute falls under the floor in eval/throughput.json. Refresh the baseline on purpose with `pnpm --filter @pochimail/testing eval:update-baseline`.
   # Required check: keep the job name stable for branch protection.
   eval:
     name: eval
@@ -143,6 +143,12 @@ jobs:
         run: |
           if EVAL_DEGRADE=1 pnpm eval; then
             echo "::error::A deliberately degraded classifier passed the eval gate"
+            exit 1
+          fi
+      - name: The throughput gate must trip on a slowed classifier
+        run: |
+          if EVAL_SLOWDOWN=5 pnpm eval; then
+            echo "::error::A deliberately slowed classifier passed the throughput gate"
             exit 1
           fi
       - name: Upload eval report
