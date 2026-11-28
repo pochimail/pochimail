@@ -5,9 +5,9 @@ import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import { z } from "zod";
 import { DEVICE_NAMES } from "../platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settings.ts";
-import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
+import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 /**
  * The typed contract every screen uses (ADR 0002, M4-01). Handlers backed by core use cases live in worker/handlers.ts (M4-02).
@@ -15,7 +15,6 @@ import { accountId, count } from "./schema-parts.ts";
  */
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
-
 const autonomySchema = z.enum(AUTONOMY_LEVELS);
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
