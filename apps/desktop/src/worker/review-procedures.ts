@@ -60,6 +60,23 @@ async function guardedIds(
   );
 }
 
+/** The sender hashes among `hashes` that the person marked Keep (ADR 0013). */
+async function keptHashes(
+  deps: ReviewProcedureDeps,
+  accountId: AccountIdType,
+  hashes: readonly string[],
+): Promise<ReadonlySet<string>> {
+  const kept = new Set<string>();
+  for (const hash of new Set(hashes)) {
+    if (hash === "") continue;
+    const rules = unwrapOrThrow(
+      await deps.uow.reads.keepRules.list(deps.workspaceId, accountId, hash),
+    );
+    if (rules.length > 0) kept.add(hash);
+  }
+  return kept;
+}
+
 /** The next page is this account's next one, else the next account's first, else none. */
 const nextCursorOf = (inner: string | null, index: number, accounts: number): string | null => {
   if (inner !== null) return `${index}|${inner}`;
@@ -120,6 +137,11 @@ export function createReviewProcedures(
         accountId,
         page.items.map((m) => m.id),
       );
+      const keptSenders = await keptHashes(
+        deps,
+        accountId,
+        page.items.map((m) => m.senderHash),
+      );
       const shown = new Map(fields.value.map((f) => [f.id, f]));
       return {
         status: "ok",
@@ -134,6 +156,7 @@ export function createReviewProcedures(
           protectedMail: PROTECTED_CATEGORIES.includes(type) || guarded.has(m.id),
           suspicious: m.suspicious !== undefined,
           archived: m.archived === true,
+          kept: keptSenders.has(m.senderHash),
         })),
       };
     },

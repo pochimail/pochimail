@@ -17,6 +17,9 @@ export function ReviewActionBar({
   onClear,
   onTrash,
   onAct,
+  onUnsubscribe,
+  onKeep,
+  canUnsubscribe,
   t,
 }: {
   readonly pickedCount: number;
@@ -26,6 +29,11 @@ export function ReviewActionBar({
   readonly onClear: () => void;
   readonly onTrash: () => void;
   readonly onAct: (action: ReviewAction) => void;
+  /** Opens the confirmation: an unsubscribe cannot be undone. */
+  readonly onUnsubscribe: () => void;
+  readonly onKeep: () => void;
+  /** Only newsletters and promotions have a sender to unsubscribe from. */
+  readonly canUnsubscribe: boolean;
   readonly t: T;
 }) {
   const none = pickedCount === 0 || busy;
@@ -60,6 +68,16 @@ export function ReviewActionBar({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {canUnsubscribe && (
+        <>
+          <Button variant="secondary" disabled={none} onClick={onUnsubscribe}>
+            {t("review.action.unsubscribe")}
+          </Button>
+          <Button variant="secondary" disabled={none} onClick={onKeep}>
+            {t("review.action.keep")}
+          </Button>
+        </>
+      )}
       <Button variant="destructive" disabled={none} onClick={onTrash}>
         {t("review.action.trash")}
       </Button>

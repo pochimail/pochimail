@@ -7,6 +7,7 @@
   "exports": {
     "./egress/allowlist": "./src/egress/allowlist.ts",
     "./egress/http-client": "./src/egress/http-client.ts",
+    "./egress/one-click-unsubscribe": "./src/egress/one-click-unsubscribe.ts",
     "./egress/model-download": "./src/egress/model-download.ts",
     "./egress/rate-limit": "./src/egress/rate-limit.ts",
     "./egress/version-file": "./src/egress/version-file.ts",

@@ -4,6 +4,7 @@ import { ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createHttpClient } from "@pochimail/net/egress/http-client";
+import type { OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
 import { createRateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { createFakeClock } from "../fake-clock.ts";
@@ -14,6 +15,8 @@ export interface GmailHarness {
   readonly server: FakeGmailServer;
   readonly provider: GmailProvider;
   readonly clock: ReturnType<typeof createFakeClock>;
+  /** What the one-click path was asked to send, in order. */
+  readonly unsubscribed: OneClickHeaders[];
   /** Mail arriving at the invented mailbox, from the records the shared contracts build. */
   deliver(...messages: IncomingMessage[]): void;
 }
@@ -36,7 +39,12 @@ export function createGmailHarness(options: { pageSize?: number } = {}): GmailHa
     random: () => 0,
     sleep: async () => true,
   });
+  const unsubscribed: OneClickHeaders[] = [];
   const provider = createGmailProvider({
+    unsubscribe: async (headers) => {
+      unsubscribed.push(headers);
+      return ok(undefined);
+    },
     workspaceId: WS_A,
     accountId: ACCOUNT_1,
     http,
@@ -47,6 +55,7 @@ export function createGmailHarness(options: { pageSize?: number } = {}): GmailHa
     server,
     provider,
     clock,
+    unsubscribed,
     deliver: (...messages) => {
       for (const m of messages) server.add(m);
     },

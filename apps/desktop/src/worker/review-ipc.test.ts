@@ -54,4 +54,45 @@ describe("review lists over the real IPC layer (#133)", () => {
     expect((spy as Spy).calls).toEqual(["apply-label", "remove-label"]);
     close();
   });
+
+  // Guards: an unsubscribe that can be "undone", or one sent for a sender the person chose to Keep (#135).
+  it("unsubscribes only after approval, says it cannot be undone, and refuses a kept sender", async () => {
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const items = (await walk(client, "newsletter")).filter((item) => !item.protectedMail);
+    const [kept] = items;
+    if (kept === undefined) throw new Error("the fixture has no newsletters");
+
+    expect(
+      await client.call("cleanup.keep", { accountId: ACCOUNT, messageIds: [kept.id] }),
+    ).toEqual({
+      kept: 1,
+    });
+    const refused = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "unsubscribe",
+      messageIds: [kept.id],
+      confirmed: true,
+    });
+    expect(refused).toMatchObject({ applied: 0, refused: 1 });
+    expect((await walk(client, "newsletter")).find((item) => item.id === kept.id)?.kept).toBe(true);
+    expect(spy.calls).toEqual([]);
+
+    const other = (await walk(client, "newsletter")).find((i) => !i.kept && !i.protectedMail);
+    if (other === undefined) throw new Error("the fixture has no second sender");
+    const done = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "unsubscribe",
+      messageIds: [other.id],
+      confirmed: true,
+    });
+    expect(done).toMatchObject({ applied: 1, failed: 0 });
+    expect(spy.calls).toEqual(["unsubscribe"]);
+    expect(await client.call("cleanup.undo", { batchId: done.batchId })).toMatchObject({
+      irreversible: 1,
+      undone: 0,
+    });
+    expect(spy.calls).toEqual(["unsubscribe"]);
+    close();
+  });
 });

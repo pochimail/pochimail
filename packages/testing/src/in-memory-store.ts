@@ -21,6 +21,7 @@ import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
 import { inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
+import { keepRuleReads, keepRuleWrites } from "./read-models/keep-rule-store.ts";
 import type { ReadRepositories, Transaction, UnitOfWork, WriteRepositories } from "./uow-types.ts";
 
 export interface InMemoryUnitOfWork {
@@ -53,10 +54,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
     const logs = (ws: WorkspaceId, match: (l: ActionLog) => boolean) =>
       guarded(() => ok(oldestFirst(data().actionLog, ws, match))) as never;
     const found = <T>(map: Map<string, T>, k: string, what: string) =>
-      guarded(() => {
-        const v = map.get(k);
-        return v === undefined ? err(new NotFound(what)) : ok(copy(v));
-      });
+      guarded(() => (map.has(k) ? ok(copy(map.get(k) as T)) : err(new NotFound(what))));
     const base: Omit<ReadRepositories, "signalFacts" | "mailboxFacts"> = {
       accounts: {
         get: (ws, id) => found(data().accounts, key(ws, id), "Account"),
@@ -115,6 +113,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
             return ok(paginate(rows, page));
           }) as never,
       },
+      keepRules: keepRuleReads(data, guarded),
       actionLog: {
         get: (ws, id) => found(data().actionLog, key(ws, id), "Action log entry"),
         listForAction: (ws, actionId) => logs(ws, (l) => l.actionId === actionId),
@@ -224,6 +223,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         ...r.senders,
         upsert: (s) => put(() => data().senders, key(s.workspaceId, s.accountId, s.address), s),
       },
+      keepRules: keepRuleWrites(data, put, r.keepRules),
       suggestions: {
         ...r.suggestions,
         save: (s) => put(() => data().suggestions, key(s.workspaceId, s.id), s),

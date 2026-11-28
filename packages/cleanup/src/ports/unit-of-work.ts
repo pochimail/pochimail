@@ -3,6 +3,7 @@ import type { Cancelled, StorageError } from "@pochimail/kernel/errors";
 import type { EventSink } from "@pochimail/kernel/event-sink";
 import type { Result } from "@pochimail/kernel/result";
 import type { DigestStateReader, DigestStateRepository } from "./digest-state-repository.ts";
+import type { KeepRuleRepository } from "./keep-rule-repository.ts";
 import type { MailboxFacts } from "./mailbox-facts.ts";
 import type { SuggestionReader, SuggestionRepository } from "./suggestion-repository.ts";
 
@@ -11,6 +12,7 @@ export interface CleanupTransaction {
   readonly repositories: {
     readonly suggestions: SuggestionRepository;
     readonly digestState: DigestStateRepository;
+    readonly keepRules: KeepRuleRepository;
   };
   readonly events: EventSink;
 }
@@ -24,6 +26,8 @@ export interface CleanupUnitOfWork {
     readonly mailboxFacts: MailboxFacts;
     readonly suggestions: SuggestionReader;
     readonly digestState: DigestStateReader;
+    /** Senders the person chose to Keep: never proposed again (ADR 0012, 0013). */
+    readonly keepRules: Pick<KeepRuleRepository, "list">;
   };
   run<T, E>(
     work: (tx: CleanupTransaction) => Promise<Result<T, E>>,

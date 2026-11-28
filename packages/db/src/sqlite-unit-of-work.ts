@@ -101,7 +101,6 @@ export function createSqliteUnitOfWork(
   };
   const tx: Transaction = {
     repositories: write,
-    keepRules: writeSide.keepRules,
     outbox,
     events: eventSinkOver(outbox),
   };

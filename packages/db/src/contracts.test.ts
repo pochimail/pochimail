@@ -29,8 +29,8 @@ import { classificationSeeder, cleanupSeeder } from "./test-support/seeders.ts";
 
 // Keep rules are a standalone port: prove the in-memory adapter and the SQLite one agree.
 const sqliteKeepRules = (h: ReturnType<typeof harness>): KeepRuleRepository => ({
-  list: (ws, account, hash) => h.uow.run((tx) => tx.keepRules.list(ws, account, hash)),
-  save: (rule) => h.uow.run((tx) => tx.keepRules.save(rule)),
+  list: (ws, account, hash) => h.uow.run((tx) => tx.repositories.keepRules.list(ws, account, hash)),
+  save: (rule) => h.uow.run((tx) => tx.repositories.keepRules.save(rule)),
 });
 keepRuleRepositoryContract(createInMemoryKeepRuleRepository);
 keepRuleRepositoryContract(() => sqliteKeepRules(harness()));

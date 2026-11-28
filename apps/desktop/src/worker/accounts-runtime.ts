@@ -1,3 +1,4 @@
+import { lookup } from "node:dns/promises";
 import type { Account } from "@pochimail/accounts/model/account";
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
@@ -14,6 +15,7 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createHttpClient, type Fetch } from "@pochimail/net/egress/http-client";
+import { createOneClickUnsubscribe } from "@pochimail/net/egress/one-click-unsubscribe";
 import { createRateLimitedClient, systemSleep } from "@pochimail/net/egress/rate-limit";
 import { type FetchLike, platformFetch } from "@pochimail/net/oauth/http";
 import {
@@ -117,12 +119,18 @@ export const createAccountsRuntime = (
     return source;
   };
 
+  // The one dedicated path that may reach a host outside the allow-list (docs/security.md, ADR 0013).
+  const oneClick = createOneClickUnsubscribe({
+    resolve: async (host) => (await lookup(host, { all: true })).map((entry) => entry.address),
+    logger: options.logger,
+  });
   const gmailFor = (account: Account) =>
     createGmailProvider({
       workspaceId: account.workspaceId,
       accountId: account.id,
       http,
       tokens: tokensFor(account),
+      unsubscribe: oneClick,
     });
   const documentStore = createSqliteDocumentStore(storage.value);
 

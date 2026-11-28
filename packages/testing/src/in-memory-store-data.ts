@@ -3,6 +3,7 @@ import type { ActionLog } from "@pochimail/actions/model/action";
 import type { DerivedMessage } from "@pochimail/classification/model/derived";
 import type { StoredSignal } from "@pochimail/classification/model/signal";
 import type { Topic } from "@pochimail/classification/model/topic";
+import type { KeepRule } from "@pochimail/cleanup/model/keep-rule";
 import type { Suggestion } from "@pochimail/cleanup/model/suggestion";
 import type { Page, PageRequest } from "@pochimail/kernel/common";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
@@ -19,6 +20,7 @@ export interface Data {
   derived: Map<string, DerivedMessage>;
   senders: Map<string, SenderStats>;
   suggestions: Map<string, Suggestion>;
+  keepRules: Map<string, KeepRule>;
   actionLog: Map<string, ActionLog>;
   /** The account of each log entry's first message at append time, like action_log.account_id. */
   actionLogAccount: Map<string, string>;
@@ -40,6 +42,7 @@ export const emptyData = (): Data => ({
   derived: new Map(),
   senders: new Map(),
   suggestions: new Map(),
+  keepRules: new Map(),
   actionLog: new Map(),
   actionLogAccount: new Map(),
   topics: new Map(),
@@ -79,6 +82,7 @@ export function removeAccount(data: Data, ws: WorkspaceId, id: string): void {
   owned(data.derived);
   owned(data.senders);
   owned(data.suggestions);
+  owned(data.keepRules);
   for (const [k, s] of data.signals)
     if (s.workspaceId === ws && doomed.has(s.messageId)) data.signals.delete(k);
   // Pending events and jobs of the account go; log entries about its mail are anonymised.

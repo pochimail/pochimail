@@ -8,6 +8,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import { createdLabelSchema, EXTRA_QUOTA_UNITS, labelsSchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
+import { type OneClickSender, readUnsubscribeHeaders } from "./unsubscribe-headers.ts";
 
 /** Gmail's `batchModify` takes at most this many ids per call. */
 export const BATCH_MODIFY_MAX = 1_000;
@@ -25,7 +26,11 @@ type Done = AsyncResult<void, MailProviderError>;
 export class GmailCommands {
   private labelIds: Map<string, string> | null = null;
 
-  constructor(private readonly client: GmailClient) {}
+  constructor(
+    private readonly client: GmailClient,
+    /** The one-click path; without it an unsubscribe is refused (nothing is sent anywhere else). */
+    private readonly unsubscribe?: OneClickSender,
+  ) {}
 
   async execute(
     commands: readonly Command[],
@@ -68,10 +73,39 @@ export class GmailCommands {
         return this.eachMessage(ids, "trash", signal, done);
       case "untrash":
         return this.eachMessage(ids, "untrash", signal, done);
+      case "unsubscribe":
+        return this.unsubscribeAll(ids, signal, done);
       default:
         done.push(...ids);
         return ok(undefined);
     }
+  }
+
+  /**
+   * One-click unsubscribe (RFC 8058) for each message: its own `List-Unsubscribe` headers are read live, and one
+   * POST goes out per distinct target. A message without a usable one-click header fails; the rest still go.
+   */
+  private async unsubscribeAll(
+    ids: readonly MessageId[],
+    signal: CancelSignal,
+    done: MessageId[],
+  ): Done {
+    const send = this.unsubscribe;
+    if (send === undefined) return err(new ProviderFailed("Unsubscribe is not available"));
+    const sent = new Map<string, boolean>();
+    let failed = false;
+    for (const id of ids) {
+      const headers = await readUnsubscribeHeaders(this.client, id, signal);
+      if (!headers.ok) return headers;
+      const known = sent.get(headers.value.listUnsubscribe);
+      const outcome = known ?? (await send(headers.value)).ok;
+      sent.set(headers.value.listUnsubscribe, outcome);
+      if (outcome) done.push(id);
+      else failed = true;
+    }
+    return failed
+      ? err(new ProviderFailed("Some senders could not be unsubscribed"))
+      : ok(undefined);
   }
 
   /** `batchModify` in chunks; `done` collects the ids of every chunk Gmail accepted. */

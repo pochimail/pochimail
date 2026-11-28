@@ -33,6 +33,8 @@ export const reviewQueries = {
               protectedMail: z.boolean(),
               suspicious: z.boolean(),
               archived: z.boolean(),
+              /** The sender was marked Keep: it is never unsubscribed from. */
+              kept: z.boolean(),
             }),
           )
           .max(REVIEW_PAGE_SIZE),
