@@ -9,6 +9,8 @@ export const queryKeys = {
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   review: (accountId?: string) => ["review", accountId ?? "all"] as const,
+  reviewList: (type: string, accountIds: readonly string[]) =>
+    ["review", "list", type, accountIds] as const,
   /** Without an account this is the prefix that invalidates every account's digest cache. */
   digest: (accountId?: string) =>
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),

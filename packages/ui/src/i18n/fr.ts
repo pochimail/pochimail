@@ -3,8 +3,8 @@ import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
-import { notificationMessages } from "./notification-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
@@ -39,6 +39,7 @@ export const fr = {
   ...errorMessages.fr,
   ...scanMessages.fr,
   ...reviewMessages.fr,
+  ...reviewListMessages.fr,
   ...activityMessages.fr,
   ...documentsMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
@@ -208,7 +209,6 @@ export const fr = {
   "type.notification": entry("Emails d’alerte", []),
   "type.newsletter": entry("Infolettres", []),
   "type.promotion": entry("Promotions", []),
-  ...notificationMessages.fr,
 
   "devGallery.title": entry("Galerie de développement", []),
   "devGallery.description": entry("Aperçus des états et des animations pour le développement.", []),

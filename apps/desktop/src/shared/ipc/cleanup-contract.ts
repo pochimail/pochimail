@@ -13,7 +13,7 @@ const actionId = z.string().min(1).max(200);
 /** Entries per page when the caller names no limit. */
 export const ACTIVITY_PAGE_SIZE = 50;
 
-const APPLY_KINDS = ["archive", "trash"] as const;
+const APPLY_KINDS = ["archive", "trash", "label"] as const;
 /** What Activity lists: the apply kinds plus the unsubscribe the Review sends on its own path (#135). */
 const ENTRY_KINDS = ["archive", "unarchive", "trash", "untrash", "unsubscribe", "other"] as const;
 const ENTRY_OUTCOMES = ["applied", "undone", "failed", "refused"] as const;
@@ -69,13 +69,17 @@ export const cleanupMutations = {
     output: z.object({ created: count }),
   },
   "cleanup.apply": {
-    input: z.object({
-      accountId,
-      kind: z.enum(APPLY_KINDS),
-      messageIds: z.array(z.string().min(1).max(200)).min(1).max(20_000),
-      suggestionId: z.string().min(1).max(400).optional(),
-      confirmed: z.literal(true),
-    }),
+    input: z
+      .object({
+        accountId,
+        kind: z.enum(APPLY_KINDS),
+        messageIds: z.array(z.string().min(1).max(200)).min(1).max(20_000),
+        suggestionId: z.string().min(1).max(400).optional(),
+        /** The provider label to apply (#137); only for `label`, which needs it. */
+        label: z.string().min(1).max(100).optional(),
+        confirmed: z.literal(true),
+      })
+      .refine((input) => (input.kind === "label") === (input.label !== undefined)),
     output: z.object({ batchId, applied: count, refused: count, failed: count }),
   },
   "cleanup.undo": {

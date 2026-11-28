@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
-import type { Action } from "@pochimail/actions/model/action";
+import type { Action, Command } from "@pochimail/actions/model/action";
 import { ApplyAction } from "@pochimail/actions/use-cases/apply-action";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
@@ -25,7 +25,7 @@ export interface ApplyProcedureDeps {
 }
 
 /** People mail is never touched by a clean-up, even with the person's approval (ADR 0012). */
-const PROTECTED_CATEGORIES: readonly EmailType[] = ["personal"];
+export const PROTECTED_CATEGORIES: readonly EmailType[] = ["personal"];
 
 const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
   if (!result.ok) throw result.error;
@@ -41,9 +41,11 @@ async function idempotencyKey(
   accountId: string,
   kind: string,
   messageIds: readonly MessageId[],
+  label: string | undefined,
 ): Promise<string> {
+  // The label is folded into the digest, so the log never holds its text in a key.
   const digest = createHash("sha256")
-    .update([...messageIds].sort().join(","))
+    .update([...[...messageIds].sort(), label ?? ""].join(","))
     .digest("hex");
   for (let round = 0; ; round += 1) {
     const key = `cleanup:${accountId}:${kind}:${digest}:${round}`;
@@ -51,6 +53,16 @@ async function idempotencyKey(
     if (!entries.some((entry) => entry.outcome === "undone")) return key;
   }
 }
+
+/** The command a request stands for: the person's "label" is the provider's apply-label. */
+const commandOf = (input: InputOf<"cleanup.apply">, messageIds: readonly MessageId[]): Command =>
+  input.kind === "label"
+    ? {
+        kind: "apply-label",
+        messageIds: [...messageIds],
+        ...(input.label ? { label: input.label } : {}),
+      }
+    : { kind: input.kind, messageIds: [...messageIds] };
 
 /**
  * `cleanup.apply`: reads each message's category, signals and confidence from the store (never from the
@@ -123,8 +135,8 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       id: unwrap(ActionId(deps.ids.next("act"))),
       workspaceId,
       ...(input.suggestionId === undefined ? {} : { suggestionId: input.suggestionId }),
-      idempotencyKey: await idempotencyKey(deps, accountId, input.kind, allowed),
-      command: { kind: input.kind, messageIds: allowed },
+      idempotencyKey: await idempotencyKey(deps, accountId, input.kind, allowed, input.label),
+      command: commandOf(input, allowed),
       createdAt: deps.clock.now().toISOString(),
     };
     const authorization = {
