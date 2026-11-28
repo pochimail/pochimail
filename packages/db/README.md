@@ -12,3 +12,6 @@ Domain packages (port types), `kernel`, `logger`, `better-sqlite3-multiple-ciphe
 
 ## Must not contain
 - Business rules; content fields forbidden by ADR 0014.
+
+## Released schemas
+Every release freezes its database: at release time (1) add the new migration files to `tooling/ci/shipped-migrations.json` (`pnpm quality` then fails if one is edited), (2) commit a database written by that release as `src/fixtures/released-v<N>.db` with its `released-v<N>.expected.json`, and add it to `FIXTURES` in `released-schema.test.ts`. A fixture is never regenerated; a later migration changes only the expected dumps.

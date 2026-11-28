@@ -17,6 +17,8 @@ export interface AppOptions {
   /** Each provider page takes this many ms, so a scan stays in progress long enough to watch. Default: no delay. */
   readonly scanPaceMs?: number;
   readonly colorScheme?: ColorScheme;
+  /** The language the OS reports (`--lang`); the app follows it until a language is chosen. Default: English. */
+  readonly locale?: "en-US" | "fr" | "ja";
   /** Wait until the page is exactly `WINDOW` big. Needed for pictures; a small CI display (macOS, Windows) may not allow it. */
   readonly exactSize?: boolean;
 }
@@ -83,7 +85,7 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
     args: [
       mainEntry,
       `--user-data-dir=${userData}`,
-      "--lang=en-US",
+      `--lang=${options.locale ?? "en-US"}`,
       ...(process.platform === "linux" ? ["--no-sandbox", "--disable-gpu"] : []),
     ],
     env: environment(options),

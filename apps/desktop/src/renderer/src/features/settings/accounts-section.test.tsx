@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -88,6 +88,13 @@ const confirmRemoval = async (address: string) => {
   await userEvent.click(section.getByRole("button", { name: `Remove: ${address}` }));
   return within(await screen.findByRole("dialog", { name: `Remove ${address}?` }));
 };
+
+// The first render of the app loads its lazy screens; pay for that once, here, so no test's own wait depends on a cold machine.
+beforeAll(async () => {
+  setup([ANN]);
+  await screen.findByRole("region", { name: "Accounts" }, { timeout: 30_000 });
+  cleanup();
+}, 60_000);
 
 describe("Settings › Accounts", () => {
   it("lists one row per account and removes only the chosen one after saying what happens (guards a removal without consent or of the wrong account)", async () => {
