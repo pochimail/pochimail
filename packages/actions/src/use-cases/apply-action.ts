@@ -8,7 +8,7 @@ import type { ActionId, ActionLogId } from "../ids.ts";
 import { ActionLogId as makeLogId } from "../ids.ts";
 import { type Action, type ActionLog, inverseOf } from "../model/action.ts";
 import { type AuthorizationContext, authorize } from "../policies/authorize.ts";
-import type { MailCommands } from "../ports/mail-commands.ts";
+import { type MailCommands, PartiallyApplied } from "../ports/mail-commands.ts";
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import { RecordEntry } from "./record-entry.ts";
 import { settleProviderResult } from "./settle-provider-result.ts";
@@ -36,6 +36,8 @@ export type ApplyOutcome =
   | { readonly status: "applied"; readonly actionId: ActionId; readonly logId: ActionLogId }
   /** The key was already applied (or applied and undone): the provider was not called. */
   | { readonly status: "already-applied"; readonly actionId: ActionId; readonly logId: ActionLogId }
+  /** The provider was unreachable: the approved action waits as `pending` and is replayed when it is back. */
+  | { readonly status: "queued"; readonly actionId: ActionId; readonly logId: ActionLogId }
   | {
       readonly status: "refused";
       readonly actionId: ActionId;
@@ -67,6 +69,8 @@ export interface ApplyActionReport {
  *   `ResolvePendingActions` settles on the next start. A cancelled call is closed `failed` and
  *   never replayed.
  * - Partial failure: one failing action is logged `failed` and the batch continues.
+ * - Offline: an unreachable provider leaves the `pending` entry as the queue (`queued`); the next
+ *   `ResolvePendingActions` run replays it, once, however often the connection flaps.
  */
 export class ApplyAction {
   private readonly inFlight = new Map<string, Promise<ApplyOutcome | "cancelled">>();
@@ -110,6 +114,10 @@ export class ApplyAction {
     if (!prior.ok) return failed(prior.error);
     const done = prior.value.find((e) => e.outcome === "applied" || e.outcome === "undone");
     if (done) return { status: "already-applied", actionId: done.actionId, logId: done.id };
+    // Asked again while it waits for the connection: the same waiting action, not a second one.
+    const last = prior.value.at(-1);
+    if (last?.outcome === "pending")
+      return { status: "queued", actionId: last.actionId, logId: last.id };
 
     const base = () => ({
       schemaVersion: 1 as const,
@@ -156,6 +164,13 @@ export class ApplyAction {
       return written.error instanceof Cancelled ? "cancelled" : failed(written.error);
 
     const result = await provider.applyCommands([action.command], signal);
+    // Offline is not a failure: what the person approved stays queued, in order, and applies once after reconnecting.
+    if (
+      !result.ok &&
+      !(result.error instanceof PartiallyApplied) &&
+      result.error.code === "provider.offline"
+    )
+      return { status: "queued", actionId, logId: pending.id };
     const settled = await settleProviderResult({
       record,
       base,

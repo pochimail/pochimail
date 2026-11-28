@@ -60,7 +60,13 @@ const setup = (list: List, path = "/type/newsletter") => {
       "review.list": () => list,
       "cleanup.apply": (input) => {
         applied.push(input);
-        return { batchId: "b1", applied: input.messageIds.length, refused: 0, failed: 0 };
+        return {
+          batchId: "b1",
+          applied: input.messageIds.length,
+          queued: 0,
+          refused: 0,
+          failed: 0,
+        };
       },
       "cleanup.undo": (input) => {
         undone.push(input);

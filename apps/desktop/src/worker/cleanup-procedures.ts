@@ -25,6 +25,8 @@ export interface CleanupProcedureDeps {
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
   /** Delivers the events the action just committed (ActionApplied, ActionFailed, ActionUndone) to the screens. */
   readonly flush: () => Promise<void>;
+  /** An action was queued because the provider was unreachable. */
+  readonly onQueued: () => void;
 }
 
 type Procedures = Handlers["procedures"];

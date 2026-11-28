@@ -25,6 +25,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import type { EventOf } from "../shared/ipc/contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
@@ -32,6 +33,7 @@ import type { SettingsStore } from "../shared/settings.ts";
 import { startAccountSync } from "./account-sync.ts";
 import { createActivityProcedures } from "./activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup-procedures.ts";
+import { watchConnection } from "./connectivity.ts";
 import { createDigestTally } from "./digest-tally.ts";
 import { composeDocumentProcedures, type DocumentAdapters } from "./document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
@@ -40,7 +42,7 @@ import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 import { wireModels } from "./models-watch.ts";
-import { resolvePendingActions } from "./pending-actions.ts";
+import { replayPendingActions, resolvePendingActions } from "./pending-actions.ts";
 import { proposeAfterScan } from "./propose-after-scan.ts";
 import { createReviewProcedures, type DisplayReader } from "./review-procedures.ts";
 
@@ -118,6 +120,19 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   void flush(); // events committed before a restart still go out
   // Settles actions a crash left pending; its events go out with the next flush.
   const recovery = resolvePendingActions(adapters).then(flush);
+
+  // One status for the connection: offline errors set it, reaching the provider clears it, queued actions replay meanwhile.
+  let announce: (event: EventOf<"app.events">) => void = () => {};
+  const connectivity = watchConnection({
+    bus,
+    timer: adapters.timer,
+    emit: (event) => announce(event),
+    replay: async () => {
+      const report = await replayPendingActions(adapters);
+      await flush();
+      return report;
+    },
+  });
 
   const tally = createDigestTally();
   const recordDigest = new RecordDigestReady({ tally });
@@ -212,6 +227,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     events: bus,
     deviceName: adapters.deviceName,
   });
+  announce = base.emitAppEvent;
   const handlers: Handlers = {
     procedures: {
       ...base.procedures,
@@ -222,6 +238,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         uow,
         propose,
         flush,
+        onQueued: connectivity.offline,
         providerFor: adapters.providerFor,
         autonomy: async () => {
           const current = await settings.get(workspaceId);

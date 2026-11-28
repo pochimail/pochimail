@@ -26,6 +26,13 @@ export interface PendingActionsDeps {
  * Never rejects: a failure is logged and the entries stay pending for the next start.
  */
 export async function resolvePendingActions(adapters: PendingActionsDeps): Promise<void> {
+  await replayPendingActions(adapters);
+}
+
+/** One recovery pass over what is `pending` now; the report says how many entries settled and how many wait for a provider. */
+export async function replayPendingActions(
+  adapters: PendingActionsDeps,
+): Promise<{ readonly settled: number; readonly deferred: number } | undefined> {
   const { uow, workspaceId } = adapters;
   const resolver = new ResolvePendingActions({
     uow,
@@ -45,12 +52,13 @@ export async function resolvePendingActions(adapters: PendingActionsDeps): Promi
     const boot = await uow.reads.actionLog.lastSeq(workspaceId);
     if (!boot.ok) {
       adapters.logger.error("pending actions not resolved", { code: boot.error.code });
-      return;
+      return undefined;
     }
     const report = await resolver.execute(workspaceId, boot.value, new AbortController().signal);
-    if (!report.ok)
-      adapters.logger.error("pending actions not resolved", { code: report.error.code });
+    if (report.ok) return report.value;
+    adapters.logger.error("pending actions not resolved", { code: report.error.code });
   } catch {
     adapters.logger.error("pending actions not resolved", { code: "storage.failed" });
   }
+  return undefined;
 }
