@@ -30,7 +30,6 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
         if (event.type === "AccountRemoved") dropAccountQueries(queryClient, event.accountId);
       },
       (finished) => {
-        void queryClient.invalidateQueries({ queryKey: ["sync", "status"] });
         if (!finished) return;
         void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
         void queryClient.invalidateQueries({ queryKey: ["overview"] });

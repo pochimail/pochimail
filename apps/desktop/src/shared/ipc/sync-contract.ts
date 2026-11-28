@@ -4,7 +4,7 @@ const accountId = z.string().min(1).max(200);
 const count = z.number().int().nonnegative();
 
 /** How one sync ended, as a closed set the screen can explain; never a provider message, URL or token. */
-export const syncResultSchema = z.discriminatedUnion("status", [
+const syncResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("completed"), stored: count, restarted: z.boolean() }),
   /** The first scan is the sync until it has finished; its own progress shows it. */
   z.object({ status: z.literal("first-scan") }),
@@ -15,8 +15,6 @@ export const syncResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("offline") }),
   z.object({ status: z.literal("failed") }),
 ]);
-
-export type SyncResultView = z.output<typeof syncResultSchema>;
 
 export const syncQueries = {
   /** Read-only: whether each account is syncing and how its last sync ended, so a screen can show it after a reload. */

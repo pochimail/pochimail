@@ -50,7 +50,6 @@ import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useTopics } from "../../lib/use-topics.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
-import { SyncNow } from "./sync-now.tsx";
 import { SyncProgress } from "./sync-progress.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 
@@ -195,11 +194,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
-            <SyncNow
-              accounts={accountList}
-              selected={selected}
-              onReconnect={() => void navigate({ to: "/connect" })}
-            />
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tone="muted" tooltip={t("nav.teams")}>
