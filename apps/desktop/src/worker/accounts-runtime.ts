@@ -35,6 +35,7 @@ import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
 import { createAccountProcedures } from "./account-procedures.ts";
 import { createWorkerApp, type WorkerApp } from "./app.ts";
+import type { ModelsControl } from "./model-host-client.ts";
 import { createNodeFolderWriter } from "./node-folder-writer.ts";
 import { createSqliteSettingsStore } from "./sqlite-settings-store.ts";
 import type { WorkerStart } from "./start.ts";
@@ -58,6 +59,8 @@ export interface AccountsRuntimeOptions {
   readonly clock?: Clock;
   /** What the window is doing; main feeds it through the worker entry. */
   readonly activity: WindowActivity;
+  /** The first-launch model download (a user install only). */
+  readonly models?: ModelsControl;
   /** Tests point the providers at local fakes; the app leaves this out and uses the real hosts. */
   readonly network?: {
     readonly oauthConfig: OAuthProviderConfig;
@@ -146,6 +149,7 @@ export const createAccountsRuntime = (
     queue: createSqliteJobQueue(storage.value, clock),
     settings: createSqliteSettingsStore(storage.value),
     classifier: options.classifier,
+    ...(options.models === undefined ? {} : { models: options.models }),
     ...(options.power === undefined ? {} : { power: options.power }),
     activity: options.activity,
     ...(options.sendNotification === undefined

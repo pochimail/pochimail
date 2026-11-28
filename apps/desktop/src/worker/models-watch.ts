@@ -1,0 +1,86 @@
+import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
+import type { WorkspaceId } from "@pochimail/kernel/ids";
+import type { Timer } from "@pochimail/pipeline/event-batching";
+import type { EventBus } from "@pochimail/pipeline/event-bus";
+import type { DomainEvent } from "@pochimail/workflows/events";
+import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import type { EventOf } from "../shared/ipc/contract.ts";
+import type { ModelsStatus } from "../shared/models-status.ts";
+import type { ModelsControl } from "./model-host-client.ts";
+
+const POLL_MS = 2_000;
+
+/**
+ * Starts the model download once a person has signed in (so Setup is never blocked) and tells every screen when the
+ * status changes. Polls the host only while there is something to follow; `start` is safe to call again.
+ */
+export function createModelsWatch(options: {
+  readonly models: ModelsControl;
+  readonly timer: Timer;
+  readonly emit: (event: EventOf<"app.events">) => void;
+}) {
+  let last: ModelsStatus | undefined;
+  let cancel: (() => void) | undefined;
+
+  const poll = async (): Promise<void> => {
+    cancel = undefined;
+    const now = await options.models.status();
+    if (
+      last === undefined ||
+      now.state !== last.state ||
+      now.receivedBytes !== last.receivedBytes
+    ) {
+      if (now.state === "downloading" && last?.state !== "downloading")
+        options.emit({ type: "ModelDownloadStarted" });
+      if (now.state === "failed" && last?.state !== "failed")
+        options.emit({ type: "ModelDownloadFailed" });
+      options.emit({ type: "ModelsStatusChanged" });
+    }
+    last = now;
+    if (now.state === "downloading" || now.state === "verifying" || now.state === "paused-offline")
+      cancel = options.timer.set(() => void poll(), POLL_MS);
+  };
+
+  return {
+    /** After sign-in, and at launch when an account already exists. */
+    async start(): Promise<void> {
+      await options.models.start();
+      if (cancel === undefined) await poll();
+    },
+    async retry(): Promise<void> {
+      await options.models.retry();
+      if (cancel === undefined) await poll();
+    },
+  };
+}
+
+/**
+ * Wires the watch to the worker: the models start when an account connects, and at launch when one already exists.
+ * `emit` is attached once the handlers exist, which is what the screens listen to.
+ */
+export function wireModels(options: {
+  readonly models: ModelsControl;
+  readonly timer: Timer;
+  readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
+  readonly uow: WorkflowUnitOfWork;
+  readonly workspaceId: WorkspaceId;
+}) {
+  let emit: (event: EventOf<"app.events">) => void = () => undefined;
+  const watch = createModelsWatch({
+    models: options.models,
+    timer: options.timer,
+    emit: (event) => emit(event),
+  });
+  options.bus.subscribe("AccountStateChanged", async (event) => {
+    if (event.payload.state === "connected") await watch.start();
+  });
+  void new ListAccounts({ uow: options.uow }).execute(options.workspaceId).then((listed) => {
+    if (listed.ok && listed.value.length > 0) void watch.start();
+  });
+  return {
+    control: { status: () => options.models.status(), retry: () => watch.retry() },
+    attach: (next: typeof emit) => {
+      emit = next;
+    },
+  };
+}

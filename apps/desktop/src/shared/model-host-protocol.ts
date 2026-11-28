@@ -42,6 +42,10 @@ export const hostRequestSchema = z.discriminatedUnion("method", [
   z.object({ id, method: z.literal("embed"), texts: z.array(z.string().max(100_000)).max(500) }),
   /** Stops request `id` on the engine; no answer. */
   z.object({ id, method: z.literal("cancel") }),
+  /** The first-launch model download: its status, starting it (after sign-in), and trying again after a failure. */
+  z.object({ id, method: z.literal("models-status") }),
+  z.object({ id, method: z.literal("models-start") }),
+  z.object({ id, method: z.literal("models-retry") }),
   /** Drops what the host remembers of mail (the classification cache); sent on account removal and lock. */
   z.object({ id, method: z.literal("clear-cache") }),
 ]);

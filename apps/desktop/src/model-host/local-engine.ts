@@ -10,18 +10,21 @@ import type { ModelHostEngine } from "./serve.ts";
 
 /** Where the model files are. Until the downloader lands (#281) the owner points the host at them. */
 export interface ModelPaths {
-  /** A GGUF file for the generative model. */
-  readonly llmModel: string | undefined;
+  /** A GGUF file for the generative model; a function when the file only exists after the download. */
+  readonly llmModel: string | undefined | (() => string | undefined);
   /** A folder with multilingual-e5-small in Transformers.js layout. */
-  readonly embeddingModelDir: string | undefined;
+  readonly embeddingModelDir: string | undefined | (() => string | undefined);
 }
 
 /** The idle model is unloaded when less than this is free (a loaded model is several GB). */
 const LOW_MEMORY_BYTES = 256 * 1024 * 1024;
 const MEMORY_CHECK_MS = 30_000;
 
+type Path = ModelPaths["llmModel"];
+
 /** `undefined` when the path is not set or nothing is there: the provider then answers `unavailable`. */
-const present = (path: string | undefined) => async (): Promise<string | undefined> => {
+const present = (where: Path) => async (): Promise<string | undefined> => {
+  const path = typeof where === "function" ? where() : where;
   if (path === undefined) return undefined;
   try {
     await access(path);

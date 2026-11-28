@@ -7,6 +7,7 @@ import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settin
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
+import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
 import { reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
@@ -126,7 +127,7 @@ const queries = {
       needsReauth: z.array(z.object({ accountId, provider: z.string().max(50) })).max(100),
     }),
   },
-  /** M4-07: copy uses deviceName(), never a hard-coded OS name (brief §5.9). */
+  ...modelsQueries,
   "device.name": {
     input: z.undefined(),
     output: z.enum(DEVICE_NAMES),
@@ -201,6 +202,7 @@ const mutations = {
     output: z.undefined(),
   },
   ...syncMutations,
+  ...modelsMutations,
   "settings.update": {
     input: z.object({
       autonomy: autonomySchema.optional(),
@@ -247,7 +249,6 @@ const subscriptions = {
       z.object({ type: z.literal("ScanCancelled"), accountId, jobId }),
       syncChangedEvent,
       z.object({ type: z.literal("DigestReady"), itemCount: z.number().int().nonnegative() }),
-      // Required-state triggers (M4-16). M2/M3/M8 emit the real events; fixtures emit them until then.
       z.object({ type: z.literal("Offline") }),
       z.object({ type: z.literal("Online") }),
       // `resumeAt`: epoch milliseconds when sync resumes by itself.
@@ -256,8 +257,7 @@ const subscriptions = {
       z.object({ type: z.literal("NeedsReauth"), accountId, provider: z.string().min(1) }),
       z.object({ type: z.literal("Reconnected"), accountId }),
       z.object({ type: z.literal("AccountRemoved"), accountId }),
-      z.object({ type: z.literal("ModelDownloadFailed") }),
-      z.object({ type: z.literal("ModelDownloadStarted") }),
+      ...modelsEvents,
     ]),
     coalesceKey: undefined,
   },

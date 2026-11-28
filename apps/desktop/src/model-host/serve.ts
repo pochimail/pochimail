@@ -9,6 +9,8 @@ import {
   type HostResponse,
   hostRequestSchema,
 } from "../shared/model-host-protocol.ts";
+import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
+import type { ModelProvisioner } from "./provisioner.ts";
 
 /** What the model host runs: the local models (ADR 0006), or stubs from the fake adapters (dev/E2E). */
 export interface ModelHostEngine {
@@ -18,6 +20,8 @@ export interface ModelHostEngine {
   readonly embedder: Embedder;
   /** Forgets whatever the engine remembered of mail; absent when it remembers nothing. */
   readonly clearCache?: () => void;
+  /** The first-launch download; absent in demo mode and when the owner points at model files by hand. */
+  readonly models?: ModelProvisioner;
 }
 
 type Work = Exclude<HostRequest, { method: "cancel" }>;
@@ -77,6 +81,14 @@ const run = async (
       return answer(message.id, await engine.embedder.embed(message.texts, signal), (vectors) =>
         vectors.map((v) => [...v]),
       );
+    case "models-status":
+      return { id: message.id, ok: true, result: engine.models?.status() ?? UNAVAILABLE_STATUS };
+    case "models-start":
+      engine.models?.start();
+      return { id: message.id, ok: true, result: null };
+    case "models-retry":
+      engine.models?.retry();
+      return { id: message.id, ok: true, result: null };
     case "clear-cache":
       engine.clearCache?.();
       return { id: message.id, ok: true, result: null };

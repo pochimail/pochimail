@@ -6,7 +6,6 @@ import { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
-import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
@@ -39,7 +38,10 @@ import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
+import type { ModelsControl } from "./model-host-client.ts";
+import { wireModels } from "./models-watch.ts";
 import { resolvePendingActions } from "./pending-actions.ts";
+import { proposeAfterScan } from "./propose-after-scan.ts";
 import { createReviewProcedures, type DisplayReader } from "./review-procedures.ts";
 
 /**
@@ -74,6 +76,8 @@ export interface WorkerAdapters {
   readonly deviceName: () => DeviceName;
   /** Without it the Documents procedures are not served. */
   readonly documents?: DocumentAdapters;
+  /** The first-launch model download, started after sign-in. Absent in demo mode and tests. */
+  readonly models?: ModelsControl;
 }
 
 export interface WorkerApp {
@@ -187,22 +191,14 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     adapters,
   });
 
-  const propose = new ProposeSuggestions({ uow, clock });
-  // Review is not empty after the first scan: a completed scan proposes. A failure is logged, never fatal.
-  bus.subscribe("ScanCompleted", async (event) => {
-    try {
-      const proposed = await propose.execute(
-        { workspaceId, accountId: event.payload.accountId },
-        new AbortController().signal,
-      );
-      if (!proposed.ok)
-        adapters.logger.error("suggestions not proposed", { code: proposed.error.code });
-    } catch {
-      adapters.logger.error("suggestions not proposed", { code: "storage.failed" });
-    }
-  });
+  const propose = proposeAfterScan({ bus, uow, clock, workspaceId, logger: adapters.logger });
+
+  const modelsApp =
+    adapters.models &&
+    wireModels({ models: adapters.models, timer: adapters.timer, bus, uow, workspaceId });
 
   const base = createHandlers({
+    ...(modelsApp ? { models: modelsApp.control } : {}),
     workspaceId,
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
@@ -249,6 +245,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       handlers.procedures,
       composeDocumentProcedures({ workspaceId, clock, documents: adapters.documents }),
     );
+  modelsApp?.attach(base.emitAppEvent);
   return {
     handlers,
     emitAppEvent: base.emitAppEvent,
