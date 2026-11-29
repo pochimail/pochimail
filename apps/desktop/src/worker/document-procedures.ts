@@ -55,7 +55,8 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
         status: "ok" as const,
         items: page.value.senders.map((s) => ({
           accountId: s.accountId,
-          senderKey: s.senderHash,
+          senderKey: s.senderKey,
+          domain: s.domain,
           messageId: s.latestMessageId,
           emails: s.count,
           lastAt: s.lastReceivedAt,
@@ -73,7 +74,7 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
     "documents.save": async ({ senders }) => {
       const parsed = senders.flatMap((sender) => {
         const accountId = AccountId(sender.accountId);
-        return accountId.ok ? [{ accountId: accountId.value, senderHash: sender.senderKey }] : [];
+        return accountId.ok ? [{ accountId: accountId.value, senderKey: sender.senderKey }] : [];
       });
       const outcome = await deps.save.execute(workspaceId, parsed, live());
       if (outcome.ok) return { status: "done" as const, ...outcome.value };

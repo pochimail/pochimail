@@ -22,17 +22,15 @@ import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
 import { inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
 import { keepRuleReads, keepRuleWrites } from "./read-models/keep-rule-store.ts";
+import { senderDomainReads, senderDomainWrites } from "./read-models/sender-domain-store.ts";
 import type { ReadRepositories, Transaction, UnitOfWork, WriteRepositories } from "./uow-types.ts";
 
 export interface InMemoryUnitOfWork {
   readonly uow: UnitOfWork;
-  /** Everything committed to the outbox so far, in order. */
   committedOutbox(): Promise<readonly OutboxEntry[]>;
-  /** The relay's view of the committed outbox: undelivered rows, and marking them delivered. */
   readonly outboxStore: OutboxStore;
-  /** Everything committed, every repository and the outbox, as plain data (for leak checks). */
+  /** Everything committed as plain data (for leak checks), and a way to force `StorageError`s. */
   snapshot(): Promise<unknown>;
-  /** Force repository and outbox calls to fail with a `StorageError`. */
   readonly faults: Faults<StorageError>;
 }
 
@@ -114,6 +112,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
           }) as never,
       },
       keepRules: keepRuleReads(data, guarded),
+      senderDomains: senderDomainReads(data),
       actionLog: {
         get: (ws, id) => found(data().actionLog, key(ws, id), "Action log entry"),
         listForAction: (ws, actionId) => logs(ws, (l) => l.actionId === actionId),
@@ -224,6 +223,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         upsert: (s) => put(() => data().senders, key(s.workspaceId, s.accountId, s.address), s),
       },
       keepRules: keepRuleWrites(data, put, r.keepRules),
+      senderDomains: senderDomainWrites(data, r.senderDomains),
       suggestions: {
         ...r.suggestions,
         save: (s) => put(() => data().suggestions, key(s.workspaceId, s.id), s),

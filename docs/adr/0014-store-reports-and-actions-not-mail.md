@@ -20,3 +20,6 @@ ADR 0009 kept message metadata at rest: subjects, snippets, sender addresses, un
 ## Alternatives considered
 - Keep metadata (ADR 0009): rejected for privacy.
 - Store nothing between sessions: rejected; reports, undo and incremental sync need state.
+
+## Addendum (2026-11-29)
+Two more facts are kept, in the encrypted database: the sender's registrable domain (`example.com`, once per sender hash, never the address or a name), and per attachment its MIME type, size and extension (never the file name). They let lists group by company and documents by kind. Names stay live reads, held in memory.

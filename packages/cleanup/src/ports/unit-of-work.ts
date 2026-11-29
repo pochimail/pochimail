@@ -5,6 +5,7 @@ import type { Result } from "@pochimail/kernel/result";
 import type { DigestStateReader, DigestStateRepository } from "./digest-state-repository.ts";
 import type { KeepRuleRepository } from "./keep-rule-repository.ts";
 import type { MailboxFacts } from "./mailbox-facts.ts";
+import type { SenderDomainRepository } from "./sender-domain-repository.ts";
 import type { SuggestionReader, SuggestionRepository } from "./suggestion-repository.ts";
 
 /** Only exists inside `CleanupUnitOfWork.run`: the sole way to write suggestions, digest state or events. */
@@ -13,6 +14,7 @@ export interface CleanupTransaction {
     readonly suggestions: SuggestionRepository;
     readonly digestState: DigestStateRepository;
     readonly keepRules: KeepRuleRepository;
+    readonly senderDomains: SenderDomainRepository;
   };
   readonly events: EventSink;
 }
@@ -28,6 +30,7 @@ export interface CleanupUnitOfWork {
     readonly digestState: DigestStateReader;
     /** Senders the person chose to Keep: never proposed again (ADR 0012, 0013). */
     readonly keepRules: Pick<KeepRuleRepository, "list">;
+    readonly senderDomains: Pick<SenderDomainRepository, "of">;
   };
   run<T, E>(
     work: (tx: CleanupTransaction) => Promise<Result<T, E>>,

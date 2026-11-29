@@ -10,6 +10,7 @@
     "./model/sender-stats": "./src/model/sender-stats.ts",
     "./model/thread": "./src/model/thread.ts",
     "./policies/poll-cadence": "./src/policies/poll-cadence.ts",
+    "./policies/registrable-domain": "./src/policies/registrable-domain.ts",
     "./policies/sanitize-incoming": "./src/policies/sanitize-incoming.ts",
     "./ports/cursor-repository": "./src/ports/cursor-repository.ts",
     "./ports/display-fields-reader": "./src/ports/display-fields-reader.ts",

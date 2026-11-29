@@ -53,9 +53,7 @@ describe("sqlite document store", () => {
     expect((await senders([other], 0, 10)).map((s) => s.latestMessageId)).toEqual(["msg-4"]);
     expect(await senders([], 0, 10)).toEqual([]);
     const first = all[0];
-    const ids = unwrap(
-      await store.messageIdsOfSender(WS_A, ACCOUNT_1, first?.senderHash ?? "", 10),
-    );
+    const ids = unwrap(await store.messageIdsOfSender(WS_A, ACCOUNT_1, first?.senderKey ?? "", 10));
     expect(ids).toEqual(["msg-5", "msg-1"]);
     unwrap(
       await store.add(

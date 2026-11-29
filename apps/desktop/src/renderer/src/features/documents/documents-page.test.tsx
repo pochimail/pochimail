@@ -17,6 +17,7 @@ type Item = Extract<Listed, { status: "ok" }>["items"][number];
 const item = (senderKey: string, saved = false): Item => ({
   accountId: "a1",
   senderKey,
+  domain: `${senderKey}.example` as string | null,
   messageId: `msg-${senderKey}`,
   emails: 3,
   lastAt: "2026-03-05T10:00:00.000Z",

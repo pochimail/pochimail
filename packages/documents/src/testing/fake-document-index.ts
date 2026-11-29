@@ -14,8 +14,8 @@ export const createFakeDocumentIndex = (
         .map(({ messageIds: _ids, ...sender }) => sender),
     );
   },
-  async messageIdsOfSender(_ws, accountId, senderHash, limit) {
-    const found = list.find((s) => s.accountId === accountId && s.senderHash === senderHash);
+  async messageIdsOfSender(_ws, accountId, senderKey, limit) {
+    const found = list.find((s) => s.accountId === accountId && s.senderKey === senderKey);
     return ok((found?.messageIds ?? []).slice(0, limit));
   },
 });

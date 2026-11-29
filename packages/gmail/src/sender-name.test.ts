@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { senderName } from "./sender-name.ts";
+import { senderDomain, senderName } from "./sender-name.ts";
 
 describe("senderName", () => {
   // Guards: a screen that shows a whole address, or an encoded name as raw text.
@@ -11,5 +11,15 @@ describe("senderName", () => {
     expect(senderName("=?UTF-8?B?Q2Fmw6k=?= <a@b.example>")).toBe("Café");
     expect(senderName("=?utf-8?Q?Caf=C3=A9_Noir?= <a@b.example>")).toBe("Café Noir");
     expect(senderName("")).toBe("");
+  });
+});
+
+describe("senderDomain", () => {
+  // Guards: one company listed once per address (the same sender shown three times).
+  it("gives the company's domain for every address of it, and never the address", () => {
+    expect(senderDomain('"WaniKani" <hello@wanikani.com>')).toBe("wanikani.com");
+    expect(senderDomain("news@mail.wanikani.com")).toBe("wanikani.com");
+    expect(senderDomain("Shop <a@shop.example.co.uk>")).toBe("example.co.uk");
+    expect(senderDomain("")).toBe("");
   });
 });

@@ -1,4 +1,5 @@
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
+import { SENDER_GROUP_SORTS } from "@pochimail/cleanup/ports/mailbox-facts";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
@@ -11,6 +12,17 @@ export const SENDER_MESSAGES_MAX = 20_000;
 
 const messageId = z.string().min(1).max(200);
 
+export const reviewMutations = {
+  /**
+   * Reads the domain of senders that have none yet, from the provider, and stores it by sender (ADR 0014 addendum). A
+   * call handles one batch; `indexed` is how many got a domain, so the caller repeats until it is 0.
+   */
+  "review.indexSenders": {
+    input: z.object({ accountId }),
+    output: z.object({ indexed: count }),
+  },
+} as const;
+
 export const reviewQueries = {
   /**
    * One page of the senders of one type, newest mail first, over the given accounts, read from the store alone (no
@@ -22,6 +34,11 @@ export const reviewQueries = {
     input: z.object({
       accountIds: z.array(accountId).max(100),
       type: emailTypeSchema,
+      sort: z.enum(SENDER_GROUP_SORTS).default("impact"),
+      /** Fewer than a page, for the top senders of a type. */
+      limit: z.number().int().min(1).max(REVIEW_PAGE_SIZE).optional(),
+      /** Lists the senders of this one company instead of the companies. */
+      domain: z.string().min(1).max(255).optional(),
       cursor: z.string().min(1).max(500).optional(),
     }),
     output: z.object({
@@ -30,20 +47,38 @@ export const reviewQueries = {
         .array(
           z.object({
             accountId,
-            /** The keyed sender digest: it names the sender to the actions and never reveals an address (ADR 0014). */
-            senderKey: z.string().max(200),
+            /** `d:<domain>` for a company, `s:<keyed digest>` for one sender: it names the group to the actions and never reveals an address (ADR 0014). */
+            senderKey: z.string().max(300),
+            /** The company, when known: shown at once, before any name has been read. */
+            domain: z.string().max(255).nullable(),
+            /** How many addresses the group holds. */
+            senders: count,
             messageId,
             emails: count,
+            firstAt: z.string().max(40),
             lastAt: z.string().max(40),
             sizeBytes: count.nullable(),
+            /** The whole type is people mail: it can be seen, never picked (ADR 0012). */
             protectedMail: z.boolean(),
+            /** Part of the group is protected by a signal: the actions skip that part and say so. */
+            hasProtected: z.boolean(),
             suspicious: z.boolean(),
             /** The sender was marked Keep: it is never unsubscribed from. */
             kept: z.boolean(),
+            canUnsubscribe: z.boolean(),
           }),
         )
         .max(REVIEW_PAGE_SIZE),
       nextCursor: z.string().nullable(),
+    }),
+  },
+  /** Senders, emails and unsubscribable senders per type: the header strip, the tabs and the All bands. */
+  "review.summary": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.object({
+      types: z.array(
+        z.object({ type: emailTypeSchema, senders: count, emails: count, canUnsubscribe: count }),
+      ),
     }),
   },
   /**

@@ -2,12 +2,14 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 
-/** One sender whose mail carries documents, aggregated by the store: counts and dates only (ADR 0014). */
+/** One company (else one sender) whose mail carries documents, aggregated by the store: counts and dates only (ADR 0014). */
 export interface DocumentSender {
   readonly accountId: AccountId;
-  /** The keyed sender digest, never the address; empty for mail stored before senders were hashed. */
-  readonly senderHash: string;
-  /** The sender's newest message with a document: the one id a screen reads the sender's display name from. */
+  /** `d:<domain>` for a company, `s:<keyed digest>` for one sender: never an address (ADR 0014). */
+  readonly senderKey: string;
+  /** The company's registrable domain when known: shown before any name has been read. */
+  readonly domain: string | null;
+  /** The group's newest message with a document: the one id a screen reads the sender's display name from. */
   readonly latestMessageId: MessageId;
   /** Messages of the sender that carry a document. */
   readonly count: number;
@@ -27,7 +29,7 @@ export interface DocumentIndex {
   messageIdsOfSender(
     ws: WorkspaceId,
     accountId: AccountId,
-    senderHash: string,
+    senderKey: string,
     limit: number,
   ): AsyncResult<readonly MessageId[], StorageError>;
 }

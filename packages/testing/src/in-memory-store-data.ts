@@ -21,6 +21,11 @@ export interface Data {
   senders: Map<string, SenderStats>;
   suggestions: Map<string, Suggestion>;
   keepRules: Map<string, KeepRule>;
+  /** The registrable domain per sender hash (ADR 0014 addendum). */
+  senderDomains: Map<
+    string,
+    { workspaceId: string; accountId: string; senderHash: string; domain: string }
+  >;
   actionLog: Map<string, ActionLog>;
   /** The account of each log entry's first message at append time, like action_log.account_id. */
   actionLogAccount: Map<string, string>;
@@ -43,6 +48,7 @@ export const emptyData = (): Data => ({
   senders: new Map(),
   suggestions: new Map(),
   keepRules: new Map(),
+  senderDomains: new Map(),
   actionLog: new Map(),
   actionLogAccount: new Map(),
   topics: new Map(),
@@ -83,6 +89,7 @@ export function removeAccount(data: Data, ws: WorkspaceId, id: string): void {
   owned(data.senders);
   owned(data.suggestions);
   owned(data.keepRules);
+  owned(data.senderDomains);
   for (const [k, s] of data.signals)
     if (s.workspaceId === ws && doomed.has(s.messageId)) data.signals.delete(k);
   // Pending events and jobs of the account go; log entries about its mail are anonymised.

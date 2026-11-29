@@ -6,6 +6,7 @@ import { createSignalRepository } from "./classification/signal-repository.ts";
 import { createTopicRepository } from "./classification/topic-repository.ts";
 import { createDigestStateRepository } from "./cleanup/digest-state-repository.ts";
 import { createKeepRuleRepository } from "./cleanup/keep-rule-repository.ts";
+import { createSenderDomainRepository } from "./cleanup/sender-domain-repository.ts";
 import { createSuggestionRepository } from "./cleanup/suggestion-repository.ts";
 import { createCursorRepository } from "./mailbox/cursor-repository.ts";
 import { createMessageRepository } from "./mailbox/message-repository.ts";
@@ -34,6 +35,7 @@ export function createSqliteCore(db: Database, context: RepositoryContext) {
     signals: createSignalRepository(db, context),
     digestState: createDigestStateRepository(db),
     keepRules: createKeepRuleRepository(db),
+    senderDomains: createSenderDomainRepository(db),
   };
 }
 
@@ -93,6 +95,7 @@ export function createSqliteRepositories(
   const cursors = { get: lift(core.cursors.get) };
   const signals = { listForMessages: lift(core.signals.listForMessages) };
   const keepRules = { list: core.keepRules.list };
+  const senderDomains = { of: core.senderDomains.of };
   const digestState = {
     get: lift(core.digestState.get),
     getSequence: lift(core.digestState.getSequence),
@@ -111,6 +114,7 @@ export function createSqliteRepositories(
     signals,
     digestState,
     keepRules,
+    senderDomains,
   };
   const reads: ReadRepositories = {
     ...base,
@@ -139,6 +143,7 @@ export function createSqliteRepositories(
     signals: { ...signals, replaceForMessages: lift(core.signals.replaceForMessages) },
     digestState: { ...digestState, set: lift(core.digestState.set) },
     keepRules: core.keepRules,
+    senderDomains: core.senderDomains,
   };
   return { reads, writes };
 }

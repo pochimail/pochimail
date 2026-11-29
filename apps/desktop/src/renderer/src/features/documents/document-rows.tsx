@@ -27,13 +27,17 @@ export function DocumentRows({
   readonly t: T;
 }) {
   const locale = useAppLocale();
-  const nameOf = useSenderNames(items);
+  const { nameOf, settled } = useSenderNames(items);
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {items.map((item) => (
         <li key={itemKey(item)}>
           <CheckboxCard
-            title={nameOf(item.accountId, item.messageId) ?? t("review.row.unknownSender")}
+            title={
+              nameOf(item.accountId, item.messageId) ??
+              item.domain ??
+              (settled ? t("review.row.unknownSender") : "\u00a0")
+            }
             description={[
               t("review.row.emails", { count: item.emails }),
               new Date(item.lastAt).toLocaleDateString(locale, { dateStyle: "medium" }),

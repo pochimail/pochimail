@@ -1,0 +1,35 @@
+import type { SenderDomainRepository } from "@pochimail/cleanup/ports/sender-domain-repository";
+import type { Database } from "better-sqlite3-multiple-ciphers";
+import { guard, sqlHelpers } from "../shared/sql.ts";
+
+/** Repository over one connection: one registrable domain per sender hash, never an address (ADR 0014 addendum). */
+export function createSenderDomainRepository(db: Database): SenderDomainRepository {
+  const { all, run } = sqlHelpers(db);
+  return {
+    of: async (ws, accountId, hashes) =>
+      guard(
+        () =>
+          new Map(
+            all(
+              `SELECT sender_hash, domain FROM sender_domain WHERE workspace_id = ? AND account_id = ?
+                 AND sender_hash IN (SELECT value FROM json_each(?))`,
+              ws,
+              accountId,
+              JSON.stringify(hashes),
+            ).map((r) => [String(r.sender_hash), String(r.domain)] as const),
+          ),
+      ),
+    record: async (ws, accountId, entries) =>
+      guard(() => {
+        for (const { senderHash, domain } of entries)
+          run(
+            `INSERT INTO sender_domain (workspace_id, account_id, sender_hash, domain) VALUES (?, ?, ?, ?)
+             ON CONFLICT (workspace_id, account_id, sender_hash) DO UPDATE SET domain = excluded.domain`,
+            ws,
+            accountId,
+            senderHash,
+            domain,
+          );
+      }),
+  };
+}

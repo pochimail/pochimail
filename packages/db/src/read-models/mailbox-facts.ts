@@ -7,7 +7,10 @@ import { type SignalFactsReads, signalFactsOver } from "./signal-facts.ts";
 type Reads = SignalFactsReads & {
   readonly derived: DerivedReader;
   readonly figures: MailboxFacts["figures"];
-  readonly senderGroups: Pick<MailboxFacts, "senderGroups" | "messageIdsOfSenders">;
+  readonly senderGroups: Pick<
+    MailboxFacts,
+    "senderGroups" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
+  >;
 };
 
 /**

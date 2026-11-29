@@ -42,11 +42,12 @@ export interface FixtureAdapterOptions {
   /** Answers classification; in the app this is the model host link. */
   readonly classifier: Classifier;
   readonly newJobId: () => string;
-  /** Messages per provider page. Default 100. */
+  /** Messages per provider page (default 100), and how long each takes to arrive so a scan stays in progress (E2E; default none). */
   readonly pageSize?: number;
-  /** Each page takes this long to arrive, so a scan stays in progress (E2E). Default none. */
   readonly pageDelayMs?: number;
 }
+
+const hostOf = (from: string) => from.split("@").at(-1) ?? "";
 
 const FILES = [
   { name: "Invoice-2026-01.pdf", mimeType: "application/pdf", sizeBytes: 182_000 },
@@ -55,7 +56,7 @@ const FILES = [
   { name: "Receipt-scan.jpg", mimeType: "image/jpeg", sizeBytes: 920_000 },
 ] as const;
 
-/** The invented senders of the demo's documents, each with its documents' emails, and the name a screen shows for it. */
+/** The demo's invented document senders, each with its documents' emails and the name a screen shows. */
 const DEMO_DOCUMENT_SENDERS = [
   { key: "demo-sender-1", name: "northwind.example", files: [0, 1] },
   { key: "demo-sender-2", name: "harbour-air.example", files: [2, 3] },
@@ -79,7 +80,8 @@ const createDemoDocuments = (): DocumentAdapters => {
       const all = await Promise.all(
         DEMO_DOCUMENT_SENDERS.map(async (sender) => ({
           accountId,
-          senderHash: sender.key,
+          senderKey: sender.key,
+          domain: sender.name,
           latestMessageId: demoMessageId(sender.files[0]),
           count: sender.files.length,
           lastReceivedAt: new Date(FIXTURE_NOW - 86_400_000).toISOString(),
@@ -90,8 +92,8 @@ const createDemoDocuments = (): DocumentAdapters => {
       );
       return ok(all.slice(offset, offset + limit));
     },
-    async messageIdsOfSender(_ws, _accountId, senderHash, limit) {
-      const files = DEMO_DOCUMENT_SENDERS.find((s) => s.key === senderHash)?.files ?? [];
+    async messageIdsOfSender(_ws, _accountId, senderKey, limit) {
+      const files = DEMO_DOCUMENT_SENDERS.find((s) => s.key === senderKey)?.files ?? [];
       return ok(files.map(demoMessageId).slice(0, limit));
     },
   };
@@ -108,10 +110,8 @@ interface DemoPick {
 }
 
 /**
- * The demo's past actions, picked deterministically from the first account's labels in file order
- * (oldest first): the oldest documents to Trash, then the fixture's own archive and unsubscribe
- * candidates. Only the first account carries history, so scanning one account still stores exactly
- * its mailbox.
+ * The demo's past actions, picked in file order from the first account's labels (oldest first): the oldest documents
+ * to Trash, then the fixture's archive and unsubscribe candidates. Only the first account carries history.
  */
 function pickDemoHistory(mailbox: GeneratedMailbox, account: FixtureAccount): DemoPick[] {
   const labels = new Map(mailbox.labels.messages.map((l) => [l.messageId, l]));
@@ -143,11 +143,7 @@ function pickDemoHistory(mailbox: GeneratedMailbox, account: FixtureAccount): De
   return picked;
 }
 
-/**
- * One batch entry per reversible kind, one entry per unsubscribe sender (the figure counts
- * entries). The log marks stored rows, so the acted-on messages are stored before these entries
- * are appended; the scan's later upsert keeps the markers.
- */
+/** One batch entry per reversible kind, one per unsubscribe sender (the figure counts entries). */
 function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): ActionLog[] {
   // One fixed moment before "today" inside the fixture: the history is past, and deterministic.
   const at = new Date(FIXTURE_NOW - 86_400_000).toISOString();
@@ -262,9 +258,17 @@ export async function createFixtureAdapters(
         ...readMailbox(account.mbox, {
           accountId: account.id,
           workspaceId: mailbox.workspaceId,
-        }).map(({ message }) => ({ id: message.id, sender: message.from.split("@").at(-1) ?? "" })),
+        }).map(({ message: { id, from } }) => ({
+          id,
+          sender: hostOf(from),
+          domain: hostOf(from),
+        })),
         ...DEMO_DOCUMENT_SENDERS.flatMap((sender) =>
-          sender.files.map((file) => ({ id: demoMessageId(file), sender: sender.name })),
+          sender.files.map((file) => ({
+            id: demoMessageId(file),
+            sender: sender.name,
+            domain: sender.name,
+          })),
         ),
       ]),
     ]),

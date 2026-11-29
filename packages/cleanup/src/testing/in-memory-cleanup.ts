@@ -92,6 +92,8 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     // Cleanup's own tests never list senders; the shared fake answers them (testing package).
     senderGroups: async () => ok([]),
     messageIdsOfSenders: async () => ok([]),
+    typeSummary: async () => ok([]),
+    unindexedSenders: async () => ok([]),
     decisions: async (ws, ids) =>
       ok(
         ids.flatMap((id) => {
@@ -128,6 +130,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
         return ok({ items, nextCursor: end < rows.length ? String(end) : null });
       },
     },
+    senderDomains: { of: async () => ok(new Map()) },
     keepRules: {
       list: async (ws, accountId, senderHash) =>
         ok(
@@ -159,6 +162,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
               return ok(undefined);
             },
           },
+          senderDomains: { ...r.senderDomains, record: async () => ok(undefined) },
           keepRules: {
             ...r.keepRules,
             save: async (rule) => {
