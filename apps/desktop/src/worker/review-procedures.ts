@@ -1,4 +1,6 @@
 import type { Account } from "@pochimail/accounts/model/account";
+import type { SignalKind } from "@pochimail/classification/model/signal";
+import { explain } from "@pochimail/classification/use-cases/explain";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
@@ -46,19 +48,24 @@ const splitCursor = (cursor: string | undefined): { index: number; inner: string
   };
 };
 
-/** The ids among `ids` that carry a protecting signal (ADR 0012). */
-async function guardedIds(
+/** The signals of `ids`, by message. */
+async function signalsOf(
   deps: ReviewProcedureDeps,
   accountId: AccountIdType,
   ids: readonly MessageId[],
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlyMap<string, readonly SignalKind[]>> {
   const signals = unwrapOrThrow(
     await deps.uow.reads.mailboxFacts.signals(deps.workspaceId, accountId, ids, deps.clock.now()),
   );
-  return new Set(
-    signals.filter((s) => PROTECTING_SIGNALS.includes(s.kind)).map((s) => s.messageId),
-  );
+  const byMessage = new Map<string, SignalKind[]>();
+  for (const s of signals)
+    byMessage.set(s.messageId, [...(byMessage.get(s.messageId) ?? []), s.kind as SignalKind]);
+  return byMessage;
 }
+
+/** Whether a message carries a protecting signal (ADR 0012). */
+const isGuarded = (signals: readonly SignalKind[] | undefined): boolean =>
+  (signals ?? []).some((kind) => PROTECTING_SIGNALS.includes(kind));
 
 /** The sender hashes among `hashes` that the person marked Keep (ADR 0013). */
 async function keptHashes(
@@ -112,15 +119,15 @@ export function createReviewProcedures(
           ...(inner === undefined ? {} : { cursor: inner }),
         }),
       );
-      const decided = new Set(
+      const decisions = new Map(
         unwrapOrThrow(
           await uow.reads.mailboxFacts.decisions(
             workspaceId,
             stored.items.map((m) => m.id),
           ),
-        ).map((d) => d.messageId),
+        ).map((d) => [d.messageId, d] as const),
       );
-      const page = { ...stored, items: stored.items.filter((m) => decided.has(m.id)) };
+      const page = { ...stored, items: stored.items.filter((m) => decisions.has(m.id)) };
       const nextCursor = nextCursorOf(page.nextCursor, index, ids.length);
       const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
       const reader = deps.displayFor?.(account);
@@ -132,7 +139,7 @@ export function createReviewProcedures(
       if (!fields.ok)
         return { status: fields.error.code === "provider.offline" ? "offline" : "failed", total };
 
-      const guarded = await guardedIds(
+      const signals = await signalsOf(
         deps,
         accountId,
         page.items.map((m) => m.id),
@@ -153,10 +160,11 @@ export function createReviewProcedures(
           subject: shown.get(m.id)?.subject ?? "",
           snippet: shown.get(m.id)?.snippet ?? "",
           sizeBytes: m.size ?? null,
-          protectedMail: PROTECTED_CATEGORIES.includes(type) || guarded.has(m.id),
+          protectedMail: PROTECTED_CATEGORIES.includes(type) || isGuarded(signals.get(m.id)),
           suspicious: m.suspicious !== undefined,
           archived: m.archived === true,
           kept: keptSenders.has(m.senderHash),
+          explanation: { reason: explain({ reason: decisions.get(m.id)?.reason ?? "" }).reason },
         })),
       };
     },

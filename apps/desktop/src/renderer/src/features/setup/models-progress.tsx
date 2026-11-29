@@ -56,8 +56,10 @@ export function ModelsProgress() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const status = useModelsStatus();
-  if (!status || !["downloading", "verifying", "paused-offline", "failed"].includes(status.state))
-    return null;
+  if (!status || status.tier === null) return null;
+  if (status.state === "ready")
+    return <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>;
+  if (!["downloading", "verifying", "paused-offline", "failed"].includes(status.state)) return null;
 
   const percent =
     status.totalBytes === 0 ? 0 : Math.round((status.receivedBytes / status.totalBytes) * 100);
@@ -99,6 +101,7 @@ export function ModelsProgress() {
           <p className="text-ui text-muted-foreground">{t("models.hint")}</p>
         </>
       )}
+      <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>
     </section>
   );
 }

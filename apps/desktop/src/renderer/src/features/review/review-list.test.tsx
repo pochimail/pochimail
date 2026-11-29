@@ -30,6 +30,7 @@ const row = (
   suspicious: false,
   archived: false,
   kept: false,
+  explanation: { reason: null },
   ...extra,
 });
 const ok = (items: ReturnType<typeof row>[], total = items.length): List => ({
@@ -105,6 +106,18 @@ describe("review lists (#133-#137)", () => {
     expect(screen.getByText("Subject 3")).toBeTruthy();
     expect(screen.getAllByText(/Suspicious/u)).toHaveLength(1);
     expect(screen.queryByText("Nothing to clean here")).toBeNull();
+  });
+
+  // Guards: a row that says nothing about why it is here, or one that names the sender instead of a reason.
+  it("says why an email is filed here, in words, and says nothing for an older decision", async () => {
+    setup(
+      ok([
+        row("1", { explanation: { reason: "rules.newsletter-sender" } }),
+        row("2", { explanation: { reason: null } }),
+      ]),
+    );
+    expect(await screen.findByText(/Looks like a newsletter, by its sender/)).toBeTruthy();
+    expect(screen.getAllByText(/Looks like/)).toHaveLength(1);
   });
 
   // Guards: a protected email picked for the person, or reachable by Pick all.
