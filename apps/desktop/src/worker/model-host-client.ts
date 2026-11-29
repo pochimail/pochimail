@@ -42,8 +42,13 @@ const parse = (data: unknown) => hostResponseSchema.safeParse(data);
 
 export interface ModelsControl {
   status(): Promise<ModelsStatus>;
-  start(): Promise<void>;
+  /** `choice`: the generative model the person picked, if any. */
+  start(choice?: string): Promise<void>;
   retry(): Promise<void>;
+  /** False when the host refused: the tier may not run that model. */
+  select(modelId: string | null): Promise<boolean>;
+  verify(): Promise<void>;
+  remove(modelId: string): Promise<void>;
 }
 
 export interface ModelHostClient {
@@ -177,8 +182,15 @@ export const createModelHostClient = (options: {
         const answer = await asResult(call("models-status", {}, never), modelsStatusSchema);
         return answer.ok ? answer.value : UNAVAILABLE_STATUS;
       },
-      start: async () => void (await call("models-start", {}, never)),
+      start: async (choice) =>
+        void (await call("models-start", choice === undefined ? {} : { choice }, never)),
       retry: async () => void (await call("models-retry", {}, never)),
+      select: async (modelId) => {
+        const answer = await asResult(call("models-select", { modelId }, never), z.boolean());
+        return answer.ok && answer.value;
+      },
+      verify: async () => void (await call("models-verify", {}, never)),
+      remove: async (modelId) => void (await call("models-delete", { modelId }, never)),
     },
     markUnavailable() {
       unavailable = true;

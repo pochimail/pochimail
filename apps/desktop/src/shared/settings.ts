@@ -3,6 +3,7 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { USER_LOCALES, type UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { modelId } from "./models-status.ts";
 
 /** Workspace-wide preferences the Settings screen edits. Defaults are the safe ones: suggest only, counts-only notifications. */
 export interface AppSettings {
@@ -19,6 +20,8 @@ export interface AppSettings {
   readonly tidyCadence: TidyCadence;
   /** Stored once the first summary has opened, so later scans never reopen it unasked. */
   readonly summaryShown: boolean;
+  /** The generative model the person picked in Settings; null: the recommended one of the detected tier (#314). */
+  readonly aiModel: string | null;
 }
 
 export const TIDY_CADENCES = ["as-it-arrives", "daily", "weekly", "on-request"] as const;
@@ -55,6 +58,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   locale: null,
   tidyCadence: DEFAULT_TIDY_CADENCE,
   summaryShown: false,
+  aiModel: null,
 };
 
 export interface SettingsStore {
@@ -96,5 +100,6 @@ export function normalizeSettings(raw: unknown): AppSettings {
     locale,
     tidyCadence: tidyCadence ?? DEFAULT_TIDY_CADENCE,
     summaryShown: row.summaryShown === true,
+    aiModel: modelId.safeParse(row.aiModel).data ?? null,
   };
 }

@@ -43,6 +43,7 @@ import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
+import { modelsProcedures } from "./models-procedures.ts";
 import { wireModels } from "./models-watch.ts";
 import { notifyOnEvents } from "./notify-on-events.ts";
 import { replayPendingActions, resolvePendingActions } from "./pending-actions.ts";
@@ -219,10 +220,10 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       classifier,
       clock,
       logger: adapters.logger,
+      settings,
     });
 
   const base = createHandlers({
-    ...(modelsApp ? { models: modelsApp.control } : {}),
     workspaceId,
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
@@ -256,6 +257,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
           return current.value.autonomy;
         },
       }),
+      ...modelsProcedures({ models: modelsApp?.control, settings, workspaceId }),
       ...createActivityProcedures({ workspaceId, uow }),
       ...createReviewProcedures({
         workspaceId,

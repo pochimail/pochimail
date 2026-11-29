@@ -1,4 +1,5 @@
 import { activityMessages } from "./activity-messages.ts";
+import { aiModelMessages } from "./ai-model-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
@@ -126,6 +127,7 @@ export const messages = {
   ...summaryMessages.en,
   ...explainMessages.en,
   ...modelsMessages.en,
+  ...aiModelMessages.en,
   ...syncMessages.en,
   "shell.loading": entry("Starting…", []),
   "tray.open": entry("Open Pochimail", []),

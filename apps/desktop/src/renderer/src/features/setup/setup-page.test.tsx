@@ -257,6 +257,7 @@ describe("Setup screen", () => {
         receivedBytes: 300 * 1024 ** 2,
         totalBytes: 1500 * 1024 ** 2,
         etaSeconds: 240,
+        models: [],
       },
     });
     const region = await screen.findByRole("status");
@@ -281,6 +282,7 @@ describe("Setup screen", () => {
         receivedBytes: 1,
         totalBytes: 1,
         etaSeconds: null,
+        models: [],
       },
     });
     await screen.findByRole("checkbox", { name: "Declutter" });
@@ -296,6 +298,7 @@ describe("Setup screen", () => {
         receivedBytes: 0,
         totalBytes: 9,
         etaSeconds: null,
+        models: [],
       },
     });
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
@@ -318,6 +321,7 @@ describe("Setup screen", () => {
           receivedBytes: 1,
           totalBytes: 1,
           etaSeconds: null,
+          models: [],
         },
       });
       await screen.findByRole("checkbox", { name: "Declutter" });

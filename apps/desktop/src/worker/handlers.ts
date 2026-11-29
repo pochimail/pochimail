@@ -13,10 +13,8 @@ import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { EventOf, OutputOf } from "../shared/ipc/contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
-import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { ManageSettings } from "./manage-settings.ts";
-import type { ModelsControl } from "./model-host-client.ts";
 
 /**
  * What the handlers may touch: domain use cases and the event bus, nothing else. No repositories, no adapters, no
@@ -35,8 +33,6 @@ export interface HandlerDeps {
   readonly syncs: Pick<SyncRunner, "now" | "status" | "onChange" | "settled">;
   readonly events: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly deviceName: () => DeviceName;
-  /** Absent outside a user install (demo, tests): the status then reads `unavailable`. */
-  readonly models?: Pick<ModelsControl, "status" | "retry">;
 }
 
 const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["provider"]> = {
@@ -117,10 +113,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         };
       },
       "device.name": () => deps.deviceName(),
-      "models.status": async () => (await deps.models?.status()) ?? UNAVAILABLE_STATUS,
-      "models.retry": async () => {
-        await deps.models?.retry();
-      },
       "accounts.list": async () =>
         unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => ({
           id: account.id,

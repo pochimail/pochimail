@@ -23,6 +23,9 @@ const manifest: ModelManifest = manifestSchema.parse({
       id: "tiny-model",
       role: "generative",
       tiers: ["T1"],
+      name: "Test model",
+      publisher: "Test",
+      minRamGiB: 1,
       license: "MIT",
       files: Object.entries(payloads).map(([name, bytes]) => ({
         name: `${name}.bin`,
@@ -261,5 +264,25 @@ describe("model store", () => {
     for (const secret of ["huggingface", "weights", "tokenizer", dir, "http", ".bin"])
       expect(text).not.toContain(secret);
     expect(new Set(events.map((event) => event.modelId))).toEqual(new Set(["tiny-model"]));
+  });
+
+  // Guards: a corrupted file reported as fine, a delete that leaves bytes behind, and a size nobody measured.
+  it("measures the disk, verifies by hash, and removes the files and the partials", async () => {
+    const { store } = setup();
+    expect(await store.diskBytes("tiny-model")).toBe(0);
+    expect(await store.verify("tiny-model")).toBe("missing");
+    await store.download("T1");
+    expect(await store.diskBytes("tiny-model")).toBe(305_000);
+    expect(await store.verify("tiny-model")).toBe("ok");
+    // Same size, one byte changed: only the hash can tell.
+    const file = join(dir, "tiny-model", "tokenizer.bin");
+    const content = await readFile(file);
+    content[0] = (content[0] ?? 0) ^ 1;
+    await writeFile(file, content);
+    expect(await store.verify("tiny-model")).toBe("hash-mismatch");
+    await store.remove("tiny-model");
+    expect(await store.diskBytes("tiny-model")).toBe(0);
+    expect(await modelFolder()).toEqual([]);
+    expect((await store.resolve("T1")).status).toBe("unavailable");
   });
 });

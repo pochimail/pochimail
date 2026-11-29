@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PAGE_MAIN_CLASS, PageHeading } from "../../lib/screen-heading.tsx";
 import { SETTINGS_ROW } from "../../lib/settings-row.ts";
 import { AccountsSection } from "./accounts-section.tsx";
+import { AiModelSection } from "./ai-model-section.tsx";
 import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
 import { SettingsSection } from "./settings-section.tsx";
@@ -18,6 +19,8 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
       <AccountsSection />
 
       <NotificationsSection />
+
+      <AiModelSection />
 
       <SettingsSection id="settings-appearance" title={t("settings.appearance")}>
         <li className={SETTINGS_ROW}>

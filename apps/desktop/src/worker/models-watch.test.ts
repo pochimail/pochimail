@@ -11,6 +11,7 @@ const status = (over: Partial<ModelsStatus>): ModelsStatus => ({
   receivedBytes: 0,
   totalBytes: 100,
   etaSeconds: null,
+  models: [],
   ...over,
 });
 
@@ -24,6 +25,9 @@ function setup(script: ModelsStatus[], onReady: () => void = () => undefined) {
       status: async () => script[Math.min(polls++, script.length - 1)] as ModelsStatus,
       start: async () => void calls.push("start"),
       retry: async () => void calls.push("retry"),
+      select: async () => false,
+      verify: async () => undefined,
+      remove: async () => undefined,
     },
     timer: {
       set: (fn) => {
@@ -32,6 +36,7 @@ function setup(script: ModelsStatus[], onReady: () => void = () => undefined) {
       },
     },
     emit: (event) => events.push(event),
+    choice: async () => undefined,
     onReady,
   });
   const advance = async () => {

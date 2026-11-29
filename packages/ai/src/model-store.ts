@@ -1,4 +1,4 @@
-import { mkdir, statfs } from "node:fs/promises";
+import { mkdir, rm, statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import {
@@ -6,10 +6,11 @@ import {
   downloadFile,
   type FileState,
   type ModelTransport,
+  sha256Of,
   sizeOf,
   sleep,
 } from "./downloader.ts";
-import { type ModelEntry, type ModelFile, type ModelManifest, modelsForTier } from "./manifest.ts";
+import { type ModelEntry, type ModelFile, type ModelManifest, modelsToUse } from "./manifest.ts";
 import type { Tier } from "./tiers.ts";
 
 export type UnavailableReason = "not-downloaded" | "hash-mismatch" | "disk-full" | "offline";
@@ -33,16 +34,23 @@ export interface DownloadProgress {
 }
 
 export interface ModelStore {
-  /** The files to load for `tier`, or why they cannot be loaded. Never hashes: only verified files are moved in. */
-  resolve(tier: Tier): Promise<ModelResolution>;
+  /** The files to load for `tier` (and the generative `choice`, if it may run there), or why they cannot be loaded. Never hashes: only verified files are moved in. */
+  resolve(tier: Tier, choice?: string): Promise<ModelResolution>;
   /** Fetches what `tier` is missing. Cancelling keeps the partial files for the next call. */
   download(
     tier: Tier,
     options?: {
+      readonly choice?: string | undefined;
       readonly signal?: AbortSignal;
       readonly onProgress?: (p: DownloadProgress) => void;
     },
   ): Promise<Result<void, DownloadFailure>>;
+  /** Bytes the model's files take on disk, measured; 0 when nothing is there. */
+  diskBytes(modelId: string): Promise<number>;
+  /** Re-hashes the model's files on disk against the manifest. */
+  verify(modelId: string): Promise<"ok" | "missing" | "hash-mismatch">;
+  /** Deletes the model's files and its unfinished downloads. */
+  remove(modelId: string): Promise<void>;
 }
 
 const freeBytesOf = async (dir: string): Promise<number> => {
@@ -192,9 +200,9 @@ export const createModelStore = (options: {
   };
 
   return {
-    async resolve(tier) {
+    async resolve(tier, choice) {
       const models: ResolvedModel[] = [];
-      for (const model of modelsForTier(ctx.manifest, tier)) {
+      for (const model of modelsToUse(ctx.manifest, tier, choice)) {
         for (const file of model.files) {
           if (!(await isInstalled(ctx, model, file)))
             return {
@@ -211,8 +219,8 @@ export const createModelStore = (options: {
       return { status: "ready", models };
     },
 
-    async download(tier, { signal = new AbortController().signal, onProgress } = {}) {
-      const wanted = modelsForTier(ctx.manifest, tier);
+    async download(tier, { choice, signal = new AbortController().signal, onProgress } = {}) {
+      const wanted = modelsToUse(ctx.manifest, tier, choice);
       try {
         await mkdir(ctx.partialDir, { recursive: true });
         const missing = await bytesToFetch(ctx, wanted);
@@ -228,6 +236,34 @@ export const createModelStore = (options: {
       } catch {
         return err("failed");
       }
+    },
+
+    async diskBytes(modelId) {
+      const model = ctx.manifest.models.find((entry) => entry.id === modelId);
+      if (model === undefined) return 0;
+      let total = 0;
+      for (const file of model.files) total += (await sizeOf(pathOf(ctx, model, file))) ?? 0;
+      return total;
+    },
+
+    async verify(modelId) {
+      const model = ctx.manifest.models.find((entry) => entry.id === modelId);
+      if (model === undefined) return "missing";
+      for (const file of model.files) {
+        if ((await sizeOf(pathOf(ctx, model, file))) === undefined) return "missing";
+        if ((await sha256Of(pathOf(ctx, model, file)).catch(() => "")) !== file.sha256)
+          return "hash-mismatch";
+      }
+      return "ok";
+    },
+
+    async remove(modelId) {
+      const model = ctx.manifest.models.find((entry) => entry.id === modelId);
+      if (model === undefined) return;
+      await rm(join(ctx.dir, model.id), { recursive: true, force: true });
+      for (const file of model.files)
+        await rm(join(ctx.partialDir, `${file.sha256}.part`), { force: true });
+      ctx.lastFailure.delete(model.id);
     },
   };
 };

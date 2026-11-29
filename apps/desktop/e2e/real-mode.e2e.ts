@@ -24,6 +24,9 @@ const MODELS_MANIFEST = {
       id: "e2e-embedding",
       role: "embedding",
       tiers: ["T0", "T1", "T2"],
+      name: "Test model",
+      publisher: "Test",
+      minRamGiB: 1,
       license: "MIT",
       files: [
         {

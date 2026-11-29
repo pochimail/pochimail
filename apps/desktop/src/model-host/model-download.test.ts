@@ -21,6 +21,9 @@ describe("model download composition", () => {
           id: "tiny",
           role: "embedding",
           tiers: ["T0"],
+          name: "Test model",
+          publisher: "Test",
+          minRamGiB: 1,
           license: "MIT",
           files: [
             {
