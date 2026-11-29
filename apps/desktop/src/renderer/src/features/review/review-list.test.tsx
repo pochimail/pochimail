@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -221,9 +229,12 @@ describe("review lists (#133-#137)", () => {
     await waitFor(() =>
       expect(retyped).toEqual([{ accountId: "a1", type: "promotion", messageIds: ["1-a", "1-b"] }]),
     );
-    const [undo] = await screen.findAllByRole("button", { name: "Undo" });
-    if (undo === undefined) throw new Error("no Undo button");
-    await user.click(undo);
+    // The toast re-mounts while it settles, so a click can land on a button that just left: click again until it took (Undo runs once).
+    await waitFor(() => {
+      const [undo] = screen.getAllByRole("button", { name: "Undo" });
+      if (undo !== undefined) fireEvent.click(undo);
+      expect(retyped).toHaveLength(2);
+    });
     await waitFor(() =>
       expect(retyped.at(-1)).toEqual({
         accountId: "a1",
