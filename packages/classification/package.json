@@ -46,6 +46,7 @@
     "./use-cases/evaluate-suspicious": "./src/use-cases/evaluate-suspicious.ts",
     "./use-cases/manage-topics": "./src/use-cases/manage-topics.ts",
     "./use-cases/explain": "./src/use-cases/explain.ts",
+    "./use-cases/move-to-type": "./src/use-cases/move-to-type.ts",
     "./use-cases/record-correction": "./src/use-cases/record-correction.ts",
     "./use-cases/rank-useless-senders": "./src/use-cases/rank-useless-senders.ts"
   },

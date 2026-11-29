@@ -1,6 +1,11 @@
 /** Review list copy per locale: the emails of one type, the actions on them, and the confirmations. Plain objects, so the catalogs can spread it in. */
 export const reviewListMessages = {
   en: {
+    "review.action.move": { text: "Move to…", params: [] },
+    "review.done.move": {
+      text: "Moved {count, plural, one {# email} other {# emails}}. Their senders’ next emails follow.",
+      params: ["count"],
+    },
     "review.list.loading": { text: "Loading your emails", params: [] },
     "review.list.error.title": { text: "I could not load these emails.", params: [] },
     "review.list.intro": {
@@ -89,6 +94,11 @@ export const reviewListMessages = {
     "review.failed": { text: "I couldn’t do that. Nothing was lost.", params: [] },
   },
   fr: {
+    "review.action.move": { text: "Déplacer vers…", params: [] },
+    "review.done.move": {
+      text: "{count, plural, one {# email déplacé} other {# emails déplacés}}. Les prochains emails de leurs expéditeurs suivront.",
+      params: ["count"],
+    },
     "review.list.loading": { text: "Chargement de vos emails", params: [] },
     "review.list.error.title": { text: "Je n’ai pas pu charger ces emails.", params: [] },
     "review.list.intro": {
@@ -180,6 +190,11 @@ export const reviewListMessages = {
     "review.failed": { text: "Je n’ai pas pu le faire. Rien n’a été perdu.", params: [] },
   },
   ja: {
+    "review.action.move": { text: "移動先…", params: [] },
+    "review.done.move": {
+      text: "{count, plural, other {#件のメールを移動しました}}。送信元の今後のメールも同じように振り分けます。",
+      params: ["count"],
+    },
     "review.list.loading": { text: "メールを読み込み中", params: [] },
     "review.list.error.title": { text: "これらのメールを読み込めませんでした。", params: [] },
     "review.list.intro": {

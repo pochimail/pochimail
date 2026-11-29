@@ -7,9 +7,11 @@ import { describe, expect, it } from "vitest";
 import type { Classifier } from "./ports/classifier.ts";
 import type { SenderHashSource } from "./ports/sender-hash-source.ts";
 import { createLearnedClassifier, putLearnedFirst } from "./rules/learned-layer.ts";
+import { createInMemoryClassification } from "./testing/in-memory-classification.ts";
 import { createInMemoryLearnedRules } from "./testing/in-memory-learned-rules.ts";
 import { learnedRuleContract } from "./testing/learned-rule-contract.ts";
 import { ACCOUNT_1, live, makeMessage, WS_A } from "./testing/samples.ts";
+import { MoveToType } from "./use-cases/move-to-type.ts";
 import { RecordCorrection } from "./use-cases/record-correction.ts";
 
 learnedRuleContract(() => createInMemoryLearnedRules());
@@ -72,5 +74,31 @@ describe("learned rules", () => {
     );
     expect((await layered.classify([makeMessage(2)], live())).ok).toBe(true);
     expect((await layered.classify([makeMessage(2), makeMessage(9)], live())).ok).toBe(false);
+  });
+});
+
+describe("MoveToType", () => {
+  // Guards: a move that files the email but teaches nothing, or teaches without filing; and one that cannot be taken back.
+  it("files the email under the new type with reason learned, teaches the sender, and says where it was", async () => {
+    const c = createInMemoryClassification();
+    await c.seed({ 1: { message: { from: "news@example.com" }, category: "newsletter" } });
+    const rules = createInMemoryLearnedRules();
+    const hashes = { "msg-1": "h-news" };
+    const move = new MoveToType({
+      uow: c.uow,
+      correction: new RecordCorrection({ rules, senders: senders(hashes), clock }),
+      clock,
+    });
+    const done = unwrap(await move.execute(WS_A, "msg-1" as MessageId, "personal", live()));
+    expect(done.previous).toBe("newsletter");
+    const row = unwrap(await c.uow.reads.derived.get(WS_A, "msg-1" as MessageId));
+    expect([row.category, row.reason, row.confidence]).toEqual(["personal", "learned", 1]);
+    expect(
+      unwrap(await c.uow.reads.messages.countByType(WS_A, [ACCOUNT_1])).classified.personal,
+    ).toBe(1);
+    expect(rules.all().map((r) => [r.senderHash, r.type])).toEqual([["h-news", "personal"]]);
+    // Taking it back is a move to where it was: the rule follows.
+    unwrap(await move.execute(WS_A, "msg-1" as MessageId, "newsletter", live()));
+    expect(rules.all().map((r) => r.type)).toEqual(["newsletter"]);
   });
 });

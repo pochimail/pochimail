@@ -46,6 +46,7 @@ const setup = (list: List, path = "/type/newsletter") => {
   port2.start();
   const applied: InputOf<"cleanup.apply">[] = [];
   const undone: InputOf<"cleanup.undo">[] = [];
+  const retyped: InputOf<"cleanup.retype">[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () => [{ id: "a1", provider: "google" as const, displayName: "Account" }],
@@ -67,6 +68,13 @@ const setup = (list: List, path = "/type/newsletter") => {
           queued: 0,
           refused: 0,
           failed: 0,
+        };
+      },
+      "cleanup.retype": (input) => {
+        retyped.push(input);
+        return {
+          moved: input.messageIds.length,
+          previous: [{ type: "newsletter" as const, messageIds: input.messageIds }],
         };
       },
       "cleanup.undo": (input) => {
@@ -92,7 +100,7 @@ const setup = (list: List, path = "/type/newsletter") => {
     { initialEntries: [path] },
   );
   render(<App workerClient={client} router={router} />);
-  return { applied, undone };
+  return { applied, undone, retyped };
 };
 
 const checkbox = async (subject: string) =>
@@ -175,6 +183,30 @@ describe("review lists (#133-#137)", () => {
       expect(applied).toEqual([
         { accountId: "a1", kind: "label", label: "Travel", messageIds: ["1"], confirmed: true },
       ]),
+    );
+  });
+
+  // Guards: a move offering the type it is already in, one that teaches the wrong type, or one that cannot be taken back.
+  it("moves the selection to another type from a menu of the other four, and Undo moves it back", async () => {
+    const user = userEvent.setup();
+    const { retyped } = setup(ok([row("1"), row("2")]));
+    await user.click(await checkbox("Subject 1"));
+    await user.click(screen.getByRole("button", { name: "Move to…" }));
+    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual([
+      "Personal",
+      "Transactional",
+      "Alert emails",
+      "Promotions",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Promotions" }));
+    await waitFor(() =>
+      expect(retyped).toEqual([{ accountId: "a1", type: "promotion", messageIds: ["1"] }]),
+    );
+    const [undo] = await screen.findAllByRole("button", { name: "Undo" });
+    if (undo === undefined) throw new Error("no Undo button");
+    await user.click(undo);
+    await waitFor(() =>
+      expect(retyped.at(-1)).toEqual({ accountId: "a1", type: "newsletter", messageIds: ["1"] }),
     );
   });
 

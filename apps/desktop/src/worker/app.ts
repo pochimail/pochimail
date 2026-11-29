@@ -246,7 +246,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
         uow,
         propose,
-        ...(learning ? { learn: learning.record } : {}),
+        ...(learning ? { learn: learning.record, move: learning.move } : {}),
         flush,
         onQueued: connectivity.offline,
         providerFor: adapters.providerFor,

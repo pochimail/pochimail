@@ -5,6 +5,7 @@ import {
   createLearnedClassifier,
   putLearnedFirst,
 } from "@pochimail/classification/rules/learned-layer";
+import { MoveToType } from "@pochimail/classification/use-cases/move-to-type";
 import { RecordCorrection } from "@pochimail/classification/use-cases/record-correction";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
@@ -19,7 +20,11 @@ export function createLearning(options: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
-}): { readonly putFirst: (next: Classifier) => Classifier; readonly record: RecordCorrection } {
+}): {
+  readonly putFirst: (next: Classifier) => Classifier;
+  readonly record: RecordCorrection;
+  readonly move: MoveToType;
+} {
   const senders: SenderHashSource = {
     senderOf: async (ws, id) => {
       const message = await options.uow.reads.messages.get(ws, id);
@@ -31,10 +36,12 @@ export function createLearning(options: {
         : message;
     },
   };
-  const { rules, workspaceId, clock } = options;
+  const { rules, workspaceId, clock, uow } = options;
+  const record = new RecordCorrection({ rules, senders, clock });
   return {
     putFirst: (next) =>
       putLearnedFirst(createLearnedClassifier({ workspaceId, rules, senders }), next),
-    record: new RecordCorrection({ rules, senders, clock }),
+    record,
+    move: new MoveToType({ uow, correction: record, clock }),
   };
 }

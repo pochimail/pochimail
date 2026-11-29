@@ -62,6 +62,8 @@ function Listing({
           canUnsubscribe={type === "newsletter" || type === "promotion"}
           onUnsubscribe={() => setConfirming("unsubscribe")}
           onKeep={() => r.keep.mutate()}
+          type={type}
+          onMove={(to) => r.move.mutate(to)}
           onTrash={() => setConfirming("trash")}
           onAct={(action) => r.apply.mutate(action)}
           t={t}
