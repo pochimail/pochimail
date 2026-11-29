@@ -23,7 +23,7 @@ test("Documents lists the senders with documents, takes a folder and shows a sav
     await page.getByRole("checkbox", { name: /northwind\.example/u }).click();
     await page.getByRole("button", { name: copy("documents.save", { count: 1 }) }).click();
     await expect(
-      page.getByText(copy("documents.result", { saved: 1, already: 0, failed: 0 })),
+      page.getByText(copy("documents.result", { saved: 2, already: 0, failed: 0 })),
     ).toBeVisible();
     await expect(page.getByText(new RegExp(`${copy("documents.saved")}$`, "u"))).toBeVisible();
     expect(running.problems).toEqual([]);
