@@ -1,6 +1,7 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
+import type { LearnedRuleRepository } from "@pochimail/classification/ports/learned-rule-repository";
 import { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
@@ -37,11 +38,13 @@ import { watchConnection } from "./connectivity.ts";
 import { createDigestTally } from "./digest-tally.ts";
 import { composeDocumentProcedures, type DocumentAdapters } from "./document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
+import { createLearning } from "./learning.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { ManageSettings } from "./manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 import { wireModels } from "./models-watch.ts";
+import { notifyOnEvents } from "./notify-on-events.ts";
 import { replayPendingActions, resolvePendingActions } from "./pending-actions.ts";
 import { proposeAfterScan } from "./propose-after-scan.ts";
 import { createReviewProcedures, type DisplayReader } from "./review-procedures.ts";
@@ -63,6 +66,8 @@ export interface WorkerAdapters {
   readonly queue: JobQueue;
   readonly settings: SettingsStore;
   readonly classifier: Classifier;
+  /** What the person taught Pochi; absent in demo mode and tests that do not learn. */
+  readonly learnedRules?: LearnedRuleRepository;
   /** Without it scans keep one classify batch at a time and never pause for power. */
   readonly power?: PowerMonitor;
   /** What the main window is doing, for the polling cadence (ADR 0004). */
@@ -144,21 +149,16 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
 
   const settings = new ManageSettings({ store: adapters.settings, logger: adapters.logger });
   const { sendNotification } = adapters;
-  if (sendNotification) {
-    const notifier = createMainNotifier({ settings, workspaceId, send: sendNotification });
-    bus.subscribe("ScanCompleted", async (event) => {
-      if (event.payload.processed > 0)
-        await notifier.notify({ kind: "scan-complete", count: event.payload.processed });
-    });
-    bus.subscribe("DigestReady", async (event) => {
-      if (event.payload.itemCount > 0)
-        await notifier.notify({ kind: "digest-ready", count: event.payload.itemCount });
-    });
-  }
+  if (sendNotification)
+    notifyOnEvents(bus, createMainNotifier({ settings, workspaceId, send: sendNotification }));
 
   const limiter = adapters.power && createPowerLimiter(adapters.power, CLASSIFY_LIMITS);
   // The scan and the sync after it classify through the same, power-limited classifier.
-  const classifier = limiter ? limitClassifier(adapters.classifier, limiter) : adapters.classifier;
+  const learning =
+    adapters.learnedRules &&
+    createLearning({ uow, workspaceId, clock, rules: adapters.learnedRules });
+  const model = learning ? learning.putFirst(adapters.classifier) : adapters.classifier;
+  const classifier = limiter ? limitClassifier(model, limiter) : model;
   const scans = new ScanRunner({
     uow,
     workspaceId,
@@ -246,6 +246,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
         uow,
         propose,
+        ...(learning ? { learn: learning.record } : {}),
         flush,
         onQueued: connectivity.offline,
         providerFor: adapters.providerFor,

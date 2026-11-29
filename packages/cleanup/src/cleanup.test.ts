@@ -129,3 +129,27 @@ describe("Keep", () => {
     expect(made).toEqual([]);
   });
 });
+
+describe("a learned type", () => {
+  // Guards: a person's correction ("this sender is a promotion") turning mail that needs them into a cleanup candidate (ADR 0012).
+  it("never makes an email that carries a protecting signal a candidate, whatever type the rule gave it", async () => {
+    const cleanup = createInMemoryCleanup();
+    const learned = (n: number, signals: string[]) =>
+      [
+        n,
+        {
+          category: "promotion",
+          message: { from: "friend@example.com", hasListUnsubscribe: false, savedCount: 0 },
+          reason: "learned",
+          confidence: 1,
+          signals,
+        },
+      ] as const;
+    await cleanup.seed(
+      Object.fromEntries([learned(1, []), learned(2, []), learned(3, ["needs-reply"])]),
+    );
+    const propose = new ProposeSuggestions({ uow: cleanup.uow, clock: fakeClock() });
+    const made = unwrap(await propose.execute({ workspaceId: WS_A, accountId: ACCOUNT_1 }, live()));
+    expect(made).toEqual([]);
+  });
+});

@@ -126,6 +126,7 @@ describe("account removal: events, jobs, log and schema coverage", () => {
       "digest_state",
       "job",
       "keep_rule",
+      "learned_rule",
       "message",
       "outbox",
       "saved_document",
