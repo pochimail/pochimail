@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6.45.1/schema.json",
+  "entry": ["src/assert-gates.ts", "src/check-quality.ts", "src/check-migrations.ts"],
+  "ignoreBinaries": ["biome", "knip", "turbo"]
+}

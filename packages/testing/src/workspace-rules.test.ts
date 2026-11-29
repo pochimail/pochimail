@@ -3,7 +3,7 @@ import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = resolve(import.meta.dirname, "../../..");
-const groups = ["apps", "packages", "tooling"];
+const groups = ["apps", "packages", "scripts"];
 
 const workspaces = groups.flatMap((group) =>
   readdirSync(join(root, group))
@@ -53,7 +53,7 @@ describe("workspace rules (ADR 0001)", () => {
         "@pochimail/net",
         "@pochimail/pipeline",
         "@pochimail/testing",
-        "@pochimail/typescript-config",
+        "@pochimail/tsconfig",
         "@pochimail/ui",
         "@pochimail/workflows",
       ].sort(),
@@ -98,14 +98,14 @@ describe("workspace rules (ADR 0001)", () => {
   });
 
   it("makes every package tsconfig extend the shared config", () => {
-    for (const dir of workspaces.filter((d) => d !== join(root, "tooling/typescript"))) {
+    for (const dir of workspaces.filter((d) => d !== join(root, "packages/tsconfig"))) {
       const tsconfig = JSON.parse(readFileSync(join(dir, "tsconfig.json"), "utf8"));
-      expect(tsconfig.extends, dir).toMatch(/^@pochimail\/typescript-config\//);
+      expect(tsconfig.extends, dir).toMatch(/^@pochimail\/tsconfig\//);
     }
   });
 
   it("keeps the strict flags in the base config", () => {
-    const base = JSON.parse(readFileSync(join(root, "tooling/typescript/base.json"), "utf8"));
+    const base = JSON.parse(readFileSync(join(root, "packages/tsconfig/base.json"), "utf8"));
     expect(base.compilerOptions).toMatchObject({
       strict: true,
       noUncheckedIndexedAccess: true,

@@ -33,7 +33,7 @@ A package passes its own tests alone: `pnpm --filter @pochimail/<name> test`.
 16. Never store or log email content, names, addresses, attachment names, unsubscribe URLs or tokens (ADR 0014). No real email or secrets anywhere in the repository. No personal names in code, docs, commits or PRs: say "the maintainer".
 
 ## Docs
-17. Only the documents allowed in `tooling/ci/src/quality-rules.ts` may exist, within their word budget. Decisions go in an ADR of at most 400 words.
+17. Only the documents allowed in `scripts/ci/src/quality-rules.ts` may exist, within their word budget. Decisions go in an ADR of at most 400 words.
 
 ## Review
 18. Reject a PR if: a file, export, prop or dependency has no reason in the issue; an acceptance criterion is unverified; a pattern is duplicated; a screen differs from its reference; a baseline grew. Reply with a verdict and at most 10 numbered findings with file and line.

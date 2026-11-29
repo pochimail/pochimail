@@ -12,7 +12,7 @@ Status: Accepted (2026-11-19) · Amends: [ADR 0001](0001-monorepo-and-package-ma
 - **Shared packages**: `kernel` (Result, ids, errors, clock, event envelope; nothing else), `pipeline` (event bus, jobs, outbox, scheduling), `logger` (depends only on `kernel`), `ui`, `testing` (fixture mailbox, eval).
 - Each domain exports its in-memory adapters and contract suites under a `./testing` subpath, used only by tests.
 - Every package is `packages/<name>`, states its kind and reason in its README, and passes its own tests alone. The kind's rules are in the root `AGENTS.md`.
-- Enforced by `pnpm check`: dependency-cruiser boundaries, strict Biome, knip, and `tooling/ci` checks; existing debt is frozen in shrink-only baselines.
+- Enforced by `pnpm check`: dependency-cruiser boundaries, strict Biome, knip, and `scripts/ci` checks; existing debt is frozen in shrink-only baselines.
 
 ## Consequences
 - The package names are the architecture; a contributor knows where code goes.

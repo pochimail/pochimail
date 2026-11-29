@@ -148,7 +148,8 @@
     },
     {
       "includes": [
-        "tooling/**",
+        "scripts/**",
+        "packages/ui/scripts/**",
         "apps/cli/**",
         "**/packaging/**",
         "**/bench/**",
