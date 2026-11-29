@@ -7,6 +7,7 @@ import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { openStorage } from "@pochimail/db/open-storage";
 import { createSqliteDocumentStore } from "@pochimail/db/sqlite-document-store";
 import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
+import { createSqliteLearnedRules } from "@pochimail/db/sqlite-learned-rules";
 import { createSqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { createGmailProvider } from "@pochimail/gmail/provider";
 import type { Clock } from "@pochimail/kernel/clock";
@@ -156,6 +157,7 @@ export const createAccountsRuntime = (
     outboxStore,
     queue: createSqliteJobQueue(storage.value, clock),
     settings: createSqliteSettingsStore(storage.value),
+    learnedRules: createSqliteLearnedRules(storage.value),
     classifier: options.classifier,
     ...(options.models === undefined ? {} : { models: options.models }),
     ...(options.power === undefined ? {} : { power: options.power }),

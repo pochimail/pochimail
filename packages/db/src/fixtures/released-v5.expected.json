@@ -17,6 +17,7 @@
   "ingest_counter": ["{\"id\":1,\"value\":0}"],
   "job": [],
   "keep_rule": [],
+  "learned_rule": [],
   "message": [
     "{\"workspace_id\":\"w1\",\"id\":\"m1\",\"account_id\":\"a1\",\"thread_id\":\"t1\",\"sender_hash\":\"\",\"received_at\":\"2026-01-02T00:00:00.000Z\",\"has_list_unsubscribe\":1,\"opened\":0,\"size\":2048,\"saved_count\":null,\"saved_size\":null,\"archived\":1,\"topic_ids\":\"[]\",\"suspicious_reason_code\":null,\"suspicious_confidence\":null,\"category\":\"newsletter\",\"ingest_seq\":1}",
     "{\"workspace_id\":\"w1\",\"id\":\"m2\",\"account_id\":\"a1\",\"thread_id\":\"t2\",\"sender_hash\":\"\",\"received_at\":\"2026-01-03T00:00:00.000Z\",\"has_list_unsubscribe\":0,\"opened\":1,\"size\":4096,\"saved_count\":1,\"saved_size\":1000,\"archived\":null,\"topic_ids\":\"[]\",\"suspicious_reason_code\":null,\"suspicious_confidence\":null,\"category\":\"transactional\",\"ingest_seq\":2}"

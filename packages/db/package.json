@@ -12,6 +12,7 @@
     "./sqlite-job-queue": "./src/sqlite-job-queue.ts",
     "./sqlite-repositories": "./src/sqlite-repositories.ts",
     "./sqlite-settings-repository": "./src/settings/sqlite-settings-repository.ts",
+    "./sqlite-learned-rules": "./src/classification/sqlite-learned-rules.ts",
     "./sqlite-document-store": "./src/documents/sqlite-document-store.ts"
   },
   "scripts": {

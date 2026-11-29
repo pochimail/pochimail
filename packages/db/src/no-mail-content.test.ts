@@ -216,10 +216,10 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
     const failed = migrate(db);
     expect(failed.ok).toBe(false);
     if (!failed.ok) expect(failed.error.message).toBe("Database cleanup after migration failed");
-    expect(db.pragma("user_version", { simple: true })).toBe(9);
+    expect(db.pragma("user_version", { simple: true })).toBe(MIGRATIONS.length);
     reader.close();
 
-    expect(unwrap(migrate(db))).toEqual({ from: 9, to: 9 });
+    expect(unwrap(migrate(db))).toEqual({ from: MIGRATIONS.length, to: MIGRATIONS.length });
     for (const marker of Object.values(OLD)) expect(fileBytes(path)).not.toContain(marker);
     db.close();
   });
@@ -234,7 +234,7 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
     old.close();
 
     const storage = open(path);
-    expect(storage.writer.pragma("user_version", { simple: true })).toBe(9);
+    expect(storage.writer.pragma("user_version", { simple: true })).toBe(MIGRATIONS.length);
     const objects = storage.writer
       .prepare(
         "SELECT name FROM sqlite_master WHERE name LIKE 'message_search%' OR name LIKE 'signal_search%'",

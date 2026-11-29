@@ -1,4 +1,5 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
+import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in-memory-learned-rules";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT, makeAdapters, type Spy, scanned } from "./test-support/cleanup-ipc-harness.ts";
 
@@ -93,6 +94,29 @@ describe("review lists over the real IPC layer (#133)", () => {
       undone: 0,
     });
     expect(spy.calls).toEqual(["unsubscribe"]);
+    close();
+  });
+
+  // Guards: Keep that forgets what it taught (#287), or learning that leaks a name or subject.
+  it("Keep also teaches Pochi to leave the sender where it is filed, by hash and type only", async () => {
+    const { adapters } = await makeAdapters();
+    const learnedRules = createInMemoryLearnedRules();
+    const { client, close } = await scanned({ ...adapters, learnedRules });
+    const [item] = (await walk(client, "newsletter")).filter((i) => !i.protectedMail);
+    if (item === undefined) throw new Error("the fixture has no newsletters");
+    await client.call("cleanup.keep", { accountId: ACCOUNT, messageIds: [item.id] });
+    const [rule] = learnedRules.all();
+    expect(rule).toMatchObject({ accountId: ACCOUNT, type: "newsletter", source: "correction" });
+    expect(rule?.senderHash).toMatch(/^[0-9a-f]{16,}$/);
+    expect(Object.keys(rule ?? {}).sort()).toEqual([
+      "accountId",
+      "createdAt",
+      "schemaVersion",
+      "senderHash",
+      "source",
+      "type",
+      "workspaceId",
+    ]);
     close();
   });
 });

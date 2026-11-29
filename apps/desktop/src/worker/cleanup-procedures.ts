@@ -1,6 +1,8 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
 import { UndoAction, type UndoOutcome } from "@pochimail/actions/use-cases/undo-action";
+import { emailTypeSchema } from "@pochimail/classification/model/email-type";
+import type { RecordCorrection } from "@pochimail/classification/use-cases/record-correction";
 import { KeepSender } from "@pochimail/cleanup/use-cases/keep-sender";
 import type { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import type { Clock } from "@pochimail/kernel/clock";
@@ -20,6 +22,8 @@ export interface CleanupProcedureDeps {
   readonly ids: IdGenerator;
   readonly uow: WorkflowUnitOfWork;
   readonly propose: ProposeSuggestions;
+  /** Keep also teaches Pochi to leave the sender where it is filed (#287). */
+  readonly learn?: RecordCorrection;
   readonly providerFor: (account: Account) => MailProvider;
   /** The autonomy the person chose, read when an action is applied, never taken from the renderer. */
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
@@ -101,8 +105,12 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
           message?.ok === true &&
           message.value.accountId === account &&
           message.value.senderHash !== ""
-        )
+        ) {
           hashes.add(message.value.senderHash);
+          const type = emailTypeSchema.safeParse(message.value.category);
+          // Learning never gets in the way of Keep: a failure here changes nothing for the person.
+          if (type.success) await deps.learn?.execute(workspaceId, message.value.id, type.data);
+        }
       }
       const keep = new KeepSender({ uow, clock: deps.clock });
       for (const hash of hashes) unwrapOrThrow(await keep.execute(workspaceId, account, hash));
