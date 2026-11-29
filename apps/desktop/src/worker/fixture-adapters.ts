@@ -91,17 +91,12 @@ const createDemoDocuments = (): DocumentAdapters => {
       return ok(all.slice(offset, offset + limit));
     },
     async messageIdsOfSender(_ws, _accountId, senderHash, limit) {
-      const sender = DEMO_DOCUMENT_SENDERS.find((s) => s.key === senderHash);
-      return ok((sender?.files ?? []).map(demoMessageId).slice(0, limit));
+      const files = DEMO_DOCUMENT_SENDERS.find((s) => s.key === senderHash)?.files ?? [];
+      return ok(files.map(demoMessageId).slice(0, limit));
     },
   };
-  return {
-    index,
-    store,
-    attachments: source,
-    writer: createFakeFolderWriter(),
-    chooseFolder: async () => "/Demo/Documents",
-  };
+  const writer = createFakeFolderWriter();
+  return { index, store, attachments: source, writer, chooseFolder: async () => "/Demo/Documents" };
 };
 
 /** How many of the fixture's own clean-up candidates the demo history already carried out (#114). */
