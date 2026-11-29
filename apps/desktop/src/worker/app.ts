@@ -208,7 +208,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
 
   const propose = proposeAfterScan({ bus, uow, clock, workspaceId, logger: adapters.logger });
-
   const modelsApp =
     adapters.models &&
     wireModels({
@@ -222,7 +221,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       logger: adapters.logger,
       settings,
     });
-
   const base = createHandlers({
     workspaceId,
     listAccounts: new ListAccounts({ uow }),
