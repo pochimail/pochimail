@@ -16,4 +16,8 @@ In scope: the Pochimail desktop app, its build and update pipeline, and handling
 ## Supported versions
 Only the latest stable release receives security fixes. There is no release yet.
 
-A dedicated disclosure address and an external security review are planned before 1.0.
+## How v1 is reviewed
+Honestly: a Reviewer-bot security pass and an open public call for review (below). There is no paid or external audit for v1. Progress is in the [security review log](docs/security.md#security-review-log).
+
+## Public call for review
+Researchers are welcome to review [docs/security.md](docs/security.md), the egress allowlist (`packages/net/src/egress/`), the OAuth code (`packages/net/src/oauth/`) and the encryption and secret storage code (`apps/desktop/src/main/secret-vault.ts`, `storage-key.ts`). Scope is as above. Report findings through the private advisory form, not a public issue.
