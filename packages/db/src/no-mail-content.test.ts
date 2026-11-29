@@ -193,6 +193,14 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
     db.close();
   });
 
+  // Guards: a brand-new database paying for a VACUUM it does not need, or left unmarked so every open retries the scrub.
+  it("a new database is marked as scrubbed at once", () => {
+    const db = new Database(freshPath());
+    unwrap(migrate(db));
+    expect(db.pragma("application_id", { simple: true })).toBe(6);
+    db.close();
+  });
+
   // Guards: the byte scan above passing because it cannot see anything.
   it("the same scan finds the clear text when the migration has no scrub", () => {
     const { path, db } = plainWalV5();
