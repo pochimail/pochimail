@@ -49,6 +49,33 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
+  // Guards: one company listed once per address (the same sender shown three times), or an index that stores more than a domain.
+  it("learns each sender's domain once, after which a company is one row and its emails still add up", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const before = await walk(client, "newsletter");
+    expect(before.every((row) => row.senderKey.startsWith("s:"))).toBe(true);
+    let learned = 0;
+    for (let n = 1; n > 0; ) {
+      n = (await client.call("review.indexSenders", { accountId: ACCOUNT })).indexed;
+      learned += n;
+    }
+    expect(learned).toBeGreaterThan(0);
+    const after = await walk(client, "newsletter");
+    expect(after.length).toBeLessThanOrEqual(before.length);
+    expect(after.reduce((sum, row) => sum + row.emails, 0)).toBe(
+      before.reduce((sum, row) => sum + row.emails, 0),
+    );
+    expect(after.every((row) => row.domain !== null && row.senderKey === `d:${row.domain}`)).toBe(
+      true,
+    );
+    expect(new Set(after.map((row) => row.domain)).size).toBe(after.length);
+    expect(
+      (await client.call("review.summary", { accountIds: [ACCOUNT] })).types.length,
+    ).toBeGreaterThan(0);
+    close();
+  });
+
   // Guards: an email with a protecting signal offered as pickable, or a label that cannot be undone at the provider.
   it("flags protected mail from stored signals, and a label applies and undoes through the provider", async () => {
     const { adapters, spy } = await makeAdapters();

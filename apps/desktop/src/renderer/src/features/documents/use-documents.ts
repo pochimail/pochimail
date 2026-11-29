@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useState } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
+import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { type DocumentItem, itemKey } from "./document-rows.tsx";
@@ -40,6 +41,7 @@ export function useDocuments() {
     },
   });
 
+  useIndexSenders(accountIds, key);
   const first = documents.data?.pages[0];
   const items =
     documents.data?.pages.flatMap((page) => (page.status === "ok" ? page.items : [])) ?? [];

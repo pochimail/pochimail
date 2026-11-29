@@ -12,7 +12,7 @@ export const SENDER_SAVE_LIMIT = 2000;
 
 export interface SenderRef {
   readonly accountId: AccountId;
-  readonly senderHash: string;
+  readonly senderKey: string;
 }
 
 /** Saves every real document of the chosen senders: their messages from the store, the attachments read live. */
@@ -35,7 +35,7 @@ export class SaveSenderDocuments {
       const ids = await this.deps.index.messageIdsOfSender(
         ws,
         sender.accountId,
-        sender.senderHash,
+        sender.senderKey,
         SENDER_SAVE_LIMIT,
       );
       if (!ids.ok) return ids;

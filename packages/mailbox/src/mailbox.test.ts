@@ -1,6 +1,7 @@
 // Guards: a message body, a foreign account's mail or a phantom event reaching storage, and a repository that loses labels, sequence or cursors.
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
+import { registrableDomain } from "./policies/registrable-domain.ts";
 import { MAX_SNIPPET_CHARS } from "./policies/sanitize-incoming.ts";
 import { createInMemoryMailbox } from "./testing/in-memory-mailbox.ts";
 import {
@@ -34,5 +35,17 @@ describe("StoreMessages", () => {
     const store = new StoreMessages({ uow: mailbox.uow });
     unwrap(await store.execute({ workspaceId: WS_A, accountId: ACCOUNT_1, messages: [] }));
     expect(mailbox.committedEvents()).toEqual([]);
+  });
+});
+
+// Guards: addresses of one company landing under different names, or a country suffix standing for a company.
+describe("registrableDomain", () => {
+  it("names the company for subdomains and country suffixes", () => {
+    expect(registrableDomain("a@mail.wanikani.com")).toBe("wanikani.com");
+    expect(registrableDomain("a@WaniKani.com")).toBe("wanikani.com");
+    expect(registrableDomain("a@shop.example.co.uk")).toBe("example.co.uk");
+    expect(registrableDomain("a@example.fr")).toBe("example.fr");
+    expect(registrableDomain("localhost")).toBe("localhost");
+    expect(registrableDomain("")).toBe("");
   });
 });

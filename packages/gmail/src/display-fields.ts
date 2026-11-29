@@ -6,12 +6,14 @@ import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import { displaySchema, fullMessageSchema, type GmailPart } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
-import { senderName } from "./sender-name.ts";
+import { senderDomain, senderName } from "./sender-name.ts";
 
 /** What a screen shows of a message: who sent it, never what it says. Fetched live by id and never stored (ADR 0014). */
 export interface DisplayFields {
   readonly id: string;
   readonly sender: string;
+  /** The sender's registrable domain, for grouping. */
+  readonly domain: string;
 }
 
 const DISPLAY_FIELDS = "id,payload/headers";
@@ -73,7 +75,11 @@ export class GmailDisplay {
       const parsed = displaySchema.safeParse(reply.value.json);
       if (!parsed.success) continue;
       const from = parsed.data.payload.headers.find((h) => h.name.toLowerCase() === "from");
-      out.push({ id: parsed.data.id, sender: senderName(from?.value ?? "") });
+      out.push({
+        id: parsed.data.id,
+        sender: senderName(from?.value ?? ""),
+        domain: senderDomain(from?.value ?? ""),
+      });
     }
     return ok(out);
   }

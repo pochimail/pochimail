@@ -33,7 +33,13 @@ describe("the review and Documents lists on a few thousand messages", () => {
         .run("has-document", at, WS_A);
     })();
 
-    const query = { category: "newsletter", protectingSignals: ["needs-reply"], limit: 51 };
+    const query = {
+      category: "newsletter",
+      protectingSignals: ["needs-reply"],
+      sort: "impact",
+      limit: 51,
+      offset: 0,
+    } as const;
     const facts = h.uow.reads.mailboxFacts;
     const documents = createSqliteDocumentStore(h.storage);
     const time = async <T>(run: () => Promise<T>) => {
@@ -59,19 +65,12 @@ describe("the review and Documents lists on a few thousand messages", () => {
     expect(docs.ms).toBeLessThan(500);
 
     const seen = new Set<string>();
-    let after: { lastReceivedAt: string; senderHash: string } | undefined;
-    for (;;) {
+    for (let offset = 0; ; offset += 100) {
       const page = unwrap(
-        await facts.senderGroups(WS_A, ACCOUNT_1, {
-          ...query,
-          limit: 100,
-          ...(after ? { after } : {}),
-        }),
+        await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, limit: 100, offset }),
       );
-      for (const g of page) seen.add(g.senderHash);
-      const last = page.at(-1);
-      if (page.length < 100 || last === undefined) break;
-      after = { lastReceivedAt: last.lastReceivedAt, senderHash: last.senderHash };
+      for (const g of page) seen.add(g.key);
+      if (page.length < 100) break;
     }
     expect(seen.size).toBe(SENDERS);
   });

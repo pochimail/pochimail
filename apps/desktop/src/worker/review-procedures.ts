@@ -1,31 +1,14 @@
-import type { Account } from "@pochimail/accounts/model/account";
+import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import type { DomainError } from "@pochimail/kernel/errors";
-import {
-  AccountId,
-  type AccountId as AccountIdType,
-  type WorkspaceId,
-} from "@pochimail/kernel/ids";
-import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import type { TypeSummary } from "@pochimail/cleanup/ports/mailbox-facts";
+import { AccountId, type AccountId as AccountIdType } from "@pochimail/kernel/ids";
 import { REVIEW_PAGE_SIZE, SENDER_MESSAGES_MAX } from "../shared/ipc/review-contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import { PROTECTED_CATEGORIES } from "./apply-procedure.ts";
+import type { ReviewProcedureDeps } from "./review-deps.ts";
+import { createReviewIndexProcedure } from "./review-index-procedure.ts";
 
-/** What a list needs to name a row: who sent each email, by id, live (the mailbox's display-fields port, structurally). */
-export interface DisplayReader {
-  fetchDisplayFields(
-    ids: readonly string[],
-    signal: CancelSignal,
-  ): AsyncResult<readonly { id: string; sender: string }[], DomainError>;
-}
-
-export interface ReviewProcedureDeps {
-  readonly workspaceId: WorkspaceId;
-  readonly uow: WorkflowUnitOfWork;
-  /** Reads sender names from the provider; without it the lists show no names. */
-  readonly displayFor?: (account: Account) => DisplayReader;
-}
+export type { DisplayReader, ReviewProcedureDeps } from "./review-deps.ts";
 
 const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
   if (!result.ok) throw result.error;
@@ -66,16 +49,28 @@ const nextCursorOf = (inner: string | null, index: number, accounts: number): st
   return index + 1 < accounts ? String(index + 1) : null;
 };
 
-/** Where a page of senders ended: the date and hash of its last sender, after the account's own position. */
-const afterOf = (
-  inner: string | undefined,
-): { lastReceivedAt: string; senderHash: string } | undefined => {
-  if (inner === undefined) return undefined;
-  const bar = inner.indexOf("|");
-  return bar === -1
-    ? undefined
-    : { lastReceivedAt: inner.slice(0, bar), senderHash: inner.slice(bar + 1) };
+/** A page's position inside its account: a whole number, else the start. */
+const offsetOf = (inner: string | undefined): number => {
+  const n = Number.parseInt(inner ?? "0", 10);
+  return Number.isInteger(n) && n >= 0 ? n : 0;
 };
+
+/** The accounts' summaries added up, one row per type that holds mail, in the sidebar's order. */
+const totalsByType = (rows: readonly TypeSummary[]) =>
+  EMAIL_TYPES.flatMap((type) => {
+    const ofType = rows.filter((row) => row.category === type);
+    if (ofType.length === 0) return [];
+    const sum = (pick: (row: TypeSummary) => number) =>
+      ofType.reduce((total, row) => total + pick(row), 0);
+    return [
+      {
+        type,
+        senders: sum((r) => r.senders),
+        emails: sum((r) => r.emails),
+        canUnsubscribe: sum((r) => r.canUnsubscribe),
+      },
+    ];
+  });
 
 const accountIdsOf = (raw: readonly string[]): AccountIdType[] =>
   raw.flatMap((id) => {
@@ -90,10 +85,19 @@ const accountIdsOf = (raw: readonly string[]): AccountIdType[] =>
  */
 export function createReviewProcedures(
   deps: ReviewProcedureDeps,
-): Pick<Handlers["procedures"], "review.senders" | "review.senderMessages" | "review.senderNames"> {
+): Pick<
+  Handlers["procedures"],
+  | "review.senders"
+  | "review.senderMessages"
+  | "review.senderNames"
+  | "review.summary"
+  | "review.indexSenders"
+> {
   const { uow, workspaceId } = deps;
   return {
-    "review.senders": async ({ accountIds, type, cursor }) => {
+    ...createReviewIndexProcedure(deps),
+    "review.senders": async ({ accountIds, type, sort, limit, domain, cursor }) => {
+      const pageSize = limit ?? REVIEW_PAGE_SIZE;
       const ids = accountIdsOf(accountIds);
       // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
       const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
@@ -102,44 +106,56 @@ export function createReviewProcedures(
       const accountId = ids[index];
       if (accountId === undefined) return { total, items: [], nextCursor: null };
 
-      const after = afterOf(inner);
+      const offset = offsetOf(inner);
       const found = unwrapOrThrow(
         await uow.reads.mailboxFacts.senderGroups(workspaceId, accountId, {
           category: type,
           protectingSignals: PROTECTING_SIGNALS,
-          limit: REVIEW_PAGE_SIZE + 1,
-          ...(after === undefined ? {} : { after }),
+          sort: sort ?? "impact",
+          limit: pageSize + 1,
+          offset,
+          ...(domain === undefined ? {} : { domain }),
         }),
       );
-      const groups = found.slice(0, REVIEW_PAGE_SIZE);
-      const last = groups.at(-1);
+      const groups = found.slice(0, pageSize);
       const nextCursor = nextCursorOf(
-        found.length > REVIEW_PAGE_SIZE && last !== undefined
-          ? `${last.lastReceivedAt}|${last.senderHash}`
-          : null,
+        found.length > pageSize ? String(offset + pageSize) : null,
         index,
         ids.length,
       );
       const keptSenders = await keptHashes(
         deps,
         accountId,
-        groups.map((g) => g.senderHash),
+        groups.flatMap((g) => (g.senderHash === null ? [] : [g.senderHash])),
       );
       return {
         total,
         nextCursor,
         items: groups.map((g) => ({
           accountId,
-          senderKey: g.senderHash,
+          senderKey: g.key,
+          domain: g.domain,
+          senders: g.senders,
           messageId: g.latestMessageId,
           emails: g.count,
+          firstAt: g.firstReceivedAt,
           lastAt: g.lastReceivedAt,
           sizeBytes: g.size,
-          protectedMail: PROTECTED_CATEGORIES.includes(type) || g.protecting,
+          protectedMail: PROTECTED_CATEGORIES.includes(type),
+          hasProtected: g.protecting,
           suspicious: g.suspicious,
-          kept: keptSenders.has(g.senderHash),
+          kept: g.senderHash !== null && keptSenders.has(g.senderHash),
+          canUnsubscribe: g.canUnsubscribe,
         })),
       };
+    },
+    "review.summary": async ({ accountIds }) => {
+      const rows: TypeSummary[] = [];
+      for (const accountId of accountIdsOf(accountIds))
+        rows.push(
+          ...unwrapOrThrow(await uow.reads.mailboxFacts.typeSummary(workspaceId, accountId)),
+        );
+      return { types: totalsByType(rows) };
     },
     "review.senderMessages": async ({ accountId, type, senderKeys }) => ({
       messageIds: [

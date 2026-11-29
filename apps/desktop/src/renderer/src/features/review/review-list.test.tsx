@@ -31,11 +31,16 @@ type List = OutputOf<"review.senders">;
 const row = (key: string, extra: Partial<List["items"][number]> = {}) => ({
   accountId: "a1",
   senderKey: key,
+  domain: `${key}.example` as string | null,
+  senders: 1,
   messageId: `msg-${key}`,
   emails: 2,
+  firstAt: "2026-01-05T10:00:00.000Z",
   lastAt: "2026-03-05T10:00:00.000Z",
   sizeBytes: 1_000_000,
   protectedMail: false,
+  hasProtected: false,
+  canUnsubscribe: true,
   suspicious: false,
   kept: false,
   ...extra,
@@ -68,6 +73,7 @@ const setup = (list: List, path = "/type/newsletter", options: { names?: "offlin
       "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
       "scan.status": () => [],
       "review.senders": () => list,
+      "review.indexSenders": () => ({ indexed: 0 }),
       "review.senderMessages": ({ senderKeys }) => ({ messageIds: senderKeys.flatMap(emailsOf) }),
       "review.senderNames": ({ messageIds }) =>
         options.names === "offline"
@@ -137,11 +143,21 @@ describe("review lists (#133-#137)", () => {
     expect(screen.queryByText("Nothing to clean here")).toBeNull();
   });
 
-  // Guards: a list held back by names it has not got (offline, or the provider failing).
-  it("lists the senders even when their names cannot be read", async () => {
+  // Guards: a list held back by names it has not got, or an "Unknown sender" flash where the domain is known.
+  it("shows the domain when no name can be read, never 'Unknown sender'", async () => {
     setup(ok([row("1")]), "/type/newsletter", { names: "offline" });
-    expect(await screen.findByText("Unknown sender")).toBeTruthy();
+    expect(await screen.findByText("1.example")).toBeTruthy();
     expect(screen.getByText(/2 emails/u)).toBeTruthy();
+    expect(screen.queryByText("Unknown sender")).toBeNull();
+  });
+
+  // Guards: one company listed once per address (the same sender shown three times), or a protected address splitting the row.
+  it("shows one row for a company with several addresses, protected in part", async () => {
+    setup(ok([row("1", { senders: 3, emails: 6, hasProtected: true })]));
+    expect(await screen.findAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.getByText(/3 addresses/u)).toBeTruthy();
+    expect(screen.getByText(/Protected/u)).toBeTruthy();
+    expect(await checkbox("Sender 1")).not.toHaveProperty("disabled", true);
   });
 
   // Guards: a protected sender picked for the person, or reachable by Pick all.

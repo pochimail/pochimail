@@ -65,29 +65,62 @@ export interface AccountFigures {
   readonly totalSize: number;
 }
 
-/** One sender's mail of one type, aggregated by the store: what a review row shows, with no content (ADR 0014). */
+/**
+ * One row of a review list, aggregated by the store, with no content (ADR 0014): a company when its sender domain is
+ * known (all its senders in one group), else one sender.
+ */
 export interface SenderGroup {
-  /** The keyed sender digest, never the address; empty for mail stored before senders were hashed. */
-  readonly senderHash: string;
-  /** The sender's newest message of the type: the one id a screen reads the sender's display name from. */
+  /** `d:<domain>` for a company, `s:<sender hash>` for one sender: what the actions name. Never an address. */
+  readonly key: string;
+  /** The registrable domain when known. */
+  readonly domain: string | null;
+  /** How many senders the group holds. */
+  readonly senders: number;
+  /** The newest message of the group: the one id a display name is read from. */
   readonly latestMessageId: MessageId;
   readonly count: number;
+  readonly firstReceivedAt: string;
   readonly lastReceivedAt: string;
   /** Combined size of the messages whose size is known; null when none is. */
   readonly size: number | null;
-  /** Some message of the sender carries a suspicious flag. */
+  /** Some message of the group carries a suspicious flag. */
   readonly suspicious: boolean;
-  /** Some message of the sender carries a stored signal that protects it (ADR 0012). */
+  /** Some message of the group carries a stored signal that protects it (ADR 0012). */
   readonly protecting: boolean;
+  /** Some message of the group offers an unsubscribe link. */
+  readonly canUnsubscribe: boolean;
+  /** The sender hash when the group is one sender, else null: Keep rules are per sender. */
+  readonly senderHash: string | null;
 }
+
+export const SENDER_GROUP_SORTS = ["impact", "recent", "name"] as const;
+export type SenderGroupSort = (typeof SENDER_GROUP_SORTS)[number];
 
 export interface SenderGroupsQuery {
   readonly category: string;
   /** The signal kinds that protect an email; passed in because cleanup owns that list. */
   readonly protectingSignals: readonly string[];
+  /** `impact` is volume times frequency; `name` is the domain, else the sender hash. */
+  readonly sort: SenderGroupSort;
   readonly limit: number;
-  /** Where the previous page ended: groups come newest first, then by sender hash. */
-  readonly after?: { readonly lastReceivedAt: string; readonly senderHash: string };
+  readonly offset: number;
+  /** Lists the senders of this one company instead of the groups. */
+  readonly domain?: string;
+}
+
+/** What one type of mail holds, for the header and the tabs. */
+export interface TypeSummary {
+  readonly category: string;
+  readonly senders: number;
+  readonly emails: number;
+  /** Senders with at least one email that offers an unsubscribe link. */
+  readonly canUnsubscribe: number;
+}
+
+/** A sender whose domain is not known yet, with the message its domain is read from. */
+export interface UnindexedSender {
+  readonly senderHash: string;
+  readonly messageId: MessageId;
 }
 
 /** What cleanup reads about mail, as plain data. The adapter maps it from the other domains' rows. */
@@ -102,23 +135,31 @@ export interface MailboxFacts {
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
   ): AsyncResult<readonly AccountFigures[], StorageError>;
-  /**
-   * The account's decided mail of one type, one entry per sender, newest first, at most `limit` after `after`.
-   * One aggregate read, whatever the mailbox size.
-   */
+  /** One aggregate read per page of one type's groups, whatever the mailbox size. */
   senderGroups(
     ws: WorkspaceId,
     accountId: AccountId,
     q: SenderGroupsQuery,
   ): AsyncResult<readonly SenderGroup[], StorageError>;
-  /** The ids of the account's decided mail of one type from these senders, at most `limit`. */
+  /** The ids of the account's decided mail of one type from these groups (`SenderGroup.key`), at most `limit`. */
   messageIdsOfSenders(
     ws: WorkspaceId,
     accountId: AccountId,
     category: string,
-    senderHashes: readonly string[],
+    keys: readonly string[],
     limit: number,
   ): AsyncResult<readonly MessageId[], StorageError>;
+  /** Senders, domains and emails per type of the account's decided mail. */
+  typeSummary(
+    ws: WorkspaceId,
+    accountId: AccountId,
+  ): AsyncResult<readonly TypeSummary[], StorageError>;
+  /** Up to `limit` senders of decided mail whose domain is not stored yet. */
+  unindexedSenders(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    limit: number,
+  ): AsyncResult<readonly UnindexedSender[], StorageError>;
   /** The decisions recorded for these messages; a message without one is left out. */
   decisions(
     ws: WorkspaceId,

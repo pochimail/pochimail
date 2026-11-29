@@ -21,7 +21,8 @@ export const documentsQueries = {
           .array(
             z.object({
               accountId,
-              senderKey: z.string().max(200),
+              senderKey: z.string().max(300),
+              domain: z.string().max(255).nullable(),
               messageId: z.string().min(1).max(200),
               emails: count,
               lastAt: z.string().max(40),
@@ -50,7 +51,7 @@ export const documentsMutations = {
   "documents.save": {
     input: z.object({
       senders: z
-        .array(z.object({ accountId, senderKey: z.string().max(200) }))
+        .array(z.object({ accountId, senderKey: z.string().max(300) }))
         .min(1)
         .max(DOCUMENT_PAGE_SIZE),
     }),

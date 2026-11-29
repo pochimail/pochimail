@@ -27,16 +27,21 @@ function chunksOf(rows: readonly SenderRef[]): { accountId: string; messageIds: 
  * Who sent each row's mail, read live from the provider after the list is on screen, so a slow or missing answer
  * never holds the list back. Names live in this cache only (ADR 0014); a row without one has no name yet.
  */
-export function useSenderNames(
-  rows: readonly SenderRef[],
-): (accountId: string, messageId: string) => string | undefined {
+export function useSenderNames(rows: readonly SenderRef[]): {
+  /** The display name once read; undefined until then. */
+  readonly nameOf: (accountId: string, messageId: string) => string | undefined;
+  /** Every name has been asked for and answered (or failed). */
+  readonly settled: boolean;
+} {
   const client = useWorkerClient();
   const chunks = chunksOf(rows);
   const results = useQueries({
     queries: chunks.map(({ accountId, messageIds }) => ({
       queryKey: queryKeys.senderNames(accountId, messageIds),
       queryFn: () => client.call("review.senderNames", { accountId, messageIds }),
+      // A name is read once per session: revisiting a list is instant.
       staleTime: Number.POSITIVE_INFINITY,
+      gcTime: Number.POSITIVE_INFINITY,
       retry: false,
     })),
   });
@@ -46,5 +51,8 @@ export function useSenderNames(
     for (const { messageId, name } of result.data.names)
       names.set(nameKey(chunks[i]?.accountId ?? "", messageId), name);
   });
-  return (accountId, messageId) => names.get(nameKey(accountId, messageId));
+  return {
+    nameOf: (accountId, messageId) => names.get(nameKey(accountId, messageId)),
+    settled: results.every((result) => !result.isPending),
+  };
 }

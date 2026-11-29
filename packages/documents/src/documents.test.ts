@@ -48,7 +48,8 @@ const file = (
 
 const sender = (n: number, account = a1, count = 1) => ({
   accountId: account,
-  senderHash: `s${n}`,
+  senderKey: `s${n}`,
+  domain: null,
   latestMessageId: `m${n}` as MessageId,
   count,
   lastReceivedAt: "2026-01-01T00:00:00.000Z",
@@ -77,7 +78,7 @@ describe("ListDocuments", () => {
     expect(first.senders).toHaveLength(50);
     expect(first.nextOffset).toBe(50);
     const last = unwrap(await list.execute(ws, { accountIds: [a1], offset: 50 }));
-    expect(last.senders.map((s) => s.senderHash)).toEqual(["s50"]);
+    expect(last.senders.map((s) => s.senderKey)).toEqual(["s50"]);
     expect(last.nextOffset).toBeNull();
   });
 
@@ -86,7 +87,7 @@ describe("ListDocuments", () => {
     const page = unwrap(
       await new ListDocuments({ index }).execute(ws, { accountIds: [a2], offset: 0 }),
     );
-    expect(page.senders.map((s) => s.senderHash)).toEqual(["s2"]);
+    expect(page.senders.map((s) => s.senderKey)).toEqual(["s2"]);
     expect(page.senders[0]).not.toHaveProperty("messageIds");
   });
 });
@@ -110,7 +111,7 @@ describe("SaveSenderDocuments", () => {
     const outcome = unwrap(
       await new SaveSenderDocuments({ index, source, save }).execute(
         ws,
-        [{ accountId: a1, senderHash: "s1" }],
+        [{ accountId: a1, senderKey: "s1" }],
         live(),
       ),
     );
@@ -128,8 +129,8 @@ describe("SaveSenderDocuments", () => {
       await new SaveSenderDocuments({ index, source, save }).execute(
         ws,
         [
-          { accountId: a1, senderHash: "s1" },
-          { accountId: a1, senderHash: "s2" },
+          { accountId: a1, senderKey: "s1" },
+          { accountId: a1, senderKey: "s2" },
         ],
         live(),
       ),

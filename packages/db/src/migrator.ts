@@ -12,6 +12,7 @@ import typesSql from "./migrations/0008_email_types.sql?raw";
 import documentsSql from "./migrations/0009_saved_documents.sql?raw";
 import learnedSql from "./migrations/0010_learned_rules.sql?raw";
 import senderIndexesSql from "./migrations/0011_sender_indexes.sql?raw";
+import senderDomainsSql from "./migrations/0012_sender_domains.sql?raw";
 
 export interface Migration {
   /** 1, 2, 3…: the value `PRAGMA user_version` holds once it has run. */
@@ -37,6 +38,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 9, sql: documentsSql },
   { version: 10, sql: learnedSql },
   { version: 11, sql: senderIndexesSql },
+  { version: 12, sql: senderDomainsSql },
 ];
 
 /**

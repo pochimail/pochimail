@@ -23,6 +23,10 @@ export const reviewListMessages = {
     "review.list.more": { text: "Show more", params: [] },
     "review.row.suspicious": { text: "Suspicious", params: [] },
     "review.row.protected": { text: "Protected", params: [] },
+    "review.row.addresses": {
+      text: "{count, plural, one {# address} other {# addresses}}",
+      params: ["count"],
+    },
     "review.row.emails": {
       text: "{count, plural, one {# email} other {# emails}}",
       params: ["count"],
@@ -117,6 +121,10 @@ export const reviewListMessages = {
     "review.list.more": { text: "Afficher plus", params: [] },
     "review.row.suspicious": { text: "Suspect", params: [] },
     "review.row.protected": { text: "Protégé", params: [] },
+    "review.row.addresses": {
+      text: "{count, plural, one {# adresse} other {# adresses}}",
+      params: ["count"],
+    },
     "review.row.emails": {
       text: "{count, plural, one {# email} other {# emails}}",
       params: ["count"],
@@ -208,6 +216,10 @@ export const reviewListMessages = {
     "review.list.more": { text: "さらに表示", params: [] },
     "review.row.suspicious": { text: "不審", params: [] },
     "review.row.protected": { text: "保護中", params: [] },
+    "review.row.addresses": {
+      text: "{count, plural, other {# 件のアドレス}}",
+      params: ["count"],
+    },
     "review.row.emails": {
       text: "{count, plural, other {# 件のメール}}",
       params: ["count"],

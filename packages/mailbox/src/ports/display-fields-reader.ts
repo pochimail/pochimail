@@ -7,6 +7,8 @@ export const displayFieldsSchema = z.object({
   id: messageIdSchema,
   /** The sender's display name, else its domain. */
   sender: z.string(),
+  /** The sender's registrable domain, empty when the address has none: what lists group by (ADR 0014 addendum). */
+  domain: z.string(),
 });
 export type DisplayFields = z.infer<typeof displayFieldsSchema>;
 

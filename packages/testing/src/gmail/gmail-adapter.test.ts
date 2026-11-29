@@ -169,8 +169,8 @@ describe("Gmail adapter", () => {
     expect(unwrap(await h.provider.fetchBody(id(1), live()))).toBe("Hello, invented body");
     h.deliver(makeIncomingMessage(2, { from: "Pat Example <pat@example.org>" }));
     expect(unwrap(await h.provider.fetchDisplayFields(["msg-1", "msg-2"], live()))).toEqual([
-      { id: "msg-1", sender: "example.com" },
-      { id: "msg-2", sender: "Pat Example" },
+      { id: "msg-1", sender: "example.com", domain: "example.com" },
+      { id: "msg-2", sender: "Pat Example", domain: "example.org" },
     ]);
   });
 

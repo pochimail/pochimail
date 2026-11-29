@@ -8,7 +8,7 @@ import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
 import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
-import { reviewQueries } from "./review-contract.ts";
+import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
@@ -152,6 +152,7 @@ export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
 const mutations = {
   ...cleanupMutations,
+  ...reviewMutations,
   ...documentsMutations,
   /** Real sign-in in the system browser, run by the worker. The answer carries no token: those never leave it. */
   "accounts.connect": {

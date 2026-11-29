@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
+import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 
@@ -54,10 +55,12 @@ export function useReviewList(type: EmailType) {
       client.call("review.senders", {
         accountIds,
         type,
+        sort: "impact",
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  useIndexSenders(accountIds, key);
   const first = list.data?.pages[0];
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   // Nothing protected is ever pickable, whatever the picks hold (ADR 0012).
