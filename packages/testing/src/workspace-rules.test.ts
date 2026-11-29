@@ -55,6 +55,7 @@ describe("workspace rules (ADR 0001)", () => {
         "@pochimail/testing",
         "@pochimail/tsconfig",
         "@pochimail/ui",
+        "@pochimail/website",
         "@pochimail/workflows",
       ].sort(),
     );

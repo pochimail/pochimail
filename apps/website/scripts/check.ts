@@ -1,14 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { LIMITED_USE } from "../src/policy/types.ts";
+import { BASE_PATH, PAGES, pageDir, USER_LOCALES } from "../src/site.ts";
 
-/** The one place the site is served from; relative links must resolve under it (and under any other base, as they stay relative). */
-const BASE_PATH = "/pochimail/";
 const ORIGIN = "https://example.test";
 /** Plain links (not resources) may leave the site for these hosts only. */
 const LINK_HOSTS = new Set(["github.com", "developers.google.com", "myaccount.google.com"]);
-
-export const LIMITED_USE =
-  "Pochimail's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.";
+const SCOPES = ["gmail.readonly", "gmail.modify", "gmail.send"];
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -43,10 +41,9 @@ const fileFor = (dist: string, pathname: string): string => {
     : candidate;
 };
 
+/** A local reference must stay under the base path and point at a file the build wrote. */
 const localProblem = (dist: string, page: string, reference: string): string | undefined => {
   if (reference.startsWith("#") || reference === "") return undefined;
-  if (reference.startsWith("/"))
-    return `${page}: "${reference}" starts with "/" and escapes ${BASE_PATH}`;
   const served = new URL(reference, `${ORIGIN}${BASE_PATH}${page}`);
   if (!served.pathname.startsWith(BASE_PATH)) return `${page}: "${reference}" leaves ${BASE_PATH}`;
   return existsSync(fileFor(dist, served.pathname))
@@ -55,10 +52,11 @@ const localProblem = (dist: string, page: string, reference: string): string | u
 };
 
 const resourceProblems = (dist: string, page: string, references: string[]): string[] =>
-  references.flatMap((reference) => {
-    if (isExternal(reference)) return [`${page}: external resource "${reference}"`];
-    return localProblem(dist, page, reference) ?? [];
-  });
+  references.flatMap((reference) =>
+    isExternal(reference)
+      ? [`${page}: external resource "${reference}"`]
+      : (localProblem(dist, page, reference) ?? []),
+  );
 
 const linkProblems = (dist: string, page: string, hrefs: string[]): string[] =>
   hrefs.flatMap((href) => {
@@ -75,30 +73,38 @@ const linkProblems = (dist: string, page: string, hrefs: string[]): string[] =>
       : [`${page}: link to a host the site does not allow: "${href}"`];
   });
 
-const policyProblems = (policy: string, contactEmail: string): string[] => {
-  const text = policy.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+const textOf = (html: string): string =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, " ");
+
+/** What Google's review reads, in every language. */
+const policyProblems = (label: string, policy: string, contactEmail: string): string[] => {
   const problems: string[] = [];
-  if (!text.includes(LIMITED_USE))
-    problems.push("privacy: the Limited Use sentence is missing or changed");
-  for (const scope of ["gmail.readonly", "gmail.modify", "gmail.send"])
-    if (!text.includes(scope)) problems.push(`privacy: scope ${scope} is not listed`);
-  if (/mail\.google\.com/.test(text))
-    problems.push("privacy: lists a scope the app never requests");
+  if (!textOf(policy).includes(LIMITED_USE))
+    problems.push(`${label}: the Limited Use sentence is missing or changed`);
+  for (const scope of SCOPES)
+    if (!textOf(policy).includes(scope)) problems.push(`${label}: scope ${scope} is not listed`);
+  if (/mail\.google\.com/.test(textOf(policy)))
+    problems.push(`${label}: lists a scope the app never requests`);
   if (!policy.includes(`mailto:${contactEmail}`))
-    problems.push("privacy: the contact address is missing");
-  if (!/Last updated:\s*<time datetime="\d{4}-\d{2}-\d{2}"/.test(policy))
-    problems.push("privacy: no last-updated date");
-  if (!/\/commits\/[^"]*privacy/.test(policy))
-    problems.push("privacy: no link to the policy history");
+    problems.push(`${label}: the contact address is missing`);
+  if (!/<time dateTime="\d{4}-\d{2}-\d{2}"/i.test(policy))
+    problems.push(`${label}: no last-updated date`);
+  if (!/\/commits\/[^"]*policy/.test(policy))
+    problems.push(`${label}: no link to the policy history`);
   return problems;
 };
 
 const pageProblems = (dist: string, page: string): string[] => {
   const html = readFileSync(join(dist, page), "utf8");
   // Resolve relative to the page's own folder: `privacy/index.html` is served at `privacy/`.
-  const from = page.endsWith("index.html") ? page.slice(0, -"index.html".length) : page;
+  const from = page.slice(0, -"index.html".length);
   return [
-    ...(/\{\{\w+\}\}/.test(html) ? [`${page}: unfilled placeholder`] : []),
+    ...(/\{(?:contactEmail|repositoryUrl|privacyUrl|historyUrl|date)\}/.test(html)
+      ? [`${page}: unfilled placeholder`]
+      : []),
     ...resourceProblems(dist, from, [
       ...attributes(html, "script", "src"),
       ...attributes(html, "link", "href"),
@@ -120,15 +126,17 @@ const sourceProblems = (src: string): string[] =>
     const text = readFileSync(file, "utf8");
     if (name.endsWith(".css") && /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(text))
       return [`src/${name}: a color literal; use the app's tokens`];
-    if (name.endsWith(".html") && /\sstyle\s*=/i.test(text))
-      return [`src/${name}: an inline style; use the stylesheet and the app's tokens`];
+    if (name.endsWith(".tsx") && /\sstyle\s*=/.test(text))
+      return [`src/${name}: an inline style; use utilities and the app's tokens`];
     return [];
   });
 
 /** Everything wrong with a built site; an empty list means it can be deployed. */
-export const checkSite = (root: string, dist: string = join(root, "site", "dist")): string[] => {
-  const siteDir = join(root, "site");
-  const config = JSON.parse(readFileSync(join(siteDir, "site.config.json"), "utf8")) as {
+export const checkSite = (
+  dist: string,
+  website: string = join(import.meta.dirname, ".."),
+): string[] => {
+  const config = JSON.parse(readFileSync(join(website, "site.config.json"), "utf8")) as {
     contactEmail: string;
   };
   const files = walk(dist).map((file) =>
@@ -137,26 +145,30 @@ export const checkSite = (root: string, dist: string = join(root, "site", "dist"
       .split("\\")
       .join("/"),
   );
-  const policyFile = join(dist, "privacy", "index.html");
+  const expected = USER_LOCALES.flatMap((locale) =>
+    PAGES.map((page) => `${pageDir(locale, page)}index.html`),
+  );
   return [
-    ...files.filter((file) => file.endsWith(".html")).flatMap((page) => pageProblems(dist, page)),
+    ...expected.filter((file) => !files.includes(file)).map((file) => `${file} is missing`),
+    ...files.filter((file) => file.endsWith(".html")).flatMap((file) => pageProblems(dist, file)),
     ...files
       .filter((file) => file.endsWith(".css"))
       .flatMap((file) =>
         resourceProblems(dist, file, cssUrls(readFileSync(join(dist, file), "utf8"))),
       ),
-    ...(existsSync(policyFile)
-      ? policyProblems(readFileSync(policyFile, "utf8"), config.contactEmail)
-      : ["privacy/index.html is missing"]),
-    ...(existsSync(join(dist, "index.html")) ? [] : ["index.html is missing"]),
-    ...sourceProblems(join(siteDir, "src")),
+    ...USER_LOCALES.flatMap((locale) => {
+      const file = join(dist, pageDir(locale, "privacy"), "index.html");
+      return existsSync(file)
+        ? policyProblems(`privacy (${locale})`, readFileSync(file, "utf8"), config.contactEmail)
+        : [];
+    }),
+    ...sourceProblems(join(website, "src")),
   ];
 };
 
 if (import.meta.main) {
-  const root = join(import.meta.dirname, "..", "..");
-  const problems = checkSite(root);
+  const problems = checkSite(join(import.meta.dirname, "..", "dist"));
   for (const problem of problems) console.error(`FAIL ${problem}`);
   if (problems.length > 0) process.exit(1);
-  process.stdout.write("site: ok\n");
+  process.stdout.write("website: ok\n");
 }
