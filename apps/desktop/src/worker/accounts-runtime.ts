@@ -5,6 +5,7 @@ import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { openStorage } from "@pochimail/db/open-storage";
+import { createSqliteAttachmentCatalog } from "@pochimail/db/sqlite-attachment-catalog";
 import { createSqliteDocumentStore } from "@pochimail/db/sqlite-document-store";
 import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
 import { createSqliteLearnedRules } from "@pochimail/db/sqlite-learned-rules";
@@ -145,6 +146,7 @@ export const createAccountsRuntime = (
     },
   };
   const documentStore = createSqliteDocumentStore(storage.value);
+  const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
 
   const app = createWorkerApp({
     workspaceId: LOCAL_WORKSPACE,
@@ -174,6 +176,7 @@ export const createAccountsRuntime = (
     documents: {
       index: documentStore,
       store: documentStore,
+      catalog: attachmentCatalog,
       attachments: createAccountAttachments({
         workspaceId: LOCAL_WORKSPACE,
         uow,

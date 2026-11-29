@@ -6,13 +6,14 @@ import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import type { AttachmentInfo } from "./model/attachment-info.ts";
-import { safeFileName } from "./policies/file-name.ts";
+import { DEFAULT_DOCUMENT_LAYOUT } from "./model/layout.ts";
 import { exporterContract } from "./testing/exporter-contract.ts";
 import { createFakeAttachmentSource } from "./testing/fake-attachment-source.ts";
 import { createFakeDocumentIndex } from "./testing/fake-document-index.ts";
 import { createFakeExporter } from "./testing/fake-exporter.ts";
 import { createFakeFolderWriter } from "./testing/fake-folder-writer.ts";
 import { folderWriterContract } from "./testing/folder-writer-contract.ts";
+import { createInMemoryAttachmentCatalog } from "./testing/in-memory-attachment-catalog.ts";
 import { createInMemorySavedDocumentStore } from "./testing/in-memory-saved-document-store.ts";
 import { savedDocumentStoreContract } from "./testing/saved-document-store-contract.ts";
 import { FolderChoice } from "./use-cases/folder-choice.ts";
@@ -66,7 +67,19 @@ function setup() {
   const writer = createFakeFolderWriter();
   const folder = new FolderChoice({ store });
   const clock = { now: () => new Date("2026-02-02T00:00:00.000Z") };
-  const save = new SaveDocuments({ source, store, writer, folder, clock });
+  const catalog = createInMemoryAttachmentCatalog(
+    ["m0", "m1", "m2"].map((messageId) => ({
+      accountId: a1,
+      messageId,
+      receivedAt: "2026-03-12T10:00:00.000Z",
+      domain: "amazon.com",
+    })),
+  );
+  const organization = {
+    layout: async () => DEFAULT_DOCUMENT_LAYOUT,
+    accountFolder: async () => "Account",
+  };
+  const save = new SaveDocuments({ source, store, catalog, organization, writer, folder, clock });
   return { source, store, writer, folder, save };
 }
 
@@ -140,13 +153,16 @@ describe("SaveSenderDocuments", () => {
 });
 
 describe("SaveDocuments", () => {
-  it("writes the file in the chosen folder and records only its destination (guards a save that goes elsewhere)", async () => {
+  it("writes the file into its Kind/Sender/Year folder with a generated name and never the attachment name (guards a save that goes elsewhere)", async () => {
     const { source, writer, store, folder, save } = setup();
     source.attach(file("m0", "1", { name: "../etc/invoice.pdf" }), bytes(7, 7));
     folder.choose(ws, "/docs");
     const outcome = unwrap(await save.execute(ws, [{ accountId: a1, id: "m0/1" }], live()));
     expect(outcome).toEqual({ saved: 1, alreadySaved: 0, failed: 0 });
-    expect([...writer.files().keys()]).toEqual(["/docs/invoice.pdf"]);
+    expect([...writer.files().keys()]).toEqual([
+      "/docs/Invoices/amazon.com/2026/2026-03-12 Amazon invoice.pdf",
+    ]);
+    expect(unwrap(await store.atRoot(ws, "/docs"))).toEqual([]);
     expect(unwrap(await store.lastDestination(ws))).toBe("/docs");
   });
 
@@ -214,17 +230,5 @@ describe("SaveDocuments", () => {
     const restarted = new FolderChoice({ store });
     expect(unwrap(await restarted.current(ws))).toBe("/docs");
     expect(writer.files().size).toBe(1);
-  });
-});
-
-describe("safeFileName", () => {
-  it("keeps a plain name and strips paths, dots and control characters (guards writing outside the folder)", () => {
-    expect(safeFileName("invoice.pdf")).toBe("invoice.pdf");
-    expect(safeFileName("../../etc/passwd")).toBe("passwd");
-    expect(safeFileName("C:\\Users\\a\\b.pdf")).toBe("b.pdf");
-    expect(safeFileName("..hidden")).toBe("hidden");
-    expect(safeFileName("a\u0000b?.pdf")).toBe("a_b_.pdf");
-    expect(safeFileName("///")).toBe("document");
-    expect(safeFileName("x".repeat(500))).toHaveLength(120);
   });
 });

@@ -5,6 +5,8 @@
   "action_log": [
     "{\"seq\":1,\"workspace_id\":\"w1\",\"id\":\"log1\",\"action_id\":\"act1\",\"idempotency_key\":\"k1\",\"batch_id\":\"b1\",\"outcome\":\"applied\",\"account_id\":\"a1\",\"command_kind\":\"archive\",\"message_count\":1,\"inverse_kind\":\"unarchive\",\"command\":\"{\\\"kind\\\":\\\"archive\\\",\\\"messageIds\\\":[\\\"m1\\\"]}\",\"inverse\":\"{\\\"kind\\\":\\\"unarchive\\\",\\\"messageIds\\\":[\\\"m1\\\"]}\",\"irreversible\":0,\"irreversible_reason\":null,\"error_code\":null,\"denial_reason\":null,\"at\":\"2026-01-04T00:00:00.000Z\"}"
   ],
+  "attachment": [],
+  "attachment_scan": [],
   "cursor": [
     "{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"scope\":\"inbox\",\"token\":\"hist-1\"}"
   ],

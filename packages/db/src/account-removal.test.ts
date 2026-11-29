@@ -121,6 +121,8 @@ describe("account removal: events, jobs, log and schema coverage", () => {
     // Adding an account-scoped table means adding it here on purpose; remove() finds it on its own.
     expect(scoped()).toEqual([
       "action_log",
+      "attachment",
+      "attachment_scan",
       "cursor",
       "derived",
       "digest_state",

@@ -22,16 +22,18 @@ folderWriterContract(() => {
     writer: createNodeFolderWriter(),
     folder,
     contents: async () =>
-      readdirSync(folder).map((name) => new Uint8Array(readFileSync(join(folder, name)))),
+      readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => new Uint8Array(readFileSync(join(entry.parentPath, entry.name)))),
   };
 });
 
 it("numbers a taken name before the extension and reports a folder that does not exist", async () => {
   const folder = fresh();
   const writer = createNodeFolderWriter();
-  await writer.write(folder, "a.pdf", new Uint8Array([1]));
-  await writer.write(folder, "a.pdf", new Uint8Array([2]));
+  await writer.write(folder, [], "a.pdf", new Uint8Array([1]));
+  await writer.write(folder, [], "a.pdf", new Uint8Array([2]));
   expect(readdirSync(folder).sort()).toEqual(["a (1).pdf", "a.pdf"]);
-  const missing = await writer.write(join(folder, "nope"), "a.pdf", new Uint8Array([1]));
+  const missing = await writer.write(join(folder, "nope"), ["PDFs"], "a.pdf", new Uint8Array([1]));
   expect(!missing.ok && missing.error.code).toBe("storage.failed");
 });

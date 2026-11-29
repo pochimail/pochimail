@@ -1,26 +1,90 @@
-import { writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import {
+  copyFile,
+  link,
+  mkdir,
+  readdir,
+  readFile,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
+import { extname, join, relative, sep } from "node:path";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { StorageError } from "@pochimail/kernel/errors";
-import { err, ok } from "@pochimail/kernel/result";
+import { err, ok, type Result } from "@pochimail/kernel/result";
 
 const MAX_VARIANTS = 1000;
 
-/** The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". */
-export const createNodeFolderWriter = (): FolderWriter => ({
-  async write(folder, fileName, bytes) {
-    const extension = extname(fileName);
-    const stem = fileName.slice(0, fileName.length - extension.length);
+const failed = (message: string, cause?: unknown): Result<never, StorageError> =>
+  err(new StorageError(message, { cause }));
+const isExisting = (cause: unknown) => (cause as { code?: unknown }).code === "EEXIST";
+/** A path as the database keeps it: relative to the folder, with "/" on every system. */
+const relativePath = (folder: string, path: string) => relative(folder, path).split(sep).join("/");
+
+/**
+ * Creates `fileName` under `segments`, trying "name (1).ext" while a name is taken, so nothing is replaced. `create`
+ * fails with EEXIST when the target exists; the folders are made first, but never the chosen folder itself.
+ */
+async function place(
+  folder: string,
+  segments: readonly string[],
+  fileName: string,
+  create: (target: string) => Promise<void>,
+): Promise<Result<string, StorageError>> {
+  const extension = extname(fileName);
+  const stem = fileName.slice(0, fileName.length - extension.length);
+  try {
+    if (!(await stat(folder)).isDirectory()) return failed("The folder is not a folder");
+    const directory = join(folder, ...segments);
+    await mkdir(directory, { recursive: true });
     for (let n = 0; n < MAX_VARIANTS; n += 1) {
-      const name = n === 0 ? fileName : `${stem} (${n})${extension}`;
+      const target = join(directory, n === 0 ? fileName : `${stem} (${n})${extension}`);
       try {
-        await writeFile(join(folder, name), bytes, { flag: "wx" });
-        return ok(undefined);
+        await create(target);
+        return ok(relativePath(folder, target));
       } catch (cause) {
-        if ((cause as { code?: unknown }).code !== "EEXIST")
-          return err(new StorageError("Could not write the file", { cause }));
+        if (!isExisting(cause)) return failed("Could not write the file", cause);
       }
     }
-    return err(new StorageError("Could not find a free file name"));
+    return failed("Could not find a free file name");
+  } catch (cause) {
+    return failed("Could not write the file", cause);
+  }
+}
+
+/** The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". */
+export const createNodeFolderWriter = (): FolderWriter => ({
+  write: (folder, segments, fileName, bytes) =>
+    place(folder, segments, fileName, (target) => writeFile(target, bytes, { flag: "wx" })),
+  async list(folder) {
+    try {
+      const entries = await readdir(folder, { withFileTypes: true });
+      return ok(entries.filter((e) => e.isFile()).map((e) => e.name));
+    } catch (cause) {
+      return failed("Could not read the folder", cause);
+    }
   },
+  async sha256Of(folder, path) {
+    try {
+      return ok(
+        createHash("sha256")
+          .update(await readFile(join(folder, path)))
+          .digest("hex"),
+      );
+    } catch (cause) {
+      return failed("Could not read the file", cause);
+    }
+  },
+  move: (folder, from, segments, fileName) =>
+    place(folder, segments, fileName, async (target) => {
+      // Both fail when the target exists, so a move never replaces a file; the old name goes last. A copy stands in where links are not supported.
+      const source = join(folder, from);
+      await link(source, target).catch((cause: unknown) => {
+        if (isExisting(cause)) throw cause;
+        return copyFile(source, target, constants.COPYFILE_EXCL);
+      });
+      await unlink(source);
+    }),
 });

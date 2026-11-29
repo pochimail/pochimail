@@ -4,8 +4,11 @@ import { Cancelled, InvalidStateError, type StorageError } from "@pochimail/kern
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { AttachmentInfo } from "../model/attachment-info.ts";
+import type { DocumentLayout } from "../model/layout.ts";
 import { parseDocumentId } from "../model/saved-document.ts";
-import { safeFileName } from "../policies/file-name.ts";
+import { baseKindOf, extensionOf, kindOf } from "../policies/document-kind.ts";
+import { placementOf } from "../policies/placement.ts";
+import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 import type { FolderWriter } from "../ports/folder-writer.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
@@ -20,6 +23,17 @@ export interface SaveOutcome {
   readonly saved: number;
   readonly alreadySaved: number;
   readonly failed: number;
+}
+
+/** Where files go: the layout the person chose, and a folder name for an account. */
+export interface Organization {
+  layout(ws: WorkspaceId): Promise<DocumentLayout>;
+  accountFolder(accountId: AccountId): Promise<string>;
+}
+
+interface Target {
+  readonly folder: string;
+  readonly layout: DocumentLayout;
 }
 
 type One = "saved" | "already-saved" | "failed";
@@ -38,6 +52,8 @@ export class SaveDocuments {
     private readonly deps: {
       readonly source: AttachmentSource;
       readonly store: SavedDocumentStore;
+      readonly catalog: Pick<AttachmentCatalog, "factsOf" | "setHash">;
+      readonly organization: Organization;
       readonly writer: FolderWriter;
       readonly folder: FolderChoice;
       readonly clock: Clock;
@@ -52,6 +68,7 @@ export class SaveDocuments {
     const folder = await this.deps.folder.current(ws);
     if (!folder.ok) return folder;
     if (folder.value === null) return err(new InvalidStateError("No folder chosen"));
+    const target = { folder: folder.value, layout: await this.deps.organization.layout(ws) };
     const counts: Record<One, number> = { saved: 0, "already-saved": 0, failed: 0 };
     const groups = byMessage(items);
     // An id that cannot be read is a failure too.
@@ -63,7 +80,7 @@ export class SaveDocuments {
       const found = attachments.ok ? attachments.value : [];
       for (const partId of partIds) {
         const info = found.find((a) => a.partId === partId);
-        counts[await this.saveFound(ws, accountId, info, folder.value, signal)] += 1;
+        counts[await this.saveFound(ws, accountId, info, target, signal)] += 1;
       }
     }
     return this.outcome(counts, signal);
@@ -79,10 +96,11 @@ export class SaveDocuments {
     const folder = await this.deps.folder.current(ws);
     if (!folder.ok) return folder;
     if (folder.value === null) return err(new InvalidStateError("No folder chosen"));
+    const target = { folder: folder.value, layout: await this.deps.organization.layout(ws) };
     const counts: Record<One, number> = { saved: 0, "already-saved": 0, failed: 0 };
     for (const info of attachments) {
       if (signal.aborted) return err(new Cancelled());
-      counts[await this.saveOne(ws, accountId, info, folder.value, signal)] += 1;
+      counts[await this.saveOne(ws, accountId, info, target, signal)] += 1;
     }
     return this.outcome(counts, signal);
   }
@@ -103,30 +121,38 @@ export class SaveDocuments {
     ws: WorkspaceId,
     accountId: AccountId,
     info: AttachmentInfo | undefined,
-    folder: string,
+    target: Target,
     signal: CancelSignal,
   ): Promise<One> {
-    return info === undefined ? "failed" : this.saveOne(ws, accountId, info, folder, signal);
+    return info === undefined ? "failed" : this.saveOne(ws, accountId, info, target, signal);
   }
 
   private async saveOne(
     ws: WorkspaceId,
     accountId: AccountId,
     info: AttachmentInfo,
-    folder: string,
+    target: Target,
     signal: CancelSignal,
   ): Promise<One> {
-    const bytes = await this.deps.source.download(accountId, info.messageId, info.partId, signal);
+    const { source, store, writer, catalog, clock } = this.deps;
+    const bytes = await source.download(accountId, info.messageId, info.partId, signal);
     if (!bytes.ok) return "failed";
     const sha256 = await hex(bytes.value);
-    const existing = await this.deps.store.findByHash(ws, sha256);
+    await catalog.setHash(ws, accountId, info.messageId, info.partId, sha256);
+    const existing = await store.findByHash(ws, sha256);
     if (!existing.ok) return "failed";
-    const destination = existing.value?.destination ?? folder;
+    const destination = existing.value?.destination ?? target.folder;
+    let path = existing.value?.path ?? null;
     if (existing.value === null) {
-      const written = await this.deps.writer.write(folder, safeFileName(info.name), bytes.value);
+      const written = await writer.write(
+        target.folder,
+        ...(await this.placement(ws, accountId, info, target.layout)),
+        bytes.value,
+      );
       if (!written.ok) return "failed";
+      path = written.value;
     }
-    const recorded = await this.deps.store.add({
+    const recorded = await store.add({
       schemaVersion: 1,
       workspaceId: ws,
       accountId,
@@ -134,10 +160,33 @@ export class SaveDocuments {
       partId: info.partId,
       sha256,
       destination,
-      savedAt: this.deps.clock.now().toISOString(),
+      path,
+      tidyRun: null,
+      savedAt: clock.now().toISOString(),
     });
     if (!recorded.ok) return "failed";
     return existing.value === null ? "saved" : "already-saved";
+  }
+
+  /** The folders and the generated name of one attachment, from what is stored about it and its live name. */
+  private async placement(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    info: AttachmentInfo,
+    layout: DocumentLayout,
+  ): Promise<[segments: string[], fileName: string]> {
+    const facts = await this.deps.catalog.factsOf(ws, accountId, info.messageId, info.partId);
+    const extension = extensionOf(info.name);
+    const known = facts.ok ? facts.value : null;
+    const placed = placementOf({
+      layout,
+      kind: kindOf(baseKindOf(info.mimeType, extension), info.name),
+      domain: known?.domain ?? null,
+      receivedAt: known?.receivedAt ?? this.deps.clock.now().toISOString(),
+      extension,
+      accountFolder: await this.deps.organization.accountFolder(accountId),
+    });
+    return [placed.segments, placed.fileName];
   }
 }
 

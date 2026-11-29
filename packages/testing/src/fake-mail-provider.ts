@@ -41,6 +41,8 @@ const INVERSE: Record<Command["kind"], Command["kind"] | null> = {
   trash: "untrash",
   untrash: "trash",
   unsubscribe: null,
+  "tidy-documents": "untidy-documents",
+  "untidy-documents": "tidy-documents",
 };
 
 const DEFAULT_CAPABILITIES: MailProviderCapabilities = {

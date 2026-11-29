@@ -5,6 +5,18 @@ import { z } from "zod";
 
 /** The complete at-rest allow-list (ADR 0014). Add a column here only with an ADR. */
 export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  attachment: [
+    "workspace_id",
+    "account_id",
+    "message_id",
+    "part_id",
+    "kind",
+    "mime_type",
+    "size",
+    "extension",
+    "sha256",
+  ],
+  attachment_scan: ["workspace_id", "account_id", "message_id"],
   account: ["workspace_id", "id", "provider", "address", "connected_at", "granted_scopes"],
   action_log: [
     "seq",
@@ -98,6 +110,8 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "sha256",
     "destination",
     "saved_at",
+    "path",
+    "tidy_run",
   ],
   settings: ["workspace_id", "data"],
   signal: ["workspace_id", "message_id", "kind", "confidence", "detected_at", "reason_code"],
