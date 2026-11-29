@@ -7,6 +7,7 @@ import { copy, type Data, key } from "../in-memory-store-data.ts";
 import type { ReadRepositories } from "../uow-types.ts";
 import { mailboxFactsOver } from "./mailbox-facts.ts";
 import { figuresOver } from "./overview-figures.ts";
+import { senderGroupsOver } from "./sender-groups.ts";
 import { signalFactsOver } from "./signal-facts.ts";
 
 /** What the stored message says of its sender, as the SQLite adapter answers it from the sender hash. */
@@ -44,6 +45,7 @@ export function inMemoryReads(
         const failure = fail();
         return Promise.resolve(failure ? err(failure) : figures(ws, accountIds));
       },
+      senderGroups: senderGroupsOver(data),
     }),
   };
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -14,12 +14,12 @@ afterEach(cleanup);
 type Listed = OutputOf<"documents.list">;
 type Item = Extract<Listed, { status: "ok" }>["items"][number];
 
-const item = (id: string, name: string, saved = false): Item => ({
-  id,
+const item = (senderKey: string, saved = false): Item => ({
   accountId: "a1",
-  name,
-  mimeType: "application/pdf",
-  sizeBytes: 182_000,
+  senderKey,
+  messageId: `msg-${senderKey}`,
+  emails: 3,
+  lastAt: "2026-03-05T10:00:00.000Z",
   saved,
 });
 
@@ -51,6 +51,13 @@ const setup = (options: Setup = {}) => {
         promotion: 0,
       }),
       "scan.status": () => [],
+      "review.senderNames": ({ messageIds }) => ({
+        status: "ok" as const,
+        names: messageIds.map((messageId) => ({
+          messageId,
+          name: `Sender ${messageId.replace("msg-", "")}`,
+        })),
+      }),
       "documents.list": () =>
         options.listed ?? { status: "ok" as const, items, nextOffset: null, folder },
       "documents.chooseFolder": () => {
@@ -61,12 +68,12 @@ const setup = (options: Setup = {}) => {
         saved.push(input);
         const answer = options.save?.(input) ?? {
           status: "done" as const,
-          saved: input.items.length,
+          saved: input.senders.length,
           alreadySaved: 0,
           failed: 0,
         };
-        const ids = new Set(input.items.map((i) => i.id));
-        items = items.map((i) => (ids.has(i.id) ? { ...i, saved: true } : i));
+        const keys = new Set(input.senders.map((i) => i.senderKey));
+        items = items.map((i) => (keys.has(i.senderKey) ? { ...i, saved: true } : i));
         return answer;
       },
       "settings.get": () => ({
@@ -92,26 +99,28 @@ const setup = (options: Setup = {}) => {
 };
 
 describe("documents screen (issue #293)", () => {
-  // Guards: a list that does not come from the procedure, or a save that leaves the row looking unsaved.
-  it("lists the documents, saves the selection into the chosen folder and shows the rows saved", async () => {
+  // Guards: a list that does not come from the procedure, a file name on screen, or a save that leaves the row looking unsaved.
+  it("lists the senders, saves the selection into the chosen folder and shows the rows saved", async () => {
     const user = userEvent.setup();
-    const { saved } = setup({ items: [item("m1/1", "Invoice.pdf"), item("m2/1", "Lease.pdf")] });
-    expect(await screen.findByText("Invoice.pdf")).toBeTruthy();
-    expect(screen.getByText("Lease.pdf")).toBeTruthy();
+    const { saved } = setup({ items: [item("s1"), item("s2")] });
+    expect(await screen.findByText("Sender s1")).toBeTruthy();
+    expect(screen.getByText("Sender s2")).toBeTruthy();
+    expect(screen.getAllByText(/3 emails · Mar 5, 2026/u)).toHaveLength(2);
     expect(screen.getByText("Choose a folder to save documents to.")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Choose folder" }));
     expect(await screen.findByText("Saving to /Users/me/Documents")).toBeTruthy();
 
-    await user.click(screen.getByRole("checkbox", { name: "Invoice.pdf" }));
+    await user.click(screen.getByRole("checkbox", { name: /Sender s1/u }));
     await user.click(screen.getByRole("button", { name: "Save selected (1)" }));
-    expect(saved).toEqual([{ items: [{ accountId: "a1", id: "m1/1" }] }]);
+    expect(saved).toEqual([{ senders: [{ accountId: "a1", senderKey: "s1" }] }]);
     expect(
       await screen.findByText("1 saved · 0 already saved · 0 could not be saved"),
     ).toBeTruthy();
-    expect(await screen.findByText("182 KB · Saved")).toBeTruthy();
-    const invoice = screen.getByRole("checkbox", { name: "Invoice.pdf" });
-    expect(invoice.hasAttribute("disabled")).toBe(true);
+    expect(await screen.findByText(/Mar 5, 2026 · Saved/u)).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /Sender s1/u }).hasAttribute("disabled")).toBe(
+      true,
+    );
     expect(screen.getByRole("button", { name: "Save selected (0)" }).hasAttribute("disabled")).toBe(
       true,
     );
@@ -121,10 +130,10 @@ describe("documents screen (issue #293)", () => {
   it("shows the already-saved and failed counts", async () => {
     const user = userEvent.setup();
     setup({
-      items: [item("m1/1", "Invoice.pdf")],
+      items: [item("s1")],
       save: () => ({ status: "done", saved: 0, alreadySaved: 1, failed: 2 }),
     });
-    await user.click(await screen.findByRole("checkbox", { name: "Invoice.pdf" }));
+    await user.click(await screen.findByRole("checkbox", { name: /Sender s1/u }));
     await user.click(screen.getByRole("button", { name: "Save selected (1)" }));
     expect(
       await screen.findByText("0 saved · 1 already saved · 2 could not be saved"),
@@ -134,18 +143,10 @@ describe("documents screen (issue #293)", () => {
   // Guards: saving with no folder looking like success.
   it("says so when the worker has no folder", async () => {
     const user = userEvent.setup();
-    setup({ items: [item("m1/1", "Invoice.pdf")], save: () => ({ status: "no-folder" }) });
-    await user.click(await screen.findByRole("checkbox", { name: "Invoice.pdf" }));
+    setup({ items: [item("s1")], save: () => ({ status: "no-folder" }) });
+    await user.click(await screen.findByRole("checkbox", { name: /Sender s1/u }));
     await user.click(screen.getByRole("button", { name: "Save selected (1)" }));
     expect(await screen.findByText("Choose a folder first.")).toBeTruthy();
-  });
-
-  // Guards: an offline list shown as empty, or a stale list kept under the note.
-  it("shows the needs-a-connection note and no list when offline", async () => {
-    setup({ listed: { status: "offline" } });
-    expect(await screen.findByRole("heading", { name: "Needs a connection" })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole("checkbox")).toBeNull());
-    expect(screen.queryByText("No documents found")).toBeNull();
   });
 
   // Guards: a failed read shown as an empty library.

@@ -55,22 +55,41 @@ const FILES = [
   { name: "Receipt-scan.jpg", mimeType: "image/jpeg", sizeBytes: 920_000 },
 ] as const;
 
-/** The demo's Documents: invented files on the first selected account, saved to a folder that exists only in memory. */
+/** The invented senders of the demo's documents, each with its documents' emails, and the name a screen shows for it. */
+const DEMO_DOCUMENT_SENDERS = [
+  { key: "demo-sender-1", name: "northwind.example", files: [0, 1] },
+  { key: "demo-sender-2", name: "harbour-air.example", files: [2, 3] },
+] as const;
+const demoMessageId = (file: number) => `demo-doc-${file + 1}` as MessageId;
+
+/** The demo's Documents: invented senders and files on the first selected account, saved to a folder that exists only in memory. */
 const createDemoDocuments = (): DocumentAdapters => {
   const source = createFakeAttachmentSource();
-  const messageIds = FILES.map((_, index) => `demo-doc-${index + 1}` as MessageId);
   FILES.forEach((file, index) => {
     source.attach(
-      { messageId: `demo-doc-${index + 1}`, partId: "1", inline: false, ...file },
+      { messageId: demoMessageId(index), partId: "1", inline: false, ...file },
       new Uint8Array([index + 1]),
     );
   });
   const index: DocumentIndex = {
-    async candidates(_ws, accountIds, { offset, limit }) {
+    async senders(_ws, accountIds, { offset, limit }) {
       const [accountId] = accountIds;
       const all =
-        accountId === undefined ? [] : messageIds.map((messageId) => ({ accountId, messageId }));
+        accountId === undefined
+          ? []
+          : DEMO_DOCUMENT_SENDERS.map((sender) => ({
+              accountId,
+              senderHash: sender.key,
+              latestMessageId: demoMessageId(sender.files[0]),
+              count: sender.files.length,
+              lastReceivedAt: new Date(FIXTURE_NOW - 86_400_000).toISOString(),
+              saved: false,
+            }));
       return ok(all.slice(offset, offset + limit));
+    },
+    async messageIdsOfSender(_ws, _accountId, senderHash, limit) {
+      const sender = DEMO_DOCUMENT_SENDERS.find((s) => s.key === senderHash);
+      return ok((sender?.files ?? []).map(demoMessageId).slice(0, limit));
     },
   };
   const store = createInMemorySavedDocumentStore();
@@ -242,11 +261,15 @@ export async function createFixtureAdapters(
   const readers = new Map(
     mailbox.accounts.map((account) => [
       account.id,
-      createFakeDisplayFieldsReader(
-        readMailbox(account.mbox, { accountId: account.id, workspaceId: mailbox.workspaceId }).map(
-          ({ message }) => ({ id: message.id, subject: message.subject, snippet: message.snippet }),
+      createFakeDisplayFieldsReader([
+        ...readMailbox(account.mbox, {
+          accountId: account.id,
+          workspaceId: mailbox.workspaceId,
+        }).map(({ message }) => ({ id: message.id, sender: message.from.split("@").at(-1) ?? "" })),
+        ...DEMO_DOCUMENT_SENDERS.flatMap((sender) =>
+          sender.files.map((file) => ({ id: demoMessageId(file), sender: sender.name })),
         ),
-      ),
+      ]),
     ]),
   );
   return {

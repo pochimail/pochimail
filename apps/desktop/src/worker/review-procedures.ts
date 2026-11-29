@@ -1,34 +1,29 @@
 import type { Account } from "@pochimail/accounts/model/account";
-import type { SignalKind } from "@pochimail/classification/model/signal";
-import { explain } from "@pochimail/classification/use-cases/explain";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
-import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { DomainError } from "@pochimail/kernel/errors";
 import {
   AccountId,
   type AccountId as AccountIdType,
-  type MessageId,
   type WorkspaceId,
 } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { REVIEW_PAGE_SIZE } from "../shared/ipc/review-contract.ts";
+import { REVIEW_PAGE_SIZE, SENDER_MESSAGES_MAX } from "../shared/ipc/review-contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import { PROTECTED_CATEGORIES } from "./apply-procedure.ts";
 
-/** What a list needs to show a row: subject and snippet by id, live (the mailbox's display-fields port, structurally). */
+/** What a list needs to name a row: who sent each email, by id, live (the mailbox's display-fields port, structurally). */
 export interface DisplayReader {
   fetchDisplayFields(
     ids: readonly string[],
     signal: CancelSignal,
-  ): AsyncResult<readonly { id: string; subject: string; snippet: string }[], DomainError>;
+  ): AsyncResult<readonly { id: string; sender: string }[], DomainError>;
 }
 
 export interface ReviewProcedureDeps {
   readonly workspaceId: WorkspaceId;
-  readonly clock: Clock;
   readonly uow: WorkflowUnitOfWork;
-  /** Reads subjects and snippets from the provider; without it the lists show counts only. */
+  /** Reads sender names from the provider; without it the lists show no names. */
   readonly displayFor?: (account: Account) => DisplayReader;
 }
 
@@ -47,25 +42,6 @@ const splitCursor = (cursor: string | undefined): { index: number; inner: string
     inner: bar === -1 ? undefined : cursor.slice(bar + 1),
   };
 };
-
-/** The signals of `ids`, by message. */
-async function signalsOf(
-  deps: ReviewProcedureDeps,
-  accountId: AccountIdType,
-  ids: readonly MessageId[],
-): Promise<ReadonlyMap<string, readonly SignalKind[]>> {
-  const signals = unwrapOrThrow(
-    await deps.uow.reads.mailboxFacts.signals(deps.workspaceId, accountId, ids, deps.clock.now()),
-  );
-  const byMessage = new Map<string, SignalKind[]>();
-  for (const s of signals)
-    byMessage.set(s.messageId, [...(byMessage.get(s.messageId) ?? []), s.kind as SignalKind]);
-  return byMessage;
-}
-
-/** Whether a message carries a protecting signal (ADR 0012). */
-const isGuarded = (signals: readonly SignalKind[] | undefined): boolean =>
-  (signals ?? []).some((kind) => PROTECTING_SIGNALS.includes(kind));
 
 /** The sender hashes among `hashes` that the person marked Keep (ADR 0013). */
 async function keptHashes(
@@ -90,82 +66,106 @@ const nextCursorOf = (inner: string | null, index: number, accounts: number): st
   return index + 1 < accounts ? String(index + 1) : null;
 };
 
+/** Where a page of senders ended: the date and hash of its last sender, after the account's own position. */
+const afterOf = (
+  inner: string | undefined,
+): { lastReceivedAt: string; senderHash: string } | undefined => {
+  if (inner === undefined) return undefined;
+  const bar = inner.indexOf("|");
+  return bar === -1
+    ? undefined
+    : { lastReceivedAt: inner.slice(0, bar), senderHash: inner.slice(bar + 1) };
+};
+
+const accountIdsOf = (raw: readonly string[]): AccountIdType[] =>
+  raw.flatMap((id) => {
+    const parsed = AccountId(id);
+    return parsed.ok ? [parsed.value] : [];
+  });
+
 /**
- * `review.list` (#133): the stored emails of one type, as many as the sidebar counts, with their subjects read live from
- * the provider (ADR 0014). Whether an email is protected is decided here from stored signals, never by the screen.
+ * The review lists (#133): the stored mail of one type, one row per sender, aggregated by the store (no email is
+ * ever listed, and nothing waits on the provider). Whether a sender is protected is decided here from stored
+ * signals, never by the screen. Names are a separate, live read (`review.senderNames`, ADR 0014).
  */
 export function createReviewProcedures(
   deps: ReviewProcedureDeps,
-): Pick<Handlers["procedures"], "review.list"> {
+): Pick<Handlers["procedures"], "review.senders" | "review.senderMessages" | "review.senderNames"> {
   const { uow, workspaceId } = deps;
   return {
-    "review.list": async ({ accountIds, type, cursor }) => {
-      const ids: AccountIdType[] = accountIds.flatMap((id) => {
-        const parsed = AccountId(id);
-        return parsed.ok ? [parsed.value] : [];
-      });
+    "review.senders": async ({ accountIds, type, cursor }) => {
+      const ids = accountIdsOf(accountIds);
       // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
       const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
       const total = counted.classified[type] ?? 0;
       const { index, inner } = splitCursor(cursor);
       const accountId = ids[index];
-      if (accountId === undefined) return { status: "ok", total, items: [], nextCursor: null };
+      if (accountId === undefined) return { total, items: [], nextCursor: null };
 
-      const stored = unwrapOrThrow(
-        await uow.reads.messages.query(workspaceId, {
-          accountId,
+      const after = afterOf(inner);
+      const found = unwrapOrThrow(
+        await uow.reads.mailboxFacts.senderGroups(workspaceId, accountId, {
           category: type,
-          limit: REVIEW_PAGE_SIZE,
-          ...(inner === undefined ? {} : { cursor: inner }),
+          protectingSignals: PROTECTING_SIGNALS,
+          limit: REVIEW_PAGE_SIZE + 1,
+          ...(after === undefined ? {} : { after }),
         }),
       );
-      const decisions = new Map(
-        unwrapOrThrow(
-          await uow.reads.mailboxFacts.decisions(
-            workspaceId,
-            stored.items.map((m) => m.id),
-          ),
-        ).map((d) => [d.messageId, d] as const),
-      );
-      const page = { ...stored, items: stored.items.filter((m) => decisions.has(m.id)) };
-      const nextCursor = nextCursorOf(page.nextCursor, index, ids.length);
-      const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
-      const reader = deps.displayFor?.(account);
-      if (reader === undefined) return { status: "offline", total };
-      const fields = await reader.fetchDisplayFields(
-        page.items.map((m) => m.id),
-        new AbortController().signal,
-      );
-      if (!fields.ok)
-        return { status: fields.error.code === "provider.offline" ? "offline" : "failed", total };
-
-      const signals = await signalsOf(
-        deps,
-        accountId,
-        page.items.map((m) => m.id),
+      const groups = found.slice(0, REVIEW_PAGE_SIZE);
+      const last = groups.at(-1);
+      const nextCursor = nextCursorOf(
+        found.length > REVIEW_PAGE_SIZE && last !== undefined
+          ? `${last.lastReceivedAt}|${last.senderHash}`
+          : null,
+        index,
+        ids.length,
       );
       const keptSenders = await keptHashes(
         deps,
         accountId,
-        page.items.map((m) => m.senderHash),
+        groups.map((g) => g.senderHash),
       );
-      const shown = new Map(fields.value.map((f) => [f.id, f]));
       return {
-        status: "ok",
         total,
         nextCursor,
-        items: page.items.map((m) => ({
-          id: m.id,
-          accountId: m.accountId,
-          subject: shown.get(m.id)?.subject ?? "",
-          snippet: shown.get(m.id)?.snippet ?? "",
-          sizeBytes: m.size ?? null,
-          protectedMail: PROTECTED_CATEGORIES.includes(type) || isGuarded(signals.get(m.id)),
-          suspicious: m.suspicious !== undefined,
-          archived: m.archived === true,
-          kept: keptSenders.has(m.senderHash),
-          explanation: { reason: explain({ reason: decisions.get(m.id)?.reason ?? "" }).reason },
+        items: groups.map((g) => ({
+          accountId,
+          senderKey: g.senderHash,
+          messageId: g.latestMessageId,
+          emails: g.count,
+          lastAt: g.lastReceivedAt,
+          sizeBytes: g.size,
+          protectedMail: PROTECTED_CATEGORIES.includes(type) || g.protecting,
+          suspicious: g.suspicious,
+          kept: keptSenders.has(g.senderHash),
         })),
+      };
+    },
+    "review.senderMessages": async ({ accountId, type, senderKeys }) => ({
+      messageIds: [
+        ...unwrapOrThrow(
+          await uow.reads.mailboxFacts.messageIdsOfSenders(
+            workspaceId,
+            unwrapOrThrow(AccountId(accountId)),
+            type,
+            senderKeys,
+            SENDER_MESSAGES_MAX,
+          ),
+        ),
+      ],
+    }),
+    "review.senderNames": async ({ accountId, messageIds }) => {
+      const account = unwrapOrThrow(
+        await uow.reads.accounts.get(workspaceId, unwrapOrThrow(AccountId(accountId))),
+      );
+      const reader = deps.displayFor?.(account);
+      if (reader === undefined) return { status: "offline" as const };
+      const fields = await reader.fetchDisplayFields(messageIds, new AbortController().signal);
+      if (!fields.ok)
+        return { status: fields.error.code === "provider.offline" ? "offline" : "failed" } as const;
+      return {
+        status: "ok" as const,
+        names: fields.value.map((f) => ({ messageId: f.id, name: f.sender })),
       };
     },
   };

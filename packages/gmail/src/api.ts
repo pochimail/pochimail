@@ -76,7 +76,6 @@ export const fullMessageSchema = z.object({ payload: partSchema });
 /** The fields a display screen may fetch live, by id; never stored (ADR 0014). */
 export const displaySchema = z.object({
   id: z.string(),
-  snippet: z.string().default(""),
   payload: z.object({ headers: z.array(headerSchema).default([]) }).default({ headers: [] }),
 });
 

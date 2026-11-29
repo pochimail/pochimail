@@ -9,28 +9,41 @@ const walk = async (client: Client, type: (typeof EMAIL_TYPES)[number]) => {
   const items = [];
   let cursor: string | undefined;
   do {
-    const page = await client.call("review.list", {
+    const page = await client.call("review.senders", {
       accountIds: [ACCOUNT],
       type,
       ...(cursor === undefined ? {} : { cursor }),
     });
-    if (page.status !== "ok") throw new Error(`list answered ${page.status}`);
     items.push(...page.items);
     cursor = page.nextCursor ?? undefined;
   } while (cursor !== undefined);
   return items;
 };
 
+/** The ids of every email of these senders, as the actions ask for them. */
+const idsOf = async (
+  client: Client,
+  type: (typeof EMAIL_TYPES)[number],
+  senders: { senderKey: string }[],
+) =>
+  (
+    await client.call("review.senderMessages", {
+      accountId: ACCOUNT,
+      type,
+      senderKeys: senders.map((s) => s.senderKey),
+    })
+  ).messageIds;
+
 describe("review lists over the real IPC layer (#133)", () => {
-  // Guards: a section page that lists fewer or more emails than its sidebar count (the "Alerts shows 49, page empty" bug).
-  it("each type lists exactly the emails the sidebar counts, and people mail is never pickable", async () => {
+  // Guards: a section page that lists individual emails, or whose senders do not add up to the sidebar count.
+  it("each type lists one row per sender, adding up to the sidebar count, and people mail is never pickable", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
     const counts = await client.call("mailbox.types", { accountIds: [ACCOUNT] });
     for (const type of EMAIL_TYPES) {
       const items = await walk(client, type);
-      expect(items.length).toBe(counts[type]);
-      expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
+      expect(items.reduce((sum, item) => sum + item.emails, 0)).toBe(counts[type]);
+      expect(new Set(items.map((item) => item.senderKey)).size).toBe(items.length);
       if (type === "personal") expect(items.every((item) => item.protectedMail)).toBe(true);
     }
     close();
@@ -41,13 +54,15 @@ describe("review lists over the real IPC layer (#133)", () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
     const items = await walk(client, "newsletter");
-    const free = items.filter((item) => !item.protectedMail).slice(0, 2);
-    expect(free.length).toBe(2);
+    const [one] = items.filter((item) => !item.protectedMail);
+    if (one === undefined) throw new Error("the fixture has no free sender");
+    const ids = (await idsOf(client, "newsletter", [one])).slice(0, 2);
+    expect(ids.length).toBe(2);
     const applied = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "label",
       label: "Travel",
-      messageIds: free.map((item) => item.id),
+      messageIds: ids,
       confirmed: true,
     });
     expect(applied).toMatchObject({ applied: 2, refused: 0, failed: 0 });
@@ -64,30 +79,32 @@ describe("review lists over the real IPC layer (#133)", () => {
     const [kept] = items;
     if (kept === undefined) throw new Error("the fixture has no newsletters");
 
-    expect(
-      await client.call("cleanup.keep", { accountId: ACCOUNT, messageIds: [kept.id] }),
-    ).toEqual({
+    const keptIds = await idsOf(client, "newsletter", [kept]);
+    expect(await client.call("cleanup.keep", { accountId: ACCOUNT, messageIds: keptIds })).toEqual({
       kept: 1,
     });
     const refused = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "unsubscribe",
-      messageIds: [kept.id],
+      messageIds: keptIds,
       confirmed: true,
     });
-    expect(refused).toMatchObject({ applied: 0, refused: 1 });
-    expect((await walk(client, "newsletter")).find((item) => item.id === kept.id)?.kept).toBe(true);
+    expect(refused).toMatchObject({ applied: 0, refused: keptIds.length });
+    expect(
+      (await walk(client, "newsletter")).find((item) => item.senderKey === kept.senderKey)?.kept,
+    ).toBe(true);
     expect(spy.calls).toEqual([]);
 
     const other = (await walk(client, "newsletter")).find((i) => !i.kept && !i.protectedMail);
     if (other === undefined) throw new Error("the fixture has no second sender");
+    const otherIds = await idsOf(client, "newsletter", [other]);
     const done = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "unsubscribe",
-      messageIds: [other.id],
+      messageIds: otherIds,
       confirmed: true,
     });
-    expect(done).toMatchObject({ applied: 1, failed: 0 });
+    expect(done).toMatchObject({ applied: otherIds.length, failed: 0 });
     expect(spy.calls).toEqual(["unsubscribe"]);
     expect(await client.call("cleanup.undo", { batchId: done.batchId })).toMatchObject({
       irreversible: 1,
@@ -104,7 +121,10 @@ describe("review lists over the real IPC layer (#133)", () => {
     const { client, close } = await scanned({ ...adapters, learnedRules });
     const [item] = (await walk(client, "newsletter")).filter((i) => !i.protectedMail);
     if (item === undefined) throw new Error("the fixture has no newsletters");
-    await client.call("cleanup.keep", { accountId: ACCOUNT, messageIds: [item.id] });
+    await client.call("cleanup.keep", {
+      accountId: ACCOUNT,
+      messageIds: await idsOf(client, "newsletter", [item]),
+    });
     const [rule] = learnedRules.all();
     expect(rule).toMatchObject({ accountId: ACCOUNT, type: "newsletter", source: "correction" });
     expect(rule?.senderHash).toMatch(/^[0-9a-f]{16,}$/);
@@ -126,39 +146,43 @@ describe("review lists over the real IPC layer (#133)", () => {
     const { client, close } = await scanned(adapters);
     const [item] = (await walk(client, "newsletter")).filter((i) => !i.protectedMail);
     if (item === undefined) throw new Error("the fixture has no newsletters");
+    const ids = await idsOf(client, "newsletter", [item]);
     const before = await client.call("mailbox.types", { accountIds: [ACCOUNT] });
 
     const moved = await client.call("cleanup.retype", {
       accountId: ACCOUNT,
-      messageIds: [item.id],
+      messageIds: ids,
       type: "promotion",
     });
-    expect(moved).toEqual({
-      moved: 1,
-      previous: [{ type: "newsletter", messageIds: [item.id] }],
-    });
-    expect((await walk(client, "newsletter")).some((i) => i.id === item.id)).toBe(false);
-    const there = (await walk(client, "promotion")).find((i) => i.id === item.id);
-    expect(there?.explanation.reason).toBe("learned");
+    expect(moved.moved).toBe(ids.length);
+    expect(moved.previous).toEqual([
+      { type: "newsletter", messageIds: expect.arrayContaining(ids) },
+    ]);
+    const stays = (await walk(client, "newsletter")).some((i) => i.senderKey === item.senderKey);
+    expect(stays).toBe(false);
+    const there = (await walk(client, "promotion")).find((i) => i.senderKey === item.senderKey);
+    expect(there?.emails).toBe(ids.length);
     const after = await client.call("mailbox.types", { accountIds: [ACCOUNT] });
     expect([after.newsletter, after.promotion]).toEqual([
-      before.newsletter - 1,
-      before.promotion + 1,
+      before.newsletter - ids.length,
+      before.promotion + ids.length,
     ]);
 
     await client.call("cleanup.retype", {
       accountId: ACCOUNT,
-      messageIds: [item.id],
+      messageIds: ids,
       type: "newsletter",
     });
-    expect((await walk(client, "newsletter")).some((i) => i.id === item.id)).toBe(true);
+    expect((await walk(client, "newsletter")).some((i) => i.senderKey === item.senderKey)).toBe(
+      true,
+    );
 
     const person = (await walk(client, "personal"))[0];
     if (person !== undefined)
       expect(
         await client.call("cleanup.retype", {
           accountId: ACCOUNT,
-          messageIds: [person.id],
+          messageIds: await idsOf(client, "personal", [person]),
           type: "promotion",
         }),
       ).toEqual({ moved: 0, previous: [] });

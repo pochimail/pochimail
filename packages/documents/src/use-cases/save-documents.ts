@@ -2,7 +2,7 @@ import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled, InvalidStateError, type StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
-import { err, ok } from "@pochimail/kernel/result";
+import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { AttachmentInfo } from "../model/attachment-info.ts";
 import { parseDocumentId } from "../model/saved-document.ts";
 import { safeFileName } from "../policies/file-name.ts";
@@ -66,6 +66,31 @@ export class SaveDocuments {
         counts[await this.saveFound(ws, accountId, info, folder.value, signal)] += 1;
       }
     }
+    return this.outcome(counts, signal);
+  }
+
+  /** Saves attachments that were just listed, so the provider is not asked about them a second time. */
+  async saveListed(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    attachments: readonly AttachmentInfo[],
+    signal: CancelSignal,
+  ): AsyncResult<SaveOutcome, StorageError | Cancelled | InvalidStateError> {
+    const folder = await this.deps.folder.current(ws);
+    if (!folder.ok) return folder;
+    if (folder.value === null) return err(new InvalidStateError("No folder chosen"));
+    const counts: Record<One, number> = { saved: 0, "already-saved": 0, failed: 0 };
+    for (const info of attachments) {
+      if (signal.aborted) return err(new Cancelled());
+      counts[await this.saveOne(ws, accountId, info, folder.value, signal)] += 1;
+    }
+    return this.outcome(counts, signal);
+  }
+
+  private outcome(
+    counts: Record<One, number>,
+    signal: CancelSignal,
+  ): Result<SaveOutcome, Cancelled> {
     if (signal.aborted) return err(new Cancelled());
     return ok({
       saved: counts.saved,

@@ -120,7 +120,7 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
             pending.delete(id);
             reject(new RpcError("TIMEOUT", "worker did not answer"));
           },
-          name === "accounts.connect" || name === "accounts.reconnect"
+          name === "accounts.connect" || name === "accounts.reconnect" || name === "documents.save"
             ? CONNECT_CALL_TIMEOUT_MS
             : timeoutMs,
         );

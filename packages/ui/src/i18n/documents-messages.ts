@@ -8,11 +8,6 @@ export const documentsMessages = {
       text: "When an email carries a document, it shows up here, ready to save.",
       params: [],
     },
-    "documents.offline.title": { text: "Needs a connection", params: [] },
-    "documents.offline.body": {
-      text: "Pochimail reads your documents from your provider when you ask, and keeps none of their names. Connect to the internet to see them.",
-      params: [],
-    },
     "documents.folder.none": { text: "Choose a folder to save documents to.", params: [] },
     "documents.folder.current": { text: "Saving to {folder}", params: ["folder"] },
     "documents.folder.choose": { text: "Choose folder", params: [] },
@@ -26,7 +21,6 @@ export const documentsMessages = {
     },
     "documents.result.noFolder": { text: "Choose a folder first.", params: [] },
     "documents.result.failed": { text: "I could not save these documents.", params: [] },
-    "documents.size.kb": { text: "{size, number} KB", params: ["size"] },
   },
   fr: {
     "documents.loading": { text: "Chargement de vos documents", params: [] },
@@ -34,11 +28,6 @@ export const documentsMessages = {
     "documents.empty.title": { text: "Aucun document trouvé", params: [] },
     "documents.empty.body": {
       text: "Quand un email contient un document, il apparaît ici, prêt à être enregistré.",
-      params: [],
-    },
-    "documents.offline.title": { text: "Connexion nécessaire", params: [] },
-    "documents.offline.body": {
-      text: "Pochimail lit vos documents chez votre fournisseur à votre demande et n’en conserve aucun nom. Connectez-vous à internet pour les voir.",
       params: [],
     },
     "documents.folder.none": {
@@ -57,7 +46,6 @@ export const documentsMessages = {
     },
     "documents.result.noFolder": { text: "Choisissez d’abord un dossier.", params: [] },
     "documents.result.failed": { text: "Je n’ai pas pu enregistrer ces documents.", params: [] },
-    "documents.size.kb": { text: "{size, number} Ko", params: ["size"] },
   },
   ja: {
     "documents.loading": { text: "ドキュメントを読み込み中", params: [] },
@@ -65,11 +53,6 @@ export const documentsMessages = {
     "documents.empty.title": { text: "ドキュメントは見つかりませんでした", params: [] },
     "documents.empty.body": {
       text: "書類が添付されたメールがあると、ここに表示され、保存できます。",
-      params: [],
-    },
-    "documents.offline.title": { text: "接続が必要です", params: [] },
-    "documents.offline.body": {
-      text: "Pochimailは、必要なときにプロバイダーからドキュメントを読み取り、名前は保存しません。表示するにはインターネットに接続してください。",
       params: [],
     },
     "documents.folder.none": { text: "ドキュメントの保存先フォルダを選んでください。", params: [] },
@@ -85,6 +68,5 @@ export const documentsMessages = {
     },
     "documents.result.noFolder": { text: "先にフォルダを選んでください。", params: [] },
     "documents.result.failed": { text: "ドキュメントを保存できませんでした。", params: [] },
-    "documents.size.kb": { text: "{size, number} KB", params: ["size"] },
   },
 } as const;

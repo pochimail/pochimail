@@ -13,8 +13,9 @@ import { queryKeys } from "../../lib/query/keys.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 
-type Page = OutputOf<"review.list">;
-export type ReviewItem = Extract<Page, { status: "ok" }>["items"][number];
+type Page = OutputOf<"review.senders">;
+/** One row of the list: a sender and its mail of this type. */
+export type ReviewItem = Page["items"][number];
 
 /** What the person can ask for on a selection (ADR 0012: delete is the Trash; unsubscribe has its own path). */
 export type ReviewAction =
@@ -23,9 +24,9 @@ export type ReviewAction =
   | { readonly kind: "unsubscribe" }
   | { readonly kind: "label"; readonly label: string };
 
-/** One key per email across accounts: ids are only unique inside an account. */
-export const rowKey = (item: Pick<ReviewItem, "accountId" | "id">): string =>
-  `${item.accountId}|${item.id}`;
+/** One key per sender across accounts: a sender key is only unique inside an account. */
+export const rowKey = (item: Pick<ReviewItem, "accountId" | "senderKey">): string =>
+  `${item.accountId}|${item.senderKey}`;
 
 const DONE = {
   archive: "review.done.archive",
@@ -36,7 +37,7 @@ const DONE = {
 
 type Pages = InfiniteData<Page, string | undefined>;
 
-/** The review list's data: the paged emails, the picks, and the actions with their undo (#133-#137). */
+/** The review list's data: the paged senders, the picks, and the actions with their undo (#133-#137). */
 export function useReviewList(type: EmailType) {
   const t = useT();
   const client = useWorkerClient();
@@ -50,15 +51,15 @@ export function useReviewList(type: EmailType) {
     enabled: loaded && accountIds.length > 0,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      client.call("review.list", {
+      client.call("review.senders", {
         accountIds,
         type,
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
       }),
-    getNextPageParam: (last) => (last.status === "ok" ? (last.nextCursor ?? undefined) : undefined),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const first = list.data?.pages[0];
-  const items = list.data?.pages.flatMap((page) => (page.status === "ok" ? page.items : [])) ?? [];
+  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   // Nothing protected is ever pickable, whatever the picks hold (ADR 0012).
   const chosen = items.filter((item) => picked.has(rowKey(item)) && !item.protectedMail);
 
@@ -72,19 +73,29 @@ export function useReviewList(type: EmailType) {
         ? data
         : {
             ...data,
-            pages: data.pages.map((page) =>
-              page.status === "ok"
-                ? {
-                    ...page,
-                    items: page.items.flatMap((item) => {
-                      const next = change(item);
-                      return next === null ? [] : [next];
-                    }),
-                  }
-                : page,
-            ),
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: page.items.flatMap((item) => {
+                const next = change(item);
+                return next === null ? [] : [next];
+              }),
+            })),
           },
     );
+
+  /** The ids of the picked senders' emails, per account: the actions work on emails, the rows are senders. */
+  const messagesOf = async (): Promise<{ accountId: string; messageIds: string[] }[]> => {
+    const groups: { accountId: string; messageIds: string[] }[] = [];
+    for (const accountId of new Set(chosen.map((item) => item.accountId))) {
+      const { messageIds } = await client.call("review.senderMessages", {
+        accountId,
+        type,
+        senderKeys: chosen.filter((item) => item.accountId === accountId).map((i) => i.senderKey),
+      });
+      if (messageIds.length > 0) groups.push({ accountId, messageIds });
+    }
+    return groups;
+  };
 
   const undo = useMutation({
     mutationFn: async (batchIds: readonly string[]) => {
@@ -97,12 +108,12 @@ export function useReviewList(type: EmailType) {
   const apply = useMutation({
     mutationFn: async (action: ReviewAction) => {
       const total = { applied: 0, refused: 0, failed: 0, batchIds: [] as string[] };
-      for (const accountId of new Set(chosen.map((item) => item.accountId))) {
+      for (const { accountId, messageIds } of await messagesOf()) {
         const answer = await client.call("cleanup.apply", {
           accountId,
           kind: action.kind,
           ...(action.kind === "label" ? { label: action.label } : {}),
-          messageIds: chosen.filter((item) => item.accountId === accountId).map((item) => item.id),
+          messageIds,
           confirmed: true,
         });
         total.applied += answer.applied;
@@ -114,8 +125,6 @@ export function useReviewList(type: EmailType) {
     },
     onMutate: (action) => {
       const keys = new Set(chosen.map(rowKey));
-      if (action.kind === "archive")
-        patch((item) => (keys.has(rowKey(item)) ? { ...item, archived: true } : item));
       if (action.kind === "trash") patch((item) => (keys.has(rowKey(item)) ? null : item));
     },
     onSuccess: ({ applied, refused, failed, batchIds, action }) => {
@@ -137,15 +146,8 @@ export function useReviewList(type: EmailType) {
   const keep = useMutation({
     mutationFn: async () => {
       let kept = 0;
-      for (const accountId of new Set(chosen.map((item) => item.accountId)))
-        kept += (
-          await client.call("cleanup.keep", {
-            accountId,
-            messageIds: chosen
-              .filter((item) => item.accountId === accountId)
-              .map((item) => item.id),
-          })
-        ).kept;
+      for (const { accountId, messageIds } of await messagesOf())
+        kept += (await client.call("cleanup.keep", { accountId, messageIds })).kept;
       return kept;
     },
     onSuccess: (kept) => {
@@ -161,12 +163,8 @@ export function useReviewList(type: EmailType) {
     mutationFn: async (to: EmailType) => {
       const was: { accountId: string; type: EmailType; messageIds: string[] }[] = [];
       let moved = 0;
-      for (const accountId of new Set(chosen.map((item) => item.accountId))) {
-        const answer = await client.call("cleanup.retype", {
-          accountId,
-          type: to,
-          messageIds: chosen.filter((item) => item.accountId === accountId).map((item) => item.id),
-        });
+      for (const { accountId, messageIds } of await messagesOf()) {
+        const answer = await client.call("cleanup.retype", { accountId, type: to, messageIds });
         moved += answer.moved;
         for (const group of answer.previous) was.push({ accountId, ...group });
       }

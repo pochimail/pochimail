@@ -20,7 +20,8 @@
     "./testing/*": "./src/testing/*.ts",
     "./use-cases/folder-choice": "./src/use-cases/folder-choice.ts",
     "./use-cases/list-documents": "./src/use-cases/list-documents.ts",
-    "./use-cases/save-documents": "./src/use-cases/save-documents.ts"
+    "./use-cases/save-documents": "./src/use-cases/save-documents.ts",
+    "./use-cases/save-sender-documents": "./src/use-cases/save-sender-documents.ts"
   },
   "scripts": {
     "typecheck": "tsc",

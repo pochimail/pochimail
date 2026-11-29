@@ -1,11 +1,13 @@
+import { DOCUMENT_PAGE_SIZE } from "@pochimail/documents/use-cases/list-documents";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
 /** The Documents screen's reads (#272). Split from contract.ts to keep both files short. */
 export const documentsQueries = {
   /**
-   * One page of documents found in mail, newest first, over the given accounts (#272). Names and sizes are read from the
-   * provider each time and travel to the screen in memory only (ADR 0014); `offline` is the provider being unreachable.
+   * One page of the senders whose mail carries documents, newest first, over the given accounts (#272), read from the
+   * store alone so it answers at once. `messageId` is the sender's newest email with a document, the one a name is
+   * read from (`review.senderNames`). Counts and dates only: no file name leaves the provider (ADR 0014).
    */
   "documents.list": {
     input: z.object({
@@ -18,21 +20,21 @@ export const documentsQueries = {
         items: z
           .array(
             z.object({
-              id: z.string().min(1).max(500),
               accountId,
-              name: z.string().max(1000),
-              mimeType: z.string().max(200),
-              sizeBytes: z.number().int().nonnegative(),
+              senderKey: z.string().max(200),
+              messageId: z.string().min(1).max(200),
+              emails: count,
+              lastAt: z.string().max(40),
+              /** Every one of the sender's documents has been saved. */
               saved: z.boolean(),
             }),
           )
-          .max(500),
+          .max(DOCUMENT_PAGE_SIZE),
         /** Where the next page starts; null at the end. */
         nextOffset: z.number().int().nonnegative().nullable(),
         /** The folder saves go to, or null until one is chosen. */
         folder: z.string().nullable(),
       }),
-      z.object({ status: z.literal("offline") }),
       z.object({ status: z.literal("failed") }),
     ]),
   },
@@ -44,13 +46,13 @@ export const documentsMutations = {
     input: z.undefined(),
     output: z.object({ folder: z.string().nullable() }),
   },
-  /** Writes the chosen documents into the chosen folder; the same content is written once. */
+  /** Writes every document of the chosen senders into the chosen folder; the same content is written once. */
   "documents.save": {
     input: z.object({
-      items: z
-        .array(z.object({ accountId, id: z.string().min(1).max(500) }))
+      senders: z
+        .array(z.object({ accountId, senderKey: z.string().max(200) }))
         .min(1)
-        .max(500),
+        .max(DOCUMENT_PAGE_SIZE),
     }),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("done"), saved: count, alreadySaved: count, failed: count }),

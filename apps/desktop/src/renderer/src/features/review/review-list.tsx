@@ -6,7 +6,6 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { useTopics } from "../../lib/use-topics.ts";
 import { ReviewActionBar } from "./review-action-bar.tsx";
 import { ReviewRows } from "./review-rows.tsx";
@@ -14,22 +13,9 @@ import { TrashDialog } from "./trash-dialog.tsx";
 import { UnsubscribeDialog } from "./unsubscribe-dialog.tsx";
 import { useReviewList } from "./use-review-list.ts";
 
-type Listed = Extract<OutputOf<"review.list">, { status: "ok" }>;
+type Listed = OutputOf<"review.senders">;
 
-function Note({ title, body }: { readonly title: string; readonly body: string }) {
-  return (
-    <section
-      role="status"
-      aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl bg-card p-5 shadow-sm"
-    >
-      <h2 className={SECTION_TITLE_CLASS}>{title}</h2>
-      <p className="m-0 text-ui leading-normal text-muted-foreground">{body}</p>
-    </section>
-  );
-}
-
-/** The emails and the actions on them, once the provider has answered. */
+/** The senders and the actions on their emails. */
 function Listing({
   type,
   r,
@@ -43,6 +29,7 @@ function Listing({
   const topics = useTopics(r.accountIds, r.accountIds.length > 0);
   const [confirming, setConfirming] = useState<"trash" | "unsubscribe" | null>(null);
   const protectedOnly = type === "personal";
+  const emails = r.chosen.reduce((sum, item) => sum + item.emails, 0);
   const sizes = r.chosen.map((item) => item.sizeBytes);
   const freed = sizes.every((size) => size !== null)
     ? sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
@@ -82,7 +69,7 @@ function Listing({
       )}
       {confirming === "trash" && (
         <TrashDialog
-          count={r.chosen.length}
+          count={emails}
           sizeBytes={freed}
           t={t}
           onCancel={() => setConfirming(null)}
@@ -94,7 +81,7 @@ function Listing({
       )}
       {confirming === "unsubscribe" && (
         <UnsubscribeDialog
-          count={r.chosen.length}
+          count={emails}
           t={t}
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
@@ -108,16 +95,16 @@ function Listing({
 }
 
 /**
- * One list per type: exactly the emails the sidebar counts, with the actions on them (#133-#137). Subjects are read from
- * the provider on each call and live in this cache only (ADR 0014); offline the list shows the count.
+ * One list per type, one row per sender, with the actions on their emails (#133-#137). It is read from the store, so
+ * it shows at once; names follow from the provider and live in this cache only (ADR 0014).
  */
 export function ReviewList({ type }: { readonly type: EmailType }) {
   const t = useT();
   const navigate = useNavigate();
   const r = useReviewList(type);
   const { first } = r;
-  const empty = r.noAccount || (first?.status === "ok" && first.total === 0);
-  const failed = r.list.isError || first?.status === "failed";
+  const empty = r.noAccount || first?.total === 0;
+  const failed = r.list.isError;
   return (
     <>
       {empty && (
@@ -145,13 +132,7 @@ export function ReviewList({ type }: { readonly type: EmailType }) {
           action={{ label: t("overview.retry"), onClick: () => void r.list.refetch() }}
         />
       )}
-      {first?.status === "offline" && (
-        <Note
-          title={t("review.list.offline.title")}
-          body={t("review.list.offline.body", { count: first.total })}
-        />
-      )}
-      {first?.status === "ok" && first.total > 0 && <Listing type={type} r={r} first={first} />}
+      {first !== undefined && first.total > 0 && <Listing type={type} r={r} first={first} />}
     </>
   );
 }

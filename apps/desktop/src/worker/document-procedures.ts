@@ -5,6 +5,7 @@ import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-docume
 import { FolderChoice } from "@pochimail/documents/use-cases/folder-choice";
 import { ListDocuments } from "@pochimail/documents/use-cases/list-documents";
 import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
+import { SaveSenderDocuments } from "@pochimail/documents/use-cases/save-sender-documents";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Handlers } from "../shared/ipc/server.ts";
@@ -22,7 +23,7 @@ export interface DocumentAdapters {
 interface DocumentProcedureDeps {
   readonly workspaceId: WorkspaceId;
   readonly list: ListDocuments;
-  readonly save: SaveDocuments;
+  readonly save: SaveSenderDocuments;
   readonly folder: FolderChoice;
   /** Main shows the folder dialog and answers the folder, or null when the person cancelled. */
   readonly chooseFolder: () => Promise<string | null>;
@@ -34,8 +35,8 @@ type Procedures = Pick<
 >;
 
 /**
- * The Documents screen's procedures (#272). Names are read from the provider on each call and go back in the
- * answer only: nothing here writes one to storage or to a log (ADR 0014).
+ * The Documents screen's procedures (#272). The list is the stored senders (no provider call); file names are read
+ * from the provider while saving and never leave this process, to storage or to a log (ADR 0014).
  */
 const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
   const { workspaceId } = deps;
@@ -44,20 +45,22 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
     "documents.list": async ({ accountIds, offset }) => {
       const ids = accountIds.map((id) => AccountId(id));
       const valid = ids.flatMap((id) => (id.ok ? [id.value] : []));
-      const page = await deps.list.execute(
-        workspaceId,
-        { accountIds: valid, offset: offset ?? 0 },
-        live(),
-      );
-      if (!page.ok) {
-        return page.error.code === "provider.offline"
-          ? { status: "offline" as const }
-          : { status: "failed" as const };
-      }
+      const page = await deps.list.execute(workspaceId, {
+        accountIds: valid,
+        offset: offset ?? 0,
+      });
+      if (!page.ok) return { status: "failed" as const };
       const folder = await deps.folder.current(workspaceId);
       return {
         status: "ok" as const,
-        items: page.value.items.map((item) => ({ ...item })),
+        items: page.value.senders.map((s) => ({
+          accountId: s.accountId,
+          senderKey: s.senderHash,
+          messageId: s.latestMessageId,
+          emails: s.count,
+          lastAt: s.lastReceivedAt,
+          saved: s.saved,
+        })),
         nextOffset: page.value.nextOffset,
         folder: folder.ok ? folder.value : null,
       };
@@ -67,10 +70,10 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
       if (folder !== null) deps.folder.choose(workspaceId, folder);
       return { folder };
     },
-    "documents.save": async ({ items }) => {
-      const parsed = items.flatMap((item) => {
-        const accountId = AccountId(item.accountId);
-        return accountId.ok ? [{ accountId: accountId.value, id: item.id }] : [];
+    "documents.save": async ({ senders }) => {
+      const parsed = senders.flatMap((sender) => {
+        const accountId = AccountId(sender.accountId);
+        return accountId.ok ? [{ accountId: accountId.value, senderHash: sender.senderKey }] : [];
       });
       const outcome = await deps.save.execute(workspaceId, parsed, live());
       if (outcome.ok) return { status: "done" as const, ...outcome.value };
@@ -94,13 +97,17 @@ export const composeDocumentProcedures = (deps: {
     workspaceId,
     folder,
     chooseFolder: documents.chooseFolder,
-    list: new ListDocuments({ index: documents.index, source, store: documents.store }),
-    save: new SaveDocuments({
+    list: new ListDocuments({ index: documents.index }),
+    save: new SaveSenderDocuments({
+      index: documents.index,
       source,
-      store: documents.store,
-      writer: documents.writer,
-      folder,
-      clock,
+      save: new SaveDocuments({
+        source,
+        store: documents.store,
+        writer: documents.writer,
+        folder,
+        clock,
+      }),
     }),
   });
 };
