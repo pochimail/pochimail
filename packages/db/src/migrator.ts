@@ -65,7 +65,7 @@ export function migrate(
     return err(new StorageError("Database migration failed", { cause }));
   }
   try {
-    scrubFreedData(db, migrations);
+    scrubFreedData(db, migrations, from);
   } catch (cause) {
     return err(new StorageError("Database cleanup after migration failed", { cause }));
   }
@@ -79,12 +79,15 @@ export function migrate(
  * VACUUM cannot run inside a transaction; the TRUNCATE checkpoint drops the WAL frames that
  * still hold the pre-migration rows.
  */
-function scrubFreedData(db: Database, migrations: readonly Migration[]): void {
+function scrubFreedData(db: Database, migrations: readonly Migration[], from: number): void {
   const target = migrations.filter((m) => m.scrub).at(-1)?.version ?? 0;
   if (target === 0 || Number(db.pragma("application_id", { simple: true })) >= target) return;
-  db.pragma("secure_delete = ON");
-  db.exec("VACUUM");
-  const [checkpoint] = db.pragma("wal_checkpoint(TRUNCATE)") as { busy: number }[];
-  if (checkpoint?.busy) throw new Error("The WAL could not be truncated");
+  // A database created by this run holds no older clear text: skip the VACUUM and the WAL truncation, whose syncs cost seconds on Windows.
+  if (from > 0) {
+    db.pragma("secure_delete = ON");
+    db.exec("VACUUM");
+    const [checkpoint] = db.pragma("wal_checkpoint(TRUNCATE)") as { busy: number }[];
+    if (checkpoint?.busy) throw new Error("The WAL could not be truncated");
+  }
   db.pragma(`application_id = ${target}`);
 }
