@@ -288,7 +288,9 @@ describe("Setup screen", () => {
     });
     const region = await screen.findByRole("status");
     expect(region.textContent).toContain("Getting Pochi's brain ready");
-    expect(region.textContent).not.toMatch(/small local model|stronger local model|uses simple rules on this computer/)|simple rules/);
+    expect(region.textContent).not.toMatch(
+      /small local model|stronger local model|uses simple rules on this computer/,
+    );
   });
 
   it("shows nothing before sign-in or when the models are ready, and a failed download offers Try again", async () => {
