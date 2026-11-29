@@ -10,8 +10,9 @@ it("is hidden from assistive tech and sits still when Animations is off", () => 
       <PochiPeek pose="reading" lift="raised" bobbing />
     </MotionProvider>,
   );
-  const peek = container.querySelector('[data-slot="pochi-peek"]');
-  expect(peek?.getAttribute("aria-hidden")).toBe("true");
-  expect(peek?.querySelector('[data-slot="mascot"]')?.getAttribute("data-animated")).toBe("false");
-  expect((peek?.firstElementChild as HTMLElement).style.transform).toBe("translateY(3px)");
+  const peek = container.querySelector<HTMLElement>('[data-slot="pochi-peek"]');
+  if (peek === null) throw new Error("no peek");
+  expect(peek.getAttribute("aria-hidden")).toBe("true");
+  expect(peek.querySelector('[data-slot="mascot"]')?.getAttribute("data-animated")).toBe("false");
+  expect((peek.firstElementChild as HTMLElement).style.transform).toBe("translateY(3px)");
 });
