@@ -49,6 +49,8 @@ export interface ModelsControl {
   select(modelId: string | null): Promise<boolean>;
   verify(): Promise<void>;
   remove(modelId: string): Promise<void>;
+  /** Called after a restarted host has been told to carry on (the status may have changed under the screens). */
+  onRestart(listener: () => void): void;
 }
 
 export interface ModelHostClient {
@@ -82,6 +84,12 @@ export const createModelHostClient = (options: {
   let transport: Transport | undefined;
   let unavailable = false;
   let nextId = 0;
+  let attachments = 0;
+  /** What the person asked of the models; a restarted host has forgotten it and is told again. */
+  let wanted = false;
+  let choice: string | undefined;
+  const restartListeners: (() => void)[] = [];
+  const startBody = () => (choice === undefined ? {} : { choice });
 
   const send = (entry: Pending): void => {
     entry.cancelDeadline?.();
@@ -182,15 +190,27 @@ export const createModelHostClient = (options: {
         const answer = await asResult(call("models-status", {}, never), modelsStatusSchema);
         return answer.ok ? answer.value : UNAVAILABLE_STATUS;
       },
-      start: async (choice) =>
-        void (await call("models-start", choice === undefined ? {} : { choice }, never)),
-      retry: async () => void (await call("models-retry", {}, never)),
+      start: async (picked) => {
+        choice = picked;
+        wanted = true;
+        await call("models-start", startBody(), never);
+      },
+      retry: async () => {
+        wanted = true;
+        await call("models-retry", {}, never);
+      },
       select: async (modelId) => {
         const answer = await asResult(call("models-select", { modelId }, never), z.boolean());
+        if (answer.ok && answer.value) choice = modelId ?? undefined;
         return answer.ok && answer.value;
       },
       verify: async () => void (await call("models-verify", {}, never)),
-      remove: async (modelId) => void (await call("models-delete", { modelId }, never)),
+      remove: async (modelId) => {
+        const answer = await asResult(call("models-delete", { modelId }, never), z.boolean());
+        // Deleting what is in use leaves nothing to run: a restart must not download it again by itself.
+        if (answer.ok && answer.value) wanted = false;
+      },
+      onRestart: (listener) => void restartListeners.push(listener),
     },
     markUnavailable() {
       unavailable = true;
@@ -218,6 +238,10 @@ export const createModelHostClient = (options: {
         for (const [id, entry] of pending) armDeadline(id, entry);
       });
       for (const entry of pending.values()) send(entry);
+      // A host that crashed (for example in the accelerator probe) comes back with no download running: tell it again.
+      if (attachments++ === 0) return;
+      if (wanted) void call("models-start", startBody(), never);
+      for (const listener of restartListeners) listener();
     },
     classifier: {
       classify: (messages, signal) =>

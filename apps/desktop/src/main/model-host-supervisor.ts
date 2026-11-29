@@ -33,6 +33,13 @@ export interface ModelHostSupervisor {
   stop(): void;
 }
 
+/** Closed facts only: why the host went away and its exit code (ADR 0014). */
+const logRestart = (logger: Logger, reason: string, exitCode: number | undefined): void =>
+  logger.warn(`model host ${reason}, restarting`, {
+    operation: "model-host",
+    ...(exitCode === undefined ? {} : { code: exitCode }),
+  });
+
 /**
  * Keeps one model host process alive for one worker: forks it, gives host and worker the two ends of a private port,
  * pings it, and restarts it (with a growing delay) when it exits or stops answering. Each restart hands the worker a new
@@ -68,7 +75,7 @@ export const superviseModelHost = (options: ModelHostSupervisorOptions): ModelHo
     let ping = 0;
     let answered = true;
     let exited = false;
-    const lost = (reason: "exited" | "unresponsive"): void => {
+    const lost = (reason: "exited" | "unresponsive", exitCode?: number): void => {
       if (exited) return;
       exited = true;
       cancelTimers();
@@ -81,12 +88,12 @@ export const superviseModelHost = (options: ModelHostSupervisorOptions): ModelHo
         options.worker.postMessage({ type: "model-host-unavailable" }, []);
         return;
       }
-      options.logger.warn(`model host ${reason}, restarting`, { operation: "model-host" });
+      logRestart(options.logger, reason, exitCode);
       const delay = backoffMs;
       backoffMs = Math.min(backoffMs * 2, maxBackoffMs);
       cancelRestart = options.timer.set(start, delay);
     };
-    host.on("exit", () => lost("exited"));
+    host.on("exit", (code) => lost("exited", code));
     host.on("message", (message) => {
       if (hostPongSchema.safeParse(message).success) answered = true;
     });

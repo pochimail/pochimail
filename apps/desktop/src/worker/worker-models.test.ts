@@ -66,6 +66,7 @@ async function launch() {
     },
     verify: async () => void calls.push("verify"),
     remove: async (id) => void calls.push(`delete:${id}`),
+    onRestart: () => undefined,
   };
   const app = createWorkerApp({ ...adapters, models });
   const { port1, port2 } = new MessageChannel();
