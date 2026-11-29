@@ -9,7 +9,7 @@ Pochimail handles a whole mailbox. Local only: no Pochimail server, no telemetry
 - **Email is hostile**: never execute or render remote content, block remote images, never follow links in bodies. Unsubscribe only through RFC 8058 one-click or `mailto:`. Attachments are hashed and written only when the user saves them, never opened automatically. Never persist bodies, subjects, snippets or addresses ([ADR 0014](adr/0014-store-reports-and-actions-not-mail.md)).
 - **The model never acts**: it classifies and explains, with schema-constrained output validated by zod. Actions come from policies and user approval.
 - **Supply chain**: pinned lockfile, few dependencies (ask before a heavy one), `osv-scanner` in CI, an SBOM per release. pnpm's `minimumReleaseAge` stays on; add no exclusion without an ADR note.
-- **Releases**: a SHA-256 checksum file with every release and SHA-256 checks on model files. v1 builds are not code-signed; signing is prepared and switches on when the signing secrets exist ([release.md](release.md)). The update notice reads a version file from GitHub Releases and opens the download page: nothing installs itself. An external security review before 1.0.
+- **Releases**: a SHA-256 checksum file with every release and SHA-256 checks on model files. v1 builds are not code-signed; signing is prepared and switches on when the signing secrets exist ([release.md](release.md)). The update notice reads a version file from GitHub Releases and opens the download page: nothing installs itself. No paid or external audit for v1: a Reviewer-bot pass and a public call for review ([SECURITY.md](../SECURITY.md)).
 - **Logs** redact names, addresses, subjects, attachment names and tokens. No crash reporting in v1.
 
 ## Assets and trust boundaries
@@ -61,3 +61,6 @@ Sign-in pages load in the user's browser, so they are not listed. The loopback r
 
 ## Open points
 Whether the model host can be denied network access at the OS level on all three systems; which libraries parse attachments and PDFs; Google's answer on CASA for a local-only app ([ADR 0007](adr/0007-oauth-credentials-scopes.md)).
+
+## Security review log
+- 2026-11-29: Reviewer-bot pass: in progress.

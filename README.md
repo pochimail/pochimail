@@ -19,7 +19,7 @@ Pochimail is **not a mail client**: any single email opens in your usual mail ap
 - **The promise on deleting email** is in [docs/product.md](docs/product.md). Every batch is previewed and every action is logged.
 - **No email content is stored**: only ids, dates, counts and what Pochimail did.
 
-Security design, network allow-list and threat model: [docs/security.md](docs/security.md). Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
+Security design, network allow-list and threat model: [docs/security.md](docs/security.md). Report vulnerabilities privately, and review the code: [SECURITY.md](SECURITY.md) (public call for review).
 
 ## Documentation
 [docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
