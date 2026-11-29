@@ -273,6 +273,26 @@ describe("Setup screen", () => {
       expect(text, name).not.toContain(name);
   });
 
+  // Guards: no progress at all while the machine is still being measured (tier unknown), as the macOS runner showed.
+  it("shows the download progress before the tier is known, without a tier line", async () => {
+    harness({
+      models: {
+        state: "downloading",
+        tier: null,
+        failure: null,
+        receivedBytes: 0,
+        totalBytes: 0,
+        etaSeconds: null,
+        models: [],
+      },
+    });
+    const region = await screen.findByRole("status");
+    expect(region.textContent).toContain("Getting Pochi's brain ready");
+    expect(region.textContent).not.toMatch(
+      /small local model|stronger local model|uses simple rules on this computer/,
+    );
+  });
+
   it("shows nothing before sign-in or when the models are ready, and a failed download offers Try again", async () => {
     const ready = harness({
       models: {

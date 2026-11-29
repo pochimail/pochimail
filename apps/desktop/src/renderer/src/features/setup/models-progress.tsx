@@ -38,9 +38,13 @@ export function ModelsProgress() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const status = useModelsStatus();
-  if (!status || status.tier === null) return null;
-  if (status.state === "ready")
-    return <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>;
+  if (!status) return null;
+  // The tier is known only once the machine has been measured, which can take a while: the progress shows before it.
+  const tierLine =
+    status.tier === null ? null : (
+      <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>
+    );
+  if (status.state === "ready") return tierLine;
   if (!["downloading", "verifying", "paused-offline", "failed"].includes(status.state)) return null;
 
   const percent =
@@ -83,7 +87,7 @@ export function ModelsProgress() {
           <p className="text-ui text-muted-foreground">{t("models.hint")}</p>
         </>
       )}
-      <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>
+      {tierLine}
     </section>
   );
 }
