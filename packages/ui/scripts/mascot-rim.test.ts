@@ -1,9 +1,10 @@
+// @vitest-environment node
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { rimAlpha } from "./mascot-rim.ts";
 
-const assets = new URL("../../../packages/ui/src/assets/mascot/", import.meta.url);
+const assets = new URL("../src/assets/mascot/", import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, assets));
 
 /** Alpha channel of the grayscale+alpha mask PNG this tool writes (filter 0 on every row). */

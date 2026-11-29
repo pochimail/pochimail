@@ -46,7 +46,7 @@
     "@pochimail/net": "workspace:*",
     "@pochimail/pipeline": "workspace:*",
     "@pochimail/testing": "workspace:*",
-    "@pochimail/typescript-config": "workspace:*",
+    "@pochimail/tsconfig": "workspace:*",
     "@pochimail/ui": "workspace:*",
     "@pochimail/workflows": "workspace:*",
     "@rolldown/plugin-babel": "0.3.1",

@@ -1,10 +1,10 @@
 {
-  "extends": "@pochimail/typescript-config/react-library.json",
+  "extends": "@pochimail/tsconfig/react-library.json",
   "compilerOptions": {
     "paths": {
       "@pochimail/ui/*": ["./src/*"]
     },
     "types": ["node"]
   },
-  "include": ["src", ".storybook", "*.config.ts"]
+  "include": ["src", "scripts", ".storybook", "*.config.ts"]
 }

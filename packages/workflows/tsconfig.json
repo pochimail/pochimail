@@ -1,4 +1,4 @@
 {
-  "extends": "@pochimail/typescript-config/base.json",
+  "extends": "@pochimail/tsconfig/base.json",
   "include": ["src", "*.config.ts"]
 }

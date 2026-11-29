@@ -1,4 +1,4 @@
-# @pochimail/typescript-config
+# @pochimail/tsconfig
 
 ## Why this package exists
 One place for TypeScript compiler settings, so every workspace compiles with the same strictness (there is no root tsconfig, ADR 0001).

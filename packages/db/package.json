@@ -24,7 +24,7 @@
   "devDependencies": {
     "@pochimail/documents": "workspace:*",
     "@pochimail/testing": "workspace:*",
-    "@pochimail/typescript-config": "workspace:*",
+    "@pochimail/tsconfig": "workspace:*",
     "@pochimail/workflows": "workspace:*",
     "@types/node": "26.6.6",
     "typescript": "7.0.2",
