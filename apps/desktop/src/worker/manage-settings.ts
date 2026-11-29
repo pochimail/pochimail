@@ -73,6 +73,7 @@ export class ManageSettings {
       locale: patch.locale !== undefined ? patch.locale : current.locale,
       tidyCadence: patch.tidyCadence ?? current.tidyCadence,
       summaryShown: patch.summaryShown ?? current.summaryShown,
+      aiModel: patch.aiModel !== undefined ? patch.aiModel : current.aiModel,
     };
     const saved = await this.deps.store.save(workspaceId, next);
     return saved.ok ? ok(next) : saved;

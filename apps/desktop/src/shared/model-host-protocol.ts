@@ -1,6 +1,7 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { classifiableMessageSchema } from "@pochimail/classification/model/message-facts";
 import { z } from "zod";
+import { modelId } from "./models-status.ts";
 
 /**
  * Messages between the worker and the model host process (ADR 0002). The host is a separate utilityProcess so a model crash
@@ -42,10 +43,14 @@ export const hostRequestSchema = z.discriminatedUnion("method", [
   z.object({ id, method: z.literal("embed"), texts: z.array(z.string().max(100_000)).max(500) }),
   /** Stops request `id` on the engine; no answer. */
   z.object({ id, method: z.literal("cancel") }),
-  /** The first-launch model download: its status, starting it (after sign-in), and trying again after a failure. */
+  /** The model download: its status, starting it (after sign-in, with the model the person chose, if any), and trying again after a failure. */
   z.object({ id, method: z.literal("models-status") }),
-  z.object({ id, method: z.literal("models-start") }),
+  z.object({ id, method: z.literal("models-start"), choice: modelId.optional() }),
   z.object({ id, method: z.literal("models-retry") }),
+  /** Settings (#314): switch the generative model (`null`: the recommended one), re-hash the models, delete one. */
+  z.object({ id, method: z.literal("models-select"), modelId: modelId.nullable() }),
+  z.object({ id, method: z.literal("models-verify") }),
+  z.object({ id, method: z.literal("models-delete"), modelId }),
   /** Drops what the host remembers of mail (the classification cache); sent on account removal and lock. */
   z.object({ id, method: z.literal("clear-cache") }),
 ]);

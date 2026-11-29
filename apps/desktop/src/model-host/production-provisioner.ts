@@ -16,6 +16,7 @@ import { createProvisioner, type ModelProvisioner } from "./provisioner.ts";
 export const createProductionProvisioner = (
   dir: string,
   env: Readonly<Record<string, string | undefined>> = {},
+  onSwapped?: () => void,
 ): ModelProvisioner => {
   const e2e = e2eModels(env);
   const manifest = e2e?.manifest ?? bundledManifest;
@@ -38,6 +39,7 @@ export const createProductionProvisioner = (
   return createProvisioner({
     store,
     manifest,
+    ...(onSwapped === undefined ? {} : { onSwapped }),
     detectTier: async () => {
       await mkdir(dir, { recursive: true });
       return detectHostTier({

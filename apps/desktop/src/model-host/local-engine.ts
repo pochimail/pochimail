@@ -44,7 +44,9 @@ const present = (where: Path) => async (): Promise<string | undefined> => {
  * The real generative model and embedder. Nothing loads until the first request. The classifier is the rules layer
  * (headers and sender class), then the decision heads once the embedding model is on disk, with a low-confidence `personal` for what neither decides. The LLM layer is not composed yet.
  */
-export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
+export const createLocalEngine = (
+  paths: ModelPaths,
+): ModelHostEngine & { readonly unloadLlm: () => Promise<boolean> } => {
   const llm = createLlmProvider({
     runtime: createLlamaRuntime(),
     modelPath: present(paths.llmModel),
@@ -67,5 +69,5 @@ export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
     confidence: 0.3,
     reason: RULES_UNSURE_REASON,
   });
-  return { classifier, llm, embedder };
+  return { classifier, llm, embedder, unloadLlm: () => llm.unload() };
 };

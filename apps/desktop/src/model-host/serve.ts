@@ -82,9 +82,23 @@ const run = async (
         vectors.map((v) => [...v]),
       );
     case "models-status":
-      return { id: message.id, ok: true, result: engine.models?.status() ?? UNAVAILABLE_STATUS };
+      return {
+        id: message.id,
+        ok: true,
+        result: engine.models
+          ? { ...engine.models.status(), models: await engine.models.listing() }
+          : UNAVAILABLE_STATUS,
+      };
     case "models-start":
-      engine.models?.start();
+      engine.models?.start(message.choice);
+      return { id: message.id, ok: true, result: null };
+    case "models-select":
+      return { id: message.id, ok: true, result: engine.models?.select(message.modelId) ?? false };
+    case "models-verify":
+      engine.models?.verify();
+      return { id: message.id, ok: true, result: null };
+    case "models-delete":
+      await engine.models?.remove(message.modelId);
       return { id: message.id, ok: true, result: null };
     case "models-retry":
       engine.models?.retry();

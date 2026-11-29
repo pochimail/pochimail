@@ -65,7 +65,7 @@ export const sizeOf = async (path: string): Promise<number | undefined> => {
   }
 };
 
-const sha256Of = async (path: string): Promise<string> => {
+export const sha256Of = async (path: string): Promise<string> => {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(path)) hash.update(chunk as Uint8Array);
   return hash.digest("hex");

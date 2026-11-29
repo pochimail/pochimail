@@ -35,6 +35,11 @@ const modelSchema = z
     role: z.enum(["embedding", "generative"]),
     /** The tiers that load this model. */
     tiers: z.array(tierSchema).min(1),
+    /** What Settings shows (#314): the model's name as its publisher writes it, and who publishes it. */
+    name: z.string().min(1),
+    publisher: z.string().min(1),
+    /** The least memory it runs well in. */
+    minRamGiB: z.number().int().positive(),
     license: z.string().min(1),
     files: z.array(fileSchema).min(1),
   })
@@ -74,6 +79,9 @@ const bundled = {
       id: "multilingual-e5-small",
       role: "embedding",
       tiers: ["T0", "T1", "T2"],
+      name: "Multilingual E5 Small",
+      publisher: "Microsoft",
+      minRamGiB: 1,
       license: "MIT",
       files: [
         {
@@ -112,6 +120,9 @@ const bundled = {
       id: "qwen3.5-2b",
       role: "generative",
       tiers: ["T1"],
+      name: "Qwen3.5 2B",
+      publisher: "Alibaba Cloud",
+      minRamGiB: 8,
       license: "Apache-2.0",
       files: [
         {
@@ -126,6 +137,9 @@ const bundled = {
       id: "gemma-4-e4b-it",
       role: "generative",
       tiers: ["T2"],
+      name: "Gemma 4 E4B-it",
+      publisher: "Google",
+      minRamGiB: 16,
       license: "Apache-2.0",
       files: [
         {
@@ -142,5 +156,25 @@ const bundled = {
 /** The manifest shipped in the build; a remote, signed update belongs to #122. */
 export const bundledManifest: ModelManifest = manifestSchema.parse(bundled);
 
-export const modelsForTier = (manifest: ModelManifest, tier: Tier): readonly ModelEntry[] =>
-  manifest.models.filter((model) => model.tiers.includes(tier));
+const tierRank = (tier: Tier): number => tierSchema.options.indexOf(tier);
+
+/** The generative models `tier` may run: its own and those of lower tiers, always smaller. A higher tier's never. */
+export const generativeChoices = (manifest: ModelManifest, tier: Tier): readonly ModelEntry[] =>
+  manifest.models.filter(
+    (model) =>
+      model.role === "generative" && Math.max(...model.tiers.map(tierRank)) <= tierRank(tier),
+  );
+
+/** What a tier runs: the models that name it, with the generative one swapped for `choice` when that is one it may run. */
+export const modelsToUse = (
+  manifest: ModelManifest,
+  tier: Tier,
+  choice?: string,
+): readonly ModelEntry[] => {
+  const picked = generativeChoices(manifest, tier).find((model) => model.id === choice);
+  return manifest.models.filter((model) =>
+    picked !== undefined && model.role === "generative"
+      ? model === picked
+      : model.tiers.includes(tier),
+  );
+};

@@ -34,7 +34,8 @@ const setup = (
       accounts.splice(0, accounts.length, ...accounts.filter((a) => a.id !== accountId));
     return removal;
   });
-  let emit: ((event: EventOf<"app.events">) => void) | undefined;
+  // Every screen that listens (the AI model section too) gets the event.
+  const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({
@@ -61,7 +62,7 @@ const setup = (
     },
     subscriptions: {
       "app.events": (_input, send) => {
-        emit = send;
+        listeners.push(send);
         return undefined;
       },
       "scan.progress": () => undefined,
@@ -76,8 +77,8 @@ const setup = (
   return {
     remove,
     emit: async (event: EventOf<"app.events">) => {
-      await vi.waitFor(() => expect(emit).toBeDefined());
-      emit?.(event);
+      await vi.waitFor(() => expect(listeners.length).toBeGreaterThan(0));
+      for (const send of listeners) send(event);
     },
   };
 };

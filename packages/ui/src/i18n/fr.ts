@@ -1,4 +1,5 @@
 import { activityMessages } from "./activity-messages.ts";
+import { aiModelMessages } from "./ai-model-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
@@ -112,6 +113,7 @@ export const fr = {
 
   ...explainMessages.fr,
   ...modelsMessages.fr,
+  ...aiModelMessages.fr,
   ...syncMessages.fr,
   "shell.loading": entry("Démarrage…", []),
 

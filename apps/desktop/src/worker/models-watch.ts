@@ -10,6 +10,7 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import { ReclassifyUnsure } from "@pochimail/workflows/use-cases/reclassify-unsure";
 import type { EventOf } from "../shared/ipc/contract.ts";
 import type { ModelsStatus } from "../shared/models-status.ts";
+import type { ManageSettings } from "./manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 
 const POLL_MS = 2_000;
@@ -22,6 +23,8 @@ export function createModelsWatch(options: {
   readonly models: ModelsControl;
   readonly timer: Timer;
   readonly emit: (event: EventOf<"app.events">) => void;
+  /** The generative model the person picked, from the saved settings. */
+  readonly choice: () => Promise<string | undefined>;
   /** Once per run of the app, when the models are ready. */
   readonly onReady?: () => void;
 }) {
@@ -59,12 +62,17 @@ export function createModelsWatch(options: {
   return {
     /** After sign-in, and at launch when an account already exists. */
     async start(): Promise<void> {
-      await options.models.start();
+      await options.models.start(await options.choice());
       if (cancel === undefined) await poll();
     },
     async retry(): Promise<void> {
-      await options.models.retry();
+      await this.change(() => options.models.retry());
+    },
+    /** Runs a change on the models, then looks again, so the screens learn of it and a download is followed. */
+    async change<T>(action: () => Promise<T>): Promise<T> {
+      const result = await action();
       if (cancel === undefined) await poll();
+      return result;
     },
   };
 }
@@ -82,6 +90,7 @@ export function wireModels(options: {
   readonly classifier: Classifier;
   readonly clock: Clock;
   readonly logger: Logger;
+  readonly settings: ManageSettings;
 }) {
   const { uow, workspaceId, classifier, clock } = options;
   /** Mail the rules-only pass left unsure gets a second look with the models, without a new full scan. */
@@ -107,6 +116,10 @@ export function wireModels(options: {
     models: options.models,
     timer: options.timer,
     emit: (event) => emit(event),
+    choice: async () => {
+      const current = await options.settings.get(options.workspaceId);
+      return current.ok ? (current.value.aiModel ?? undefined) : undefined;
+    },
     onReady: () => void reclassify(),
   });
   options.bus.subscribe("AccountStateChanged", async (event) => {
@@ -116,7 +129,13 @@ export function wireModels(options: {
     if (listed.ok && listed.value.length > 0) void watch.start();
   });
   return {
-    control: { status: () => options.models.status(), retry: () => watch.retry() },
+    control: {
+      status: () => options.models.status(),
+      retry: () => watch.retry(),
+      select: (modelId: string | null) => watch.change(() => options.models.select(modelId)),
+      verify: () => watch.change(() => options.models.verify()),
+      remove: (modelId: string) => watch.change(() => options.models.remove(modelId)),
+    },
     attach: (next: typeof emit) => {
       emit = next;
     },

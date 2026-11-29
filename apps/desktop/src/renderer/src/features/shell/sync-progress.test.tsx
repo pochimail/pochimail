@@ -30,7 +30,11 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
     jobs: [...jobs],
     stopped: 0,
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
-    appEvents: (_event: EventOf<"app.events">) => {},
+    // Every screen that listens gets the event (the AI model section listens too).
+    listeners: [] as ((event: EventOf<"app.events">) => void)[],
+    appEvents: (event: EventOf<"app.events">) => {
+      for (const send of state.listeners) send(event);
+    },
     progress: async (event: EventOf<"scan.progress">) => {
       await waitFor(() => expect(state.emitters.get(event.accountId)?.length).toBeGreaterThan(0));
       for (const emit of state.emitters.get(event.accountId) ?? []) emit(event);
@@ -83,7 +87,7 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
         };
       },
       "app.events": (_input, emit) => {
-        state.appEvents = emit;
+        state.listeners.push(emit);
         return undefined;
       },
     },
@@ -144,8 +148,8 @@ describe("sync progress", () => {
   // Guards: a scan stopped by a missing model shown as a generic interruption, or as if mail had been sorted.
   it("says the email is not sorted yet when the model is unavailable (guards a silent zero)", async () => {
     const state = setup([], "/settings");
-    const idle = state.appEvents;
-    await waitFor(() => expect(state.appEvents).not.toBe(idle));
+    const idle = state.listeners.length;
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(idle));
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "model-unavailable" });
     expect(
       await screen.findByText(

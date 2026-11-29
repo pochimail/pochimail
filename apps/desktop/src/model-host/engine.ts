@@ -2,6 +2,15 @@ import { createCachingClassifier } from "@pochimail/ai/cache";
 import { demoScale } from "../shared/demo.ts";
 import type { ModelHostEngine } from "./serve.ts";
 
+const UNLOAD_RETRY_MS = 1_000;
+const UNLOAD_TRIES = 60;
+
+/** A model in use cannot be freed mid-request: try again until the engine is idle, so the next request loads the new file. */
+const dropLoadedModel = async (unload: () => Promise<boolean>): Promise<void> => {
+  for (let tries = 0; tries < UNLOAD_TRIES && !(await unload()); tries += 1)
+    await new Promise((resolve) => setTimeout(resolve, UNLOAD_RETRY_MS));
+};
+
 /**
  * Demo (dev/E2E) fixture stubs from `@pochimail/testing`, or the local engine: the rules classifier always answers, and
  * the models answer once their paths are set (until then they are `unavailable`).
@@ -26,14 +35,16 @@ export const loadEngine = async (env: {
   const { createLocalEngine } = await import("./local-engine.ts");
   if (env.POCHIMAIL_MODELS_DIR !== undefined) {
     const { createProductionProvisioner } = await import("./production-provisioner.ts");
-    const models = createProductionProvisioner(env.POCHIMAIL_MODELS_DIR, env);
-    return {
-      ...createLocalEngine({
-        llmModel: () => models.paths().llm,
-        embeddingModelDir: () => models.paths().embeddingDir,
-      }),
-      models,
-    };
+    let unload = (): Promise<boolean> => Promise.resolve(true);
+    const models = createProductionProvisioner(env.POCHIMAIL_MODELS_DIR, env, () => {
+      void dropLoadedModel(() => unload());
+    });
+    const { unloadLlm, ...engine } = createLocalEngine({
+      llmModel: () => models.paths().llm,
+      embeddingModelDir: () => models.paths().embeddingDir,
+    });
+    unload = unloadLlm;
+    return { ...engine, models };
   }
   return createLocalEngine({
     llmModel: env.POCHIMAIL_LLM_MODEL,

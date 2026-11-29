@@ -1,33 +1,15 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ModelsStatus } from "#shared/models-status.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
+import { useModelsStatus } from "../../lib/use-models-status.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 const SOON_SECONDS = 90;
 const FEW_MINUTES = 10;
-
-/** The status of the models, kept fresh by the worker's `ModelsStatusChanged` event. */
-function useModelsStatus(): ModelsStatus | undefined {
-  const client = useWorkerClient();
-  const queryClient = useQueryClient();
-  useEffect(
-    () =>
-      client.subscribe("app.events", undefined, (event) => {
-        if (event.type === "ModelsStatusChanged")
-          void queryClient.invalidateQueries({ queryKey: queryKeys.modelsStatus() });
-      }),
-    [client, queryClient],
-  );
-  return useQuery({
-    queryKey: queryKeys.modelsStatus(),
-    queryFn: () => client.call("models.status"),
-  }).data;
-}
 
 type T = ReturnType<typeof useT>;
 
