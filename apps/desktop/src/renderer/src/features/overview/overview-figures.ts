@@ -17,6 +17,8 @@ export type RowView = {
   readonly count: number;
   readonly label: string;
   readonly detail: string | undefined;
+  /** The button text: names what opens and how many ("See 92 promotions"). */
+  readonly action: string;
   readonly review: ReviewTarget;
 };
 
@@ -38,20 +40,24 @@ const ACTION_ORDER: Record<ReviewTarget["review"], number> = {
   important: 5,
 };
 
-const TYPE_COPY: Record<Cleanable, { sentence: MessageKey; reason: MessageKey }> = {
-  newsletter: {
-    sentence: "overview.rec.newsletters.sentence",
-    reason: "overview.rec.newsletters.reason",
-  },
-  promotion: {
-    sentence: "overview.rec.promotions.sentence",
-    reason: "overview.rec.promotions.reason",
-  },
-  notification: {
-    sentence: "overview.rec.notifications.sentence",
-    reason: "overview.rec.notifications.reason",
-  },
-};
+const TYPE_COPY: Record<Cleanable, { sentence: MessageKey; reason: MessageKey; see: MessageKey }> =
+  {
+    newsletter: {
+      sentence: "overview.rec.newsletters.sentence",
+      reason: "overview.rec.newsletters.reason",
+      see: "overview.see.newsletters",
+    },
+    promotion: {
+      sentence: "overview.rec.promotions.sentence",
+      reason: "overview.rec.promotions.reason",
+      see: "overview.see.promotions",
+    },
+    notification: {
+      sentence: "overview.rec.notifications.sentence",
+      reason: "overview.rec.notifications.reason",
+      see: "overview.see.alerts",
+    },
+  };
 
 export type OverviewView = "loading" | "error" | "empty" | "syncing" | "content";
 
@@ -76,6 +82,7 @@ export const cleanRows = (data: OverviewData, t: T): CleanRowView[] =>
         count: item.count,
         label: t(copy.sentence),
         detail: t(copy.reason),
+        action: t(copy.see, { count: item.count }),
         review: { category: item.category, review: TYPE_ACTION[item.category] },
         freesSpace: TYPE_ACTION[item.category] === "delete",
       };
@@ -102,6 +109,7 @@ export const signalRows = (data: OverviewData, t: T): RowView[] => {
         data.oldestWaitingDays > 0
           ? t("overview.waiting.detail", { days: data.oldestWaitingDays })
           : undefined,
+      action: t("overview.see.waiting", { count: data.waiting }),
       review: { category: "personal", review: "waiting" },
     });
   if (data.deadlines > 0)
@@ -110,6 +118,7 @@ export const signalRows = (data: OverviewData, t: T): RowView[] => {
       count: data.deadlines,
       label: t("overview.deadlines.title", { count: data.deadlines }),
       detail: t("overview.deadlines.detail"),
+      action: t("overview.see.deadlines", { count: data.deadlines }),
       review: { category: "personal", review: "deadlines" },
     });
   if (data.important > 0)
@@ -118,6 +127,7 @@ export const signalRows = (data: OverviewData, t: T): RowView[] => {
       count: data.important,
       label: t("overview.important.title", { count: data.important }),
       detail: t("overview.important.detail"),
+      action: t("overview.see.important", { count: data.important }),
       review: { category: "personal", review: "important" },
     });
   return rows;

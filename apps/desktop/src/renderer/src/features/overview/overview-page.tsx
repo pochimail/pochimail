@@ -51,16 +51,19 @@ function CleanUpSection({
   const { deletableSize, totalSize } = data.figures;
   return (
     <section aria-labelledby="clean-title" className="flex flex-col gap-4">
-      <h2 id="clean-title" className={SECTION_TITLE_CLASS}>
-        {t("overview.clean.title")}
-      </h2>
+      <div className="flex flex-col gap-1">
+        <h2 id="clean-title" className={SECTION_TITLE_CLASS}>
+          {t("overview.clean.title")}
+        </h2>
+        <p className="text-ui text-muted-foreground">{t("overview.clean.never")}</p>
+      </div>
       {rows.length === 0 ? (
         <p className="text-muted-foreground">{t("overview.nothingToClean")}</p>
       ) : (
         <>
           <div className="flex flex-col gap-1">
-            <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="font-display text-figure leading-none font-title tabular-nums">
+            <p className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-4">
+              <span className="font-display text-title leading-none font-title tracking-title tabular-nums">
                 {deletable.toLocaleString(locale)}
               </span>
               <span className="text-muted-foreground">
@@ -68,7 +71,7 @@ function CleanUpSection({
               </span>
             </p>
             {deletableSize > 0 && (
-              <p className="text-ui text-muted-foreground">
+              <p className="col-start-2 text-ui text-muted-foreground">
                 {freeSizeLabel(deletableSize, totalSize, t)}
               </p>
             )}
@@ -103,12 +106,11 @@ function CleanUpSection({
                 sentence={row.label}
                 reason={row.detail}
                 size={t("overview.email.count", { count: row.count })}
-                reviewLabel={t("overview.review")}
+                reviewLabel={row.action}
                 onReview={() => onReview(row.review)}
               />
             ))}
           </ul>
-          <p className="text-ui text-muted-foreground">{t("overview.clean.never")}</p>
         </>
       )}
     </section>
@@ -131,7 +133,7 @@ function CatchSection({ rows, t, locale, onReview }: SectionProps & { rows: RowV
               figure={row.count.toLocaleString(locale)}
               title={row.label}
               detail={row.detail}
-              reviewLabel={t("overview.review")}
+              reviewLabel={row.action}
               onReview={() => onReview(row.review)}
             />
           ))}

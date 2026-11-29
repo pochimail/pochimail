@@ -31,7 +31,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
           sentence={t("overview.size.free", { size: 3100, total: 6400 }, options)}
           reason={t("overview.promise.device", { device }, options)}
           size="3.1 GB"
-          reviewLabel={t("overview.review", {}, options)}
+          reviewLabel={t("overview.see.promotions", { count: 92 }, options)}
         />
       </ul>
       <p className="m-0 min-w-0 text-ui break-words text-foreground-tertiary">

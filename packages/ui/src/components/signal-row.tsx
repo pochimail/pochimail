@@ -24,14 +24,14 @@ function SignalRow({
     <li
       data-slot="signal-row"
       className={cn(
-        "@container grid list-none grid-cols-[minmax(3rem,auto)_minmax(0,1fr)_auto] items-center gap-x-4 py-3.5 @narrow:grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)_auto]",
+        "@container grid list-none grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)_auto] items-center gap-x-4 py-3.5",
         className,
       )}
       {...props}
     >
       <span
         data-slot="signal-figure"
-        className="font-display text-title-sm leading-none font-title tracking-title tabular-nums @narrow:text-title"
+        className="font-display text-title leading-none font-title tracking-title tabular-nums"
       >
         {figure}
       </span>
@@ -41,7 +41,13 @@ function SignalRow({
           <span className="break-words text-caption text-muted-foreground">{detail}</span>
         ) : null}
       </span>
-      <Button variant="link" size="sm" data-slot="signal-review" onClick={onReview}>
+      <Button
+        variant="ghost"
+        size="sm"
+        data-slot="signal-review"
+        className="bg-accent"
+        onClick={onReview}
+      >
         {reviewLabel}
       </Button>
     </li>

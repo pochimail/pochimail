@@ -165,7 +165,7 @@ const setup = (
 const reviewButton = (rowLabel: string) => {
   const row = screen.getByText(rowLabel).closest("li");
   if (row === null) throw new Error(`No row for ${rowLabel}`);
-  return within(row).getByRole("button", { name: "Review" });
+  return within(row).getByRole("button", { name: /^See / });
 };
 
 describe("overview", () => {
@@ -176,12 +176,8 @@ describe("overview", () => {
     expect(screen.getByText("The oldest has waited 9 days")).toBeTruthy();
     expect(screen.getByText("Unsubscribe from newsletters")).toBeTruthy();
     expect(screen.getByText("Archive alert emails")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Automated alerts, not emails from people. Review opens the list — nothing is archived until you approve.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByText("Delete old promotions")).toBeNull();
+    expect(screen.getByText("Automated, not from people")).toBeTruthy();
+    expect(screen.queryByText("Move old promotions to Trash")).toBeNull();
     expect(
       screen.getByText(
         "Nothing changes until you approve it. Emails that look important are never selected.",
@@ -444,9 +440,9 @@ describe("overview", () => {
         ],
       },
     });
-    await screen.findByText("Delete old promotions");
+    await screen.findByText("Move old promotions to Trash");
     const cases = [
-      { label: "Delete old promotions", path: "/type/promotion", review: "delete" },
+      { label: "Move old promotions to Trash", path: "/type/promotion", review: "delete" },
       {
         label: "Archive alert emails",
         path: "/type/notification",
@@ -464,7 +460,7 @@ describe("overview", () => {
       expect(router.state.location.search).toMatchObject({ review });
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email/iu);
       await user.click(await screen.findByRole("button", { name: "Back to overview" }));
-      await screen.findByText("Delete old promotions");
+      await screen.findByText("Move old promotions to Trash");
     }
   });
 
@@ -497,7 +493,7 @@ describe("overview", () => {
         cleanable: [{ category: "promotion", count: 400 }],
       },
     });
-    await screen.findByText("Delete old promotions");
+    await screen.findByText("Move old promotions to Trash");
     expect(screen.getByText("400")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\d[\d,.]*\s*GB/u);
   });

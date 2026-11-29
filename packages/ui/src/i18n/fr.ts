@@ -33,6 +33,23 @@ export const fr = {
   "overview.figure.saved": entry("pièces jointes enregistrées", []),
   "overview.figure.unsubscribed": entry("newsletters désabonnées", []),
   "overview.review": entry("Examiner", []),
+  "overview.see.waiting": entry("Voir {count, plural, one {# personne} other {# personnes}}", [
+    "count",
+  ]),
+  "overview.see.deadlines": entry("Voir {count, plural, one {# email} other {# emails}}", [
+    "count",
+  ]),
+  "overview.see.important": entry("Voir {count, plural, one {# email} other {# emails}}", [
+    "count",
+  ]),
+  "overview.see.promotions": entry("Voir {count, plural, one {# promotion} other {# promotions}}", [
+    "count",
+  ]),
+  "overview.see.alerts": entry("Voir {count, plural, one {# alerte} other {# alertes}}", ["count"]),
+  "overview.see.newsletters": entry(
+    "Voir {count, plural, one {# newsletter} other {# newsletters}}",
+    ["count"],
+  ),
   "review.counts.title": entry("Ce que j’ai trouvé", []),
   "review.counts.toReview": entry("À examiner", []),
   "review.counts.waiting": entry("Qui vous attendent", []),
@@ -82,13 +99,10 @@ export const fr = {
   ),
   "overview.rec.newsletters.sentence": entry("Se désabonner des newsletters", []),
   "overview.rec.newsletters.reason": entry("Des expéditeurs réguliers que vous pouvez quitter", []),
-  "overview.rec.promotions.sentence": entry("Supprimer les anciennes promotions", []),
-  "overview.rec.promotions.reason": entry("Des emails de ventes et de marketing", []),
+  "overview.rec.promotions.sentence": entry("Mettre les anciennes promotions à la corbeille", []),
+  "overview.rec.promotions.reason": entry("Ventes et marketing", []),
   "overview.rec.notifications.sentence": entry("Archiver les emails d’alerte", []),
-  "overview.rec.notifications.reason": entry(
-    "Des alertes automatiques, pas des emails de personnes. Examiner ouvre la liste : rien n’est archivé avant votre accord.",
-    [],
-  ),
+  "overview.rec.notifications.reason": entry("Automatiques, pas de personnes", []),
   "overview.sorting": entry("Je vérifie vos emails en privé sur votre {device}", ["device"]),
   "overview.pause": entry("Pause", []),
   "overview.resume": entry("Reprendre", []),
