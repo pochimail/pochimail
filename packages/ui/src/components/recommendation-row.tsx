@@ -44,7 +44,10 @@ function RecommendationRow({
       className={cn(
         // Real height transition (not a max-height guess): `interpolate-size` lets height animate between auto and 0.
         "h-auto overflow-hidden [interpolate-size:allow-keywords]",
-        "@container grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4.5 gap-y-1 py-3.5 @phone:grid-cols-[minmax(0,1fr)_auto_auto]",
+        "@container grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4.5 gap-y-1 py-3.5",
+        size
+          ? "@phone:grid-cols-[minmax(0,1fr)_auto_auto]"
+          : "@phone:grid-cols-[minmax(0,1fr)_auto]",
         className,
         folded && "h-0 py-0 opacity-0",
       )}

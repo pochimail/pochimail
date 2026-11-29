@@ -115,7 +115,6 @@ export const ja = {
   "overview.sorting": entry("この{device}の中だけでメールを確認しています。", ["device"]),
   "overview.pause": entry("一時停止", []),
   "overview.resume": entry("再開", []),
-  "overview.nothingToCatch": entry("今、対応が必要なものはありません。", []),
   "overview.nothingToClean": entry("今、整理できるものはありません。", []),
   "overview.empty.title": entry("まだメールがありません", []),
   "overview.empty.description": entry(

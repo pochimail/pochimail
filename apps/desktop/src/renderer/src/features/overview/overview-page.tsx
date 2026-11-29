@@ -58,10 +58,8 @@ function CleanUpSection({
         </h2>
         <p className="text-ui text-muted-foreground">{t("overview.clean.never")}</p>
       </div>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground">{t("overview.nothingToClean")}</p>
-      ) : (
-        <>
+      {(deletable > 0 || deletableSize > 0) && (
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <p className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-4">
               <span className="font-display text-title leading-none font-title tracking-title tabular-nums">
@@ -100,19 +98,19 @@ function CleanUpSection({
               },
             ]}
           />
-          <ul className="m-0 flex list-none flex-col divide-y p-0">
-            {rows.map((row) => (
-              <RecommendationRow
-                key={row.id}
-                sentence={row.label}
-                reason={row.detail}
-                reviewLabel={row.action}
-                onReview={() => onReview(row.review)}
-              />
-            ))}
-          </ul>
-        </>
+        </div>
       )}
+      <ul className="m-0 flex list-none flex-col divide-y p-0">
+        {rows.map((row) => (
+          <RecommendationRow
+            key={row.id}
+            sentence={row.label}
+            reason={row.detail}
+            reviewLabel={row.action}
+            onReview={() => onReview(row.review)}
+          />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -123,22 +121,18 @@ function CatchSection({ rows, t, locale, onReview }: SectionProps & { rows: RowV
       <h2 id="catch-title" className={SECTION_TITLE_CLASS}>
         {t("overview.catch.title")}
       </h2>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground">{t("overview.nothingToCatch")}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col divide-y p-0">
-          {rows.map((row) => (
-            <SignalRow
-              key={row.id}
-              figure={row.count.toLocaleString(locale)}
-              title={row.label}
-              detail={row.detail}
-              reviewLabel={row.action}
-              onReview={() => onReview(row.review)}
-            />
-          ))}
-        </ul>
-      )}
+      <ul className="m-0 flex list-none flex-col divide-y p-0">
+        {rows.map((row) => (
+          <SignalRow
+            key={row.id}
+            figure={row.count.toLocaleString(locale)}
+            title={row.label}
+            detail={row.detail}
+            reviewLabel={row.action}
+            onReview={() => onReview(row.review)}
+          />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -238,8 +232,13 @@ export function OverviewPage() {
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">
           <PlanSection next={signals[0] ?? rows[0]} t={t} onReview={review} />
-          <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
-          <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
+          {/* An empty section is dropped: Pochi's plan already says nothing needs you. */}
+          {signals.length > 0 && (
+            <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
+          )}
+          {rows.length > 0 && (
+            <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
+          )}
           <FiguresSection data={data} t={t} locale={locale} />
         </div>
       )}

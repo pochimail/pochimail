@@ -135,7 +135,6 @@ export const fr = {
   "overview.sorting": entry("Je vérifie vos emails en privé sur votre {device}", ["device"]),
   "overview.pause": entry("Pause", []),
   "overview.resume": entry("Reprendre", []),
-  "overview.nothingToCatch": entry("Rien ne demande votre attention pour le moment.", []),
   "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
   "overview.empty.title": entry("Aucun email pour l’instant", []),
   "overview.empty.description": entry(

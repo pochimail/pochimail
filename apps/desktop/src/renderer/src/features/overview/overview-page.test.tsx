@@ -243,7 +243,7 @@ describe("overview", () => {
 
   it("hides the figures area when no action has happened and nothing is deletable (guards a ledger of zeros)", async () => {
     setup({ all: { ...empty, scanned: 40 } });
-    expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
+    expect(await screen.findByText(/^Nothing needs you right now\./)).toBeTruthy();
     expect(screen.queryByText("emails archived")).toBeNull();
     expect(screen.queryByText(/you can free/)).toBeNull();
   });
@@ -403,10 +403,13 @@ describe("overview", () => {
     expect(screen.queryByText("Nothing to clean up right now.")).toBeNull();
   });
 
-  it("says nothing needs attention when the mailbox is sorted and clean (guards an empty section with no sentence)", async () => {
+  // Guards: the same "nothing needs you" sentence repeated by every empty section.
+  it("says it once, in Pochi's plan, and drops the empty sections", async () => {
     setup({ all: { ...empty, scanned: 40 } });
-    expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
-    expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
+    expect(await screen.findAllByText(/Nothing needs you right now/)).toHaveLength(1);
+    const main = within(screen.getByRole("main"));
+    expect(main.queryByRole("heading", { name: "Needs your attention" })).toBeNull();
+    expect(main.queryByRole("heading", { name: "Clean up" })).toBeNull();
   });
 
   // Guards: Pochi saying something generic instead of the one specific thing to do now.

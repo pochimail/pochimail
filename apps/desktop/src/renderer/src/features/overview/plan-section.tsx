@@ -26,7 +26,12 @@ export function PlanSection({
           {next === undefined ? t("overview.plan.clear") : next.plan}
         </p>
         {next === undefined ? null : (
-          <Button variant="secondary" size="sm" onClick={() => onReview(next.review)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="bg-accent"
+            onClick={() => onReview(next.review)}
+          >
             {next.action}
           </Button>
         )}

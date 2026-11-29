@@ -170,7 +170,7 @@ export function ScanDockView({
             </button>
           )}
           {trailing}
-          {running || state.phase === "done" ? (
+          {running ? (
             <ProgressLine phase={state.phase} title={p.title} percent={p.percent} />
           ) : null}
         </div>

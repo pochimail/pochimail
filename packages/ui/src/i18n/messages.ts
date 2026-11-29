@@ -144,7 +144,6 @@ export const messages = {
   "overview.sorting": entry("Checking your email privately on this {device}", ["device"]),
   "overview.pause": entry("Pause", []),
   "overview.resume": entry("Resume", []),
-  "overview.nothingToCatch": entry("Nothing needs you right now.", []),
   "overview.nothingToClean": entry("Nothing to clean up right now.", []),
   "overview.empty.title": entry("No emails yet", []),
   "overview.empty.description": entry(
