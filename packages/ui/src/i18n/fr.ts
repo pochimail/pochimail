@@ -6,6 +6,8 @@ import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewMessages } from "./overview-messages.ts";
+import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -21,64 +23,7 @@ import { syncMessages } from "./sync-messages.ts";
  * typecheck. Voice: warm and plain, "emails" (never "mails"), "Pochi"/"je" for the assistant.
  */
 export const fr = {
-  "overview.title": entry("Vue d’ensemble", []),
-  "overview.privacy": entry("Tout reste sur cet appareil. Rien n’est envoyé nulle part.", []),
-  "overview.promise.device": entry("Vos emails ne quittent jamais votre {device}.", ["device"]),
-  "overview.email.count": entry(
-    "{count, plural, =0 {Aucun email} one {# email} other {# emails}}",
-    ["count"],
-  ),
   ...sizeMessages.fr,
-  "overview.figure.archived": entry("emails archivés", []),
-  "overview.figure.saved": entry("pièces jointes enregistrées", []),
-  "overview.figure.unsubscribed": entry("newsletters désabonnées", []),
-  "overview.review": entry("Examiner", []),
-  "overview.plan.title": entry("Le plan de Pochi", []),
-  "overview.plan.clear": entry(
-    "Rien ne vous attend pour l’instant. Je vous préviendrai si cela change.",
-    [],
-  ),
-  "overview.plan.waiting": entry(
-    "{count, plural, one {# personne attend} other {# personnes attendent}} votre réponse. Commencez par elles.",
-    ["count"],
-  ),
-  "overview.plan.deadlines": entry(
-    "{count, plural, one {# email mentionne} other {# emails mentionnent}} une échéance. Jetez-y un œil avant qu’elle passe.",
-    ["count"],
-  ),
-  "overview.plan.important": entry(
-    "{count, plural, one {# email vient} other {# emails viennent}} de personnes à qui vous répondez souvent.",
-    ["count"],
-  ),
-  "overview.plan.promotions": entry(
-    "J’ai trouvé {count, plural, one {# ancienne promotion} other {# anciennes promotions}} à mettre à la corbeille.",
-    ["count"],
-  ),
-  "overview.plan.alerts": entry(
-    "J’ai trouvé {count, plural, one {# email d’alerte} other {# emails d’alerte}} à archiver.",
-    ["count"],
-  ),
-  "overview.plan.newsletters": entry(
-    "J’ai trouvé {count, plural, one {# newsletter} other {# newsletters}} dont vous pouvez vous désabonner.",
-    ["count"],
-  ),
-  "overview.see.waiting": entry("Voir {count, plural, one {# personne} other {# personnes}}", [
-    "count",
-  ]),
-  "overview.see.deadlines": entry("Voir {count, plural, one {# email} other {# emails}}", [
-    "count",
-  ]),
-  "overview.see.important": entry("Voir {count, plural, one {# email} other {# emails}}", [
-    "count",
-  ]),
-  "overview.see.promotions": entry("Voir {count, plural, one {# promotion} other {# promotions}}", [
-    "count",
-  ]),
-  "overview.see.alerts": entry("Voir {count, plural, one {# alerte} other {# alertes}}", ["count"]),
-  "overview.see.newsletters": entry(
-    "Voir {count, plural, one {# newsletter} other {# newsletters}}",
-    ["count"],
-  ),
   "review.counts.title": entry("Ce que j’ai trouvé", []),
   "review.counts.toReview": entry("À examiner", []),
   "review.counts.waiting": entry("Qui vous attendent", []),
@@ -93,64 +38,9 @@ export const fr = {
   ...documentsMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
   "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),
-  "overview.viewSummary": entry("Voir le résumé", []),
-  "overview.catch.title": entry("À traiter", []),
-  "overview.clean.title": entry("Nettoyer", []),
-  "overview.accounts": entry("{count, plural, one {# compte} other {# comptes}}", ["count"]),
-  "overview.done.title": entry("Ce que j’ai fait", []),
-  "overview.waiting.title": entry(
-    "{count, plural, one {personne vous attend} other {personnes vous attendent}}",
-    ["count"],
-  ),
-  "overview.waiting.detail": entry(
-    "La plus ancienne attend depuis {days, plural, one {# jour} other {# jours}}",
-    ["days"],
-  ),
-  "overview.deadlines.title": entry(
-    "{count, plural, one {email mentionne une échéance} other {emails mentionnent une échéance}}",
-    ["count"],
-  ),
-  "overview.deadlines.detail": entry("Des dates repérées dans vos emails", []),
-  "overview.important.title": entry(
-    "{count, plural, one {email d’une personne importante} other {emails de personnes importantes}}",
-    ["count"],
-  ),
-  "overview.important.detail": entry("Des expéditeurs à qui vous répondez souvent", []),
-  "overview.clean.headline": entry("emails à mettre à la corbeille, sur {total, number}", [
-    "total",
-  ]),
-  "overview.clean.summary": entry("{total, number} emails vérifiés", ["total"]),
-  "overview.clean.keep": entry("Restent", []),
-  "overview.clean.free": entry("À mettre à la corbeille", []),
-  "overview.clean.never": entry(
-    "Rien ne change sans votre accord. Les emails qui semblent importants ne sont jamais sélectionnés.",
-    [],
-  ),
-  "overview.rec.newsletters.sentence": entry("Se désabonner des newsletters", []),
-  "overview.rec.newsletters.reason": entry("Des expéditeurs réguliers que vous pouvez quitter", []),
-  "overview.rec.promotions.sentence": entry("Mettre les anciennes promotions à la corbeille", []),
-  "overview.rec.promotions.reason": entry("Ventes et marketing", []),
-  "overview.rec.notifications.sentence": entry("Archiver les emails d’alerte", []),
-  "overview.rec.notifications.reason": entry("Automatiques, pas de personnes", []),
-  "overview.sorting": entry("Je vérifie vos emails en privé sur votre {device}", ["device"]),
-  "overview.pause": entry("Pause", []),
-  "overview.resume": entry("Reprendre", []),
-  "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
-  "overview.empty.title": entry("Aucun email pour l’instant", []),
-  "overview.empty.description": entry(
-    "Connectez Gmail ou Outlook et je trouverai les newsletters et promotions que vous pouvez nettoyer.",
-    [],
-  ),
-  "overview.empty.action": entry("Connecter un compte", []),
-  "overview.syncing.title": entry("Synchronisation de vos premiers emails", []),
-  "overview.syncing.description": entry(
-    "Je lis vos premiers emails sur cet appareil. Ce que vous pouvez nettoyer s’affichera ici bientôt.",
-    [],
-  ),
-  "overview.worker.unavailable": entry("Je n’ai pas pu charger la vue d’ensemble.", []),
-  "overview.retry": entry("Réessayer", []),
-  "overview.loading": entry("Chargement de la vue d’ensemble", []),
   ...summaryMessages.fr,
+  ...overviewMessages.fr,
+  ...overviewPlanMessages.fr,
 
   ...explainMessages.fr,
   ...modelsMessages.fr,

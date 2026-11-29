@@ -5,6 +5,8 @@ import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewMessages } from "./overview-messages.ts";
+import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -38,56 +40,9 @@ export const messages = {
   "action.close": entry("Close", []),
   "action.undo": entry("Undo", []),
   "action.backToOverview": entry("Back to overview", []),
-  "overview.title": entry("Overview", []),
-  "overview.privacy": entry("Everything stays on this device. Nothing is sent anywhere.", []),
-  "overview.promise.device": entry("Your email never leaves this {device}.", ["device"]),
-  "overview.email.count": entry("{count, plural, =0 {No emails} one {# email} other {# emails}}", [
-    "count",
-  ]),
   /** One size per figure (#114): each rounded value picks its own unit, never a raw byte count. */
   ...sizeMessages.en,
   /** Cumulative Overview actions (#114); the Summary's figures are proposals, not these. */
-  "overview.figure.archived": entry("emails archived", []),
-  "overview.figure.saved": entry("attachments saved", []),
-  "overview.figure.unsubscribed": entry("newsletters unsubscribed", []),
-  "overview.review": entry("Review", []),
-  "overview.plan.title": entry("Pochi’s plan", []),
-  "overview.plan.clear": entry("Nothing needs you right now. I’ll tell you when that changes.", []),
-  "overview.plan.waiting": entry(
-    "{count, plural, one {# person is} other {# people are}} waiting for your reply. Start with them.",
-    ["count"],
-  ),
-  "overview.plan.deadlines": entry(
-    "{count, plural, one {# email mentions} other {# emails mention}} a deadline. Have a look before it passes.",
-    ["count"],
-  ),
-  "overview.plan.important": entry(
-    "{count, plural, one {# email is} other {# emails are}} from people you often reply to.",
-    ["count"],
-  ),
-  "overview.plan.promotions": entry(
-    "I found {count, plural, one {# old promotion} other {# old promotions}} you can move to Trash.",
-    ["count"],
-  ),
-  "overview.plan.alerts": entry(
-    "I found {count, plural, one {# alert email} other {# alert emails}} you can archive.",
-    ["count"],
-  ),
-  "overview.plan.newsletters": entry(
-    "I found {count, plural, one {# newsletter} other {# newsletters}} you can unsubscribe from.",
-    ["count"],
-  ),
-  "overview.see.waiting": entry("See {count, plural, one {# person} other {# people}}", ["count"]),
-  "overview.see.deadlines": entry("See {count, plural, one {# email} other {# emails}}", ["count"]),
-  "overview.see.important": entry("See {count, plural, one {# email} other {# emails}}", ["count"]),
-  "overview.see.promotions": entry("See {count, plural, one {# promotion} other {# promotions}}", [
-    "count",
-  ]),
-  "overview.see.alerts": entry("See {count, plural, one {# alert} other {# alerts}}", ["count"]),
-  "overview.see.newsletters": entry(
-    "See {count, plural, one {# newsletter} other {# newsletters}}",
-    ["count"],
-  ),
   "review.counts.title": entry("What I found", []),
   "review.counts.toReview": entry("To review", []),
   "review.counts.waiting": entry("Waiting on you", []),
@@ -102,64 +57,9 @@ export const messages = {
   ...documentsMessages.en,
   "review.loading": entry("Loading your review", []),
   "review.error.title": entry("I could not load your review.", []),
-  "overview.viewSummary": entry("View summary", []),
-  "overview.catch.title": entry("Needs your attention", []),
-  "overview.clean.title": entry("Clean up", []),
-  "overview.accounts": entry("{count, plural, one {# account} other {# accounts}}", ["count"]),
-  "overview.done.title": entry("What I’ve done", []),
-  "overview.waiting.title": entry(
-    "{count, plural, one {person is waiting on you} other {people are waiting on you}}",
-    ["count"],
-  ),
-  "overview.waiting.detail": entry(
-    "The oldest has waited {days, plural, one {# day} other {# days}}",
-    ["days"],
-  ),
-  "overview.deadlines.title": entry(
-    "{count, plural, one {email mentions a deadline} other {emails mention a deadline}}",
-    ["count"],
-  ),
-  "overview.deadlines.detail": entry("Dates I found in your emails", []),
-  "overview.important.title": entry(
-    "{count, plural, one {email from an important person} other {emails from important people}}",
-    ["count"],
-  ),
-  "overview.important.detail": entry("Senders you often reply to", []),
-  "overview.clean.headline": entry("emails you can move to Trash, out of {total, number}", [
-    "total",
-  ]),
-  "overview.clean.summary": entry("{total, number} emails checked", ["total"]),
-  "overview.clean.keep": entry("Stays", []),
-  "overview.clean.free": entry("Can go to Trash", []),
-  "overview.clean.never": entry(
-    "Nothing changes until you approve it. Emails that look important are never selected.",
-    [],
-  ),
-  "overview.rec.newsletters.sentence": entry("Unsubscribe from newsletters", []),
-  "overview.rec.newsletters.reason": entry("Regular senders you can leave", []),
-  "overview.rec.promotions.sentence": entry("Move old promotions to Trash", []),
-  "overview.rec.promotions.reason": entry("Sales and marketing", []),
-  "overview.rec.notifications.sentence": entry("Archive alert emails", []),
-  "overview.rec.notifications.reason": entry("Automated, not from people", []),
-  "overview.sorting": entry("Checking your email privately on this {device}", ["device"]),
-  "overview.pause": entry("Pause", []),
-  "overview.resume": entry("Resume", []),
-  "overview.nothingToClean": entry("Nothing to clean up right now.", []),
-  "overview.empty.title": entry("No emails yet", []),
-  "overview.empty.description": entry(
-    "Connect Gmail or Outlook and I’ll find the newsletters and promotions you can clean up.",
-    [],
-  ),
-  "overview.empty.action": entry("Connect an account", []),
-  "overview.syncing.title": entry("Syncing your first emails", []),
-  "overview.syncing.description": entry(
-    "I’m reading your first emails on this device. What you can clean up will show here soon.",
-    [],
-  ),
-  "overview.worker.unavailable": entry("I could not load your overview.", []),
-  "overview.retry": entry("Try again", []),
-  "overview.loading": entry("Loading your overview", []),
   ...summaryMessages.en,
+  ...overviewMessages.en,
+  ...overviewPlanMessages.en,
   ...explainMessages.en,
   ...modelsMessages.en,
   ...aiModelMessages.en,
