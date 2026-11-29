@@ -19,6 +19,8 @@ export type RowView = {
   readonly detail: string | undefined;
   /** The button text: names what opens and how many ("See 92 promotions"). */
   readonly action: string;
+  /** Pochi's one-sentence suggestion for this row, said at the top of the page. */
+  readonly plan: string;
   readonly review: ReviewTarget;
 };
 
@@ -40,24 +42,29 @@ const ACTION_ORDER: Record<ReviewTarget["review"], number> = {
   important: 5,
 };
 
-const TYPE_COPY: Record<Cleanable, { sentence: MessageKey; reason: MessageKey; see: MessageKey }> =
-  {
-    newsletter: {
-      sentence: "overview.rec.newsletters.sentence",
-      reason: "overview.rec.newsletters.reason",
-      see: "overview.see.newsletters",
-    },
-    promotion: {
-      sentence: "overview.rec.promotions.sentence",
-      reason: "overview.rec.promotions.reason",
-      see: "overview.see.promotions",
-    },
-    notification: {
-      sentence: "overview.rec.notifications.sentence",
-      reason: "overview.rec.notifications.reason",
-      see: "overview.see.alerts",
-    },
-  };
+const TYPE_COPY: Record<
+  Cleanable,
+  { sentence: MessageKey; reason: MessageKey; see: MessageKey; plan: MessageKey }
+> = {
+  newsletter: {
+    sentence: "overview.rec.newsletters.sentence",
+    reason: "overview.rec.newsletters.reason",
+    see: "overview.see.newsletters",
+    plan: "overview.plan.newsletters",
+  },
+  promotion: {
+    sentence: "overview.rec.promotions.sentence",
+    reason: "overview.rec.promotions.reason",
+    see: "overview.see.promotions",
+    plan: "overview.plan.promotions",
+  },
+  notification: {
+    sentence: "overview.rec.notifications.sentence",
+    reason: "overview.rec.notifications.reason",
+    see: "overview.see.alerts",
+    plan: "overview.plan.alerts",
+  },
+};
 
 export type OverviewView = "loading" | "error" | "empty" | "syncing" | "content";
 
@@ -83,6 +90,7 @@ export const cleanRows = (data: OverviewData, t: T): CleanRowView[] =>
         label: t(copy.sentence),
         detail: t(copy.reason),
         action: t(copy.see, { count: item.count }),
+        plan: t(copy.plan, { count: item.count }),
         review: { category: item.category, review: TYPE_ACTION[item.category] },
         freesSpace: TYPE_ACTION[item.category] === "delete",
       };
@@ -110,6 +118,7 @@ export const signalRows = (data: OverviewData, t: T): RowView[] => {
           ? t("overview.waiting.detail", { days: data.oldestWaitingDays })
           : undefined,
       action: t("overview.see.waiting", { count: data.waiting }),
+      plan: t("overview.plan.waiting", { count: data.waiting }),
       review: { category: "personal", review: "waiting" },
     });
   if (data.deadlines > 0)
@@ -119,6 +128,7 @@ export const signalRows = (data: OverviewData, t: T): RowView[] => {
       label: t("overview.deadlines.title", { count: data.deadlines }),
       detail: t("overview.deadlines.detail"),
       action: t("overview.see.deadlines", { count: data.deadlines }),
+      plan: t("overview.plan.deadlines", { count: data.deadlines }),
       review: { category: "personal", review: "deadlines" },
     });
   if (data.important > 0)
@@ -128,6 +138,7 @@ export const signalRows = (data: OverviewData, t: T): RowView[] => {
       label: t("overview.important.title", { count: data.important }),
       detail: t("overview.important.detail"),
       action: t("overview.see.important", { count: data.important }),
+      plan: t("overview.plan.important", { count: data.important }),
       review: { category: "personal", review: "important" },
     });
   return rows;

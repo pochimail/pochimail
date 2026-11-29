@@ -32,6 +32,31 @@ export const ja = {
   "overview.figure.saved": entry("保存した添付ファイル", []),
   "overview.figure.unsubscribed": entry("登録解除したニュースレター", []),
   "overview.review": entry("確認する", []),
+  "overview.plan.title": entry("Pochiのプラン", []),
+  "overview.plan.clear": entry("今、対応が必要なものはありません。変わったらお知らせします。", []),
+  "overview.plan.waiting": entry(
+    "{count, plural, other {#人}}があなたの返信を待っています。まずはこの方たちから。",
+    ["count"],
+  ),
+  "overview.plan.deadlines": entry(
+    "{count, plural, other {#件}}のメールに期限があります。過ぎる前に確認しましょう。",
+    ["count"],
+  ),
+  "overview.plan.important": entry(
+    "{count, plural, other {#件}}は、よく返信する相手からのメールです。",
+    ["count"],
+  ),
+  "overview.plan.promotions": entry(
+    "古い広告メール{count, plural, other {#件}}をゴミ箱に移せます。",
+    ["count"],
+  ),
+  "overview.plan.alerts": entry("通知メール{count, plural, other {#件}}をアーカイブできます。", [
+    "count",
+  ]),
+  "overview.plan.newsletters": entry(
+    "配信を停止できるニュースレターが{count, plural, other {#件}}あります。",
+    ["count"],
+  ),
   "overview.see.waiting": entry("{count, plural, other {#人}}を見る", ["count"]),
   "overview.see.deadlines": entry("{count, plural, other {#件}}を見る", ["count"]),
   "overview.see.important": entry("{count, plural, other {#件}}を見る", ["count"]),
@@ -76,7 +101,7 @@ export const ja = {
   ]),
   "overview.clean.summary": entry("{total, number}件を確認済み", ["total"]),
   "overview.clean.keep": entry("残すもの", []),
-  "overview.clean.free": entry("削除できるもの", []),
+  "overview.clean.free": entry("ゴミ箱に移せるもの", []),
   "overview.clean.never": entry(
     "承認するまで何も変わりません。重要そうなメールは選択されません。",
     [],
@@ -94,13 +119,13 @@ export const ja = {
   "overview.nothingToClean": entry("今、整理できるものはありません。", []),
   "overview.empty.title": entry("まだメールがありません", []),
   "overview.empty.description": entry(
-    "アカウントを接続すると、この端末の中でメールの確認を始めます。",
+    "GmailまたはOutlookを接続すると、整理できるニュースレターや広告メールを見つけます。",
     [],
   ),
   "overview.empty.action": entry("アカウントを接続する", []),
   "overview.syncing.title": entry("最初のメールを同期しています", []),
   "overview.syncing.description": entry(
-    "まだ確認したメールはありません。この端末の中でメールを読み込みます。空のままなら、もう一度お試しください。",
+    "この端末の中で最初のメールを読み込んでいます。整理できるものがまもなくここに表示されます。",
     [],
   ),
   "overview.worker.unavailable": entry("概要を読み込めませんでした。", []),
@@ -189,10 +214,9 @@ export const ja = {
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("メインナビゲーション", []),
-  "nav.email": entry("メール", []),
+  "nav.catchUp": entry("確認する", []),
+  "nav.cleanUp": entry("整理する", []),
   "nav.tools": entry("ツール", []),
-  "nav.teams": entry("チーム", []),
-  "nav.soon": entry("近日公開", []),
   "switcher.menu": entry("アカウント", []),
   "switcher.all": entry("すべてのアカウント", []),
   "switcher.add": entry("別のアカウントを追加", []),

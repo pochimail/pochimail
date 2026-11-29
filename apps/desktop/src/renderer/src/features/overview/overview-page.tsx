@@ -27,6 +27,7 @@ import {
   type RowView,
   signalRows,
 } from "./overview-figures.ts";
+import { PlanSection } from "./plan-section.tsx";
 import { SummarySheet } from "./summary-sheet.tsx";
 import { SUMMARY_FOCUS_TARGET_ID, useSummarySheet } from "./use-summary-sheet.ts";
 
@@ -105,7 +106,6 @@ function CleanUpSection({
                 key={row.id}
                 sentence={row.label}
                 reason={row.detail}
-                size={t("overview.email.count", { count: row.count })}
                 reviewLabel={row.action}
                 onReview={() => onReview(row.review)}
               />
@@ -237,6 +237,7 @@ export function OverviewPage() {
       />
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">
+          <PlanSection next={signals[0] ?? rows[0]} t={t} onReview={review} />
           <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
           <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
           <FiguresSection data={data} t={t} locale={locale} />

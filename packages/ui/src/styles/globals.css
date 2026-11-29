@@ -69,6 +69,7 @@
 [data-slot="mascot"] {
   --mascot-lid: #d3ccc1;
 }
+.dark [data-slot="mascot"],
 [data-slot="mascot"][data-pose="night"] {
   --mascot-lid: #353535;
 }

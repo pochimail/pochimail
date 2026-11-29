@@ -11,7 +11,7 @@ export const scanMessages = {
       text: "Last scan {when} · {count, number} checked",
       params: ["when", "count"],
     },
-    "scan.dock.never": { text: "Not scanned yet", params: [] },
+    "scan.dock.never": { text: "Scan to see what you can clean up", params: [] },
     "scan.dock.justNow": { text: "just now", params: [] },
     "scan.dock.running": { text: "Scanning…", params: [] },
     "scan.dock.progress": {
@@ -59,7 +59,7 @@ export const scanMessages = {
       text: "Dernière analyse {when} · {count, number} vérifiés",
       params: ["when", "count"],
     },
-    "scan.dock.never": { text: "Pas encore analysé", params: [] },
+    "scan.dock.never": { text: "Analysez pour voir quoi nettoyer", params: [] },
     "scan.dock.justNow": { text: "à l’instant", params: [] },
     "scan.dock.running": { text: "Analyse en cours…", params: [] },
     "scan.dock.progress": {
@@ -107,7 +107,7 @@ export const scanMessages = {
       text: "前回のスキャン {when} · {count, number}件を確認",
       params: ["when", "count"],
     },
-    "scan.dock.never": { text: "まだスキャンしていません", params: [] },
+    "scan.dock.never": { text: "スキャンして整理できるものを見つけます", params: [] },
     "scan.dock.justNow": { text: "たった今", params: [] },
     "scan.dock.running": { text: "スキャン中…", params: [] },
     "scan.dock.progress": {

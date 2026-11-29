@@ -409,6 +409,14 @@ describe("overview", () => {
     expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
   });
 
+  // Guards: Pochi saying something generic instead of the one specific thing to do now.
+  it("opens with Pochi's plan: the most urgent finding as a sentence with its button", async () => {
+    setup({ all: sorted });
+    const plan = (await screen.findByRole("heading", { name: "Pochi’s plan" })).closest("section");
+    expect(plan?.textContent).toContain("7 people are waiting for your reply. Start with them.");
+    expect(within(plan as HTMLElement).getByRole("button", { name: "See 7 people" })).toBeTruthy();
+  });
+
   // Guards: one reading order (found, can do now, done), stacked in one column.
   it("shows what needs you, then Clean up, then what Pochi did, in one column", async () => {
     setup({ all: sorted });
@@ -417,6 +425,7 @@ describe("overview", () => {
 
     const headings = within(screen.getByRole("main")).getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Pochi’s plan",
       "Needs your attention",
       "Clean up",
       "What I’ve done",

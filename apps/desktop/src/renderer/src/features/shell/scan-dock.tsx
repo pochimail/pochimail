@@ -1,11 +1,13 @@
 import { Button } from "@pochimail/ui/components/button";
+import { PochiPeek } from "@pochimail/ui/components/pochi-peek";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { MOTION, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import { PauseIcon, PlayIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { isMacDesktop } from "../../lib/platform.ts";
 import { announcement, type DockActions, REVEAL, useParts, WIDE } from "./scan-dock-parts.tsx";
+import { usePeek } from "./use-peek.ts";
 import { type ScanDockState, useScanDock } from "./use-scan-dock.ts";
 
 /** The thin bar along the bottom edge of the pill; a steady stub that pulses while the total is unknown. */
@@ -53,7 +55,10 @@ export function ScanDockView({
   const t = useT();
   const hint = isMacDesktop() ? "⌘R" : "Ctrl R";
   const p = useParts(state, now, canStart, actions, hint);
+  const [hovered, setHovered] = useState(false);
+  const peek = usePeek(state.phase, hovered);
   const running = state.phase === "running" || state.phase === "paused";
+  const filled = state.phase === "idle" && p.main !== undefined;
   const pause =
     state.phase === "running" ? (
       <Button
@@ -127,8 +132,13 @@ export function ScanDockView({
     <fieldset
       aria-label={t("scan.dock.label")}
       data-slot="scan-dock"
-      className="group/dock m-0 min-w-0 border-0 p-0"
+      className="group/dock relative m-0 min-w-0 border-0 p-0"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
     >
+      <PochiPeek pose={peek.pose} lift={peek.lift} bobbing={peek.bobbing} className={WIDE} />
       <p className="sr-only" aria-live="polite">
         {announcement(state, t)}
       </p>
@@ -136,7 +146,11 @@ export function ScanDockView({
         <div
           role={p.error ? "alert" : undefined}
           className={cn(
-            "relative flex h-9 items-center gap-2 overflow-hidden rounded-lg border border-border px-2.5 transition-colors duration-(--duration-press) hover:bg-background/60 @max-desktop:justify-center @max-desktop:px-0",
+            "relative flex h-10 items-center gap-2 overflow-hidden rounded-lg border px-2.5 transition-colors duration-(--duration-press) @max-desktop:justify-center @max-desktop:px-0",
+            // Idle with a scan to start: the one filled control in the sidebar, so the main action is the first thing seen.
+            filled
+              ? "border-dock-border bg-dock text-primary hover:bg-dock-hover active:bg-dock-hover/70"
+              : "border-border hover:bg-background/60",
             p.error && "border-destructive/40",
           )}
         >

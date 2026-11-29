@@ -33,6 +33,35 @@ export const fr = {
   "overview.figure.saved": entry("pièces jointes enregistrées", []),
   "overview.figure.unsubscribed": entry("newsletters désabonnées", []),
   "overview.review": entry("Examiner", []),
+  "overview.plan.title": entry("Le plan de Pochi", []),
+  "overview.plan.clear": entry(
+    "Rien ne vous attend pour l’instant. Je vous préviendrai si cela change.",
+    [],
+  ),
+  "overview.plan.waiting": entry(
+    "{count, plural, one {# personne attend} other {# personnes attendent}} votre réponse. Commencez par elles.",
+    ["count"],
+  ),
+  "overview.plan.deadlines": entry(
+    "{count, plural, one {# email mentionne} other {# emails mentionnent}} une échéance. Jetez-y un œil avant qu’elle passe.",
+    ["count"],
+  ),
+  "overview.plan.important": entry(
+    "{count, plural, one {# email vient} other {# emails viennent}} de personnes à qui vous répondez souvent.",
+    ["count"],
+  ),
+  "overview.plan.promotions": entry(
+    "J’ai trouvé {count, plural, one {# ancienne promotion} other {# anciennes promotions}} à mettre à la corbeille.",
+    ["count"],
+  ),
+  "overview.plan.alerts": entry(
+    "J’ai trouvé {count, plural, one {# email d’alerte} other {# emails d’alerte}} à archiver.",
+    ["count"],
+  ),
+  "overview.plan.newsletters": entry(
+    "J’ai trouvé {count, plural, one {# newsletter} other {# newsletters}} dont vous pouvez vous désabonner.",
+    ["count"],
+  ),
   "overview.see.waiting": entry("Voir {count, plural, one {# personne} other {# personnes}}", [
     "count",
   ]),
@@ -92,7 +121,7 @@ export const fr = {
   ]),
   "overview.clean.summary": entry("{total, number} emails vérifiés", ["total"]),
   "overview.clean.keep": entry("Restent", []),
-  "overview.clean.free": entry("À supprimer", []),
+  "overview.clean.free": entry("À mettre à la corbeille", []),
   "overview.clean.never": entry(
     "Rien ne change sans votre accord. Les emails qui semblent importants ne sont jamais sélectionnés.",
     [],
@@ -110,13 +139,13 @@ export const fr = {
   "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
   "overview.empty.title": entry("Aucun email pour l’instant", []),
   "overview.empty.description": entry(
-    "Connectez un compte et je commencerai à vérifier vos emails sur cet appareil.",
+    "Connectez Gmail ou Outlook et je trouverai les newsletters et promotions que vous pouvez nettoyer.",
     [],
   ),
   "overview.empty.action": entry("Connecter un compte", []),
   "overview.syncing.title": entry("Synchronisation de vos premiers emails", []),
   "overview.syncing.description": entry(
-    "Rien n’est encore vérifié. Je lis vos emails sur cet appareil ; si cette vue reste vide, réessayez.",
+    "Je lis vos premiers emails sur cet appareil. Ce que vous pouvez nettoyer s’affichera ici bientôt.",
     [],
   ),
   "overview.worker.unavailable": entry("Je n’ai pas pu charger la vue d’ensemble.", []),
@@ -214,10 +243,9 @@ export const fr = {
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Navigation principale", []),
-  "nav.email": entry("Email", []),
+  "nav.catchUp": entry("Rattraper", []),
+  "nav.cleanUp": entry("Nettoyer", []),
   "nav.tools": entry("Outils", []),
-  "nav.teams": entry("Équipes", []),
-  "nav.soon": entry("Bientôt", []),
   "switcher.menu": entry("Compte", []),
   "switcher.all": entry("Tous les comptes", []),
   "switcher.add": entry("Ajouter un autre compte", []),
