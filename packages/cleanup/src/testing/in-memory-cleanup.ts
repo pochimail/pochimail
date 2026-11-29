@@ -89,6 +89,9 @@ export function createInMemoryCleanup(): InMemoryCleanup {
       };
       return ok([row]);
     },
+    // Cleanup's own tests never list senders; the shared fake answers them (testing package).
+    senderGroups: async () => ok([]),
+    messageIdsOfSenders: async () => ok([]),
     decisions: async (ws, ids) =>
       ok(
         ids.flatMap((id) => {

@@ -1,26 +1,19 @@
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { useAppLocale } from "../../lib/locale.ts";
+import { useSenderNames } from "../../lib/use-sender-names.ts";
 
 type Page = Extract<OutputOf<"documents.list">, { status: "ok" }>;
 export type DocumentItem = Page["items"][number];
 
-/** One key per document across accounts: ids are only unique inside an account. */
-export const itemKey = (item: Pick<DocumentItem, "accountId" | "id">): string =>
-  `${item.accountId}|${item.id}`;
-
-const BYTES_PER_MB = 1_000_000;
-
-/** KB below a megabyte, MB above: the units the Overview already uses. */
-function sizeLabel(t: T, bytes: number): string {
-  if (bytes < BYTES_PER_MB)
-    return t("documents.size.kb", { size: Math.max(1, Math.round(bytes / 1000)) });
-  return t("overview.size.mb", { size: Math.round(bytes / (BYTES_PER_MB / 10)) / 10 });
-}
+/** One key per sender across accounts: a sender key is only unique inside an account. */
+export const itemKey = (item: Pick<DocumentItem, "accountId" | "senderKey">): string =>
+  `${item.accountId}|${item.senderKey}`;
 
 /**
- * The documents found in mail, one selectable row each. A saved document is shown as saved and cannot be picked
- * again. Names live in memory here only (ADR 0014).
+ * The senders whose mail carries documents, one selectable row each: how many emails and the newest date, never a
+ * file name. A sender whose documents are all saved is shown as saved and cannot be picked again.
  */
 export function DocumentRows({
   items,
@@ -33,17 +26,19 @@ export function DocumentRows({
   readonly onToggle: (item: DocumentItem, checked: boolean) => void;
   readonly t: T;
 }) {
+  const locale = useAppLocale();
+  const nameOf = useSenderNames(items);
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {items.map((item) => (
         <li key={itemKey(item)}>
           <CheckboxCard
-            title={item.name}
-            description={
-              item.saved
-                ? `${sizeLabel(t, item.sizeBytes)} · ${t("documents.saved")}`
-                : sizeLabel(t, item.sizeBytes)
-            }
+            title={nameOf(item.accountId, item.messageId) ?? t("review.row.unknownSender")}
+            description={[
+              t("review.row.emails", { count: item.emails }),
+              new Date(item.lastAt).toLocaleDateString(locale, { dateStyle: "medium" }),
+              ...(item.saved ? [t("documents.saved")] : []),
+            ].join(" · ")}
             checked={item.saved || selected.has(itemKey(item))}
             disabled={item.saved}
             onCheckedChange={(checked) => onToggle(item, checked === true)}

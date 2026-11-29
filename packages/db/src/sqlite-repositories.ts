@@ -14,6 +14,7 @@ import { createThreadRepository } from "./mailbox/thread-repository.ts";
 import { createTypeCounts } from "./mailbox/type-counts.ts";
 import { mailboxFactsOver } from "./read-models/mailbox-facts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
+import { senderGroupsOver } from "./read-models/sender-groups.ts";
 import { signalFactsOver } from "./read-models/signal-facts.ts";
 import type { RepositoryContext } from "./shared/repository-context.ts";
 import type { ReadRepositories, WriteRepositories } from "./unit-of-work-types.ts";
@@ -114,7 +115,11 @@ export function createSqliteRepositories(
   const reads: ReadRepositories = {
     ...base,
     signalFacts: signalFactsOver(base),
-    mailboxFacts: mailboxFactsOver({ ...base, figures: lift(overviewFiguresOver(db)) }),
+    mailboxFacts: mailboxFactsOver({
+      ...base,
+      figures: lift(overviewFiguresOver(db)),
+      senderGroups: senderGroupsOver(db),
+    }),
   };
   const writes: WriteRepositories = {
     accounts: { ...accounts, save: lift(core.accounts.save), remove: lift(core.accounts.remove) },

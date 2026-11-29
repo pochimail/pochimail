@@ -11,6 +11,7 @@ import {
   type GmailAttachmentPart,
 } from "./api.ts";
 import type { GmailClient } from "./client.ts";
+import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
 
 const PART = "partId,mimeType,filename,headers(name,value),body(attachmentId,size)";
 // Gmail cannot select a recursive tree: ask for the part levels real mail uses (mixed > related > alternative > file).
@@ -40,9 +41,12 @@ export class GmailAttachments {
     messageIds: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError> {
+    const read = await inChunks(messageIds, LIVE_READS_AT_ONCE, async (messageId) => ({
+      messageId,
+      parts: await this.parts(messageId, signal),
+    }));
     const out: AttachmentInfo[] = [];
-    for (const messageId of messageIds) {
-      const parts = await this.parts(messageId, signal);
+    for (const { messageId, parts } of read) {
       if (!parts.ok) return parts;
       for (const part of parts.value)
         out.push({

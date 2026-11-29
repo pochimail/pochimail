@@ -147,7 +147,7 @@ export const CONNECT_FAILURES = [
 export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
 const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
 
-/** Sign-in waits for the person in their browser (five minutes, ADR 0007), so this one call outlives the default RPC timeout. */
+/** Sign-in waits for the person in their browser (five minutes, ADR 0007), and saving documents reads every file from the provider, so these calls outlive the default RPC timeout. */
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
 const mutations = {

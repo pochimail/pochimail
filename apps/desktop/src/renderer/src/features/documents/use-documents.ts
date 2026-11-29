@@ -8,7 +8,7 @@ import { type DocumentItem, itemKey } from "./document-rows.tsx";
 
 export type SaveAnswer = OutputOf<"documents.save">;
 
-/** The Documents screen's data: the paged list, the folder choice, the selection and the save. Names stay in this cache only (ADR 0014). */
+/** The Documents screen's data: the paged senders, the folder choice, the selection and the save. Names stay in this cache only (ADR 0014). */
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
@@ -31,7 +31,7 @@ export function useDocuments() {
   const save = useMutation({
     mutationFn: (items: readonly DocumentItem[]) =>
       client.call("documents.save", {
-        items: items.map(({ accountId, id }) => ({ accountId, id })),
+        senders: items.map(({ accountId, senderKey }) => ({ accountId, senderKey })),
       }),
     onSuccess: async (result) => {
       setAnswer(result);

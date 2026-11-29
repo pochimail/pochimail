@@ -92,7 +92,7 @@ const setup = (
   };
   serveRpc(fromDomPort(port2), {
     procedures: {
-      "review.list": () => ({ status: "ok" as const, total: 0, items: [], nextCursor: null }),
+      "review.senders": () => ({ total: 0, items: [], nextCursor: null }),
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "device.name": () => "device" as const,
       "accounts.list": () =>

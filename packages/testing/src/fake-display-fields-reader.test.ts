@@ -8,12 +8,12 @@ import { createFakeDisplayFieldsReader } from "./fake-display-fields-reader.ts";
 describe("fake display fields reader", () => {
   it("returns only requested fields and honours cancellation", async () => {
     const reader = createFakeDisplayFieldsReader([
-      { id: "msg-1" as MessageId, subject: "Subject 1", snippet: "Snippet 1" },
-      { id: "msg-2" as MessageId, subject: "Subject 2", snippet: "Snippet 2" },
+      { id: "msg-1" as MessageId, sender: "Sender 1" },
+      { id: "msg-2" as MessageId, sender: "Sender 2" },
     ]);
     const { signal, abort } = createCancelSource();
     expect(unwrap(await reader.fetchDisplayFields(["msg-2" as MessageId], signal))).toEqual([
-      { id: "msg-2" as MessageId, subject: "Subject 2", snippet: "Snippet 2" },
+      { id: "msg-2" as MessageId, sender: "Sender 2" },
     ]);
     abort();
     expect((await reader.fetchDisplayFields(["msg-1" as MessageId], signal)).ok).toBe(false);

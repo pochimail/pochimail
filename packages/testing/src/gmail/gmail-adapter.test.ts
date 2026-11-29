@@ -162,13 +162,15 @@ describe("Gmail adapter", () => {
   });
 
   // Guards: fetching display text from the wrong part, or storing what is fetched live.
-  it("fetchBody returns the text part and fetchDisplayFields the subject, both read by id", async () => {
+  it("fetchBody returns the text part and fetchDisplayFields only the sender's name, both read by id", async () => {
     const h = createGmailHarness();
     h.deliver(makeIncomingMessage(1, { subject: "Quarterly report", snippet: "Numbers inside" }));
     h.server.setBody("msg-1", "Hello, invented body");
     expect(unwrap(await h.provider.fetchBody(id(1), live()))).toBe("Hello, invented body");
-    expect(unwrap(await h.provider.fetchDisplayFields(["msg-1"], live()))).toEqual([
-      { id: "msg-1", subject: "Quarterly report", snippet: "Numbers inside" },
+    h.deliver(makeIncomingMessage(2, { from: "Pat Example <pat@example.org>" }));
+    expect(unwrap(await h.provider.fetchDisplayFields(["msg-1", "msg-2"], live()))).toEqual([
+      { id: "msg-1", sender: "example.com" },
+      { id: "msg-2", sender: "Pat Example" },
     ]);
   });
 

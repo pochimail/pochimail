@@ -61,56 +61,52 @@ const scannedMailbox = async (address = ADDRESS) => {
 
 const list = (h: RuntimeHarness, accountIds: string[]) =>
   h.client.call("documents.list", { accountIds });
-const namesOf = (page: Awaited<ReturnType<typeof list>>) =>
-  page.status === "ok" ? page.items.map((item) => item.name) : [];
+const sendersOf = (page: Awaited<ReturnType<typeof list>>) =>
+  page.status === "ok" ? page.items : [];
+const firstSender = (page: Awaited<ReturnType<typeof list>>, accountId: string) => ({
+  accountId,
+  senderKey: sendersOf(page)[0]?.senderKey ?? "",
+});
 
 describe("documents over the real worker", () => {
-  // Guards: a list full of logos, signature images and tracking pixels, or one that hides the real files.
-  it("lists the real documents and none of the logo, inline image or tracking pixel", async () => {
+  // Guards: a list of files instead of senders, one that names a file, or one that counts the logo and the pixel.
+  it("lists the sender once, with its email count, and no file name", async () => {
     const { h, accountId } = await scannedMailbox();
     const page = await list(h, [accountId]);
-    expect(page.status).toBe("ok");
-    expect(namesOf(page)).toEqual([`${NAME_MARKER}.pdf`, "scan.jpg"]);
+    expect(sendersOf(page)).toEqual([
+      expect.objectContaining({ accountId, messageId: "m1", emails: 1, saved: false }),
+    ]);
+    expect(JSON.stringify(page)).not.toContain(NAME_MARKER);
     if (page.status === "ok") expect(page.folder).toBeNull();
   });
 
-  // Guards: a save that goes elsewhere, a duplicate on disk, or a second answer that does not say already saved.
-  it("saves into the chosen folder, once for the same file from two messages, and marks it saved", async () => {
+  // Guards: a save that goes elsewhere, a duplicate on disk, logos saved as documents, or no "already saved" answer.
+  it("saves a sender's real documents into the chosen folder, once for the same file, and marks it saved", async () => {
     const { h, gmail, accountId } = await scannedMailbox();
     const target = folder();
     h.pickFolder(target);
     expect(await h.client.call("documents.chooseFolder")).toEqual({ folder: target });
     const first = await list(h, [accountId]);
     expect(first.status === "ok" && first.folder).toBe(target);
-    const [pdfItem, photoItem] = first.status === "ok" ? first.items : [];
     expect(
-      await h.client.call("documents.save", {
-        items: [{ accountId, id: pdfItem?.id ?? "" }],
-      }),
-    ).toEqual({ status: "done", saved: 1, alreadySaved: 0, failed: 0 });
-    expect(readdirSync(target)).toEqual([`${NAME_MARKER}.pdf`]);
+      await h.client.call("documents.save", { senders: [firstSender(first, accountId)] }),
+    ).toEqual({ status: "done", saved: 2, alreadySaved: 0, failed: 0 });
+    expect(readdirSync(target).sort()).toEqual([`${NAME_MARKER}.pdf`, "scan.jpg"]);
     expect(readFileSync(join(target, `${NAME_MARKER}.pdf`))).toEqual(Buffer.from(pdf(1)));
+    expect(sendersOf(await list(h, [accountId])).every((s) => s.saved)).toBe(true);
 
-    // The same bytes arrive in another message: written once, and the second answer says so.
+    // The same bytes arrive in another message: written once, and the answer says so.
     gmail.add(message("m2", 3, ADDRESS));
     gmail.attach("m2", { name: "copy.pdf", mimeType: "application/pdf", bytes: pdf(1) });
     await h.client.call("scan.start", { accountId });
     await h.idle();
     const second = await list(h, [accountId]);
-    const copy =
-      second.status === "ok" ? second.items.find((i) => i.name === "copy.pdf") : undefined;
-    expect(copy?.saved).toBe(false);
-    expect(
-      await h.client.call("documents.save", {
-        items: [
-          { accountId, id: copy?.id ?? "" },
-          { accountId, id: photoItem?.id ?? "" },
-        ],
-      }),
-    ).toEqual({ status: "done", saved: 1, alreadySaved: 1, failed: 0 });
+    expect(sendersOf(second)).toEqual([expect.objectContaining({ emails: 2, saved: false })]);
+    const again = await h.client.call("documents.save", {
+      senders: [firstSender(second, accountId)],
+    });
+    expect(again).toEqual(expect.objectContaining({ status: "done", saved: 0, failed: 0 }));
     expect(readdirSync(target).sort()).toEqual([`${NAME_MARKER}.pdf`, "scan.jpg"]);
-    const after = await list(h, [accountId]);
-    expect(after.status === "ok" && after.items.every((item) => item.saved)).toBe(true);
   });
 
   // Guards: a document marked saved when the file could not be written.
@@ -119,15 +115,10 @@ describe("documents over the real worker", () => {
     h.pickFolder(join(folder(), "does-not-exist"));
     await h.client.call("documents.chooseFolder");
     const page = await list(h, [accountId]);
-    const id = page.status === "ok" ? (page.items[0]?.id ?? "") : "";
-    expect(await h.client.call("documents.save", { items: [{ accountId, id }] })).toEqual({
-      status: "done",
-      saved: 0,
-      alreadySaved: 0,
-      failed: 1,
-    });
-    const again = await list(h, [accountId]);
-    expect(again.status === "ok" && again.items.some((item) => item.saved)).toBe(false);
+    expect(
+      await h.client.call("documents.save", { senders: [firstSender(page, accountId)] }),
+    ).toEqual({ status: "done", saved: 0, alreadySaved: 0, failed: 2 });
+    expect(sendersOf(await list(h, [accountId])).some((s) => s.saved)).toBe(false);
   });
 
   // Guards: saving with no folder choosing one silently, or a cancelled dialog being stored as a folder.
@@ -136,17 +127,16 @@ describe("documents over the real worker", () => {
     h.pickFolder(null);
     expect(await h.client.call("documents.chooseFolder")).toEqual({ folder: null });
     const page = await list(h, [accountId]);
-    const id = page.status === "ok" ? (page.items[0]?.id ?? "") : "";
-    expect(await h.client.call("documents.save", { items: [{ accountId, id }] })).toEqual({
-      status: "no-folder",
-    });
+    expect(
+      await h.client.call("documents.save", { senders: [firstSender(page, accountId)] }),
+    ).toEqual({ status: "no-folder" });
   });
 
-  // Guards: an empty list standing in for "cannot reach Gmail".
-  it("answers offline, not an empty list, when Gmail cannot be reached", async () => {
+  // Guards: the list waiting on the provider (it once ended in "could not load"): it is read from the store alone.
+  it("lists while Gmail cannot be reached", async () => {
     const { h, accountId } = await scannedMailbox();
     h.setGmailOffline(true);
-    expect(await list(h, [accountId])).toEqual({ status: "offline" });
+    expect(sendersOf(await list(h, [accountId]))).toHaveLength(1);
   });
 
   // Guards: a stale account id, or another account's documents leaking into the list.
@@ -161,9 +151,9 @@ describe("documents over the real worker", () => {
         expect.objectContaining({ type: "ScanCompleted", accountId: otherId }),
       ),
     );
-    expect(namesOf(await list(h, [otherId]))).toEqual(["other.pdf"]);
-    expect(namesOf(await list(h, [accountId, otherId]))).toContain("other.pdf");
-    expect(namesOf(await list(h, ["not-an-account"]))).toEqual([]);
+    expect(sendersOf(await list(h, [otherId])).map((s) => s.messageId)).toEqual(["o1"]);
+    expect(sendersOf(await list(h, [accountId, otherId]))).toHaveLength(2);
+    expect(sendersOf(await list(h, ["not-an-account"]))).toEqual([]);
   });
 
   // Guards: an attachment name or byte in the database, and saved files touched when an account is removed.
@@ -173,14 +163,13 @@ describe("documents over the real worker", () => {
     h.pickFolder(target);
     await h.client.call("documents.chooseFolder");
     const page = await list(h, [accountId]);
-    const id = page.status === "ok" ? (page.items[0]?.id ?? "") : "";
-    await h.client.call("documents.save", { items: [{ accountId, id }] });
+    await h.client.call("documents.save", { senders: [firstSender(page, accountId)] });
     const tables = h.sql("SELECT name FROM sqlite_master WHERE type = 'table'") as {
       name: string;
     }[];
     const dump = JSON.stringify(tables.map(({ name }) => h.sql(`SELECT * FROM "${name}"`)));
     expect(dump).not.toContain(NAME_MARKER);
-    expect(h.sql("SELECT sha256 FROM saved_document")).toHaveLength(1);
+    expect(h.sql("SELECT sha256 FROM saved_document")).toHaveLength(2);
 
     await h.client.call("accounts.remove", { accountId });
     expect(h.sql("SELECT * FROM saved_document")).toEqual([]);

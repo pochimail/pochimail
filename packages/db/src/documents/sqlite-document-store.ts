@@ -22,7 +22,14 @@ const savedRow = (r: Row): SavedDocument =>
     savedAt: r.saved_at,
   });
 
-const candidateRow = z.object({ account_id: accountIdSchema, id: messageIdSchema });
+const senderRow = z.object({
+  account_id: accountIdSchema,
+  sender_hash: z.string(),
+  latest_id: messageIdSchema,
+  n: z.number(),
+  last_at: z.string(),
+  saved_n: z.number(),
+});
 
 /** Saved documents and the has-document candidates, on the writer connection, one statement at a time. */
 export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore & DocumentIndex {
@@ -76,22 +83,49 @@ export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore 
         );
         return row === undefined ? null : String(row.destination);
       }),
-    candidates: (ws, accountIds, { offset, limit }) =>
+    senders: (ws, accountIds, { offset, limit }) =>
       exclusive(() =>
         all(
-          `SELECT m.account_id, m.id FROM signal s
+          `SELECT m.account_id AS account_id, m.sender_hash AS sender_hash, m.id AS latest_id,
+             count(*) AS n, max(m.received_at) AS last_at,
+             sum(EXISTS (SELECT 1 FROM saved_document d
+               WHERE d.workspace_id = m.workspace_id AND d.account_id = m.account_id
+                 AND d.message_id = m.id)) AS saved_n
+           FROM signal s
            JOIN message m ON m.workspace_id = s.workspace_id AND m.id = s.message_id
            WHERE s.workspace_id = ? AND s.kind = 'has-document'
              AND m.account_id IN (SELECT value FROM json_each(?))
-           ORDER BY m.received_at DESC, m.id LIMIT ? OFFSET ?`,
+           GROUP BY m.account_id, m.sender_hash
+           ORDER BY last_at DESC, m.account_id, m.sender_hash LIMIT ? OFFSET ?`,
           ws,
           JSON.stringify(accountIds),
           limit,
           offset,
         ).map((r) => {
-          const row = candidateRow.parse(r);
-          return { accountId: row.account_id, messageId: row.id };
+          const row = senderRow.parse(r);
+          return {
+            accountId: row.account_id,
+            senderHash: row.sender_hash,
+            latestMessageId: row.latest_id,
+            count: row.n,
+            lastReceivedAt: row.last_at,
+            saved: row.saved_n === row.n,
+          };
         }),
+      ),
+    messageIdsOfSender: (ws, accountId, senderHash, limit) =>
+      exclusive(() =>
+        all(
+          `SELECT m.id AS id FROM signal s
+           JOIN message m ON m.workspace_id = s.workspace_id AND m.id = s.message_id
+           WHERE s.workspace_id = ? AND s.kind = 'has-document'
+             AND m.account_id = ? AND m.sender_hash = ?
+           ORDER BY m.received_at DESC, m.id LIMIT ?`,
+          ws,
+          accountId,
+          senderHash,
+          limit,
+        ).map((r) => messageIdSchema.parse(r.id)),
       ),
   };
 }

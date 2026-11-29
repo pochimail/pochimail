@@ -18,6 +18,7 @@ import { savedDocumentStoreContract } from "./testing/saved-document-store-contr
 import { FolderChoice } from "./use-cases/folder-choice.ts";
 import { ListDocuments } from "./use-cases/list-documents.ts";
 import { SaveDocuments } from "./use-cases/save-documents.ts";
+import { SaveSenderDocuments } from "./use-cases/save-sender-documents.ts";
 
 exporterContract(createFakeExporter);
 savedDocumentStoreContract(createInMemorySavedDocumentStore);
@@ -45,6 +46,19 @@ const file = (
   ...over,
 });
 
+const sender = (n: number, account = a1, count = 1) => ({
+  accountId: account,
+  senderHash: `s${n}`,
+  latestMessageId: `m${n}` as MessageId,
+  count,
+  lastReceivedAt: "2026-01-01T00:00:00.000Z",
+  saved: false,
+  messageIds: Array.from(
+    { length: count },
+    (_, i) => `m${n}${i === 0 ? "" : `-${i}`}` as MessageId,
+  ),
+});
+
 function setup() {
   const source = createFakeAttachmentSource();
   const store = createInMemorySavedDocumentStore();
@@ -52,77 +66,75 @@ function setup() {
   const folder = new FolderChoice({ store });
   const clock = { now: () => new Date("2026-02-02T00:00:00.000Z") };
   const save = new SaveDocuments({ source, store, writer, folder, clock });
-  const index = (n: number, account = a1) =>
-    createFakeDocumentIndex(
-      Array.from({ length: n }, (_, i) => ({
-        accountId: account,
-        messageId: `m${i}` as MessageId,
-      })),
-    );
-  const list = (n: number) => new ListDocuments({ index: index(n), source, store });
-  return { source, store, writer, folder, save, list };
+  return { source, store, writer, folder, save };
 }
 
 describe("ListDocuments", () => {
-  it("keeps real documents and drops logos, inline images and pixels (guards a list full of signature images)", async () => {
-    const { source, list } = setup();
-    source.attach(file("m0", "1"), bytes(1));
-    source.attach(
-      file("m0", "2", { name: "logo.png", mimeType: "image/png", sizeBytes: 4_000 }),
-      bytes(2),
+  it("pages the senders and says where the next page starts (guards a list that never ends or drops senders)", async () => {
+    const index = createFakeDocumentIndex(Array.from({ length: 51 }, (_, i) => sender(i)));
+    const list = new ListDocuments({ index });
+    const first = unwrap(await list.execute(ws, { accountIds: [a1], offset: 0 }));
+    expect(first.senders).toHaveLength(50);
+    expect(first.nextOffset).toBe(50);
+    const last = unwrap(await list.execute(ws, { accountIds: [a1], offset: 50 }));
+    expect(last.senders.map((s) => s.senderHash)).toEqual(["s50"]);
+    expect(last.nextOffset).toBeNull();
+  });
+
+  it("shows only the chosen accounts' senders and no message ids (guards a leak of another account)", async () => {
+    const index = createFakeDocumentIndex([sender(1, a1), sender(2, a2)]);
+    const page = unwrap(
+      await new ListDocuments({ index }).execute(ws, { accountIds: [a2], offset: 0 }),
     );
+    expect(page.senders.map((s) => s.senderHash)).toEqual(["s2"]);
+    expect(page.senders[0]).not.toHaveProperty("messageIds");
+  });
+});
+
+describe("SaveSenderDocuments", () => {
+  it("saves every real document of the sender, and drops logos and inline images (guards a sender save that stores signature images)", async () => {
+    const { source, writer, folder, save } = setup();
+    source.attach(file("m1", "1"), bytes(1));
+    source.attach(file("m1-1", "1", { name: "scan.pdf" }), bytes(2));
     source.attach(
-      file("m0", "3", { name: "sig.png", mimeType: "image/png", sizeBytes: 90_000, inline: true }),
+      file("m1-1", "2", {
+        name: "sig.png",
+        mimeType: "image/png",
+        sizeBytes: 90_000,
+        inline: true,
+      }),
       bytes(3),
     );
-    source.attach(
-      file("m0", "4", { name: "pixel.gif", mimeType: "image/gif", sizeBytes: 43 }),
-      bytes(4),
-    );
-    source.attach(
-      file("m0", "5", { name: "scan.jpg", mimeType: "image/jpeg", sizeBytes: 300_000 }),
-      bytes(5),
-    );
-    source.attach(file("m0", "6", { sizeBytes: 0 }), bytes());
-    const page = unwrap(await list(1).execute(ws, { accountIds: [a1], offset: 0 }, live()));
-    expect(page.items.map((i) => i.id)).toEqual(["m0/1", "m0/5"]);
-    expect(page.nextOffset).toBeNull();
-  });
-
-  it("marks a saved document and pages by candidate message (guards a saved row shown as new)", async () => {
-    const { source, list, folder, save } = setup();
-    for (let i = 0; i < 26; i += 1) source.attach(file(`m${i}`, "1"), bytes(i));
     folder.choose(ws, "/docs");
-    unwrap(await save.execute(ws, [{ accountId: a1, id: "m0/1" }], live()));
-    const first = unwrap(await list(26).execute(ws, { accountIds: [a1], offset: 0 }, live()));
-    expect(first.items).toHaveLength(25);
-    expect(first.items[0]?.saved).toBe(true);
-    expect(first.items[1]?.saved).toBe(false);
-    expect(first.nextOffset).toBe(25);
-    const last = unwrap(await list(26).execute(ws, { accountIds: [a1], offset: 25 }, live()));
-    expect(last.items.map((i) => i.id)).toEqual(["m25/1"]);
+    const index = createFakeDocumentIndex([sender(1, a1, 2)]);
+    const outcome = unwrap(
+      await new SaveSenderDocuments({ index, source, save }).execute(
+        ws,
+        [{ accountId: a1, senderHash: "s1" }],
+        live(),
+      ),
+    );
+    expect(outcome).toEqual({ saved: 2, alreadySaved: 0, failed: 0 });
+    expect(writer.files().size).toBe(2);
   });
 
-  it("answers the provider's error, not an empty list, when it cannot be reached (guards a silent offline)", async () => {
-    const { source, list } = setup();
-    source.faults.failWith(new Offline());
-    const result = await list(1).execute(ws, { accountIds: [a1], offset: 0 }, live());
-    expect(!result.ok && result.error.code).toBe("provider.offline");
-  });
-
-  it("skips accounts without candidates and fails on a storage error (guards swallowed failures)", async () => {
-    const { source, store } = setup();
-    source.attach(file("m0", "1"), bytes(1));
-    const list = new ListDocuments({
-      index: createFakeDocumentIndex([{ accountId: a1, messageId: "m0" as MessageId }]),
-      source,
-      store,
-    });
-    expect(
-      unwrap(await list.execute(ws, { accountIds: [a2, a1], offset: 0 }, live())).items,
-    ).toHaveLength(1);
-    store.faults.failWith(new StorageError());
-    expect((await list.execute(ws, { accountIds: [a1], offset: 0 }, live())).ok).toBe(false);
+  it("counts a sender whose mail cannot be read as failed and keeps going (guards one bad sender stopping the rest)", async () => {
+    const { source, folder, save } = setup();
+    source.attach(file("m2", "1"), bytes(5));
+    folder.choose(ws, "/docs");
+    source.faults.failWith(new Offline(), { times: 1 });
+    const index = createFakeDocumentIndex([sender(1), sender(2)]);
+    const outcome = unwrap(
+      await new SaveSenderDocuments({ index, source, save }).execute(
+        ws,
+        [
+          { accountId: a1, senderHash: "s1" },
+          { accountId: a1, senderHash: "s2" },
+        ],
+        live(),
+      ),
+    );
+    expect(outcome).toEqual({ saved: 1, alreadySaved: 0, failed: 1 });
   });
 });
 

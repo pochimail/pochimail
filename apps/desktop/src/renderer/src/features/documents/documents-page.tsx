@@ -3,23 +3,10 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate } from "@tanstack/react-router";
-import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { PAGE_MAIN_CLASS, PageHeading } from "../../lib/screen-heading.tsx";
 import { DocumentRows } from "./document-rows.tsx";
 import { SaveBar } from "./save-bar.tsx";
 import { type SaveAnswer, useDocuments } from "./use-documents.ts";
-
-function Note({ title, body }: { readonly title: string; readonly body: string }) {
-  return (
-    <section
-      role="status"
-      aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl bg-card p-5 shadow-sm"
-    >
-      <h2 className={SECTION_TITLE_CLASS}>{title}</h2>
-      <p className="m-0 text-ui leading-normal text-muted-foreground">{body}</p>
-    </section>
-  );
-}
 
 function resultText(t: T, answer: SaveAnswer): string {
   if (answer.status === "done")
@@ -32,8 +19,8 @@ function resultText(t: T, answer: SaveAnswer): string {
 }
 
 /**
- * The Documents library: the documents found in mail, a folder to save them to, and the saved state. The worker reads
- * names from the provider on each call; nothing here stores or logs one (ADR 0014).
+ * The Documents library: the senders whose mail carries documents, a folder to save them to, and the saved state.
+ * The list comes from the store; names are read from the provider after it shows and are never stored (ADR 0014).
  */
 export function DocumentsPage() {
   const t = useT();
@@ -54,9 +41,6 @@ export function DocumentsPage() {
           title={t("documents.error.title")}
           action={{ label: t("overview.retry"), onClick: () => void d.documents.refetch() }}
         />
-      )}
-      {first?.status === "offline" && (
-        <Note title={t("documents.offline.title")} body={t("documents.offline.body")} />
       )}
       {(d.noAccount || (first?.status === "ok" && items.length === 0)) && (
         <EmptyState

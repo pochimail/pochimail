@@ -1,21 +1,26 @@
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useAppLocale } from "../../lib/locale.ts";
 import { sizeLabel } from "../../lib/size-label.ts";
+import { useSenderNames } from "../../lib/use-sender-names.ts";
 import { type ReviewItem, rowKey } from "./use-review-list.ts";
 
 const FLAG = "font-semibold text-foreground";
 
-/** Why it is filed here, in words: only when the reason is a known code, so an older decision says nothing. */
-const explanationParts = (item: ReviewItem, t: T): string[] =>
-  item.explanation.reason === null ? [] : [t(`explain.reason.${item.explanation.reason}`)];
-
-/** Size and the flags that matter, in words: Suspicious, Protected, Archived. */
-function Details({ item, t }: { readonly item: ReviewItem; readonly t: T }) {
+/** The flags that matter, then how many emails, their size and the newest date: never a subject or a snippet. */
+function Details({
+  item,
+  locale,
+  t,
+}: {
+  readonly item: ReviewItem;
+  readonly locale: string;
+  readonly t: T;
+}) {
   const parts = [
-    item.snippet,
+    t("review.row.emails", { count: item.emails }),
     item.sizeBytes === null ? "" : sizeLabel(item.sizeBytes, t),
-    item.archived ? t("review.row.archived") : "",
-    ...explanationParts(item, t),
+    new Date(item.lastAt).toLocaleDateString(locale, { dateStyle: "medium" }),
   ].filter((part) => part !== "");
   return (
     <>
@@ -29,7 +34,7 @@ function Details({ item, t }: { readonly item: ReviewItem; readonly t: T }) {
   );
 }
 
-/** The emails of one type, one pickable row each. A protected email is shown, never pickable (ADR 0012). */
+/** The senders of one type, one pickable row each. A protected sender is shown, never pickable (ADR 0012). */
 export function ReviewRows({
   items,
   picked,
@@ -41,14 +46,16 @@ export function ReviewRows({
   readonly onToggle: (item: ReviewItem, checked: boolean) => void;
   readonly t: T;
 }) {
+  const locale = useAppLocale();
+  const nameOf = useSenderNames(items);
   return (
     <ul className="m-0 flex list-none flex-col border-t p-0">
       {items.map((item) => (
         <li key={rowKey(item)} className="border-b">
           <CheckboxCard
             className="rounded-none bg-transparent shadow-none"
-            title={item.subject === "" ? t("review.list.noSubject") : item.subject}
-            description={<Details item={item} t={t} />}
+            title={nameOf(item.accountId, item.messageId) ?? t("review.row.unknownSender")}
+            description={<Details item={item} locale={locale} t={t} />}
             checked={!item.protectedMail && picked.has(rowKey(item))}
             disabled={item.protectedMail}
             onCheckedChange={(checked) => onToggle(item, checked === true)}

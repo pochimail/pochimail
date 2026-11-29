@@ -65,6 +65,31 @@ export interface AccountFigures {
   readonly totalSize: number;
 }
 
+/** One sender's mail of one type, aggregated by the store: what a review row shows, with no content (ADR 0014). */
+export interface SenderGroup {
+  /** The keyed sender digest, never the address; empty for mail stored before senders were hashed. */
+  readonly senderHash: string;
+  /** The sender's newest message of the type: the one id a screen reads the sender's display name from. */
+  readonly latestMessageId: MessageId;
+  readonly count: number;
+  readonly lastReceivedAt: string;
+  /** Combined size of the messages whose size is known; null when none is. */
+  readonly size: number | null;
+  /** Some message of the sender carries a suspicious flag. */
+  readonly suspicious: boolean;
+  /** Some message of the sender carries a stored signal that protects it (ADR 0012). */
+  readonly protecting: boolean;
+}
+
+export interface SenderGroupsQuery {
+  readonly category: string;
+  /** The signal kinds that protect an email; passed in because cleanup owns that list. */
+  readonly protectingSignals: readonly string[];
+  readonly limit: number;
+  /** Where the previous page ended: groups come newest first, then by sender hash. */
+  readonly after?: { readonly lastReceivedAt: string; readonly senderHash: string };
+}
+
 /** What cleanup reads about mail, as plain data. The adapter maps it from the other domains' rows. */
 export interface MailboxFacts {
   accountIds(ws: WorkspaceId): AsyncResult<readonly AccountId[], StorageError>;
@@ -77,6 +102,23 @@ export interface MailboxFacts {
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
   ): AsyncResult<readonly AccountFigures[], StorageError>;
+  /**
+   * The account's decided mail of one type, one entry per sender, newest first, at most `limit` after `after`.
+   * One aggregate read, whatever the mailbox size.
+   */
+  senderGroups(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    q: SenderGroupsQuery,
+  ): AsyncResult<readonly SenderGroup[], StorageError>;
+  /** The ids of the account's decided mail of one type from these senders, at most `limit`. */
+  messageIdsOfSenders(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    category: string,
+    senderHashes: readonly string[],
+    limit: number,
+  ): AsyncResult<readonly MessageId[], StorageError>;
   /** The decisions recorded for these messages; a message without one is left out. */
   decisions(
     ws: WorkspaceId,

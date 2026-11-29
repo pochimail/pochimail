@@ -12,6 +12,9 @@ export const queryKeys = {
   review: (accountId?: string) => ["review", accountId ?? "all"] as const,
   reviewList: (type: string, accountIds: readonly string[]) =>
     ["review", "list", type, accountIds] as const,
+  /** Live sender names: its own root, so refreshing the lists after an action never re-asks the provider. */
+  senderNames: (accountId: string, messageIds: readonly string[]) =>
+    ["sender-names", accountId, messageIds] as const,
   /** Without an account this is the prefix that invalidates every account's digest cache. */
   digest: (accountId?: string) =>
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),
