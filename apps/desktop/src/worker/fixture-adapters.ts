@@ -71,20 +71,23 @@ const createDemoDocuments = (): DocumentAdapters => {
       new Uint8Array([index + 1]),
     );
   });
+  const store = createInMemorySavedDocumentStore();
   const index: DocumentIndex = {
-    async senders(_ws, accountIds, { offset, limit }) {
+    async senders(ws, accountIds, { offset, limit }) {
       const [accountId] = accountIds;
-      const all =
-        accountId === undefined
-          ? []
-          : DEMO_DOCUMENT_SENDERS.map((sender) => ({
-              accountId,
-              senderHash: sender.key,
-              latestMessageId: demoMessageId(sender.files[0]),
-              count: sender.files.length,
-              lastReceivedAt: new Date(FIXTURE_NOW - 86_400_000).toISOString(),
-              saved: false,
-            }));
+      if (accountId === undefined) return ok([]);
+      const all = await Promise.all(
+        DEMO_DOCUMENT_SENDERS.map(async (sender) => ({
+          accountId,
+          senderHash: sender.key,
+          latestMessageId: demoMessageId(sender.files[0]),
+          count: sender.files.length,
+          lastReceivedAt: new Date(FIXTURE_NOW - 86_400_000).toISOString(),
+          saved:
+            unwrap(await store.savedFrom(ws, accountId, sender.files.map(demoMessageId))).size ===
+            sender.files.length,
+        })),
+      );
       return ok(all.slice(offset, offset + limit));
     },
     async messageIdsOfSender(_ws, _accountId, senderHash, limit) {
@@ -92,7 +95,6 @@ const createDemoDocuments = (): DocumentAdapters => {
       return ok((sender?.files ?? []).map(demoMessageId).slice(0, limit));
     },
   };
-  const store = createInMemorySavedDocumentStore();
   return {
     index,
     store,
