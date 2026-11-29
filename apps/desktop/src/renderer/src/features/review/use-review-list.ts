@@ -156,6 +156,52 @@ export function useReviewList(type: EmailType) {
     onSettled: refresh,
   });
 
+  /** Moves the picks to another type, and the senders learn it (#287). Undo moves each group back to where it was. */
+  const move = useMutation({
+    mutationFn: async (to: EmailType) => {
+      const was: { accountId: string; type: EmailType; messageIds: string[] }[] = [];
+      let moved = 0;
+      for (const accountId of new Set(chosen.map((item) => item.accountId))) {
+        const answer = await client.call("cleanup.retype", {
+          accountId,
+          type: to,
+          messageIds: chosen.filter((item) => item.accountId === accountId).map((item) => item.id),
+        });
+        moved += answer.moved;
+        for (const group of answer.previous) was.push({ accountId, ...group });
+      }
+      return { moved, was };
+    },
+    onMutate: (to) => {
+      const keys = new Set(chosen.map(rowKey));
+      if (to !== type) patch((item) => (keys.has(rowKey(item)) ? null : item));
+    },
+    onSuccess: ({ moved, was }) => {
+      setPicked(new Set());
+      if (moved === 0) {
+        toast.error(t("review.done.none"));
+        return;
+      }
+      undoToast(t("review.done.move", { count: moved }), () => undoMove.mutate(was));
+    },
+    onError: () => toast.error(t("review.failed")),
+    onSettled: refresh,
+  });
+  const undoMove = useMutation({
+    mutationFn: async (
+      was: readonly { accountId: string; type: EmailType; messageIds: string[] }[],
+    ) => {
+      for (const group of was)
+        await client.call("cleanup.retype", {
+          accountId: group.accountId,
+          type: group.type,
+          messageIds: group.messageIds,
+        });
+    },
+    onError: () => toast.error(t("review.failed")),
+    onSettled: refresh,
+  });
+
   const toggle = (item: ReviewItem, checked: boolean) =>
     setPicked((current) => {
       const next = new Set(current);
@@ -176,6 +222,7 @@ export function useReviewList(type: EmailType) {
     clear: () => setPicked(new Set()),
     apply,
     keep,
+    move,
     noAccount: loaded && accountIds.length === 0,
     accountIds,
   };

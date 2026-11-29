@@ -1,3 +1,4 @@
+import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import { z } from "zod";
 
 /**
@@ -90,6 +91,23 @@ export const cleanupMutations = {
       messageIds: z.array(z.string().min(1).max(200)).min(1).max(20_000),
     }),
     output: z.object({ kept: count }),
+  },
+  /**
+   * Moves these emails to another type and teaches their senders (#287). `previous` is where each group was, so
+   * moving them back is one more call; people mail and mail that carries a protecting signal never move (ADR 0012).
+   */
+  "cleanup.retype": {
+    input: z.object({
+      accountId,
+      messageIds: z.array(z.string().min(1).max(200)).min(1).max(20_000),
+      type: emailTypeSchema,
+    }),
+    output: z.object({
+      moved: count,
+      previous: z.array(
+        z.object({ type: emailTypeSchema, messageIds: z.array(z.string().min(1).max(200)) }),
+      ),
+    }),
   },
   "cleanup.undo": {
     input: z.union([z.object({ batchId }).strict(), z.object({ actionId }).strict()]),

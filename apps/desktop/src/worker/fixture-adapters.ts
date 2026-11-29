@@ -1,6 +1,7 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { type ActionLog, actionLogSchema, inverseOf } from "@pochimail/actions/model/action";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
+import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in-memory-learned-rules";
 import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
 import { createFakeAttachmentSource } from "@pochimail/documents/testing/fake-attachment-source";
 import { createFakeFolderWriter } from "@pochimail/documents/testing/fake-folder-writer";
@@ -260,6 +261,7 @@ export async function createFixtureAdapters(
     queue: createInMemoryJobQueue(clock),
     settings: createInMemorySettingsStore(),
     classifier: options.classifier,
+    learnedRules: createInMemoryLearnedRules(),
     providerFor: (account) => {
       const provider = providers.get(account.id);
       if (provider === undefined) throw new Error("no fixture for this account");

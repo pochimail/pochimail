@@ -2,6 +2,7 @@ import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
 import { UndoAction, type UndoOutcome } from "@pochimail/actions/use-cases/undo-action";
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
+import type { MoveToType } from "@pochimail/classification/use-cases/move-to-type";
 import type { RecordCorrection } from "@pochimail/classification/use-cases/record-correction";
 import { KeepSender } from "@pochimail/cleanup/use-cases/keep-sender";
 import type { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
@@ -15,6 +16,7 @@ import type { Handlers } from "../shared/ipc/server.ts";
 import type { AppSettings } from "../shared/settings.ts";
 import { accountOfEntry } from "./account-of-entry.ts";
 import { createApplyProcedure } from "./apply-procedure.ts";
+import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
 export interface CleanupProcedureDeps {
   readonly workspaceId: WorkspaceId;
@@ -24,6 +26,8 @@ export interface CleanupProcedureDeps {
   readonly propose: ProposeSuggestions;
   /** Keep also teaches Pochi to leave the sender where it is filed (#287). */
   readonly learn?: RecordCorrection;
+  /** Moves emails to another type and teaches their senders (#287). */
+  readonly move?: MoveToType;
   readonly providerFor: (account: Account) => MailProvider;
   /** The autonomy the person chose, read when an action is applied, never taken from the renderer. */
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
@@ -115,6 +119,10 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       const keep = new KeepSender({ uow, clock: deps.clock });
       for (const hash of hashes) unwrapOrThrow(await keep.execute(workspaceId, account, hash));
       return { kept: hashes.size };
+    },
+    "cleanup.retype": async (input) => {
+      if (deps.move === undefined) throw new Error("Moving to another type is not available");
+      return retype({ workspaceId, clock: deps.clock, uow, move: deps.move })(input);
     },
     "cleanup.undo": async (input) => {
       const target =

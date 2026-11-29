@@ -119,4 +119,49 @@ describe("review lists over the real IPC layer (#133)", () => {
     ]);
     close();
   });
+
+  // Guards: a move that leaves the row in its old list or the sidebar count, teaches nothing, moves people mail, or cannot be undone.
+  it("moves emails to another type, teaches the sender, never moves people mail, and moving back restores them", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const [item] = (await walk(client, "newsletter")).filter((i) => !i.protectedMail);
+    if (item === undefined) throw new Error("the fixture has no newsletters");
+    const before = await client.call("mailbox.types", { accountIds: [ACCOUNT] });
+
+    const moved = await client.call("cleanup.retype", {
+      accountId: ACCOUNT,
+      messageIds: [item.id],
+      type: "promotion",
+    });
+    expect(moved).toEqual({
+      moved: 1,
+      previous: [{ type: "newsletter", messageIds: [item.id] }],
+    });
+    expect((await walk(client, "newsletter")).some((i) => i.id === item.id)).toBe(false);
+    const there = (await walk(client, "promotion")).find((i) => i.id === item.id);
+    expect(there?.explanation.reason).toBe("learned");
+    const after = await client.call("mailbox.types", { accountIds: [ACCOUNT] });
+    expect([after.newsletter, after.promotion]).toEqual([
+      before.newsletter - 1,
+      before.promotion + 1,
+    ]);
+
+    await client.call("cleanup.retype", {
+      accountId: ACCOUNT,
+      messageIds: [item.id],
+      type: "newsletter",
+    });
+    expect((await walk(client, "newsletter")).some((i) => i.id === item.id)).toBe(true);
+
+    const person = (await walk(client, "personal"))[0];
+    if (person !== undefined)
+      expect(
+        await client.call("cleanup.retype", {
+          accountId: ACCOUNT,
+          messageIds: [person.id],
+          type: "promotion",
+        }),
+      ).toEqual({ moved: 0, previous: [] });
+    close();
+  });
 });

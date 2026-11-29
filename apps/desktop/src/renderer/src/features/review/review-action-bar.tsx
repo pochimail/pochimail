@@ -1,3 +1,4 @@
+import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import {
   DropdownMenu,
@@ -19,6 +20,8 @@ export function ReviewActionBar({
   onAct,
   onUnsubscribe,
   onKeep,
+  type,
+  onMove,
   canUnsubscribe,
   t,
 }: {
@@ -32,6 +35,9 @@ export function ReviewActionBar({
   /** Opens the confirmation: an unsubscribe cannot be undone. */
   readonly onUnsubscribe: () => void;
   readonly onKeep: () => void;
+  /** The type being reviewed: the move menu offers the other four. */
+  readonly type: EmailType;
+  readonly onMove: (to: EmailType) => void;
   /** Only newsletters and promotions have a sender to unsubscribe from. */
   readonly canUnsubscribe: boolean;
   readonly t: T;
@@ -64,6 +70,20 @@ export function ReviewActionBar({
               onSelect={() => onAct({ kind: "label", label: topic.name })}
             >
               {topic.name}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" disabled={none}>
+            {t("review.action.move")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {EMAIL_TYPES.filter((other) => other !== type).map((other) => (
+            <DropdownMenuItem key={other} onSelect={() => onMove(other)}>
+              {t(`type.${other}`)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
