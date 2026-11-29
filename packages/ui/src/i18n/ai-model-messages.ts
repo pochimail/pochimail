@@ -7,7 +7,7 @@ export const aiModelMessages = {
       params: [],
     },
     "ai.tier": { text: "Detected level: {tier}", params: ["tier"] },
-    "ai.role.generative": { text: "Explains why an email was sorted", params: [] },
+    "ai.role.generative": { text: "Explains why an email has its type", params: [] },
     "ai.role.embedding": { text: "Compares emails by meaning", params: [] },
     "ai.detail": {
       text: "{publisher} · {license} · {size} on disk",
@@ -116,7 +116,7 @@ export const aiModelMessages = {
       params: [],
     },
     "ai.tier": { text: "検出されたレベル：{tier}", params: ["tier"] },
-    "ai.role.generative": { text: "メールを仕分けた理由を説明します", params: [] },
+    "ai.role.generative": { text: "メールがそのタイプになった理由を説明します", params: [] },
     "ai.role.embedding": { text: "メールを意味で比べます", params: [] },
     "ai.detail": {
       text: "{publisher} · {license} · ディスク使用量 {size}",

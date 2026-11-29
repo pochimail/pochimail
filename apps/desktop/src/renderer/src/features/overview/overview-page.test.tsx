@@ -182,8 +182,11 @@ describe("overview", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText("Delete old promotions")).toBeNull();
-    expect(screen.getByText("Emails that look important are never selected for you.")).toBeTruthy();
-    expect(screen.getByText("I have counts, not sizes, so I can’t show GB freed.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Nothing changes until you approve it. Emails that look important are never selected.",
+      ),
+    ).toBeTruthy();
   });
 
   // Guards: the cumulative archived/saved/unsubscribed figures and the deletable GB headline (#114).
@@ -226,7 +229,7 @@ describe("overview", () => {
     for (const cell of cells) {
       expect(cell.firstElementChild?.tagName).toBe("DT");
       expect(cell.lastElementChild?.tagName).toBe("DD");
-      expect(cell.className).toContain("flex-col-reverse");
+      expect(cell.lastElementChild?.className).toContain("order-first");
     }
   });
 
@@ -410,16 +413,17 @@ describe("overview", () => {
     expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
   });
 
-  // Guards: Clean up first, then Catch what matters, stacked as in the reference screen.
-  it("shows Clean up before Catch what matters in one column", async () => {
+  // Guards: one reading order (found, can do now, done), stacked in one column.
+  it("shows what needs you, then Clean up, then what Pochi did, in one column", async () => {
     setup({ all: sorted });
     expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
     await screen.findByText("people are waiting on you");
 
     const headings = within(screen.getByRole("main")).getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Needs your attention",
       "Clean up",
-      "Catch what matters",
+      "What I’ve done",
     ]);
     const parent = headings[0]?.closest("section")?.parentElement;
     expect(parent).toBe(headings[1]?.closest("section")?.parentElement);

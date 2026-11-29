@@ -4,13 +4,13 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "Notifications", params: [] },
     "settings.notifications.label": { text: "Show notifications", params: [] },
     "settings.notifications.hint": {
-      text: "Pochi tells you when sorting finishes or your digest is ready. Only counts, never names or subjects.",
+      text: "Pochi tells you when a scan finishes or your digest is ready. Only counts, never names or subjects.",
       params: [],
     },
     "settings.saveFailed": { text: "I couldn't save that setting. Please try again.", params: [] },
-    "notify.scan-complete.title": { text: "Sorting finished", params: [] },
+    "notify.scan-complete.title": { text: "Scan finished", params: [] },
     "notify.scan-complete.body": {
-      text: "{count, plural, one {# email sorted} other {# emails sorted}}",
+      text: "{count, plural, one {# email checked} other {# emails checked}}",
       params: ["count"],
     },
     "notify.digest-ready.title": { text: "Your digest is ready", params: [] },
@@ -28,7 +28,7 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "Notifications", params: [] },
     "settings.notifications.label": { text: "Afficher les notifications", params: [] },
     "settings.notifications.hint": {
-      text: "Pochi vous prévient quand le tri est terminé ou que votre résumé est prêt. Seulement des nombres, jamais de noms ni d’objets.",
+      text: "Pochi vous prévient quand une analyse est terminée ou que votre résumé est prêt. Seulement des nombres, jamais de noms ni d’objets.",
       params: [],
     },
     "settings.saveFailed": {
@@ -37,7 +37,7 @@ export const pochimailNotificationMessages = {
     },
     "notify.scan-complete.title": { text: "Tri terminé", params: [] },
     "notify.scan-complete.body": {
-      text: "{count, plural, one {# email trié} other {# emails triés}}",
+      text: "{count, plural, one {# email vérifié} other {# emails vérifiés}}",
       params: ["count"],
     },
     "notify.digest-ready.title": { text: "Votre résumé est prêt", params: [] },
@@ -55,16 +55,16 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "通知", params: [] },
     "settings.notifications.label": { text: "通知を表示", params: [] },
     "settings.notifications.hint": {
-      text: "仕分けの完了やダイジェストの準備ができたときにお知らせします。表示されるのは件数だけで、名前や件名は含まれません。",
+      text: "スキャンの完了やダイジェストの準備ができたときにお知らせします。表示されるのは件数だけで、名前や件名は含まれません。",
       params: [],
     },
     "settings.saveFailed": {
       text: "設定を保存できませんでした。もう一度お試しください。",
       params: [],
     },
-    "notify.scan-complete.title": { text: "仕分けが完了しました", params: [] },
+    "notify.scan-complete.title": { text: "スキャンが完了しました", params: [] },
     "notify.scan-complete.body": {
-      text: "{count, plural, other {#件のメールを仕分けました}}",
+      text: "{count, plural, other {#件のメールを確認しました}}",
       params: ["count"],
     },
     "notify.digest-ready.title": { text: "ダイジェストの準備ができました", params: [] },

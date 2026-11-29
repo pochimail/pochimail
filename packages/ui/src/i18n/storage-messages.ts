@@ -28,7 +28,7 @@ export const storageMessages = {
     },
     "storage.unprotected.open.title": { text: "What stays open", params: [] },
     "storage.unprotected.open.body": {
-      text: "Anyone who can read your files can read what I keep on this computer: senders, dates and how I sorted your email.",
+      text: "Anyone who can read your files can read what I keep on this computer: senders, dates and how I organized your email.",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "What is not affected", params: [] },
@@ -88,7 +88,7 @@ export const storageMessages = {
     },
     "storage.unprotected.open.title": { text: "Ce qui reste accessible", params: [] },
     "storage.unprotected.open.body": {
-      text: "Toute personne qui peut lire vos fichiers peut lire ce que je garde sur cet ordinateur : expéditeurs, dates et la façon dont j’ai trié vos emails.",
+      text: "Toute personne qui peut lire vos fichiers peut lire ce que je garde sur cet ordinateur : expéditeurs, dates et la façon dont j’ai organisé vos emails.",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "Ce qui n’est pas touché", params: [] },
@@ -151,7 +151,7 @@ export const storageMessages = {
     },
     "storage.unprotected.open.title": { text: "誰でも読める範囲", params: [] },
     "storage.unprotected.open.body": {
-      text: "ファイルを読める人なら、このコンピューターに保存した送信者、日付、メールの仕分け結果を読めます。",
+      text: "ファイルを読める人なら、このコンピューターに保存した送信者、日付、メールの整理結果を読めます。",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "影響しないもの", params: [] },
