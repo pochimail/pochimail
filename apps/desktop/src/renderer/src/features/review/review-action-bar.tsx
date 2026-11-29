@@ -45,7 +45,7 @@ export function ReviewActionBar({
   const none = pickedCount === 0 || busy;
   return (
     <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-card p-5 shadow-sm">
-      <p className="m-0 min-w-0 flex-1 text-ui" role="status" aria-live="polite">
+      <p className="m-0 flex-1 whitespace-nowrap text-ui" role="status" aria-live="polite">
         {t("review.list.picked", { count: pickedCount })}
       </p>
       <Button variant="ghost" onClick={pickedCount === 0 ? onAll : onClear}>
