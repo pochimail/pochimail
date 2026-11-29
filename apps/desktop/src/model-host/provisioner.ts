@@ -16,8 +16,8 @@ export interface ModelProvisioner {
   select(modelId: string | null): boolean;
   /** Re-hashes the models in use against the manifest; a mismatch is `failed`, and that model stops being used. */
   verify(): void;
-  /** Deletes a model's files. A download of it is cancelled; the one in use is unloaded and nothing downloads it again by itself. */
-  remove(modelId: string): Promise<void>;
+  /** Deletes a model's files. A download of it is cancelled; the one in use is unloaded and nothing downloads it again by itself. True when it was in use. */
+  remove(modelId: string): Promise<boolean>;
   /** Where the loaded models are, once `ready`. */
   paths(): { readonly llm: string | undefined; readonly embeddingDir: string | undefined };
 }
@@ -244,7 +244,7 @@ export function createProvisioner(options: {
     async remove(modelId) {
       const tier = status.tier;
       const model = options.manifest.models.find((m) => m.id === modelId);
-      if (model === undefined) return;
+      if (model === undefined) return false;
       const inUse =
         tier !== null && modelsToUse(options.manifest, tier, choice).some((m) => m.id === modelId);
       if (inUse && running !== undefined) {
@@ -253,13 +253,17 @@ export function createProvisioner(options: {
       }
       await options.store.remove(modelId);
       failedIds.delete(modelId);
-      if (!inUse) return options.onChange?.();
+      if (!inUse) {
+        options.onChange?.();
+        return false;
+      }
       loaded =
         model.role === "generative"
           ? { ...loaded, llm: undefined }
           : { ...loaded, embeddingDir: undefined };
       set({ state: "idle", failure: null, receivedBytes: 0, totalBytes: 0, etaSeconds: null });
       if (model.role === "generative") options.onSwapped?.();
+      return true;
     },
     paths: () => loaded,
   };

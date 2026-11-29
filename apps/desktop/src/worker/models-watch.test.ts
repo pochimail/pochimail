@@ -28,6 +28,7 @@ function setup(script: ModelsStatus[], onReady: () => void = () => undefined) {
       select: async () => false,
       verify: async () => undefined,
       remove: async () => undefined,
+      onRestart: () => undefined,
     },
     timer: {
       set: (fn) => {

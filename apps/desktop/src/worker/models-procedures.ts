@@ -5,7 +5,7 @@ import type { ModelsControl } from "./model-host-client.ts";
 
 /** The models' procedures; `models` is absent outside a user install (demo, tests), where the status reads `unavailable`. */
 export function modelsProcedures(deps: {
-  readonly models: Omit<ModelsControl, "start"> | undefined;
+  readonly models: Omit<ModelsControl, "start" | "onRestart"> | undefined;
   readonly settings: ManageSettings;
   readonly workspaceId: WorkspaceId;
 }) {

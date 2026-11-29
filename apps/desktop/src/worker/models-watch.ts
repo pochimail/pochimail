@@ -59,6 +59,8 @@ export function createModelsWatch(options: {
       cancel = options.timer.set(() => void poll(), POLL_MS);
   };
 
+  // A restarted host was told to start again: look at once, which also resumes the polling.
+  options.models.onRestart(() => void poll());
   return {
     /** After sign-in, and at launch when an account already exists. */
     async start(): Promise<void> {

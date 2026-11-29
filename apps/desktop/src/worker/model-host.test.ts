@@ -8,9 +8,8 @@ import { createGroundTruthClassifier } from "@pochimail/classification/testing/g
 import { createLogger } from "@pochimail/logger/logger";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
-import type { MessagePortMain } from "electron";
 import { describe, expect, it, vi } from "vitest";
-import { type HostProcess, superviseModelHost } from "../main/model-host-supervisor.ts";
+import { superviseModelHost } from "../main/model-host-supervisor.ts";
 import { serveModelHost } from "../model-host/serve.ts";
 import { DEMO_SEED } from "../shared/demo.ts";
 import { createRpcClient } from "../shared/ipc/client.ts";
@@ -19,6 +18,7 @@ import { fromDomPort } from "../shared/ipc/transport.ts";
 import { createWorkerApp } from "./app.ts";
 import { createFixtureAdapters } from "./fixture-adapters.ts";
 import { createModelHostClient } from "./model-host-client.ts";
+import { createFakeHostFactory } from "./test-support/fake-model-host.ts";
 
 const silent = createLogger({ sink: { write: () => {} } });
 const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });
@@ -27,48 +27,6 @@ const FIRST_ACCOUNT = mailbox.accounts[0]?.id ?? "";
 const FIRST_ACCOUNT_SIZE = mailbox.labels.messages.filter(
   (l) => l.accountId === FIRST_ACCOUNT,
 ).length;
-
-/** A model host process in memory: serves its engine on the port it is given, answers pings unless muted, dies on `kill`. */
-const createFakeHostFactory = (engineFor: (generation: number) => Classifier) => {
-  const hosts: { kill: () => void; mute: () => void }[] = [];
-  const fork = (): HostProcess => {
-    const generation = hosts.length;
-    const listeners = {
-      message: [] as ((m: unknown) => void)[],
-      exit: [] as ((c: number) => void)[],
-    };
-    let muted = false;
-    let dead = false;
-    let port: MessagePort | undefined;
-    const host = {
-      postMessage: (message: unknown, transfer?: MessagePortMain[]) => {
-        const type = (message as { type: string }).type;
-        if (type === "port") {
-          port = transfer?.[0] as unknown as MessagePort;
-          port.start();
-          serveModelHost(fromDomPort(port), {
-            classifier: engineFor(generation),
-            llm: createFakeLlmProvider(),
-            embedder: createFakeEmbedder(),
-          });
-        } else if (type === "ping" && !muted && !dead)
-          for (const l of listeners.message) l({ type: "pong", n: (message as { n: number }).n });
-      },
-      on: ((event: "message" | "exit", listener: never) => {
-        listeners[event].push(listener);
-      }) as HostProcess["on"],
-      kill: () => {
-        if (dead) return;
-        dead = true;
-        port?.close();
-        for (const l of listeners.exit) l(1);
-      },
-    };
-    hosts.push({ kill: host.kill, mute: () => (muted = true) });
-    return host;
-  };
-  return { fork, hosts };
-};
 
 const wire = (engineFor: (generation: number) => Classifier, options: { waitMs?: number } = {}) => {
   const timer = createFakeTimer();

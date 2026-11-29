@@ -98,8 +98,11 @@ const run = async (
       engine.models?.verify();
       return { id: message.id, ok: true, result: null };
     case "models-delete":
-      await engine.models?.remove(message.modelId);
-      return { id: message.id, ok: true, result: null };
+      return {
+        id: message.id,
+        ok: true,
+        result: (await engine.models?.remove(message.modelId)) ?? false,
+      };
     case "models-retry":
       engine.models?.retry();
       return { id: message.id, ok: true, result: null };
