@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
-import { startSorting, walkToSetup } from "./onboarding.ts";
+import { startChecking, walkToSetup } from "./onboarding.ts";
 
 // Guards: a section page that is empty while its sidebar count is not (#133), or an action that cannot be confirmed or undone (#134, #136).
 test("a section lists its emails; archive and Trash act on the picks and Undo brings them back", async () => {
@@ -10,7 +10,7 @@ test("a section lists its emails; archive and Trash act on the picks and Undo br
   try {
     await running.open("/welcome");
     await walkToSetup(page);
-    await startSorting(page);
+    await startChecking(page);
     await page.getByRole("button", { name: copy("action.close") }).click();
     await page.getByRole("link", { name: copy("type.notification") }).click();
     await expect(
@@ -52,7 +52,7 @@ test("Unsubscribe asks first and says it cannot be undone; Keep marks the sender
   try {
     await running.open("/welcome");
     await walkToSetup(page);
-    await startSorting(page);
+    await startChecking(page);
     await page.getByRole("button", { name: copy("action.close") }).click();
     await page.getByRole("link", { name: copy("type.newsletter") }).click();
     const pickable = page.locator('[role="checkbox"]:not([disabled])');

@@ -8,7 +8,7 @@ export const scanMessages = {
     "scan.dock.label": { text: "Scan", params: [] },
     "scan.dock.action": { text: "Scan", params: [] },
     "scan.dock.last": {
-      text: "Last scan {when} · {count, number} emails checked",
+      text: "Last scan {when} · {count, number} checked",
       params: ["when", "count"],
     },
     "scan.dock.never": { text: "Not scanned yet", params: [] },
@@ -56,7 +56,7 @@ export const scanMessages = {
     "scan.dock.label": { text: "Analyse", params: [] },
     "scan.dock.action": { text: "Analyser", params: [] },
     "scan.dock.last": {
-      text: "Dernière analyse {when} · {count, number} emails vérifiés",
+      text: "Dernière analyse {when} · {count, number} vérifiés",
       params: ["when", "count"],
     },
     "scan.dock.never": { text: "Pas encore analysé", params: [] },

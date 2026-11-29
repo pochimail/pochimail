@@ -180,7 +180,7 @@ export const ja = {
   "activity.title": entry("アクティビティ", []),
 
   "settings.title": entry("設定", []),
-  "settings.description": entry("環境設定とアカウント設定がここに表示されます。", []),
+  "settings.description": entry("アカウント、通知、外観の設定です。", []),
   ...settingsMessages.ja,
   ...pochimailNotificationMessages.ja,
 

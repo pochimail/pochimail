@@ -2,7 +2,7 @@ import { expect, type Locator, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
-import { startSorting, walkToSetup } from "./onboarding.ts";
+import { startChecking, walkToSetup } from "./onboarding.ts";
 
 skipUnlessBaselineOs();
 
@@ -49,7 +49,7 @@ for (const colorScheme of COLOR_SCHEMES) {
     try {
       await open("/welcome");
       await walkToSetup(page);
-      await startSorting(page);
+      await startChecking(page);
       const sheet = page.getByRole("dialog", { name: copy("summary.title") });
       await expect(sheet).toBeVisible();
       await expect.soft(page).toHaveScreenshot(`summary-${colorScheme}.png`);

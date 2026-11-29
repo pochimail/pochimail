@@ -194,7 +194,7 @@ export const fr = {
   "activity.title": entry("Activité", []),
 
   "settings.title": entry("Réglages", []),
-  "settings.description": entry("Les préférences et les réglages du compte apparaîtront ici.", []),
+  "settings.description": entry("Vos comptes, notifications et apparence.", []),
   ...settingsMessages.fr,
   ...pochimailNotificationMessages.fr,
 

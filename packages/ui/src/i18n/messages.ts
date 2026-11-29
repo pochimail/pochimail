@@ -196,7 +196,7 @@ export const messages = {
   "documents.title": entry("Documents", []),
   "activity.title": entry("Activity", []),
   "settings.title": entry("Settings", []),
-  "settings.description": entry("Preferences and account settings will appear here.", []),
+  "settings.description": entry("Your accounts, notifications and appearance.", []),
   ...settingsMessages.en,
   ...pochimailNotificationMessages.en,
   "nav.brand": entry("Pochimail", []),

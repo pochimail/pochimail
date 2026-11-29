@@ -211,7 +211,7 @@ describe("Setup screen", () => {
   it("stays on Setup with an alert when saving fails (guards moving on with a scan nobody configured)", async () => {
     const h = harness({ failSave: true });
     fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't start sorting/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't start checking/);
     expect(h.calls).toEqual([]);
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
   });
