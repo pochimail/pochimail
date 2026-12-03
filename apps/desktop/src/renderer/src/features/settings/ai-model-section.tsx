@@ -6,17 +6,11 @@ import { SETTINGS_ROW } from "../../lib/settings-row.ts";
 import { sizeLabel } from "../../lib/size-label.ts";
 import { useModelsStatus } from "../../lib/use-models-status.ts";
 import { AdvancedModels } from "./advanced-models.tsx";
+import { AiModelSummary } from "./ai-model-summary.tsx";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";
+import { modelStateText } from "./model-state-text.ts";
 import { SettingsSection } from "./settings-section.tsx";
 import { useModelActions } from "./use-model-actions.ts";
-
-type T = ReturnType<typeof useT>;
-
-const stateText = (t: T, model: ModelInfo, status: ModelsStatus): string => {
-  if (model.state !== "failed") return t(`ai.state.${model.state}`);
-  if (status.failure === "hash-mismatch") return t("ai.failed.hash-mismatch");
-  return t(status.failure === "disk-full" ? "ai.failed.disk-full" : "models.failed");
-};
 
 /** One model in use: what it is, how big it is on disk, its state, and what can be done to it. */
 function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus }) {
@@ -42,14 +36,9 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
             model.state === "failed" ? "text-ui text-destructive" : "text-ui text-muted-foreground"
           }
         >
-          {stateText(t, model, status)}
+          {modelStateText(t, model, status)}
         </span>
       </span>
-      {model.state === "ready" ? (
-        <Button variant="secondary" size="sm" onClick={() => void actions.verify()}>
-          {t("ai.verify")}
-        </Button>
-      ) : null}
       {model.state === "not-downloaded" ? (
         <Button variant="secondary" size="sm" onClick={() => void actions.retry()}>
           {t("ai.download")}
@@ -86,8 +75,9 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
 }
 
 /**
- * Settings › AI model (#314): the models in use with their size and state, where they run, and, under Advanced, the
- * choice of a smaller model. Hidden when there is no model host (demo) or the tier is not known yet.
+ * Settings › AI model (#314): one plain row (the model in use, its state and size, the one action for its state);
+ * everything technical (each model, the tier, delete, the choice of a smaller model) sits under Details. Hidden when
+ * there is no model host (demo) or the tier is not known yet.
  */
 export function AiModelSection() {
   const t = useT();
@@ -96,19 +86,29 @@ export function AiModelSection() {
   const inUse = status.models.filter((model) => model.inUse);
   return (
     <SettingsSection id="settings-ai" title={t("settings.ai")}>
-      {inUse.map((model) => (
-        <ModelRow key={model.id} model={model} status={status} />
-      ))}
-      <li className={SETTINGS_ROW}>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-body font-medium">{t("ai.runsLocal")}</span>
-          <span className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</span>
-          <span className="text-ui text-muted-foreground">
-            {t("ai.tier", { tier: status.tier })}
-          </span>
-        </span>
+      <AiModelSummary status={status} />
+      <li className="border-b border-border px-4.5 py-2.5 last:border-b-0">
+        <details>
+          <summary className="cursor-pointer text-body font-medium">{t("ai.details")}</summary>
+          <ul className="m-0 mt-1 list-none p-0">
+            {inUse.map((model) => (
+              <ModelRow key={model.id} model={model} status={status} />
+            ))}
+            <li className={SETTINGS_ROW}>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-body font-medium">{t("ai.runsLocal")}</span>
+                <span className="text-ui text-muted-foreground">
+                  {t(`explain.tier.${status.tier}`)}
+                </span>
+                <span className="text-ui text-muted-foreground">
+                  {t("ai.tier", { tier: status.tier })}
+                </span>
+              </span>
+            </li>
+            <AdvancedModels models={status.models} />
+          </ul>
+        </details>
       </li>
-      <AdvancedModels models={status.models} />
     </SettingsSection>
   );
 }

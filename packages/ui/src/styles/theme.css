@@ -35,6 +35,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-dock: var(--dock);
+  --color-dock-hover: var(--dock-hover);
+  --color-dock-border: var(--dock-border);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-frame: var(--frame);
   --color-mascot-rim: var(--mascot-rim);

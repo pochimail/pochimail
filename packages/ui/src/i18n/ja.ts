@@ -6,6 +6,8 @@ import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewMessages } from "./overview-messages.ts";
+import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -21,17 +23,7 @@ import { syncMessages } from "./sync-messages.ts";
  * phrasing. "Pochimail" and "Pochi" stay untranslated. Typed against the English keys.
  */
 export const ja = {
-  "overview.title": entry("概要", []),
-  "overview.privacy": entry("すべてこの端末の中に留まります。どこにも送信されません。", []),
-  "overview.promise.device": entry("メールがこの{device}の外に出ることはありません。", ["device"]),
-  "overview.email.count": entry("{count, plural, =0 {メールはありません} other {#件のメール}}", [
-    "count",
-  ]),
   ...sizeMessages.ja,
-  "overview.figure.archived": entry("アーカイブしたメール", []),
-  "overview.figure.saved": entry("保存した添付ファイル", []),
-  "overview.figure.unsubscribed": entry("登録解除したニュースレター", []),
-  "overview.review": entry("確認する", []),
   "review.counts.title": entry("見つけたもの", []),
   "review.counts.toReview": entry("確認するもの", []),
   "review.counts.waiting": entry("返信を待っているもの", []),
@@ -46,59 +38,9 @@ export const ja = {
   ...documentsMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),
   "review.error.title": entry("確認する内容を読み込めませんでした。", []),
-  "overview.viewSummary": entry("まとめを見る", []),
-  "overview.catch.title": entry("大切なこと", []),
-  "overview.clean.title": entry("整理", []),
-  "overview.accounts": entry("{count, plural, other {#件のアカウント}}", ["count"]),
-  "overview.catch.note": entry("これらは整理しません", []),
-  "overview.clean.note": entry("確認するまで何も実行されません", []),
-  "overview.waiting.title": entry("{count, plural, other {人があなたの返信を待っています}}", [
-    "count",
-  ]),
-  "overview.waiting.detail": entry("いちばん古いものは{days, plural, other {#日}}待っています", [
-    "days",
-  ]),
-  "overview.deadlines.title": entry("{count, plural, other {#件のメールに期限があります}}", [
-    "count",
-  ]),
-  "overview.deadlines.detail": entry("メールの中で見つけた日付です", []),
-  "overview.important.title": entry("{count, plural, other {#件が大切な人からのメールです}}", [
-    "count",
-  ]),
-  "overview.important.detail": entry("よく返信する相手です", []),
-  "overview.clean.headline": entry("件を削除できます（全体で{total, number}件）", ["total"]),
-  "overview.clean.summary": entry("{total, number}件を整理済み", ["total"]),
-  "overview.clean.keep": entry("残すもの", []),
-  "overview.clean.free": entry("削除できるもの", []),
-  "overview.clean.sizeUnknown": entry("件数しかないため、空いた容量は示せません。", []),
-  "overview.clean.noFreeing": entry("これらは容量を空けません", []),
-  "overview.clean.never": entry("重要そうなメールは、あなたのために選択しません。", []),
-  "overview.rec.newsletters.sentence": entry("ニュースレターの配信を停止する", []),
-  "overview.rec.newsletters.reason": entry("退会できる定期配信の送信元です", []),
-  "overview.rec.promotions.sentence": entry("古い広告メールを削除する", []),
-  "overview.rec.promotions.reason": entry("セールや宣伝のメールです", []),
-  "overview.rec.notifications.sentence": entry("通知メールをアーカイブする", []),
-  "overview.rec.notifications.reason": entry(
-    "自動送信された通知メールで、個人からのメールではありません。「確認する」を押すと一覧が開き、承認するまで何もアーカイブされません。",
-    [],
-  ),
-  "overview.sorting": entry("この{device}の中だけで整理しています。", ["device"]),
-  "overview.pause": entry("一時停止", []),
-  "overview.resume": entry("再開", []),
-  "overview.nothingToCatch": entry("今、対応が必要なものはありません。", []),
-  "overview.nothingToClean": entry("今、整理できるものはありません。", []),
-  "overview.empty.title": entry("まだメールがありません", []),
-  "overview.empty.description": entry("アカウントを接続すると、この端末の中で整理を始めます。", []),
-  "overview.empty.action": entry("アカウントを接続する", []),
-  "overview.syncing.title": entry("最初のメールを同期しています", []),
-  "overview.syncing.description": entry(
-    "まだ整理されたメールはありません。この端末の中でメールを読み込みます。空のままなら、もう一度お試しください。",
-    [],
-  ),
-  "overview.worker.unavailable": entry("概要を読み込めませんでした。", []),
-  "overview.retry": entry("もう一度試す", []),
-  "overview.loading": entry("概要を読み込んでいます", []),
   ...summaryMessages.ja,
+  ...overviewMessages.ja,
+  ...overviewPlanMessages.ja,
 
   ...explainMessages.ja,
   ...modelsMessages.ja,
@@ -167,24 +109,23 @@ export const ja = {
   "setup.capabilities.none": entry("お手伝いすることを1つ以上選んでください。", []),
   "setup.settingsError": entry("選択内容を読み込めませんでした。", []),
   "setup.retry": entry("もう一度試す", []),
-  "setup.start": entry("整理を始める", []),
-  "setup.error": entry("整理を開始できませんでした。もう一度お試しください。", []),
+  "setup.start": entry("メールの確認を始める", []),
+  "setup.error": entry("メールの確認を開始できませんでした。もう一度お試しください。", []),
 
   "documents.title": entry("ドキュメント", []),
 
   "activity.title": entry("アクティビティ", []),
 
   "settings.title": entry("設定", []),
-  "settings.description": entry("環境設定とアカウント設定がここに表示されます。", []),
+  "settings.description": entry("アカウント、通知、外観の設定です。", []),
   ...settingsMessages.ja,
   ...pochimailNotificationMessages.ja,
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("メインナビゲーション", []),
-  "nav.email": entry("メール", []),
+  "nav.catchUp": entry("確認する", []),
+  "nav.cleanUp": entry("整理する", []),
   "nav.tools": entry("ツール", []),
-  "nav.teams": entry("チーム", []),
-  "nav.soon": entry("近日公開", []),
   "switcher.menu": entry("アカウント", []),
   "switcher.all": entry("すべてのアカウント", []),
   "switcher.add": entry("別のアカウントを追加", []),

@@ -28,6 +28,17 @@ describe("Mascot public behavior", () => {
     );
   });
 
+  // Guards: dark mode showing the light glasses, smile or default art, so dark Pochi differs from light Pochi.
+  it.each([
+    ["default", "pochi-night"],
+    ["happy", "pochi-night-happy"],
+    ["reading", "pochi-night-reading"],
+  ] as const)("shows the %s pose's own dark art under .dark", (pose, dark) => {
+    const html = renderMarkup(<Mascot pose={pose} />);
+    expect(html).toMatch(new RegExp(`data-slot="mascot-image-dark"[^>]*${dark}(@2x)?\\.png`));
+    expect(html).toContain('data-slot="mascot-rim"');
+  });
+
   it("guards the idle breathing loop when animations are enabled", () => {
     const html = renderMarkup(
       <MotionProvider animations>
@@ -78,7 +89,7 @@ describe("Mascot public behavior", () => {
   });
 
   // Guards: the charcoal night pose vanishing on dark surfaces (dark ink on a dark background).
-  it("draws the night pose over a token-colored rim that breathes with it, and no other pose", () => {
+  it("draws the night pose over a token-colored rim that breathes with it, and only dark art gets one", () => {
     const night = renderMarkup(<Mascot pose="night" />);
     const rim = night.indexOf('data-slot="mascot-rim"');
     expect(rim).toBeGreaterThan(night.indexOf('data-slot="mascot-breathe"'));
@@ -88,9 +99,8 @@ describe("Mascot public behavior", () => {
     expect(night).toContain("bg-mascot-rim");
     // Guards: a file URL mask, which Chromium refuses to fetch from file:// (the packaged app), so the rim would never render.
     expect(night).toMatch(/mask-image: url\((?:&quot;|"|')?data:image\/png;base64,/);
-    for (const pose of ["default", "happy", "reading", "saving"] as const) {
-      expect(renderMarkup(<Mascot pose={pose} />)).not.toContain('data-slot="mascot-rim"');
-    }
+    // Saving has no dark art, so it has no rim either.
+    expect(renderMarkup(<Mascot pose="saving" />)).not.toContain('data-slot="mascot-rim"');
   });
 
   it("guards found reaction animating when Animations are off", () => {

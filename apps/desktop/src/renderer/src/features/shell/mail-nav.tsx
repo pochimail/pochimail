@@ -1,4 +1,4 @@
-import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
+import type { EmailType } from "@pochimail/classification/model/email-type";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -50,19 +50,21 @@ function RowContent({
   );
 }
 
-/** Every type, always, with its count (0 when it has no email) in the fixed order of ADR 0016. */
+/** The types of one sidebar group, each with its count (0 when it has no email), in the fixed order of ADR 0016. */
 export function TypeItems({
+  types,
   counts,
   pathname,
   unclassified = 0,
 }: {
+  types: readonly EmailType[];
   counts: Readonly<Partial<Record<EmailType, number>>> | undefined;
   pathname: string;
   /** Emails with no type yet: said plainly under the types, never counted as one of them. */
   unclassified?: number;
 }) {
   const t = useT();
-  const rows = EMAIL_TYPES.map((id) => {
+  const rows = types.map((id) => {
     const count = counts?.[id] ?? 0;
     const label = t(TYPE_NAV[id].label);
     return (

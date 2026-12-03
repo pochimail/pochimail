@@ -156,11 +156,11 @@ describe("Setup screen", () => {
     expect(screen.getByText("Recommended")).toBeTruthy();
   });
 
-  it("Start sorting saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
+  it("Check my email saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
     const h = harness();
     fireEvent.click(await screen.findByRole("checkbox", { name: "Declutter" }));
     fireEvent.click(screen.getByRole("radio", { name: "Just look" }));
-    fireEvent.click(screen.getByRole("button", { name: "Start sorting" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check my email" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
     expect(h.calls).toEqual(["settings.update", "scan.start:acc-1", "scan.start:acc-2"]);
     expect(h.saved().autonomy).toBe("just-look");
@@ -170,7 +170,7 @@ describe("Setup screen", () => {
   it("shows saving, then reading while the real save and scan-start calls run (guards unused poses)", async () => {
     const h = harness({ holdSave: true, holdScan: true });
     const pose = () => document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose");
-    fireEvent.click(await screen.findByRole("button", { name: "Start sorting" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
     await waitFor(() => expect(pose()).toBe("saving"));
     h.releaseSave();
     await waitFor(() => expect(pose()).toBe("reading"));
@@ -178,9 +178,9 @@ describe("Setup screen", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
   });
 
-  it("a double click on Start sorting starts each scan once (guards duplicate scans)", async () => {
+  it("a double click on Check my email starts each scan once (guards duplicate scans)", async () => {
     const h = harness();
-    const button = await screen.findByRole("button", { name: "Start sorting" });
+    const button = await screen.findByRole("button", { name: "Check my email" });
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
@@ -210,27 +210,27 @@ describe("Setup screen", () => {
 
   it("stays on Setup with an alert when saving fails (guards moving on with a scan nobody configured)", async () => {
     const h = harness({ failSave: true });
-    fireEvent.click(await screen.findByRole("button", { name: "Start sorting" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't start sorting/);
+    fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't start checking/);
     expect(h.calls).toEqual([]);
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
   });
 
   it("a retry after one account's scan failed starts only that account (guards a duplicate scan on the account that already runs)", async () => {
     const h = harness({ failScanOnce: ["acc-2"] });
-    fireEvent.click(await screen.findByRole("button", { name: "Start sorting" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
     await screen.findByRole("alert");
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Start sorting" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check my email" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
     expect(h.calls.filter((call) => call === "scan.start:acc-1")).toHaveLength(1);
     expect(h.calls.filter((call) => call === "scan.start:acc-2")).toHaveLength(2);
   });
 
-  it("disables Start sorting when no capability is checked (guards a scan with nothing enabled)", async () => {
+  it("disables Check my email when no capability is checked (guards a scan with nothing enabled)", async () => {
     const h = harness();
     for (const box of await screen.findAllByRole("checkbox")) fireEvent.click(box);
-    const button = screen.getByRole("button", { name: "Start sorting" }) as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "Check my email" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.getByText("Choose at least one thing for me to help with.")).toBeTruthy();
     fireEvent.click(button);
@@ -243,7 +243,7 @@ describe("Setup screen", () => {
     harness({ settingsFailures: 1 });
     expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't load your choices/);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: "Start sorting" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Check my email" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

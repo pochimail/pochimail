@@ -146,14 +146,14 @@ describe("sync progress", () => {
   });
 
   // Guards: a scan stopped by a missing model shown as a generic interruption, or as if mail had been sorted.
-  it("says the email is not sorted yet when the model is unavailable (guards a silent zero)", async () => {
+  it("says the email is not checked yet when the model is unavailable (guards a silent zero)", async () => {
     const state = setup([], "/settings");
     const idle = state.listeners.length;
     await waitFor(() => expect(state.listeners.length).toBeGreaterThan(idle));
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "model-unavailable" });
     expect(
       await screen.findByText(
-        "The local model is not available, so your email is not sorted yet. Try again in a moment.",
+        "The local model is not available, so your email is not checked yet. Try again in a moment.",
       ),
     ).toBeTruthy();
   });

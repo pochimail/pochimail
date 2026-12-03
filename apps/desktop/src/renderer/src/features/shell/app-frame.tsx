@@ -1,3 +1,4 @@
+import type { EmailType } from "@pochimail/classification/model/email-type";
 import {
   AccountSwitcher,
   AccountSwitcherContent,
@@ -24,7 +25,6 @@ import {
   SidebarInset,
   SidebarLayout,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuLabel,
@@ -53,6 +53,10 @@ import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
 import { ScanDock } from "./scan-dock.tsx";
 import { SyncProgress } from "./sync-progress.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
+
+/** What the user does with each type (ADR 0016 order): catch up on people and records, clean up the automated rest. */
+const CATCH_UP_TYPES: readonly EmailType[] = ["personal", "transactional"];
+const CLEAN_UP_TYPES: readonly EmailType[] = ["notification", "newsletter", "promotion"];
 
 type NavTarget = "/overview" | "/documents" | "/activity" | "/settings";
 
@@ -163,7 +167,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
           </SidebarHeader>
           <SidebarContent aria-label={t("nav.label")}>
             <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.email")}</SidebarGroupLabel>
               <SidebarMenu>
                 <NavItem
                   to="/overview"
@@ -171,7 +174,19 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   icon={LayoutGridIcon}
                   active={pathname}
                 />
+              </SidebarMenu>
+            </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>{t("nav.catchUp")}</SidebarGroupLabel>
+              <SidebarMenu>
+                <TypeItems types={CATCH_UP_TYPES} counts={counts.data} pathname={pathname} />
+              </SidebarMenu>
+            </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>{t("nav.cleanUp")}</SidebarGroupLabel>
+              <SidebarMenu>
                 <TypeItems
+                  types={CLEAN_UP_TYPES}
                   counts={counts.data}
                   pathname={pathname}
                   unclassified={unclassified.data ?? 0}
@@ -205,17 +220,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
           </SidebarContent>
           <SidebarFooter className="flex flex-col gap-3">
             <ScanDock accountIds={accountIds} />
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tone="muted" tooltip={t("nav.teams")}>
-                  <button type="button" disabled aria-disabled="true">
-                    <UsersIcon />
-                    <SidebarMenuLabel>{t("nav.teams")}</SidebarMenuLabel>
-                    <SidebarMenuBadge>{t("nav.soon")}</SidebarMenuBadge>
-                  </button>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>

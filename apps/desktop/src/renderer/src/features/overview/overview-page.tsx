@@ -13,6 +13,7 @@ import { queryKeys } from "../../lib/query/keys.ts";
 import { useScanStatus } from "../../lib/scan-status.tsx";
 import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { sinceLabel } from "../../lib/since-label.ts";
+import { freeSizeLabel } from "../../lib/size-label.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { FiguresSection } from "./figures-section.tsx";
 import { NoFiguresState } from "./no-figures-state.tsx";
@@ -26,6 +27,7 @@ import {
   type RowView,
   signalRows,
 } from "./overview-figures.ts";
+import { PlanSection } from "./plan-section.tsx";
 import { SummarySheet } from "./summary-sheet.tsx";
 import { SUMMARY_FOCUS_TARGET_ID, useSummarySheet } from "./use-summary-sheet.ts";
 
@@ -47,29 +49,30 @@ function CleanUpSection({
   onReview,
 }: SectionProps & { data: OverviewData; rows: CleanRowView[] }) {
   const { deletable, keep } = cleanSplit(data);
-  const freeingRows = rows.filter((row) => row.freesSpace);
-  const otherRows = rows.filter((row) => !row.freesSpace);
+  const { deletableSize, totalSize } = data.figures;
   return (
     <section aria-labelledby="clean-title" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline gap-x-3">
+      <div className="flex flex-col gap-1">
         <h2 id="clean-title" className={SECTION_TITLE_CLASS}>
           {t("overview.clean.title")}
         </h2>
-        <span className="text-ui text-muted-foreground">{t("overview.clean.note")}</span>
+        <p className="text-ui text-muted-foreground">{t("overview.clean.never")}</p>
       </div>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground">{t("overview.nothingToClean")}</p>
-      ) : (
-        <>
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-display text-figure leading-none font-title tabular-nums">
+      {(deletable > 0 || deletableSize > 0) && (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1">
+            <span className="font-display text-title leading-none font-title tracking-title tabular-nums">
               {deletable.toLocaleString(locale)}
             </span>
             <span className="text-muted-foreground">
               {t("overview.clean.headline", { total: data.scanned })}
             </span>
-          </p>
-          <p className="text-ui text-muted-foreground">{t("overview.clean.sizeUnknown")}</p>
+            {deletableSize > 0 && (
+              <p className="col-start-2 text-ui text-muted-foreground">
+                {freeSizeLabel(deletableSize, totalSize, t)}
+              </p>
+            )}
+          </div>
           <StorageBar
             summary={t("overview.clean.summary", { total: data.scanned })}
             segments={[
@@ -93,38 +96,19 @@ function CleanUpSection({
               },
             ]}
           />
-          <ul className="m-0 flex list-none flex-col divide-y p-0">
-            {freeingRows.map((row) => (
-              <RecommendationRow
-                key={row.id}
-                sentence={row.label}
-                reason={row.detail}
-                size={t("overview.email.count", { count: row.count })}
-                reviewLabel={t("overview.review")}
-                onReview={() => onReview(row.review)}
-              />
-            ))}
-          </ul>
-          {otherRows.length > 0 ? (
-            <>
-              <h3 className="text-body font-medium">{t("overview.clean.noFreeing")}</h3>
-              <ul className="m-0 flex list-none flex-col divide-y p-0">
-                {otherRows.map((row) => (
-                  <RecommendationRow
-                    key={row.id}
-                    sentence={row.label}
-                    reason={row.detail}
-                    size={t("overview.email.count", { count: row.count })}
-                    reviewLabel={t("overview.review")}
-                    onReview={() => onReview(row.review)}
-                  />
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </>
+        </div>
       )}
-      <p className="text-ui text-muted-foreground">{t("overview.clean.never")}</p>
+      <ul className="m-0 flex list-none flex-col divide-y p-0">
+        {rows.map((row) => (
+          <RecommendationRow
+            key={row.id}
+            sentence={row.label}
+            reason={row.detail}
+            reviewLabel={row.action}
+            onReview={() => onReview(row.review)}
+          />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -132,28 +116,21 @@ function CleanUpSection({
 function CatchSection({ rows, t, locale, onReview }: SectionProps & { rows: RowView[] }) {
   return (
     <section aria-labelledby="catch-title" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="catch-title" className={SECTION_TITLE_CLASS}>
-          {t("overview.catch.title")}
-        </h2>
-        <span className="text-ui text-muted-foreground">{t("overview.catch.note")}</span>
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground">{t("overview.nothingToCatch")}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col divide-y p-0">
-          {rows.map((row) => (
-            <SignalRow
-              key={row.id}
-              figure={row.count.toLocaleString(locale)}
-              title={row.label}
-              detail={row.detail}
-              reviewLabel={t("overview.review")}
-              onReview={() => onReview(row.review)}
-            />
-          ))}
-        </ul>
-      )}
+      <h2 id="catch-title" className={SECTION_TITLE_CLASS}>
+        {t("overview.catch.title")}
+      </h2>
+      <ul className="m-0 flex list-none flex-col divide-y p-0">
+        {rows.map((row) => (
+          <SignalRow
+            key={row.id}
+            figure={row.count.toLocaleString(locale)}
+            title={row.label}
+            detail={row.detail}
+            reviewLabel={row.action}
+            onReview={() => onReview(row.review)}
+          />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -252,8 +229,19 @@ export function OverviewPage() {
       />
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">
-          <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
-          <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
+          <PlanSection
+            next={signals[0] ?? rows[0]}
+            scanning={scan.active}
+            t={t}
+            onReview={review}
+          />
+          {/* An empty section is dropped: Pochi's plan already says nothing needs you. */}
+          {signals.length > 0 && (
+            <CatchSection rows={signals} t={t} locale={locale} onReview={review} />
+          )}
+          {rows.length > 0 && (
+            <CleanUpSection data={data} rows={rows} t={t} locale={locale} onReview={review} />
+          )}
           <FiguresSection data={data} t={t} locale={locale} />
         </div>
       )}

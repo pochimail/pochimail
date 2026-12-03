@@ -8,10 +8,10 @@ export const scanMessages = {
     "scan.dock.label": { text: "Scan", params: [] },
     "scan.dock.action": { text: "Scan", params: [] },
     "scan.dock.last": {
-      text: "Last scan {when} · {count, number} sorted",
+      text: "Last scan {when} · {count, number} checked",
       params: ["when", "count"],
     },
-    "scan.dock.never": { text: "Not scanned yet", params: [] },
+    "scan.dock.never": { text: "Scan to see what you can clean up", params: [] },
     "scan.dock.justNow": { text: "just now", params: [] },
     "scan.dock.running": { text: "Scanning…", params: [] },
     "scan.dock.progress": {
@@ -26,7 +26,7 @@ export const scanMessages = {
     "scan.dock.resume": { text: "Resume", params: [] },
     "scan.dock.stop": { text: "Stop", params: [] },
     "scan.dock.paused": { text: "Paused · {progress}", params: ["progress"] },
-    "scan.dock.done": { text: "Done · {count, number} sorted", params: ["count"] },
+    "scan.dock.done": { text: "Done · {count, number} checked", params: ["count"] },
     "scan.dock.view": { text: "View", params: [] },
     "scan.dock.failed": { text: "Scan failed", params: [] },
     "scan.dock.retry": { text: "Retry", params: [] },
@@ -40,7 +40,7 @@ export const scanMessages = {
     },
     "scan.dock.reason.auth-expired": { text: "An account needs to be reconnected.", params: [] },
     "scan.dock.reason.model-unavailable": {
-      text: "The local model is not available, so your email is not sorted yet. Try again in a moment.",
+      text: "The local model is not available, so your email is not checked yet. Try again in a moment.",
       params: [],
     },
     "scan.dock.reason.unknown": {
@@ -56,10 +56,10 @@ export const scanMessages = {
     "scan.dock.label": { text: "Analyse", params: [] },
     "scan.dock.action": { text: "Analyser", params: [] },
     "scan.dock.last": {
-      text: "Dernière analyse {when} · {count, number} triés",
+      text: "Dernière analyse {when} · {count, number} vérifiés",
       params: ["when", "count"],
     },
-    "scan.dock.never": { text: "Pas encore analysé", params: [] },
+    "scan.dock.never": { text: "Analysez pour voir quoi nettoyer", params: [] },
     "scan.dock.justNow": { text: "à l’instant", params: [] },
     "scan.dock.running": { text: "Analyse en cours…", params: [] },
     "scan.dock.progress": {
@@ -74,7 +74,7 @@ export const scanMessages = {
     "scan.dock.resume": { text: "Reprendre", params: [] },
     "scan.dock.stop": { text: "Arrêter", params: [] },
     "scan.dock.paused": { text: "En pause · {progress}", params: ["progress"] },
-    "scan.dock.done": { text: "Terminé · {count, number} triés", params: ["count"] },
+    "scan.dock.done": { text: "Terminé · {count, number} vérifiés", params: ["count"] },
     "scan.dock.view": { text: "Voir", params: [] },
     "scan.dock.failed": { text: "Échec de l’analyse", params: [] },
     "scan.dock.retry": { text: "Réessayer", params: [] },
@@ -88,7 +88,7 @@ export const scanMessages = {
     },
     "scan.dock.reason.auth-expired": { text: "Un compte doit être reconnecté.", params: [] },
     "scan.dock.reason.model-unavailable": {
-      text: "Le modèle local n’est pas disponible : vos emails ne sont pas encore triés. Réessayez dans un instant.",
+      text: "Le modèle local n’est pas disponible : vos emails ne sont pas encore vérifiés. Réessayez dans un instant.",
       params: [],
     },
     "scan.dock.reason.unknown": {
@@ -104,10 +104,10 @@ export const scanMessages = {
     "scan.dock.label": { text: "スキャン", params: [] },
     "scan.dock.action": { text: "スキャン", params: [] },
     "scan.dock.last": {
-      text: "前回のスキャン {when} · {count, number}件を整理",
+      text: "前回のスキャン {when} · {count, number}件を確認",
       params: ["when", "count"],
     },
-    "scan.dock.never": { text: "まだスキャンしていません", params: [] },
+    "scan.dock.never": { text: "スキャンして整理できるものを見つけます", params: [] },
     "scan.dock.justNow": { text: "たった今", params: [] },
     "scan.dock.running": { text: "スキャン中…", params: [] },
     "scan.dock.progress": {
@@ -119,7 +119,7 @@ export const scanMessages = {
     "scan.dock.resume": { text: "再開", params: [] },
     "scan.dock.stop": { text: "停止", params: [] },
     "scan.dock.paused": { text: "一時停止中 · {progress}", params: ["progress"] },
-    "scan.dock.done": { text: "完了 · {count, number}件を整理", params: ["count"] },
+    "scan.dock.done": { text: "完了 · {count, number}件を確認", params: ["count"] },
     "scan.dock.view": { text: "見る", params: [] },
     "scan.dock.failed": { text: "スキャンに失敗しました", params: [] },
     "scan.dock.retry": { text: "再試行", params: [] },

@@ -57,7 +57,7 @@ describe("showWorkerNotifications", () => {
     notify("digest-ready", 3, "fr");
 
     expect(shown.map(({ title, body }) => [title, body])).toEqual([
-      ["Sorting finished", "120 emails sorted"],
+      ["Scan finished", "120 emails checked"],
       ["Votre résumé est prêt", "3 éléments à voir"],
     ]);
   });

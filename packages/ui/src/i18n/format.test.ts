@@ -87,7 +87,9 @@ describe("t() (design › Writing, P13)", () => {
   });
 
   it("substitutes the device name from the port, never a hard-coded Mac (guards Windows copy)", () => {
-    expect(t("overview.sorting", { device: "PC" })).toBe("Sorting privately on this PC");
+    expect(t("overview.sorting", { device: "PC" })).toBe(
+      "Checking your email privately on this PC",
+    );
     expect(t("overview.promise.device", { device: "device" })).toBe(
       "Your email never leaves this device.",
     );
@@ -153,7 +155,7 @@ describe("t() (design › Writing, P13)", () => {
   });
 
   it("produces long accented pseudo-locale copy for expansion stories (guards untested FR/JA layout)", () => {
-    const english = "Sorting privately on this Mac";
+    const english = "Checking your email privately on this Mac";
     const pseudo = t("overview.sorting", { device: "Mac" }, { locale: "pseudo" });
     expect(pseudo).toMatch(/[äëïöüÿ]/u);
     expect(pseudo.length).toBeGreaterThan(english.length * 1.5);

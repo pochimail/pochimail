@@ -6,6 +6,8 @@ import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewMessages } from "./overview-messages.ts";
+import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
@@ -21,18 +23,7 @@ import { syncMessages } from "./sync-messages.ts";
  * typecheck. Voice: warm and plain, "emails" (never "mails"), "Pochi"/"je" for the assistant.
  */
 export const fr = {
-  "overview.title": entry("Vue d’ensemble", []),
-  "overview.privacy": entry("Tout reste sur cet appareil. Rien n’est envoyé nulle part.", []),
-  "overview.promise.device": entry("Vos emails ne quittent jamais votre {device}.", ["device"]),
-  "overview.email.count": entry(
-    "{count, plural, =0 {Aucun email} one {# email} other {# emails}}",
-    ["count"],
-  ),
   ...sizeMessages.fr,
-  "overview.figure.archived": entry("emails archivés", []),
-  "overview.figure.saved": entry("pièces jointes enregistrées", []),
-  "overview.figure.unsubscribed": entry("newsletters désabonnées", []),
-  "overview.review": entry("Examiner", []),
   "review.counts.title": entry("Ce que j’ai trouvé", []),
   "review.counts.toReview": entry("À examiner", []),
   "review.counts.waiting": entry("Qui vous attendent", []),
@@ -47,69 +38,9 @@ export const fr = {
   ...documentsMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),
   "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),
-  "overview.viewSummary": entry("Voir le résumé", []),
-  "overview.catch.title": entry("Ce qui compte vraiment", []),
-  "overview.clean.title": entry("Faire le tri", []),
-  "overview.accounts": entry("{count, plural, one {# compte} other {# comptes}}", ["count"]),
-  "overview.catch.note": entry("Je ne nettoie jamais ces emails", []),
-  "overview.clean.note": entry("Rien ne se passe avant que vous ayez examiné", []),
-  "overview.waiting.title": entry(
-    "{count, plural, one {personne vous attend} other {personnes vous attendent}}",
-    ["count"],
-  ),
-  "overview.waiting.detail": entry(
-    "La plus ancienne attend depuis {days, plural, one {# jour} other {# jours}}",
-    ["days"],
-  ),
-  "overview.deadlines.title": entry(
-    "{count, plural, one {email mentionne une échéance} other {emails mentionnent une échéance}}",
-    ["count"],
-  ),
-  "overview.deadlines.detail": entry("Des dates repérées dans vos emails", []),
-  "overview.important.title": entry(
-    "{count, plural, one {email d’une personne importante} other {emails de personnes importantes}}",
-    ["count"],
-  ),
-  "overview.important.detail": entry("Des expéditeurs à qui vous répondez souvent", []),
-  "overview.clean.headline": entry("emails à supprimer, sur {total, number}", ["total"]),
-  "overview.clean.summary": entry("{total, number} emails triés", ["total"]),
-  "overview.clean.keep": entry("Restent", []),
-  "overview.clean.free": entry("À supprimer", []),
-  "overview.clean.sizeUnknown": entry("Je n’ai que des nombres, pas de Go libéré.", []),
-  "overview.clean.noFreeing": entry("Ceux-ci ne libèrent pas d’espace", []),
-  "overview.clean.never": entry(
-    "Les emails qui semblent importants ne sont jamais sélectionnés pour vous.",
-    [],
-  ),
-  "overview.rec.newsletters.sentence": entry("Se désabonner des newsletters", []),
-  "overview.rec.newsletters.reason": entry("Des expéditeurs réguliers que vous pouvez quitter", []),
-  "overview.rec.promotions.sentence": entry("Supprimer les anciennes promotions", []),
-  "overview.rec.promotions.reason": entry("Des emails de ventes et de marketing", []),
-  "overview.rec.notifications.sentence": entry("Archiver les emails d’alerte", []),
-  "overview.rec.notifications.reason": entry(
-    "Des alertes automatiques, pas des emails de personnes. Examiner ouvre la liste : rien n’est archivé avant votre accord.",
-    [],
-  ),
-  "overview.sorting": entry("Je trie en privé sur votre {device}", ["device"]),
-  "overview.pause": entry("Pause", []),
-  "overview.resume": entry("Reprendre", []),
-  "overview.nothingToCatch": entry("Rien ne demande votre attention pour le moment.", []),
-  "overview.nothingToClean": entry("Rien à nettoyer pour le moment.", []),
-  "overview.empty.title": entry("Aucun email pour l’instant", []),
-  "overview.empty.description": entry(
-    "Connectez un compte et je commencerai à trier sur cet appareil.",
-    [],
-  ),
-  "overview.empty.action": entry("Connecter un compte", []),
-  "overview.syncing.title": entry("Synchronisation de vos premiers emails", []),
-  "overview.syncing.description": entry(
-    "Rien n’est encore trié. Je lis vos emails sur cet appareil ; si cette vue reste vide, réessayez.",
-    [],
-  ),
-  "overview.worker.unavailable": entry("Je n’ai pas pu charger la vue d’ensemble.", []),
-  "overview.retry": entry("Réessayer", []),
-  "overview.loading": entry("Chargement de la vue d’ensemble", []),
   ...summaryMessages.fr,
+  ...overviewMessages.fr,
+  ...overviewPlanMessages.fr,
 
   ...explainMessages.fr,
   ...modelsMessages.fr,
@@ -120,9 +51,9 @@ export const fr = {
   "tray.open": entry("Ouvrir Pochimail", []),
   "tray.quit": entry("Quitter Pochimail", []),
 
-  "welcome.headline": entry("Faites le tri dans vos emails. Gardez l’essentiel.", []),
+  "welcome.headline": entry("Nettoyez vos emails. Gardez l’essentiel.", []),
   "welcome.description": entry(
-    "Pochimail est un assistant privé pour les comptes email que vous avez déjà. Il repère ce qui a besoin de vous, fait le tri dans l’encombrement et enregistre vos documents. Vos emails ne quittent jamais votre {device}.",
+    "Pochimail est un assistant privé pour les comptes email que vous avez déjà. Il repère ce qui a besoin de vous, désencombre votre boîte et enregistre vos documents. Vos emails ne quittent jamais votre {device}.",
     ["device"],
   ),
   "welcome.cta": entry("Commencer", []),
@@ -144,7 +75,7 @@ export const fr = {
     "Signaler les personnes qui vous attendent, les échéances et les expéditeurs importants.",
     [],
   ),
-  "setup.capability.declutter.title": entry("Faire le tri", []),
+  "setup.capability.declutter.title": entry("Désencombrer", []),
   "setup.capability.declutter.description": entry(
     "Vous désabonner et archiver ce dont vous n'avez pas besoin.",
     [],
@@ -187,24 +118,23 @@ export const fr = {
   ),
   "setup.settingsError": entry("Je n'ai pas pu charger vos choix.", []),
   "setup.retry": entry("Réessayer", []),
-  "setup.start": entry("Commencer le tri", []),
-  "setup.error": entry("Je n'ai pas pu lancer le tri. Veuillez réessayer.", []),
+  "setup.start": entry("Vérifier mes emails", []),
+  "setup.error": entry("Je n'ai pas pu lancer la vérification. Veuillez réessayer.", []),
 
   "documents.title": entry("Documents", []),
 
   "activity.title": entry("Activité", []),
 
   "settings.title": entry("Réglages", []),
-  "settings.description": entry("Les préférences et les réglages du compte apparaîtront ici.", []),
+  "settings.description": entry("Vos comptes, notifications et apparence.", []),
   ...settingsMessages.fr,
   ...pochimailNotificationMessages.fr,
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Navigation principale", []),
-  "nav.email": entry("Email", []),
+  "nav.catchUp": entry("Rattraper", []),
+  "nav.cleanUp": entry("Nettoyer", []),
   "nav.tools": entry("Outils", []),
-  "nav.teams": entry("Équipes", []),
-  "nav.soon": entry("Bientôt", []),
   "switcher.menu": entry("Compte", []),
   "switcher.all": entry("Tous les comptes", []),
   "switcher.add": entry("Ajouter un autre compte", []),
@@ -244,14 +174,14 @@ export const fr = {
   "state.offline.dismiss": entry("Compris", []),
   "state.reconnect.title": entry("J’ai perdu l’accès à votre compte {provider}", ["provider"]),
   "state.reconnect.body": entry(
-    "{provider} vous demande de vous reconnecter. Votre tri et vos réglages sont en sécurité.",
+    "{provider} vous demande de vous reconnecter. Vos résultats et vos réglages sont en sécurité.",
     ["provider"],
   ),
   "state.reconnect.action": entry("Reconnecter", []),
   "state.reconnect.remove": entry("Supprimer le compte", []),
   "state.modelFailed.title": entry("Le modèle de l’assistant n’a pas été téléchargé", []),
   "state.modelFailed.body": entry(
-    "Je peux continuer à trier avec des règles simples pendant que vous réessayez. Les résultats seront un peu moins précis.",
+    "Je peux continuer à organiser vos emails avec des règles simples pendant que vous réessayez. Les résultats seront un peu moins précis.",
     [],
   ),
   "state.modelFailed.retry": entry("Réessayer le téléchargement", []),

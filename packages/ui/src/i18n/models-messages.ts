@@ -3,7 +3,7 @@ export const modelsMessages = {
   en: {
     "models.title": { text: "Getting Pochi's brain ready", params: [] },
     "models.hint": {
-      text: "This happens once, in the background. Pochi already sorts your email with simple rules meanwhile.",
+      text: "This happens once, in the background. Pochi already organizes your email with simple rules meanwhile.",
       params: [],
     },
     "models.left.gb": { text: "{size, number} GB left", params: ["size"] },
@@ -19,7 +19,7 @@ export const modelsMessages = {
   fr: {
     "models.title": { text: "Pochi prépare son cerveau", params: [] },
     "models.hint": {
-      text: "Cela se fait une seule fois, en arrière-plan. En attendant, Pochi trie déjà vos emails avec des règles simples.",
+      text: "Cela se fait une seule fois, en arrière-plan. En attendant, Pochi organise déjà vos emails avec des règles simples.",
       params: [],
     },
     "models.left.gb": { text: "Encore {size, number} Go", params: ["size"] },
@@ -38,7 +38,7 @@ export const modelsMessages = {
   ja: {
     "models.title": { text: "Pochiの頭脳を準備しています", params: [] },
     "models.hint": {
-      text: "この準備は一度だけ、バックグラウンドで行われます。その間もPochiは簡単なルールでメールを仕分けます。",
+      text: "この準備は一度だけ、バックグラウンドで行われます。その間もPochiは簡単なルールでメールを整理します。",
       params: [],
     },
     "models.left.gb": { text: "残り{size, number} GB", params: ["size"] },

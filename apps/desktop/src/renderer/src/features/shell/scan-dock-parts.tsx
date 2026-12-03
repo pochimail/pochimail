@@ -47,7 +47,7 @@ const idleMeta = (state: ScanDockState, now: number, locale: string, t: T): stri
 };
 
 const Chip = ({ children }: { children: ReactNode }) => (
-  <kbd className="rounded-md border border-border px-1.5 py-0.5 font-sans text-overline text-muted-foreground">
+  <kbd className="rounded-md border border-current/40 px-1.5 py-0.5 font-sans text-overline text-current opacity-80">
     {children}
   </kbd>
 );
