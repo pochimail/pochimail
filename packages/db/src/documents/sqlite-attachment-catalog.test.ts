@@ -95,17 +95,23 @@ describe("sqlite attachment catalog", () => {
     unwrap(await catalog.record(WS_A, ACCOUNT_1, [], [record("msg-1", "1", { sizeBytes: 100 })]));
     const filter = { accountIds: [ACCOUNT_1] };
     expect(
-      unwrap(await catalog.groups(WS_A, "kind", filter))
+      unwrap(await catalog.groups(WS_A, "kind", filter, page))
         .map((g) => [g.key, g.count])
         .sort(),
     ).toEqual([
       ["image", 1],
       ["pdf", 2],
     ]);
-    expect(unwrap(await catalog.groups(WS_A, "date-year", filter)).map((g) => g.count)).toEqual([
-      3,
+    expect(
+      unwrap(await catalog.groups(WS_A, "date-year", filter, page)).map((g) => g.count),
+    ).toEqual([3]);
+    expect(unwrap(await catalog.groups(WS_A, "sender", filter, page)).map((g) => g.key)).toEqual([
+      "",
     ]);
-    expect(unwrap(await catalog.groups(WS_A, "sender", filter)).map((g) => g.key)).toEqual([""]);
+    expect(
+      unwrap(await catalog.groups(WS_A, "kind", filter, { offset: 1, limit: 1 })),
+    ).toHaveLength(1);
+    expect(unwrap(await catalog.groups(WS_A, "kind", filter, { offset: 2, limit: 1 }))).toEqual([]);
     expect(unwrap(await catalog.files(WS_A, { ...filter, kinds: ["image"] }, page))).toHaveLength(
       1,
     );

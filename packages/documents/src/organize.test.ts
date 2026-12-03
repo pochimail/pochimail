@@ -1,6 +1,7 @@
 // Guards: files dumped loose, named after the sender's raw file name, saved twice, lost by Tidy or its undo, and kinds,
 // versions or the backfill that decide what Documents shows.
 
+import type { CancelSignal } from "@pochimail/kernel/common";
 import { Offline } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
@@ -39,11 +40,15 @@ const info = (
   inline: false,
   ...over,
 });
-const received = (messageId: string, receivedAt: string) => ({
+const received = (
+  messageId: string,
+  receivedAt: string,
+  domain: string | null = "amazon.co.uk",
+) => ({
   accountId: a1,
   messageId,
   receivedAt,
-  domain: "amazon.co.uk",
+  domain,
 });
 
 function setup(messages = [received("m1", "2026-03-12T10:00:00.000Z")]) {
@@ -78,12 +83,15 @@ describe("kinds, names and versions", () => {
     expect(extensionOf("noextension")).toBe("");
   });
 
-  // Guards: versions of one document listed as separate rows, or two different documents stacked together.
-  it("gives the same key to dates, numbers, v2 and (1) variants only", () => {
+  // Guards: versions of one document listed as separate rows, two different documents stacked together, or a number dropped.
+  it("gives the same key to dates, v2 and (1) variants only, and keeps other numbers", () => {
     const key = versionKey("Contract v2 (1) 2026-03-12.pdf");
     expect(versionKey("Contract.pdf")).toBe(key);
-    expect(versionKey("contract final 2025.pdf")).toBe(key);
+    expect(versionKey("contract final.pdf")).toBe(key);
     expect(versionKey("Lease.pdf")).not.toBe(key);
+    expect(versionKey("contract final 2025.pdf")).not.toBe(key);
+    expect(versionKey("Invoice 77.pdf")).not.toBe(versionKey("Invoice 78.pdf"));
+    expect(versionKey("Invoice 77 (1).pdf")).toBe(versionKey("Invoice 77.pdf"));
   });
 
   // Guards: a file name that carries the attachment's own name, or a path outside the layout.
@@ -186,6 +194,35 @@ describe("backfill and listing", () => {
     expect(JSON.stringify(stored)).not.toContain("Invoice");
   });
 
+  // Guards: a backfill that fails to store the MIME header a provider sent at its own length.
+  it("cuts a long MIME type to the column's 255 characters", async () => {
+    const { source, catalog } = setup();
+    source.attach(info("m1", "x.pdf", { mimeType: `application/pdf${"x".repeat(300)}` }), bytes(1));
+    await new IndexAttachments({ catalog, source }).execute(ws, a1, live());
+    const [stored] = unwrap(await catalog.files(ws, { accountIds: [a1] }, { offset: 0, limit: 1 }));
+    expect(stored?.mimeType).toHaveLength(255);
+  });
+
+  // Guards: files of unknown senders stacked as versions of one document.
+  it("never stacks versions when the sender domain is unknown", async () => {
+    const messages = [
+      received("m1", "2026-03-12T10:00:00.000Z", null),
+      received("m2", "2026-02-12T10:00:00.000Z", null),
+    ];
+    const { source, catalog } = setup(messages);
+    source.attach(info("m1", "Contract v1.pdf"), bytes(1));
+    source.attach(info("m2", "Contract v2.pdf"), bytes(2));
+    await new IndexAttachments({ catalog, source }).execute(ws, a1, live());
+    const all = unwrap(
+      await new ListDocumentFiles({ catalog, source }).execute(
+        ws,
+        { filter: { accountIds: [a1] }, offset: 0 },
+        live(),
+      ),
+    );
+    expect(all.files).toHaveLength(2);
+  });
+
   // Guards: versions listed as separate rows, a PDF not named like an invoice shown as one, a failed provider hiding the list.
   it("stacks versions, tells invoices by live name, and still lists without a provider", async () => {
     const messages = [
@@ -236,6 +273,32 @@ describe("cancelling and duplicates", () => {
       unwrap(await new ListDuplicates({ catalog }).execute(ws, [a1], { offset: 0, limit: 5 })),
     ).toEqual([]);
   });
+
+  // Guards: a list that keeps reading live names after the screen has given up.
+  it("stops between pages when the signal aborts", async () => {
+    const messages = Array.from({ length: 60 }, (_, i) =>
+      received(`m${i}`, "2026-03-12T10:00:00.000Z"),
+    );
+    const { source, catalog } = setup(messages);
+    for (let i = 0; i < 60; i += 1) source.attach(info(`m${i}`, "Report.pdf"), bytes(i));
+    const index = new IndexAttachments({ catalog, source });
+    for (let i = 0; i < 3; i += 1) await index.execute(ws, a1, live());
+    const stop = new AbortController();
+    const aborting = {
+      ...source,
+      list: async (accountId: AccountId, messageIds: readonly string[], signal: CancelSignal) => {
+        const listed = await source.list(accountId, messageIds, signal);
+        stop.abort();
+        return listed;
+      },
+    };
+    const listed = await new ListDocumentFiles({ catalog, source: aborting }).execute(
+      ws,
+      { filter: { accountIds: [a1] }, kind: "invoice", offset: 0 },
+      stop.signal,
+    );
+    expect(!listed.ok && listed.error.code).toBe("operation.cancelled");
+  });
 });
 
 describe("paging", () => {
@@ -262,5 +325,39 @@ describe("paging", () => {
     expect(
       first.files.flatMap((f) => f.versions).length + rest.files.flatMap((f) => f.versions).length,
     ).toBe(60);
+  });
+
+  // Guards: one request reading hundreds of live names instead of stopping and continuing from nextOffset.
+  it("reads at most 100 rows per request and continues from nextOffset", async () => {
+    const messages = Array.from({ length: 150 }, (_, i) =>
+      received(`m${i}`, "2026-03-12T10:00:00.000Z"),
+    );
+    const { source, catalog } = setup(messages);
+    for (let i = 0; i < 150; i += 1) source.attach(info(`m${i}`, "Report.pdf"), bytes(i));
+    const index = new IndexAttachments({ catalog, source });
+    for (let i = 0; i < 6; i += 1) await index.execute(ws, a1, live());
+    let read = 0;
+    const counted = {
+      ...source,
+      list: async (accountId: AccountId, messageIds: readonly string[], signal: CancelSignal) => {
+        read += messageIds.length;
+        return source.list(accountId, messageIds, signal);
+      },
+    };
+    const list = new ListDocumentFiles({ catalog, source: counted });
+    const first = unwrap(
+      await list.execute(ws, { filter: { accountIds: [a1] }, kind: "invoice", offset: 0 }, live()),
+    );
+    expect(first.nextOffset).toBe(100);
+    expect(read).toBe(100);
+    const rest = unwrap(
+      await list.execute(
+        ws,
+        { filter: { accountIds: [a1] }, kind: "invoice", offset: first.nextOffset ?? 0 },
+        live(),
+      ),
+    );
+    expect(rest.nextOffset).toBeNull();
+    expect(read).toBe(150);
   });
 });

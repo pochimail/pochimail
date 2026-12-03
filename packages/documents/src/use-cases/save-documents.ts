@@ -138,7 +138,8 @@ export class SaveDocuments {
     const bytes = await source.download(accountId, info.messageId, info.partId, signal);
     if (!bytes.ok) return "failed";
     const sha256 = await hex(bytes.value);
-    await catalog.setHash(ws, accountId, info.messageId, info.partId, sha256);
+    const hashed = await catalog.setHash(ws, accountId, info.messageId, info.partId, sha256);
+    if (!hashed.ok) return "failed";
     const existing = await store.findByHash(ws, sha256);
     if (!existing.ok) return "failed";
     const destination = existing.value?.destination ?? target.folder;

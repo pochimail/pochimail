@@ -68,6 +68,7 @@ export interface AttachmentCatalog {
     ws: WorkspaceId,
     by: Grouping,
     filter: CatalogFilter,
+    page: { readonly offset: number; readonly limit: number },
   ): AsyncResult<readonly CatalogGroup[], StorageError>;
   /** Contents that exist more than once, the biggest total first. */
   duplicates(

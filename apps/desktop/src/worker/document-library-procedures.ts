@@ -23,11 +23,11 @@ type Procedures = Pick<
 
 export interface LibraryDeps {
   readonly workspaceId: WorkspaceId;
-  readonly files: ListDocumentFiles;
-  readonly groups: ListDocumentGroups;
-  readonly duplicates: ListDuplicates;
-  readonly index: IndexAttachments;
-  readonly tidy: TidyDocuments;
+  readonly files: Pick<ListDocumentFiles, "execute">;
+  readonly groups: Pick<ListDocumentGroups, "execute">;
+  readonly duplicates: Pick<ListDuplicates, "execute">;
+  readonly index: Pick<IndexAttachments, "execute">;
+  readonly tidy: Pick<TidyDocuments, "execute">;
   /** Logs a finished Tidy as an action so Activity lists it and Undo reverses it. */
   readonly recordTidy: (run: string, messageIds: readonly MessageId[]) => Promise<boolean>;
   readonly newRun: () => string;
@@ -49,6 +49,9 @@ const filterOf = (input: {
   ...(input.datePrefix === undefined ? {} : { datePrefix: input.datePrefix }),
 });
 
+/** The RPC client stops waiting after five seconds: stop reading live names soon after, never keep 100 reads going. */
+const FILE_PAGE_BUDGET_MS = 5_000;
+
 /**
  * Documents grouped, listed, de-duplicated and tidied (#365). Reads come from the store and, for names, live from
  * the provider; nothing here keeps a file name (ADR 0014).
@@ -65,7 +68,7 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
           offset: input.offset ?? 0,
           ...(input.kind === undefined ? {} : { kind: input.kind }),
         },
-        live(),
+        AbortSignal.timeout(FILE_PAGE_BUDGET_MS),
       );
       if (!page.ok) throw page.error;
       return {
@@ -74,9 +77,11 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       };
     },
     "documents.groups": async (input) => {
-      const groups = await deps.groups.execute(workspaceId, input.by, filterOf(input));
+      const groups = await deps.groups.execute(workspaceId, input.by, filterOf(input), {
+        offset: input.offset ?? 0,
+      });
       if (!groups.ok) throw groups.error;
-      return { groups: [...groups.value] };
+      return { groups: [...groups.value.groups], nextOffset: groups.value.nextOffset };
     },
     "documents.duplicates": async ({ accountIds, offset }) => {
       const found = await deps.duplicates.execute(workspaceId, accountIdsOf(accountIds), {
@@ -90,7 +95,8 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       const id = AccountId(accountId);
       if (!id.ok) return { indexed: 0, more: false };
       const done = await deps.index.execute(workspaceId, id.value, live());
-      return done.ok ? done.value : { indexed: 0, more: false };
+      if (!done.ok) throw done.error;
+      return done.value;
     },
     "documents.tidy": async () => {
       const run = deps.newRun();
@@ -100,9 +106,7 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
           ? { status: "no-folder" as const }
           : { status: "failed" as const };
       const logged = await deps.recordTidy(run, moved.value.messageIds);
-      return logged
-        ? { status: "done" as const, moved: moved.value.moved }
-        : { status: "failed" as const };
+      return { status: "done" as const, moved: moved.value.moved, logged };
     },
   };
 }

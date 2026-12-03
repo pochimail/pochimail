@@ -63,10 +63,15 @@ export const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
     },
   ),
   check(
-    "a move is recorded and found by its Tidy run; only root files can be tidied (guards a lost undo)",
+    "a move is recorded and found by its Tidy run; only a never-moved file can be tidied (guards a lost undo or a rename every run)",
     async (store) => {
       unwrap(await store.add(savedDocument()));
-      expect(unwrap(await store.atRoot(ws, "/folder"))).toHaveLength(1);
+      unwrap(
+        await store.add(
+          savedDocument({ partId: "2", sha256: "b".repeat(64), path: "2026-01-01 document.pdf" }),
+        ),
+      );
+      expect(unwrap(await store.atRoot(ws, "/folder")).map((d) => d.partId)).toEqual(["1"]);
       unwrap(await store.relocate(ws, savedDocument(), { path: "PDFs/a.pdf", tidyRun: "run-1" }));
       expect(unwrap(await store.atRoot(ws, "/folder"))).toHaveLength(0);
       expect(unwrap(await store.ofTidyRun(ws, "run-1")).map((d) => d.path)).toEqual(["PDFs/a.pdf"]);

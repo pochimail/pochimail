@@ -52,8 +52,7 @@ export function createInMemorySavedDocumentStore(): InMemorySavedDocumentStore {
       if (failure) return err(failure);
       return ok(
         rows.filter(
-          (r) =>
-            r.workspaceId === ws && r.destination === destination && !(r.path ?? "").includes("/"),
+          (r) => r.workspaceId === ws && r.destination === destination && r.path === null,
         ),
       );
     },

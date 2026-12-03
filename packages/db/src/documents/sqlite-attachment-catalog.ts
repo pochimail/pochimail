@@ -153,13 +153,15 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
           };
         });
       }),
-    groups: (ws, by, filter) =>
+    groups: (ws, by, filter, { offset, limit }) =>
       exclusive(() => {
         const w = where(ws, filter);
         return all(
           `SELECT ${GROUP_KEY[by]} AS key, count(*) AS n, sum(a.size) AS bytes, max(m.received_at) AS latest
-           ${FROM} WHERE ${w.sql} GROUP BY key ORDER BY latest DESC, key`,
+           ${FROM} WHERE ${w.sql} GROUP BY key ORDER BY latest DESC, key LIMIT ? OFFSET ?`,
           ...w.params,
+          limit,
+          offset,
         ).map((r) => {
           const row = groupRow.parse(r);
           return { key: row.key, count: row.n, sizeBytes: row.bytes, latestAt: row.latest };

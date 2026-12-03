@@ -88,7 +88,7 @@ export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore 
     atRoot: (ws, destination) =>
       exclusive(() =>
         all(
-          "SELECT * FROM saved_document WHERE workspace_id = ? AND destination = ? AND (path IS NULL OR instr(path, '/') = 0)",
+          "SELECT * FROM saved_document WHERE workspace_id = ? AND destination = ? AND path IS NULL",
           ws,
           destination,
         ).map(savedRow),

@@ -80,7 +80,7 @@ function setup() {
     accountFolder: async () => "Account",
   };
   const save = new SaveDocuments({ source, store, catalog, organization, writer, folder, clock });
-  return { source, store, writer, folder, save };
+  return { source, store, writer, folder, catalog, save };
 }
 
 describe("ListDocuments", () => {
@@ -208,6 +208,18 @@ describe("SaveDocuments", () => {
     expect(unwrap(await save.execute(ws, items, live())).failed).toBe(2);
     source.faults.failWith(new Offline());
     expect(unwrap(await save.execute(ws, [{ accountId: a1, id: "m0/1" }], live())).failed).toBe(1);
+  });
+
+  // Guards: a file written while its hash was never recorded, so Tidy cannot tell it apart.
+  it("counts a failed hash record as failed and writes nothing", async () => {
+    const { source, writer, store, folder, catalog, save } = setup();
+    source.attach(file("m0", "1"), bytes(1));
+    folder.choose(ws, "/docs");
+    catalog.faults.failWith(new StorageError(), { times: 1 });
+    const outcome = unwrap(await save.execute(ws, [{ accountId: a1, id: "m0/1" }], live()));
+    expect(outcome.failed).toBe(1);
+    expect(writer.files().size).toBe(0);
+    expect(unwrap(await store.savedFrom(ws, a1, ["m0" as MessageId])).size).toBe(0);
   });
 
   it("refuses without a chosen folder, and stops when cancelled (guards writing nowhere or after cancel)", async () => {

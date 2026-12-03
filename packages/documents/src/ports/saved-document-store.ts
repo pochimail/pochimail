@@ -22,7 +22,7 @@ export interface SavedDocumentStore {
   relocate(
     ws: WorkspaceId,
     document: Pick<SavedDocument, "accountId" | "messageId" | "partId">,
-    move: { readonly path: string; readonly tidyRun: string | null },
+    move: { readonly path: string | null; readonly tidyRun: string | null },
   ): AsyncResult<void, StorageError>;
   /** The folder of the most recent save, or null before the first. */
   lastDestination(ws: WorkspaceId): AsyncResult<string | null, StorageError>;

@@ -1,16 +1,8 @@
 import { createHash } from "node:crypto";
-import { constants } from "node:fs";
-import {
-  copyFile,
-  link,
-  mkdir,
-  readdir,
-  readFile,
-  stat,
-  unlink,
-  writeFile,
-} from "node:fs/promises";
+import { constants, createReadStream } from "node:fs";
+import { copyFile, link, mkdir, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
+import { pipeline } from "node:stream/promises";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
@@ -68,11 +60,9 @@ export const createNodeFolderWriter = (): FolderWriter => ({
   },
   async sha256Of(folder, path) {
     try {
-      return ok(
-        createHash("sha256")
-          .update(await readFile(join(folder, path)))
-          .digest("hex"),
-      );
+      const hash = createHash("sha256");
+      await pipeline(createReadStream(join(folder, path)), hash);
+      return ok(hash.digest("hex"));
     } catch (cause) {
       return failed("Could not read the file", cause);
     }

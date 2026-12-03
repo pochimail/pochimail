@@ -51,7 +51,7 @@ export class IndexAttachments {
         messageId: info.messageId as AttachmentRecord["messageId"],
         partId: info.partId,
         kind: baseKindOf(info.mimeType, extension),
-        mimeType: info.mimeType,
+        mimeType: info.mimeType.slice(0, 255),
         sizeBytes: info.sizeBytes,
         extension,
       };

@@ -1,6 +1,7 @@
 import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { GROUPINGS } from "@pochimail/documents/ports/attachment-catalog";
 import { FILE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-files";
+import { GROUP_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-groups";
 import { DOCUMENT_PAGE_SIZE } from "@pochimail/documents/use-cases/list-documents";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
@@ -53,9 +54,13 @@ export const documentsQueries = {
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
-  /** Counts by kind, sender domain or date (year or month), from the store alone. */
+  /** Counts by kind, sender domain or date (year or month), from the store alone, one page at a time. */
   "documents.groups": {
-    input: z.object({ ...documentFilter, by: z.enum(GROUPINGS) }),
+    input: z.object({
+      ...documentFilter,
+      by: z.enum(GROUPINGS),
+      offset: z.number().int().nonnegative().optional(),
+    }),
     output: z.object({
       groups: z
         .array(
@@ -66,7 +71,9 @@ export const documentsQueries = {
             latestAt: z.string().max(40),
           }),
         )
-        .max(5000),
+        .max(GROUP_PAGE_SIZE),
+      /** Where the next page starts, or null at the end. */
+      nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
   /** Contents stored more than once (same SHA-256), the biggest first. */
@@ -137,7 +144,8 @@ export const documentsMutations = {
   "documents.tidy": {
     input: z.undefined(),
     output: z.discriminatedUnion("status", [
-      z.object({ status: z.literal("done"), moved: count }),
+      /** `logged: false`: the files moved but Activity did not get the entry, so Undo cannot reverse it. */
+      z.object({ status: z.literal("done"), moved: count, logged: z.boolean() }),
       z.object({ status: z.literal("no-folder") }),
       z.object({ status: z.literal("failed") }),
     ]),

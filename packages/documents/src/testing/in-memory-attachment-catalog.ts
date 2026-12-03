@@ -54,6 +54,8 @@ export function createInMemoryAttachmentCatalog(
       );
     },
     async setHash(_ws, _accountId, messageId, partId, sha256) {
+      const failure = faults.take();
+      if (failure) return err(failure);
       for (const r of records)
         if (r.messageId === messageId && r.partId === partId) r.sha256 = sha256;
       return ok(undefined);
@@ -80,7 +82,7 @@ export function createInMemoryAttachmentCatalog(
         .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
       return ok(found.slice(offset, offset + limit));
     },
-    async groups() {
+    async groups(_ws, _by, _filter, _page) {
       return ok([]);
     },
     async duplicates() {

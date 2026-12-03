@@ -7,7 +7,7 @@ import type { FolderWriter } from "../ports/folder-writer.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 
 /**
- * Undoes one Tidy run: its files go back to the root of their folder, under their generated names (the original
+ * Undoes one Tidy run: its files go back to the root of their folder, loose again, under their generated names (the original
  * names were never stored, ADR 0014). A file that is gone or cannot be moved stays where it is.
  */
 export class UntidyDocuments {
@@ -40,7 +40,7 @@ export class UntidyDocuments {
       );
       if (!back.ok) continue;
       for (const document of group) {
-        const recorded = await store.relocate(ws, document, { path: back.value, tidyRun: null });
+        const recorded = await store.relocate(ws, document, { path: null, tidyRun: null });
         if (!recorded.ok) return recorded;
       }
       restored += 1;

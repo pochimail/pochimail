@@ -12,8 +12,8 @@ import type { AttachmentCatalog, CatalogFilter } from "../ports/attachment-catal
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 
 export const FILE_PAGE_SIZE = 50;
-/** Stored rows read to fill one page of a kind that needs live names to tell, at most. */
-const MAX_SCANNED = 600;
+/** Stored rows read per request to fill one page of a kind that needs live names to tell, at most. */
+const MAX_SCANNED = 100;
 
 export interface DocumentFile {
   /** The `documentId` that saving takes. */
@@ -74,6 +74,7 @@ export class ListDocumentFiles {
     const shown: DocumentFile[] = [];
     let offset = query.offset;
     while (offset - query.offset < MAX_SCANNED) {
+      if (signal.aborted) return err(new Cancelled());
       const stored = await this.deps.catalog.files(
         ws,
         { ...query.filter, kinds },
@@ -134,10 +135,11 @@ function stack(files: readonly DocumentFile[]): DocumentFile[] {
   const heads = new Map<string, number>();
   const out: DocumentFile[] = [];
   for (const file of files) {
+    // Without a sender domain there is no proof two files are versions of one document.
     const key =
-      file.name === null
+      file.name === null || file.domain === null
         ? null
-        : `${file.domain ?? ""}\0${file.extension}\0${versionKey(file.name)}`;
+        : `${file.domain}\0${file.extension}\0${versionKey(file.name)}`;
     const at = key === null ? undefined : heads.get(key);
     const head = at === undefined ? undefined : out[at];
     if (key === null || at === undefined || head === undefined) {

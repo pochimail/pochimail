@@ -244,7 +244,11 @@ describe("library over the real worker", () => {
     rmSync(join(target, "Images"), { recursive: true });
     writeFileSync(join(target, "mine.txt"), "not saved by Pochimail");
 
-    expect(await h.client.call("documents.tidy")).toEqual({ status: "done", moved: 2 });
+    expect(await h.client.call("documents.tidy")).toEqual({
+      status: "done",
+      moved: 2,
+      logged: true,
+    });
     expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH, "mine.txt"]);
     const activity = await h.client.call("activity.list", { accountIds: [accountId] });
     const entry = activity.entries[0];
@@ -258,6 +262,10 @@ describe("library over the real worker", () => {
       "mine.txt",
     ]);
     // Nothing loose is left unrecorded: a second Tidy moves them again.
-    expect(await h.client.call("documents.tidy")).toEqual({ status: "done", moved: 2 });
+    expect(await h.client.call("documents.tidy")).toEqual({
+      status: "done",
+      moved: 2,
+      logged: true,
+    });
   });
 });
