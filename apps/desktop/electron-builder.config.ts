@@ -28,6 +28,24 @@ const onlyRuntime = (os: string): string[] => [
   `!${runtimeBinaries}/${os}/!(\${arch})/**`,
 ];
 
+/** Only cmake-js and what only it depends on: no code path of the app loads them. */
+const sourceBuildOnly = [
+  "cmake-js",
+  "tar",
+  "@isaacs/fs-minipass",
+  "chownr",
+  "minipass",
+  "minizlib",
+  "yallist",
+  "rc",
+  "deep-extend",
+  "ini",
+  "minimist",
+  "strip-json-comments",
+  "url-join",
+  "node-api-headers",
+];
+
 /** One file for the app and its helper processes: the hardened runtime needs it on both, kept to what Electron and the native modules need. */
 const entitlements = "build/entitlements.mac.plist";
 
@@ -55,7 +73,9 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
     // production dependencies that stay external: the SQLite driver (M0-12).
     // Not needed at run time: Transformers.js bundles its web runtime, so onnxruntime-web (145 MB) is dead weight, and
     // node-llama-cpp's git bundle of llama.cpp is only for source builds, which the app never does. Linux and Windows run
-    // the model on the CPU in v1 (ADR 0006), so the CUDA and Vulkan backends stay out.
+    // the model on the CPU in v1 (ADR 0006), so the CUDA and Vulkan backends stay out. cmake-js, node-llama-cpp's source-build
+    // CLI, is never imported (getLlama runs with build: "never"); it and the packages only it pulls in (tar, rc, url-join,
+    // node-api-headers and their dependencies) stay out.
     files: [
       "out/**",
       "package.json",
@@ -63,6 +83,7 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
       "!node_modules/node-llama-cpp/llama/gitRelease.bundle",
       "!node_modules/@node-llama-cpp/*-cuda*/**",
       "!node_modules/@node-llama-cpp/*-vulkan*/**",
+      ...sourceBuildOnly.map((name) => `!node_modules/${name}/**`),
     ],
     // dlopen cannot read a .node file inside app.asar. The driver ships Node-API prebuilds for all six OS/CPU pairs.
     // The same holds for the local model runtimes: onnxruntime-node (embeddings), node-llama-cpp's per-platform binary
