@@ -7,6 +7,7 @@ import { type SignalFactsReads, signalFactsOver } from "./signal-facts.ts";
 type Reads = SignalFactsReads & {
   readonly derived: DerivedReader;
   readonly figures: MailboxFacts["figures"];
+  readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly senderGroups: Pick<
     MailboxFacts,
     "senderGroups" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
@@ -49,6 +50,7 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     latestSequence: (ws, accountId) => reads.messages.latestSequence(ws, accountId),
     figures: (ws, accountIds) => reads.figures(ws, accountIds),
     ...reads.senderGroups,
+    ...reads.handled,
     async decisions(ws, ids) {
       const found = await reads.derived.listForMessages(ws, ids);
       return found.ok

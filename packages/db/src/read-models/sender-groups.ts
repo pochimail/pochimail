@@ -3,6 +3,7 @@ import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
+import { NOT_HANDLED } from "./handled.ts";
 
 const groupRow = z.object({
   gkey: z.string(),
@@ -46,7 +47,7 @@ const ORDER = {
 
 /**
  * The review lists' groups and summaries, aggregated in SQL: counts, dates and flags from the stored rows, never a
- * message at a time. Only mail with a decision counts, like the sidebar. The one `max()` makes SQLite hand back the
+ * message at a time. Only mail with a decision counts, like the sidebar, and archived or trashed mail does not. The one `max()` makes SQLite hand back the
  * id of the newest message beside it.
  */
 export function senderGroupsOver(
@@ -67,7 +68,7 @@ export function senderGroupsOver(
              CASE WHEN count(DISTINCT m.sender_hash) = 1 THEN m.sender_hash END AS one_sender
            ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
-             ${q.domain === undefined ? "" : "AND sd.domain = ?"}
+             ${q.domain === undefined ? "" : "AND sd.domain = ?"} AND ${NOT_HANDLED}
            GROUP BY ${q.domain === undefined ? "gkey" : "m.sender_hash"}
            ORDER BY ${ORDER[q.sort]} LIMIT ? OFFSET ?`,
           JSON.stringify(q.protectingSignals),
@@ -75,6 +76,7 @@ export function senderGroupsOver(
           accountId,
           q.category,
           ...(q.domain === undefined ? [] : [q.domain]),
+          ws,
           Math.max(1, Math.floor(q.limit)),
           Math.max(0, Math.floor(q.offset)),
         ).map((r) => {
@@ -102,12 +104,14 @@ export function senderGroupsOver(
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
              AND (${GROUP_KEY} IN (SELECT value FROM json_each(?))
                OR 's:' || m.sender_hash IN (SELECT value FROM json_each(?)))
+             AND ${NOT_HANDLED}
            ORDER BY m.received_at DESC, m.id LIMIT ?`,
           ws,
           accountId,
           category,
           JSON.stringify(keys),
           JSON.stringify(keys),
+          ws,
           Math.max(0, Math.floor(limit)),
         ).map((r) => messageIdSchema.parse(r.id)),
       ),
@@ -117,10 +121,11 @@ export function senderGroupsOver(
           `SELECT m.category AS category, count(DISTINCT m.sender_hash) AS senders, count(*) AS emails,
              count(DISTINCT CASE WHEN m.has_list_unsubscribe THEN m.sender_hash END) AS can_unsubscribe
            ${FROM_DECIDED}
-           WHERE m.workspace_id = ? AND m.account_id = ?
+           WHERE m.workspace_id = ? AND m.account_id = ? AND ${NOT_HANDLED}
            GROUP BY m.category`,
           ws,
           accountId,
+          ws,
         ).map((r) => {
           const s = summaryRow.parse(r);
           return {

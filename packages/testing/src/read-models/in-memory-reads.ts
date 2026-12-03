@@ -5,6 +5,7 @@ import type { Message } from "@pochimail/mailbox/model/message";
 import type { SenderOfMessage } from "@pochimail/mailbox/ports/sender-repository";
 import { copy, type Data, key } from "../in-memory-store-data.ts";
 import type { ReadRepositories } from "../uow-types.ts";
+import { handledOver } from "./handled.ts";
 import { mailboxFactsOver } from "./mailbox-facts.ts";
 import { figuresOver } from "./overview-figures.ts";
 import { senderGroupsOver } from "./sender-groups.ts";
@@ -46,6 +47,7 @@ export function inMemoryReads(
         return Promise.resolve(failure ? err(failure) : figures(ws, accountIds));
       },
       senderGroups: senderGroupsOver(data),
+      handled: handledOver(data),
     }),
   };
 }

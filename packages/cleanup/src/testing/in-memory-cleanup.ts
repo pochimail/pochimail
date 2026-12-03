@@ -94,6 +94,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     messageIdsOfSenders: async () => ok([]),
     typeSummary: async () => ok([]),
     unindexedSenders: async () => ok([]),
+    handledAmong: async () => ok([]),
     decisions: async (ws, ids) =>
       ok(
         ids.flatMap((id) => {

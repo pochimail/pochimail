@@ -4,6 +4,7 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, type Result } from "@pochimail/kernel/result";
 import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
+import { latestTrashEffect } from "./handled.ts";
 
 /**
  * The Overview figures per account (#114), the same view the SQLite read model aggregates in SQL:
@@ -18,13 +19,11 @@ export function figuresOver(data: () => Data) {
   ): Result<readonly AccountFigures[], StorageError> => {
     const d = data();
     const wanted = new Set<string>(accountIds);
-    const trashed = new Map<string, boolean>();
+    const trashed = latestTrashEffect(d, ws);
     const unsubscribed = new Map<string, number>();
     for (const l of d.actionLog.values()) {
       if (l.workspaceId !== ws) continue;
       if (l.outcome !== "applied" && l.outcome !== "undone") continue;
-      if (l.command.kind === "trash" || l.command.kind === "untrash")
-        for (const id of l.command.messageIds) trashed.set(id, l.command.kind === "trash");
       if (l.outcome === "applied" && l.command.kind === "unsubscribe") {
         const owner = d.actionLogAccount.get(key(ws, l.id));
         if (owner !== undefined && wanted.has(owner))

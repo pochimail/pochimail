@@ -167,6 +167,45 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
+  // Guards: archived or trashed mail staying in the lists, the sidebar and the Overview's cleanable counts, or not coming back on Undo.
+  it("archived and trashed senders leave the list, the sidebar and the Overview, and Undo brings them back", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const cleanable = async (type: "newsletter" | "promotion") =>
+      (await client.call("overview.get", {})).cleanable.find((c) => c.category === type)?.count ??
+      0;
+    for (const [type, kind] of [
+      ["newsletter", "archive"],
+      ["promotion", "trash"],
+    ] as const) {
+      const [item] = (await walk(client, type)).filter((i) => !i.protectedMail);
+      if (item === undefined) throw new Error("the fixture has no free sender");
+      const ids = await idsOf(client, type, [item]);
+      const listed = (await walk(client, type)).length;
+      const sidebar = (await client.call("mailbox.types", { accountIds: [ACCOUNT] }))[type];
+      const offered = await cleanable(type);
+
+      const done = await client.call("cleanup.apply", {
+        accountId: ACCOUNT,
+        kind,
+        messageIds: ids,
+        confirmed: true,
+      });
+      expect(done.applied).toBe(ids.length);
+      expect((await walk(client, type)).some((i) => i.senderKey === item.senderKey)).toBe(false);
+      expect((await client.call("mailbox.types", { accountIds: [ACCOUNT] }))[type]).toBe(
+        sidebar - ids.length,
+      );
+      expect(await cleanable(type)).toBeLessThan(offered);
+
+      await client.call("cleanup.undo", { batchId: done.batchId });
+      expect(await walk(client, type)).toHaveLength(listed);
+      expect((await client.call("mailbox.types", { accountIds: [ACCOUNT] }))[type]).toBe(sidebar);
+      expect(await cleanable(type)).toBe(offered);
+    }
+    close();
+  });
+
   // Guards: a move that leaves the row in its old list or the sidebar count, teaches nothing, moves people mail, or cannot be undone.
   it("moves emails to another type, teaches the sender, never moves people mail, and moving back restores them", async () => {
     const { adapters } = await makeAdapters();
