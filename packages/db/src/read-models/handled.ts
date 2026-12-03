@@ -10,7 +10,7 @@ export const LATEST_TRASH_EFFECT = `SELECT je.value AS message_id, l.command_kin
   WHERE l.workspace_id = ? AND l.command IS NOT NULL
     AND l.outcome IN ('applied', 'undone') AND l.command_kind IN ('trash', 'untrash')`;
 
-const TRASHED = `SELECT message_id FROM (${LATEST_TRASH_EFFECT}) WHERE rn = 1 AND kind = 'trash'`;
+const TRASHED = `SELECT message_id FROM (${LATEST_TRASH_EFFECT}) WHERE rn = 1 AND kind = 'trash' AND message_id IS NOT NULL`;
 
 /** Mail left out of the review lists and counts: archived, or in the Trash. Alias `m` is the message; binds the workspace once. */
 const HANDLED = `(m.archived IS 1 OR m.id IN (${TRASHED}))`;

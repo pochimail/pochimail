@@ -54,6 +54,7 @@ export class SummarizeMailbox {
     for (const accountId of request.accountIds) {
       const ids: MessageId[] = [];
       const received = new Map<MessageId, string>();
+      const offered = new Map<MessageId, string>();
       let cursor: string | undefined;
       do {
         const page = await uow.reads.mailboxFacts.query(request.workspaceId, {
@@ -67,12 +68,6 @@ export class SummarizeMailbox {
           page.value.items.map((m) => m.id),
         );
         if (!decisions.ok) return decisions;
-        const handled = await uow.reads.mailboxFacts.handledAmong(
-          request.workspaceId,
-          page.value.items.map((m) => m.id),
-        );
-        if (!handled.ok) return handled;
-        const handledIds = new Set(handled.value);
         const confident = new Set(
           decisions.value.filter((d) => d.confidence >= UNSURE_BELOW).map((d) => d.messageId),
         );
@@ -80,12 +75,17 @@ export class SummarizeMailbox {
           ids.push(m.id);
           received.set(m.id, m.receivedAt);
           categories[m.category] = (categories[m.category] ?? 0) + 1;
-          if (confident.has(m.id) && !handledIds.has(m.id))
-            proposable[m.category] = (proposable[m.category] ?? 0) + 1;
+          if (confident.has(m.id)) offered.set(m.id, m.category);
         }
         cursor = page.value.nextCursor ?? undefined;
       } while (cursor !== undefined);
       emails += ids.length;
+
+      const handled = await uow.reads.mailboxFacts.handledAmong(request.workspaceId, ids);
+      if (!handled.ok) return handled;
+      for (const id of handled.value) offered.delete(id);
+      for (const category of offered.values())
+        proposable[category] = (proposable[category] ?? 0) + 1;
 
       const found = await uow.reads.mailboxFacts.signals(
         request.workspaceId,

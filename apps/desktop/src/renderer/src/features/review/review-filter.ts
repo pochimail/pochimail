@@ -13,7 +13,9 @@ export const matchesReview = (filter: ReviewFilter | undefined, item: ReviewItem
     case "delete":
     case "archive":
       return !item.hasProtected;
-    default:
+    case "waiting":
+    case "deadlines":
+    case "important":
       return item.hasProtected;
   }
 };
