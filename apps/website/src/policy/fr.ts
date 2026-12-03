@@ -1,0 +1,159 @@
+import { LIMITED_USE, type Policy } from "./types.ts";
+
+export const policyFr: Policy = [
+  {
+    id: "short",
+    title: "En bref",
+    blocks: [
+      {
+        ul: [
+          "Pochimail est une application de bureau. Tout ce qu’elle fait avec vos e-mails se passe sur votre ordinateur.",
+          "Il n’y a aucun serveur Pochimail, aucune télémétrie et aucun rapport de plantage. Rien n’est envoyé au développeur ni à un tiers.",
+          "Elle ne conserve jamais l’objet, le texte, les noms ni les adresses de vos e-mails.",
+          "Les données Google ne servent jamais à entraîner une IA ou un modèle d’apprentissage automatique, ne sont jamais vendues et ne servent jamais à la publicité.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "where",
+    title: "Où vos données sont traitées",
+    blocks: [
+      {
+        p: "Pochimail lit et trie vos e-mails sur votre propre ordinateur, avec des modèles qui tournent sur cet ordinateur. Le projet n’exploite aucun serveur qui reçoive vos e-mails, les détails de vos comptes ou votre usage. L’app ne contacte que ces services, directement depuis votre ordinateur :",
+      },
+      {
+        ul: [
+          "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
+          "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte mail. S’il existe une version plus récente, l’app vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
+          "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte mail.",
+        ],
+      },
+      {
+        p: "Comme pour tout site web ou téléchargement, GitHub et Hugging Face voient votre adresse IP lorsque vous les contactez. Ils ne reçoivent rien de votre boîte mail.",
+      },
+    ],
+  },
+  {
+    id: "google-data",
+    title: "Les données Google auxquelles l’app accède, et pourquoi",
+    blocks: [
+      {
+        p: "Vous connectez un compte Gmail via la page de connexion de Google, dans votre propre navigateur. Pochimail ne voit jamais votre mot de passe Google. Elle demande l’accès par étapes, et seulement autant que la fonction choisie l’exige.",
+      },
+      {
+        table: {
+          head: ["Accès", "Quand il est demandé", "À quoi il sert"],
+          rows: [
+            [
+              "`gmail.readonly`",
+              "Quand vous connectez un compte.",
+              "Lire vos e-mails sur votre ordinateur pour que Pochimail distingue ce qui vous concerne, ce qui encombre et les documents que vous voudrez peut-être garder. En mode « Regarder seulement », c’est tout ce qu’elle fait.",
+            ],
+            [
+              "`gmail.modify`",
+              "Seulement quand vous laissez Pochimail agir (niveaux Suggérer ou Pilote automatique).",
+              "Effectuer ce que vous approuvez : archiver, appliquer des libellés et déplacer des e-mails vers la corbeille de Gmail. Pochimail ne supprime jamais rien définitivement, et le pilote automatique ne supprime rien du tout.",
+            ],
+            [
+              "`gmail.send`",
+              "Non demandé aujourd’hui. Seulement si une fonction de désabonnement par e-mail est publiée, et seulement si vous l’activez.",
+              "Envoyer l’unique e-mail de désabonnement que vous confirmez. Pochimail n’écrit ni n’envoie aucun autre e-mail.",
+            ],
+            [
+              "`openid` et `email`",
+              "Quand vous connectez un compte.",
+              "Afficher l’adresse connectée. Pochimail n’utilise pas les autres données du profil.",
+            ],
+          ],
+        },
+      },
+      {
+        p: "Pochimail ne demande jamais l’autorisation de supprimer définitivement des e-mails ni un accès complet à votre boîte mail.",
+      },
+    ],
+  },
+  {
+    id: "stored",
+    title: "Ce qui est conservé sur votre ordinateur",
+    blocks: [
+      { p: "Pochimail conserve ce qu’elle a trouvé et ce qu’elle a fait, pas votre courrier :" },
+      {
+        ul: [
+          "**Conservé :** les identifiants de messages et de fils du fournisseur, la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
+          "**Jamais conservé :** objets, extraits, texte des messages, noms et adresses en clair, noms de pièces jointes, liens de désabonnement.",
+        ],
+      },
+      {
+        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’app le récupère auprès de Gmail à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
+      },
+      {
+        p: "La base de données locale est chiffrée. Sa clé est conservée dans le stockage sécurisé de votre système d’exploitation.",
+      },
+    ],
+  },
+  {
+    id: "tokens",
+    title: "Comment les jetons de connexion sont conservés",
+    blocks: [
+      {
+        p: "Le jeton qui maintient votre compte connecté est conservé sur votre ordinateur, dans le stockage sécurisé de votre système (le Trousseau sur macOS, le magasin d’identifiants de Windows, le trousseau du système sous Linux). Les jetons d’accès de courte durée restent en mémoire. Les jetons ne sont jamais écrits dans les journaux. Sur un système sans stockage sécurisé, Pochimail vous demande comment protéger les données et ne conserve pas de jetons sans votre choix explicite.",
+      },
+    ],
+  },
+  {
+    id: "models",
+    title: "Modèles locaux et apprentissage",
+    blocks: [
+      {
+        p: "Pochimail trie les e-mails avec des règles et de petits modèles d’IA qui tournent sur votre ordinateur. Vos e-mails, et tout ce qui en est dérivé, ne quittent jamais l’appareil. **Les données d’utilisateur Google ne servent pas à développer, améliorer ni entraîner un modèle d’IA ou d’apprentissage automatique généraliste.** L’app n’apprend que de vos propres corrections, et garde ce qu’elle apprend sur votre ordinateur sous forme de règles liées à une empreinte d’expéditeur et à une catégorie.",
+      },
+    ],
+  },
+  {
+    id: "limited-use",
+    title: "Règlement sur les données utilisateur des services d’API Google : utilisation limitée",
+    blocks: [
+      {
+        quote: LIMITED_USE.replace(
+          "Google API Services User Data Policy",
+          "[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy)",
+        ),
+      },
+      { p: "(Cette déclaration est donnée en anglais, telle que Google l’exige.) En clair :" },
+      {
+        ul: [
+          "**Aucun humain ne lit vos données**, sauf si vous y consentez pour des messages précis, si la sécurité l’exige (par exemple pour enquêter sur un abus) ou si la loi l’impose. Aujourd’hui, le projet ne reçoit aucune de vos données.",
+          "**Aucun transfert** de vos données Google à qui que ce soit, sauf pour fournir les fonctions que vous utilisez, pour la sécurité ou pour respecter la loi. Aujourd’hui, rien n’est transféré.",
+          "**Aucune publicité.** Vos données ne servent jamais à afficher des annonces, y compris personnalisées ou basées sur vos centres d’intérêt.",
+          "**Aucune vente.** Vos données ne sont jamais vendues.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "control",
+    title: "Révoquer l’accès et supprimer vos données",
+    blocks: [
+      {
+        ul: [
+          "**Dans Pochimail :** utilisez *Supprimer le compte*. Cela révoque l’accès chez Google et supprime les jetons et les données locales de ce compte. Les documents enregistrés restent dans le dossier que vous avez choisi.",
+          "**Chez Google :** ouvrez la [page des autorisations de votre compte Google](https://myaccount.google.com/permissions), choisissez Pochimail et retirez son accès.",
+          "**Tout sur cet ordinateur :** supprimez chaque compte dans l’app, puis effacez le dossier de données de Pochimail (un désinstalleur peut le laisser) et les dossiers où vous avez enregistré des documents, si vous voulez aussi les supprimer.",
+        ],
+      },
+      {
+        p: "Comme le projet ne détient aucune copie de vos données, il n’y a rien à supprimer sur un serveur.",
+      },
+    ],
+  },
+  {
+    id: "contact",
+    title: "Modifications et contact",
+    blocks: [
+      {
+        p: "Si cette politique change, cette page est mise à jour et la date ci-dessus change. Questions ou demandes sur la confidentialité : [{contactEmail}](mailto:{contactEmail}). Le code source est public : chaque affirmation ici peut donc être vérifiée.",
+      },
+    ],
+  },
+];
