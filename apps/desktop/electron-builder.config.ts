@@ -4,6 +4,7 @@ import type { Configuration } from "electron-builder";
 import { applyFuses } from "./packaging/apply-fuses.ts";
 import { RELEASE_ASSETS } from "./packaging/release-assets.ts";
 import { signingFor } from "./packaging/signing-mode.ts";
+import { sourceBuildOnly } from "./packaging/source-build-only.ts";
 
 /** The repository URL lives in the root package.json only (AGENTS.md); .deb metadata needs a homepage, derived from it. */
 const rootManifest = JSON.parse(
@@ -26,24 +27,6 @@ const runtimeBinaries = "node_modules/onnxruntime-node/bin/napi-v6";
 const onlyRuntime = (os: string): string[] => [
   `!${runtimeBinaries}/!(${os})/**`,
   `!${runtimeBinaries}/${os}/!(\${arch})/**`,
-];
-
-/** Only cmake-js and what only it depends on: no code path of the app loads them. */
-const sourceBuildOnly = [
-  "cmake-js",
-  "tar",
-  "@isaacs/fs-minipass",
-  "chownr",
-  "minipass",
-  "minizlib",
-  "yallist",
-  "rc",
-  "deep-extend",
-  "ini",
-  "minimist",
-  "strip-json-comments",
-  "url-join",
-  "node-api-headers",
 ];
 
 /** One file for the app and its helper processes: the hardened runtime needs it on both, kept to what Electron and the native modules need. */
@@ -73,9 +56,7 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
     // production dependencies that stay external: the SQLite driver (M0-12).
     // Not needed at run time: Transformers.js bundles its web runtime, so onnxruntime-web (145 MB) is dead weight, and
     // node-llama-cpp's git bundle of llama.cpp is only for source builds, which the app never does. Linux and Windows run
-    // the model on the CPU in v1 (ADR 0006), so the CUDA and Vulkan backends stay out. cmake-js, node-llama-cpp's source-build
-    // CLI, is never imported (getLlama runs with build: "never"); it and the packages only it pulls in (tar, rc, url-join,
-    // node-api-headers and their dependencies) stay out.
+    // the model on the CPU in v1 (ADR 0006), so the CUDA and Vulkan backends stay out.
     files: [
       "out/**",
       "package.json",
