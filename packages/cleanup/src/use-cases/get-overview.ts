@@ -4,6 +4,7 @@ import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import { CLEANABLE_LABELS, type CleanableLabel } from "../policies/labels.ts";
+import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { SummarizeMailbox } from "./summarize-mailbox.ts";
 
@@ -70,8 +71,8 @@ export class GetOverview {
       figures.totalSize += row.totalSize;
     }
     const { signals, proposable, waiting, toReview } = summary.value;
-    const deadlines = signals["time-sensitive"] ?? 0;
-    const important = signals["important-sender"] ?? 0;
+    const deadlines = signals[ATTENTION_SIGNALS_BY_FILTER.deadlines] ?? 0;
+    const important = signals[ATTENTION_SIGNALS_BY_FILTER.important] ?? 0;
     return ok({
       scanned: summary.value.emails,
       toReview,

@@ -206,6 +206,23 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
+  // Guards: a recommendation whose list holds a different number of emails than the Overview counted, or a filter that is ignored.
+  it("a recommendation's list holds as many emails as the Overview counted", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const overview = await client.call("overview.get", {});
+    for (const review of ["waiting", "deadlines", "important"] as const) {
+      let total = 0;
+      for (const type of EMAIL_TYPES) {
+        const page = await client.call("review.senders", { accountIds: [ACCOUNT], type, review });
+        total += page.total;
+        expect(page.items.reduce((sum, item) => sum + item.emails, 0)).toBe(page.total);
+      }
+      expect([review, total]).toEqual([review, overview[review]]);
+    }
+    close();
+  });
+
   // Guards: a move that leaves the row in its old list or the sidebar count, teaches nothing, moves people mail, or cannot be undone.
   it("moves emails to another type, teaches the sender, never moves people mail, and moving back restores them", async () => {
     const { adapters } = await makeAdapters();

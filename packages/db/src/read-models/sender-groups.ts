@@ -4,6 +4,7 @@ import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 import { NOT_HANDLED } from "./handled.ts";
+import { filterSql, KEPT, PROTECTING } from "./review-filter-sql.ts";
 
 const groupRow = z.object({
   gkey: z.string(),
@@ -18,6 +19,7 @@ const groupRow = z.object({
   protecting: z.number(),
   unsub: z.number(),
   one_sender: z.string().nullable(),
+  kept: z.number(),
 });
 
 const summaryRow = z.object({
@@ -26,6 +28,8 @@ const summaryRow = z.object({
   emails: z.number(),
   can_unsubscribe: z.number(),
 });
+
+const emailsRow = z.object({ emails: z.number() });
 
 const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSchema });
 
@@ -52,31 +56,32 @@ const ORDER = {
  */
 export function senderGroupsOver(
   db: Database,
-): Pick<MailboxFacts, "senderGroups" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"> {
-  const { all } = sqlHelpers(db);
+): Pick<
+  MailboxFacts,
+  "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
+> {
+  const { all, one } = sqlHelpers(db);
   return {
     senderGroups: async (ws, accountId, q) =>
-      guard(() =>
-        all(
+      guard(() => {
+        const { where, having } = filterSql(q.filter);
+        return all(
           `SELECT ${q.domain === undefined ? GROUP_KEY : "'s:' || m.sender_hash"} AS gkey, sd.domain AS domain, count(DISTINCT m.sender_hash) AS senders,
              m.id AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
              sum(m.size) AS size, sum(m.suspicious_reason_code IS NOT NULL) AS suspicious,
-             sum(EXISTS (SELECT 1 FROM signal s
-               WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
-                 AND s.kind IN (SELECT value FROM json_each(?)))) AS protecting,
-             sum(m.has_list_unsubscribe) AS unsub,
+             ${PROTECTING}, sum(m.has_list_unsubscribe) AS unsub, ${KEPT},
              CASE WHEN count(DISTINCT m.sender_hash) = 1 THEN m.sender_hash END AS one_sender
            ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
-             ${q.domain === undefined ? "" : "AND sd.domain = ?"} AND ${NOT_HANDLED}
+             ${q.domain === undefined ? "" : "AND sd.domain = ?"} AND ${NOT_HANDLED} AND ${where}
            GROUP BY ${q.domain === undefined ? "gkey" : "m.sender_hash"}
+           HAVING ${having}
            ORDER BY ${ORDER[q.sort]} LIMIT ? OFFSET ?`,
           JSON.stringify(q.protectingSignals),
           ws,
           accountId,
           q.category,
           ...(q.domain === undefined ? [] : [q.domain]),
-          ws,
           Math.max(1, Math.floor(q.limit)),
           Math.max(0, Math.floor(q.offset)),
         ).map((r) => {
@@ -94,9 +99,31 @@ export function senderGroupsOver(
             protecting: g.protecting > 0,
             canUnsubscribe: g.unsub > 0,
             senderHash: g.one_sender,
+            kept: g.kept === 1,
           };
-        }),
-      ),
+        });
+      }),
+    emailsMatching: async (ws, accountIds, q) =>
+      guard(() => {
+        if (accountIds.length === 0) return 0;
+        const { where, having } = filterSql(q.filter);
+        const marks = accountIds.map(() => "?").join(", ");
+        const row = emailsRow.parse(
+          one(
+            `SELECT coalesce(sum(n), 0) AS emails FROM (
+               SELECT count(*) AS n, ${GROUP_KEY} AS gkey, ${PROTECTING}, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}
+               ${FROM_DECIDED}
+               WHERE m.workspace_id = ? AND m.account_id IN (${marks}) AND m.category = ? AND ${NOT_HANDLED} AND ${where}
+               GROUP BY m.account_id, gkey
+               HAVING ${having})`,
+            JSON.stringify(q.protectingSignals),
+            ws,
+            ...accountIds,
+            q.category,
+          ),
+        );
+        return row.emails;
+      }),
     messageIdsOfSenders: async (ws, accountId, category, keys, limit) =>
       guard(() =>
         all(
@@ -111,7 +138,6 @@ export function senderGroupsOver(
           category,
           JSON.stringify(keys),
           JSON.stringify(keys),
-          ws,
           Math.max(0, Math.floor(limit)),
         ).map((r) => messageIdSchema.parse(r.id)),
       ),
@@ -125,7 +151,6 @@ export function senderGroupsOver(
            GROUP BY m.category`,
           ws,
           accountId,
-          ws,
         ).map((r) => {
           const s = summaryRow.parse(r);
           return {

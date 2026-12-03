@@ -1,5 +1,5 @@
 import { actionLogSchema } from "@pochimail/actions/model/action";
-import type { Database } from "better-sqlite3-multiple-ciphers";
+import type { Database, Statement } from "better-sqlite3-multiple-ciphers";
 import type { z } from "zod";
 import { decodeCursor, page } from "../shared/paging.ts";
 import { find, guard, type Row, sqlHelpers } from "../shared/sql.ts";
@@ -39,12 +39,19 @@ const logOf = (r: Row) =>
 export function createActionLogRepository(db: Database) {
   const { all, one, run } = sqlHelpers(db);
   // ---- action log (append-only: triggers refuse update and delete) ----
-  // #114: an executed archive/unarchive (applied, or the inverse an undo ran) marks the stored
+  // An executed archive/unarchive or trash/untrash (applied, or the inverse an undo ran) marks the stored
   // messages; the log stays the source of truth and a re-sync never overwrites the marker.
-  const archiveMarker = db.prepare(
-    `UPDATE message SET archived = ?
-     WHERE workspace_id = ? AND id IN (SELECT value FROM json_each(?, '$.messageIds'))`,
-  );
+  const marker = (column: "archived" | "trashed") =>
+    db.prepare(
+      `UPDATE message SET ${column} = ?
+       WHERE workspace_id = ? AND id IN (SELECT value FROM json_each(?, '$.messageIds'))`,
+    );
+  const markers: Partial<Record<string, { mark: Statement; value: 0 | 1 }>> = {
+    archive: { mark: marker("archived"), value: 1 },
+    unarchive: { mark: marker("archived"), value: 0 },
+    trash: { mark: marker("trashed"), value: 1 },
+    untrash: { mark: marker("trashed"), value: 0 },
+  };
   const logs = (where: string, ...params: unknown[]) =>
     guard(() =>
       all(
@@ -121,16 +128,9 @@ export function createActionLogRepository(db: Database) {
           v.denialReason ?? null,
           v.at,
         );
-        if (
-          (v.outcome === "applied" || v.outcome === "undone") &&
-          (v.command.kind === "archive" || v.command.kind === "unarchive")
-        ) {
-          archiveMarker.run(
-            v.command.kind === "archive" ? 1 : 0,
-            v.workspaceId,
-            JSON.stringify(v.command),
-          );
-        }
+        const effect = markers[v.command.kind];
+        if (effect !== undefined && (v.outcome === "applied" || v.outcome === "undone"))
+          effect.mark.run(effect.value, v.workspaceId, JSON.stringify(v.command));
       }),
   };
 

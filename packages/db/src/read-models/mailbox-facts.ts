@@ -10,7 +10,7 @@ type Reads = SignalFactsReads & {
   readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly senderGroups: Pick<
     MailboxFacts,
-    "senderGroups" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
+    "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
   >;
 };
 

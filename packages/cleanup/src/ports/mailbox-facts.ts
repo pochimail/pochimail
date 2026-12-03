@@ -1,6 +1,7 @@
 import type { AsyncResult, Page } from "@pochimail/kernel/common";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
+import type { ReviewFilter } from "../policies/review-filters.ts";
 
 /** One stored message as plain data: the label is an opaque string owned by classification. */
 export interface MessageFact {
@@ -91,6 +92,8 @@ export interface SenderGroup {
   readonly canUnsubscribe: boolean;
   /** The sender hash when the group is one sender, else null: Keep rules are per sender. */
   readonly senderHash: string | null;
+  /** The group is one sender the person marked Keep (ADR 0013). */
+  readonly kept: boolean;
 }
 
 export const SENDER_GROUP_SORTS = ["impact", "recent", "name"] as const;
@@ -106,6 +109,8 @@ export interface SenderGroupsQuery {
   readonly offset: number;
   /** Lists the senders of this one company instead of the groups. */
   readonly domain?: string;
+  /** Only the mail a recommendation counted, by the Overview's rule: see `ReviewFilter`. */
+  readonly filter?: ReviewFilter;
 }
 
 /** What one type of mail holds, for the header and the tabs. */
@@ -141,6 +146,12 @@ export interface MailboxFacts {
     accountId: AccountId,
     q: SenderGroupsQuery,
   ): AsyncResult<readonly SenderGroup[], StorageError>;
+  /** The emails `senderGroups` lists over these accounts for the same query, whatever the page: the number the Overview shows. */
+  emailsMatching(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+    q: Pick<SenderGroupsQuery, "category" | "protectingSignals" | "filter">,
+  ): AsyncResult<number, StorageError>;
   /** The ids of the account's decided mail of one type from these groups (`SenderGroup.key`), at most `limit`. */
   messageIdsOfSenders(
     ws: WorkspaceId,

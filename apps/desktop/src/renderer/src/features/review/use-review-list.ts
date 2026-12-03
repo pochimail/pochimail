@@ -7,14 +7,13 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
-import type { ReviewFilter } from "../../lib/review-filter.ts";
+import { picksMatches, type ReviewFilter } from "../../lib/review-filter.ts";
 import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
-import { matchesReview, picksMatches } from "./review-filter.ts";
 
 type Page = OutputOf<"review.senders">;
 /** One row of the list: a sender and its mail of this type. */
@@ -40,14 +39,14 @@ const DONE = {
 
 type Pages = InfiniteData<Page, string | undefined>;
 
-/** The review list's data: the paged senders, the picks, and the actions with their undo (#133-#137). A `review` filter loads every page, so it shows all of what a recommendation described, with those rows picked until the person picks otherwise. */
+/** The review list's data: the paged senders, the picks, and the actions with their undo (#133-#137). A `review` filter asks the worker for what a recommendation described, paged like any list, with the rows shown picked until the person picks otherwise. */
 export function useReviewList(type: EmailType, review?: ReviewFilter) {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const { accountIds, loaded } = useSelectedAccounts();
   const [chosenByHand, setPicked] = useState<ReadonlySet<string> | null>(null);
-  const key = queryKeys.reviewList(type, accountIds);
+  const key = queryKeys.reviewList(type, accountIds, review);
 
   const list = useInfiniteQuery({
     queryKey: key,
@@ -58,20 +57,14 @@ export function useReviewList(type: EmailType, review?: ReviewFilter) {
         accountIds,
         type,
         sort: "impact",
+        ...(review === undefined ? {} : { review }),
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   useIndexSenders(accountIds, key);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
-  const wantsAll = review !== undefined;
-  useEffect(() => {
-    if (wantsAll && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [wantsAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
   const first = list.data?.pages[0];
-  const items = (list.data?.pages.flatMap((page) => page.items) ?? []).filter((item) =>
-    matchesReview(review, item),
-  );
+  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   const picked: ReadonlySet<string> =
     chosenByHand ?? new Set(picksMatches(review) ? items.map(rowKey) : []);
   // Nothing protected is ever pickable, whatever the picks hold (ADR 0012).
