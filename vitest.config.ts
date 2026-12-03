@@ -14,6 +14,8 @@ export default defineConfig({
         "**/*.stories.*",
         "**/testing/**",
         "packages/testing/**",
+        // Rendered inside a separate Vite SSR bundle, where v8 cannot see it; its build and `check` are tested instead.
+        "apps/website/**",
       ],
       reporter: ["text-summary", "html", "lcov"],
       reportsDirectory: "coverage",

@@ -1,4 +1,0 @@
-{
-  "extends": "@pochimail/tsconfig/node-library.json",
-  "include": ["scripts"]
-}

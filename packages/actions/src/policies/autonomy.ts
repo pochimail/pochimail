@@ -25,6 +25,8 @@ export const AUTOPILOT_ELIGIBLE: Record<ActionKind, boolean> = {
   "remove-label": false,
   "mark-handled": false,
   "unmark-handled": false,
+  "tidy-documents": false,
+  "untidy-documents": false,
 };
 
 export function isActionKind(kind: string): kind is ActionKind {

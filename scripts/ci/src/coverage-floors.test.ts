@@ -6,10 +6,10 @@ const floors: Record<string, { lines: number; branches?: number }> = JSON.parse(
   readFileSync(new URL("scripts/ci/coverage-floors.json", root), "utf8"),
 );
 
-/** Packages whose `src` is measured: everything except the test kit (see vitest.config.ts). */
+/** Packages whose `src` is measured: everything except the test kit and the website (see vitest.config.ts). */
 const measured = ["apps", "packages"].flatMap((kind) =>
   readdirSync(new URL(`${kind}/`, root))
-    .filter((name) => `${kind}/${name}` !== "packages/testing")
+    .filter((name) => !["packages/testing", "apps/website"].includes(`${kind}/${name}`))
     .filter((name) =>
       statSync(new URL(`${kind}/${name}/src`, root), { throwIfNoEntry: false })?.isDirectory(),
     )

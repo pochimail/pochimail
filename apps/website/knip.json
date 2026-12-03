@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6.45.1/schema.json",
+  "entry": ["src/render.tsx", "src/styles.css"],
+  "ignoreBinaries": ["biome", "knip"],
+  "ignoreDependencies": ["tailwindcss", "tw-animate-css"]
+}
