@@ -131,12 +131,12 @@ describe("first-run redirect from app.state", () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy());
-    expect(screen.getByRole("button", { name: "Language" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Language/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("link", { name: "Get started" }));
     await screen.findByRole("heading", { name: "Connect an email account" });
     expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Language" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Language/ })).toBeTruthy();
     fake.close();
   });
 

@@ -1,6 +1,7 @@
 import { Mascot } from "@pochimail/ui/components/mascot";
 import * as mascotStories from "@pochimail/ui/components/mascot.stories";
 import * as motionStories from "@pochimail/ui/components/motion.stories";
+import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { type ComponentType, createElement, type ReactElement } from "react";
 import * as scanDockStories from "../shell/scan-dock.stories.tsx";
 import * as stateStories from "../states/required-states.stories.tsx";
@@ -33,6 +34,11 @@ export const motionEntries: GalleryEntry[] = [
     id: "PochiAtRest",
     name: "PochiAtRest",
     render: () => <Mascot {...mascotArgs} {...mascotStories.Default.args} />,
+  },
+  {
+    id: "PochiPresent",
+    name: "PochiPresent",
+    render: () => <PochiPresence state="thinking" />,
   },
   {
     id: "PochiIdleFlourish",

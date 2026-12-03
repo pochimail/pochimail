@@ -83,12 +83,12 @@ export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
         <Button
           variant="secondary"
           size="sm"
-          aria-label={t("appearance.language")}
           className={cn(
             compact &&
               "h-8 border-0 bg-muted hover:bg-accent @max-phone:w-8 @max-phone:px-0 @max-phone:has-[>svg]:px-0",
           )}
         >
+          <span className="sr-only">{t("appearance.language")}</span>
           {compact ? (
             <>
               <GlobeIcon aria-hidden="true" className="@phone:hidden" />

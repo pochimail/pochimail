@@ -11,8 +11,8 @@ const preview: Preview = {
     layout: "centered",
     // The surface comes from the tokens; the backgrounds addon would paint literal colors over them.
     backgrounds: { disabled: true },
-    // Axe panel only for now; automated axe runs in CI come with Playwright in M4.
-    a11y: { test: "todo" },
+    // A violation fails the story: no new component ships with an axe error.
+    a11y: { test: "error" },
   },
 };
 

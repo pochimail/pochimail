@@ -39,6 +39,14 @@ export const MOTION = {
   mascotIdleMaxGapMs: 18000,
   /** The Scan control's Pochi: one slow bob while it reads. Not in the board. */
   peekBobMs: 2800,
+  /** Pochi's presence (PochiPresence): softer and longer than the rest, calm springs. Not in the board. */
+  presenceBreathMs: 5200,
+  presenceSleepyBreathMs: 7500,
+  presenceSwayMs: 2800,
+  presenceHopMs: 1200,
+  presenceLookMs: 700,
+  presenceLookReturnMs: 900,
+  presencePoseFadeMs: 240,
 } as const;
 
 /** Spring for Pochi sliding up or down at the Scan control (a spring, not a linear slide). */
@@ -47,6 +55,8 @@ export const PEEK_SPRING = { stiffness: 260, damping: 22 } as const;
 /** Opacity-only fades (row fade, reduced-motion cross-fade). */
 export const MOTION_FADE_EASE = "ease-out";
 export const MOTION_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+/** One gentle overshoot: Pochi looking toward something, hopping. */
+export const MOTION_SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
 /** Same curve as a function (1 − (1 − k)³), for JS-driven numbers. */
 export const easeOutCubic = (k: number) => 1 - (1 - k) ** 3;
 

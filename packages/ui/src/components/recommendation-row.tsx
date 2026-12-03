@@ -68,10 +68,10 @@ function RecommendationRow({
         </span>
       ) : null}
       <Button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         data-slot="recommendation-review"
-        className="col-start-2 row-start-1 bg-accent @phone:col-start-auto @phone:row-start-auto"
+        className="col-start-2 row-start-1 @phone:col-start-auto @phone:row-start-auto"
         onClick={onReview}
       >
         {reviewLabel}

@@ -41,6 +41,14 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-frame: var(--frame);
   --color-mascot-rim: var(--mascot-rim);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-5: var(--ink-5);
+  --color-pick: var(--pick);
+  --color-pick-soft: var(--pick-soft);
+  --color-pick-ink: var(--pick-ink);
   --color-type-personal: var(--type-personal);
   --color-type-transactional: var(--type-transactional);
   --color-type-notification: var(--type-notification);
