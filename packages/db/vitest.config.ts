@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Most tests open a fresh encrypted SQLite file, and every one closes and deletes it; a cold Windows runner stalls on that for several seconds (a hook took 17.6 s in the merge queue), so vitest's 5 s and 10 s defaults fail it without a regression. Same limits as apps/desktop.
+// On cold Windows merge-queue runners, closing and deleting the encrypted file after the 6,000-message sender-groups-scale test exceeded the 10 s hookTimeout, and small tests that open a fresh encrypted file exceeded the 5 s testTimeout. Same limits as apps/desktop.
 export default defineConfig({
   test: { testTimeout: 30_000, hookTimeout: 30_000 },
 });
