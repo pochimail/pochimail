@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+
+import { toast } from "@pochimail/ui/components/sonner";
+import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -25,7 +19,11 @@ Element.prototype.scrollIntoView ??= () => undefined;
 // An action reads the senders' emails, then acts: more round trips than a slow CI runner finishes in a second.
 configure({ asyncUtilTimeout: 5000 });
 
-afterEach(cleanup);
+// Sonner keeps its toasts in a module-wide store and replays the active ones to every new Toaster: dismiss them so a test never starts with the last one's toast.
+afterEach(() => {
+  toast.dismiss();
+  cleanup();
+});
 
 type List = OutputOf<"review.senders">;
 const row = (key: string, extra: Partial<List["items"][number]> = {}) => ({
@@ -194,6 +192,8 @@ describe("review lists (#133-#137)", () => {
         },
       ]),
     );
+    // The toast comes after the call: waiting for it keeps it from landing in the next test's Toaster.
+    expect(await screen.findByText("Moved 4 emails to the Trash")).toBeTruthy();
   });
 
   // Guards: an archive that cannot be taken back from the toast.
@@ -203,9 +203,7 @@ describe("review lists (#133-#137)", () => {
     await user.click(await checkbox("Sender 1"));
     await user.click(screen.getByRole("button", { name: "Archive" }));
     await waitFor(() => expect(applied[0]?.kind).toBe("archive"));
-    const [undo] = await screen.findAllByRole("button", { name: "Undo" });
-    if (undo === undefined) throw new Error("no Undo button");
-    await user.click(undo);
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(undone).toEqual([{ batchId: "b1" }]));
   });
 
@@ -227,6 +225,7 @@ describe("review lists (#133-#137)", () => {
         },
       ]),
     );
+    expect(await screen.findByText("Added 2 emails to the topic")).toBeTruthy();
   });
 
   // Guards: a move offering the type it is already in, one that teaches the wrong type, or one that cannot be taken back.
@@ -245,12 +244,7 @@ describe("review lists (#133-#137)", () => {
     await waitFor(() =>
       expect(retyped).toEqual([{ accountId: "a1", type: "promotion", messageIds: ["1-a", "1-b"] }]),
     );
-    // The toast re-mounts while it settles, so a click can land on a button that just left: click again until it took (Undo runs once).
-    await waitFor(() => {
-      const [undo] = screen.getAllByRole("button", { name: "Undo" });
-      if (undo !== undefined) fireEvent.click(undo);
-      expect(retyped).toHaveLength(2);
-    });
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() =>
       expect(retyped.at(-1)).toEqual({
         accountId: "a1",
