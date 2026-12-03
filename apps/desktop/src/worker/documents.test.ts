@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   closeHarnesses,
@@ -32,11 +32,16 @@ const folder = () => {
   return dir;
 };
 
-/** Every file under a folder, as a path relative to it. */
+/** Every file under a folder, as a path relative to it, with "/" on every system. */
 const filesIn = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1))
+    .map((entry) =>
+      join(entry.parentPath, entry.name)
+        .slice(dir.length + 1)
+        .split(sep)
+        .join("/"),
+    )
     .sort();
 const PDF_PATH = "PDFs/Unknown sender/2026/2026-01-02 Unknown sender document.pdf";
 const IMAGE_PATH = "Images/Unknown sender/2026/2026-01-02 Unknown sender image.jpg";
