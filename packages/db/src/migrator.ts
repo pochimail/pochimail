@@ -13,6 +13,7 @@ import documentsSql from "./migrations/0009_saved_documents.sql?raw";
 import learnedSql from "./migrations/0010_learned_rules.sql?raw";
 import senderIndexesSql from "./migrations/0011_sender_indexes.sql?raw";
 import senderDomainsSql from "./migrations/0012_sender_domains.sql?raw";
+import attachmentsSql from "./migrations/0013_attachments.sql?raw";
 
 export interface Migration {
   /** 1, 2, 3…: the value `PRAGMA user_version` holds once it has run. */
@@ -39,6 +40,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 10, sql: learnedSql },
   { version: 11, sql: senderIndexesSql },
   { version: 12, sql: senderDomainsSql },
+  { version: 13, sql: attachmentsSql },
 ];
 
 /**

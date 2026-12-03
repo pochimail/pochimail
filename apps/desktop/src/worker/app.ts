@@ -236,13 +236,16 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     deviceName: adapters.deviceName,
   });
   announce = base.emitAppEvent;
+  const ids = { next: (prefix: string) => `${prefix}_${crypto.randomUUID()}` };
+  const documents = composeDocumentProcedures({ adapters, workspaceId, clock, ids, uow, bus });
   const handlers: Handlers = {
     procedures: {
       ...base.procedures,
       ...createCleanupProcedures({
         workspaceId,
         clock,
-        ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
+        ids,
+        ...(documents ? { untidy: documents.untidy } : {}),
         uow,
         propose,
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
@@ -266,11 +269,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     subscriptions: base.subscriptions,
   };
 
-  if (adapters.documents)
-    Object.assign(
-      handlers.procedures,
-      composeDocumentProcedures({ workspaceId, clock, documents: adapters.documents }),
-    );
+  if (documents) Object.assign(handlers.procedures, documents.procedures);
   modelsApp?.attach(base.emitAppEvent);
   return {
     handlers,

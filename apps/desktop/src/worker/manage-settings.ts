@@ -74,6 +74,8 @@ export class ManageSettings {
       tidyCadence: patch.tidyCadence ?? current.tidyCadence,
       summaryShown: patch.summaryShown ?? current.summaryShown,
       aiModel: patch.aiModel !== undefined ? patch.aiModel : current.aiModel,
+      documentLayout:
+        patch.documentLayout !== undefined ? patch.documentLayout : current.documentLayout,
     };
     const saved = await this.deps.store.save(workspaceId, next);
     return saved.ok ? ok(next) : saved;

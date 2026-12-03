@@ -5,9 +5,9 @@ import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in
 import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
 import { createFakeAttachmentSource } from "@pochimail/documents/testing/fake-attachment-source";
 import { createFakeFolderWriter } from "@pochimail/documents/testing/fake-folder-writer";
+import { createInMemoryAttachmentCatalog } from "@pochimail/documents/testing/in-memory-attachment-catalog";
 import { createInMemorySavedDocumentStore } from "@pochimail/documents/testing/in-memory-saved-document-store";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { MessageId } from "@pochimail/kernel/ids";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
@@ -30,6 +30,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { WorkerAdapters } from "./app.ts";
+import { DEMO_DOCUMENT_SENDERS, demoMessageId, FILES } from "./demo-document-data.ts";
 import type { DocumentAdapters } from "./document-procedures.ts";
 import { createInMemorySettingsStore } from "./in-memory-settings-store.ts";
 import { ALWAYS_VISIBLE } from "./static-environment.ts";
@@ -48,20 +49,6 @@ export interface FixtureAdapterOptions {
 }
 
 const hostOf = (from: string) => from.split("@").at(-1) ?? "";
-
-const FILES = [
-  { name: "Invoice-2026-01.pdf", mimeType: "application/pdf", sizeBytes: 182_000 },
-  { name: "Lease-agreement.pdf", mimeType: "application/pdf", sizeBytes: 640_000 },
-  { name: "Boarding-pass.pdf", mimeType: "application/pdf", sizeBytes: 48_000 },
-  { name: "Receipt-scan.jpg", mimeType: "image/jpeg", sizeBytes: 920_000 },
-] as const;
-
-/** The demo's invented document senders, each with its documents' emails and the name a screen shows. */
-const DEMO_DOCUMENT_SENDERS = [
-  { key: "demo-sender-1", name: "northwind.example", files: [0, 1] },
-  { key: "demo-sender-2", name: "harbour-air.example", files: [2, 3] },
-] as const;
-const demoMessageId = (file: number) => `demo-doc-${file + 1}` as MessageId;
 
 /** The demo's Documents: invented senders and files on the first selected account, saved to a folder that exists only in memory. */
 const createDemoDocuments = (): DocumentAdapters => {
@@ -98,7 +85,14 @@ const createDemoDocuments = (): DocumentAdapters => {
     },
   };
   const writer = createFakeFolderWriter();
-  return { index, store, attachments: source, writer, chooseFolder: async () => "/Demo/Documents" };
+  return {
+    index,
+    store,
+    catalog: createInMemoryAttachmentCatalog(),
+    attachments: source,
+    writer,
+    chooseFolder: async () => "/Demo/Documents",
+  };
 };
 
 /** How many of the fixture's own clean-up candidates the demo history already carried out (#114). */
