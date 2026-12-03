@@ -217,7 +217,7 @@ describe("mail that the sync stores after the first scan", () => {
     ]);
   });
 
-  it("is never offered for clean-up while unclassified, and is once the classifier has decided", async () => {
+  it("is never counted or offered for clean-up while unclassified, and is counted once the classifier has decided", async () => {
     // Guards: unclassified mail, filed under the default label, counted or proposed as clean-up (ADR 0012).
     const { kit, gmail } = await connected();
     kit.classifier.makeUnavailable();
@@ -227,10 +227,13 @@ describe("mail that the sync stores after the first scan", () => {
     const cleanable = async () =>
       ((await kit.call("overview.get", {})) as { cleanable: unknown[] }).cleanable;
     expect(await cleanable()).toEqual([]);
+    expect((await typeCounts(kit)).newsletter).toBe(0);
 
     kit.classifier.faults.clear();
     await kit.advance(60_000);
-    expect((await cleanable()).length).toBeGreaterThan(0);
+    expect((await typeCounts(kit)).newsletter).toBe(3);
+    // The fake mailbox reports no attachment facts, which protects every email from the offer (ADR 0012).
+    expect(await cleanable()).toEqual([]);
   });
 
   it("does not replace the first scan's final count with the sync's", async () => {

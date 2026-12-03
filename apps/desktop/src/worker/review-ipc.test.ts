@@ -206,19 +206,33 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
-  // Guards: a recommendation whose list holds a different number of emails than the Overview counted, or a filter that is ignored.
-  it("a recommendation's list holds as many emails as the Overview counted", async () => {
+  // Guards: a recommendation whose list holds a different number of emails than the Overview shows for it, or a filter that is ignored.
+  it("every recommendation's list holds as many emails as the Overview shows", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
     const overview = await client.call("overview.get", {});
-    for (const review of ["waiting", "deadlines", "important"] as const) {
+    const shown = {
+      waiting: overview.waiting,
+      deadlines: overview.deadlines,
+      important: overview.important,
+      unsubscribe: overview.cleanable.find((c) => c.category === "newsletter")?.count ?? 0,
+      delete: overview.cleanable.find((c) => c.category === "promotion")?.count ?? 0,
+      archive: overview.cleanable.find((c) => c.category === "notification")?.count ?? 0,
+    };
+    const cleaning = {
+      unsubscribe: "newsletter",
+      delete: "promotion",
+      archive: "notification",
+    } as const;
+    for (const [review, count] of Object.entries(shown) as [keyof typeof shown, number][]) {
+      const types = review in cleaning ? [cleaning[review as keyof typeof cleaning]] : EMAIL_TYPES;
       let total = 0;
-      for (const type of EMAIL_TYPES) {
+      for (const type of types) {
         const page = await client.call("review.senders", { accountIds: [ACCOUNT], type, review });
         total += page.total;
         expect(page.items.reduce((sum, item) => sum + item.emails, 0)).toBe(page.total);
       }
-      expect([review, total]).toEqual([review, overview[review]]);
+      expect([review, total]).toEqual([review, count]);
     }
     close();
   });

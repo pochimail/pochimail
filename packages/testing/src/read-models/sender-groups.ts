@@ -46,7 +46,7 @@ const SORTS: Record<SenderGroupSort, (a: SenderGroup, b: SenderGroup) => number>
 const isSure = (d: Data, ws: string, m: Message, kind: string): boolean =>
   (d.signals.get(key(ws, m.id, kind))?.confidence ?? 0) >= UNSURE_BELOW;
 
-/** The messages a recommendation counted, by the Overview's rule: the SQL read model's `where`. */
+/** The messages a recommendation counted: the SQL read model's `where`. */
 function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefined): boolean {
   switch (filter) {
     case undefined:
@@ -58,7 +58,7 @@ function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefin
     case "important":
       return isSure(d, ws, m, SIGNAL.important);
     default:
-      return (d.derived.get(key(ws, m.id))?.confidence ?? 0) >= UNSURE_BELOW;
+      return true;
   }
 }
 

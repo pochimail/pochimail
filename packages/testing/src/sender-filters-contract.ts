@@ -20,7 +20,7 @@ const signal = (n: number, kind: string, confidence: number) => ({
 });
 
 /**
- * Six newsletters, one sender each. msg-1 waits for a reply (sure); msg-2 is unsure; msg-3 is clean and can be
+ * Six newsletters, one sender each. msg-1 waits for a reply (sure); msg-2 is unsure and clean; msg-3 is clean and can be
  * unsubscribed from; msg-4 is clean and kept; msg-5 waits for a reply and is from an important sender (both sure);
  * msg-6 has an unsure deadline.
  */
@@ -80,19 +80,28 @@ const rowsFor = async (h: H, filter?: ReviewFilter) =>
     }),
   );
 
+const totalOf = async (h: H, filter: ReviewFilter, category = "newsletter") =>
+  unwrap(
+    await h.uow.reads.mailboxFacts.emailsMatching(WS_A, [ACCOUNT_1], {
+      category,
+      protectingSignals: PROTECTING_SIGNALS,
+      filter,
+    }),
+  );
+
 const EXPECTED: Record<ReviewFilter, string[]> = {
   waiting: ["msg-1"],
   deadlines: [],
   important: ["msg-5"],
-  delete: ["msg-4", "msg-3"],
-  archive: ["msg-4", "msg-3"],
+  delete: ["msg-4", "msg-3", "msg-2"],
+  archive: ["msg-4", "msg-3", "msg-2"],
   unsubscribe: ["msg-3"],
 };
 
 const senderFilterChecks: readonly Check<H>[] = [
-  // Guards: a recommendation whose list differs from the number the Overview shows, or that offers protected, unsure or kept mail for cleanup.
+  // Guards: a recommendation list that offers protected or kept mail for cleanup, or whose total is not the sum of its rows.
   check(
-    "senderGroups with a filter lists what the Overview counts, and emailsMatching adds it up",
+    "senderGroups with a filter lists what the filter means, and emailsMatching adds it up",
     async (h) => {
       await seed(h);
       expect((await rowsFor(h)).map((g) => g.latestMessageId)).toEqual([
@@ -106,17 +115,75 @@ const senderFilterChecks: readonly Check<H>[] = [
       for (const [filter, ids] of Object.entries(EXPECTED) as [ReviewFilter, string[]][]) {
         const groups = await rowsFor(h, filter);
         expect([filter, groups.map((g) => g.latestMessageId)]).toEqual([filter, ids]);
-        const total = unwrap(
-          await h.uow.reads.mailboxFacts.emailsMatching(WS_A, [ACCOUNT_1], {
-            category: "newsletter",
-            protectingSignals: PROTECTING_SIGNALS,
-            filter,
-          }),
-        );
+        const total = await totalOf(h, filter);
         expect([filter, total]).toEqual([filter, groups.reduce((sum, g) => sum + g.count, 0)]);
       }
     },
   ),
+  // Guards: a group offered for cleanup because the one message carrying a protecting signal is unsure and was left out of the check (ADR 0012).
+  check(
+    "a protecting signal on an unsure message keeps its whole group out of the cleanup filters",
+    async (h) => {
+      await write(h, async (tx) => {
+        await tx.repositories.messages.upsertMany(
+          [1, 2].map((n) =>
+            makeIncomingMessage(n, { from: "a@example.com", hasListUnsubscribe: true }),
+          ),
+        );
+        for (const n of [1, 2]) {
+          await tx.repositories.messages.setCategory(WS_A, `msg-${n}` as MessageId, "newsletter");
+          await tx.repositories.derived.save(makeDerived(n, { confidence: n === 2 ? 0.4 : 0.9 }));
+        }
+        await tx.repositories.signals.replaceForMessages(
+          WS_A,
+          ["msg-2" as MessageId],
+          [signal(2, "needs-reply", 0.9)],
+        );
+      });
+      expect((await rowsFor(h)).map((g) => g.count)).toEqual([2]);
+      for (const filter of ["delete", "archive", "unsubscribe"] as const) {
+        expect([filter, await rowsFor(h, filter)]).toEqual([filter, []]);
+        expect([filter, await totalOf(h, filter)]).toEqual([filter, 0]);
+      }
+    },
+  ),
+  // Guards: a list that counts only part of a group's mail while the actions reach all of it.
+  check("a cleanup filter counts every decided email of a group, sure or not", async (h) => {
+    await write(h, async (tx) => {
+      await tx.repositories.messages.upsertMany(
+        [1, 2].map((n) => makeIncomingMessage(n, { from: "a@example.com", size: 100 })),
+      );
+      for (const n of [1, 2]) {
+        await tx.repositories.messages.setCategory(WS_A, `msg-${n}` as MessageId, "promotion");
+        await tx.repositories.derived.save(
+          makeDerived(n, { category: "promotion", confidence: n === 2 ? 0.4 : 0.9 }),
+        );
+      }
+    });
+    const [group] = unwrap(
+      await h.uow.reads.mailboxFacts.senderGroups(WS_A, ACCOUNT_1, {
+        category: "promotion",
+        protectingSignals: PROTECTING_SIGNALS,
+        sort: "recent",
+        limit: 10,
+        offset: 0,
+        filter: "delete",
+      }),
+    );
+    expect([group?.count, group?.size]).toEqual([2, 200]);
+    expect(await totalOf(h, "delete", "promotion")).toBe(2);
+    expect(
+      unwrap(
+        await h.uow.reads.mailboxFacts.messageIdsOfSenders(
+          WS_A,
+          ACCOUNT_1,
+          "promotion",
+          [group?.key ?? ""],
+          100,
+        ),
+      ),
+    ).toHaveLength(2);
+  }),
   check("senderGroups says which single sender is kept", async (h) => {
     await seed(h);
     const kept = (await rowsFor(h)).filter((g) => g.kept).map((g) => g.latestMessageId);

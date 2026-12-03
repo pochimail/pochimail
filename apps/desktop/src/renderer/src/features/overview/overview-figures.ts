@@ -1,4 +1,5 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
+import { CLEANING_FILTER } from "@pochimail/cleanup/policies/labels";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
@@ -26,13 +27,6 @@ export type RowView = {
 };
 
 export type CleanRowView = RowView & { readonly freesSpace: boolean };
-
-/** The action each cleanable type feeds. Only delete rows free space (ADR 0012). */
-const TYPE_ACTION: Record<Cleanable, ReviewTarget["review"]> = {
-  newsletter: "unsubscribe",
-  promotion: "delete",
-  notification: "archive",
-};
 
 const ACTION_ORDER: Record<ReviewTarget["review"], number> = {
   delete: 0,
@@ -92,8 +86,8 @@ export const cleanRows = (data: OverviewData, t: T): CleanRowView[] =>
         detail: t(copy.reason),
         action: t(copy.see, { count: item.count }),
         plan: t(copy.plan, { count: item.count }),
-        review: { category: item.category, review: TYPE_ACTION[item.category] },
-        freesSpace: TYPE_ACTION[item.category] === "delete",
+        review: { category: item.category, review: CLEANING_FILTER[item.category] },
+        freesSpace: CLEANING_FILTER[item.category] === "delete",
       };
     })
     .sort((a, b) => ACTION_ORDER[a.review.review] - ACTION_ORDER[b.review.review]);
@@ -101,7 +95,7 @@ export const cleanRows = (data: OverviewData, t: T): CleanRowView[] =>
 /** The count figure comes from delete rows alone; archive and unsubscribe can never change it. */
 export const cleanSplit = (data: OverviewData) => {
   const deletable = data.cleanable
-    .filter((item) => TYPE_ACTION[item.category] === "delete")
+    .filter((item) => CLEANING_FILTER[item.category] === "delete")
     .reduce((sum, item) => sum + item.count, 0);
   return { deletable, keep: Math.max(0, data.scanned - deletable) };
 };
