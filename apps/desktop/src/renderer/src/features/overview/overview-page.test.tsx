@@ -267,6 +267,19 @@ describe("overview", () => {
     ).toBe("25");
   });
 
+  // Guards: a scan whose total no provider reports being announced as "Scanning 0%" and drawn as an empty bar.
+  it("shows an indeterminate bar and no percentage while the scan total is unknown", async () => {
+    const state = setup({ all: sorted });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }];
+    await screen.findByText("people are waiting on you");
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 200, total: null });
+    await screen.findByText("200 emails so far");
+    expect(document.body.textContent).not.toContain("0%");
+    const bar = screen.getByRole("progressbar", { name: "Syncing your email" });
+    expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+    expect((bar.firstElementChild as HTMLElement).style.width).toBe("40%");
+  });
+
   // Guards: the sorted count falling when one account finishes and leaves the worker's live jobs while another still scans.
   it("never lowers the sorted count when an account finishes during a scan", async () => {
     const state = setup({ all: sorted });

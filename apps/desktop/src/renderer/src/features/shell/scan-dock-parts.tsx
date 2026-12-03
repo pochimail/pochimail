@@ -24,7 +24,9 @@ const progressText = (state: Active, t: T): string =>
 export const announcement = (state: ScanDockState, t: T): string => {
   switch (state.phase) {
     case "running":
-      return `${t("scan.dock.running")} ${Math.floor(state.percent / 25) * 25}%`;
+      return state.total === null
+        ? t("scan.dock.running")
+        : `${t("scan.dock.running")} ${Math.floor(state.percent / 25) * 25}%`;
     case "paused":
       return t("scan.dock.paused", { progress: progressText(state, t) });
     case "done":
