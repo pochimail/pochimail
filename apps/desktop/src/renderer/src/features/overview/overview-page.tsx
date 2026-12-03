@@ -60,15 +60,13 @@ function CleanUpSection({
       </div>
       {(deletable > 0 || deletableSize > 0) && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <p className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-4">
-              <span className="font-display text-title leading-none font-title tracking-title tabular-nums">
-                {deletable.toLocaleString(locale)}
-              </span>
-              <span className="text-muted-foreground">
-                {t("overview.clean.headline", { total: data.scanned })}
-              </span>
-            </p>
+          <div className="grid grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1">
+            <span className="font-display text-title leading-none font-title tracking-title tabular-nums">
+              {deletable.toLocaleString(locale)}
+            </span>
+            <span className="text-muted-foreground">
+              {t("overview.clean.headline", { total: data.scanned })}
+            </span>
             {deletableSize > 0 && (
               <p className="col-start-2 text-ui text-muted-foreground">
                 {freeSizeLabel(deletableSize, totalSize, t)}
@@ -231,7 +229,12 @@ export function OverviewPage() {
       />
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">
-          <PlanSection next={signals[0] ?? rows[0]} t={t} onReview={review} />
+          <PlanSection
+            next={signals[0] ?? rows[0]}
+            scanning={scan.active}
+            t={t}
+            onReview={review}
+          />
           {/* An empty section is dropped: Pochi's plan already says nothing needs you. */}
           {signals.length > 0 && (
             <CatchSection rows={signals} t={t} locale={locale} onReview={review} />

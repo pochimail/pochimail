@@ -412,6 +412,14 @@ describe("overview", () => {
     expect(main.queryByRole("heading", { name: "Clean up" })).toBeNull();
   });
 
+  // Guards: "Nothing needs you" while a scan is still running and has found no rows yet.
+  it("says it is still checking while a scan runs with no rows", async () => {
+    const state = setup({ all: { ...empty, scanned: 40 } });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 10 }];
+    expect(await screen.findByText("Still checking your inbox…")).toBeTruthy();
+    expect(screen.queryByText(/^Nothing needs you right now\./)).toBeNull();
+  });
+
   // Guards: Pochi saying something generic instead of the one specific thing to do now.
   it("opens with Pochi's plan: the most urgent finding as a sentence with its button", async () => {
     setup({ all: sorted });

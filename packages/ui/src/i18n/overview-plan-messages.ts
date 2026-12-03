@@ -6,6 +6,7 @@ export const overviewPlanMessages = {
       text: "Nothing needs you right now. I’ll tell you when that changes.",
       params: [],
     },
+    "overview.plan.checking": { text: "Still checking your inbox…", params: [] },
     "overview.plan.waiting": {
       text: "{count, plural, one {# person is} other {# people are}} waiting for your reply. Start with them.",
       params: ["count"],
@@ -61,6 +62,7 @@ export const overviewPlanMessages = {
       text: "Rien ne vous attend pour l’instant. Je vous préviendrai si cela change.",
       params: [],
     },
+    "overview.plan.checking": { text: "Je vérifie encore votre boîte…", params: [] },
     "overview.plan.waiting": {
       text: "{count, plural, one {# personne attend} other {# personnes attendent}} votre réponse. Commencez par elles.",
       params: ["count"],
@@ -116,6 +118,7 @@ export const overviewPlanMessages = {
       text: "今、対応が必要なものはありません。変わったらお知らせします。",
       params: [],
     },
+    "overview.plan.checking": { text: "受信トレイを確認しています…", params: [] },
     "overview.plan.waiting": {
       text: "{count, plural, other {#人}}があなたの返信を待っています。まずはこの方たちから。",
       params: ["count"],

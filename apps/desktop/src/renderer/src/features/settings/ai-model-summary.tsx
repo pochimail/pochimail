@@ -37,7 +37,6 @@ export function AiModelSummary({ status }: { status: ModelsStatus }) {
           {t("ai.summary", { device: deviceLabel(deviceName.data ?? "device", locale) })}
         </span>
         <span
-          role="status"
           className={
             model.state === "failed" ? "text-ui text-destructive" : "text-ui text-muted-foreground"
           }

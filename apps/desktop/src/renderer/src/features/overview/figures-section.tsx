@@ -33,7 +33,7 @@ export function FiguresSection({
                     size: sizeLabel(figure.sizeBytes, t),
                   })}
             </dt>
-            <dd className="order-first w-16 shrink-0 font-display text-title-sm font-title tabular-nums">
+            <dd className="order-first min-w-16 shrink-0 font-display text-title-sm font-title tabular-nums">
               {figure.count.toLocaleString(locale)}
             </dd>
           </div>

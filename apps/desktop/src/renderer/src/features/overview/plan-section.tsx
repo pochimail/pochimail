@@ -7,11 +7,14 @@ import type { ReviewTarget, RowView } from "./overview-figures.ts";
 /** Pochi's plan, first on the page: the one thing worth doing now, said as a sentence with its button, or that nothing needs you. */
 export function PlanSection({
   next,
+  scanning,
   t,
   onReview,
 }: {
   /** The most urgent row: a person waiting before anything to clean up. */
   readonly next: RowView | undefined;
+  /** A scan is running, so "nothing needs you" would be a guess. */
+  readonly scanning: boolean;
   readonly t: T;
   readonly onReview: (target: ReviewTarget) => void;
 }) {
@@ -23,15 +26,12 @@ export function PlanSection({
       <div className="flex items-center gap-4">
         <Mascot size="sm" className="shrink-0" />
         <p className="m-0 min-w-0 flex-1 text-body">
-          {next === undefined ? t("overview.plan.clear") : next.plan}
+          {next === undefined
+            ? t(scanning ? "overview.plan.checking" : "overview.plan.clear")
+            : next.plan}
         </p>
         {next === undefined ? null : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="bg-accent"
-            onClick={() => onReview(next.review)}
-          >
+          <Button variant="secondary" size="sm" onClick={() => onReview(next.review)}>
             {next.action}
           </Button>
         )}

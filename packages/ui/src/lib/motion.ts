@@ -37,8 +37,7 @@ export const MOTION = {
   /** Infrequent, randomized gap between idle flourishes. */
   mascotIdleMinGapMs: 9000,
   mascotIdleMaxGapMs: 18000,
-  /** The Scan control's Pochi: how long the happy face stays after a scan, and one slow bob while it reads. Not in the board. */
-  peekHappyMs: 1500,
+  /** The Scan control's Pochi: one slow bob while it reads. Not in the board. */
   peekBobMs: 2800,
 } as const;
 

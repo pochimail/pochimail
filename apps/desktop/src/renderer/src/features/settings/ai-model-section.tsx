@@ -75,9 +75,9 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
 }
 
 /**
- * Settings › AI model (#314): one plain row (where it runs, the model, its state and size, one action); everything
- * technical (each model, level, verify, delete, the choice of a smaller model) sits under Details. Hidden when there is
- * no model host (demo) or the tier is not known yet.
+ * Settings › AI model (#314): one plain row (the model in use, its state and size, the one action for its state);
+ * everything technical (each model, the tier, delete, the choice of a smaller model) sits under Details. Hidden when
+ * there is no model host (demo) or the tier is not known yet.
  */
 export function AiModelSection() {
   const t = useT();

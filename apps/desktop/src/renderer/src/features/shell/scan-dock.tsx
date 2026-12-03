@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import { PochiPeek } from "@pochimail/ui/components/pochi-peek";
+import { PochiPeek, type PochiPeekLift } from "@pochimail/ui/components/pochi-peek";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { MOTION, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
@@ -7,7 +7,6 @@ import { PauseIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isMacDesktop } from "../../lib/platform.ts";
 import { announcement, type DockActions, REVEAL, useParts, WIDE } from "./scan-dock-parts.tsx";
-import { usePeek } from "./use-peek.ts";
 import { type ScanDockState, useScanDock } from "./use-scan-dock.ts";
 
 /** The thin bar along the bottom edge of the pill; a steady stub that pulses while the total is unknown. */
@@ -40,6 +39,16 @@ function ProgressLine({
   );
 }
 
+type Peek = { pose: "reading" | "happy"; lift: PochiPeekLift; bobbing: boolean };
+
+/** What Pochi does at the Scan control: peeks in, rises on hover, reads while scanning, smiles for the whole done phase. */
+const peekFor = (phase: ScanDockState["phase"], hovered: boolean): Peek => {
+  if (phase === "done") return { pose: "happy", lift: "up", bobbing: false };
+  if (phase === "running" || phase === "paused")
+    return { pose: "reading", lift: "up", bobbing: phase === "running" };
+  return { pose: "reading", lift: hovered ? "raised" : "rest", bobbing: false };
+};
+
 /** The dock as drawn for one state; the gallery shows every state through this. */
 export function ScanDockView({
   state,
@@ -56,7 +65,7 @@ export function ScanDockView({
   const hint = isMacDesktop() ? "⌘R" : "Ctrl R";
   const p = useParts(state, now, canStart, actions, hint);
   const [hovered, setHovered] = useState(false);
-  const peek = usePeek(state.phase, hovered);
+  const peek = peekFor(state.phase, hovered);
   const running = state.phase === "running" || state.phase === "paused";
   const filled = state.phase === "idle" && p.main !== undefined;
   const pause =
@@ -134,9 +143,13 @@ export function ScanDockView({
       data-slot="scan-dock"
       className="group/dock relative m-0 min-w-0 border-0 p-0"
       onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
+      onPointerLeave={(event) => {
+        if (!event.currentTarget.matches(":focus-within")) setHovered(false);
+      }}
       onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHovered(false);
+      }}
     >
       <PochiPeek pose={peek.pose} lift={peek.lift} bobbing={peek.bobbing} className={WIDE} />
       <p className="sr-only" aria-live="polite">

@@ -41,13 +41,7 @@ function SignalRow({
           <span className="break-words text-caption text-muted-foreground">{detail}</span>
         ) : null}
       </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        data-slot="signal-review"
-        className="bg-accent"
-        onClick={onReview}
-      >
+      <Button variant="secondary" size="sm" data-slot="signal-review" onClick={onReview}>
         {reviewLabel}
       </Button>
     </li>
