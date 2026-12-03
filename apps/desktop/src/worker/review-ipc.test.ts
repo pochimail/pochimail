@@ -1,5 +1,7 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in-memory-learned-rules";
+import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
+import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT, makeAdapters, type Spy, scanned } from "./test-support/cleanup-ipc-harness.ts";
 
@@ -234,6 +236,51 @@ describe("review lists over the real IPC layer (#133)", () => {
       }
       expect([review, total]).toEqual([review, count]);
     }
+    close();
+  });
+
+  // Guards: an unsure email offered or acted on through a recommendation (ADR 0012), or a row that shows more than the action reaches.
+  it("a recommendation's row shows, and its emails reach, only the sure mail of the sender", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const lists = [
+      ["promotion", "delete"],
+      ["notification", "archive"],
+      ["newsletter", "unsubscribe"],
+    ] as const;
+    let tried = 0;
+    for (const [type, review] of lists) {
+      const [row] = (
+        await client.call("review.senders", { accountIds: [ACCOUNT], type, review })
+      ).items.filter((item) => item.emails > 1);
+      if (row === undefined) continue;
+      tried += 1;
+      const ask = (filter?: typeof review) =>
+        client.call("review.senderMessages", {
+          accountId: ACCOUNT,
+          type,
+          senderKeys: [row.senderKey],
+          ...(filter === undefined ? {} : { review: filter }),
+        });
+      const before = (await ask(review)).messageIds;
+      expect(before).toHaveLength(row.emails);
+
+      const doubted = unwrap(
+        await adapters.uow.reads.derived.get(adapters.workspaceId, before[0] as never),
+      );
+      await adapters.uow.run((tx) =>
+        tx.repositories.derived.save({ ...doubted, confidence: UNSURE_BELOW - 0.01 }),
+      );
+
+      const after = (await ask(review)).messageIds;
+      expect([...after].sort()).toEqual(before.filter((id) => id !== doubted.messageId).sort());
+      const [now] = (
+        await client.call("review.senders", { accountIds: [ACCOUNT], type, review })
+      ).items.filter((item) => item.senderKey === row.senderKey);
+      expect(now?.emails).toBe(after.length);
+      expect((await ask()).messageIds).toContain(doubted.messageId);
+    }
+    expect(tried).toBeGreaterThan(0);
     close();
   });
 

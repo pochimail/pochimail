@@ -4,7 +4,7 @@ import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 import { NOT_HANDLED } from "./handled.ts";
-import { filterSql, KEPT, PROTECTING } from "./review-filter-sql.ts";
+import { FROM_DECIDED, filterSql, GROUP_KEY, KEPT, PROTECTING } from "./sender-group-sql.ts";
 
 const groupRow = z.object({
   gkey: z.string(),
@@ -33,14 +33,6 @@ const emailsRow = z.object({ emails: z.number() });
 
 const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSchema });
 
-/** The group a message belongs to: its company when the domain is known, else its sender. */
-const GROUP_KEY =
-  "CASE WHEN sd.domain IS NULL THEN 's:' || m.sender_hash ELSE 'd:' || sd.domain END";
-const FROM_DECIDED = `FROM message m
-  JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
-  LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
-    AND sd.sender_hash = m.sender_hash`;
-
 /** Days between the first and last message, at least one week, as weeks: the divisor of the frequency. */
 const WEEKS = "max(1.0, (julianday(max(m.received_at)) - julianday(min(m.received_at))) / 7.0)";
 const ORDER = {
@@ -64,7 +56,12 @@ export function senderGroupsOver(
   return {
     senderGroups: async (ws, accountId, q) =>
       guard(() => {
-        const { where, having } = filterSql(q.filter);
+        const { where, params, having } = filterSql(q.filter, {
+          ws,
+          accountIds: [accountId],
+          category: q.category,
+          protectingSignals: q.protectingSignals,
+        });
         return all(
           `SELECT ${q.domain === undefined ? GROUP_KEY : "'s:' || m.sender_hash"} AS gkey, sd.domain AS domain, count(DISTINCT m.sender_hash) AS senders,
              m.id AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
@@ -82,6 +79,7 @@ export function senderGroupsOver(
           accountId,
           q.category,
           ...(q.domain === undefined ? [] : [q.domain]),
+          ...params,
           Math.max(1, Math.floor(q.limit)),
           Math.max(0, Math.floor(q.offset)),
         ).map((r) => {
@@ -106,7 +104,7 @@ export function senderGroupsOver(
     emailsMatching: async (ws, accountIds, q) =>
       guard(() => {
         if (accountIds.length === 0) return 0;
-        const { where, having } = filterSql(q.filter);
+        const { where, params, having } = filterSql(q.filter, { ws, accountIds, ...q });
         const marks = accountIds.map(() => "?").join(", ");
         const row = emailsRow.parse(
           one(
@@ -120,27 +118,35 @@ export function senderGroupsOver(
             ws,
             ...accountIds,
             q.category,
+            ...params,
           ),
         );
         return row.emails;
       }),
-    messageIdsOfSenders: async (ws, accountId, category, keys, limit) =>
-      guard(() =>
-        all(
+    messageIdsOfSenders: async (ws, accountId, category, keys, limit, listed) =>
+      guard(() => {
+        const { where, params } = filterSql(listed?.filter, {
+          ws,
+          accountIds: [accountId],
+          category,
+          protectingSignals: listed?.protectingSignals ?? [],
+        });
+        return all(
           `SELECT m.id AS id ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
              AND (${GROUP_KEY} IN (SELECT value FROM json_each(?))
                OR 's:' || m.sender_hash IN (SELECT value FROM json_each(?)))
-             AND ${NOT_HANDLED}
+             AND ${NOT_HANDLED} AND ${where}
            ORDER BY m.received_at DESC, m.id LIMIT ?`,
           ws,
           accountId,
           category,
           JSON.stringify(keys),
           JSON.stringify(keys),
+          ...params,
           Math.max(0, Math.floor(limit)),
-        ).map((r) => messageIdSchema.parse(r.id)),
-      ),
+        ).map((r) => messageIdSchema.parse(r.id));
+      }),
     typeSummary: async (ws, accountId) =>
       guard(() =>
         all(

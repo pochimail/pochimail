@@ -96,6 +96,8 @@ export const reviewQueries = {
         .array(z.string().max(200))
         .min(1)
         .max(REVIEW_PAGE_SIZE * 20),
+      /** The recommendation the list was opened with: only the emails that list shows, so what is shown is what is acted on. */
+      review: z.enum(REVIEW_FILTERS).optional(),
     }),
     output: z.object({ messageIds: z.array(messageId).max(SENDER_MESSAGES_MAX) }),
   },

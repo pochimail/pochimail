@@ -20,7 +20,7 @@ const signal = (n: number, kind: string, confidence: number) => ({
 });
 
 /**
- * Six newsletters, one sender each. msg-1 waits for a reply (sure); msg-2 is unsure and clean; msg-3 is clean and can be
+ * Six newsletters, one sender each. msg-1 waits for a reply (sure); msg-2 is unsure (never offered for cleanup); msg-3 is clean and can be
  * unsubscribed from; msg-4 is clean and kept; msg-5 waits for a reply and is from an important sender (both sure);
  * msg-6 has an unsure deadline.
  */
@@ -93,8 +93,8 @@ const EXPECTED: Record<ReviewFilter, string[]> = {
   waiting: ["msg-1"],
   deadlines: [],
   important: ["msg-5"],
-  delete: ["msg-4", "msg-3", "msg-2"],
-  archive: ["msg-4", "msg-3", "msg-2"],
+  delete: ["msg-4", "msg-3"],
+  archive: ["msg-4", "msg-3"],
   unsubscribe: ["msg-3"],
 };
 
@@ -147,43 +147,62 @@ const senderFilterChecks: readonly Check<H>[] = [
       }
     },
   ),
-  // Guards: a list that counts only part of a group's mail while the actions reach all of it.
-  check("a cleanup filter counts every decided email of a group, sure or not", async (h) => {
-    await write(h, async (tx) => {
-      await tx.repositories.messages.upsertMany(
-        [1, 2].map((n) => makeIncomingMessage(n, { from: "a@example.com", size: 100 })),
-      );
-      for (const n of [1, 2]) {
-        await tx.repositories.messages.setCategory(WS_A, `msg-${n}` as MessageId, "promotion");
-        await tx.repositories.derived.save(
-          makeDerived(n, { category: "promotion", confidence: n === 2 ? 0.4 : 0.9 }),
+  // Guards: unsure mail offered for cleanup, or a row that counts mail an action does not reach (or the other way round).
+  check(
+    "a cleanup filter shows and reaches only the sure emails of a group; a group of unsure emails is not offered",
+    async (h) => {
+      await write(h, async (tx) => {
+        await tx.repositories.messages.upsertMany([
+          ...[1, 2].map((n) => makeIncomingMessage(n, { from: "a@example.com", size: 100 })),
+          ...[3, 4].map((n) => makeIncomingMessage(n, { from: "b@example.com", size: 100 })),
+        ]);
+        for (const n of [1, 2, 3, 4]) {
+          await tx.repositories.messages.setCategory(WS_A, `msg-${n}` as MessageId, "promotion");
+          await tx.repositories.derived.save(
+            makeDerived(n, { category: "promotion", confidence: n === 1 ? 0.9 : 0.4 }),
+          );
+        }
+      });
+      const facts = h.uow.reads.mailboxFacts;
+      for (const filter of ["delete", "archive"] as const) {
+        const groups = unwrap(
+          await facts.senderGroups(WS_A, ACCOUNT_1, {
+            category: "promotion",
+            protectingSignals: PROTECTING_SIGNALS,
+            sort: "recent",
+            limit: 10,
+            offset: 0,
+            filter,
+          }),
         );
+        expect([filter, groups.map((g) => [g.latestMessageId, g.count, g.size])]).toEqual([
+          filter,
+          [["msg-1", 1, 100]],
+        ]);
+        expect([filter, await totalOf(h, filter, "promotion")]).toEqual([filter, 1]);
+        const keys = unwrap(
+          await facts.senderGroups(WS_A, ACCOUNT_1, {
+            category: "promotion",
+            protectingSignals: PROTECTING_SIGNALS,
+            sort: "recent",
+            limit: 10,
+            offset: 0,
+          }),
+        ).map((g) => g.key);
+        const reached = unwrap(
+          await facts.messageIdsOfSenders(WS_A, ACCOUNT_1, "promotion", keys, 100, {
+            protectingSignals: PROTECTING_SIGNALS,
+            filter,
+          }),
+        );
+        expect([filter, [...reached]]).toEqual([filter, ["msg-1"]]);
+        const all = unwrap(
+          await facts.messageIdsOfSenders(WS_A, ACCOUNT_1, "promotion", keys, 100),
+        );
+        expect([...all].sort()).toEqual(["msg-1", "msg-2", "msg-3", "msg-4"]);
       }
-    });
-    const [group] = unwrap(
-      await h.uow.reads.mailboxFacts.senderGroups(WS_A, ACCOUNT_1, {
-        category: "promotion",
-        protectingSignals: PROTECTING_SIGNALS,
-        sort: "recent",
-        limit: 10,
-        offset: 0,
-        filter: "delete",
-      }),
-    );
-    expect([group?.count, group?.size]).toEqual([2, 200]);
-    expect(await totalOf(h, "delete", "promotion")).toBe(2);
-    expect(
-      unwrap(
-        await h.uow.reads.mailboxFacts.messageIdsOfSenders(
-          WS_A,
-          ACCOUNT_1,
-          "promotion",
-          [group?.key ?? ""],
-          100,
-        ),
-      ),
-    ).toHaveLength(2);
-  }),
+    },
+  ),
   check("senderGroups says which single sender is kept", async (h) => {
     await seed(h);
     const kept = (await rowsFor(h)).filter((g) => g.kept).map((g) => g.latestMessageId);

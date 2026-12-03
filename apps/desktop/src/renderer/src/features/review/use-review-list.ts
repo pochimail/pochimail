@@ -97,6 +97,7 @@ export function useReviewList(type: EmailType, review?: ReviewFilter) {
       const { messageIds } = await client.call("review.senderMessages", {
         accountId,
         type,
+        ...(review === undefined ? {} : { review }),
         senderKeys: chosen.filter((item) => item.accountId === accountId).map((i) => i.senderKey),
       });
       if (messageIds.length > 0) groups.push({ accountId, messageIds });

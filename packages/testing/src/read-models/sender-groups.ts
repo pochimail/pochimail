@@ -58,22 +58,46 @@ function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefin
     case "important":
       return isSure(d, ws, m, SIGNAL.important);
     default:
-      return true;
+      return (d.derived.get(key(ws, m.id))?.confidence ?? 0) >= UNSURE_BELOW;
   }
+}
+
+const isCleanup = (filter: ReviewFilter | undefined): boolean =>
+  filter === "delete" || filter === "archive" || filter === "unsubscribe";
+
+/**
+ * The mail a list shows: the SQL read model's `where`. The cleanup filters leave out any group holding a protecting
+ * signal on a decided message, sure or not.
+ */
+function shown(
+  d: Data,
+  ws: string,
+  accountId: string,
+  category: string,
+  q: Pick<SenderGroupsQuery, "filter" | "protectingSignals">,
+): Message[] {
+  const all = decided(d, ws, accountId, category);
+  const held = new Set(
+    isCleanup(q.filter)
+      ? all
+          .filter((m) => q.protectingSignals.some((kind) => d.signals.has(key(ws, m.id, kind))))
+          .map((m) => groupKey(domainOf(d, ws, m), m))
+      : [],
+  );
+  return all.filter(
+    (m) => counted(d, ws, m, q.filter) && !held.has(groupKey(domainOf(d, ws, m), m)),
+  );
 }
 
 /** The groups that stay: the SQL read model's `having`. */
 function stays(filter: ReviewFilter | undefined, g: SenderGroup): boolean {
-  if (filter === "delete" || filter === "archive") return !g.protecting;
-  if (filter === "unsubscribe") return !g.protecting && g.canUnsubscribe && !g.kept;
-  return true;
+  return filter === "unsubscribe" ? g.canUnsubscribe && !g.kept : true;
 }
 
 /** Every group of one account's type for the query, unsorted and unpaged. */
 function groupsOf(d: Data, ws: string, accountId: string, q: SenderGroupsQuery): SenderGroup[] {
   const byKey = new Map<string, Message[]>();
-  for (const m of decided(d, ws, accountId, q.category)) {
-    if (!counted(d, ws, m, q.filter)) continue;
+  for (const m of shown(d, ws, accountId, q.category, q)) {
     const domain = domainOf(d, ws, m);
     if (q.domain !== undefined && domain !== q.domain) continue;
     const k = q.domain === undefined ? groupKey(domain, m) : `s:${m.senderHash}`;
@@ -138,10 +162,13 @@ export function senderGroupsOver(
           )
           .reduce((sum, g) => sum + g.count, 0),
       ),
-    messageIdsOfSenders: async (ws, accountId, category, keys, limit) => {
+    messageIdsOfSenders: async (ws, accountId, category, keys, limit, listed) => {
       const d = data();
       return ok(
-        decided(d, ws, accountId, category)
+        shown(d, ws, accountId, category, {
+          protectingSignals: listed?.protectingSignals ?? [],
+          ...(listed?.filter === undefined ? {} : { filter: listed.filter }),
+        })
           .filter(
             (m) =>
               keys.includes(groupKey(domainOf(d, ws, m), m)) || keys.includes(`s:${m.senderHash}`),

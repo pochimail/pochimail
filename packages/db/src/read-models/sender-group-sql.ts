@@ -1,0 +1,85 @@
+import {
+  type ReviewFilter,
+  ATTENTION_SIGNALS_BY_FILTER as SIGNAL,
+} from "@pochimail/cleanup/policies/review-filters";
+import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
+import { NOT_HANDLED } from "./handled.ts";
+
+/** The group a message belongs to: its company when the domain is known, else its sender. */
+export const GROUP_KEY =
+  "CASE WHEN sd.domain IS NULL THEN 's:' || m.sender_hash ELSE 'd:' || sd.domain END";
+export const FROM_DECIDED = `FROM message m
+  JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
+  LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
+    AND sd.sender_hash = m.sender_hash`;
+
+/** A sure signal of this kind on message `m`. */
+const sure = (kind: string) =>
+  `EXISTS (SELECT 1 FROM signal s WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
+     AND s.kind = '${kind}' AND s.confidence >= ${UNSURE_BELOW})`;
+
+/** Per group: some message carries a protecting signal (one bound parameter: the signal kinds as JSON). */
+export const PROTECTING = `sum(EXISTS (SELECT 1 FROM signal s
+  WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
+    AND s.kind IN (SELECT value FROM json_each(?)))) AS protecting`;
+
+/** Per group: it is one sender the person marked Keep. */
+export const KEPT = `CASE WHEN count(DISTINCT m.sender_hash) = 1 AND m.sender_hash <> ''
+    AND EXISTS (SELECT 1 FROM keep_rule k WHERE k.workspace_id = m.workspace_id
+      AND k.account_id = m.account_id AND k.sender_hash = m.sender_hash)
+  THEN 1 ELSE 0 END AS kept`;
+
+const CONFIDENT = `d.confidence >= ${UNSURE_BELOW}`;
+
+export interface FilterScope {
+  readonly ws: string;
+  readonly accountIds: readonly string[];
+  readonly category: string;
+  readonly protectingSignals: readonly string[];
+}
+
+/**
+ * The groups with a protecting signal on any decided, not archived or trashed message, sure or not (ADR 0012): the
+ * cleanup filters leave them out whole. Binds the workspace, the accounts, the type and the signal kinds.
+ */
+const protectedGroups = (accountIds: readonly string[]) =>
+  `SELECT m.account_id, ${GROUP_KEY} ${FROM_DECIDED}
+   WHERE m.workspace_id = ? AND m.account_id IN (${accountIds.map(() => "?").join(", ")})
+     AND m.category = ? AND ${NOT_HANDLED}
+     AND EXISTS (SELECT 1 FROM signal s WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
+       AND s.kind IN (SELECT value FROM json_each(?)))`;
+
+const cleanup = (having: string, scope: FilterScope) => ({
+  where: `${CONFIDENT} AND (m.account_id, ${GROUP_KEY}) NOT IN (${protectedGroups(scope.accountIds)})`,
+  params: [scope.ws, ...scope.accountIds, scope.category, JSON.stringify(scope.protectingSignals)],
+  having,
+});
+
+const attention = (where: string) => ({ where, params: [], having: "1" });
+
+/**
+ * What a recommendation lists, as SQL: `where` picks the messages, `params` binds what it needs, `having` the groups
+ * that stay. The cleanup filters keep only sure decisions and leave out any group holding a protecting signal, so
+ * the emails a row shows are the emails an action reaches and an unsure email is never offered. Uses the aliases
+ * `unsub` and `kept` the group queries select.
+ */
+export function filterSql(
+  filter: ReviewFilter | undefined,
+  scope: FilterScope,
+): { where: string; params: unknown[]; having: string } {
+  switch (filter) {
+    case undefined:
+      return attention("1");
+    case "waiting":
+      return attention(`${sure(SIGNAL.waiting)} AND NOT ${sure(SIGNAL.important)}`);
+    case "deadlines":
+      return attention(sure(SIGNAL.deadlines));
+    case "important":
+      return attention(sure(SIGNAL.important));
+    case "delete":
+    case "archive":
+      return cleanup("1", scope);
+    case "unsubscribe":
+      return cleanup("unsub > 0 AND kept = 0", scope);
+  }
+}

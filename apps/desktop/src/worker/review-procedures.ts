@@ -155,7 +155,7 @@ export function createReviewProcedures(
         );
       return { types: totalsByType(rows) };
     },
-    "review.senderMessages": async ({ accountId, type, senderKeys }) => ({
+    "review.senderMessages": async ({ accountId, type, senderKeys, review }) => ({
       messageIds: [
         ...unwrapOrThrow(
           await uow.reads.mailboxFacts.messageIdsOfSenders(
@@ -164,6 +164,10 @@ export function createReviewProcedures(
             type,
             senderKeys,
             SENDER_MESSAGES_MAX,
+            {
+              protectingSignals: PROTECTING_SIGNALS,
+              ...(review === undefined ? {} : { filter: review }),
+            },
           ),
         ),
       ],
