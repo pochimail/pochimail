@@ -41,6 +41,7 @@ export const createProductionProvisioner = (
     manifest,
     ...(onSwapped === undefined ? {} : { onSwapped }),
     detectTier: async () => {
+      if (e2e !== undefined) return e2e.tier;
       await mkdir(dir, { recursive: true });
       return detectHostTier({
         log,
