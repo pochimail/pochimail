@@ -2,7 +2,7 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { ACCOUNT_1, makeIncomingMessage, WS_A } from "./fixtures.ts";
+import { ACCOUNT_1, makeActionLog, makeIncomingMessage, WS_A } from "./fixtures.ts";
 import { type UnitOfWorkHarness, writeThrough as write } from "./unit-of-work-contract.ts";
 
 type H = UnitOfWorkHarness;
@@ -203,6 +203,70 @@ const senderGroupChecks: readonly Check<H>[] = [
       ),
     ).toHaveLength(2);
   }),
+  // Guards: archived or trashed mail staying in the lists and counts, or not coming back when the action is undone.
+  check(
+    "archived and trashed mail leaves the groups and counts, and comes back when the action is undone",
+    async (h) => {
+      await seed(h);
+      const facts = h.uow.reads.mailboxFacts;
+      const ids = (...n: number[]) => n.map((i) => `msg-${i}` as MessageId);
+      const INVERSE = {
+        archive: "unarchive",
+        unarchive: "archive",
+        trash: "untrash",
+        untrash: "trash",
+      } as const;
+      const log = (n: number, kind: "archive" | "unarchive" | "trash" | "untrash", m: number) =>
+        makeActionLog(n, {
+          outcome: n > 2 ? "undone" : "applied",
+          command: { kind, messageIds: ids(m) },
+          inverse: { kind: INVERSE[kind], messageIds: ids(m) },
+        });
+      const state = async () => ({
+        groups: unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, query)).map((g) => g.count),
+        ids: unwrap(
+          await facts.messageIdsOfSenders(
+            WS_A,
+            ACCOUNT_1,
+            "newsletter",
+            unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, query)).map((g) => g.key),
+            100,
+          ),
+        ).length,
+        emails: unwrap(await facts.typeSummary(WS_A, ACCOUNT_1)).find(
+          (s) => s.category === "newsletter",
+        )?.emails,
+        sidebar: unwrap(await h.uow.reads.messages.countByType(WS_A, [ACCOUNT_1])).classified
+          .newsletter,
+        handled: unwrap(await facts.handledAmong(WS_A, ids(1, 2, 3, 4))),
+      });
+      expect(await state()).toMatchObject({ groups: [1, 3], ids: 4, emails: 4, sidebar: 4 });
+
+      await write(h, async (tx) => {
+        await tx.repositories.actionLog.append(log(1, "archive", 1));
+        await tx.repositories.actionLog.append(log(2, "trash", 2));
+      });
+      expect(await state()).toEqual({
+        groups: [1, 1],
+        ids: 2,
+        emails: 2,
+        sidebar: 2,
+        handled: ["msg-1", "msg-2"],
+      });
+
+      await write(h, async (tx) => {
+        await tx.repositories.actionLog.append(log(3, "unarchive", 1));
+        await tx.repositories.actionLog.append(log(4, "untrash", 2));
+      });
+      expect(await state()).toEqual({
+        groups: [1, 3],
+        ids: 4,
+        emails: 4,
+        sidebar: 4,
+        handled: [],
+      });
+    },
+  ),
 ];
 
 /** The review lists' per-sender read, shared by both stores. */

@@ -3,6 +3,7 @@ import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import { ok, type Result } from "@pochimail/kernel/result";
 import { byText, type Data, key } from "../in-memory-store-data.ts";
 import type { ReadRepositories } from "../uow-types.ts";
+import { handledTest } from "./handled.ts";
 import { countMessages } from "./in-memory-reads.ts";
 
 type Guarded = <T>(
@@ -25,11 +26,11 @@ export const categoryReads = (
     guarded(() => {
       const classified: Record<string, number> = {};
       let unclassified = 0;
+      const handled = handledTest(data(), ws);
       for (const m of data().messages.values()) {
         if (m.workspaceId !== ws || !accountIds.includes(m.accountId)) continue;
-        if (data().derived.has(key(ws, m.id)))
-          classified[m.category] = (classified[m.category] ?? 0) + 1;
-        else unclassified += 1;
+        if (!data().derived.has(key(ws, m.id))) unclassified += 1;
+        else if (!handled(m)) classified[m.category] = (classified[m.category] ?? 0) + 1;
       }
       return ok({ classified, unclassified });
     }) as never,

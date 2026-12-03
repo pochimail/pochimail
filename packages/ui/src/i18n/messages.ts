@@ -8,6 +8,7 @@ import { modelsMessages } from "./models-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
@@ -53,6 +54,7 @@ export const messages = {
   ...scanMessages.en,
   ...reviewMessages.en,
   ...reviewListMessages.en,
+  ...reviewFilterMessages.en,
   ...activityMessages.en,
   ...documentsMessages.en,
   "review.loading": entry("Loading your review", []),

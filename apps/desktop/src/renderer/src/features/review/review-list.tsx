@@ -6,6 +6,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { ReviewFilter } from "../../lib/review-filter.ts";
 import { useTopics } from "../../lib/use-topics.ts";
 import { ReviewActionBar } from "./review-action-bar.tsx";
 import { ReviewRows } from "./review-rows.tsx";
@@ -18,14 +19,17 @@ type Listed = OutputOf<"review.senders">;
 /** The senders and the actions on their emails. */
 function Listing({
   type,
+  review,
   r,
   first,
 }: {
   readonly type: EmailType;
+  readonly review: ReviewFilter | undefined;
   readonly r: ReturnType<typeof useReviewList>;
   readonly first: Listed;
 }) {
   const t = useT();
+  const navigate = useNavigate();
   const topics = useTopics(r.accountIds, r.accountIds.length > 0);
   const [confirming, setConfirming] = useState<"trash" | "unsubscribe" | null>(null);
   const protectedOnly = type === "personal";
@@ -34,11 +38,34 @@ function Listing({
   const freed = sizes.every((size) => size !== null)
     ? sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
     : null;
+  const shown = r.items.reduce((sum, item) => sum + item.emails, 0);
   return (
     <div className="flex flex-col gap-6">
-      <p className="m-0 max-w-prose text-ui leading-normal text-muted-foreground">
-        {t(protectedOnly ? "review.list.people" : "review.list.intro", { count: first.total })}
-      </p>
+      {review === undefined ? (
+        <p className="m-0 max-w-prose text-ui leading-normal text-muted-foreground">
+          {t(protectedOnly ? "review.list.people" : "review.list.intro", { count: first.total })}
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p role="status" className="m-0 max-w-prose text-ui leading-normal text-muted-foreground">
+            {t(`review.filter.${review}`, { count: shown })}
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void navigate({
+                to: ".",
+                search: (prev) => {
+                  const { review: _shown, ...rest } = prev;
+                  return rest;
+                },
+              })
+            }
+          >
+            {t("review.filter.all")}
+          </Button>
+        </div>
+      )}
       {!protectedOnly && (
         <ReviewActionBar
           pickedCount={r.chosen.length}
@@ -98,10 +125,16 @@ function Listing({
  * One list per type, one row per sender, with the actions on their emails (#133-#137). It is read from the store, so
  * it shows at once; names follow from the provider and live in this cache only (ADR 0014).
  */
-export function ReviewList({ type }: { readonly type: EmailType }) {
+export function ReviewList({
+  type,
+  review,
+}: {
+  readonly type: EmailType;
+  readonly review?: ReviewFilter | undefined;
+}) {
   const t = useT();
   const navigate = useNavigate();
-  const r = useReviewList(type);
+  const r = useReviewList(type, review);
   const { first } = r;
   const empty = r.noAccount || first?.total === 0;
   const failed = r.list.isError;
@@ -132,7 +165,9 @@ export function ReviewList({ type }: { readonly type: EmailType }) {
           action={{ label: t("overview.retry"), onClick: () => void r.list.refetch() }}
         />
       )}
-      {first !== undefined && first.total > 0 && <Listing type={type} r={r} first={first} />}
+      {first !== undefined && first.total > 0 && (
+        <Listing type={type} review={review} r={r} first={first} />
+      )}
     </>
   );
 }

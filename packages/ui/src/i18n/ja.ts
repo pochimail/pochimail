@@ -9,6 +9,7 @@ import { modelsMessages } from "./models-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
@@ -34,6 +35,7 @@ export const ja = {
   ...scanMessages.ja,
   ...reviewMessages.ja,
   ...reviewListMessages.ja,
+  ...reviewFilterMessages.ja,
   ...activityMessages.ja,
   ...documentsMessages.ja,
   "review.loading": entry("確認する内容を読み込んでいます", []),

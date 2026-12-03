@@ -7,12 +7,15 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import type { Message } from "@pochimail/mailbox/model/message";
 import { byText, type Data, key } from "../in-memory-store-data.ts";
+import { handledTest } from "./handled.ts";
 
-/** The decided mail of one account (and type): the same selection the SQLite read model makes. */
+/** The decided mail of one account (and type) that is not archived or trashed: the same selection the SQLite read model makes. */
 function decided(d: Data, ws: string, accountId: string, category?: string): Message[] {
+  const handled = handledTest(d, ws);
   return [...d.messages.values()].filter(
     (m) =>
       m.workspaceId === ws &&
+      !handled(m) &&
       m.accountId === accountId &&
       (category === undefined || m.category === category) &&
       d.derived.has(key(ws, m.id)),
