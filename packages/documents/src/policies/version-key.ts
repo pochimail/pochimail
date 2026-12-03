@@ -8,6 +8,7 @@ export function versionKey(name: string): string {
   const stem = dot > 0 ? name.slice(0, dot) : name;
   return stem
     .toLowerCase()
+    .replace(/_/g, " ")
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
     .replace(/\(\d+\)/g, " ")
     .replace(/\b(v|ver|version|rev)[ _-]?\d+\b/g, " ")

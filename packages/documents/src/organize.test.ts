@@ -92,6 +92,8 @@ describe("kinds, names and versions", () => {
     expect(versionKey("contract final 2025.pdf")).not.toBe(key);
     expect(versionKey("Invoice 77.pdf")).not.toBe(versionKey("Invoice 78.pdf"));
     expect(versionKey("Invoice 77 (1).pdf")).toBe(versionKey("Invoice 77.pdf"));
+    expect(versionKey("Contract_v1.pdf")).toBe(versionKey("Contract_v2.pdf"));
+    expect(versionKey("Report_2026-03-12.pdf")).toBe(versionKey("Report_2026-04-01.pdf"));
   });
 
   // Guards: a file name that carries the attachment's own name, or a path outside the layout.

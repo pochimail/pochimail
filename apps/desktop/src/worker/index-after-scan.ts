@@ -1,5 +1,5 @@
 import type { IndexAttachments } from "@pochimail/documents/use-cases/index-attachments";
-import type { WorkspaceId } from "@pochimail/kernel/ids";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
 import type { DomainEventOf } from "@pochimail/workflows/events";
 
@@ -19,7 +19,7 @@ interface ScanBus {
 /**
  * Part of a scan: once an account's scan completed, the attachment metadata of its mail with documents is read from
  * the provider in bounded batches (#365). Resumable (read messages are marked); a failure is logged, never fatal. A
- * run that outlives the bus budget is never joined by a second one.
+ * run that outlives the bus budget is never joined by a second one for the same account.
  */
 export function indexAfterScan(options: {
   readonly bus: ScanBus;
@@ -28,24 +28,21 @@ export function indexAfterScan(options: {
   readonly logger: Logger;
 }): void {
   const { bus, index, workspaceId, logger } = options;
-  let running = false;
+  const running = new Set<AccountId>();
   bus.subscribe("ScanCompleted", async (event) => {
-    if (running) return;
-    running = true;
+    const { accountId } = event.payload;
+    if (running.has(accountId)) return;
+    running.add(accountId);
     try {
       for (let batch = 0; batch < MAX_BATCHES_PER_SCAN; batch += 1) {
-        const done = await index.execute(
-          workspaceId,
-          event.payload.accountId,
-          new AbortController().signal,
-        );
+        const done = await index.execute(workspaceId, accountId, new AbortController().signal);
         if (!done.ok) return logger.error("attachments not indexed", { code: done.error.code });
         if (!done.value.more) return;
       }
     } catch {
       logger.error("attachments not indexed", { code: "storage.failed" });
     } finally {
-      running = false;
+      running.delete(accountId);
     }
   });
 }
