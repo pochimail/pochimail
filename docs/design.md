@@ -3,7 +3,7 @@
 Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/`; the light desktop ones are canonical, the rest show theme and layout only. A screen that differs from its reference is rejected.
 
 ## Direction
-Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Typography, hairline rules and open space structure the page. The mascot is the only warm element.
+Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. The mascot is the only warm element.
 - Ledgers (rows, dotted leaders, tabular numbers), never stat tiles. Containers only where content needs one (summary sheet, list blocks).
 - **Catch what matters**: people waiting on you, deadlines, things to remember. Old conversations never count as "waiting on you".
 - **Clean up** is a list of recommendations ordered by impact, each a sentence ("Unsubscribe from 120 newsletters"), a one-line reason and one "Review" button. Space you can free by deleting is shown apart from email you can archive ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
@@ -19,7 +19,7 @@ Calm, sober, editorial: screens read like a typeset document, not a dashboard of
 - Radius: 3 (bars), 4 (checkbox), 6, 10 (controls), 12 (buttons), 16 (cards, panels), pill. 4px spacing grid. Targets 32px, 36px sidebar items, 44px primary buttons.
 
 ## Typography
-Two families only, self-hosted, upright (never an italic display serif): **Newsreader** for display, titles and figures, **Instrument Sans** for everything else. Japanese falls back to Hiragino Sans or Noto Sans JP. Tabular numbers for counts.
+Two families only, self-hosted, upright: **Newsreader** for display, titles and figures, **Instrument Sans** for everything else. Japanese falls back to Hiragino Sans or Noto Sans JP. Tabular numbers for counts.
 
 | Role | Size / weight | Class |
 |---|---|---|
@@ -42,14 +42,14 @@ The window is resizable, minimum 720×560. One markup, restyled by width, never 
 - Below 560px (phone, companion): top bar, bottom tab bar, single column, summary as a bottom sheet.
 
 ## Components
-shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, recommendation, ledger and signal rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo. Only these exist; screen-specific pieces live in the app.
+shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, recommendation, ledger and signal rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo. Only these exist; screen pieces live in the app.
 Text field (passphrase, rename): 13px/500 muted label 10px above; 44px high, 10px radius, 1px border, body text; focus is a 2px ring in the primary color.
 
 ## Interaction and accessibility
-Real `button`, `a`, `input`, switch, checkbox and radio, reachable by keyboard with a visible `focus-visible`. One `h1` per screen, headings never skipped. Progress uses `role="status"` with `aria-live="polite"`. Never color alone. Copy survives French and Japanese expansion ("Archive 12,940"); ellipsis plus tooltip for long names.
+Real `button`, `a`, `input`, switch, checkbox and radio, reachable by keyboard with a visible `focus-visible`. One `h1` per screen, headings never skipped. Progress uses `role="status"` with `aria-live="polite"`. Never color alone. Copy survives French and Japanese expansion ("Archive 12,940"); long names get ellipsis and tooltip.
 
 ## Anti-patterns
-No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes (Pochi's felt Scan surface is the one allowed warm exception), pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
+No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes (Pochi's felt Scan surface is the one exception), pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
 150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Only Pochi's breathing and blink loop; glance/nod/tilt are one-shot (800ms). Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Animations off share one rule: instant opacity cross-fades, final values shown, mascot still. The system setting always wins.
