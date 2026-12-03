@@ -1,6 +1,14 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   closeHarnesses,
@@ -23,6 +31,20 @@ const folder = () => {
   folders.push(dir);
   return dir;
 };
+
+/** Every file under a folder, as a path relative to it, with "/" on every system. */
+const filesIn = (dir: string): string[] =>
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      join(entry.parentPath, entry.name)
+        .slice(dir.length + 1)
+        .split(sep)
+        .join("/"),
+    )
+    .sort();
+const PDF_PATH = "PDFs/Unknown sender/2026/2026-01-02 Unknown sender document.pdf";
+const IMAGE_PATH = "Images/Unknown sender/2026/2026-01-02 Unknown sender image.jpg";
 
 const message = (id: string, day: number, owner: string) => ({
   id,
@@ -91,8 +113,8 @@ describe("documents over the real worker", () => {
     expect(
       await h.client.call("documents.save", { senders: [firstSender(first, accountId)] }),
     ).toEqual({ status: "done", saved: 2, alreadySaved: 0, failed: 0 });
-    expect(readdirSync(target).sort()).toEqual([`${NAME_MARKER}.pdf`, "scan.jpg"]);
-    expect(readFileSync(join(target, `${NAME_MARKER}.pdf`))).toEqual(Buffer.from(pdf(1)));
+    expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH]);
+    expect(readFileSync(join(target, PDF_PATH))).toEqual(Buffer.from(pdf(1)));
     expect(sendersOf(await list(h, [accountId])).every((s) => s.saved)).toBe(true);
 
     // The same bytes arrive in another message: written once, and the answer says so.
@@ -106,7 +128,7 @@ describe("documents over the real worker", () => {
       senders: [firstSender(second, accountId)],
     });
     expect(again).toEqual(expect.objectContaining({ status: "done", saved: 0, failed: 0 }));
-    expect(readdirSync(target).sort()).toEqual([`${NAME_MARKER}.pdf`, "scan.jpg"]);
+    expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH]);
   });
 
   // Guards: a document marked saved when the file could not be written.
@@ -173,6 +195,82 @@ describe("documents over the real worker", () => {
 
     await h.client.call("accounts.remove", { accountId });
     expect(h.sql("SELECT * FROM saved_document")).toEqual([]);
-    expect(existsSync(join(target, `${NAME_MARKER}.pdf`))).toBe(true);
+    expect(existsSync(join(target, PDF_PATH))).toBe(true);
+  });
+});
+
+describe("library over the real worker", () => {
+  const indexAll = async (h: RuntimeHarness, accountId: string) => {
+    for (let more = true; more; )
+      more = (await h.client.call("documents.index", { accountId })).more;
+  };
+
+  // Guards: a backfill that stores a name, or a list that cannot group by kind or show the live name.
+  it("indexes the mail already stored, keeps no name, and lists and groups by kind", async () => {
+    const { h, accountId } = await scannedMailbox();
+    await indexAll(h, accountId);
+    const dump = JSON.stringify(h.sql("SELECT * FROM attachment"));
+    expect(dump).not.toContain(NAME_MARKER);
+    expect(h.sql("SELECT * FROM attachment")).toHaveLength(2);
+    const groups = await h.client.call("documents.groups", { accountIds: [accountId], by: "kind" });
+    expect(groups.groups.map((g) => [g.key, g.count]).sort()).toEqual([
+      ["image", 1],
+      ["pdf", 1],
+    ]);
+    const files = await h.client.call("documents.files", { accountIds: [accountId] });
+    expect(files.files.map((f) => [f.kind, f.name])).toEqual(
+      expect.arrayContaining([
+        ["pdf", `${NAME_MARKER}.pdf`],
+        ["image", "scan.jpg"],
+      ]),
+    );
+    h.setGmailOffline(true);
+    const offline = await h.client.call("documents.files", {
+      accountIds: [accountId],
+      kind: "pdf",
+    });
+    expect(offline.files.map((f) => f.name)).toEqual([null]);
+  });
+
+  // Guards: Tidy moving a file Pochimail did not save, a missing Activity entry, or an Undo that loses files.
+  it("tidies loose saved files, lists it in Activity, and Undo puts them back", async () => {
+    const { h, accountId } = await scannedMailbox();
+    const target = folder();
+    h.pickFolder(target);
+    await h.client.call("documents.chooseFolder");
+    await h.client.call("documents.save", {
+      senders: [firstSender(await list(h, [accountId]), accountId)],
+    });
+    // As an older build saved them: loose in the folder, under the attachment's own name.
+    h.sql("UPDATE saved_document SET path = NULL");
+    renameSync(join(target, PDF_PATH), join(target, "old name.pdf"));
+    renameSync(join(target, IMAGE_PATH), join(target, "old scan.jpg"));
+    rmSync(join(target, "PDFs"), { recursive: true });
+    rmSync(join(target, "Images"), { recursive: true });
+    writeFileSync(join(target, "mine.txt"), "not saved by Pochimail");
+
+    expect(await h.client.call("documents.tidy")).toEqual({
+      status: "done",
+      moved: 2,
+      logged: true,
+    });
+    expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH, "mine.txt"]);
+    const activity = await h.client.call("activity.list", { accountIds: [accountId] });
+    const entry = activity.entries[0];
+    expect(entry).toMatchObject({ kind: "other", outcome: "applied", undo: "available" });
+
+    const undone = await h.client.call("cleanup.undo", { actionId: entry?.actionId ?? "" });
+    expect(undone.undone).toBe(1);
+    expect(filesIn(target)).toEqual([
+      "2026-01-02 Unknown sender document.pdf",
+      "2026-01-02 Unknown sender image.jpg",
+      "mine.txt",
+    ]);
+    // Nothing loose is left unrecorded: a second Tidy moves them again.
+    expect(await h.client.call("documents.tidy")).toEqual({
+      status: "done",
+      moved: 2,
+      logged: true,
+    });
   });
 });

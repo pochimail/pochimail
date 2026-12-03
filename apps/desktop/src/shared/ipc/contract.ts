@@ -1,6 +1,7 @@
 import { AUTONOMY_LEVELS } from "@pochimail/actions/policies/autonomy";
 import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
+import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
 import { DEVICE_NAMES } from "../platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "../settings.ts";
@@ -116,6 +117,7 @@ const queries = {
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
+      documentLayout: documentLayoutSchema.nullable().optional(),
     }),
   },
   "app.state": {
@@ -213,6 +215,7 @@ const mutations = {
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
+      documentLayout: documentLayoutSchema.nullable().optional(),
     }),
     output: z.undefined(),
   },

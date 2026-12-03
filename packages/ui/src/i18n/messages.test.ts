@@ -12,56 +12,19 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
     expect(messages["overview.email.count"].text).toMatch(/\bemails\b/);
   });
 
-  // Guards: the archive-alert-emails card must say which emails, why, and what Review does (#183).
-  it("explains the archive-alert-emails card in every locale", () => {
-    const cases = [
-      {
-        catalog: messages,
-        sentence: /archive alert emails/i,
-        reason: [
-          /automated alerts/i,
-          /not emails from people/i,
-          /review opens the list/i,
-          /nothing is archived until you approve/i,
-        ],
-      },
-      {
-        catalog: fr,
-        sentence: /archiver les emails d’alerte/i,
-        reason: [
-          /alertes automatiques/i,
-          /pas des emails de personnes/i,
-          /examiner ouvre la liste/i,
-          /rien n’est archivé avant votre accord/i,
-        ],
-      },
-      {
-        catalog: ja,
-        sentence: /通知メールをアーカイブ/,
-        reason: [
-          /自動送信された通知メール/,
-          /個人からのメールではありません/,
-          /確認する.*一覧が開き/,
-          /承認するまで何もアーカイブされません/,
-        ],
-      },
-    ];
-    for (const { catalog, sentence, reason } of cases) {
-      expect(catalog["overview.rec.notifications.sentence"].text).toMatch(sentence);
-      const detail = catalog["overview.rec.notifications.reason"].text;
-      for (const pattern of reason) expect(detail).toMatch(pattern);
-      // The explanation names the button the card actually shows.
-      expect(detail).toContain(catalog["overview.review"].text);
-    }
+  // Guards: each Overview action button naming only "Review", so five identical buttons say nothing about what opens.
+  it("names what opens on every Overview action button, in every locale", () => {
+    for (const catalog of catalogs)
+      for (const key of Object.keys(catalog).filter((k) => k.startsWith("overview.see."))) {
+        expect(catalog[key as keyof typeof catalog].params).toEqual(["count"]);
+      }
+    expect(messages["overview.see.promotions"].text).toContain("promotion");
   });
   // Guards: the pre-ADR-0012 "nothing is deleted" reassurance creeping back into the copy (#114).
   it("drops the 'nothing is deleted' reassurance from the summary, notifications and setup copy", () => {
     expect(messages["summary.sentence"].text).not.toMatch(/nothing was deleted/i);
     expect(fr["summary.sentence"].text).not.toMatch(/rien n’a été supprimé/i);
     expect(ja["summary.sentence"].text).not.toContain("削除したものはありません");
-    expect(messages["overview.rec.notifications.reason"].text).not.toMatch(/nothing is deleted/i);
-    expect(fr["overview.rec.notifications.reason"].text).not.toMatch(/rien n’est supprimé/i);
-    expect(ja["overview.rec.notifications.reason"].text).not.toContain("削除もされません");
     expect(messages["setup.invariants"].text).not.toMatch(/never delete/i);
     expect(fr["setup.invariants"].text).not.toMatch(/ne supprime jamais rien/i);
     expect(ja["setup.invariants"].text).not.toContain("何も削除せず");
@@ -75,11 +38,11 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
   // Guards: a footnote tied to category names instead of protecting signals (ADR 0012).
   it("says important-looking email is never pre-selected for you in every catalog", () => {
     expect(messages["overview.clean.never"].text).toMatch(/look important/u);
-    expect(messages["overview.clean.never"].text).toMatch(/never selected for you/u);
+    expect(messages["overview.clean.never"].text).toMatch(/never selected/u);
     expect(fr["overview.clean.never"].text).toMatch(/semblent importants/u);
     expect(fr["overview.clean.never"].text).toMatch(/jamais sélectionnés/u);
     expect(ja["overview.clean.never"].text).toContain("重要そうなメール");
-    expect(ja["overview.clean.never"].text).toContain("選択しません");
+    expect(ja["overview.clean.never"].text).toContain("選択されません");
   });
   it("covers every English key with the same placeholders (guards an untranslated string)", () => {
     for (const catalog of catalogs)

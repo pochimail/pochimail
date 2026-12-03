@@ -2,7 +2,7 @@ import { SignalRow } from "@pochimail/ui/components/signal-row";
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-/** The figure track of a `grid-cols-[...]` utility, e.g. `minmax(3rem,auto)`. */
+/** The figure track of a `grid-cols-[...]` utility, e.g. `minmax(4.5rem,auto)`. */
 function figureTrack(className: string, utility: string): string | undefined {
   const prefix = `${utility}-[`;
   const value = className.split(/\s+/).find((token) => token.startsWith(prefix));
@@ -17,9 +17,6 @@ it("sizes the figure column to its content while keeping the minimum width", () 
     </ul>,
   );
   const className = document.querySelector('[data-slot="signal-row"]')?.className ?? "";
-  expect(figureTrack(className, "grid-cols")).toMatch(/^minmax\(3rem,(auto|max-content)\)$/);
-  expect(figureTrack(className, "@narrow:grid-cols")).toMatch(
-    /^minmax\(4\.5rem,(auto|max-content)\)$/,
-  );
+  expect(figureTrack(className, "grid-cols")).toMatch(/^minmax\(4\.5rem,(auto|max-content)\)$/);
   expect(document.querySelector('[data-slot="signal-figure"]')?.textContent).toBe("12,940");
 });

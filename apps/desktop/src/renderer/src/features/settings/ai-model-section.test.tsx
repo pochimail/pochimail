@@ -86,6 +86,9 @@ describe("Settings › AI model", () => {
   it("shows each model in use with publisher, licence, size and state, and keeps the picker closed", async () => {
     fakeApp(status("T2", [embedding, big, small]));
     expect(await screen.findByRole("heading", { name: "AI model" })).toBeTruthy();
+    expect(screen.getByText(/^Pochi runs on this .+\.$/)).toBeTruthy();
+    expect(screen.getByText("Model: Big model · Ready · 5 GB on disk")).toBeTruthy();
+    expect(screen.getByText("Details")).toBeTruthy();
     expect(screen.getByText("Big model")).toBeTruthy();
     expect(screen.getByText("Embedder")).toBeTruthy();
     expect(screen.getByText("Test lab · Apache-2.0 · 5 GB on disk")).toBeTruthy();
@@ -94,8 +97,7 @@ describe("Settings › AI model", () => {
       screen.getByText("Runs on this device only. Your mail is never sent to a model host."),
     ).toBeTruthy();
     expect(screen.getByText("Detected level: T2")).toBeTruthy();
-    const details = document.querySelector("details");
-    expect(details?.open).toBe(false);
+    for (const details of document.querySelectorAll("details")) expect(details.open).toBe(false);
     expect(screen.queryByRole("button", { name: /Back to recommended/ })).toBeNull();
   });
 
@@ -126,7 +128,7 @@ describe("Settings › AI model", () => {
   it("verifies at once, and deletes only after the dialog says what is freed", async () => {
     const fake = fakeApp(status("T2", [embedding, big, small]));
     await screen.findByText("Big model");
-    await userEvent.click(screen.getAllByRole("button", { name: "Verify" })[1] as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Check files" }));
     await waitFor(() => expect(fake.calls).toEqual(["verify"]));
     await userEvent.click(screen.getByRole("button", { name: "Delete: Big model" }));
     expect(screen.getByText(/This frees 5 GB\. Pochimail goes back to simple rules/)).toBeTruthy();

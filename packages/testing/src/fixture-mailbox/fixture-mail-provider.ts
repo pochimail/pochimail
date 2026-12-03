@@ -198,6 +198,8 @@ function applyEffect(state: Entry["state"], command: Command): boolean {
       return flag("archived", true);
     case "unarchive":
       return flag("archived", false);
+    case "tidy-documents":
+    case "untidy-documents":
     case "trash":
     case "untrash":
       return false; // the fixture mailbox keeps no Trash

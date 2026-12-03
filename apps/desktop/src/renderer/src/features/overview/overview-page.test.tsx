@@ -165,7 +165,7 @@ const setup = (
 const reviewButton = (rowLabel: string) => {
   const row = screen.getByText(rowLabel).closest("li");
   if (row === null) throw new Error(`No row for ${rowLabel}`);
-  return within(row).getByRole("button", { name: "Review" });
+  return within(row).getByRole("button", { name: /^See / });
 };
 
 describe("overview", () => {
@@ -176,14 +176,13 @@ describe("overview", () => {
     expect(screen.getByText("The oldest has waited 9 days")).toBeTruthy();
     expect(screen.getByText("Unsubscribe from newsletters")).toBeTruthy();
     expect(screen.getByText("Archive alert emails")).toBeTruthy();
+    expect(screen.getByText("Automated, not from people")).toBeTruthy();
+    expect(screen.queryByText("Move old promotions to Trash")).toBeNull();
     expect(
       screen.getByText(
-        "Automated alerts, not emails from people. Review opens the list — nothing is archived until you approve.",
+        "Nothing changes until you approve it. Emails that look important are never selected.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByText("Delete old promotions")).toBeNull();
-    expect(screen.getByText("Emails that look important are never selected for you.")).toBeTruthy();
-    expect(screen.getByText("I have counts, not sizes, so I can’t show GB freed.")).toBeTruthy();
   });
 
   // Guards: the cumulative archived/saved/unsubscribed figures and the deletable GB headline (#114).
@@ -226,7 +225,7 @@ describe("overview", () => {
     for (const cell of cells) {
       expect(cell.firstElementChild?.tagName).toBe("DT");
       expect(cell.lastElementChild?.tagName).toBe("DD");
-      expect(cell.className).toContain("flex-col-reverse");
+      expect(cell.lastElementChild?.className).toContain("order-first");
     }
   });
 
@@ -244,7 +243,7 @@ describe("overview", () => {
 
   it("hides the figures area when no action has happened and nothing is deletable (guards a ledger of zeros)", async () => {
     setup({ all: { ...empty, scanned: 40 } });
-    expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
+    expect(await screen.findByText(/^Nothing needs you right now\./)).toBeTruthy();
     expect(screen.queryByText("emails archived")).toBeNull();
     expect(screen.queryByText(/you can free/)).toBeNull();
   });
@@ -404,22 +403,43 @@ describe("overview", () => {
     expect(screen.queryByText("Nothing to clean up right now.")).toBeNull();
   });
 
-  it("says nothing needs attention when the mailbox is sorted and clean (guards an empty section with no sentence)", async () => {
+  // Guards: the same "nothing needs you" sentence repeated by every empty section.
+  it("says it once, in Pochi's plan, and drops the empty sections", async () => {
     setup({ all: { ...empty, scanned: 40 } });
-    expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
-    expect(screen.getByText("Nothing to clean up right now.")).toBeTruthy();
+    expect(await screen.findAllByText(/Nothing needs you right now/)).toHaveLength(1);
+    const main = within(screen.getByRole("main"));
+    expect(main.queryByRole("heading", { name: "Needs your attention" })).toBeNull();
+    expect(main.queryByRole("heading", { name: "Clean up" })).toBeNull();
   });
 
-  // Guards: Clean up first, then Catch what matters, stacked as in the reference screen.
-  it("shows Clean up before Catch what matters in one column", async () => {
+  // Guards: "Nothing needs you" while a scan is still running and has found no rows yet.
+  it("says it is still checking while a scan runs with no rows", async () => {
+    const state = setup({ all: { ...empty, scanned: 40 } });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 10 }];
+    expect(await screen.findByText("Still checking your inbox…")).toBeTruthy();
+    expect(screen.queryByText(/^Nothing needs you right now\./)).toBeNull();
+  });
+
+  // Guards: Pochi saying something generic instead of the one specific thing to do now.
+  it("opens with Pochi's plan: the most urgent finding as a sentence with its button", async () => {
+    setup({ all: sorted });
+    const plan = (await screen.findByRole("heading", { name: "Pochi’s plan" })).closest("section");
+    expect(plan?.textContent).toContain("7 people are waiting for your reply. Start with them.");
+    expect(within(plan as HTMLElement).getByRole("button", { name: "See 7 people" })).toBeTruthy();
+  });
+
+  // Guards: one reading order (found, can do now, done), stacked in one column.
+  it("shows what needs you, then Clean up, then what Pochi did, in one column", async () => {
     setup({ all: sorted });
     expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
     await screen.findByText("people are waiting on you");
 
     const headings = within(screen.getByRole("main")).getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Pochi’s plan",
+      "Needs your attention",
       "Clean up",
-      "Catch what matters",
+      "What I’ve done",
     ]);
     const parent = headings[0]?.closest("section")?.parentElement;
     expect(parent).toBe(headings[1]?.closest("section")?.parentElement);
@@ -440,9 +460,9 @@ describe("overview", () => {
         ],
       },
     });
-    await screen.findByText("Delete old promotions");
+    await screen.findByText("Move old promotions to Trash");
     const cases = [
-      { label: "Delete old promotions", path: "/type/promotion", review: "delete" },
+      { label: "Move old promotions to Trash", path: "/type/promotion", review: "delete" },
       {
         label: "Archive alert emails",
         path: "/type/notification",
@@ -460,7 +480,7 @@ describe("overview", () => {
       expect(router.state.location.search).toMatchObject({ review });
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email/iu);
       await user.click(await screen.findByRole("button", { name: "Back to overview" }));
-      await screen.findByText("Delete old promotions");
+      await screen.findByText("Move old promotions to Trash");
     }
   });
 
@@ -493,7 +513,7 @@ describe("overview", () => {
         cleanable: [{ category: "promotion", count: 400 }],
       },
     });
-    await screen.findByText("Delete old promotions");
+    await screen.findByText("Move old promotions to Trash");
     expect(screen.getByText("400")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\d[\d,.]*\s*GB/u);
   });

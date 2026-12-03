@@ -82,6 +82,7 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
     tidyCadence: DEFAULT_APP_SETTINGS.tidyCadence,
     summaryShown: DEFAULT_APP_SETTINGS.summaryShown,
     aiModel: DEFAULT_APP_SETTINGS.aiModel,
+    documentLayout: DEFAULT_APP_SETTINGS.documentLayout,
   });
 });
 

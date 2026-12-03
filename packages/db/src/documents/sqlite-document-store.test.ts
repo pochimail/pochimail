@@ -82,6 +82,8 @@ describe("sqlite document store", () => {
         part_id: "1",
         sha256: "a".repeat(64),
         destination: "/docs",
+        path: null,
+        tidy_run: null,
         saved_at: "2026-01-01T00:00:00.000Z",
       },
     ]);

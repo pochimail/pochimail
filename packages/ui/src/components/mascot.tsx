@@ -4,6 +4,10 @@ import happyPose2x from "@pochimail/ui/assets/mascot/pochi-happy@2x.png";
 import happyPose from "@pochimail/ui/assets/mascot/pochi-happy.png";
 import nightPose2x from "@pochimail/ui/assets/mascot/pochi-night@2x.png";
 import nightPose from "@pochimail/ui/assets/mascot/pochi-night.png";
+import nightHappyPose2x from "@pochimail/ui/assets/mascot/pochi-night-happy@2x.png";
+import nightHappyPose from "@pochimail/ui/assets/mascot/pochi-night-happy.png";
+import nightReadingPose2x from "@pochimail/ui/assets/mascot/pochi-night-reading@2x.png";
+import nightReadingPose from "@pochimail/ui/assets/mascot/pochi-night-reading.png";
 import nightRim from "@pochimail/ui/assets/mascot/pochi-night-rim@2x.png?inline";
 import readingPose2x from "@pochimail/ui/assets/mascot/pochi-reading@2x.png";
 import readingPose from "@pochimail/ui/assets/mascot/pochi-reading.png";
@@ -24,6 +28,13 @@ const poses = {
 } as const;
 
 export type MascotPose = keyof typeof poses;
+
+/** The dark-mode art of a pose, shown instead of the light art under `.dark` (same face, same glasses, same eye positions). `night` is the default pose's dark art, and also a pose of its own. Saving keeps its colour in both. */
+const darkPoses: Partial<Record<MascotPose, readonly [string, string]>> = {
+  default: [nightPose, nightPose2x],
+  happy: [nightHappyPose, nightHappyPose2x],
+  reading: [nightReadingPose, nightReadingPose2x],
+};
 
 /** Alpha masks scaled by CSS (so no 1x) for charcoal poses, painted behind the art with the `mascot-rim` token in dark mode. Inlined as data URIs: Chromium fetches CSS masks in CORS mode, which fails from file://. */
 const rims: Partial<Record<MascotPose, string>> = { night: nightRim };
@@ -79,6 +90,43 @@ function useMascotIdle(enabled: boolean): MascotIdlePose | null {
   }, [enabled]);
 
   return pose;
+}
+
+const artFor = (pose: MascotPose) => {
+  const dark = darkPoses[pose];
+  return { light: poses[pose], dark, rim: rims[pose] ?? (dark ? nightRim : undefined) };
+};
+
+/** The pose's light art, plus its dark art when it has one: CSS (`.dark`) picks, so no theme state is read here. */
+function PoseImages({
+  light,
+  dark,
+  alt,
+}: {
+  light: readonly [string, string];
+  dark: readonly [string, string] | undefined;
+  alt: string;
+}) {
+  return (
+    <>
+      <img
+        data-slot="mascot-image"
+        src={light[0]}
+        srcSet={`${light[0]} 1x, ${light[1]} 2x`}
+        alt={alt}
+        className={cn("relative block h-auto w-full", dark && "dark:hidden")}
+      />
+      {dark ? (
+        <img
+          data-slot="mascot-image-dark"
+          src={dark[0]}
+          srcSet={`${dark[0]} 1x, ${dark[1]} 2x`}
+          alt={alt}
+          className="relative hidden h-auto w-full dark:block"
+        />
+      ) : null}
+    </>
+  );
 }
 
 const ShowPochiContext = React.createContext(true);
@@ -141,8 +189,7 @@ function Mascot({
     );
   }
 
-  const [x1, x2] = poses[pose];
-  const rim = rims[pose];
+  const { light, dark, rim } = artFor(pose);
   const found = reaction === "found" && animationsEnabled;
   const blinking = animationsEnabled && OPEN_EYE_POSES.has(pose);
 
@@ -180,13 +227,7 @@ function Mascot({
               style={{ maskImage: `url(${rim})`, maskSize: "100% 100%" }}
             />
           ) : null}
-          <img
-            data-slot="mascot-image"
-            src={x1}
-            srcSet={`${x1} 1x, ${x2} 2x`}
-            alt={alt}
-            className="relative block h-auto w-full"
-          />
+          <PoseImages light={light} dark={dark} alt={alt} />
         </span>
         {blinking ? (
           <span

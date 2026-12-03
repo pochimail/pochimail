@@ -47,6 +47,34 @@ export function createInMemorySavedDocumentStore(): InMemorySavedDocumentStore {
       else rows.push({ ...document });
       return ok(undefined);
     },
+    async atRoot(ws, destination) {
+      const failure = faults.take();
+      if (failure) return err(failure);
+      return ok(
+        rows.filter(
+          (r) => r.workspaceId === ws && r.destination === destination && r.path === null,
+        ),
+      );
+    },
+    async ofTidyRun(ws, run) {
+      const failure = faults.take();
+      if (failure) return err(failure);
+      return ok(rows.filter((r) => r.workspaceId === ws && r.tidyRun === run));
+    },
+    async relocate(ws, key, move) {
+      const failure = faults.take();
+      if (failure) return err(failure);
+      rows.forEach((r, at) => {
+        if (
+          r.workspaceId === ws &&
+          r.accountId === key.accountId &&
+          r.messageId === key.messageId &&
+          r.partId === key.partId
+        )
+          rows[at] = { ...r, path: move.path, tidyRun: move.tidyRun };
+      });
+      return ok(undefined);
+    },
     async lastDestination(ws) {
       const failure = faults.take();
       if (failure) return err(failure);

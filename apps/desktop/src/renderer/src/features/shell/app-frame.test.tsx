@@ -384,7 +384,7 @@ describe("app frame", () => {
     await sidebar();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /Account:/ })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /Teams/ }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: /Teams/ })).toBeNull();
   });
 
   it("counts a type as soon as scan progress brings mail, before the scan completes (guards waiting for ScanCompleted)", async () => {

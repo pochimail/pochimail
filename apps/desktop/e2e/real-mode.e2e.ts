@@ -9,7 +9,7 @@ import { startFakeModelHttp } from "@pochimail/testing/fake-model-http";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
-import { startSorting } from "./onboarding.ts";
+import { startChecking } from "./onboarding.ts";
 
 // The E2E build swaps the OS keychain for a stand-in (main/e2e-vault.ts), so this runs on every OS; the vault code around it is the real one.
 const ADDRESS = "person@example.test";
@@ -83,7 +83,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await expect(brain).not.toContainText("e2e-embedding");
       models.release();
       await expect(brain).toBeHidden();
-      await startSorting(page);
+      await startChecking(page);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       await expect(nav).toContainText(copy("overview.title"));
       // The scan has stored and typed every message when the five type counts add up to what Gmail holds.

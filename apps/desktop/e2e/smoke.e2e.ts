@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
-import { startSorting, walkToSetup } from "./onboarding.ts";
+import { startChecking, walkToSetup } from "./onboarding.ts";
 
 // A scan of the small fixture is 483 messages; 20 per 200 ms page keeps it running for several seconds.
 const SCAN_PACE_MS = 200;
@@ -21,7 +21,7 @@ test("a new user gets from Welcome to the first summary, and can pause and resum
     });
     await test.step("Connect the fixture account, then Setup", () => walkToSetup(page));
     await test.step("Overview while sorting: the numbers move", async () => {
-      await startSorting(page);
+      await startChecking(page);
       // Every count the status line shows from here on, in order: it must never go down.
       await page.evaluate(() => {
         const seen: number[] = [];

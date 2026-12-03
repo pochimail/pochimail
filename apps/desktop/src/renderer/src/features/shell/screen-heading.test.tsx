@@ -105,7 +105,7 @@ describe("screen titles", () => {
   });
 
   it.each([
-    ["/overview", "Catch what matters"],
+    ["/overview", "Pochi’s plan"],
     ["/settings", "Appearance"],
   ])("uses the token section title on %s", async (path, section) => {
     await open(path);
