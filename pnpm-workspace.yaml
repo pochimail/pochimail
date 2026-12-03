@@ -21,7 +21,7 @@ overrides:
   "@electron/asar>glob": 7.2.3
   "dir-compare>minimatch": 3.1.5
   "glob@7.2.3>minimatch": 3.1.5
-  glob: 14.0.4
-  minimatch: 11.0.4
+  glob: 14.0.7
+  minimatch: 11.0.10
 patchedDependencies:
   node-llama-cpp@3.22.3: patches/node-llama-cpp@3.22.3.patch
