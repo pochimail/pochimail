@@ -16,7 +16,6 @@ import { ActivityPage } from "./features/activity/activity-page.tsx";
 import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
-import type { ReviewTarget } from "./features/overview/overview-figures.ts";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
 import { ReviewPage } from "./features/review/review-page.tsx";
 import { TypePage } from "./features/review/type-page.tsx";
@@ -30,6 +29,7 @@ import { TopicPage } from "./features/topic/topic-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
 import { WelcomePage } from "./features/welcome/welcome-page.tsx";
 import { ErrorScreen } from "./lib/error-screen.tsx";
+import { isReviewFilter, type ReviewFilter } from "./lib/review-filter.ts";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
 
 export type RouterContext = {
@@ -48,28 +48,19 @@ function useShellPose(): MascotPose {
   return pathname === "/documents" ? "reading" : idle;
 }
 
-const REVIEW_VALUES = new Set<string>([
-  "waiting",
-  "deadlines",
-  "important",
-  "delete",
-  "archive",
-  "unsubscribe",
-] satisfies ReviewTarget["review"][]);
-
-const isReview = (value: string): value is ReviewTarget["review"] => REVIEW_VALUES.has(value);
-
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
   // The account selection (switcher) and the Review list live in the URL, so neither is kept in component state.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { account?: string; review?: ReviewTarget["review"] | undefined } => ({
+  ): { account?: string; review?: ReviewFilter | undefined } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
     review:
-      typeof search.review === "string" && isReview(search.review) ? search.review : undefined,
+      typeof search.review === "string" && isReviewFilter(search.review)
+        ? search.review
+        : undefined,
   }),
 });
 

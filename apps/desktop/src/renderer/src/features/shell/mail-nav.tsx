@@ -78,7 +78,7 @@ export function TypeItems({
           <Link
             to="/type/$typeId"
             params={{ typeId: id }}
-            search={(prev) => prev}
+            search={(prev) => ({ ...prev, review: undefined })}
             aria-label={count === 0 ? t("nav.empty", { name: label }) : undefined}
           >
             <RowContent icon={TYPE_NAV[id].icon} label={label} count={count} />
