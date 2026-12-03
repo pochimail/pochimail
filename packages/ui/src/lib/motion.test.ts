@@ -54,6 +54,10 @@ describe("motion catalog timings", () => {
         Number(new RegExp(`--animate-${name}: [\\w-]+ ([\\d.]+)s `).exec(css)?.[1]) * 1000,
         name,
       ).toBe(ms);
+    expect(
+      Number(/--animate-scan-glide: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
+      "scan-glide",
+    ).toBe(MOTION.scanGlideMs);
     for (const name of ["presence-hop"])
       expect(Number(new RegExp(`--animate-${name}: [\\w-]+ (\\d+)ms `).exec(css)?.[1]), name).toBe(
         MOTION.presenceHopMs,
@@ -67,7 +71,7 @@ describe("motion catalog timings", () => {
     expect(css).toMatch(new RegExp(`\\[data-sonner-toast\\][^}]*${MOTION.toastMs}ms`));
   });
 
-  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing may repeat, never an idle flourish or a hop.
+  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide, may repeat, never an idle flourish or a hop.
   it("only the mascot animations loop", () => {
     const loops = [...css.matchAll(/--animate-([\w-]+):[^;]*\binfinite\b/g)].map((m) => m[1]);
     expect(loops.sort()).toEqual([
@@ -76,6 +80,7 @@ describe("motion catalog timings", () => {
       "presence-breathe",
       "presence-breathe-slow",
       "presence-sway",
+      "scan-glide",
     ]);
   });
 
@@ -146,7 +151,8 @@ describe("motion catalog timings", () => {
   it("every non-mascot keyframe transform reads a --motion-shift variable", () => {
     const frames = [...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?\n {2}\}|[^\n]*\})/g)];
     const moving = frames.filter(
-      ([, name, body]) => !/^(pochi|presence)/.test(name ?? "") && /translate/.test(body ?? ""),
+      ([, name, body]) =>
+        !/^(pochi|presence|scan)/.test(name ?? "") && /translate/.test(body ?? ""),
     );
     expect(moving.length).toBeGreaterThan(0);
     for (const [, name, body] of moving)

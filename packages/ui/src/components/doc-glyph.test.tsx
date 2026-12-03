@@ -2,7 +2,7 @@ import { DocGlyph } from "@pochimail/ui/components/doc-glyph";
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-function glyph(kind: Parameters<typeof DocGlyph>[0]["kind"], issuer: string) {
+function glyph(kind: Parameters<typeof DocGlyph>[0]["kind"], issuer?: string) {
   const { container } = render(<DocGlyph kind={kind} issuer={issuer} />);
   const root = container.querySelector('[data-slot="doc-glyph"]');
   return {
@@ -38,4 +38,14 @@ it("is decorative: the row it sits in carries the words", () => {
   expect(container.querySelector('[data-slot="doc-glyph"]')?.getAttribute("aria-hidden")).toBe(
     "true",
   );
+});
+
+// Guards: a long, blank or missing issuer name overflowing the tile or leaving an empty circle.
+it("draws two letters for a long name and no monogram without a name", () => {
+  const long =
+    "The Northern Regional Electricity and Gas Distribution Company of the Eastern Provinces";
+  expect(glyph("invoice", long).monogram?.textContent).toBe("TN");
+  expect(glyph("invoice", "").monogram).toBeNull();
+  expect(glyph("invoice", "   ").monogram).toBeNull();
+  expect(glyph("invoice").monogram).toBeNull();
 });

@@ -1,46 +1,60 @@
-import { ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
+import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-// Guards: a status change that is not announced, or a line that implies a total the scan does not know.
-it("is one polite live region that keeps its place while the text changes", () => {
-  const { rerender } = render(<ScanStatusLine status="idle">Checked 4 min ago</ScanStatusLine>);
-  const region = screen.getByRole("status");
-  expect(region.getAttribute("aria-live")).toBe("polite");
-  rerender(
-    <ScanStatusLine status="offline">Offline. I will check when you are back</ScanStatusLine>,
-  );
-  expect(screen.getByRole("status")).toBe(region);
-  expect(region.textContent).toContain("Offline");
-  expect(region.dataset.status).toBe("offline");
-});
-
-it("shows a named progress line only while scanning with a known total", () => {
+// Guards: a status change that is not announced, or the percentage chattering through the live region at every tick.
+it("announces the status words politely and keeps the percentage out of the live region", () => {
   const { rerender } = render(
-    <ScanStatusLine status="scanning" progress={42}>
-      Reading · 42%
+    <ScanStatusLine status="scanning" progress={42} locale="en">
+      Reading
     </ScanStatusLine>,
   );
-  const bar = screen.getByRole("progressbar", { name: "Reading · 42%" });
-  expect(bar.getAttribute("aria-valuenow")).toBe("42");
-  expect(document.querySelector<HTMLElement>('[data-slot="scan-status-fill"]')?.style.width).toBe(
-    "42%",
+  const region = screen.getByRole("status");
+  expect(region.getAttribute("aria-live")).toBe("polite");
+  expect(region.textContent).toBe("Reading");
+  expect(document.querySelector('[data-slot="scan-status-line"]')?.textContent).toContain("42%");
+  rerender(
+    <ScanStatusLine status="scanning" progress={43} locale="en">
+      Reading
+    </ScanStatusLine>,
   );
-  rerender(<ScanStatusLine status="scanning">Reading</ScanStatusLine>);
-  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByRole("status")).toBe(region);
+  rerender(<ScanStatusLine status="offline">Offline</ScanStatusLine>);
+  expect(screen.getByRole("status")).toBe(region);
+  expect(region.textContent).toBe("Offline");
+});
+
+// Guards: a percentage shown when the scan has no total, or after it stopped being a scan.
+it("shows a percentage only while scanning with a known total", () => {
+  const text = () => document.querySelector('[data-slot="scan-status-line"]')?.textContent ?? "";
+  const { rerender } = render(<ScanStatusLine status="scanning">Reading</ScanStatusLine>);
+  expect(text()).not.toContain("%");
   rerender(
     <ScanStatusLine status="done" progress={100}>
       Done
     </ScanStatusLine>,
   );
-  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(text()).not.toContain("%");
 });
 
-it("renders the caller's action beside the text", () => {
+// Guards: an action without a name, or a shortcut hint that is not part of the button.
+it("renders the one action, as a keyboard-reachable button with its shortcut hint", () => {
   render(
-    <ScanStatusLine status="idle" action={<button type="button">Check now</button>}>
+    <ScanStatusLine
+      status="idle"
+      action={<ScanStatusAction shortcut="⌘R">Scan now</ScanStatusAction>}
+    >
       Checked 4 min ago
     </ScanStatusLine>,
   );
-  expect(screen.getByRole("button", { name: "Check now" })).toBeTruthy();
+  const button = screen.getByRole("button", { name: /Scan now/ });
+  expect(button.textContent).toBe("Scan now⌘R");
+  expect(button.tagName).toBe("BUTTON");
+});
+
+it("has no action when offline, and no colored block", () => {
+  render(<ScanStatusLine status="offline">Offline</ScanStatusLine>);
+  expect(screen.queryByRole("button")).toBeNull();
+  const line = document.querySelector('[data-slot="scan-status-line"]');
+  expect(line?.className).not.toMatch(/\bbg-/);
 });

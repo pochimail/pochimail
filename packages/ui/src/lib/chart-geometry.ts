@@ -1,16 +1,17 @@
 export type PlotPoint = { x: number; y: number };
 
-/** Points of a series on a width by height plot: first value at the left edge, last at the right, zero at the bottom. `inset` keeps the stroke inside the plot. */
+/** Points of a series on a width by height plot: first value at the left edge, last at the right (a lone value sits at the right, today), zero at the bottom. Negative and non-finite values count as zero. `inset` keeps the stroke inside the plot. */
 export function plotPoints(
   values: number[],
   width: number,
   height: number,
   inset: number,
 ): PlotPoint[] {
-  const max = Math.max(...values, 1);
-  const steps = Math.max(values.length - 1, 1);
-  return values.map((value, index) => ({
-    x: (index / steps) * width,
+  const clean = values.map((value) => (Number.isFinite(value) ? Math.max(0, value) : 0));
+  const max = Math.max(...clean, 1);
+  const steps = Math.max(clean.length - 1, 1);
+  return clean.map((value, index) => ({
+    x: clean.length === 1 ? width : (index / steps) * width,
     y: height - inset - (value / max) * (height - 2 * inset),
   }));
 }

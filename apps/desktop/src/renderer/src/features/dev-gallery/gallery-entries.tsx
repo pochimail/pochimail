@@ -2,6 +2,8 @@ import { Mascot } from "@pochimail/ui/components/mascot";
 import * as mascotStories from "@pochimail/ui/components/mascot.stories";
 import * as motionStories from "@pochimail/ui/components/motion.stories";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
+import { ScanProgress } from "@pochimail/ui/components/scan-progress";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type ComponentType, createElement, type ReactElement } from "react";
 import * as scanDockStories from "../shell/scan-dock.stories.tsx";
 import * as stateStories from "../states/required-states.stories.tsx";
@@ -28,6 +30,11 @@ export const stateEntries: GalleryEntry[] = [
 
 // Pochi's two moments (docs/design.md › Motion catalog) live in the mascot stories as args-only stories, so they render the same Mascot with those stories' args.
 const mascotArgs = mascotStories.default.args;
+function ScanProgressUnknown() {
+  const t = useT();
+  return <ScanProgress>{t("scan.dock.running")}</ScanProgress>;
+}
+
 export const motionEntries: GalleryEntry[] = [
   ...fromStories(motionStories),
   {
@@ -39,6 +46,11 @@ export const motionEntries: GalleryEntry[] = [
     id: "PochiPresent",
     name: "PochiPresent",
     render: () => <PochiPresence state="thinking" />,
+  },
+  {
+    id: "ScanProgressUnknown",
+    name: "ScanProgressUnknown",
+    render: () => <ScanProgressUnknown />,
   },
   {
     id: "PochiIdleFlourish",

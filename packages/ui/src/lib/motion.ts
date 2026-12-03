@@ -47,6 +47,8 @@ export const MOTION = {
   presenceLookMs: 700,
   presenceLookReturnMs: 900,
   presencePoseFadeMs: 240,
+  /** ScanProgress while the total is unknown: one calm glide. Not in the board. */
+  scanGlideMs: 2400,
 } as const;
 
 /** Spring for Pochi sliding up or down at the Scan control (a spring, not a linear slide). */

@@ -67,8 +67,11 @@ const textPairs: [string, string][] = [
   ["background", "destructive"], // destructive button label
   // Pochi's pick as text, on the surfaces and on its own soft fill.
   ...["background", "card", "muted", "pick-soft"].map((s): [string, string] => ["pick-ink", s]),
-  // Ink steps used as text or lines (data labels, line charts).
-  ...["background", "card"].map((s): [string, string] => ["ink-2", s]),
+  // Text on the ink fills of the sender map and the document monogram (a card-colored letter on ink-1 or ink-2).
+  ["foreground", "ink-5"],
+  ["muted-foreground", "ink-5"],
+  ["card", "ink-1"],
+  ["card", "ink-2"],
 ];
 const types = Object.keys(json.color.type ?? {}).map((n) => `type-${n}`);
 const graphicPairs: [string, string][] = [
@@ -82,12 +85,21 @@ const graphicPairs: [string, string][] = [
   // Composites (M4-03): hatched storage segment and ledger bar fill on the muted track, progress fill on its track.
   ["foreground-tertiary", "muted"],
   ["primary", "muted"],
-  // Data views: the ink lines and the pick's stripes and outline. ink-3 to ink-5 are fills that a label always names, so they carry no ratio.
-  ...["background", "card", "muted"].flatMap((s): [string, string][] => [
+  // Data views (WCAG 1.4.11): ink lines and borders, the pick's stripes and outline, and the focus ring, on every surface and fill they touch. ink-4 and ink-5 are fills that a border or a label always names.
+  ...["background", "card", "muted", "sidebar"].flatMap((s): [string, string][] => [
+    ["ink-1", s],
     ["ink-2", s],
+    ["ink-3", s],
     ["pick", s],
   ]),
+  ["ink-2", "ink-5"],
+  ["ink-3", "ink-5"],
+  ["pick", "ink-5"],
   ["pick", "pick-soft"],
+  ["ring", "ink-5"],
+  ["ring", "pick-soft"],
+  ["ring", "muted"],
+  ["ring", "sidebar"],
   ...types.map((c): [string, string] => [c, "muted"]),
   ...types.flatMap((c): [string, string][] => [
     [c, "background"],
@@ -231,4 +243,19 @@ describe.each(["light", "dark"] as const)("%s theme dialog", (theme) => {
     expect(contrast(border, surfaceColor)).toBeGreaterThanOrEqual(1.1);
     expect(contrast(outline, surfaceColor)).toBeGreaterThanOrEqual(1.1);
   });
+});
+
+// Guards: Windows high contrast erasing a fill or a border, which turns a data view into an empty box. These parts name the system colors that replace theirs.
+it.each([
+  "bar-chart",
+  "sparkline",
+  "growth-line",
+  "space-bar",
+  "sender-map",
+  "doc-glyph",
+  "scan-progress",
+  "scan-status-line",
+])("%s keeps its marks in forced colors", (name) => {
+  const src = readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8");
+  expect(src).toContain("forced-colors:");
 });

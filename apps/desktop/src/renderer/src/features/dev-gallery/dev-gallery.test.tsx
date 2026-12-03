@@ -75,6 +75,7 @@ const momentEntry: Record<string, string> = {
   "Clean up, then undo": "CleanUpThenUndo",
   "Pochi at rest": "PochiAtRest",
   "Pochi present": "PochiPresent",
+  "Scan, total unknown": "ScanProgressUnknown",
   "Pochi idle flourish": "PochiIdleFlourish",
   "Pochi finds something": "PochiFindsSomething",
   "Summary arrives": "SummarySheet",

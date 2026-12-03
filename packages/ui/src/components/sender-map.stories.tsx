@@ -1,8 +1,26 @@
-import { type SenderBox, SenderMap } from "@pochimail/ui/components/sender-map";
+import {
+  type SenderBox,
+  SenderMap,
+  type SmallerSenders,
+} from "@pochimail/ui/components/sender-map";
+import { formatCount } from "@pochimail/ui/lib/format-number";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator, lightDecorator } from "./story-utils";
 
-const names = [
+const describeSmaller = ({ senders, emails }: SmallerSenders) => ({
+  label: `${senders} smaller senders`,
+  countLabel: `${formatCount(emails, "en")} emails`,
+});
+
+const sender = (label: string, count: number, pick = false): SenderBox => ({
+  id: label,
+  label,
+  count,
+  countLabel: `${count.toLocaleString("en")} emails`,
+  ...(pick ? { pick: "Pochi would leave it" } : {}),
+});
+
+const named: [string, number, boolean][] = [
   ["Local Post", 163, false],
   ["Field Gazette", 96, true],
   ["Little Brief", 70, false],
@@ -21,23 +39,27 @@ const names = [
   ["Weekly Folio", 11, false],
   ["Quiet Press", 9, true],
   ["Daily Margin", 7, false],
-] as const;
+];
 
-const senders: SenderBox[] = names.map(([label, count, pick]) => ({
-  id: label,
-  label,
-  count,
-  countLabel: `${count} emails`,
-  ...(pick ? { pick: "Pochi would leave it" } : {}),
-}));
+/** A mailbox with a long tail: counts fall off like a power law, a sixth of the senders are picks. */
+const longTail = (length: number, biggest: number): SenderBox[] =>
+  Array.from({ length }, (_, index) =>
+    sender(
+      `Sender ${index + 1}`,
+      Math.max(1, Math.round(biggest / (index + 1) ** 1.1)),
+      index % 6 === 2,
+    ),
+  );
 
 const meta = {
   title: "Data/SenderMap",
   component: SenderMap,
   decorators: [lightDecorator],
   args: {
-    senders,
+    senders: named.map(([label, count, pick]) => sender(label, count, pick)),
     onSelect: () => {},
+    describeSmaller,
+    locale: "en",
     children:
       "Newsletter senders by number of emails. Striped boxes are the ones Pochi would leave.",
   },
@@ -46,5 +68,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Typical: Story = {};
 export const Dark: Story = { decorators: [darkDecorator] };
+export const OneSender: Story = { args: { senders: [sender("Local Post", 15)] } };
+export const FifteenEmails: Story = {
+  args: {
+    senders: [
+      sender("Local Post", 6),
+      sender("Field Gazette", 4, true),
+      sender("Little Brief", 3),
+      sender("Pixel Review", 1),
+      sender("Slow Digest", 1),
+    ],
+  },
+};
+export const SixtySenders: Story = { args: { senders: longTail(60, 4200) } };
+export const HugeMailbox: Story = { args: { senders: longTail(60, 128400) } };
+export const FiveHundredSenders: Story = { args: { senders: longTail(500, 18000) } };
+export const HugeMailboxDark: Story = {
+  decorators: [darkDecorator],
+  args: { senders: longTail(60, 128400) },
+};
+export const Empty: Story = { args: { senders: [] } };
