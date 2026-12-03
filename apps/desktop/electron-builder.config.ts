@@ -4,6 +4,7 @@ import type { Configuration } from "electron-builder";
 import { applyFuses } from "./packaging/apply-fuses.ts";
 import { RELEASE_ASSETS } from "./packaging/release-assets.ts";
 import { signingFor } from "./packaging/signing-mode.ts";
+import { sourceBuildOnly } from "./packaging/source-build-only.ts";
 
 /** The repository URL lives in the root package.json only (AGENTS.md); .deb metadata needs a homepage, derived from it. */
 const rootManifest = JSON.parse(
@@ -63,6 +64,7 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
       "!node_modules/node-llama-cpp/llama/gitRelease.bundle",
       "!node_modules/@node-llama-cpp/*-cuda*/**",
       "!node_modules/@node-llama-cpp/*-vulkan*/**",
+      ...sourceBuildOnly.map((name) => `!node_modules/${name}/**`),
     ],
     // dlopen cannot read a .node file inside app.asar. The driver ships Node-API prebuilds for all six OS/CPU pairs.
     // The same holds for the local model runtimes: onnxruntime-node (embeddings), node-llama-cpp's per-platform binary
