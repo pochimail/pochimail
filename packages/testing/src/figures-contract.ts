@@ -95,6 +95,7 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
       expect([...figures].sort((a, b) => (a.accountId < b.accountId ? -1 : 1))).toEqual([
         {
           accountId: ACCOUNT_1,
+          emails: 3,
           archived: 1,
           savedCount: 2,
           savedSize: 1_000,
@@ -104,6 +105,7 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
         },
         {
           accountId: other,
+          emails: 1,
           archived: 0,
           savedCount: 1,
           savedSize: 200,

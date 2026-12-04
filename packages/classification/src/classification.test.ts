@@ -22,6 +22,7 @@ import {
 } from "./testing/fake-ai.ts";
 import { createGroundTruthClassifier } from "./testing/ground-truth-classifier.ts";
 import { createInMemoryClassification } from "./testing/in-memory-classification.ts";
+import { refreshSignalsContract } from "./testing/refresh-signals-contract.ts";
 import { ACCOUNT_1, live, WS_A } from "./testing/samples.ts";
 import { signalRepositoryContract } from "./testing/signal-repository-contract.ts";
 import { signalsContract } from "./testing/signals-contract.ts";
@@ -51,6 +52,7 @@ const signalsHarness = () => {
   };
 };
 signalsContract(signalsHarness);
+refreshSignalsContract(signalsHarness);
 signalsSafetyContract(signalsHarness);
 classifierContract(createFakeClassifier);
 embedderContract(() => createFakeEmbedder(8));

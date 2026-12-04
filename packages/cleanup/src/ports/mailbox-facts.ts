@@ -46,12 +46,29 @@ export interface DecisionFact {
 }
 
 /**
+ * What needs the person, counted from the stored signals over the same mail the review lists show, so each figure is
+ * the total of the list its button opens.
+ */
+export interface AttentionCounts {
+  /** Emails per signal kind (a message may carry several); only signals the detector is sure of. */
+  readonly signals: Readonly<Record<string, number>>;
+  /** Emails waiting for a reply that are not also from an important sender, so none counts twice. */
+  readonly waiting: number;
+  /** Distinct emails that need a reply, have a deadline or come from an important sender. */
+  readonly toReview: number;
+  /** When the oldest email still needing a reply was received; null when none. */
+  readonly oldestWaitingAt: string | null;
+}
+
+/**
  * One account's Overview figures (#114), aggregated over its stored rows. Sizes are bytes;
  * a row whose size or attachment facts are unknown (stored before the provider reported them)
  * adds nothing to the sums, and an unknown archived marker is not counted as archived.
  */
 export interface AccountFigures {
   readonly accountId: AccountId;
+  /** Messages stored for the account. */
+  readonly emails: number;
   /** Messages an applied archive action left out of the inbox. */
   readonly archived: number;
   /** Attachments the stored messages carry; a count only, never a name (ADR 0014). */
@@ -155,6 +172,11 @@ export interface MailboxFacts {
     accountIds: readonly AccountId[],
     q: Pick<SenderGroupsQuery, "category" | "protectingSignals" | "filter">,
   ): AsyncResult<number, StorageError>;
+  /** The attention counts over these accounts: one aggregate read, whatever the mailbox size. */
+  attention(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+  ): AsyncResult<AttentionCounts, StorageError>;
   /**
    * The ids of the account's decided mail of one type from these groups (`SenderGroup.key`), at most `limit`. With
    * `listed`, only the mail that list shows: for a cleanup filter, the sure decisions of the groups it keeps.

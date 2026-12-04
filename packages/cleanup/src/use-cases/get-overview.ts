@@ -10,8 +10,8 @@ import {
   PROTECTING_SIGNALS,
 } from "../policies/labels.ts";
 import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
+import { oldestWaitingDays } from "../policies/waiting-age.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
-import { SummarizeMailbox } from "./summarize-mailbox.ts";
 
 /** The action- and size-derived figures (#114), summed over the selected accounts. Sizes are bytes. */
 export interface OverviewFigures {
@@ -55,8 +55,8 @@ export class GetOverview {
     const accounts = await this.deps.uow.reads.mailboxFacts.accountIds(workspaceId);
     if (!accounts.ok) return accounts;
     const ids = accounts.value.filter((id) => accountId === undefined || id === accountId);
-    const summary = await new SummarizeMailbox(this.deps).execute({ workspaceId, accountIds: ids });
-    if (!summary.ok) return summary;
+    const attention = await this.deps.uow.reads.mailboxFacts.attention(workspaceId, ids);
+    if (!attention.ok) return attention;
     const rows = await this.deps.uow.reads.mailboxFacts.figures(workspaceId, ids);
     if (!rows.ok) return rows;
     const figures = {
@@ -67,7 +67,9 @@ export class GetOverview {
       unsubscribed: 0,
       totalSize: 0,
     };
+    let scanned = 0;
     for (const row of rows.value) {
+      scanned += row.emails;
       figures.archived += row.archived;
       figures.savedCount += row.savedCount;
       figures.savedSize += row.savedSize;
@@ -75,7 +77,7 @@ export class GetOverview {
       figures.unsubscribed += row.unsubscribed;
       figures.totalSize += row.totalSize;
     }
-    const { signals, waiting, toReview } = summary.value;
+    const { signals, waiting, toReview, oldestWaitingAt } = attention.value;
     const cleanable: { category: CleanableLabel; count: number }[] = [];
     for (const category of CLEANABLE_LABELS) {
       const count = await this.deps.uow.reads.mailboxFacts.emailsMatching(workspaceId, ids, {
@@ -89,12 +91,12 @@ export class GetOverview {
     const deadlines = signals[ATTENTION_SIGNALS_BY_FILTER.deadlines] ?? 0;
     const important = signals[ATTENTION_SIGNALS_BY_FILTER.important] ?? 0;
     return ok({
-      scanned: summary.value.emails,
+      scanned,
       toReview,
       waiting,
       deadlines,
       important,
-      oldestWaitingDays: summary.value.oldestWaitingDays,
+      oldestWaitingDays: oldestWaitingDays(oldestWaitingAt, this.deps.clock.now()),
       cleanable: cleanable.sort((a, b) => b.count - a.count),
       figures,
     });

@@ -48,6 +48,7 @@
     "./use-cases/explain": "./src/use-cases/explain.ts",
     "./use-cases/move-to-type": "./src/use-cases/move-to-type.ts",
     "./use-cases/record-correction": "./src/use-cases/record-correction.ts",
+    "./use-cases/refresh-signals": "./src/use-cases/refresh-signals.ts",
     "./use-cases/rank-useless-senders": "./src/use-cases/rank-useless-senders.ts"
   },
   "scripts": {

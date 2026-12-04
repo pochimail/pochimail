@@ -1,20 +1,12 @@
 import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult } from "@pochimail/kernel/common";
-import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
-import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
+import { oldestWaitingDays } from "../policies/waiting-age.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
 const PAGE = 500;
-const DAY_MS = 86_400_000;
-const {
-  waiting: WAITING,
-  deadlines: DEADLINES,
-  important: IMPORTANT,
-} = ATTENTION_SIGNALS_BY_FILTER;
-const REVIEW_KINDS: readonly string[] = [WAITING, DEADLINES, IMPORTANT];
 
 export interface SummarizeMailboxRequest {
   readonly workspaceId: WorkspaceId;
@@ -36,7 +28,7 @@ export interface MailboxSummary {
   readonly oldestWaitingDays: number;
 }
 
-/** The mock-dataset summary (brief §6 › Mock data) computed from what the pipeline stored. */
+/** The mock-dataset summary (brief §6 › Mock data): the emails per type, and the attention counts the stored signals give. */
 export class SummarizeMailbox {
   constructor(private readonly deps: { readonly uow: CleanupUnitOfWork; readonly clock: Clock }) {}
 
@@ -45,14 +37,8 @@ export class SummarizeMailbox {
   ): AsyncResult<MailboxSummary, StorageError | NotFound> {
     const { uow, clock } = this.deps;
     const categories: Record<string, number> = {};
-    const signals: Record<string, number> = {};
     let emails = 0;
-    let waiting = 0;
-    let toReview = 0;
-    let oldestWaiting = 0;
     for (const accountId of request.accountIds) {
-      const ids: MessageId[] = [];
-      const received = new Map<MessageId, string>();
       let cursor: string | undefined;
       do {
         const page = await uow.reads.mailboxFacts.query(request.workspaceId, {
@@ -61,46 +47,18 @@ export class SummarizeMailbox {
           ...(cursor === undefined ? {} : { cursor }),
         });
         if (!page.ok) return page;
-        for (const m of page.value.items) {
-          ids.push(m.id);
-          received.set(m.id, m.receivedAt);
+        for (const m of page.value.items)
           categories[m.category] = (categories[m.category] ?? 0) + 1;
-        }
+        emails += page.value.items.length;
         cursor = page.value.nextCursor ?? undefined;
       } while (cursor !== undefined);
-      emails += ids.length;
-
-      const handled = await uow.reads.mailboxFacts.handledAmong(request.workspaceId, ids);
-      if (!handled.ok) return handled;
-      const done = new Set(handled.value);
-
-      const found = await uow.reads.mailboxFacts.signals(
-        request.workspaceId,
-        accountId,
-        ids,
-        clock.now(),
-      );
-      if (!found.ok) return found;
-      // An unsure signal protects the email (ADR 0012) but is a guess, so it is never counted; nor is mail already done.
-      const sure = found.value.filter(
-        (s) => s.confidence >= UNSURE_BELOW && !done.has(s.messageId),
-      );
-      const kindsOf = new Map<MessageId, Set<string>>();
-      for (const s of sure) {
-        signals[s.kind] = (signals[s.kind] ?? 0) + 1;
-        kindsOf.set(s.messageId, (kindsOf.get(s.messageId) ?? new Set()).add(s.kind));
-        if (s.kind === WAITING) {
-          const days = Math.floor(
-            (clock.now().getTime() - Date.parse(received.get(s.messageId) ?? "")) / DAY_MS,
-          );
-          oldestWaiting = Math.max(oldestWaiting, days);
-        }
-      }
-      for (const kinds of kindsOf.values()) {
-        if (kinds.has(WAITING) && !kinds.has(IMPORTANT)) waiting += 1;
-        if (REVIEW_KINDS.some((k) => kinds.has(k))) toReview += 1;
-      }
     }
+    const attention = await uow.reads.mailboxFacts.attention(
+      request.workspaceId,
+      request.accountIds,
+    );
+    if (!attention.ok) return attention;
+    const { signals, waiting, toReview, oldestWaitingAt } = attention.value;
     return ok({
       accounts: request.accountIds.length,
       emails,
@@ -108,7 +66,7 @@ export class SummarizeMailbox {
       signals,
       waiting,
       toReview,
-      oldestWaitingDays: oldestWaiting,
+      oldestWaitingDays: oldestWaitingDays(oldestWaitingAt, clock.now()),
     });
   }
 }

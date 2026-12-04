@@ -6,6 +6,7 @@ import {
   timestampSchema,
 } from "@pochimail/kernel/schemas";
 import { z } from "zod";
+import type { EmailType } from "./email-type.ts";
 import type { SuspiciousFlag } from "./suspicious-flag.ts";
 
 // PRIVATE MAIL DATA: subjects, addresses and snippets. Never log them.
@@ -32,6 +33,8 @@ export interface SignalFacts {
   readonly fromOwner: boolean | undefined;
   /** The domain flag stored at ingest, before the trust check; classification never sees an address. */
   readonly suspicious?: SuspiciousFlag;
+  /** The classifier's stored decision; absent when none was recorded (the model was unavailable, or the scan has not reached the message). */
+  readonly decision?: { readonly category: EmailType; readonly confidence: number };
   /** The label stored on the message; narrowed here, the mailbox does not know the closed set. */
   readonly storedCategory: string;
   readonly receivedAt: string;

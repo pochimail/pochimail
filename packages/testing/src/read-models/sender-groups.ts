@@ -16,7 +16,7 @@ import { byText, type Data, key } from "../in-memory-store-data.ts";
 import { handledTest } from "./handled.ts";
 
 /** The decided mail of one account (and type) that is not archived or trashed: the same selection the SQLite read model makes. */
-function decided(d: Data, ws: string, accountId: string, category?: string): Message[] {
+export function decided(d: Data, ws: string, accountId: string, category?: string): Message[] {
   const handled = handledTest(d, ws);
   return [...d.messages.values()].filter(
     (m) =>
@@ -43,7 +43,7 @@ const SORTS: Record<SenderGroupSort, (a: SenderGroup, b: SenderGroup) => number>
   name: (a, b) => byText(a.domain ?? a.senderHash ?? "", b.domain ?? b.senderHash ?? ""),
 };
 
-const isSure = (d: Data, ws: string, m: Message, kind: string): boolean =>
+export const isSure = (d: Data, ws: string, m: Message, kind: string): boolean =>
   (d.signals.get(key(ws, m.id, kind))?.confidence ?? 0) >= UNSURE_BELOW;
 
 /** The messages a recommendation counted: the SQL read model's `where`. */

@@ -5,7 +5,13 @@ import { err, ok } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { KeepRule } from "../model/keep-rule.ts";
 import type { Suggestion } from "../model/suggestion.ts";
-import type { AccountFigures, DecisionFact, MessageFact } from "../ports/mailbox-facts.ts";
+import { ATTENTION_SIGNALS_BY_FILTER as SIGNAL } from "../policies/review-filters.ts";
+import type {
+  AccountFigures,
+  AttentionCounts,
+  DecisionFact,
+  MessageFact,
+} from "../ports/mailbox-facts.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { ACCOUNT_1, idOf, type Seeder, WS_A } from "./samples.ts";
 
@@ -20,6 +26,24 @@ interface StoredFact extends MessageFact {
   readonly decision: Omit<DecisionFact, "messageId"> | null;
   readonly signals: readonly { readonly kind: string; readonly confidence: number }[];
 }
+/** The attention counts of decided facts, by the rule the stores share: sure signals only, an email counted once. */
+function attentionOf(all: readonly StoredFact[]): AttentionCounts {
+  const signals: Record<string, number> = {};
+  let waiting = 0;
+  let toReview = 0;
+  let oldest: string | null = null;
+  for (const f of all.filter((fact) => fact.decision !== null)) {
+    const kinds = new Set(f.signals.filter((s) => s.confidence >= UNSURE_BELOW).map((s) => s.kind));
+    for (const kind of kinds) signals[kind] = (signals[kind] ?? 0) + 1;
+    const needs = kinds.has(SIGNAL.waiting);
+    const important = kinds.has(SIGNAL.important);
+    if (needs && !important) waiting += 1;
+    if (needs || important || kinds.has(SIGNAL.deadlines)) toReview += 1;
+    if (needs && (oldest === null || f.receivedAt < oldest)) oldest = f.receivedAt;
+  }
+  return { signals, waiting, toReview, oldestWaitingAt: oldest };
+}
+
 interface Data {
   suggestions: Map<string, Suggestion>;
   digestState: Map<string, { at: string; sequence: number }>;
@@ -73,9 +97,10 @@ export function createInMemoryCleanup(): InMemoryCleanup {
       // The fake holds no action log, so the action-derived figures (archived, deletable,
       // unsubscribed) are truly 0 here; the repositories contract exercises them on the real stores.
       if (facts.size === 0 || !accountIds.includes(ACCOUNT_1)) return ok([]);
-      const totals = { savedCount: 0, savedSize: 0, totalSize: 0 };
+      const totals = { emails: 0, savedCount: 0, savedSize: 0, totalSize: 0 };
       for (const [k, f] of facts) {
         if (!k.startsWith(`${ws}/`)) continue;
+        totals.emails += 1;
         totals.savedCount += f.savedCount ?? 0;
         totals.savedSize += f.savedSize ?? 0;
         totals.totalSize += f.size ?? 0;
@@ -96,6 +121,8 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     typeSummary: async () => ok([]),
     unindexedSenders: async () => ok([]),
     handledAmong: async () => ok([]),
+    attention: async (ws) =>
+      ok(attentionOf([...facts].filter(([k]) => k.startsWith(`${ws}/`)).map(([, f]) => f))),
     decisions: async (ws, ids) =>
       ok(
         ids.flatMap((id) => {

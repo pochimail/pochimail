@@ -13,6 +13,7 @@ import { createMessageRepository } from "./mailbox/message-repository.ts";
 import { createSenderRepository } from "./mailbox/sender-repository.ts";
 import { createThreadRepository } from "./mailbox/thread-repository.ts";
 import { createTypeCounts } from "./mailbox/type-counts.ts";
+import { attentionOver } from "./read-models/attention-counts.ts";
 import { handledOver } from "./read-models/handled.ts";
 import { mailboxFactsOver } from "./read-models/mailbox-facts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
@@ -117,14 +118,17 @@ export function createSqliteRepositories(
     keepRules,
     senderDomains,
   };
+  const signalFacts = signalFactsOver(db, { accounts, senderHasher: context.senderHasher });
   const reads: ReadRepositories = {
     ...base,
-    signalFacts: signalFactsOver(base),
+    signalFacts,
     mailboxFacts: mailboxFactsOver({
       ...base,
+      signalFacts,
       figures: lift(overviewFiguresOver(db)),
       senderGroups: senderGroupsOver(db),
       handled: handledOver(db),
+      attention: attentionOver(db),
     }),
   };
   const writes: WriteRepositories = {

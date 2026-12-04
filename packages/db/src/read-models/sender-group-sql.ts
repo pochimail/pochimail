@@ -14,7 +14,7 @@ export const FROM_DECIDED = `FROM message m
     AND sd.sender_hash = m.sender_hash`;
 
 /** A sure signal of this kind on message `m`. */
-const sure = (kind: string) =>
+export const sure = (kind: string) =>
   `EXISTS (SELECT 1 FROM signal s WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
      AND s.kind = '${kind}' AND s.confidence >= ${UNSURE_BELOW})`;
 
@@ -55,6 +55,13 @@ const cleanup = (having: string, scope: FilterScope) => ({
   having,
 });
 
+/** What each attention filter picks: the one rule behind a review list and the Overview figure that counts it. */
+export const ATTENTION = {
+  waiting: `${sure(SIGNAL.waiting)} AND NOT ${sure(SIGNAL.important)}`,
+  deadlines: sure(SIGNAL.deadlines),
+  important: sure(SIGNAL.important),
+} as const;
+
 const attention = (where: string) => ({ where, params: [], having: "1" });
 
 /**
@@ -71,11 +78,11 @@ export function filterSql(
     case undefined:
       return attention("1");
     case "waiting":
-      return attention(`${sure(SIGNAL.waiting)} AND NOT ${sure(SIGNAL.important)}`);
+      return attention(ATTENTION.waiting);
     case "deadlines":
-      return attention(sure(SIGNAL.deadlines));
+      return attention(ATTENTION.deadlines);
     case "important":
-      return attention(sure(SIGNAL.important));
+      return attention(ATTENTION.important);
     case "delete":
     case "archive":
       return cleanup("1", scope);

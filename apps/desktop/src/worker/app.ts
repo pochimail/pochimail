@@ -48,6 +48,7 @@ import { wireModels } from "./models-watch.ts";
 import { notifyOnEvents } from "./notify-on-events.ts";
 import { replayPendingActions, resolvePendingActions } from "./pending-actions.ts";
 import { proposeAfterScan } from "./propose-after-scan.ts";
+import { refreshSignalsOnSchedule } from "./refresh-signals.ts";
 import { createReviewProcedures, type DisplayReader } from "./review-procedures.ts";
 
 /**
@@ -207,6 +208,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     adapters,
   });
 
+  const signals = refreshSignalsOnSchedule({ bus, uow, clock, scans, workspaceId, adapters });
   const propose = proposeAfterScan({ bus, uow, clock, workspaceId, logger: adapters.logger });
   const modelsApp =
     adapters.models &&
@@ -285,12 +287,12 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     idle: async () => {
       await recovery;
       await syncs.idle();
-      await scans.idle();
+      await Promise.all([scans.idle(), signals.idle()]);
     },
     accountConnected: (accountId) => syncs.reconnected(accountId),
     stop: async () => {
       stopPolling();
-      await syncs.stop();
+      await Promise.all([syncs.stop(), signals.stop()]);
     },
   };
 }

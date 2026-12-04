@@ -64,6 +64,7 @@
     "./recorded/protocol-contract": "./src/recorded/protocol-contract.ts",
     "./recorded/scrub": "./src/recorded/scrub.ts",
     "./repositories-contract": "./src/repositories-contract.ts",
+    "./attention-contract": "./src/attention-contract.ts",
     "./sender-filters-contract": "./src/sender-filters-contract.ts",
     "./sender-groups-contract": "./src/sender-groups-contract.ts",
     "./scheduler-contract": "./src/scheduler-contract.ts",

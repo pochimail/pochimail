@@ -6,6 +6,7 @@ import { AiUnavailable } from "@pochimail/classification/errors";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { derivedContract } from "@pochimail/classification/testing/derived-contract";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { refreshSignalsContract } from "@pochimail/classification/testing/refresh-signals-contract";
 import { signalRepositoryContract } from "@pochimail/classification/testing/signal-repository-contract";
 import { signalsContract } from "@pochimail/classification/testing/signals-contract";
 import { signalsSafetyContract } from "@pochimail/classification/testing/signals-safety-contract";
@@ -18,6 +19,7 @@ import { suggestionRepositoryContract } from "@pochimail/cleanup/testing/suggest
 import { suggestionsContract } from "@pochimail/cleanup/testing/suggestions-contract";
 import type { ProviderError } from "@pochimail/kernel/errors";
 import { mailboxRepositoryContract } from "@pochimail/mailbox/testing/mailbox-repository-contract";
+import { attentionContract } from "@pochimail/testing/attention-contract";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { createFakeMailProvider } from "@pochimail/testing/fake-mail-provider";
 import { figuresContract } from "@pochimail/testing/figures-contract";
@@ -48,6 +50,7 @@ unclassifiedContract(uowHarness);
 figuresContract(uowHarness);
 senderGroupsContract(uowHarness);
 senderFiltersContract(uowHarness);
+attentionContract(uowHarness);
 derivedContract(uowHarness);
 signalRepositoryContract(uowHarness);
 digestStateContract(uowHarness);
@@ -64,6 +67,7 @@ const signalsHarness = () => {
   };
 };
 signalsContract(signalsHarness);
+refreshSignalsContract(signalsHarness);
 signalsSafetyContract(signalsHarness);
 suggestionRepositoryContract(uowHarness);
 suggestionsContract(() => {
