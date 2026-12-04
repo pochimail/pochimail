@@ -1,0 +1,108 @@
+import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
+import type { AccountId } from "@pochimail/kernel/ids";
+import { createLogger } from "@pochimail/logger/logger";
+import type { DomainEventOf } from "@pochimail/workflows/events";
+import { describe, expect, it, vi } from "vitest";
+import { refreshSignalsOnSchedule } from "./refresh-signals.ts";
+import { ACCOUNT, makeAdapters, scanned } from "./test-support/cleanup-ipc-harness.ts";
+
+const DAY = 86_400_000;
+
+describe("keeping the stored signals current", () => {
+  // Guards: Overview figures that stay as detected while mail ages, or that differ from the totals of the sections they open, days after a scan.
+  it("days after a scan the attention figures equal the sections' totals once the daily refresh has run", async () => {
+    const { adapters, timer } = await makeAdapters();
+    const shifted = { ms: 0 };
+    const moved = {
+      ...adapters,
+      clock: { now: () => new Date(adapters.clock.now().getTime() + shifted.ms) },
+    };
+    const { client, close } = await scanned(moved);
+    const figures = async () => {
+      const { waiting, deadlines, important } = await client.call("overview.get", {});
+      return { waiting, deadlines, important };
+    };
+    const sections = async () => {
+      const totals = { waiting: 0, deadlines: 0, important: 0 };
+      for (const review of ["waiting", "deadlines", "important"] as const)
+        for (const type of EMAIL_TYPES)
+          totals[review] += (
+            await client.call("review.senders", { accountIds: [ACCOUNT], type, review })
+          ).total;
+      return totals;
+    };
+
+    const fresh = await figures();
+    expect(fresh.waiting + fresh.deadlines).toBeGreaterThan(0);
+    expect(fresh).toEqual(await sections());
+
+    shifted.ms = 30 * DAY;
+    timer.advance(DAY);
+    await vi.waitFor(async () =>
+      expect(await figures()).toEqual({ ...fresh, waiting: 0, deadlines: 0 }),
+    );
+    expect(await figures()).toEqual(await sections());
+    close();
+  });
+
+  // Guards: two refreshes of one account at once, a daily run during a scan, and a refresh that outlives the worker.
+  it("runs one refresh per account, leaves a scanning account to the daily run, and stops on request", async () => {
+    const { adapters, timer } = await makeAdapters();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let walks = 0;
+    const { signalFacts } = adapters.uow.reads;
+    const uow = {
+      ...adapters.uow,
+      reads: {
+        ...adapters.uow.reads,
+        signalFacts: {
+          ...signalFacts,
+          listDecided: async (...args: Parameters<typeof signalFacts.listDecided>) => {
+            walks += 1;
+            await gate;
+            return signalFacts.listDecided(...args);
+          },
+        },
+      },
+    };
+    let scanning = true;
+    let onScanCompleted: (event: DomainEventOf<"ScanCompleted">) => void = () => undefined;
+    const refresh = refreshSignalsOnSchedule({
+      bus: {
+        subscribe: (_type, handler) => {
+          onScanCompleted = handler as typeof onScanCompleted;
+          return () => undefined;
+        },
+      },
+      uow,
+      clock: adapters.clock,
+      scans: { busy: () => scanning },
+      workspaceId: adapters.workspaceId,
+      adapters: { timer, logger: createLogger({ sink: { write: () => {} } }) },
+    });
+    timer.advance(DAY);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(walks).toBe(0);
+
+    scanning = false;
+    timer.advance(DAY);
+    await vi.waitFor(() => expect(walks).toBe(1));
+    onScanCompleted({
+      id: "evt-1",
+      type: "ScanCompleted",
+      version: 1,
+      workspaceId: adapters.workspaceId,
+      occurredAt: "2026-04-01T00:00:00.000Z",
+      payload: { accountId: ACCOUNT as AccountId, processed: 1 },
+    });
+    expect(walks).toBe(1);
+
+    const stopped = refresh.stop();
+    release();
+    await stopped;
+    expect(walks).toBe(1);
+  });
+});

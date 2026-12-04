@@ -1,48 +1,18 @@
 import { Cancelled, NotFound } from "@pochimail/kernel/errors";
 import type { EventEnvelope } from "@pochimail/kernel/event";
-import type { TopicId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DerivedMessage } from "../model/derived.ts";
-import type { ClassifiableMessage, SignalFacts } from "../model/message-facts.ts";
 import type { StoredSignal } from "../model/signal.ts";
-import type { SuspiciousFlag } from "../model/suspicious-flag.ts";
 import type { Topic } from "../model/topic.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
-import { makeDerived, makeMessage, OWNER_ADDRESS, type Seeder, WS_A } from "./samples.ts";
+import { factsOf, type StoredMessage } from "./in-memory-facts.ts";
+import { makeDerived, makeMessage, type Seeder, WS_A } from "./samples.ts";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const byText = (a: string, b: string) => {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 };
-
-/** A message as the in-memory mailbox keeps it, with the facts only signals read. */
-type StoredMessage = ClassifiableMessage & {
-  category: string;
-  topicIds?: readonly TopicId[];
-  attachmentCount?: number;
-  suspicious?: SuspiciousFlag;
-};
-
-/** The facts the signal rules read of one stored message and its sender's statistics. */
-function factsOf(
-  m: StoredMessage,
-  sender: { vip: boolean; repliedCount: number } | undefined,
-): SignalFacts {
-  return {
-    messageId: m.id,
-    fromOwner: m.from === "" ? undefined : m.from.toLowerCase() === OWNER_ADDRESS,
-    ...(m.suspicious === undefined ? {} : { suspicious: m.suspicious }),
-    storedCategory: m.category,
-    receivedAt: m.receivedAt,
-    opened: m.opened,
-    lastInThread: true,
-    senderVip: sender?.vip ?? false,
-    senderRepliedCount: sender?.repliedCount ?? 0,
-    hasListUnsubscribe: m.hasListUnsubscribe,
-    ...(m.attachmentCount === undefined ? {} : { attachmentCount: m.attachmentCount }),
-  };
-}
 
 interface Data {
   messages: Map<string, StoredMessage>;
@@ -171,12 +141,22 @@ export function createInMemoryClassification(): InMemoryClassification {
       },
     },
     signalFacts: {
+      listDecided: async (ws, accountId, after, limit) =>
+        ok(
+          [...data().derived.values()]
+            .filter((d) => d.workspaceId === ws && d.accountId === accountId)
+            .map((d) => d.messageId)
+            .filter((id) => after === undefined || id > after)
+            .sort()
+            .slice(0, Math.max(1, Math.floor(limit))),
+        ),
       forMessages: async (ws, accountId, ids) => {
         const out = [];
         for (const id of [...ids].sort()) {
           const m = data().messages.get(`${ws}/${id}`);
           if (!m) return err(new NotFound("Message"));
-          if (m.accountId === accountId) out.push(factsOf(m, data().senders.get(m.from)));
+          if (m.accountId === accountId)
+            out.push(factsOf(m, data().senders.get(m.from), data().derived.get(`${ws}/${id}`)));
         }
         return ok(out);
       },

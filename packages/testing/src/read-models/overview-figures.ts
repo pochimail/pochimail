@@ -35,6 +35,7 @@ export function figuresOver(data: () => Data) {
       if (m.workspaceId !== ws || !wanted.has(m.accountId)) continue;
       const f = rows.get(m.accountId) ?? {
         accountId: m.accountId,
+        emails: 0,
         archived: 0,
         savedCount: 0,
         savedSize: 0,
@@ -44,6 +45,7 @@ export function figuresOver(data: () => Data) {
       };
       rows.set(m.accountId, {
         ...f,
+        emails: f.emails + 1,
         archived: f.archived + (m.archived === true ? 1 : 0),
         savedCount: f.savedCount + (m.savedCount ?? 0),
         savedSize: f.savedSize + (m.savedSize ?? 0),

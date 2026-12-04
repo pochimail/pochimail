@@ -1,13 +1,19 @@
+import type { AccountReader } from "@pochimail/accounts/ports/account-repository";
 import type { DerivedReader } from "@pochimail/classification/ports/derived-repository";
+import type { SignalFactsSource } from "@pochimail/classification/ports/message-source";
 import { EvaluateSignals } from "@pochimail/classification/use-cases/evaluate-signals";
 import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
-import { type SignalFactsReads, signalFactsOver } from "./signal-facts.ts";
+import type { MessageReader } from "@pochimail/mailbox/ports/message-repository";
 
-type Reads = SignalFactsReads & {
+type Reads = {
+  readonly signalFacts: SignalFactsSource;
+  readonly accounts: AccountReader;
+  readonly messages: MessageReader;
   readonly derived: DerivedReader;
   readonly figures: MailboxFacts["figures"];
   readonly handled: Pick<MailboxFacts, "handledAmong">;
+  readonly attention: Pick<MailboxFacts, "attention">;
   readonly senderGroups: Pick<
     MailboxFacts,
     "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
@@ -21,8 +27,7 @@ type Reads = SignalFactsReads & {
  */
 export function mailboxFactsOver(reads: Reads): MailboxFacts {
   const evaluate = new EvaluateSignals({
-    signalFacts: signalFactsOver(reads),
-    derived: reads.derived,
+    signalFacts: reads.signalFacts,
   });
   return {
     async accountIds(ws) {
@@ -51,6 +56,7 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     figures: (ws, accountIds) => reads.figures(ws, accountIds),
     ...reads.senderGroups,
     ...reads.handled,
+    ...reads.attention,
     async decisions(ws, ids) {
       const found = await reads.derived.listForMessages(ws, ids);
       return found.ok

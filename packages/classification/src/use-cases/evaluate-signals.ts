@@ -6,7 +6,6 @@ import { emailTypeOf } from "../model/email-type.ts";
 import type { StoredSignal } from "../model/signal.ts";
 import { DEFAULT_SIGNAL_SETTINGS, type SignalSettings } from "../model/signal-settings.ts";
 import { IMPORTANT_REPLY_COUNT, signalRules } from "../policies/signal-rules.ts";
-import type { DerivedReader } from "../ports/derived-repository.ts";
 import type { SignalFactsSource } from "../ports/message-source.ts";
 
 export interface EvaluateSignalsRequest {
@@ -25,7 +24,6 @@ export class EvaluateSignals {
   constructor(
     private readonly deps: {
       readonly signalFacts: SignalFactsSource;
-      readonly derived: DerivedReader;
       /** The age windows; the defaults when omitted. */
       readonly settings?: SignalSettings;
     },
@@ -44,14 +42,12 @@ export class EvaluateSignals {
     if (!facts.ok) return facts;
     const out: StoredSignal[] = [];
     for (const f of facts.value) {
-      const derived = await this.deps.derived.get(ws, f.messageId);
-      if (!derived.ok && derived.error.code !== "storage.not_found") return derived;
       for (const hit of signalRules({
         fromOwner: f.fromOwner,
         receivedAt: f.receivedAt,
         opened: f.opened,
-        category: derived.ok ? derived.value.category : emailTypeOf({ category: f.storedCategory }),
-        confidence: derived.ok ? derived.value.confidence : undefined,
+        category: f.decision?.category ?? emailTypeOf({ category: f.storedCategory }),
+        confidence: f.decision?.confidence,
         now,
         lastInThread: f.lastInThread,
         important: f.senderVip || f.senderRepliedCount >= IMPORTANT_REPLY_COUNT,

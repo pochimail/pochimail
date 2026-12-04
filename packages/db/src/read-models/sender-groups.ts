@@ -109,12 +109,11 @@ export function senderGroupsOver(
         const row = emailsRow.parse(
           one(
             `SELECT coalesce(sum(n), 0) AS emails FROM (
-               SELECT count(*) AS n, ${GROUP_KEY} AS gkey, ${PROTECTING}, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}
+               SELECT count(*) AS n, ${GROUP_KEY} AS gkey, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}
                ${FROM_DECIDED}
                WHERE m.workspace_id = ? AND m.account_id IN (${marks}) AND m.category = ? AND ${NOT_HANDLED} AND ${where}
                GROUP BY m.account_id, gkey
                HAVING ${having})`,
-            JSON.stringify(q.protectingSignals),
             ws,
             ...accountIds,
             q.category,

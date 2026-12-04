@@ -2,7 +2,7 @@
 
 ## Why this package exists
 Domain package.
-Deciding what to propose: suggestions, protection (ADR 0012), the digest and the Overview figures.
+Deciding what to propose: suggestions, protection (ADR 0012), the digest and the Overview figures, which the store counts from the stored signals by the same rule as the review lists.
 
 ## Owns
 - `Suggestion` with its own recommendation kinds (archive, delete, unsubscribe, label, save), `Digest`, the cleanable-type and protecting-signal policies.

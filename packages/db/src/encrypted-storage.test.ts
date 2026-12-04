@@ -106,6 +106,7 @@ describe("migrator", () => {
     ).toEqual([
       {
         accountId: "a",
+        emails: 1,
         archived: 0,
         savedCount: 0,
         savedSize: 0,

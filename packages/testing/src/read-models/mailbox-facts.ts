@@ -8,6 +8,7 @@ type Reads = SignalFactsReads & {
   readonly derived: DerivedReader;
   readonly figures: MailboxFacts["figures"];
   readonly handled: Pick<MailboxFacts, "handledAmong">;
+  readonly attention: Pick<MailboxFacts, "attention">;
   readonly senderGroups: Pick<
     MailboxFacts,
     "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
@@ -22,7 +23,6 @@ type Reads = SignalFactsReads & {
 export function mailboxFactsOver(reads: Reads): MailboxFacts {
   const evaluate = new EvaluateSignals({
     signalFacts: signalFactsOver(reads),
-    derived: reads.derived,
   });
   return {
     async accountIds(ws) {
@@ -51,6 +51,7 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     figures: (ws, accountIds) => reads.figures(ws, accountIds),
     ...reads.senderGroups,
     ...reads.handled,
+    ...reads.attention,
     async decisions(ws, ids) {
       const found = await reads.derived.listForMessages(ws, ids);
       return found.ok

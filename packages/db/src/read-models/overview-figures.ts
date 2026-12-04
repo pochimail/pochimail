@@ -9,6 +9,7 @@ import { guard, sqlHelpers } from "../shared/sql.ts";
 
 const figuresRow = z.object({
   account_id: accountIdSchema,
+  emails: z.number(),
   archived: z.number(),
   saved_count: z.number(),
   saved_size: z.number(),
@@ -35,6 +36,7 @@ export function overviewFiguresOver(db: Database) {
       const rows = all(
         `WITH stored AS (
            SELECT account_id,
+             count(*) AS emails,
              sum(CASE WHEN archived = 1 THEN 1 ELSE 0 END) AS archived,
              coalesce(sum(saved_count), 0) AS saved_count,
              coalesce(sum(saved_size), 0) AS saved_size,
@@ -53,7 +55,7 @@ export function overviewFiguresOver(db: Database) {
              AND account_id IN (${marks})
            GROUP BY account_id
          )
-         SELECT s.account_id, s.archived, s.saved_count, s.saved_size, s.total_size,
+         SELECT s.account_id, s.emails, s.archived, s.saved_count, s.saved_size, s.total_size,
            coalesce(d.deletable_size, 0) AS deletable_size,
            coalesce(u.unsubscribed, 0) AS unsubscribed
          FROM stored s
@@ -70,6 +72,7 @@ export function overviewFiguresOver(db: Database) {
         const f = figuresRow.parse(r);
         return {
           accountId: f.account_id,
+          emails: f.emails,
           archived: f.archived,
           savedCount: f.saved_count,
           savedSize: f.saved_size,

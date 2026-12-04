@@ -4,6 +4,7 @@ import { Offline, RateLimited, StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
+import { attentionContract } from "./attention-contract.ts";
 import { createFakeClock } from "./fake-clock.ts";
 import { createFakeMailProvider } from "./fake-mail-provider.ts";
 import { createFakePowerMonitor } from "./fake-power-monitor.ts";
@@ -32,6 +33,7 @@ unclassifiedContract(createInMemoryUnitOfWork);
 figuresContract(createInMemoryUnitOfWork);
 senderGroupsContract(createInMemoryUnitOfWork);
 senderFiltersContract(createInMemoryUnitOfWork);
+attentionContract(createInMemoryUnitOfWork);
 secretStoreContract(createInMemorySecretStore);
 jobQueueContract(() => {
   const clock = createFakeClock();

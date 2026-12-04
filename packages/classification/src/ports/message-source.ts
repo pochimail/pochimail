@@ -66,4 +66,14 @@ export interface SignalFactsSource {
     accountId: AccountId,
     ids: readonly MessageId[],
   ): AsyncResult<readonly SignalFacts[], StorageError | NotFound>;
+  /**
+   * Ids of the account's messages that have a stored decision, in id order, after `after` (from the start when
+   * omitted), at most `limit`: one page of the walk that keeps signals current.
+   */
+  listDecided(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    after: MessageId | undefined,
+    limit: number,
+  ): AsyncResult<readonly MessageId[], StorageError>;
 }
