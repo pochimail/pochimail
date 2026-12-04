@@ -3,10 +3,7 @@ import {
   type SavedDocument,
   savedDocumentSchema,
 } from "@pochimail/documents/model/saved-document";
-import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
 import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
-import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
-import { z } from "zod";
 import { CHUNK, guard, type Row, sqlHelpers } from "../shared/sql.ts";
 import { exclusiveResult, type Storage } from "../shared/storage.ts";
 
@@ -24,22 +21,8 @@ const savedRow = (r: Row): SavedDocument =>
     savedAt: r.saved_at,
   });
 
-const senderRow = z.object({
-  account_id: accountIdSchema,
-  sender_key: z.string(),
-  domain: z.string().nullable(),
-  latest_id: messageIdSchema,
-  n: z.number(),
-  last_at: z.string(),
-  saved_n: z.number(),
-});
-
-/** The company a message belongs to when its sender's domain is known, else its sender (like the review lists). */
-const GROUP_KEY =
-  "CASE WHEN sd.domain IS NULL THEN 's:' || m.sender_hash ELSE 'd:' || sd.domain END";
-
-/** Saved documents and the has-document candidates, on the writer connection, one statement at a time. */
-export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore & DocumentIndex {
+/** Saved documents, on the writer connection, one statement at a time. */
+export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore {
   const { all, one, run } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));
   return {
@@ -56,6 +39,18 @@ export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore 
           ))
             saved.add(documentId(String(r.message_id), String(r.part_id)));
         return saved as ReadonlySet<string>;
+      }),
+    get: (ws, key) =>
+      exclusive(() => {
+        const row = one(
+          `SELECT * FROM saved_document
+           WHERE workspace_id = ? AND account_id = ? AND message_id = ? AND part_id = ?`,
+          ws,
+          key.accountId,
+          key.messageId,
+          key.partId,
+        );
+        return row === undefined ? null : savedRow(row);
       }),
     findByHash: (ws, sha256) =>
       exclusive(() => {
@@ -120,54 +115,5 @@ export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore 
         );
         return row === undefined ? null : String(row.destination);
       }),
-    senders: (ws, accountIds, { offset, limit }) =>
-      exclusive(() =>
-        all(
-          `SELECT m.account_id AS account_id, ${GROUP_KEY} AS sender_key, sd.domain AS domain, m.id AS latest_id,
-             count(*) AS n, max(m.received_at) AS last_at,
-             sum(EXISTS (SELECT 1 FROM saved_document d
-               WHERE d.workspace_id = m.workspace_id AND d.account_id = m.account_id
-                 AND d.message_id = m.id)) AS saved_n
-           FROM signal s
-           JOIN message m ON m.workspace_id = s.workspace_id AND m.id = s.message_id
-           LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
-             AND sd.sender_hash = m.sender_hash
-           WHERE s.workspace_id = ? AND s.kind = 'has-document'
-             AND m.account_id IN (SELECT value FROM json_each(?))
-           GROUP BY m.account_id, sender_key
-           ORDER BY last_at DESC, m.account_id, sender_key LIMIT ? OFFSET ?`,
-          ws,
-          JSON.stringify(accountIds),
-          limit,
-          offset,
-        ).map((r) => {
-          const row = senderRow.parse(r);
-          return {
-            accountId: row.account_id,
-            senderKey: row.sender_key,
-            domain: row.domain,
-            latestMessageId: row.latest_id,
-            count: row.n,
-            lastReceivedAt: row.last_at,
-            saved: row.saved_n === row.n,
-          };
-        }),
-      ),
-    messageIdsOfSender: (ws, accountId, senderKey, limit) =>
-      exclusive(() =>
-        all(
-          `SELECT m.id AS id FROM signal s
-           JOIN message m ON m.workspace_id = s.workspace_id AND m.id = s.message_id
-           LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
-             AND sd.sender_hash = m.sender_hash
-           WHERE s.workspace_id = ? AND s.kind = 'has-document'
-             AND m.account_id = ? AND ${GROUP_KEY} = ?
-           ORDER BY m.received_at DESC, m.id LIMIT ?`,
-          ws,
-          accountId,
-          senderKey,
-          limit,
-        ).map((r) => messageIdSchema.parse(r.id)),
-      ),
   };
 }

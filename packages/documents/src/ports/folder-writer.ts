@@ -13,6 +13,12 @@ export interface FolderWriter {
     fileName: string,
     bytes: Uint8Array,
   ): AsyncResult<string, StorageError>;
+  /** The file's bytes, or null when it is gone or larger than `maxBytes`. */
+  read(
+    folder: string,
+    path: string,
+    maxBytes: number,
+  ): AsyncResult<Uint8Array | null, StorageError>;
   /** The files directly in the folder, not its sub-folders. */
   list(folder: string): AsyncResult<readonly string[], StorageError>;
   sha256Of(folder: string, path: string): AsyncResult<string, StorageError>;

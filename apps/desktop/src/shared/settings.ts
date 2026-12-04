@@ -1,4 +1,9 @@
 import { AUTONOMY_LEVELS, type AutonomyLevel } from "@pochimail/actions/policies/autonomy";
+import {
+  type DocumentFolders,
+  documentFoldersSchema,
+  NO_DOCUMENT_FOLDERS,
+} from "@pochimail/documents/model/folders";
 import { type DocumentLayout, documentLayoutSchema } from "@pochimail/documents/model/layout";
 import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
@@ -21,10 +26,12 @@ export interface AppSettings {
   readonly tidyCadence: TidyCadence;
   /** Stored once the first summary has opened, so later scans never reopen it unasked. */
   readonly summaryShown: boolean;
-  /** The generative model the person picked in Settings; null: the recommended one of the detected tier (#314). */
+  /** The generative model the person picked in Settings; null: the recommended one of the detected tier. */
   readonly aiModel: string | null;
-  /** Which folders saved documents go under; null until the person chooses, on the first save (#365). */
+  /** Which folder levels saved documents go under; null until the person chooses. */
   readonly documentLayout: DocumentLayout | null;
+  /** Where saved documents go: a default folder and a folder of their own for the kinds that have one. */
+  readonly documentFolders: DocumentFolders;
 }
 
 export const TIDY_CADENCES = ["as-it-arrives", "daily", "weekly", "on-request"] as const;
@@ -63,6 +70,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   summaryShown: false,
   aiModel: null,
   documentLayout: null,
+  documentFolders: NO_DOCUMENT_FOLDERS,
 };
 
 export interface SettingsStore {
@@ -106,5 +114,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
     summaryShown: row.summaryShown === true,
     aiModel: modelId.safeParse(row.aiModel).data ?? null,
     documentLayout: documentLayoutSchema.safeParse(row.documentLayout).data ?? null,
+    documentFolders:
+      documentFoldersSchema.safeParse(row.documentFolders).data ?? NO_DOCUMENT_FOLDERS,
   };
 }

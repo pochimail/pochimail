@@ -20,3 +20,6 @@ An encrypted content-addressed blob store (the old [ADR 0009](0009-store-metadat
 
 ## To verify
 That saved files survive "remove account" and "delete all local data"; folder permissions and cloud-drive folders on three OSes.
+
+## Addendum (2026-12-04)
+Saved documents go to one default folder, or to a folder of their own for each of six kinds (invoice, payslip, ID, contract, ticket, other): one rule per kind, changed on the Documents screen. Files already saved are never moved by this change.

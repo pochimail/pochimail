@@ -1,6 +1,7 @@
 import { AUTONOMY_LEVELS } from "@pochimail/actions/policies/autonomy";
 import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
+import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
 import { DEVICE_NAMES } from "../platform-port.ts";
@@ -67,7 +68,7 @@ const queries = {
       important: z.number().int().nonnegative(),
       oldestWaitingDays: z.number().int().nonnegative(),
       cleanable: cleanableSchema,
-      /** Action- and size-derived figures (#114); sizes are bytes, counts only, never content. */
+      /** Action- and size-derived figures; sizes are bytes, counts only, never content. */
       figures: z.object({
         archived: count,
         savedCount: count,
@@ -78,7 +79,7 @@ const queries = {
       }),
     }),
   },
-  /** The Review screen's stored figures (#98): counts only, never a subject, sender, snippet or URL. */
+  /** The Review screen's stored figures: counts only, never a subject, sender, snippet or URL. */
   "review.get": {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({
@@ -100,7 +101,7 @@ const queries = {
       )
       .max(100),
   },
-  /** One account's newest digest items, or every account's summed latest for All accounts (#110); never cumulative Overview totals (#227). */
+  /** One account's newest digest items, or every account's summed latest for All accounts; never cumulative Overview totals. */
   "digest.get": {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({ ready: z.boolean(), itemCount: count }).extend(digestFiguresSchema.shape),
@@ -118,6 +119,7 @@ const queries = {
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
+      documentFolders: documentFoldersSchema.optional(),
     }),
   },
   "app.state": {
@@ -216,6 +218,7 @@ const mutations = {
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
+      documentFolders: documentFoldersSchema.optional(),
     }),
     output: z.undefined(),
   },

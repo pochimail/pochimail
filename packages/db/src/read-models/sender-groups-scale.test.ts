@@ -1,13 +1,12 @@
 import { unwrap } from "@pochimail/kernel/result";
 import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { createSqliteDocumentStore } from "../documents/sqlite-document-store.ts";
 import { harness, mail, put, sender } from "../test-support/harness.ts";
 
 const MESSAGES = 6_000;
 const SENDERS = 600;
 
-describe("the review and Documents lists on a few thousand messages", () => {
+describe("the review list on a few thousand messages", () => {
   // Guards: a list that scans or loads every message (it took seconds and ended in "could not load"): each page must be one indexed aggregate.
   it("reads a page of senders in well under a second, and pages through all of them", async () => {
     const h = harness();
@@ -26,11 +25,6 @@ describe("the review and Documents lists on a few thousand messages", () => {
         "INSERT INTO derived (workspace_id, message_id, account_id, category, reason_code, confidence, model_version, derived_at) SELECT workspace_id, id, account_id, 'newsletter', '', 0.9, 'test', ? FROM message WHERE workspace_id = ?",
       );
       derived.run(at, WS_A);
-      writer
-        .prepare(
-          "INSERT INTO signal (workspace_id, message_id, kind, confidence, detected_at, reason_code) SELECT workspace_id, id, ?, 0.9, ?, '' FROM message WHERE workspace_id = ? AND rowid % 5 = 0",
-        )
-        .run("has-document", at, WS_A);
     })();
 
     const query = {
@@ -41,7 +35,6 @@ describe("the review and Documents lists on a few thousand messages", () => {
       offset: 0,
     } as const;
     const facts = h.uow.reads.mailboxFacts;
-    const documents = createSqliteDocumentStore(h.storage);
     const time = async <T>(run: () => Promise<T>) => {
       await run();
       const samples: number[] = [];
@@ -54,15 +47,12 @@ describe("the review and Documents lists on a few thousand messages", () => {
       return { ms: samples.sort((a, b) => a - b)[2] as number, value };
     };
     const review = await time(() => facts.senderGroups(WS_A, ACCOUNT_1, query));
-    const docs = await time(() => documents.senders(WS_A, [ACCOUNT_1], { offset: 0, limit: 50 }));
     process.stderr.write(
-      `[sender lists, ${MESSAGES} messages] review page ${review.ms.toFixed(1)} ms; documents page ${docs.ms.toFixed(1)} ms\n`,
+      `[sender list, ${MESSAGES} messages] review page ${review.ms.toFixed(1)} ms\n`,
     );
 
     expect(unwrap(review.value)).toHaveLength(51);
-    expect(unwrap(docs.value)).toHaveLength(50);
     expect(review.ms).toBeLessThan(500);
-    expect(docs.ms).toBeLessThan(500);
 
     const seen = new Set<string>();
     for (let offset = 0; ; offset += 100) {

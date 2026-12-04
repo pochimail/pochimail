@@ -35,6 +35,16 @@ export const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
       expect([...saved]).toEqual([documentId("msg-1", "1")]);
     },
   ),
+  check(
+    "one saved attachment is read by its key (guards a preview of the wrong file)",
+    async (store) => {
+      unwrap(await store.add(savedDocument({ path: "Invoices/a.pdf" })));
+      const key = { accountId: account, messageId: "msg-1", partId: "1" };
+      expect(unwrap(await store.get(ws, key))?.path).toBe("Invoices/a.pdf");
+      expect(unwrap(await store.get(ws, { ...key, partId: "2" }))).toBeNull();
+      expect(unwrap(await store.get(other, key))).toBeNull();
+    },
+  ),
   check("another workspace sees nothing (guards a leak across workspaces)", async (store) => {
     unwrap(await store.add(savedDocument()));
     expect(unwrap(await store.findByHash(other, "a".repeat(64)))).toBeNull();
@@ -72,9 +82,9 @@ export const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
         ),
       );
       expect(unwrap(await store.atRoot(ws, "/folder")).map((d) => d.partId)).toEqual(["1"]);
-      unwrap(await store.relocate(ws, savedDocument(), { path: "PDFs/a.pdf", tidyRun: "run-1" }));
+      unwrap(await store.relocate(ws, savedDocument(), { path: "Invoices/a.pdf", tidyRun: "run-1" }));
       expect(unwrap(await store.atRoot(ws, "/folder"))).toHaveLength(0);
-      expect(unwrap(await store.ofTidyRun(ws, "run-1")).map((d) => d.path)).toEqual(["PDFs/a.pdf"]);
+      expect(unwrap(await store.ofTidyRun(ws, "run-1")).map((d) => d.path)).toEqual(["Invoices/a.pdf"]);
       expect(unwrap(await store.ofTidyRun(ws, "run-2"))).toEqual([]);
     },
   ),

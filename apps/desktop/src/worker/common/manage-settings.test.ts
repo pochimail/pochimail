@@ -83,6 +83,7 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
     summaryShown: DEFAULT_APP_SETTINGS.summaryShown,
     aiModel: DEFAULT_APP_SETTINGS.aiModel,
     documentLayout: DEFAULT_APP_SETTINGS.documentLayout,
+    documentFolders: DEFAULT_APP_SETTINGS.documentFolders,
   });
 });
 
@@ -150,4 +151,19 @@ it("a read failure that is not a bad row leaves the stored settings alone", asyn
 
   expect((await settings.update(WS, { theme: "dark" })).ok).toBe(false);
   expect(unwrap(await settings.get(WS)).autonomy).toBe("autopilot");
+});
+
+// Guards: folder rules lost on the next settings patch, or a damaged value breaking the Documents screen.
+it("keeps the folder rules through other patches and reads a damaged value as none", async () => {
+  const folders = { default: "/docs", kinds: { invoice: "/finance" } };
+  const store = legacyStore({ documentFolders: folders });
+  const settings = new ManageSettings({ store });
+  await settings.update(WS, { notifications: false });
+  expect(unwrap(await settings.get(WS)).documentFolders).toEqual(folders);
+  const damaged = new ManageSettings({
+    store: legacyStore({ documentFolders: { default: "", kinds: { pdf: "/x" } } }),
+  });
+  expect(unwrap(await damaged.get(WS)).documentFolders).toEqual(
+    DEFAULT_APP_SETTINGS.documentFolders,
+  );
 });

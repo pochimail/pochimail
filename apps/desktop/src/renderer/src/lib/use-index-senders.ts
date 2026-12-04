@@ -1,5 +1,4 @@
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
@@ -7,9 +6,7 @@ import { useWorkerClient } from "./worker-context.tsx";
 async function indexAccount(client: RpcClient, accountId: string, stopped: () => boolean) {
   let learned = 0;
   for (;;) {
-    const { indexed } = await client
-      .call("review.indexSenders", { accountId })
-      .catch(() => ({ indexed: 0 }));
+    const { indexed } = await client.call("review.indexSenders", { accountId });
     if (stopped() || indexed === 0) return learned;
     learned += indexed;
   }
@@ -25,28 +22,22 @@ async function indexAll(
   let learned = 0;
   for (const accountId of accounts) learned += await indexAccount(client, accountId, stopped);
   if (!stopped() && learned > 0) await queryClient.invalidateQueries({ queryKey: refresh });
+  return learned;
 }
 
 /**
  * Asks the worker to learn the domain of senders that have none, then refreshes `refresh` so rows of one company
- * merge. Runs once per list shown; the lists answer from the store meanwhile (ADR 0014 addendum).
+ * merge. Runs once per list shown; the lists answer from the store meanwhile (ADR 0014 addendum). A failure stays in
+ * the query's state and the lists keep what they have.
  */
 export function useIndexSenders(accountIds: readonly string[], refresh: readonly unknown[]): void {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const accounts = accountIds.join("|");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `accounts` stands for `accountIds`; `refresh` is a stable key.
-  useEffect(() => {
-    let cancelled = false;
-    void indexAll(
-      client,
-      queryClient,
-      accounts === "" ? [] : accounts.split("|"),
-      refresh,
-      () => cancelled,
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [accounts]);
+  useQuery({
+    queryKey: ["senders", "index", accountIds],
+    queryFn: ({ signal }) =>
+      indexAll(client, queryClient, accountIds, refresh, () => signal.aborted),
+    enabled: accountIds.length > 0,
+    staleTime: 0,
+  });
 }

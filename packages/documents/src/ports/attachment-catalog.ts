@@ -2,26 +2,47 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { AttachmentRecord, CatalogFile } from "../model/attachment-record.ts";
-import type { BaseKind } from "../model/document-kind.ts";
+import type { DocumentKind } from "../model/document-kind.ts";
 
 export interface CatalogFilter {
   readonly accountIds: readonly AccountId[];
-  readonly kinds?: readonly BaseKind[];
-  /** The sender's registrable domain. */
+  readonly documentKinds?: readonly DocumentKind[];
+  /** The sender's registrable domain; empty for senders whose domain is not known yet. */
   readonly domain?: string;
   /** `2026` or `2026-03`: the messages received then. */
   readonly datePrefix?: string;
+  /** Only the documents that have not been saved. */
+  readonly unsaved?: boolean;
 }
 
-export const GROUPINGS = ["kind", "sender", "date-year", "date-month"] as const;
-export type Grouping = (typeof GROUPINGS)[number];
-
-export interface CatalogGroup {
-  /** The kind, the domain (empty when unknown) or the year / month. */
-  readonly key: string;
+export interface CatalogKind {
+  readonly kind: DocumentKind;
   readonly count: number;
-  readonly sizeBytes: number;
-  readonly latestAt: string;
+  readonly saved: number;
+}
+
+export interface CatalogYear {
+  readonly year: string;
+  readonly count: number;
+}
+
+export interface CatalogMonth {
+  readonly count: number;
+  readonly saved: number;
+}
+
+/** One sender domain's documents of a kind in a year: what a stack of one issuer is drawn from. */
+export interface CatalogIssuer {
+  /** The sender's registrable domain; empty when it is not known yet. */
+  readonly domain: string;
+  readonly count: number;
+  readonly saved: number;
+  /** January to December. */
+  readonly months: readonly CatalogMonth[];
+  /** The newest message with such a document: the one a display name is read from. */
+  readonly newest: { readonly accountId: AccountId; readonly messageId: MessageId };
+  /** The newest document saved on this device that can be shown again, as a `documentId`. */
+  readonly preview: { readonly accountId: AccountId; readonly id: string } | null;
 }
 
 export interface DuplicateGroup {
@@ -64,12 +85,29 @@ export interface AttachmentCatalog {
     filter: CatalogFilter,
     page: { readonly offset: number; readonly limit: number },
   ): AsyncResult<readonly CatalogFile[], StorageError>;
-  groups(
+  /** Documents and how many are saved, per kind. A kind without documents is left out; documents not yet told apart are not counted. */
+  kinds(
     ws: WorkspaceId,
-    by: Grouping,
-    filter: CatalogFilter,
+    accountIds: readonly AccountId[],
+  ): AsyncResult<readonly CatalogKind[], StorageError>;
+  /** The years with documents of this kind, newest first. */
+  years(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+    kind: DocumentKind,
+  ): AsyncResult<readonly CatalogYear[], StorageError>;
+  /** The sender domains with documents of this kind in this year, newest first. */
+  issuers(
+    ws: WorkspaceId,
+    query: {
+      readonly accountIds: readonly AccountId[];
+      readonly kind: DocumentKind;
+      readonly year: string;
+    },
     page: { readonly offset: number; readonly limit: number },
-  ): AsyncResult<readonly CatalogGroup[], StorageError>;
+  ): AsyncResult<readonly CatalogIssuer[], StorageError>;
+  /** Messages with a document whose attachments have not been read yet. */
+  unreadCount(ws: WorkspaceId, accountIds: readonly AccountId[]): AsyncResult<number, StorageError>;
   /** Contents that exist more than once, the biggest total first. */
   duplicates(
     ws: WorkspaceId,

@@ -3,19 +3,19 @@ import type { DocumentLayout } from "../model/layout.ts";
 
 export const KIND_FOLDER: Record<DocumentKind, string> = {
   invoice: "Invoices",
-  pdf: "PDFs",
-  image: "Images",
-  spreadsheet: "Spreadsheets",
-  archive: "Archives",
+  payslip: "Payslips",
+  id: "IDs",
+  contract: "Contracts",
+  ticket: "Tickets",
   other: "Other",
 };
 const KIND_WORD: Record<DocumentKind, string> = {
   invoice: "invoice",
-  pdf: "document",
-  image: "image",
-  spreadsheet: "spreadsheet",
-  archive: "archive",
-  other: "file",
+  payslip: "payslip",
+  id: "ID",
+  contract: "contract",
+  ticket: "ticket",
+  other: "document",
 };
 const UNKNOWN_SENDER = "Unknown sender";
 

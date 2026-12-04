@@ -175,7 +175,6 @@ export const createAccountsRuntime = (
     displayFor: gmailFor,
     deviceName: options.deviceName,
     documents: {
-      index: documentStore,
       store: documentStore,
       catalog: attachmentCatalog,
       attachments: createAccountAttachments({

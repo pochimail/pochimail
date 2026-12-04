@@ -14,7 +14,6 @@ const accountId = "acc_00000000-0000-4000-8000-0000000000b1";
 const deps: LibraryDeps = {
   workspaceId,
   files: { execute: async () => ok({ files: [], nextOffset: null }) },
-  groups: { execute: async () => ok({ groups: [], nextOffset: null }) },
   duplicates: { execute: async () => ok([]) },
   index: { execute: async () => ok({ indexed: 0, more: false }) },
   tidy: { execute: async () => ok({ moved: 0, messageIds: [] }) },
