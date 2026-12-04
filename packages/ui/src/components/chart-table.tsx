@@ -12,7 +12,10 @@ type ChartPoint = {
 };
 
 type ChartTableProps = Omit<React.ComponentProps<"table">, "children"> & {
-  rows: Pick<ChartPoint, "id" | "label" | "valueLabel">[];
+  rows: (Pick<ChartPoint, "id" | "label" | "valueLabel"> & {
+    /** More words about the row, in a cell of its own. */
+    note?: string | undefined;
+  })[];
   /** What the chart shows, as a sentence. */
   children: React.ReactNode;
 };
@@ -27,6 +30,7 @@ function ChartTable({ rows, children, className, ...props }: ChartTableProps) {
           <tr key={row.id}>
             <th scope="row">{row.label}</th>
             <td>{row.valueLabel}</td>
+            {row.note ? <td>{row.note}</td> : null}
           </tr>
         ))}
       </tbody>

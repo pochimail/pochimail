@@ -180,6 +180,11 @@ it("SenderMap's tail box is a button with its own words, its picks and a row in 
     "Slow Digest",
     "35 smaller senders",
   ]);
+  const row = screen.getByRole("rowheader", { name: "35 smaller senders" }).closest("tr");
+  expect([...(row?.querySelectorAll("td") ?? [])].map((cell) => cell.textContent)).toEqual([
+    "112 emails",
+    "6 picks",
+  ]);
 });
 
 // Guards: a box that adds words of its own: the map shows what the app gives it and nothing else.

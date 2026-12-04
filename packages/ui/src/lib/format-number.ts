@@ -19,9 +19,3 @@ export function formatCount(value: number, locale?: string): string {
     compact ? { notation: "compact", maximumFractionDigits: 1 } : {},
   ).format(value);
 }
-
-/** A 0 to 100 progress as a percentage, rounded down so it never claims to be done early ("99%"). */
-export function formatPercent(value: number, locale?: string): string {
-  const whole = Math.floor(Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0)));
-  return formatterFor(locale, { style: "percent" }).format(whole / 100);
-}

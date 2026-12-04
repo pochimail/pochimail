@@ -1,5 +1,6 @@
 import { type ChartPoint, ChartTable } from "@pochimail/ui/components/chart-table";
 import { HatchPattern } from "@pochimail/ui/components/hatch-pattern";
+import { MAP_HEIGHT, MAP_WIDTH } from "@pochimail/ui/lib/sender-map-layout";
 import { layoutTreemap, type TreemapBox } from "@pochimail/ui/lib/treemap";
 import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
@@ -25,12 +26,7 @@ type SenderMapProps = Omit<React.ComponentProps<"div">, "children" | "onSelect">
   children: React.ReactNode;
 };
 
-const WIDTH = 1000;
-const HEIGHT = 500;
 const GAP_PX = 1.5;
-/** A box smaller than this (in the 1000 by 500 layout) has no room for its text: the name stays for assistive technology only. */
-const MIN_TEXT_WIDTH = 90;
-const MIN_TEXT_HEIGHT = 80;
 
 const pct = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
@@ -56,7 +52,6 @@ type MapBoxProps = {
 
 /** One box of the map: a button that reports its point's id. */
 function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) {
-  const hideText = box.width < MIN_TEXT_WIDTH || box.height < MIN_TEXT_HEIGHT;
   return (
     <button
       type="button"
@@ -64,10 +59,10 @@ function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) 
       data-pick={tone === "pick" ? "true" : undefined}
       onClick={() => onSelect(point.id)}
       style={{
-        left: pct(box.x, WIDTH),
-        top: pct(box.y, HEIGHT),
-        width: pct(box.width, WIDTH),
-        height: pct(box.height, HEIGHT),
+        left: pct(box.x, MAP_WIDTH),
+        top: pct(box.y, MAP_HEIGHT),
+        width: pct(box.width, MAP_WIDTH),
+        height: pct(box.height, MAP_HEIGHT),
         padding: GAP_PX,
       }}
       className="group absolute cursor-pointer rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
@@ -87,7 +82,6 @@ function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) 
         <span
           className={cn(
             "relative flex min-w-0 flex-col",
-            hideText && "sr-only",
             tone === "pick" && "w-fit max-w-full rounded-bar bg-pick-soft px-1 text-pick-ink",
           )}
         >
@@ -108,7 +102,7 @@ function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) 
 function SenderMap({ senders, smaller, onSelect, children, className, ...props }: SenderMapProps) {
   const hatchId = React.useId();
   const entries = [...senders, ...(smaller ? [smaller] : [])];
-  const boxes = layoutTreemap(entries, WIDTH, HEIGHT);
+  const boxes = layoutTreemap(entries, MAP_WIDTH, MAP_HEIGHT);
   const senderById = new Map(senders.map((sender) => [sender.id, sender]));
 
   return (
@@ -147,7 +141,9 @@ function SenderMap({ senders, smaller, onSelect, children, className, ...props }
           );
         })}
       </div>
-      <ChartTable rows={entries}>{children}</ChartTable>
+      <ChartTable rows={[...senders, ...(smaller ? [{ ...smaller, note: smaller.picks }] : [])]}>
+        {children}
+      </ChartTable>
     </div>
   );
 }

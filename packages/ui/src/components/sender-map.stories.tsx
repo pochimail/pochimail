@@ -12,7 +12,7 @@ const sender = (label: string, value: number, pick = false): SenderBox => ({
   id: label,
   label,
   value,
-  valueLabel: `${formatCount(value, "en")} emails`,
+  valueLabel: `${formatCount(value, "en")} emails${pick ? ", Pochi would leave it" : ""}`,
   pick,
 });
 
