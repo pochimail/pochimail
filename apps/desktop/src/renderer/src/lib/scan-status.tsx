@@ -1,16 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { type LastScan, readLastScan, writeLastScan } from "./last-scan-store.ts";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { finishedScan, latestRun, type SeenProgress } from "./finished-scan.ts";
+import { readLastScan, writeLastScan } from "./last-scan-store.ts";
 import { queryKeys } from "./query/keys.ts";
-import type { ScanJob, ScanProgressEvent } from "./scan-status-types.ts";
+import type { LastRun, ScanJob } from "./scan-status-types.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
 /** At most one figure refresh per interval while events stream in; between refreshes the old figures stay on screen. */
@@ -18,12 +11,14 @@ const REFRESH_EVERY_MS = 1000;
 
 type ScanState = {
   readonly jobs: readonly ScanJob[];
-  /** The newest scan that ended in this session. A restart forgets it: the worker keeps no scan history. */
-  readonly lastRun: LastScan | null;
-  readonly progress: Readonly<Record<string, ScanProgressEvent>>;
+  /** The newest scan that finished: seen ending in this session, else the newer of the record in `last-scan-store` (localStorage) and the worker's `digest.get` `generatedAt`. */
+  readonly lastRun: LastRun | null;
+  readonly progress: Readonly<Record<string, SeenProgress>>;
 };
 
 const ScanStateContext = createContext<ScanState | undefined>(undefined);
+
+type ScanAction = () => Promise<void>;
 
 export type ScanStatus = {
   /** Whether the worker has a running or paused scan for these accounts. */
@@ -35,12 +30,10 @@ export type ScanStatus = {
   readonly processed: number;
   /** `null` while any account cannot say how many emails it has. */
   readonly total: number | null;
-  /** Set once a scan has ended in this session. */
-  readonly lastRun: LastScan | null;
-  pause(): void;
-  resume(): void;
-  /** Stops for good; the next Scan continues from the stored cursor. */
-  stop(): void;
+  /** The newest scan that finished: seen ending in this session, else the newer of the record in `last-scan-store` (localStorage) and the worker's `digest.get` `generatedAt`. */
+  readonly lastRun: LastRun | null;
+  pause: ScanAction;
+  resume: ScanAction;
 };
 
 /**
@@ -50,7 +43,7 @@ export type ScanStatus = {
 export function ScanStatusProvider({ children }: { children: ReactNode }) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const [progress, setProgress] = useState<Record<string, ScanProgressEvent>>({});
+  const [progress, setProgress] = useState<Record<string, SeenProgress>>({});
   const accounts = useQuery({
     queryKey: queryKeys.accounts(),
     queryFn: () => client.call("accounts.list"),
@@ -64,18 +57,19 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   });
 
   // A new scan of an account that finished earlier counts from its own events, not from the old `done`.
-  const liveBefore = useRef<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    const live = new Set(jobs.data?.map((job) => job.accountId));
-    const started = [...live].filter((id) => !liveBefore.current.has(id));
-    liveBefore.current = live;
-    if (started.length === 0) return;
-    setProgress((all) => {
-      const stale = started.filter((id) => all[id]?.phase === "done");
-      if (stale.length === 0) return all;
-      return Object.fromEntries(Object.entries(all).filter(([id]) => !stale.includes(id)));
-    });
-  }, [jobs.data]);
+  const live = [...new Set(jobs.data?.map((job) => job.accountId))];
+  const [liveBefore, setLiveBefore] = useState<readonly string[]>([]);
+  if (live.join("\u0000") !== liveBefore.join("\u0000")) {
+    setLiveBefore(live);
+    const stale = live.filter(
+      (id) => !liveBefore.includes(id) && progress[id]?.event.phase === "done",
+    );
+    if (stale.length > 0) {
+      setProgress((all) =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => !stale.includes(id))),
+      );
+    }
+  }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the stable identity of `accountIds`.
   useEffect(() => {
@@ -94,7 +88,8 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
         { accountId },
         (event) => {
           // A finished account keeps its last event: the count it reached stays in the sum.
-          setProgress((all) => ({ ...all, [accountId]: event }));
+          const seen = { event, at: Date.now() };
+          setProgress((all) => ({ ...all, [accountId]: seen }));
           if (event.phase === "done") {
             refresh();
             return;
@@ -109,27 +104,31 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     return () => {
       if (timer !== undefined) clearTimeout(timer);
       for (const stop of stops) stop();
-      setProgress({});
     };
   }, [client, queryClient, key]);
 
-  const [lastRun, setLastRun] = useState<LastScan | null>(readLastScan);
-  const liveCount = jobs.data?.length ?? 0;
-  const wasLive = useRef(false);
+  // The worker's newest digest says when a scan ended even if this screen opened afterwards.
+  const digest = useQuery({
+    queryKey: queryKeys.digest(),
+    queryFn: () => client.call("digest.get", {}),
+  });
+  const [stored] = useState(readLastScan);
+  const finished = live.length === 0 ? finishedScan(progress, accountIds) : null;
+  const finishedAt = finished?.at;
+  const finishedProcessed = finished?.processed;
   useEffect(() => {
-    if (liveCount > 0) wasLive.current = true;
-    else if (wasLive.current && jobs.isSuccess) {
-      wasLive.current = false;
-      const processed = Object.values(progress).reduce((sum, event) => sum + event.processed, 0);
-      const next = { at: Date.now(), processed };
-      writeLastScan(next);
-      setLastRun(next);
+    if (finishedAt !== undefined && finishedProcessed !== undefined) {
+      writeLastScan({ at: finishedAt, processed: finishedProcessed });
     }
-  }, [liveCount, jobs.isSuccess, progress]);
+  }, [finishedAt, finishedProcessed]);
 
   const value = useMemo<ScanState>(
-    () => ({ jobs: jobs.data ?? [], lastRun, progress }),
-    [jobs.data, lastRun, progress],
+    () => ({
+      jobs: jobs.data ?? [],
+      lastRun: latestRun(finished, stored, digest.data?.generatedAt),
+      progress,
+    }),
+    [jobs.data, finished, stored, digest.data?.generatedAt, progress],
   );
   return <ScanStateContext.Provider value={value}>{children}</ScanStateContext.Provider>;
 }
@@ -147,11 +146,13 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
   const live = state.jobs.filter((job) => accountIds.includes(job.accountId));
   // Every account of this scan: still live, or finished in this session. A finished account leaves the worker's live
   // jobs but its count stays in the sum, so the number only ever goes up while the others carry on.
-  const events = Object.values(state.progress).filter(
-    (event) =>
-      accountIds.includes(event.accountId) &&
-      (event.phase === "done" || live.some((job) => job.accountId === event.accountId)),
-  );
+  const events = Object.values(state.progress)
+    .map(({ event }) => event)
+    .filter(
+      (event) =>
+        accountIds.includes(event.accountId) &&
+        (event.phase === "done" || live.some((job) => job.accountId === event.accountId)),
+    );
   const counted = [
     ...events.map((event) => ({ id: event.accountId, processed: event.processed })),
     ...live
@@ -164,13 +165,14 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
     known && counted.length > 0 ? events.reduce((sum, event) => sum + (event.total ?? 0), 0) : null;
   const percent = total === null || total === 0 ? 0 : Math.min(100, (processed / total) * 100);
 
-  const act = (status: "running" | "paused", call: "scan.pause" | "scan.resume") => {
-    void Promise.all(
+  const act = (status: "running" | "paused", call: "scan.pause" | "scan.resume") =>
+    Promise.all(
       live
         .filter((job) => job.status === status)
         .map((job) => client.call(call, { jobId: job.jobId })),
-    ).finally(() => void queryClient.invalidateQueries({ queryKey: ["scan", "status"] }));
-  };
+    )
+      .then(() => undefined)
+      .finally(() => void queryClient.invalidateQueries({ queryKey: ["scan", "status"] }));
 
   return {
     lastRun: state.lastRun,
@@ -181,10 +183,5 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
     total,
     pause: () => act("running", "scan.pause"),
     resume: () => act("paused", "scan.resume"),
-    stop: () => {
-      void Promise.all(live.map((job) => client.call("scan.cancel", { jobId: job.jobId }))).finally(
-        () => void queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
-      );
-    },
   };
 }

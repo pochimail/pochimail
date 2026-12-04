@@ -16,7 +16,7 @@ export const notifyMessageSchema = z.object({
 export type NotifyMessage = z.infer<typeof notifyMessageSchema>;
 
 /** The screens a notification can open; main tells the page which one, and nothing else. */
-export const NOTIFICATION_SCREENS = ["overview", "review"] as const;
+export const NOTIFICATION_SCREENS = ["overview"] as const;
 export const notificationScreenSchema = z.enum(NOTIFICATION_SCREENS);
 export type NotificationScreen = z.infer<typeof notificationScreenSchema>;
 export const openScreenChannel = "notifications:open-screen";

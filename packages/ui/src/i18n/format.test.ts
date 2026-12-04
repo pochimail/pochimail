@@ -17,7 +17,7 @@ describe("t() (design › Writing, P13)", () => {
     );
   });
 
-  // Guards: the saved-attachments figure shipping a raw byte count or an English-only unit (#114).
+  // Guards: the saved-attachments figure shipping a raw byte count or an English-only unit.
   it("formats the saved-attachments size in GB per locale and composes the figure label", () => {
     expect(t("overview.size.gb", { size: 1.2 })).toBe("1.2 GB");
     expect(t("overview.size.gb", { size: 1.2 }, { locale: "fr" })).toBe("1,2 Go");
@@ -30,7 +30,7 @@ describe("t() (design › Writing, P13)", () => {
     ).toBe("attachments saved · 1.2 GB");
   });
 
-  // Guards: a 12 MB figure rounding to 0 GB in any locale (#114).
+  // Guards: a 12 MB figure rounding to 0 GB in any locale.
   it("formats small sizes in MB per locale and composes the figure label", () => {
     expect(t("overview.size.mb", { size: 12 })).toBe("12 MB");
     expect(t("overview.size.mb", { size: 12 }, { locale: "fr" })).toBe("12 Mo");
@@ -124,16 +124,15 @@ describe("t() (design › Writing, P13)", () => {
   });
 
   it("formats dates with the active locale's order and month names (guards US dates in French)", () => {
-    const date = "2026-11-19T12:00:00Z";
-    expect(t("summary.from", { date, device: "Mac" })).toBe(
-      "From Pochi · November 19, 2026 · on this Mac",
+    const dated = { "overview.email.count": entry("{count, date, long}", ["count"]) };
+    const noon = Date.UTC(2026, 10, 19, 12);
+    expect(translate(dated, "overview.email.count", { count: noon }, "en")).toBe(
+      "November 19, 2026",
     );
-    expect(t("summary.from", { date, device: "Mac" }, { locale: "fr" })).toBe(
-      "De Pochi · 19 novembre 2026 · sur votre Mac",
+    expect(translate(dated, "overview.email.count", { count: noon }, "fr")).toBe(
+      "19 novembre 2026",
     );
-    expect(t("summary.from", { date, device: "Mac" }, { locale: "ja" })).toBe(
-      "Pochiより · 2026年11月19日 · このMacで",
-    );
+    expect(translate(dated, "overview.email.count", { count: noon }, "ja")).toBe("2026年11月19日");
   });
 
   it("uses the app-wide locale set at startup (guards t() ignoring the resolved OS language)", () => {

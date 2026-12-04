@@ -19,7 +19,6 @@ import { Sparkline } from "@pochimail/ui/components/sparkline";
 import * as sparklineStories from "@pochimail/ui/components/sparkline.stories";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type ComponentType, createElement, type ReactElement } from "react";
-import * as scanDockStories from "../shell/scan-dock.stories.tsx";
 import * as stateStories from "../states/required-states.stories.tsx";
 
 export type GalleryEntry = { id: string; name: string; render: () => ReactElement };
@@ -37,16 +36,13 @@ const fromStories = (module: StoryModule): GalleryEntry[] =>
         : [{ id: key, name: key, render: () => createElement(render) }];
     });
 
-export const stateEntries: GalleryEntry[] = [
-  ...fromStories(stateStories),
-  ...fromStories(scanDockStories),
-];
+export const stateEntries: GalleryEntry[] = fromStories(stateStories);
 
 // Pochi's two moments (docs/design.md › Motion catalog) live in the mascot stories as args-only stories, so they render the same Mascot with those stories' args.
 const mascotArgs = mascotStories.default.args;
 function ScanProgressUnknown() {
   const t = useT();
-  return <ScanProgress>{t("scan.dock.running")}</ScanProgress>;
+  return <ScanProgress>{t("scan.line.reading")}</ScanProgress>;
 }
 
 export const motionEntries: GalleryEntry[] = [

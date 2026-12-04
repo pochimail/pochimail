@@ -9,8 +9,8 @@ type EmptyStateProps = Omit<React.ComponentProps<"section">, "title" | "children
   pose?: MascotPose;
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** The one primary action. Required: an empty or error state is never a dead end. */
-  action: StateAction;
+  /** The one primary action. Leave it out only when the screen already offers the way forward elsewhere (for example the sidebar's Scan now). */
+  action?: StateAction | undefined;
   /** Optional quiet alternative (ghost button); never a second primary. */
   secondaryAction?: StateAction;
 };
@@ -45,10 +45,12 @@ function EmptyState({
           {description}
         </p>
       ) : null}
-      <div className="mt-1 flex flex-wrap justify-center gap-1.5">
-        <Button data-slot="empty-state-action" onClick={action.onClick}>
-          {action.label}
-        </Button>
+      <div className="mt-1 flex flex-wrap justify-center gap-1.5 empty:hidden">
+        {action ? (
+          <Button data-slot="empty-state-action" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        ) : null}
         {secondaryAction ? (
           <Button
             data-slot="empty-state-secondary"

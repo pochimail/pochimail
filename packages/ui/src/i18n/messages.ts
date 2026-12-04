@@ -10,13 +10,10 @@ import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
-import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
-import { summaryMessages } from "./summary-messages.ts";
-import { syncMessages } from "./sync-messages.ts";
 
 /** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
 export const USER_LOCALES = ["en", "fr", "ja"] as const;
@@ -41,31 +38,19 @@ export const messages = {
   "action.close": entry("Close", []),
   "action.undo": entry("Undo", []),
   "action.backToOverview": entry("Back to overview", []),
-  /** One size per figure (#114): each rounded value picks its own unit, never a raw byte count. */
+  /** One size per figure: each rounded value picks its own unit, never a raw byte count. */
   ...sizeMessages.en,
-  /** Cumulative Overview actions (#114); the Summary's figures are proposals, not these. */
-  "review.counts.title": entry("What I found", []),
-  "review.counts.toReview": entry("To review", []),
-  "review.counts.waiting": entry("Waiting on you", []),
-  "review.counts.deadlines": entry("With deadlines", []),
-  "review.counts.important": entry("From important people", []),
-  "review.cleanable.title": entry("Safe to clean up", []),
   ...errorMessages.en,
   ...scanMessages.en,
-  ...reviewMessages.en,
   ...reviewListMessages.en,
   ...reviewFilterMessages.en,
   ...activityMessages.en,
   ...documentsMessages.en,
-  "review.loading": entry("Loading your review", []),
-  "review.error.title": entry("I could not load your review.", []),
-  ...summaryMessages.en,
   ...overviewMessages.en,
   ...overviewPlanMessages.en,
   ...explainMessages.en,
   ...modelsMessages.en,
   ...aiModelMessages.en,
-  ...syncMessages.en,
   "shell.loading": entry("Starting…", []),
   "tray.open": entry("Open Pochimail", []),
   "tray.quit": entry("Quit Pochimail", []),

@@ -17,7 +17,6 @@ import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
-import { ReviewPage } from "./features/review/review-page.tsx";
 import { TypePage } from "./features/review/type-page.tsx";
 import { useAppearance } from "./features/settings/appearance.tsx";
 import { AppearanceControls } from "./features/settings/appearance-controls.tsx";
@@ -131,12 +130,6 @@ const overviewRoute = createRoute({
   component: OverviewPage,
 });
 
-const reviewRoute = createRoute({
-  getParentRoute: () => gateRoute,
-  path: "/review",
-  component: ReviewPage,
-});
-
 const typeRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/type/$typeId",
@@ -189,14 +182,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   onboardingRoute.addChildren([welcomeRoute, connectRoute, setupRoute]),
   shellRoute.addChildren([
-    gateRoute.addChildren([
-      overviewRoute,
-      reviewRoute,
-      typeRoute,
-      topicRoute,
-      documentsRoute,
-      activityRoute,
-    ]),
+    gateRoute.addChildren([overviewRoute, typeRoute, topicRoute, documentsRoute, activityRoute]),
     settingsRoute,
   ]),
   ...galleryRoutes,

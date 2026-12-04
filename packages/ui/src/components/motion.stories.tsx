@@ -166,17 +166,17 @@ export const CleanUpThenUndo: Story = {
   },
 };
 
-/** Standard summary sheet: scrim fades in and the sheet slides in (250ms, one easing). No stamp, overshoot or rotation. */
-export const SummarySheet: Story = {
+/** Standard sheet: scrim fades in and the sheet slides in (250ms, one easing). No stamp, overshoot or rotation. */
+export const SheetArrives: Story = {
   render: () => (
     <Sheet>
       <SheetTrigger asChild>
-        <Button>View summary</Button>
+        <Button>Open</Button>
       </SheetTrigger>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>Summary</SheetTitle>
-          <SheetDescription>I sorted 18,402 emails.</SheetDescription>
+          <SheetTitle>Sheet</SheetTitle>
+          <SheetDescription>I checked 18,402 emails.</SheetDescription>
         </SheetHeader>
       </SheetContent>
     </Sheet>

@@ -74,4 +74,31 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
   );
 }
 
-export { ScanProgress, type ScanProgressProps };
+/**
+ * The same edge while the scan is paused: one flat, still, mid-grey line across the top. It moves for nothing and is
+ * unlike the running bar (dark fill, or a glide) and the dashed wait, so a pause reads as a pause. It is a progressbar
+ * that keeps the value, named by its words.
+ */
+function ScanProgressPaused({ value, children, className, ...props }: ScanProgressProps) {
+  const nameId = React.useId();
+  return (
+    <div data-slot="scan-progress-paused" className={cn("relative w-full", className)} {...props}>
+      <span id={nameId} className="sr-only">
+        {children}
+      </span>
+      <div
+        role="progressbar"
+        aria-labelledby={nameId}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value === undefined ? undefined : Math.round(clamp(value))}
+        className="h-0.5 w-full border-t-2 border-ink-3 forced-colors:border-[GrayText]"
+      />
+      <span role="status" aria-live="polite" className="sr-only">
+        {children}
+      </span>
+    </div>
+  );
+}
+
+export { ScanProgress, ScanProgressPaused, type ScanProgressProps };

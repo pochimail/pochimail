@@ -9,7 +9,7 @@ const unitOf = (minutes: number): readonly [Intl.RelativeTimeFormatUnit, number]
 /** "12 min ago", "just now": the locale's own words, from whole minutes. */
 export const sinceLabel = (at: number, now: number, locale: string, t: T): string => {
   const minutes = Math.floor((now - at) / 60_000);
-  if (minutes < 1) return t("scan.dock.justNow");
+  if (minutes < 1) return t("scan.justNow");
   const [unit, value] = unitOf(minutes);
   return new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" }).format(
     -value,

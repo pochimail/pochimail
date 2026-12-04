@@ -249,12 +249,14 @@ describe("app event routing", () => {
     const stop = subscribeAppEvents(
       client,
       registry,
-      (reason) => seen.push(`failed:${reason}`),
+      (reason, accountId) => seen.push(`failed:${reason}:${accountId}`),
       () => seen.push("mailbox"),
       () => seen.push("ended"),
       () => seen.push("digest"),
       (event) => seen.push(`account:${event.type}`),
       (finished) => seen.push(`sync:${finished}`),
+      () => seen.push("online"),
+      (accountId) => seen.push(`completed:${accountId}`),
     );
     await vi.waitFor(() => expect(emit).toBeTypeOf("function"));
     for (const event of [
@@ -268,17 +270,20 @@ describe("app event routing", () => {
       { type: "Reconnected", accountId: "x" },
       { type: "AccountRemoved", accountId: "x" },
       { type: "SyncChanged", accountId: "x", running: false },
+      { type: "Offline" },
+      { type: "Online" },
     ] as EventOf<"app.events">[])
       emit?.(event);
     // Events arrive in order: when the last one's callback ran, every earlier one did.
-    await vi.waitFor(() => expect(seen).toContain("sync:true"), { timeout: 10_000 });
+    await vi.waitFor(() => expect(seen).toContain("online"), { timeout: 10_000 });
     expect(apply).toHaveBeenCalledWith("a1");
     expect(fail).toHaveBeenCalledWith("a2");
     expect(seen).toEqual([
       "mailbox", // ActionApplied
       "mailbox", // ActionFailed
+      "completed:x",
       "mailbox", // ScanCompleted
-      "failed:model-unavailable",
+      "failed:model-unavailable:x",
       "ended",
       "ended",
       "digest",
@@ -286,6 +291,7 @@ describe("app event routing", () => {
       "account:Reconnected",
       "account:AccountRemoved",
       "sync:true",
+      "online", // Online
     ]);
     stop();
     close();

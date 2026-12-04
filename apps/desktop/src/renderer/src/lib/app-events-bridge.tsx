@@ -6,13 +6,19 @@ import { useOptimisticRegistry } from "./optimistic-context.tsx";
 import { dropAccountQueries } from "./query/account-queries.ts";
 import { queryKeys } from "./query/keys.ts";
 import { subscribeAppEvents } from "./query/worker-events.ts";
-import { recordScanFailure } from "./scan-failure.ts";
+import { clearScanFailure, recordScanFailure } from "./scan-failure.ts";
+import { resumeScansAfterOffline } from "./scan-resume.ts";
 
 /** Keeps the global app.events subscription active so optimistic mutations reconcile without polling. */
 export function AppEventsBridge({ client }: { client: RpcClient }) {
   const registry = useOptimisticRegistry();
   const queryClient = useQueryClient();
   useEffect(() => {
+    // The worker says Online only after something it retried has settled; the window knows as soon as the network is back.
+    const resume = () =>
+      void resumeScansAfterOffline(client).then(() =>
+        queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+      );
     const stop = subscribeAppEvents(
       client,
       registry,
@@ -33,10 +39,16 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
         void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
         void queryClient.invalidateQueries({ queryKey: ["overview"] });
       },
+      resume,
+      (accountId) => clearScanFailure([accountId]),
     );
+    window.addEventListener("online", resume);
     // Read after subscribing, so no event falls between the two.
     void seedNeedsReauth(queryClient, client);
-    return stop;
+    return () => {
+      window.removeEventListener("online", resume);
+      stop();
+    };
   }, [client, registry, queryClient]);
   return null;
 }

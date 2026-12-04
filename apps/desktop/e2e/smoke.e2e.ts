@@ -1,18 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
-import { startChecking, walkToSetup } from "./onboarding.ts";
+import { startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 
 // A scan of the small fixture is 483 messages; 20 per 200 ms page keeps it running for several seconds.
 const SCAN_PACE_MS = 200;
 
-// The dock counts "<n> emails so far" while the total is unknown, "<n> / <total> emails" once it is.
-const COUNT_LINE = /^[\d,]+ /;
-
-// Guards: a screen of the first-run path that throws, or a Pause/Resume that does not reach the scan.
-test("a new user gets from Welcome to the first summary, and can pause and resume sorting", async () => {
+// Guards: a screen of the first-run path that throws, a scan bar that is not app-wide, or a Pause/Resume that does not reach the scan.
+test("a new user gets from Welcome to the first finished scan, and can pause and resume it", async () => {
   const running = await launchApp({ firstRun: true, scanPaceMs: SCAN_PACE_MS });
   const { page } = running;
+  const line = page.locator('[data-slot="scan-status-line"]');
+  const bar = page.getByRole("progressbar", { name: copy("scan.line.reading") });
   try {
     await test.step("Welcome", async () => {
       await expect(
@@ -20,42 +19,45 @@ test("a new user gets from Welcome to the first summary, and can pause and resum
       ).toBeVisible();
     });
     await test.step("Connect the fixture account, then Setup", () => walkToSetup(page));
-    await test.step("Overview while sorting: the numbers move", async () => {
+    await test.step("The status line reads while the progress runs along the top edge", async () => {
       await startChecking(page);
-      // Every count the status line shows from here on, in order: it must never go down.
+      // Every percentage the bar shows from here on, in order: it must never go down.
       await page.evaluate(() => {
         const seen: number[] = [];
-        Object.assign(window, { sortedCounts: seen });
+        Object.assign(window, { barValues: seen });
         new MutationObserver(() => {
-          const text = document.querySelector('[data-slot="scan-dock-count"]')?.textContent ?? "";
-          const count = /^[\d,]+/.exec(text)?.[0];
-          if (count !== undefined) seen.push(Number.parseInt(count.replace(/,/g, ""), 10));
-        }).observe(document.body, { childList: true, characterData: true, subtree: true });
+          const value = document
+            .querySelector('[role="progressbar"]')
+            ?.getAttribute("aria-valuenow");
+          if (value) seen.push(Number(value));
+        }).observe(document.body, { attributes: true, childList: true, subtree: true });
       });
-      const line = page.locator('[data-slot="scan-dock-count"]');
-      await expect(line).toHaveText(COUNT_LINE);
-      const first = (await line.textContent()) ?? "";
-      await expect(line).not.toHaveText(first);
+      await expect(line).toHaveAttribute("data-status", "scanning");
+      await expect(bar).toBeVisible();
+    });
+    await test.step("The progress stays while navigating", async () => {
+      await page.getByRole("link", { name: copy("settings.title") }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: copy("settings.title") }),
+      ).toBeVisible();
+      await expect(bar).toBeVisible();
+      await page.getByRole("link", { name: copy("overview.title") }).click();
+      await expect(bar).toBeVisible();
     });
     await test.step("Pause holds the scan, Resume carries it on", async () => {
-      await page.getByRole("button", { name: copy("scan.dock.pause") }).click();
-      await expect(page.locator('[data-slot="scan-dock-title"]')).toHaveText(/^Paused/);
-      await page.getByRole("button", { name: copy("scan.dock.resume") }).click();
-      await expect(page.locator('[data-slot="scan-dock-count"]')).toHaveText(COUNT_LINE);
+      await page.getByRole("button", { name: copy("scan.line.pause") }).click();
+      await expect(line).toHaveAttribute("data-status", "paused");
+      await expect(page.getByRole("progressbar", { name: copy("scan.line.paused") })).toBeVisible();
+      await page.getByRole("button", { name: copy("scan.line.resume") }).click();
+      await expect(line).toHaveAttribute("data-status", "scanning");
     });
-    await test.step("The summary sheet opens when the scan is done, and closes", async () => {
-      const sheet = page.getByRole("dialog", { name: copy("summary.title") });
-      await expect(sheet).toBeVisible({ timeout: 30_000 });
-      // Radix locks the page scroll with a runtime stylesheet that the strict CSP must still let through.
-      await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
-      const counts = await page.evaluate(
-        () => (window as unknown as { sortedCounts: number[] }).sortedCounts,
+    await test.step("The status line says when the scan is done", async () => {
+      await waitForScan(page);
+      await expect(bar).toBeHidden();
+      const values = await page.evaluate(
+        () => (window as unknown as { barValues: number[] }).barValues,
       );
-      expect(counts.length).toBeGreaterThan(1);
-      expect(counts).toEqual([...counts].sort((a, b) => a - b));
-      await sheet.getByRole("button", { name: copy("action.close") }).click();
-      await expect(sheet).toBeHidden();
-      await expect(page.getByRole("button", { name: copy("overview.viewSummary") })).toBeVisible();
+      expect(values).toEqual([...values].sort((a, b) => a - b));
     });
     expect(running.problems).toEqual([]);
   } finally {

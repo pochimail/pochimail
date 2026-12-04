@@ -11,13 +11,10 @@ import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
-import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
-import { summaryMessages } from "./summary-messages.ts";
-import { syncMessages } from "./sync-messages.ts";
 
 /**
  * Japanese catalog. Polite です・ます register, natural product Japanese, no machine-literal
@@ -25,29 +22,18 @@ import { syncMessages } from "./sync-messages.ts";
  */
 export const ja = {
   ...sizeMessages.ja,
-  "review.counts.title": entry("見つけたもの", []),
-  "review.counts.toReview": entry("確認するもの", []),
-  "review.counts.waiting": entry("返信を待っているもの", []),
-  "review.counts.deadlines": entry("期限のあるもの", []),
-  "review.counts.important": entry("大切な人からのもの", []),
-  "review.cleanable.title": entry("整理できるもの", []),
   ...errorMessages.ja,
   ...scanMessages.ja,
-  ...reviewMessages.ja,
   ...reviewListMessages.ja,
   ...reviewFilterMessages.ja,
   ...activityMessages.ja,
   ...documentsMessages.ja,
-  "review.loading": entry("確認する内容を読み込んでいます", []),
-  "review.error.title": entry("確認する内容を読み込めませんでした。", []),
-  ...summaryMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
 
   ...explainMessages.ja,
   ...modelsMessages.ja,
   ...aiModelMessages.ja,
-  ...syncMessages.ja,
   "shell.loading": entry("起動しています…", []),
 
   "tray.open": entry("Pochimailを開く", []),

@@ -2,7 +2,7 @@ import { expect, type Locator, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
-import { startChecking, walkToSetup } from "./onboarding.ts";
+import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 
 skipUnlessBaselineOs();
 
@@ -43,6 +43,7 @@ for (const colorScheme of COLOR_SCHEMES) {
   test(`app screens after the first scan, ${colorScheme}`, async () => {
     const { page, open, close, problems } = await launchApp({
       firstRun: true,
+      scanPaceMs: FIRST_SCAN_PACE_MS,
       colorScheme,
       exactSize: true,
     });
@@ -50,11 +51,8 @@ for (const colorScheme of COLOR_SCHEMES) {
       await open("/welcome");
       await walkToSetup(page);
       await startChecking(page);
-      const sheet = page.getByRole("dialog", { name: copy("summary.title") });
-      await expect(sheet).toBeVisible();
-      await expect.soft(page).toHaveScreenshot(`summary-${colorScheme}.png`);
-      await sheet.getByRole("button", { name: copy("action.close") }).click();
-      await expect(sheet).toBeHidden();
+      await waitForScan(page);
+      const line = page.locator('[data-slot="scan-status-line"]');
       await expect.soft(page).toHaveScreenshot(`overview-${colorScheme}.png`);
       const screens: readonly [name: string, title: string][] = [
         ["notifications", copy("type.notification")],
@@ -65,7 +63,8 @@ for (const colorScheme of COLOR_SCHEMES) {
       for (const [name, title] of screens) {
         await page.getByRole("link", { name: title }).click();
         await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-        await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`);
+        // After the first minute the line says when it last checked: its words would change the picture.
+        await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }
       expect(problems).toEqual([]);
     } finally {

@@ -1,0 +1,130 @@
+import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
+import { SidebarLayoutContext } from "@pochimail/ui/components/sidebar";
+import { toast } from "@pochimail/ui/components/sonner";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { KeyRoundIcon, PauseIcon, PlayIcon, RotateCcwIcon, ScanLineIcon } from "lucide-react";
+import { type ComponentType, useContext, useEffect } from "react";
+import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
+import { isMacDesktop } from "../../lib/platform.ts";
+import { clearScanFailure, useScanFailure } from "../../lib/scan-failure.ts";
+import { type ScanLineAction, scanLineView } from "../../lib/scan-line-view.ts";
+import { useScanStatus } from "../../lib/scan-status.tsx";
+import { scanWords } from "../../lib/scan-words.ts";
+import { useNow } from "../../lib/use-now.ts";
+import { useWorkerClient } from "../../lib/worker-context.tsx";
+
+const ACTIONS: Record<
+  ScanLineAction,
+  { icon: ComponentType<{ className?: string }>; label: MessageKey; hinted: boolean }
+> = {
+  scan: { icon: ScanLineIcon, label: "scan.line.scanNow", hinted: true },
+  retry: { icon: RotateCcwIcon, label: "scan.line.retry", hinted: true },
+  pause: { icon: PauseIcon, label: "scan.line.pause", hinted: false },
+  resume: { icon: PlayIcon, label: "scan.line.resume", hinted: false },
+  reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false },
+};
+
+/** One text button; in the icon rail only its glyph shows and the words are for assistive tech. */
+function ScanAction({
+  action,
+  hint,
+  pending,
+  onRun,
+}: {
+  action: ScanLineAction;
+  hint: string;
+  pending: boolean;
+  onRun: () => void;
+}) {
+  const t = useT();
+  const { icon: Icon, label, hinted } = ACTIONS[action];
+  return (
+    <ScanStatusAction shortcut={hinted ? hint : undefined} disabled={pending} onClick={onRun}>
+      <Icon className="size-4 @min-desktop:hidden" />
+      <span className="@max-desktop:sr-only">{t(label)}</span>
+    </ScanStatusAction>
+  );
+}
+
+/** The sidebar's one scan control: what the scan is doing, and the one thing to do about it. ⌘R (Ctrl R elsewhere) starts a scan from any screen. */
+export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
+  const t = useT();
+  const locale = useLocale();
+  const client = useWorkerClient();
+  const queryClient = useQueryClient();
+  const scan = useScanStatus(accountIds);
+  const failure = useScanFailure();
+  const now = useNow();
+  const hint = isMacDesktop() ? "⌘R" : "Ctrl R";
+  const failed = () => toast.error(t("scan.line.actionFailed"));
+
+  const start = useMutation({
+    mutationFn: () => {
+      clearScanFailure(accountIds);
+      return Promise.all(accountIds.map((accountId) => client.call("scan.start", { accountId })));
+    },
+    onError: failed,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+  });
+  const pause = useMutation({ mutationFn: scan.pause, onError: failed });
+  const resume = useMutation({ mutationFn: scan.resume, onError: failed });
+  const reconnect = useReconnect();
+  const needsReauth = useNeedsReauth();
+  const lost = needsReauth.find((entry) => accountIds.includes(entry.accountId));
+  const signIn = useMutation({
+    mutationFn: async () => {
+      if (lost !== undefined) await reconnect(lost.accountId);
+    },
+  });
+  const rail = useContext(SidebarLayoutContext) !== "full";
+
+  const canStart = accountIds.length > 0 && !start.isPending && !scan.active;
+  const startScan = start.mutate;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "r" || event.shiftKey || event.altKey) return;
+      if (!(isMacDesktop() ? event.metaKey : event.ctrlKey)) return;
+      event.preventDefault();
+      if (canStart) startScan();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canStart, startScan]);
+
+  const view = scanLineView({
+    scan,
+    failure,
+    now,
+    canStart: accountIds.length > 0,
+    canReconnect: lost !== undefined,
+  });
+  const words = scanWords(view.words, now, locale, t);
+  const run = { scan: start, retry: start, pause, resume, reconnect: signIn };
+  const { action } = view;
+
+  return (
+    <ScanStatusLine
+      status={view.status}
+      {...(rail ? { title: words } : {})}
+      percent={
+        view.percent === null
+          ? undefined
+          : new Intl.NumberFormat(locale, { style: "percent" }).format(view.percent / 100)
+      }
+      action={
+        action === null ? null : (
+          <ScanAction
+            action={action}
+            hint={hint}
+            pending={run[action].isPending}
+            onRun={() => run[action].mutate()}
+          />
+        )
+      }
+    >
+      {words}
+    </ScanStatusLine>
+  );
+}
