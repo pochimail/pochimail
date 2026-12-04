@@ -7,12 +7,14 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
+import type { ReviewFilter } from "../../lib/review-filter.ts";
 import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { matchesReview, picksMatches } from "./review-filter.ts";
 
 type Page = OutputOf<"review.senders">;
 /** One row of the list: a sender and its mail of this type. */
@@ -38,13 +40,13 @@ const DONE = {
 
 type Pages = InfiniteData<Page, string | undefined>;
 
-/** The review list's data: the paged senders, the picks, and the actions with their undo (#133-#137). */
-export function useReviewList(type: EmailType) {
+/** The review list's data: the paged senders, the picks, and the actions with their undo (#133-#137). A `review` filter loads every page, so it shows all of what a recommendation described, with those rows picked until the person picks otherwise. */
+export function useReviewList(type: EmailType, review?: ReviewFilter) {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const { accountIds, loaded } = useSelectedAccounts();
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [chosenByHand, setPicked] = useState<ReadonlySet<string> | null>(null);
   const key = queryKeys.reviewList(type, accountIds);
 
   const list = useInfiniteQuery({
@@ -61,8 +63,17 @@ export function useReviewList(type: EmailType) {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   useIndexSenders(accountIds, key);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  const wantsAll = review !== undefined;
+  useEffect(() => {
+    if (wantsAll && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [wantsAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
   const first = list.data?.pages[0];
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = (list.data?.pages.flatMap((page) => page.items) ?? []).filter((item) =>
+    matchesReview(review, item),
+  );
+  const picked: ReadonlySet<string> =
+    chosenByHand ?? new Set(picksMatches(review) ? items.map(rowKey) : []);
   // Nothing protected is ever pickable, whatever the picks hold (ADR 0012).
   const chosen = items.filter((item) => picked.has(rowKey(item)) && !item.protectedMail);
 
@@ -203,13 +214,12 @@ export function useReviewList(type: EmailType) {
     onSettled: refresh,
   });
 
-  const toggle = (item: ReviewItem, checked: boolean) =>
-    setPicked((current) => {
-      const next = new Set(current);
-      if (checked) next.add(rowKey(item));
-      else next.delete(rowKey(item));
-      return next;
-    });
+  const toggle = (item: ReviewItem, checked: boolean) => {
+    const next = new Set(picked);
+    if (checked) next.add(rowKey(item));
+    else next.delete(rowKey(item));
+    setPicked(next);
+  };
   const pickAll = () =>
     setPicked(new Set(items.filter((item) => !item.protectedMail).map((item) => rowKey(item))));
   return {

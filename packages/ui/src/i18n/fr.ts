@@ -9,6 +9,7 @@ import { modelsMessages } from "./models-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
@@ -34,6 +35,7 @@ export const fr = {
   ...scanMessages.fr,
   ...reviewMessages.fr,
   ...reviewListMessages.fr,
+  ...reviewFilterMessages.fr,
   ...activityMessages.fr,
   ...documentsMessages.fr,
   "review.loading": entry("Chargement de votre examen", []),

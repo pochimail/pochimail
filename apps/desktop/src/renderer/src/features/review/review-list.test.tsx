@@ -130,6 +130,39 @@ const checkbox = async (name: string) =>
   within((await screen.findByText(name)).closest("label") as HTMLElement).getByRole("checkbox");
 
 describe("review lists (#133-#137)", () => {
+  // Guards: a recommendation that opens the whole section, unfiltered and with nothing picked, because nothing reads the `review` param.
+  it("opens a recommendation's list filtered to what it described, with those rows picked", async () => {
+    const user = userEvent.setup();
+    setup(
+      ok([
+        row("1"),
+        row("2", { canUnsubscribe: false }),
+        row("3", { kept: true }),
+        row("4", { hasProtected: true }),
+      ]),
+      "/type/newsletter?review=unsubscribe",
+    );
+    expect(await (await checkbox("Sender 1")).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByText("Sender 2")).toBeNull();
+    expect(screen.queryByText("Sender 3")).toBeNull();
+    expect(await screen.findByText(/2 emails from senders you can unsubscribe from/u)).toBeTruthy();
+    expect(screen.getByText("1 picked")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Show everything" }));
+    expect(await screen.findByText("Sender 2")).toBeTruthy();
+    expect(screen.getByText("0 picked")).toBeTruthy();
+  });
+
+  // Guards: a recommendation's filter following the person to the next type they open from the sidebar.
+  it("drops the recommendation's filter when another type is opened from the sidebar", async () => {
+    const user = userEvent.setup();
+    setup(ok([row("1"), row("2")]), "/type/newsletter?review=unsubscribe");
+    await screen.findByRole("button", { name: "Show everything" });
+    await user.click(screen.getByRole("link", { name: /Promotions/u }));
+    await screen.findByText("Sender 1");
+    expect(screen.queryByRole("button", { name: "Show everything" })).toBeNull();
+  });
+
   // Guards: a section listing individual emails or their subjects, hiding the count and date, or hiding the Suspicious flag.
   it("lists one row per sender with its count and date, flags the suspicious one, and shows no subject", async () => {
     setup(ok([row("1"), row("2", { suspicious: true }), row("3")]), "/type/notification");

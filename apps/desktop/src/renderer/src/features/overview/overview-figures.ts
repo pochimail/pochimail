@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { ReviewFilter } from "../../lib/review-filter.ts";
 
 export type OverviewData = OutputOf<"overview.get">;
 type Cleanable = OverviewData["cleanable"][number]["category"];
@@ -9,7 +10,7 @@ type Cleanable = OverviewData["cleanable"][number]["category"];
 /** The list a Review button opens. A target holds no email id, so no message is pre-selected. */
 export type ReviewTarget = {
   readonly category: EmailType;
-  readonly review: "waiting" | "deadlines" | "important" | "delete" | "archive" | "unsubscribe";
+  readonly review: ReviewFilter;
 };
 
 export type RowView = {

@@ -6,6 +6,7 @@ import { accountIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
+import { LATEST_TRASH_EFFECT } from "./handled.ts";
 
 const figuresRow = z.object({
   account_id: accountIdSchema,
@@ -43,13 +44,7 @@ export function overviewFiguresOver(db: Database) {
            FROM message WHERE workspace_id = ? AND account_id IN (${marks})
            GROUP BY account_id
          ),
-         latest_effect AS (
-           SELECT je.value AS message_id, l.command_kind AS kind,
-             row_number() OVER (PARTITION BY je.value ORDER BY l.seq DESC) AS rn
-           FROM action_log l, json_each(l.command, '$.messageIds') je
-           WHERE l.workspace_id = ? AND l.command IS NOT NULL
-             AND l.outcome IN ('applied', 'undone') AND l.command_kind IN ('trash', 'untrash')
-         ),
+         latest_effect AS (${LATEST_TRASH_EFFECT}),
          deletable AS (
            SELECT m.account_id, coalesce(sum(m.size), 0) AS deletable_size
            FROM message m

@@ -172,7 +172,7 @@ export function OverviewPage() {
     void navigate({
       to: "/type/$typeId",
       params: { typeId: category },
-      search: (prev) => (filter === undefined ? prev : { ...prev, review: filter }),
+      search: (prev) => ({ ...prev, review: filter }),
     });
   const review = (target: ReviewTarget) => goToType(target.category, target.review);
 

@@ -149,6 +149,11 @@ export interface MailboxFacts {
     keys: readonly string[],
     limit: number,
   ): AsyncResult<readonly MessageId[], StorageError>;
+  /** Of these messages, the ones the person already archived or moved to Trash; an undone action leaves the list. */
+  handledAmong(
+    ws: WorkspaceId,
+    ids: readonly MessageId[],
+  ): AsyncResult<readonly MessageId[], StorageError>;
   /** Senders, domains and emails per type of the account's decided mail. */
   typeSummary(
     ws: WorkspaceId,

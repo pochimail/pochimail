@@ -22,7 +22,8 @@ export interface MailboxSummary {
   readonly categories: Readonly<Record<string, number>>;
   /**
    * Emails per label that carry a sure decision: the mail ProposeSuggestions may propose from. An
-   * unsure or undecided email is protected (ADR 0012), so it is left out, whatever its label.
+   * unsure or undecided email is protected (ADR 0012), so it is left out, whatever its label. So is mail
+   * already archived or moved to Trash: Pochi never offers what is done.
    */
   readonly proposable: Readonly<Record<string, number>>;
   /** Emails per signal kind (a message may carry several); only signals the detector is sure of. */
@@ -53,6 +54,7 @@ export class SummarizeMailbox {
     for (const accountId of request.accountIds) {
       const ids: MessageId[] = [];
       const received = new Map<MessageId, string>();
+      const offered = new Map<MessageId, string>();
       let cursor: string | undefined;
       do {
         const page = await uow.reads.mailboxFacts.query(request.workspaceId, {
@@ -73,11 +75,17 @@ export class SummarizeMailbox {
           ids.push(m.id);
           received.set(m.id, m.receivedAt);
           categories[m.category] = (categories[m.category] ?? 0) + 1;
-          if (confident.has(m.id)) proposable[m.category] = (proposable[m.category] ?? 0) + 1;
+          if (confident.has(m.id)) offered.set(m.id, m.category);
         }
         cursor = page.value.nextCursor ?? undefined;
       } while (cursor !== undefined);
       emails += ids.length;
+
+      const handled = await uow.reads.mailboxFacts.handledAmong(request.workspaceId, ids);
+      if (!handled.ok) return handled;
+      for (const id of handled.value) offered.delete(id);
+      for (const category of offered.values())
+        proposable[category] = (proposable[category] ?? 0) + 1;
 
       const found = await uow.reads.mailboxFacts.signals(
         request.workspaceId,
