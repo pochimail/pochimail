@@ -11,6 +11,8 @@ const NOW = Date.parse("2026-12-01T00:00:00.000Z");
 const KINDS = ["invoice", "payslip", "id", "contract", "ticket", "other"];
 /** The slowest read on a developer machine takes a few tens of milliseconds; the coverage run on CI is slower. */
 const CI_LIMIT_MS = 1_500;
+/** Seeding 100k messages takes about ten seconds, three times that under coverage. */
+const SEED_TIMEOUT_MS = 120_000;
 
 /** 100k messages over three years, each with a document: 2,000 issuers, a third saved, 1,000 still unread. */
 async function seedLibrary() {
@@ -76,7 +78,9 @@ const milliseconds = async (run: () => Promise<unknown>) => {
 
 describe("the Documents library on 100k messages with a document each", () => {
   // Guards: a card, a year strip or an issuer page that reads documents one by one instead of one indexed aggregate.
-  it("counts kinds and years, pages issuers and lists the unsaved in well under a second each", async () => {
+  it("counts kinds and years, pages issuers and lists the unsaved in well under a second each", {
+    timeout: SEED_TIMEOUT_MS,
+  }, async () => {
     const catalog = await seedLibrary();
     const accountIds = [ACCOUNT_1];
     const query = { accountIds, kind: "invoice", year: "2026" } as const;
