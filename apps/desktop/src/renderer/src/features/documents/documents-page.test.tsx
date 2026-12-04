@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, configure, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -12,6 +12,9 @@ import { createAppRouter } from "../../router.tsx";
 vi.mock("./render-thumbnail.ts", () => ({
   renderThumbnail: async () => "data:image/png;base64,AAAA",
 }));
+
+// Names are read in a second round after the list shows: under a coverage run that takes longer than the default second.
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(cleanup);
 
