@@ -63,6 +63,7 @@ const setup = (
   const undone: InputOf<"cleanup.undo">[] = [];
   const retyped: InputOf<"cleanup.retype">[] = [];
   const asked: InputOf<"review.senders">[] = [];
+  const messaged: InputOf<"review.senderMessages">[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () => [{ id: "a1", provider: "google" as const, displayName: "Account" }],
@@ -80,7 +81,10 @@ const setup = (
         return typeof list === "function" ? list(input) : list;
       },
       "review.indexSenders": () => ({ indexed: 0 }),
-      "review.senderMessages": ({ senderKeys }) => ({ messageIds: senderKeys.flatMap(emailsOf) }),
+      "review.senderMessages": (input) => {
+        messaged.push(input);
+        return { messageIds: input.senderKeys.flatMap(emailsOf) };
+      },
       "review.senderNames": ({ messageIds }) =>
         options.names === "offline"
           ? { status: "offline" as const }
@@ -131,7 +135,7 @@ const setup = (
     { initialEntries: [path] },
   );
   render(<App workerClient={client} router={router} />);
-  return { applied, undone, retyped, asked };
+  return { applied, undone, retyped, asked, messaged };
 };
 
 const checkbox = async (name: string) =>
@@ -184,6 +188,19 @@ describe("review lists (#133-#137)", () => {
     await user.click(screen.getByRole("link", { name: /Promotions/u }));
     await screen.findByText("Sender 1");
     expect(screen.queryByRole("button", { name: "Show everything" })).toBeNull();
+  });
+
+  // Guards: an action on a recommendation's list that reads the senders' emails unfiltered, so it reaches mail the recommendation never described.
+  it("reads a filtered list's emails with the same filter when an action is applied", async () => {
+    const user = userEvent.setup();
+    const { applied, messaged } = setup(ok([row("1")]), "/type/newsletter?review=delete");
+    await screen.findByText("Sender 1");
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(applied).toHaveLength(1));
+    expect(messaged).toEqual([
+      { accountId: "a1", type: "newsletter", review: "delete", senderKeys: ["1"] },
+    ]);
+    expect(await screen.findByText(/Archived/u)).toBeTruthy();
   });
 
   // Guards: a section listing individual emails or their subjects, hiding the count and date, or hiding the Suspicious flag.
