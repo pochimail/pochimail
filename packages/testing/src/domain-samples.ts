@@ -1,4 +1,4 @@
-import { PROVIDER_KINDS } from "@pochimail/accounts/model/account";
+import { PROVIDER_KINDS } from "@pochimail/kernel/provider-kind";
 import { ACTION_KINDS } from "@pochimail/actions/model/action";
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { SIGNAL_KINDS } from "@pochimail/classification/model/signal";

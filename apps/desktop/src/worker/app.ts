@@ -21,35 +21,33 @@ import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
 import { CLASSIFY_LIMITS, limitClassifier } from "@pochimail/workflows/jobs/limit-classifier";
-import { pauseScansOnLowPower } from "@pochimail/workflows/jobs/pause-scans-on-low-power";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
-import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import type { EventOf } from "../shared/ipc/contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { SettingsStore } from "../shared/settings.ts";
-import { startAccountSync } from "./account-sync.ts";
-import { createActivityProcedures } from "./activity-procedures.ts";
-import { createCleanupProcedures } from "./cleanup-procedures.ts";
-import { watchConnection } from "./connectivity.ts";
-import { createDigestTally } from "./digest-tally.ts";
-import { composeDocumentProcedures, type DocumentAdapters } from "./document-procedures.ts";
+import { startAccountSync } from "./sync/account-sync.ts";
+import { createActivityProcedures } from "./activity/activity-procedures.ts";
+import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
+import { watchConnection } from "./sync/connectivity.ts";
+import { createDigestTally } from "./cleanup/digest-tally.ts";
+import { composeDocumentProcedures, type DocumentAdapters } from "./documents/document-procedures.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
-import { createLearning } from "./learning.ts";
-import { logScanFailure } from "./log-scan-failure.ts";
-import { createMainNotifier } from "./main-notifier.ts";
-import { ManageSettings } from "./manage-settings.ts";
-import type { ModelsControl } from "./model-host-client.ts";
-import { modelsProcedures } from "./models-procedures.ts";
-import { wireModels } from "./models-watch.ts";
-import { notifyOnEvents } from "./notify-on-events.ts";
-import { replayPendingActions, resolvePendingActions } from "./pending-actions.ts";
-import { proposeAfterScan } from "./propose-after-scan.ts";
-import { refreshSignalsOnSchedule } from "./refresh-signals.ts";
-import { createReviewProcedures, type DisplayReader } from "./review-procedures.ts";
+import { createLearning } from "./cleanup/learning.ts";
+import { ALWAYS_PLUGGED } from "./environment/static-environment.ts";
+import { createMainNotifier } from "./notifications/main-notifier.ts";
+import { ManageSettings } from "./common/manage-settings.ts";
+import type { ModelsControl } from "./models/model-host-client.ts";
+import { modelsProcedures } from "./models/models-procedures.ts";
+import { wireModels } from "./models/models-watch.ts";
+import { notifyOnEvents } from "./notifications/notify-on-events.ts";
+import { replayPendingActions, resolvePendingActions } from "./cleanup/pending-actions.ts";
+import { proposeAfterScan } from "./cleanup/propose-after-scan.ts";
+import { wireScans } from "./scan/wire-scans.ts";
+import { refreshSignalsOnSchedule } from "./signals/refresh-signals.ts";
+import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
 
 /**
  * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real
@@ -161,41 +159,15 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     createLearning({ uow, workspaceId, clock, rules: adapters.learnedRules });
   const model = learning ? learning.putFirst(adapters.classifier) : adapters.classifier;
   const classifier = limiter ? limitClassifier(model, limiter) : model;
-  const scans = new ScanRunner({
+  const scans = wireScans({
     uow,
     workspaceId,
-    newJobId: adapters.newJobId,
-    scanFor: (account, { announceFailure }) => {
-      const run = new RunScan({
-        announceFailure,
-        uow,
-        provider: adapters.providerFor(account),
-        classifier,
-        ...(limiter
-          ? {
-              maxInFlightBatches: CLASSIFY_LIMITS.plugged,
-              classifyConcurrency: CLASSIFY_LIMITS.plugged,
-            }
-          : {}),
-        clock,
-        queue: adapters.queue,
-        random: adapters.random,
-        workspaceId,
-        accountId: account.id,
-        flush,
-      });
-      return {
-        execute: async (request, signal) => {
-          const outcome = await run.execute(request, signal);
-          if (!outcome.ok && outcome.error.code !== "operation.cancelled")
-            logScanFailure(adapters.logger, outcome.error);
-          return outcome;
-        },
-      };
-    },
+    clock,
+    classifier,
+    limited: limiter !== undefined,
+    flush,
+    adapters,
   });
-
-  if (adapters.power) pauseScansOnLowPower(scans, adapters.power);
 
   const { syncs, stopPolling } = startAccountSync({
     uow,
@@ -206,6 +178,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     flush,
     bus,
     adapters,
+    power: adapters.power ?? ALWAYS_PLUGGED,
   });
 
   const signals = refreshSignalsOnSchedule({ bus, uow, clock, scans, workspaceId, adapters });

@@ -5,7 +5,6 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    "./errors": "./src/errors.ts",
     "./events": "./src/events.ts",
     "./model/account": "./src/model/account.ts",
     "./ports/account-repository": "./src/ports/account-repository.ts",

@@ -14,7 +14,7 @@ import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync
 import type { EventOf, OutputOf } from "../shared/ipc/contract.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
-import type { ManageSettings } from "./manage-settings.ts";
+import type { ManageSettings } from "./common/manage-settings.ts";
 
 /**
  * What the handlers may touch: domain use cases and the event bus, nothing else. No repositories, no adapters, no

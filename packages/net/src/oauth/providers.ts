@@ -1,7 +1,6 @@
-import { MissingClientConfig } from "@pochimail/accounts/errors";
-import type { ProviderKind } from "@pochimail/accounts/model/account";
-import type { AutonomyLevel } from "@pochimail/actions/policies/autonomy";
+import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import { MissingClientConfig } from "./errors.ts";
 
 /**
  * The two OAuth providers of v1 (ADR 0007). Send scopes stay out until M5/P2.
@@ -68,14 +67,8 @@ export const OAUTH_PROVIDER_CONFIGS: Readonly<Record<OAuthProviderId, OAuthProvi
 export const oauthProviderConfig = (id: OAuthProviderId): OAuthProviderConfig =>
   OAUTH_PROVIDER_CONFIGS[id];
 
-/** Just look reads; Suggest and Autopilot need the modify tier (ADR 0007 scope table). */
-export const scopeTierFor = (autonomy: AutonomyLevel): ScopeTier =>
-  autonomy === "just-look" ? "read" : "modify";
-
-export const scopesFor = (
-  config: OAuthProviderConfig,
-  autonomy: AutonomyLevel,
-): readonly string[] => config.scopes[scopeTierFor(autonomy)];
+export const scopesFor = (config: OAuthProviderConfig, tier: ScopeTier): readonly string[] =>
+  config.scopes[tier];
 
 /** The client id from build-time config, or a typed error the UI can explain (never a hard-coded id). */
 export const clientIdFrom = (
@@ -103,11 +96,11 @@ export const clientCredentialsFrom = (
 };
 
 /**
- * Whether raising autonomy needs a new consent: the account was granted less than the tier asks.
+ * Whether raising the tier needs a new consent: the account was granted less than the tier asks.
  * ADR 0007: switching autonomy up re-prompts for the extra scope instead of failing later.
  */
 export const scopeUpgradeNeeded = (
   config: OAuthProviderConfig,
   grantedScopes: readonly string[],
-  autonomy: AutonomyLevel,
-): boolean => scopesFor(config, autonomy).some((scope) => !grantedScopes.includes(scope));
+  tier: ScopeTier,
+): boolean => scopesFor(config, tier).some((scope) => !grantedScopes.includes(scope));

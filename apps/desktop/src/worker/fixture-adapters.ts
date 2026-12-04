@@ -31,9 +31,9 @@ import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { WorkerAdapters } from "./app.ts";
 import { DEMO_DOCUMENT_SENDERS, demoMessageId, FILES } from "./demo-document-data.ts";
-import type { DocumentAdapters } from "./document-procedures.ts";
-import { createInMemorySettingsStore } from "./in-memory-settings-store.ts";
-import { ALWAYS_VISIBLE } from "./static-environment.ts";
+import type { DocumentAdapters } from "./documents/document-procedures.ts";
+import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
+import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 
 export interface FixtureAdapterOptions {
   readonly scale: DemoScale;

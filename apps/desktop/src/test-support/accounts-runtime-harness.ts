@@ -17,8 +17,8 @@ import { createRpcClient, type RpcClient } from "../shared/ipc/client.ts";
 import type { EventOf } from "../shared/ipc/contract.ts";
 import { serveRpc } from "../shared/ipc/server.ts";
 import { fromDomPort } from "../shared/ipc/transport.ts";
-import { createAccountsRuntime } from "../worker/accounts-runtime.ts";
-import { ALWAYS_VISIBLE } from "../worker/static-environment.ts";
+import { createAccountsRuntime } from "../worker/runtime/accounts-runtime.ts";
+import { ALWAYS_VISIBLE } from "../worker/environment/static-environment.ts";
 import { createHold, type Hold } from "./hold.ts";
 
 type AppEvent = EventOf<"app.events">;

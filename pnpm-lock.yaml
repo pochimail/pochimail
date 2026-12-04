@@ -733,12 +733,6 @@ importers:
 
   packages/net:
     dependencies:
-      '@pochimail/accounts':
-        specifier: workspace:*
-        version: link:../accounts
-      '@pochimail/actions':
-        specifier: workspace:*
-        version: link:../actions
       '@pochimail/kernel':
         specifier: workspace:*
         version: link:../kernel

@@ -23,8 +23,8 @@ import { serveRpc } from "../shared/ipc/server.ts";
 import { fromDomPort } from "../shared/ipc/transport.ts";
 import { createWorkerApp, type WorkerAdapters } from "./app.ts";
 import { createFixtureAdapters } from "./fixture-adapters.ts";
-import { createInMemorySettingsStore } from "./in-memory-settings-store.ts";
-import { ALWAYS_VISIBLE } from "./static-environment.ts";
+import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
+import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 
 const live = () => new AbortController().signal;
 const silent = createLogger({ sink: { write: () => {} } });

@@ -4,9 +4,10 @@ import { Cancelled, InvalidStateError, type StorageError } from "@pochimail/kern
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { AccountId } from "@pochimail/kernel/ids";
+import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
 import { type AccountConnected, accountStateEvent } from "../events.ts";
-import { type Account, accountSchema, type ProviderKind } from "../model/account.ts";
+import { type Account, accountSchema } from "../model/account.ts";
 import type { SecretStore } from "../ports/secret-store.ts";
 import type { AccountsUnitOfWork } from "../ports/unit-of-work.ts";
 

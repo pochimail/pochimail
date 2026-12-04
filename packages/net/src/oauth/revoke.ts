@@ -1,9 +1,9 @@
-import type { ProviderKind } from "@pochimail/accounts/model/account";
-import type { TokenRevoker } from "@pochimail/accounts/ports/oauth";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled, Offline, ProviderFailed } from "@pochimail/kernel/errors";
+import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
 import { type FetchLike, postForm } from "./http.ts";
+import type { CredentialRevoker } from "./ports.ts";
 import { OAUTH_PROVIDER_CONFIGS, type OAuthProviderConfig } from "./providers.ts";
 
 const OAUTH_PROVIDER_OF: Readonly<Record<ProviderKind, "google" | "microsoft" | null>> = {
@@ -22,7 +22,7 @@ export interface OAuthRevokerOptions {
  * Google has a revocation endpoint (network.md H3). Microsoft identity platform v2.0 documents
  * no per-app user-token revocation endpoint, so removal is local for Microsoft (network.md H5).
  */
-export const createOAuthRevoker = (options: OAuthRevokerOptions): TokenRevoker => ({
+export const createOAuthRevoker = (options: OAuthRevokerOptions): CredentialRevoker => ({
   revoke: async (
     provider: ProviderKind,
     token: string,

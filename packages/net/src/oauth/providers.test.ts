@@ -1,41 +1,36 @@
-import { MissingClientConfig } from "@pochimail/accounts/errors";
 import { expect, it } from "vitest";
+import { MissingClientConfig } from "./errors.ts";
 import {
   clientIdFrom,
   oauthProviderConfig,
   scopesFor,
-  scopeTierFor,
   scopeUpgradeNeeded,
 } from "./providers.ts";
 
-it("just look asks for read scopes and suggest/autopilot for modify (guards asking for write access nobody chose)", () => {
+it("the read tier asks for read scopes and the modify tier for write scopes (guards asking for write access nobody chose)", () => {
   const google = oauthProviderConfig("google");
   const microsoft = oauthProviderConfig("microsoft");
 
-  expect(scopeTierFor("just-look")).toBe("read");
-  expect(scopeTierFor("suggest")).toBe("modify");
-  expect(scopeTierFor("autopilot")).toBe("modify");
-
-  expect(scopesFor(google, "just-look")).toContain(
+  expect(scopesFor(google, "read")).toContain(
     "https://www.googleapis.com/auth/gmail.readonly",
   );
-  expect(scopesFor(google, "just-look")).not.toContain(
+  expect(scopesFor(google, "read")).not.toContain(
     "https://www.googleapis.com/auth/gmail.modify",
   );
-  expect(scopesFor(google, "autopilot")).toContain("https://www.googleapis.com/auth/gmail.modify");
-  expect(scopesFor(microsoft, "suggest")).toContain("Mail.ReadWrite");
-  expect(scopesFor(microsoft, "just-look")).toContain("Mail.Read");
+  expect(scopesFor(google, "modify")).toContain("https://www.googleapis.com/auth/gmail.modify");
+  expect(scopesFor(microsoft, "modify")).toContain("Mail.ReadWrite");
+  expect(scopesFor(microsoft, "read")).toContain("Mail.Read");
 });
 
-it("raising autonomy from just look to suggest asks for a new consent (guards acting without the write scope)", () => {
+it("raising the tier from read to modify asks for a new consent (guards acting without the write scope)", () => {
   const google = oauthProviderConfig("google");
-  const grantedForRead = scopesFor(google, "just-look");
-  expect(scopeUpgradeNeeded(google, grantedForRead, "just-look")).toBe(false);
-  expect(scopeUpgradeNeeded(google, grantedForRead, "suggest")).toBe(true);
-  expect(scopeUpgradeNeeded(google, scopesFor(google, "suggest"), "autopilot")).toBe(false);
+  const grantedForRead = scopesFor(google, "read");
+  expect(scopeUpgradeNeeded(google, grantedForRead, "read")).toBe(false);
+  expect(scopeUpgradeNeeded(google, grantedForRead, "modify")).toBe(true);
+  expect(scopeUpgradeNeeded(google, scopesFor(google, "modify"), "modify")).toBe(false);
 
   const microsoft = oauthProviderConfig("microsoft");
-  expect(scopeUpgradeNeeded(microsoft, scopesFor(microsoft, "just-look"), "autopilot")).toBe(true);
+  expect(scopeUpgradeNeeded(microsoft, scopesFor(microsoft, "read"), "modify")).toBe(true);
 });
 
 it("no tier ever asks for send, delete or full-mailbox scopes (guards a scope creep into the consent screen)", () => {
@@ -47,8 +42,8 @@ it("no tier ever asks for send, delete or full-mailbox scopes (guards a scope cr
     "https://outlook.office.com/IMAP.AccessAsUser.All",
   ];
   for (const id of ["google", "microsoft"] as const) {
-    for (const autonomy of ["just-look", "suggest", "autopilot"] as const) {
-      for (const scope of scopesFor(oauthProviderConfig(id), autonomy)) {
+    for (const tier of ["read", "modify"] as const) {
+      for (const scope of scopesFor(oauthProviderConfig(id), tier)) {
         expect(forbidden).not.toContain(scope);
       }
     }

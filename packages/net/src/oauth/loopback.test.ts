@@ -1,4 +1,4 @@
-import { InvalidCallback, SignInCancelled } from "@pochimail/accounts/errors";
+import { InvalidCallback, SignInCancelled } from "./errors.ts";
 import { expect, it } from "vitest";
 import { openLoopbackReceiver } from "./loopback.ts";
 
