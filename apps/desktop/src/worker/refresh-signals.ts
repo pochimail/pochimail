@@ -69,7 +69,9 @@ export function refreshSignalsOnSchedule(options: {
     }
   };
 
-  const offScan = bus.subscribe("ScanCompleted", (event) => run(event.payload.accountId));
+  const offScan = bus.subscribe("ScanCompleted", (event) => {
+    void run(event.payload.accountId);
+  });
   const stopDaily = createTimerScheduler(timer).every(DAY_MS, everyAccount);
   void everyAccount();
 
