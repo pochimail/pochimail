@@ -1,0 +1,26 @@
+# 0021 — Autonomy as accepted rules, not modes
+
+Status: Accepted (2026-12-04) · Changes: the three autonomy modes · Amends: [0003](0003-hexagonal-core-events-outbox.md), [0007](0007-oauth-credentials-scopes.md), [0016](0016-fixed-types-and-automatic-topics.md)
+
+## Context
+Setup asked how much Pochi may do (Just look, Suggest, Autopilot) before the user had seen anything. It applied to everything at once, and a mode next to rules would be two ways to automate. Personal and transactional email also appeared as cleanup lists; what they hold (people waiting, documents) is not clutter.
+
+## Decision
+- **No global mode.** Pochi proposes suggestions over time, for email and documents. Each gets Accept, Later or Never; Never is remembered.
+- **A rule is an accepted suggestion.** It runs for the user and reports with undo. The accepted rules together are Autopilot; having none is Just look.
+- **Pochi pre-picks only what it is sure about**, and nothing changes until the user confirms. Unsure or protected email is never offered ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)).
+- **Limits stay.** A rule never deletes and never acts on People. It may unsubscribe only as [ADR 0013](0013-unsubscribe-suggested-user-decides.md) allows.
+- **Cleanup lists** cover alerts, newsletters and promotions. People waiting go into Pochi's plan, documents into Documents. Types and signals ([ADR 0016](0016-fixed-types-and-automatic-topics.md)) are unchanged.
+- **Scope**: Connect asks for read access. The write scope comes with the first accepted rule or confirmed change.
+- **Fewer screens**: the unreachable `/review` page, the "While you were away" sheet, the section action bar with checkboxes and "Pick all", and separate Trash and Unsubscribe dialogs go. "What I've done" moves to Activity. Keep it tidy and Notifications merge into Settings → Pochi's rhythm. One scan entry point: the status line and ⌘R.
+
+## Consequences
+- Setup asks one question: what to help with.
+- Settings loses its autonomy choice and gains the list of rules, each with an off switch and Remove.
+- Migration: Autopilot users keep the equivalent rules on (archive and unsubscribe, the only actions Autopilot could take). Suggest and Just look users start with none.
+- The policy module checks accepted rules instead of a level: "Just look is read-only" becomes "no rule, no automatic change".
+- Screens, copy and tests follow later, with new Setup and Settings designs.
+
+## Alternatives considered
+- Keep the modes and add rules inside Autopilot: rejected; two automation concepts, and a question asked too early.
+- Per-type switches: rejected; the user cannot see what one will touch.
