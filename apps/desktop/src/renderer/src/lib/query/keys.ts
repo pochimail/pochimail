@@ -10,8 +10,8 @@ export const queryKeys = {
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   review: (accountId?: string) => ["review", accountId ?? "all"] as const,
-  reviewList: (type: string, accountIds: readonly string[]) =>
-    ["review", "list", type, accountIds] as const,
+  reviewList: (type: string, accountIds: readonly string[], review?: string) =>
+    ["review", "list", type, accountIds, review ?? "all"] as const,
   /** Live sender names: its own root, so refreshing the lists after an action never re-asks the provider. */
   senderNames: (accountId: string, messageIds: readonly string[]) =>
     ["sender-names", accountId, messageIds] as const,

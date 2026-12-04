@@ -51,13 +51,19 @@ const ok = (items: ReturnType<typeof row>[], total = items.length): List => ({
 /** Each sender's emails, as the worker lists them for an action: two per sender. */
 const emailsOf = (key: string) => [`${key}-a`, `${key}-b`];
 
-const setup = (list: List, path = "/type/newsletter", options: { names?: "offline" } = {}) => {
+const setup = (
+  list: List | ((input: InputOf<"review.senders">) => List),
+  path = "/type/newsletter",
+  options: { names?: "offline" } = {},
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   const applied: InputOf<"cleanup.apply">[] = [];
   const undone: InputOf<"cleanup.undo">[] = [];
   const retyped: InputOf<"cleanup.retype">[] = [];
+  const asked: InputOf<"review.senders">[] = [];
+  const messaged: InputOf<"review.senderMessages">[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () => [{ id: "a1", provider: "google" as const, displayName: "Account" }],
@@ -70,9 +76,15 @@ const setup = (list: List, path = "/type/newsletter", options: { names?: "offlin
       }),
       "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
       "scan.status": () => [],
-      "review.senders": () => list,
+      "review.senders": (input) => {
+        asked.push(input);
+        return typeof list === "function" ? list(input) : list;
+      },
       "review.indexSenders": () => ({ indexed: 0 }),
-      "review.senderMessages": ({ senderKeys }) => ({ messageIds: senderKeys.flatMap(emailsOf) }),
+      "review.senderMessages": (input) => {
+        messaged.push(input);
+        return { messageIds: input.senderKeys.flatMap(emailsOf) };
+      },
       "review.senderNames": ({ messageIds }) =>
         options.names === "offline"
           ? { status: "offline" as const }
@@ -123,7 +135,7 @@ const setup = (list: List, path = "/type/newsletter", options: { names?: "offlin
     { initialEntries: [path] },
   );
   render(<App workerClient={client} router={router} />);
-  return { applied, undone, retyped };
+  return { applied, undone, retyped, asked, messaged };
 };
 
 const checkbox = async (name: string) =>
@@ -131,26 +143,41 @@ const checkbox = async (name: string) =>
 
 describe("review lists (#133-#137)", () => {
   // Guards: a recommendation that opens the whole section, unfiltered and with nothing picked, because nothing reads the `review` param.
-  it("opens a recommendation's list filtered to what it described, with those rows picked", async () => {
+  it("opens a recommendation's list filtered by the worker to what it described, with those rows picked", async () => {
     const user = userEvent.setup();
     setup(
-      ok([
-        row("1"),
-        row("2", { canUnsubscribe: false }),
-        row("3", { kept: true }),
-        row("4", { hasProtected: true }),
-      ]),
+      (input) =>
+        input.review === "unsubscribe"
+          ? ok([row("1")], 2)
+          : ok([row("1"), row("2", { canUnsubscribe: false }), row("3", { kept: true })]),
       "/type/newsletter?review=unsubscribe",
     );
     expect(await (await checkbox("Sender 1")).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText("Sender 2")).toBeNull();
-    expect(screen.queryByText("Sender 3")).toBeNull();
     expect(await screen.findByText(/2 emails from senders you can unsubscribe from/u)).toBeTruthy();
     expect(screen.getByText("1 picked")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Show everything" }));
     expect(await screen.findByText("Sender 2")).toBeTruthy();
     expect(screen.getByText("0 picked")).toBeTruthy();
+  });
+
+  // Guards: a filtered list that fetches every page on its own, so a big mailbox loads thousands of rows nobody scrolled to.
+  it("loads one page of a filtered list and the next only when asked", async () => {
+    const user = userEvent.setup();
+    const { asked } = setup(
+      (input) =>
+        input.cursor === undefined
+          ? { total: 4, items: [row("1"), row("2")], nextCursor: "1" }
+          : ok([row("3"), row("4")]),
+      "/type/newsletter?review=delete",
+    );
+    await screen.findByText("Sender 1");
+    expect(asked.map((input) => [input.review, input.cursor])).toEqual([["delete", undefined]]);
+
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Sender 3")).toBeTruthy();
+    expect(asked.map((input) => input.cursor)).toEqual([undefined, "1"]);
   });
 
   // Guards: a recommendation's filter following the person to the next type they open from the sidebar.
@@ -161,6 +188,19 @@ describe("review lists (#133-#137)", () => {
     await user.click(screen.getByRole("link", { name: /Promotions/u }));
     await screen.findByText("Sender 1");
     expect(screen.queryByRole("button", { name: "Show everything" })).toBeNull();
+  });
+
+  // Guards: an action on a recommendation's list that reads the senders' emails unfiltered, so it reaches mail the recommendation never described.
+  it("reads a filtered list's emails with the same filter when an action is applied", async () => {
+    const user = userEvent.setup();
+    const { applied, messaged } = setup(ok([row("1")]), "/type/newsletter?review=delete");
+    await screen.findByText("Sender 1");
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(applied).toHaveLength(1));
+    expect(messaged).toEqual([
+      { accountId: "a1", type: "newsletter", review: "delete", senderKeys: ["1"] },
+    ]);
+    expect(await screen.findByText(/Archived/u)).toBeTruthy();
   });
 
   // Guards: a section listing individual emails or their subjects, hiding the count and date, or hiding the Suspicious flag.

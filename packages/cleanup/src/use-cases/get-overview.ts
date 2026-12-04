@@ -3,7 +3,13 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import { CLEANABLE_LABELS, type CleanableLabel } from "../policies/labels.ts";
+import {
+  CLEANABLE_LABELS,
+  CLEANING_FILTER,
+  type CleanableLabel,
+  PROTECTING_SIGNALS,
+} from "../policies/labels.ts";
+import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { SummarizeMailbox } from "./summarize-mailbox.ts";
 
@@ -33,7 +39,7 @@ export interface OverviewNumbers {
   readonly important: number;
   /** Age in whole days of the oldest email still waiting for a reply; 0 when none. */
   readonly oldestWaitingDays: number;
-  /** Emails Pochi could propose to clean, per category, largest first; unsure and undecided mail is not counted (ADR 0012). */
+  /** Emails Pochi could propose to clean, per category, largest first: what the matching review list shows, so the two always agree (ADR 0012). */
   readonly cleanable: readonly { readonly category: CleanableLabel; readonly count: number }[];
   readonly figures: OverviewFigures;
 }
@@ -69,9 +75,19 @@ export class GetOverview {
       figures.unsubscribed += row.unsubscribed;
       figures.totalSize += row.totalSize;
     }
-    const { signals, proposable, waiting, toReview } = summary.value;
-    const deadlines = signals["time-sensitive"] ?? 0;
-    const important = signals["important-sender"] ?? 0;
+    const { signals, waiting, toReview } = summary.value;
+    const cleanable: { category: CleanableLabel; count: number }[] = [];
+    for (const category of CLEANABLE_LABELS) {
+      const count = await this.deps.uow.reads.mailboxFacts.emailsMatching(workspaceId, ids, {
+        category,
+        protectingSignals: PROTECTING_SIGNALS,
+        filter: CLEANING_FILTER[category],
+      });
+      if (!count.ok) return count;
+      if (count.value > 0) cleanable.push({ category, count: count.value });
+    }
+    const deadlines = signals[ATTENTION_SIGNALS_BY_FILTER.deadlines] ?? 0;
+    const important = signals[ATTENTION_SIGNALS_BY_FILTER.important] ?? 0;
     return ok({
       scanned: summary.value.emails,
       toReview,
@@ -79,12 +95,7 @@ export class GetOverview {
       deadlines,
       important,
       oldestWaitingDays: summary.value.oldestWaitingDays,
-      cleanable: CLEANABLE_LABELS.map((category) => ({
-        category,
-        count: proposable[category] ?? 0,
-      }))
-        .filter((c) => c.count > 0)
-        .sort((a, b) => b.count - a.count),
+      cleanable: cleanable.sort((a, b) => b.count - a.count),
       figures,
     });
   }

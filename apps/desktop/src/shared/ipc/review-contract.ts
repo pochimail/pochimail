@@ -1,4 +1,5 @@
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
+import { REVIEW_FILTERS } from "@pochimail/cleanup/policies/review-filters";
 import { SENDER_GROUP_SORTS } from "@pochimail/cleanup/ports/mailbox-facts";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
@@ -39,6 +40,8 @@ export const reviewQueries = {
       limit: z.number().int().min(1).max(REVIEW_PAGE_SIZE).optional(),
       /** Lists the senders of this one company instead of the companies. */
       domain: z.string().min(1).max(255).optional(),
+      /** Only what a recommendation counted, by the Overview's rule; `total` is then that count. */
+      review: z.enum(REVIEW_FILTERS).optional(),
       cursor: z.string().min(1).max(500).optional(),
     }),
     output: z.object({
@@ -93,6 +96,8 @@ export const reviewQueries = {
         .array(z.string().max(200))
         .min(1)
         .max(REVIEW_PAGE_SIZE * 20),
+      /** The recommendation the list was opened with: only the emails that list shows, so what is shown is what is acted on. */
+      review: z.enum(REVIEW_FILTERS).optional(),
     }),
     output: z.object({ messageIds: z.array(messageId).max(SENDER_MESSAGES_MAX) }),
   },

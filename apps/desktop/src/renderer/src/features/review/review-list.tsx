@@ -38,7 +38,6 @@ function Listing({
   const freed = sizes.every((size) => size !== null)
     ? sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
     : null;
-  const shown = r.items.reduce((sum, item) => sum + item.emails, 0);
   return (
     <div className="flex flex-col gap-6">
       {review === undefined ? (
@@ -48,7 +47,7 @@ function Listing({
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p role="status" className="m-0 max-w-prose text-ui leading-normal text-muted-foreground">
-            {t(`review.filter.${review}`, { count: shown })}
+            {t(`review.filter.${review}`, { count: first.total })}
           </p>
           <Button
             variant="secondary"

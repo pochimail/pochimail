@@ -1,5 +1,5 @@
 // Guards: a protected sender proposed for cleanup, an Overview figure that drifts, and a lost or phantom event.
-import { unwrap } from "@pochimail/kernel/result";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import { describe, expect, it } from "vitest";
 import { createSuggestion } from "./model/suggestion.ts";
@@ -57,9 +57,33 @@ describe("GetOverview", () => {
     );
     expect(overview.scanned).toBe(4);
     expect([overview.waiting, overview.deadlines, overview.toReview]).toEqual([1, 1, 2]);
+  });
+
+  // Guards: an Overview cleanable figure computed by its own rule, so it differs from the list its button opens.
+  it("takes each cleanable type's figure from the store's count for that type's review filter, largest first", async () => {
+    const cleanup = createInMemoryCleanup();
+    await cleanup.seed({ 1: { category: "promotion" } });
+    const asked: string[] = [];
+    const counts = { newsletter: 4, promotion: 0, notification: 9 } as Record<string, number>;
+    const { mailboxFacts } = cleanup.uow.reads;
+    const uow = {
+      ...cleanup.uow,
+      reads: {
+        ...cleanup.uow.reads,
+        mailboxFacts: {
+          ...mailboxFacts,
+          emailsMatching: async (...[, , q]: Parameters<typeof mailboxFacts.emailsMatching>) => {
+            asked.push(`${q.category}:${q.filter}`);
+            return ok(counts[q.category] ?? 0);
+          },
+        },
+      },
+    };
+    const overview = unwrap(await new GetOverview({ uow, clock: fakeClock() }).execute(WS_A));
+    expect(asked).toEqual(["newsletter:unsubscribe", "promotion:delete", "notification:archive"]);
     expect(overview.cleanable).toEqual([
-      { category: "promotion", count: 2 },
-      { category: "newsletter", count: 1 },
+      { category: "notification", count: 9 },
+      { category: "newsletter", count: 4 },
     ]);
   });
 

@@ -82,6 +82,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "saved_count",
     "saved_size",
     "archived",
+    "trashed",
     "topic_ids",
     "suspicious_reason_code",
     "suspicious_confidence",

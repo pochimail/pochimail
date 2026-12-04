@@ -6,7 +6,6 @@ import { accountIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
-import { LATEST_TRASH_EFFECT } from "./handled.ts";
 
 const figuresRow = z.object({
   account_id: accountIdSchema,
@@ -21,9 +20,8 @@ const figuresRow = z.object({
 /**
  * The Overview figures per account (#114), aggregated in SQL with GROUP BY: no per-message reads.
  * Unknown facts stay out of the sums: NULL sizes and attachment counts add nothing, and only an
- * archived marker of 1 counts. Deletable size follows the latest executed trash/untrash effect per
- * message (an undone entry's command is the inverse that ran), and one applied unsubscribe entry
- * is one sender.
+ * archived marker of 1 counts. Deletable size is the size of the messages marked trashed, and one
+ * applied unsubscribe entry is one sender.
  */
 export function overviewFiguresOver(db: Database) {
   const { all } = sqlHelpers(db);
@@ -44,13 +42,10 @@ export function overviewFiguresOver(db: Database) {
            FROM message WHERE workspace_id = ? AND account_id IN (${marks})
            GROUP BY account_id
          ),
-         latest_effect AS (${LATEST_TRASH_EFFECT}),
          deletable AS (
-           SELECT m.account_id, coalesce(sum(m.size), 0) AS deletable_size
-           FROM message m
-           JOIN latest_effect e ON e.message_id = m.id AND e.rn = 1 AND e.kind = 'trash'
-           WHERE m.workspace_id = ? AND m.account_id IN (${marks})
-           GROUP BY m.account_id
+           SELECT account_id, coalesce(sum(size), 0) AS deletable_size
+           FROM message WHERE workspace_id = ? AND account_id IN (${marks}) AND trashed = 1
+           GROUP BY account_id
          ),
          unsubscribed AS (
            SELECT account_id, count(*) AS unsubscribed FROM action_log
@@ -66,7 +61,6 @@ export function overviewFiguresOver(db: Database) {
          LEFT JOIN unsubscribed u ON u.account_id = s.account_id`,
         ws,
         ...accountIds,
-        ws,
         ws,
         ...accountIds,
         ws,
