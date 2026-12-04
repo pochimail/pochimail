@@ -23,7 +23,9 @@ it.each([
   ["Harbor Energy", "HE"],
   ["northwind telecom ltd", "NT"],
   ["Atlas", "AT"],
-  ["山田 商店", "山商"],
+  ["山田 商店", "山"],
+  ["김민수", "김"],
+  ["ヤマダ電機", "ヤ"],
 ])("draws %s as %s", (issuer, letters) => {
   expect(glyph("invoice", issuer).monogram?.textContent).toBe(letters);
 });

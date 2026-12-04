@@ -28,9 +28,13 @@ const iconOf: Record<DocKind, React.ComponentType<{ className?: string }>> = {
 
 const tones = ["bg-ink-1", "bg-ink-2"] as const;
 
-/** Up to two letters: the first letters of the first two words, or the first two letters of a single word. */
+const CJK = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
+/** Up to two letters: the first letters of the first two words, or the first two letters of a single word. One character in Chinese, Japanese and Korean, where a letter is a whole syllable or word. */
 function monogramOf(issuer: string): string {
   const words = issuer.trim().split(/\s+/).filter(Boolean);
+  const first = Array.from(words[0] ?? "")[0] ?? "";
+  if (CJK.test(first)) return first;
   const letters =
     words.length > 1
       ? words.slice(0, 2).map((word) => Array.from(word)[0] ?? "")

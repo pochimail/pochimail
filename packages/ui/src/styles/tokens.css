@@ -30,7 +30,6 @@
   --ink-1: var(--foreground);
   --ink-2: #57585A;
   --ink-3: #818283;
-  --ink-4: #BDBEBF;
   --ink-5: #ECECED;
   --pick: var(--type-notification);
   --pick-soft: #D7E1DF;
@@ -86,7 +85,6 @@
   --ink-1: var(--foreground);
   --ink-2: #B3B5B7;
   --ink-3: #8C8E91;
-  --ink-4: #55575A;
   --ink-5: #2B2D30;
   --pick: var(--type-notification);
   --pick-soft: #364343;

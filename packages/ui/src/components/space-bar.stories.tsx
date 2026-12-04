@@ -3,8 +3,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator, lightDecorator } from "./story-utils";
 
 const split = (stays: number, canGo: number, unit = "MB"): SpaceSegment[] => [
-  { label: "Stays", value: stays, valueLabel: `${stays} ${unit}`, pattern: "solid" },
-  { label: "Can go", value: canGo, valueLabel: `${canGo} ${unit}`, pattern: "hatched" },
+  { id: "stays", label: "Stays", value: stays, valueLabel: `${stays} ${unit}`, pattern: "solid" },
+  {
+    id: "can-go",
+    label: "Can go",
+    value: canGo,
+    valueLabel: `${canGo} ${unit}`,
+    pattern: "hatched",
+  },
 ];
 
 const meta = {
@@ -50,12 +56,14 @@ export const LongLabels: Story = {
   args: {
     segments: [
       {
+        id: "stays",
         label: "Stays in your mailbox for good",
         value: 520,
         valueLabel: "520 MB",
         pattern: "solid",
       },
       {
+        id: "can-go",
         label: "Can go to the Trash after you approve",
         value: 640,
         valueLabel: "640 MB",

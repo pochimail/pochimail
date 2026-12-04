@@ -27,16 +27,8 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
   const motion = useMotionEnabled();
   const known = value !== undefined;
   const milestone = milestoneOf(value);
-  const [announced, setAnnounced] = React.useState<{
-    milestone: number;
-    text: React.ReactNode;
-  } | null>(null);
-
-  React.useEffect(() => {
-    setAnnounced((previous) =>
-      previous?.milestone === milestone ? previous : { milestone, text: children },
-    );
-  }, [milestone, children]);
+  const [announced, setAnnounced] = React.useState({ milestone, text: children });
+  if (announced.milestone !== milestone) setAnnounced({ milestone, text: children });
 
   return (
     <div data-slot="scan-progress" className={cn("relative w-full", className)} {...props}>
@@ -76,7 +68,7 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
         )}
       </div>
       <span role="status" aria-live="polite" className="sr-only">
-        {announced?.text}
+        {announced.text}
       </span>
     </div>
   );

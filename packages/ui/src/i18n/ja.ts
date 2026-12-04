@@ -145,6 +145,7 @@ export const ja = {
   "devGallery.reduceMotion": entry("モーションを減らす", []),
   "devGallery.states": entry("状態", []),
   "devGallery.motion": entry("モーション", []),
+  "devGallery.data": entry("データビュー", []),
   "action.close": entry("閉じる", []),
   "action.undo": entry("元に戻す", []),
   "action.backToOverview": entry("概要に戻る", []),

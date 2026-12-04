@@ -25,7 +25,11 @@ function Sparkline({ data, children, className, ...props }: SparklineProps) {
 
   return (
     <figure data-slot="sparkline" className={cn("m-0 w-40", className)} {...props}>
-      <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block h-auto w-full">
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        className="block h-auto w-full overflow-visible"
+      >
         {points.length > 1 ? (
           <>
             <path

@@ -1,6 +1,5 @@
 import { Button, type ButtonProps } from "@pochimail/ui/components/button";
 import { PochiPresence, type PochiState } from "@pochimail/ui/components/pochi-presence";
-import { formatPercent } from "@pochimail/ui/lib/format-number";
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
@@ -8,10 +7,8 @@ type ScanStatus = "idle" | "scanning" | "paused" | "done" | "offline" | "error";
 
 type ScanStatusLineProps = Omit<React.ComponentProps<"div">, "children" | "role"> & {
   status: ScanStatus;
-  /** 0 to 100 while scanning, when the total is known: shown as a percentage, never announced (ScanProgress announces milestones). */
-  progress?: number | undefined;
-  /** Formats the percentage. */
-  locale?: string | undefined;
+  /** The percentage already formatted, e.g. "42%", while scanning when the total is known. Shown, never announced (ScanProgress announces milestones). */
+  percent?: React.ReactNode;
   /** The one action that fits the state: a ScanStatusAction (Scan now, Pause, Resume, Retry). Offline has none. */
   action?: React.ReactNode;
   /** The status in a few plain words. It changes only when the status does, so it is announced politely. */
@@ -30,8 +27,7 @@ const presenceOf: Record<ScanStatus, Exclude<PochiState, "lookToward">> = {
 /** The quiet scan status at the foot of the sidebar: one row, a rule above, no colored block. Pochi's state, the status, the action; a long status wraps the action to the next line. */
 function ScanStatusLine({
   status,
-  progress,
-  locale,
+  percent,
   action,
   children,
   className,
@@ -57,10 +53,9 @@ function ScanStatusLine({
         <span role="status" aria-live="polite">
           {children}
         </span>
-        {status === "scanning" && progress !== undefined ? (
-          <span aria-hidden="true" className="tabular-nums">
-            {" · "}
-            {formatPercent(progress, locale)}
+        {status === "scanning" && percent ? (
+          <span aria-hidden="true" className="ml-1.5 tabular-nums">
+            {percent}
           </span>
         ) : null}
       </span>

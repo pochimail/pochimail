@@ -56,7 +56,7 @@ function GrowthLine({ data, children, className, ...props }: GrowthLineProps) {
           if (!at || !(point.pick || index === last)) return null;
           return point.pick ? (
             <rect
-              key={point.label}
+              key={point.id}
               x={at.x - DOT_RADIUS}
               y={at.y - DOT_RADIUS}
               width={DOT_RADIUS * 2}
@@ -66,7 +66,7 @@ function GrowthLine({ data, children, className, ...props }: GrowthLineProps) {
             />
           ) : (
             <circle
-              key={point.label}
+              key={point.id}
               cx={at.x}
               cy={at.y}
               r={DOT_RADIUS}

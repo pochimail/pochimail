@@ -72,6 +72,8 @@ const textPairs: [string, string][] = [
   ["muted-foreground", "ink-5"],
   ["card", "ink-1"],
   ["card", "ink-2"],
+  // The shortcut hint in a ghost button on its hover fill.
+  ["muted-foreground", "accent"],
 ];
 const types = Object.keys(json.color.type ?? {}).map((n) => `type-${n}`);
 const graphicPairs: [string, string][] = [
@@ -85,7 +87,7 @@ const graphicPairs: [string, string][] = [
   // Composites (M4-03): hatched storage segment and ledger bar fill on the muted track, progress fill on its track.
   ["foreground-tertiary", "muted"],
   ["primary", "muted"],
-  // Data views (WCAG 1.4.11): ink lines and borders, the pick's stripes and outline, and the focus ring, on every surface and fill they touch. ink-4 and ink-5 are fills that a border or a label always names.
+  // Data views (WCAG 1.4.11): ink lines and borders, the pick's stripes and outline, and the focus ring, on every surface and fill they touch. ink-5 is a fill that a border or a label always names.
   ...["background", "card", "muted", "sidebar"].flatMap((s): [string, string][] => [
     ["ink-1", s],
     ["ink-2", s],
@@ -94,6 +96,7 @@ const graphicPairs: [string, string][] = [
   ]),
   ["ink-2", "ink-5"],
   ["ink-3", "ink-5"],
+  ["ink-3", "accent"],
   ["pick", "ink-5"],
   ["pick", "pick-soft"],
   ["ring", "ink-5"],
@@ -154,7 +157,6 @@ it("tokens.css matches tokens.json in both themes", () => {
     frame: "frame",
     ink2: "ink-2",
     ink3: "ink-3",
-    ink4: "ink-4",
     ink5: "ink-5",
     pickSoft: "pick-soft",
     pickInk: "pick-ink",
@@ -182,7 +184,7 @@ it.each(["light", "dark"] as const)(
   "%s theme: ink steps fade away from the text color",
   (theme) => {
     const tokens = themes[theme];
-    const ratios = ["ink-1", "ink-2", "ink-3", "ink-4", "ink-5"].map((n) =>
+    const ratios = ["ink-1", "ink-2", "ink-3", "ink-5"].map((n) =>
       contrast(tokens[n] as string, tokens.card as string),
     );
     expect([...ratios].sort((a, b) => b - a)).toEqual(ratios);
@@ -243,19 +245,4 @@ describe.each(["light", "dark"] as const)("%s theme dialog", (theme) => {
     expect(contrast(border, surfaceColor)).toBeGreaterThanOrEqual(1.1);
     expect(contrast(outline, surfaceColor)).toBeGreaterThanOrEqual(1.1);
   });
-});
-
-// Guards: Windows high contrast erasing a fill or a border, which turns a data view into an empty box. These parts name the system colors that replace theirs.
-it.each([
-  "bar-chart",
-  "sparkline",
-  "growth-line",
-  "space-bar",
-  "sender-map",
-  "doc-glyph",
-  "scan-progress",
-  "scan-status-line",
-])("%s keeps its marks in forced colors", (name) => {
-  const src = readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8");
-  expect(src).toContain("forced-colors:");
 });

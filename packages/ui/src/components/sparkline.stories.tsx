@@ -5,6 +5,7 @@ import { darkDecorator, lightDecorator } from "./story-utils";
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const series = (values: number[]) =>
   values.map((value, index) => ({
+    id: `${index}`,
     label: months[index % months.length] ?? String(index),
     value,
     valueLabel: `${value} emails`,

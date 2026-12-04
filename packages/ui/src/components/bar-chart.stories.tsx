@@ -7,6 +7,7 @@ const kinds = (values: number[], picks: number[] = []) =>
   ["Alert emails", "Newsletters", "Promotions", "Personal", "Transactional"]
     .slice(0, values.length)
     .map((label, index) => ({
+      id: label,
       label,
       value: values[index] ?? 0,
       valueLabel: `${formatCount(values[index] ?? 0, "en")} emails`,
@@ -35,6 +36,7 @@ export const Empty: Story = { args: { data: [] } };
 export const SixtyBars: Story = {
   args: {
     data: Array.from({ length: 60 }, (_, index) => ({
+      id: `week-${index}`,
       label: `Week ${index + 1}`,
       value: 20 + ((index * 37) % 90),
       valueLabel: `${20 + ((index * 37) % 90)} emails`,

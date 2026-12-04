@@ -1,24 +1,38 @@
 import {
   type SenderBox,
   SenderMap,
-  type SmallerSenders,
+  type SenderMapProps,
 } from "@pochimail/ui/components/sender-map";
 import { formatCount } from "@pochimail/ui/lib/format-number";
+import { splitTail } from "@pochimail/ui/lib/split-tail";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator, lightDecorator } from "./story-utils";
 
-const describeSmaller = ({ senders, emails }: SmallerSenders) => ({
-  label: `${senders} smaller senders`,
-  countLabel: `${formatCount(emails, "en")} emails`,
-});
-
-const sender = (label: string, count: number, pick = false): SenderBox => ({
+const sender = (label: string, value: number, pick = false): SenderBox => ({
   id: label,
   label,
-  count,
-  countLabel: `${count.toLocaleString("en")} emails`,
-  ...(pick ? { pick: "Pochi would leave it" } : {}),
+  value,
+  valueLabel: `${formatCount(value, "en")} emails`,
+  pick,
 });
+
+/** What the app does: the biggest senders get a box, the tail is one entry with its own words. */
+const mapOf = (all: SenderBox[]): Pick<SenderMapProps, "senders" | "smaller"> => {
+  const { shown, tail } = splitTail(all);
+  if (tail.length === 0) return { senders: shown, smaller: undefined };
+  const emails = tail.reduce((sum, each) => sum + each.value, 0);
+  const picks = tail.filter((each) => each.pick).length;
+  return {
+    senders: shown,
+    smaller: {
+      id: "smaller",
+      label: `${tail.length} smaller senders`,
+      value: emails,
+      valueLabel: `${formatCount(emails, "en")} emails`,
+      picks: picks > 0 ? `${picks} picks` : undefined,
+    },
+  };
+};
 
 const named: [string, number, boolean][] = [
   ["Local Post", 163, false],
@@ -56,10 +70,8 @@ const meta = {
   component: SenderMap,
   decorators: [lightDecorator],
   args: {
-    senders: named.map(([label, count, pick]) => sender(label, count, pick)),
+    ...mapOf(named.map(([label, count, pick]) => sender(label, count, pick))),
     onSelect: () => {},
-    describeSmaller,
-    locale: "en",
     children:
       "Newsletter senders by number of emails. Striped boxes are the ones Pochi would leave.",
   },
@@ -70,23 +82,21 @@ type Story = StoryObj<typeof meta>;
 
 export const Typical: Story = {};
 export const Dark: Story = { decorators: [darkDecorator] };
-export const OneSender: Story = { args: { senders: [sender("Local Post", 15)] } };
+export const OneSender: Story = { args: mapOf([sender("Local Post", 15)]) };
 export const FifteenEmails: Story = {
-  args: {
-    senders: [
-      sender("Local Post", 6),
-      sender("Field Gazette", 4, true),
-      sender("Little Brief", 3),
-      sender("Pixel Review", 1),
-      sender("Slow Digest", 1),
-    ],
-  },
+  args: mapOf([
+    sender("Local Post", 6),
+    sender("Field Gazette", 4, true),
+    sender("Little Brief", 3),
+    sender("Pixel Review", 1),
+    sender("Slow Digest", 1),
+  ]),
 };
-export const SixtySenders: Story = { args: { senders: longTail(60, 4200) } };
-export const HugeMailbox: Story = { args: { senders: longTail(60, 128400) } };
-export const FiveHundredSenders: Story = { args: { senders: longTail(500, 18000) } };
+export const SixtySenders: Story = { args: mapOf(longTail(60, 4200)) };
+export const HugeMailbox: Story = { args: mapOf(longTail(60, 128400)) };
+export const FiveHundredSenders: Story = { args: mapOf(longTail(500, 18000)) };
 export const HugeMailboxDark: Story = {
   decorators: [darkDecorator],
-  args: { senders: longTail(60, 128400) },
+  args: mapOf(longTail(60, 128400)),
 };
-export const Empty: Story = { args: { senders: [] } };
+export const Empty: Story = { args: mapOf([]) };

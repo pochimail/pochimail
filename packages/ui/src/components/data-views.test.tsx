@@ -8,27 +8,29 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 const points = [
-  { label: "Alerts", value: 1412, valueLabel: "1,412 emails" },
-  { label: "Newsletters", value: 706, valueLabel: "706 emails" },
-  { label: "Promotions", value: 0, valueLabel: "no emails" },
+  { id: "alerts", label: "Alerts", value: 1412, valueLabel: "1,412 emails" },
+  { id: "newsletters", label: "Newsletters", value: 706, valueLabel: "706 emails" },
+  { id: "promotions", label: "Promotions", value: 0, valueLabel: "no emails" },
 ];
 
 const senders = [
-  { id: "a", label: "Local Post", count: 163, countLabel: "163 emails" },
+  { id: "a", label: "Local Post", value: 163, valueLabel: "163 emails" },
   {
     id: "b",
     label: "Pixel Journal",
-    count: 41,
-    countLabel: "41 emails",
-    pick: "Pochi would leave it",
+    value: 41,
+    valueLabel: "41 emails, Pochi would leave it",
+    pick: true,
   },
-  { id: "c", label: "Slow Digest", count: 21, countLabel: "21 emails" },
+  { id: "c", label: "Slow Digest", value: 21, valueLabel: "21 emails" },
 ];
 
-const describeSmaller = ({ senders: count, emails }: { senders: number; emails: number }) => ({
-  label: `${count} smaller senders`,
-  countLabel: `${emails} emails`,
-});
+const smaller = {
+  id: "smaller",
+  label: "35 smaller senders",
+  value: 112,
+  valueLabel: "112 emails",
+};
 
 const views = [
   [
@@ -55,9 +57,15 @@ const views = [
       key="p"
       total={1000}
       segments={[
-        { label: "Alerts", value: 400, valueLabel: "1,412 emails", pattern: "solid" },
-        { label: "Newsletters", value: 300, valueLabel: "706 emails", pattern: "hatched" },
-        { label: "Promotions", value: 0, valueLabel: "no emails", pattern: "hatched" },
+        { id: "a", label: "Alerts", value: 400, valueLabel: "1,412 emails", pattern: "solid" },
+        {
+          id: "n",
+          label: "Newsletters",
+          value: 300,
+          valueLabel: "706 emails",
+          pattern: "hatched",
+        },
+        { id: "p", label: "Promotions", value: 0, valueLabel: "no emails", pattern: "hatched" },
       ]}
     >
       Emails by kind
@@ -65,7 +73,7 @@ const views = [
   ],
   [
     "SenderMap",
-    <SenderMap key="m" senders={senders} onSelect={() => {}} describeSmaller={describeSmaller}>
+    <SenderMap key="m" senders={senders} onSelect={() => {}}>
       Emails by kind
     </SenderMap>,
   ],
@@ -115,8 +123,8 @@ it("SpaceBar hatches what can go and sizes segments by their share of the total"
     <SpaceBar
       total={1000}
       segments={[
-        { label: "Stays", value: 400, valueLabel: "400 MB", pattern: "solid" },
-        { label: "Can go", value: 300, valueLabel: "300 MB", pattern: "hatched" },
+        { id: "s", label: "Stays", value: 400, valueLabel: "400 MB", pattern: "solid" },
+        { id: "g", label: "Can go", value: 300, valueLabel: "300 MB", pattern: "hatched" },
       ]}
     >
       Space
@@ -134,7 +142,7 @@ it("SenderMap boxes are named buttons that select their sender from the keyboard
   const onSelect = vi.fn();
   const user = userEvent.setup();
   render(
-    <SenderMap senders={senders} onSelect={onSelect} describeSmaller={describeSmaller}>
+    <SenderMap senders={senders} onSelect={onSelect}>
       Emails by sender
     </SenderMap>,
   );
@@ -143,7 +151,7 @@ it("SenderMap boxes are named buttons that select their sender from the keyboard
   expect(boxes).toHaveLength(3);
   expect(screen.getByRole("button", { name: /^Local Post\s*163 emails$/ })).toBe(boxes[0]);
   expect(
-    screen.getByRole("button", { name: /^Pixel Journal\s*41 emails\s*Pochi would leave it$/ }),
+    screen.getByRole("button", { name: /^Pixel Journal\s*41 emails, Pochi would leave it$/ }),
   ).toBe(boxes[1]);
   expect(boxes[1]?.getAttribute("data-pick")).toBe("true");
   await user.tab();
@@ -153,101 +161,89 @@ it("SenderMap boxes are named buttons that select their sender from the keyboard
   expect(onSelect).toHaveBeenCalledWith("b");
 });
 
-const longTail = (length: number, biggest: number) =>
-  Array.from({ length }, (_, index) => {
-    const count = Math.max(1, Math.round(biggest / (index + 1) ** 1.1));
-    return { id: `s${index}`, label: `Sender ${index + 1}`, count, countLabel: `${count} emails` };
-  });
-
-const boxesOf = (container: HTMLElement) => within(container).queryAllByRole("button");
-const smallerBox = (container: HTMLElement) =>
-  container.querySelector('[data-slot="sender-smaller"]');
-
-// Guards: 500 senders becoming 500 unreadable slivers, or the grouped box losing emails from the total.
-it("SenderMap groups the long tail into one box and keeps every email and sender accounted for", () => {
-  const all = longTail(500, 18000);
-  const { container } = render(
-    <SenderMap senders={all} onSelect={() => {}} describeSmaller={describeSmaller}>
+// Guards: the grouped box being a label nobody can open, or its picks and emails lost from the box and the table.
+it("SenderMap's tail box is a button with its own words, its picks and a row in the table", async () => {
+  const onSelect = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <SenderMap senders={senders} smaller={{ ...smaller, picks: "6 picks" }} onSelect={onSelect}>
       Senders
     </SenderMap>,
   );
-  const buttons = boxesOf(container);
-  expect(buttons.length).toBeGreaterThan(5);
-  expect(buttons.length).toBeLessThanOrEqual(20);
-  const shownEmails = buttons.reduce(
-    (sum, box) =>
-      sum + Number(box.querySelectorAll(":scope > span > span")[1]?.textContent?.split(" ")[0]),
-    0,
-  );
-  const allEmails = all.reduce((sum, s) => sum + s.count, 0);
-  expect(smallerBox(container)?.textContent).toBe(
-    `${all.length - buttons.length} smaller senders${allEmails - shownEmails} emails`,
-  );
-  expect(container.querySelectorAll("tbody tr")).toHaveLength(500);
+  const box = screen.getByRole("button", { name: /^35 smaller senders\s*112 emails\s*6 picks$/ });
+  expect(box.getAttribute("data-slot")).toBe("sender-smaller");
+  await user.click(box);
+  expect(onSelect).toHaveBeenCalledWith("smaller");
+  expect(screen.getAllByRole("rowheader").map((row) => row.textContent)).toEqual([
+    "Local Post",
+    "Pixel Journal",
+    "Slow Digest",
+    "35 smaller senders",
+  ]);
 });
 
-// Guards: a mailbox of 15 emails getting a pointless "smaller senders" box, or a lone straggler grouped by itself.
-it("SenderMap groups nothing when every sender fits, and never groups a single sender", () => {
-  const few = render(
-    <SenderMap senders={longTail(5, 15)} onSelect={() => {}} describeSmaller={describeSmaller}>
+// Guards: a box that adds words of its own: the map shows what the app gives it and nothing else.
+it("SenderMap shows the given words and no tail box without a tail", () => {
+  const { container } = render(
+    <SenderMap senders={senders} onSelect={() => {}}>
       Senders
     </SenderMap>,
   );
-  expect(boxesOf(few.container)).toHaveLength(5);
-  expect(smallerBox(few.container)).toBeNull();
-  const one = render(
-    <SenderMap
-      senders={[
-        { id: "a", label: "A", count: 500, countLabel: "500" },
-        { id: "b", label: "B", count: 500, countLabel: "500" },
-        { id: "c", label: "C", count: 1, countLabel: "1" },
-      ]}
-      onSelect={() => {}}
-      describeSmaller={describeSmaller}
-    >
-      Senders
-    </SenderMap>,
-  );
-  expect(boxesOf(one.container)).toHaveLength(3);
-  expect(smallerBox(one.container)).toBeNull();
+  expect(container.querySelector('[data-slot="sender-smaller"]')).toBeNull();
+  expect(
+    within(container)
+      .getAllByRole("button")
+      .map((box) => box.textContent),
+  ).toEqual([
+    "Local Post163 emails",
+    "Pixel Journal41 emails, Pochi would leave it",
+    "Slow Digest21 emails",
+  ]);
 });
 
-// Guards: a six-digit count overflowing its box, or the full count lost for screen readers.
-it("SenderMap shows a compact count and keeps the full one for assistive technology", () => {
+// Guards: a box area that is not its count, or a lost sender among hundreds of boxes.
+it("SenderMap draws a box for every sender it is given and keys them by id", () => {
+  const many = Array.from({ length: 200 }, (_, index) => ({
+    id: `s${index}`,
+    label: "Same name",
+    value: 200 - index,
+    valueLabel: `${200 - index} emails`,
+  }));
   const { container } = render(
-    <SenderMap
-      senders={[{ id: "a", label: "Big Sender", count: 128400, countLabel: "128,400 emails" }]}
-      onSelect={() => {}}
-      describeSmaller={describeSmaller}
-      locale="en"
-    >
+    <SenderMap senders={many} onSelect={() => {}}>
       Senders
     </SenderMap>,
   );
-  const box = boxesOf(container)[0];
-  expect(box?.querySelector('[aria-hidden="true"]')?.textContent).toBe("128.4K");
-  expect(box?.textContent).toContain("128,400 emails");
+  expect(within(container).getAllByRole("button")).toHaveLength(200);
+  expect(container.querySelectorAll("tbody tr")).toHaveLength(200);
 });
 
 it("SenderMap with no senders draws no box and an empty table", () => {
   const { container } = render(
-    <SenderMap senders={[]} onSelect={() => {}} describeSmaller={describeSmaller}>
+    <SenderMap senders={[]} onSelect={() => {}}>
       Senders
     </SenderMap>,
   );
-  expect(boxesOf(container)).toHaveLength(0);
+  expect(within(container).queryAllByRole("button")).toHaveLength(0);
   expect(container.querySelectorAll("tbody tr")).toHaveLength(0);
 });
 
 const extremes = [
   ["empty", []],
-  ["one point", [{ label: "Today", value: 15, valueLabel: "15" }]],
-  ["all zero", [0, 0, 0].map((value, i) => ({ label: `m${i}`, value, valueLabel: "0" }))],
-  ["flat", [7, 7, 7].map((value, i) => ({ label: `m${i}`, value, valueLabel: "7" }))],
-  ["huge range", [3, 128400, 1e9].map((value, i) => ({ label: `m${i}`, value, valueLabel: "x" }))],
+  ["one point", [{ id: "today", label: "Today", value: 15, valueLabel: "15" }]],
+  [
+    "all zero",
+    [0, 0, 0].map((value, i) => ({ id: `m${i}`, label: `m${i}`, value, valueLabel: "0" })),
+  ],
+  ["flat", [7, 7, 7].map((value, i) => ({ id: `m${i}`, label: `m${i}`, value, valueLabel: "7" }))],
+  [
+    "huge range",
+    [3, 128400, 1e9].map((value, i) => ({ id: `m${i}`, label: `m${i}`, value, valueLabel: "x" })),
+  ],
   [
     "bad numbers",
     [Number.NaN, -4, Number.POSITIVE_INFINITY].map((value, i) => ({
+      id: `m${i}`,
       label: `m${i}`,
       value,
       valueLabel: "x",
@@ -255,7 +251,12 @@ const extremes = [
   ],
   [
     "sixty bars",
-    Array.from({ length: 60 }, (_, i) => ({ label: `w${i}`, value: i, valueLabel: "x" })),
+    Array.from({ length: 60 }, (_, i) => ({
+      id: `w${i}`,
+      label: `w${i}`,
+      value: i,
+      valueLabel: "x",
+    })),
   ],
 ] as const;
 
@@ -284,9 +285,14 @@ it("BarChart keeps a small value visible and every bar wide enough", () => {
   const { container } = render(
     <BarChart
       data={[
-        { label: "big", value: 128400, valueLabel: "x" },
-        { label: "small", value: 3, valueLabel: "x" },
-        ...Array.from({ length: 80 }, (_, i) => ({ label: `w${i}`, value: 5, valueLabel: "x" })),
+        { id: "big", label: "big", value: 128400, valueLabel: "x" },
+        { id: "small", label: "small", value: 3, valueLabel: "x" },
+        ...Array.from({ length: 80 }, (_, i) => ({
+          id: `w${i}`,
+          label: `w${i}`,
+          value: 5,
+          valueLabel: "x",
+        })),
       ]}
     >
       c
@@ -303,9 +309,9 @@ it("SpaceBar keeps a tiny segment visible and never overflows the bar", () => {
     <SpaceBar
       total={100}
       segments={[
-        { label: "Stays", value: 0.01, valueLabel: "1 MB", pattern: "solid" },
-        { label: "Can go", value: 99.99, valueLabel: "99 GB", pattern: "hatched" },
-        { label: "Over", value: 500, valueLabel: "x", pattern: "solid" },
+        { id: "s", label: "Stays", value: 0.01, valueLabel: "1 MB", pattern: "solid" },
+        { id: "g", label: "Can go", value: 99.99, valueLabel: "99 GB", pattern: "hatched" },
+        { id: "o", label: "Over", value: 500, valueLabel: "x", pattern: "solid" },
       ]}
     >
       Space
@@ -321,14 +327,14 @@ it("SpaceBar keeps a tiny segment visible and never overflows the bar", () => {
 // Guards: Pochi's pick told apart by sage alone (WCAG 1.4.1): a stripe, a diamond or an outline must come with it.
 it("marks a pick with a pattern or a shape, not only a color", () => {
   const bar = render(
-    <BarChart data={[{ label: "a", value: 5, valueLabel: "5", pick: true }]}>c</BarChart>,
+    <BarChart data={[{ id: "a", label: "a", value: 5, valueLabel: "5", pick: true }]}>c</BarChart>,
   );
   expect(bar.container.querySelector("svg > rect")?.getAttribute("fill")).toMatch(/^url\(#/);
   const line = render(
     <GrowthLine
       data={[
-        { label: "a", value: 1, valueLabel: "1", pick: true },
-        { label: "b", value: 2, valueLabel: "2" },
+        { id: "a", label: "a", value: 1, valueLabel: "1", pick: true },
+        { id: "b", label: "b", value: 2, valueLabel: "2" },
       ]}
     >
       c
@@ -337,14 +343,12 @@ it("marks a pick with a pattern or a shape, not only a color", () => {
   expect(line.container.querySelector("svg rect[transform^='rotate(45']")).not.toBeNull();
   const map = render(
     <SenderMap
-      senders={[{ id: "a", label: "A", count: 5, countLabel: "5", pick: "pick" }]}
+      senders={[{ id: "a", label: "A", value: 5, valueLabel: "5", pick: true }]}
       onSelect={() => {}}
-      describeSmaller={describeSmaller}
     >
       c
     </SenderMap>,
   );
-  expect(map.container.querySelector('[data-pick="true"] span')?.className).toContain(
-    "repeating-linear-gradient",
-  );
+  const stripes = map.container.querySelector('[data-pick="true"] svg rect');
+  expect(stripes?.getAttribute("fill")).toMatch(/^url\(#.+\)$/);
 });

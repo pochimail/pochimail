@@ -1,14 +1,9 @@
-import { ChartTable } from "@pochimail/ui/components/chart-table";
+import { type ChartPoint, ChartTable } from "@pochimail/ui/components/chart-table";
 import { HatchPattern } from "@pochimail/ui/components/hatch-pattern";
 import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
-type SpaceSegment = {
-  /** E.g. "Stays". */
-  label: string;
-  value: number;
-  /** The value already formatted, e.g. "520 MB". */
-  valueLabel: string;
+type SpaceSegment = ChartPoint & {
   /** Hatched is space that can go, solid is space that stays: the pattern, not a color, tells them apart. */
   pattern: "solid" | "hatched";
 };
@@ -71,7 +66,7 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
         />
         {placeSegments(segments, total).map(({ segment, x, width }) => (
           <rect
-            key={segment.label}
+            key={segment.id}
             x={x}
             width={width}
             height={HEIGHT}
@@ -85,7 +80,7 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
         className="m-0 flex list-none flex-wrap gap-x-4.5 gap-y-1.5 p-0 text-caption text-muted-foreground"
       >
         {segments.map((segment) => (
-          <li key={segment.label} className="flex min-w-0 items-center gap-1.5">
+          <li key={segment.id} className="flex min-w-0 items-center gap-1.5">
             <svg aria-hidden="true" viewBox="0 0 10 10" className="size-2.5 shrink-0">
               <rect width="10" height="10" rx={RADIUS / 2} {...fillOf(segment.pattern)} />
             </svg>

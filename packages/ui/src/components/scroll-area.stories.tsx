@@ -9,7 +9,11 @@ const meta = {
     <ScrollArea {...args}>
       <ul className="flex flex-col gap-2 text-ui">
         {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
-          <li key={n}>Sender group {n}</li>
+          <li key={n}>
+            <button type="button" className="text-left">
+              Sender group {n}
+            </button>
+          </li>
         ))}
       </ul>
     </ScrollArea>

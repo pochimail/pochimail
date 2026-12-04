@@ -4,6 +4,7 @@ import { darkDecorator, lightDecorator } from "./story-utils";
 
 const series = (labels: string[], values: number[], picks: number[] = []) =>
   labels.map((label, index) => ({
+    id: `${index}`,
     label,
     value: values[index] ?? 0,
     valueLabel: `${values[index] ?? 0} MB`,

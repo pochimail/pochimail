@@ -8,7 +8,7 @@ import {
   SECTION_TITLE_CLASS,
 } from "../../lib/screen-heading.tsx";
 import { useAppearance } from "../settings/appearance.tsx";
-import { type GalleryEntry, motionEntries, stateEntries } from "./gallery-entries.tsx";
+import { dataEntries, type GalleryEntry, motionEntries, stateEntries } from "./gallery-entries.tsx";
 
 function Section({
   kind,
@@ -73,6 +73,7 @@ export function DevGalleryPage() {
         </div>
         <Section kind="state" title={t("devGallery.states")} entries={stateEntries} />
         <Section kind="motion" title={t("devGallery.motion")} entries={motionEntries} />
+        <Section kind="data" title={t("devGallery.data")} entries={dataEntries} />
       </main>
     </MotionProvider>
   );

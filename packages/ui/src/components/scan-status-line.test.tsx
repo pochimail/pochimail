@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 // Guards: a status change that is not announced, or the percentage chattering through the live region at every tick.
 it("announces the status words politely and keeps the percentage out of the live region", () => {
   const { rerender } = render(
-    <ScanStatusLine status="scanning" progress={42} locale="en">
+    <ScanStatusLine status="scanning" percent="42%">
       Reading
     </ScanStatusLine>,
   );
@@ -13,8 +13,9 @@ it("announces the status words politely and keeps the percentage out of the live
   expect(region.getAttribute("aria-live")).toBe("polite");
   expect(region.textContent).toBe("Reading");
   expect(document.querySelector('[data-slot="scan-status-line"]')?.textContent).toContain("42%");
+  expect(screen.getByText("42%").getAttribute("aria-hidden")).toBe("true");
   rerender(
-    <ScanStatusLine status="scanning" progress={43} locale="en">
+    <ScanStatusLine status="scanning" percent="43%">
       Reading
     </ScanStatusLine>,
   );
@@ -30,7 +31,7 @@ it("shows a percentage only while scanning with a known total", () => {
   const { rerender } = render(<ScanStatusLine status="scanning">Reading</ScanStatusLine>);
   expect(text()).not.toContain("%");
   rerender(
-    <ScanStatusLine status="done" progress={100}>
+    <ScanStatusLine status="done" percent="100%">
       Done
     </ScanStatusLine>,
   );

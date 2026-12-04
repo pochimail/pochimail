@@ -2,7 +2,9 @@ import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 type ChartPoint = {
-  /** What the value is for, e.g. "Dec 2024". Unique within one chart. */
+  /** Identifies the point within one chart: its key, and what a selection reports. */
+  id: string;
+  /** What the value is for, e.g. "Dec 2024". */
   label: string;
   value: number;
   /** The value already formatted for people, e.g. "1,240 emails". */
@@ -10,7 +12,7 @@ type ChartPoint = {
 };
 
 type ChartTableProps = Omit<React.ComponentProps<"table">, "children"> & {
-  rows: Pick<ChartPoint, "label" | "valueLabel">[];
+  rows: Pick<ChartPoint, "id" | "label" | "valueLabel">[];
   /** What the chart shows, as a sentence. */
   children: React.ReactNode;
 };
@@ -22,7 +24,7 @@ function ChartTable({ rows, children, className, ...props }: ChartTableProps) {
       <caption>{children}</caption>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label}>
+          <tr key={row.id}>
             <th scope="row">{row.label}</th>
             <td>{row.valueLabel}</td>
           </tr>

@@ -13,7 +13,12 @@ const sidebarDark = [inSidebar, darkDecorator];
 const scanNow = <ScanStatusAction shortcut="⌘R">Scan now</ScanStatusAction>;
 const pause = <ScanStatusAction>Pause</ScanStatusAction>;
 
-const scanning = { status: "scanning", progress: 42, children: "Reading", action: pause } as const;
+const scanning = {
+  status: "scanning",
+  percent: "42%",
+  children: "Reading",
+  action: pause,
+} as const;
 const paused = {
   status: "paused",
   children: "Paused",
@@ -23,7 +28,7 @@ const paused = {
 const meta = {
   title: "Components/ScanStatusLine",
   component: ScanStatusLine,
-  args: { status: "idle", children: "Checked 4 min ago", action: scanNow, locale: "en" },
+  args: { status: "idle", children: "Checked 4 min ago", action: scanNow },
 } satisfies Meta<typeof ScanStatusLine>;
 
 export default meta;
@@ -56,7 +61,7 @@ export const VeryLongScan: Story = {
   decorators: sidebar,
   args: {
     ...scanning,
-    progress: 3.4,
+    percent: "3%",
     children: "Reading 128,400 emails. This can take a few hours; you can keep using your Mac",
   },
 };

@@ -51,7 +51,7 @@ function BarChart({ data, children, className, ...props }: BarChartProps) {
           const height = value > 0 ? Math.max((value / max) * HEIGHT, MIN_BAR) : 0;
           return (
             <rect
-              key={point.label}
+              key={point.id}
               x={index * (barWidth + gap)}
               y={HEIGHT - height}
               width={barWidth}

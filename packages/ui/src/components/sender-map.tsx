@@ -1,35 +1,26 @@
-import { ChartTable } from "@pochimail/ui/components/chart-table";
-import { formatCount } from "@pochimail/ui/lib/format-number";
-import { layoutTreemap } from "@pochimail/ui/lib/treemap";
+import { type ChartPoint, ChartTable } from "@pochimail/ui/components/chart-table";
+import { HatchPattern } from "@pochimail/ui/components/hatch-pattern";
+import { layoutTreemap, type TreemapBox } from "@pochimail/ui/lib/treemap";
 import { cn } from "@pochimail/ui/lib/utils";
-import type * as React from "react";
+import * as React from "react";
 
-type SenderBox = {
-  id: string;
-  /** The sender's name. */
-  label: string;
-  /** Emails from this sender: the box area, and the compact number in the box. */
-  count: number;
-  /** The count already formatted in full for assistive technology, e.g. "41 emails". */
-  countLabel: string;
-  /** Pochi's pick: the box is striped. The text is what assistive technology adds, e.g. "Pochi would leave it". */
-  pick?: string;
+type SenderBox = ChartPoint & {
+  /** Pochi's pick: the box is striped. Say what a pick means in the map's caption and in `valueLabel`. */
+  pick?: boolean;
 };
 
-type SmallerSenders = {
-  /** How many senders are grouped. */
-  senders: number;
-  /** Emails from all of them. */
-  emails: number;
+type SmallerSenders = ChartPoint & {
+  /** How many of the grouped senders are picks, in words, e.g. "6 picks". Leave it out when there are none. */
+  picks?: string | undefined;
 };
 
 type SenderMapProps = Omit<React.ComponentProps<"div">, "children" | "onSelect"> & {
+  /** The senders that get their own box (see `splitTail`). `label` is the name, `valueLabel` the count in words. */
   senders: SenderBox[];
+  /** The one box that groups the long tail, with its own words. It selects like a sender. */
+  smaller?: SmallerSenders | undefined;
+  /** Gets the `id` of the box that was chosen. */
   onSelect: (id: string) => void;
-  /** Words for the one box that groups the long tail, e.g. { label: "35 smaller senders", countLabel: "112 emails" }. */
-  describeSmaller: (smaller: SmallerSenders) => { label: string; countLabel: string };
-  /** Formats the counts in the boxes (compact from 10,000). */
-  locale?: string | undefined;
   /** What the map shows, read with its table. */
   children: React.ReactNode;
 };
@@ -40,133 +31,123 @@ const GAP_PX = 1.5;
 /** A box smaller than this (in the 1000 by 500 layout) has no room for its text: the name stays for assistive technology only. */
 const MIN_TEXT_WIDTH = 90;
 const MIN_TEXT_HEIGHT = 80;
-/** Senders below this share of all emails, or past this many boxes, are grouped: a box must stay readable at 15 emails and at 100,000. */
-const MIN_SHARE = 0.025;
-const MAX_BOXES = 20;
 
 const pct = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
-/** The senders that get a box, biggest first, and the long tail that shares one. A tail of one sender keeps its own box. */
-function splitTail(senders: SenderBox[]): {
-  shown: SenderBox[];
-  smaller: SmallerSenders | undefined;
-} {
-  const sorted = senders.filter((s) => s.count > 0).sort((a, b) => b.count - a.count);
-  const total = sorted.reduce((sum, s) => sum + s.count, 0);
-  const fits = (s: SenderBox, index: number) => index < MAX_BOXES && s.count / total >= MIN_SHARE;
-  const keep = sorted.filter(fits).length;
-  const shown = sorted.slice(0, sorted.length - keep === 1 ? sorted.length : keep);
-  const tail = sorted.slice(shown.length);
-  if (tail.length === 0) return { shown, smaller: undefined };
-  return {
-    shown,
-    smaller: { senders: tail.length, emails: tail.reduce((sum, s) => sum + s.count, 0) },
-  };
-}
+type Tone = "plain" | "pick" | "smaller";
 
 const surface =
-  "flex size-full min-w-0 flex-col overflow-hidden rounded-bar border px-2 py-1.5 text-caption leading-tight";
+  "relative flex size-full min-w-0 flex-col overflow-hidden rounded-bar border px-2 py-1.5 text-caption leading-tight";
 
-/** A squarified treemap: one box per sender, area = emails, striped when it is Pochi's pick, the long tail in one box. Each sender is a button. */
-function SenderMap({
-  senders,
-  onSelect,
-  describeSmaller,
-  locale,
-  children,
-  className,
-  ...props
-}: SenderMapProps) {
-  const { shown, smaller } = splitTail(senders);
-  const items = [...shown.map((s) => s.count), ...(smaller ? [smaller.emails] : [])];
-  const boxes = layoutTreemap(
-    items.map((value, index) => ({ id: String(index), value })),
-    WIDTH,
-    HEIGHT,
+const toneClass: Record<Tone, string> = {
+  plain: "border-ink-3 bg-ink-5 text-foreground",
+  pick: "border-pick bg-pick-soft",
+  smaller: "border-dashed border-ink-3 text-muted-foreground",
+};
+
+type MapBoxProps = {
+  tone: Tone;
+  point: ChartPoint;
+  box: TreemapBox;
+  hatchId: string;
+  onSelect: (id: string) => void;
+  children?: React.ReactNode;
+};
+
+/** One box of the map: a button that reports its point's id. */
+function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) {
+  const hideText = box.width < MIN_TEXT_WIDTH || box.height < MIN_TEXT_HEIGHT;
+  return (
+    <button
+      type="button"
+      data-slot={tone === "smaller" ? "sender-smaller" : "sender-box"}
+      data-pick={tone === "pick" ? "true" : undefined}
+      onClick={() => onSelect(point.id)}
+      style={{
+        left: pct(box.x, WIDTH),
+        top: pct(box.y, HEIGHT),
+        width: pct(box.width, WIDTH),
+        height: pct(box.height, HEIGHT),
+        padding: GAP_PX,
+      }}
+      className="group absolute cursor-pointer rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
+    >
+      <span
+        className={cn(
+          surface,
+          "group-hover:border-ink-1 forced-colors:border-[CanvasText]",
+          toneClass[tone],
+        )}
+      >
+        {tone === "pick" ? (
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
+            <rect width="100%" height="100%" fill={`url(#${hatchId})`} />
+          </svg>
+        ) : null}
+        <span
+          className={cn(
+            "relative flex min-w-0 flex-col",
+            hideText && "sr-only",
+            tone === "pick" && "w-fit max-w-full rounded-bar bg-pick-soft px-1 text-pick-ink",
+          )}
+        >
+          <span className="truncate font-semibold">{point.label}</span>
+          <span
+            className={cn("truncate tabular-nums", tone === "plain" && "text-muted-foreground")}
+          >
+            {point.valueLabel}
+          </span>
+          {children}
+        </span>
+      </span>
+    </button>
   );
-  const hideText = (box: { width: number; height: number }) =>
-    box.width < MIN_TEXT_WIDTH || box.height < MIN_TEXT_HEIGHT;
+}
+
+/** A squarified treemap: one box per sender, area = emails, striped when it is Pochi's pick, the long tail in one dashed box. Every box is a button. */
+function SenderMap({ senders, smaller, onSelect, children, className, ...props }: SenderMapProps) {
+  const hatchId = React.useId();
+  const entries = [...senders, ...(smaller ? [smaller] : [])];
+  const boxes = layoutTreemap(entries, WIDTH, HEIGHT);
+  const senderById = new Map(senders.map((sender) => [sender.id, sender]));
 
   return (
     <div data-slot="sender-map" className={cn("aspect-2/1 w-full", className)} {...props}>
       <div className="relative size-full">
+        <svg aria-hidden="true" width="0" height="0" className="absolute">
+          <defs>
+            <HatchPattern id={hatchId} stripe="fill-pick forced-colors:fill-[CanvasText]" />
+          </defs>
+        </svg>
         {boxes.map((box) => {
-          const sender = shown[Number(box.id)];
-          const position = {
-            left: pct(box.x, WIDTH),
-            top: pct(box.y, HEIGHT),
-            width: pct(box.width, WIDTH),
-            height: pct(box.height, HEIGHT),
-            padding: GAP_PX,
-          };
-          const text = cn("flex min-w-0 flex-col", hideText(box) && "sr-only");
-          if (!sender) {
-            if (!smaller) return null;
-            const words = describeSmaller(smaller);
+          const sender = senderById.get(box.id);
+          if (sender)
             return (
-              <div key="smaller" data-slot="sender-smaller" style={position} className="absolute">
-                <span
-                  className={cn(
-                    surface,
-                    "border-dashed border-ink-3 text-muted-foreground forced-colors:border-[CanvasText]",
-                  )}
-                >
-                  <span className={text}>
-                    <span className="truncate font-semibold">{words.label}</span>
-                    <span className="truncate tabular-nums">{words.countLabel}</span>
-                  </span>
-                </span>
-              </div>
+              <MapBox
+                key={sender.id}
+                tone={sender.pick ? "pick" : "plain"}
+                point={sender}
+                box={box}
+                hatchId={hatchId}
+                onSelect={onSelect}
+              />
             );
-          }
+          if (!smaller) return null;
           return (
-            <button
-              key={sender.id}
-              type="button"
-              data-slot="sender-box"
-              data-pick={sender.pick ? "true" : undefined}
-              onClick={() => onSelect(sender.id)}
-              style={position}
-              className="group absolute cursor-pointer rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
+            <MapBox
+              key={smaller.id}
+              tone="smaller"
+              point={smaller}
+              box={box}
+              hatchId={hatchId}
+              onSelect={onSelect}
             >
-              <span
-                className={cn(
-                  surface,
-                  "group-hover:border-ink-1 forced-colors:border-[CanvasText]",
-                  sender.pick
-                    ? "border-pick bg-pick-soft bg-[repeating-linear-gradient(-45deg,var(--pick)_0_1px,transparent_1px_7px)]"
-                    : "border-ink-3 bg-ink-5 text-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    text,
-                    sender.pick && "w-fit max-w-full rounded-bar bg-pick-soft px-1 text-pick-ink",
-                  )}
-                >
-                  <span className="truncate font-semibold">{sender.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={cn("truncate tabular-nums", !sender.pick && "text-muted-foreground")}
-                  >
-                    {formatCount(sender.count, locale)}
-                  </span>
-                </span>
-                <span className="sr-only">{sender.countLabel}</span>
-                {sender.pick ? <span className="sr-only">{sender.pick}</span> : null}
-              </span>
-            </button>
+              {smaller.picks ? <span className="truncate">{smaller.picks}</span> : null}
+            </MapBox>
           );
         })}
       </div>
-      <ChartTable
-        rows={senders.map((sender) => ({
-          label: sender.label,
-          valueLabel: [sender.countLabel, sender.pick].filter(Boolean).join(", "),
-        }))}
-      >
-        {children}
-      </ChartTable>
+      <ChartTable rows={entries}>{children}</ChartTable>
     </div>
   );
 }
