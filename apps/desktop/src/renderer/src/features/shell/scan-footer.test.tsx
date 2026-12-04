@@ -19,12 +19,14 @@ afterEach(() => {
 type Job = OutputOf<"scan.status">[number];
 const zero = { personal: 0, transactional: 0, notification: 0, newsletter: 0, promotion: 0 };
 
-const setup = (jobs: Job[] = [], accountIds = ["a1"]) => {
+const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   const state = {
     jobs: [...jobs],
+    /** When the worker's newest digest was generated: a scan ended then. */
+    digestAt: undefined as string | undefined,
     calls: [] as string[],
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
     listeners: [] as ((event: EventOf<"app.events">) => void)[],
@@ -46,6 +48,14 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"]) => {
           displayName: `${id}@example.test`,
         })),
       "mailbox.types": () => zero,
+      "digest.get": () => ({
+        ready: false,
+        itemCount: 0,
+        archived: 0,
+        saved: 0,
+        unsubscribed: 0,
+        ...(state.digestAt === undefined ? {} : { generatedAt: state.digestAt }),
+      }),
       "scan.status": ({ accountIds: asked }) =>
         state.jobs.filter((job) => asked.includes(job.accountId)),
       "scan.start": ({ accountId }) => {
@@ -108,6 +118,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"]) => {
     { getWorkerClient: () => Promise.resolve(client) },
     { initialEntries: ["/settings"] },
   );
+  state.digestAt = digestAt;
   render(<App workerClient={client} router={router} />);
   return state;
 };
@@ -216,5 +227,20 @@ describe("scan status line", () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     await state.progress({ accountId: "a1", phase: "done", processed: 50, total: 50 });
     await waitFor(() => expect(statusOf()).toBe("done"));
+  });
+
+  // Guards: "Nothing checked yet" for a scan that ended before the shell mounted, because its live event was missed.
+  it("says when the last scan ended from the worker's state, without any live event, and follows a newer one (guards a line that depends on catching the scan's events)", async () => {
+    const minutes = (count: number) => new Date(Date.now() - count * 60_000).toISOString();
+    const state = setup([], ["a1"], minutes(4));
+    await waitFor(() => expect(statusOf()).toBe("idle"));
+    expect(await inLine().findByText(/^Checked 4 min\.? ago$/)).toBeTruthy();
+    expect(inLine().queryByText("Nothing checked yet")).toBeNull();
+    expect(inLine().getByRole("button", { name: /^Scan now/ })).toBeTruthy();
+
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.digestAt = new Date().toISOString();
+    state.appEvents({ type: "DigestReady", itemCount: 0 });
+    expect(await inLine().findByText("Checked just now")).toBeTruthy();
   });
 });

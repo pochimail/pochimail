@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { finishedScan, type SeenProgress } from "./finished-scan.ts";
-import { type LastScan, readLastScan, writeLastScan } from "./last-scan-store.ts";
+import { finishedScan, latestRun, type SeenProgress } from "./finished-scan.ts";
+import { readLastScan, writeLastScan } from "./last-scan-store.ts";
 import { queryKeys } from "./query/keys.ts";
-import type { ScanJob } from "./scan-status-types.ts";
+import type { LastRun, ScanJob } from "./scan-status-types.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
 /** At most one figure refresh per interval while events stream in; between refreshes the old figures stay on screen. */
@@ -12,7 +12,7 @@ const REFRESH_EVERY_MS = 1000;
 type ScanState = {
   readonly jobs: readonly ScanJob[];
   /** The newest scan that finished: this session's, else the one kept on this device. */
-  readonly lastRun: LastScan | null;
+  readonly lastRun: LastRun | null;
   readonly progress: Readonly<Record<string, SeenProgress>>;
 };
 
@@ -31,7 +31,7 @@ export type ScanStatus = {
   /** `null` while any account cannot say how many emails it has. */
   readonly total: number | null;
   /** The newest scan that finished: this session's, else the one kept on this device. */
-  readonly lastRun: LastScan | null;
+  readonly lastRun: LastRun | null;
   pause: ScanAction;
   resume: ScanAction;
 };
@@ -107,6 +107,11 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     };
   }, [client, queryClient, key]);
 
+  // The worker's newest digest says when a scan ended even if this screen opened afterwards.
+  const digest = useQuery({
+    queryKey: queryKeys.digest(),
+    queryFn: () => client.call("digest.get", {}),
+  });
   const [stored] = useState(readLastScan);
   const finished = live.length === 0 ? finishedScan(progress, accountIds) : null;
   const finishedAt = finished?.at;
@@ -118,8 +123,12 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   }, [finishedAt, finishedProcessed]);
 
   const value = useMemo<ScanState>(
-    () => ({ jobs: jobs.data ?? [], lastRun: finished ?? stored, progress }),
-    [jobs.data, finished, stored, progress],
+    () => ({
+      jobs: jobs.data ?? [],
+      lastRun: latestRun(finished, stored, digest.data?.generatedAt),
+      progress,
+    }),
+    [jobs.data, finished, stored, digest.data?.generatedAt, progress],
   );
   return <ScanStateContext.Provider value={value}>{children}</ScanStateContext.Provider>;
 }

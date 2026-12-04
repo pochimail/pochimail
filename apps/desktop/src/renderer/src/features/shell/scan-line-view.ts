@@ -1,5 +1,5 @@
-import type { LastScan } from "../../lib/last-scan-store.ts";
 import type { ScanFailure, ScanFailureReason } from "../../lib/scan-failure.ts";
+import type { LastRun } from "../../lib/scan-status-types.ts";
 
 /** A scan that ended less than a minute ago still reads as done; after that it is the plain "checked" line. */
 const DONE_WINDOW_MS = 60_000;
@@ -31,7 +31,7 @@ type ScanLineInput = {
     paused: boolean;
     total: number | null;
     percent: number;
-    lastRun: LastScan | null;
+    lastRun: LastRun | null;
   };
   failure: ScanFailure | undefined;
   now: number;
@@ -65,7 +65,7 @@ export function scanLineView({ scan, failure, now, canStart }: ScanLineInput): S
   if (lastRun === null) {
     return { status: "idle", words: { kind: "never" }, percent: null, action };
   }
-  return now - lastRun.at < DONE_WINDOW_MS
+  return lastRun.processed !== null && now - lastRun.at < DONE_WINDOW_MS
     ? {
         status: "done",
         words: { kind: "done", count: lastRun.processed },
