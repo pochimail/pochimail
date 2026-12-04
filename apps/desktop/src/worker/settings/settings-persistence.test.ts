@@ -8,8 +8,8 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { createLogger } from "@pochimail/logger/logger";
 import { afterEach, expect, it } from "vitest";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
-import { createAccountsRuntime } from "../runtime/accounts-runtime.ts";
 import { ALWAYS_VISIBLE } from "../environment/static-environment.ts";
+import { createAccountsRuntime } from "../runtime/accounts-runtime.ts";
 
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {

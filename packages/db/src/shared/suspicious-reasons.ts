@@ -12,9 +12,7 @@ const known = (reason: string) => (KNOWN.includes(reason) ? reason : OTHER);
 export const encodeReasons = (reasons: readonly string[]): string =>
   [...new Set(reasons.map(known))].join(",");
 
-export const decodeReasons = (stored: string): string[] => [
-  ...new Set(stored.split(",").map(known)),
-];
+const decodeReasons = (stored: string): string[] => [...new Set(stored.split(",").map(known))];
 
 /** The suspicious flag a message row carries, or `undefined` when none was stored; a missing confidence reads as 0.5. */
 export const suspiciousOf = (row: Row): { reasons: string[]; confidence: number } | undefined =>

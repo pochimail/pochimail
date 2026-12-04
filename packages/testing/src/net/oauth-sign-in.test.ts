@@ -1,6 +1,6 @@
 import { ProviderFailed } from "@pochimail/kernel/errors";
-import type { FetchLike } from "@pochimail/net/oauth/http";
 import { MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
+import type { FetchLike } from "@pochimail/net/oauth/http";
 import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";

@@ -23,9 +23,9 @@ import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { AppSettings, SettingsStore } from "#shared/settings.ts";
+import { recordTidy } from "../common/tidy-commands.ts";
 import { createDocumentLibraryProcedures } from "./document-library-procedures.ts";
 import { indexAfterScan } from "./index-after-scan.ts";
-import { recordTidy } from "../common/tidy-commands.ts";
 
 /** What the Documents screen needs: where candidates and saves are recorded, the provider's attachments, the folder and its dialog. */
 export interface DocumentAdapters {

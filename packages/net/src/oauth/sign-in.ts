@@ -2,11 +2,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
-import {
-  type InvalidCallback,
-  type MissingClientConfig,
-  SignInCancelled,
-} from "./errors.ts";
+import { type InvalidCallback, type MissingClientConfig, SignInCancelled } from "./errors.ts";
 import { type FetchLike, postForm } from "./http.ts";
 import { openLoopbackReceiver, SIGN_IN_TIMEOUT_MS } from "./loopback.ts";
 import { createPkce, randomToken } from "./pkce.ts";

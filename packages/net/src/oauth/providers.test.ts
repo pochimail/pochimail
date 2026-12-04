@@ -1,22 +1,13 @@
 import { expect, it } from "vitest";
 import { MissingClientConfig } from "./errors.ts";
-import {
-  clientIdFrom,
-  oauthProviderConfig,
-  scopesFor,
-  scopeUpgradeNeeded,
-} from "./providers.ts";
+import { clientIdFrom, oauthProviderConfig, scopesFor, scopeUpgradeNeeded } from "./providers.ts";
 
 it("the read tier asks for read scopes and the modify tier for write scopes (guards asking for write access nobody chose)", () => {
   const google = oauthProviderConfig("google");
   const microsoft = oauthProviderConfig("microsoft");
 
-  expect(scopesFor(google, "read")).toContain(
-    "https://www.googleapis.com/auth/gmail.readonly",
-  );
-  expect(scopesFor(google, "read")).not.toContain(
-    "https://www.googleapis.com/auth/gmail.modify",
-  );
+  expect(scopesFor(google, "read")).toContain("https://www.googleapis.com/auth/gmail.readonly");
+  expect(scopesFor(google, "read")).not.toContain("https://www.googleapis.com/auth/gmail.modify");
   expect(scopesFor(google, "modify")).toContain("https://www.googleapis.com/auth/gmail.modify");
   expect(scopesFor(microsoft, "modify")).toContain("Mail.ReadWrite");
   expect(scopesFor(microsoft, "read")).toContain("Mail.Read");

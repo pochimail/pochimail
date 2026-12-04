@@ -12,11 +12,11 @@ import { createModelDownloader } from "@pochimail/net/egress/model-download";
 import { createFakeModelServer } from "@pochimail/testing/fake-model-server";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { describe, expect, it, vi } from "vitest";
+import { fromDomPort } from "#shared/ipc/transport.ts";
 import { superviseModelHost } from "../../main/model-host-supervisor.ts";
 import { createProvisioner } from "../../model-host/provisioner.ts";
-import { fromDomPort } from "#shared/ipc/transport.ts";
-import { createModelHostClient } from "./model-host-client.ts";
 import { createFakeHostFactory } from "../test-support/fake-model-host.ts";
+import { createModelHostClient } from "./model-host-client.ts";
 
 const commit = "a".repeat(40);
 const bytes = Uint8Array.from({ length: 60_000 }, (_u, at) => (at * 11) % 251);

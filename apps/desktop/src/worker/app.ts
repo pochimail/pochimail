@@ -28,26 +28,29 @@ import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { SettingsStore } from "../shared/settings.ts";
-import { startAccountSync } from "./sync/account-sync.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
-import { watchConnection } from "./sync/connectivity.ts";
 import { createDigestTally } from "./cleanup/digest-tally.ts";
-import { composeDocumentProcedures, type DocumentAdapters } from "./documents/document-procedures.ts";
-import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { createLearning } from "./cleanup/learning.ts";
-import { ALWAYS_PLUGGED } from "./environment/static-environment.ts";
-import { createMainNotifier } from "./notifications/main-notifier.ts";
+import { replayPendingActions, resolvePendingActions } from "./cleanup/pending-actions.ts";
+import { proposeAfterScan } from "./cleanup/propose-after-scan.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
+import {
+  composeDocumentProcedures,
+  type DocumentAdapters,
+} from "./documents/document-procedures.ts";
+import { ALWAYS_PLUGGED } from "./environment/static-environment.ts";
+import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import type { ModelsControl } from "./models/model-host-client.ts";
 import { modelsProcedures } from "./models/models-procedures.ts";
 import { wireModels } from "./models/models-watch.ts";
+import { createMainNotifier } from "./notifications/main-notifier.ts";
 import { notifyOnEvents } from "./notifications/notify-on-events.ts";
-import { replayPendingActions, resolvePendingActions } from "./cleanup/pending-actions.ts";
-import { proposeAfterScan } from "./cleanup/propose-after-scan.ts";
+import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
 import { refreshSignalsOnSchedule } from "./signals/refresh-signals.ts";
-import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
+import { startAccountSync } from "./sync/account-sync.ts";
+import { watchConnection } from "./sync/connectivity.ts";
 
 /**
  * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real

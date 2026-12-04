@@ -12,10 +12,10 @@ import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import { createWorkerApp } from "../app.ts";
+import { ManageSettings } from "../common/manage-settings.ts";
 import { createFixtureAdapters } from "../fixture-adapters.ts";
 import { createInMemorySettingsStore } from "../settings/in-memory-settings-store.ts";
 import { createMainNotifier } from "./main-notifier.ts";
-import { ManageSettings } from "../common/manage-settings.ts";
 
 const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });
 const labels = new Map(mailbox.labels.messages.map((l) => [l.messageId, l.category] as const));

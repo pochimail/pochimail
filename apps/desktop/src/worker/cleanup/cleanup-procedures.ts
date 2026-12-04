@@ -16,8 +16,8 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import type { AppSettings } from "#shared/settings.ts";
 import { accountOfEntry } from "../common/account-of-entry.ts";
 import { createApplyProcedure } from "../common/apply-procedure.ts";
-import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 import { withTidyUndo } from "../common/tidy-commands.ts";
+import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
 export interface CleanupProcedureDeps {
   readonly workspaceId: WorkspaceId;

@@ -36,14 +36,14 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { DeviceName } from "#shared/platform-port.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
-import { scopeTierFor } from "./scope-tier.ts";
-import { createAccountAttachments } from "./account-attachments.ts";
 import { createAccountProcedures } from "../accounts/account-procedures.ts";
 import { createWorkerApp, type WorkerApp } from "../app.ts";
-import type { ModelsControl } from "../models/model-host-client.ts";
 import { createNodeFolderWriter } from "../documents/node-folder-writer.ts";
+import type { ModelsControl } from "../models/model-host-client.ts";
 import { createSqliteSettingsStore } from "../settings/sqlite-settings-store.ts";
 import type { WorkerStart } from "../start.ts";
+import { createAccountAttachments } from "./account-attachments.ts";
+import { scopeTierFor } from "./scope-tier.ts";
 
 /** The one local workspace of a device (Pochimail has no accounts of its own). */
 const LOCAL_WORKSPACE = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));

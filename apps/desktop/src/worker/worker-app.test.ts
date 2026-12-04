@@ -22,9 +22,9 @@ import type { EventOf } from "../shared/ipc/contract.ts";
 import { serveRpc } from "../shared/ipc/server.ts";
 import { fromDomPort } from "../shared/ipc/transport.ts";
 import { createWorkerApp, type WorkerAdapters } from "./app.ts";
+import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createFixtureAdapters } from "./fixture-adapters.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
-import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 
 const live = () => new AbortController().signal;
 const silent = createLogger({ sink: { write: () => {} } });

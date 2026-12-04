@@ -1,4 +1,3 @@
-import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { Account } from "@pochimail/accounts/model/account";
 import type { AccountsUnitOfWork } from "@pochimail/accounts/ports/unit-of-work";
 import type { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
@@ -13,6 +12,7 @@ import {
   StorageError,
 } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
