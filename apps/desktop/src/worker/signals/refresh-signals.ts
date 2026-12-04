@@ -9,6 +9,7 @@ import { createTimerScheduler } from "@pochimail/pipeline/timer-scheduler";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import { errorName } from "../common/error-name.ts";
 
 const DAY_MS = 86_400_000;
 const yieldToEventLoop = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -52,8 +53,8 @@ export function refreshSignalsOnSchedule(options: {
         const done = await refresh.execute({ workspaceId, accountId }, cancel.signal);
         if (!done.ok && done.error.code !== "operation.cancelled")
           logger.error("signals not refreshed", { code: done.error.code });
-      } catch {
-        logger.error("signals not refreshed", { code: "storage.failed" });
+      } catch (cause) {
+        logger.error(`signals not refreshed (${errorName(cause)})`, { code: "storage.failed" });
       }
     })().finally(() => running.delete(accountId));
     running.set(accountId, started);
@@ -73,16 +74,18 @@ export function refreshSignalsOnSchedule(options: {
     void run(event.payload.accountId);
   });
   const stopDaily = createTimerScheduler(timer).every(DAY_MS, everyAccount);
-  void everyAccount();
+  const first = everyAccount();
 
   return {
     idle: async () => {
+      await first;
       await Promise.all(running.values());
     },
     stop: async () => {
       offScan();
       stopDaily();
       cancel.abort();
+      await first;
       await Promise.all(running.values());
     },
   };

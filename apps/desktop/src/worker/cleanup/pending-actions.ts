@@ -9,6 +9,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { accountOfEntry } from "../common/account-of-entry.ts";
+import { errorName } from "../common/error-name.ts";
 
 /** The slice of the worker's adapters recovery needs. */
 export interface PendingActionsDeps {
@@ -43,8 +44,8 @@ export async function replayPendingActions(
       if (account === undefined) return err(new NotFound("Message"));
       try {
         return ok(adapters.providerFor(account));
-      } catch {
-        return err(new StorageError("No provider for the account"));
+      } catch (cause) {
+        return err(new StorageError("No provider for the account", { cause }));
       }
     },
   });
@@ -57,8 +58,10 @@ export async function replayPendingActions(
     const report = await resolver.execute(workspaceId, boot.value, new AbortController().signal);
     if (report.ok) return report.value;
     adapters.logger.error("pending actions not resolved", { code: report.error.code });
-  } catch {
-    adapters.logger.error("pending actions not resolved", { code: "storage.failed" });
+  } catch (cause) {
+    adapters.logger.error(`pending actions not resolved (${errorName(cause)})`, {
+      code: "storage.failed",
+    });
   }
   return undefined;
 }

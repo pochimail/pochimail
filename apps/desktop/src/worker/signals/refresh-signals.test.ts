@@ -1,10 +1,11 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import type { AccountId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import type { DomainEventOf } from "@pochimail/workflows/events";
 import { describe, expect, it, vi } from "vitest";
-import { refreshSignalsOnSchedule } from "./refresh-signals.ts";
 import { ACCOUNT, makeAdapters, scanned } from "../test-support/cleanup-ipc-harness.ts";
+import { refreshSignalsOnSchedule } from "./refresh-signals.ts";
 
 const DAY = 86_400_000;
 
@@ -48,16 +49,33 @@ describe("keeping the stored signals current", () => {
   // Guards: two refreshes of one account at once, a daily run during a scan, and a refresh that outlives the worker.
   it("runs one refresh per account, leaves a scanning account to the daily run, and stops on request", async () => {
     const { adapters, timer } = await makeAdapters();
+    const seeded = await scanned(adapters);
+    await seeded.app.stop();
+    seeded.close();
+    const { reads } = adapters.uow;
+    const decided = unwrap(
+      await reads.signalFacts.listDecided(
+        adapters.workspaceId,
+        ACCOUNT as AccountId,
+        undefined,
+        1000,
+      ),
+    );
+    const signalsOf = async () =>
+      unwrap(await reads.signals.listForMessages(adapters.workspaceId, decided));
+    const before = await signalsOf();
+    expect(before.length).toBeGreaterThan(0);
+
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
     let walks = 0;
-    const { signalFacts } = adapters.uow.reads;
+    const { signalFacts } = reads;
     const uow = {
       ...adapters.uow,
       reads: {
-        ...adapters.uow.reads,
+        ...reads,
         signalFacts: {
           ...signalFacts,
           listDecided: async (...args: Parameters<typeof signalFacts.listDecided>) => {
@@ -78,7 +96,7 @@ describe("keeping the stored signals current", () => {
         },
       },
       uow,
-      clock: adapters.clock,
+      clock: { now: () => new Date(adapters.clock.now().getTime() + 30 * DAY) },
       scans: { busy: () => scanning },
       workspaceId: adapters.workspaceId,
       adapters: { timer, logger: createLogger({ sink: { write: () => {} } }) },
@@ -104,5 +122,47 @@ describe("keeping the stored signals current", () => {
     release();
     await stopped;
     expect(walks).toBe(1);
+    expect(await signalsOf()).toEqual(before);
+  });
+
+  // Guards: stop() or idle() returning while the refresh the worker's start began is still looking up the accounts, so the database closes under it.
+  it("idle and stop wait for the refresh the worker's start began", async () => {
+    const { adapters, timer } = await makeAdapters();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { accounts } = adapters.uow.reads;
+    const uow = {
+      ...adapters.uow,
+      reads: {
+        ...adapters.uow.reads,
+        accounts: {
+          ...accounts,
+          list: async (...args: Parameters<typeof accounts.list>) => {
+            await gate;
+            return accounts.list(...args);
+          },
+        },
+      },
+    };
+    const refresh = refreshSignalsOnSchedule({
+      bus: { subscribe: () => () => undefined },
+      uow,
+      clock: adapters.clock,
+      scans: { busy: () => false },
+      workspaceId: adapters.workspaceId,
+      adapters: { timer, logger: createLogger({ sink: { write: () => {} } }) },
+    });
+    let settled = false;
+    const stopped = refresh.stop().then(() => {
+      settled = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(settled).toBe(false);
+
+    release();
+    await stopped;
+    expect(settled).toBe(true);
   });
 });
