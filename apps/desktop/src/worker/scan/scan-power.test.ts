@@ -7,15 +7,15 @@ import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import { createFakePowerMonitor } from "@pochimail/testing/fake-power-monitor";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
-import { describe, expect, it, vi } from "vitest";
-import { bridgePowerToWorker, type PowerSource } from "../../main/power-bridge.ts";
+import { describe, expect, it } from "vitest";
 import { DEMO_SEED } from "#shared/demo.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { bridgePowerToWorker, type PowerSource } from "../../main/power-bridge.ts";
 import { createWorkerApp } from "../app.ts";
-import { createFixtureAdapters } from "../fixture-adapters.ts";
 import { createMainPowerMonitor } from "../environment/power-adapter.ts";
+import { createFixtureAdapters } from "../fixture-adapters.ts";
 
 const silent = createLogger({ sink: { write: () => {} } });
 const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });
@@ -35,6 +35,7 @@ const engine = () => {
     startedWith: [] as number[],
     hold: false,
     release: [] as (() => void)[],
+    waiting: [] as { min: number; resolve: () => void }[],
   };
   const classifier: Classifier = {
     async classify(messages, signal) {
@@ -42,6 +43,8 @@ const engine = () => {
       state.peak = Math.max(state.peak, state.inFlight);
       state.startedWith.push(state.inFlight);
       state.inferred += messages.length;
+      for (const waiter of state.waiting.filter(({ min }) => state.inFlight >= min))
+        waiter.resolve();
       if (state.hold) await new Promise<void>((resolve) => state.release.push(resolve));
       else await Promise.resolve(); // no real clock: a loaded machine cannot make the engine slower than the event loop
       state.inFlight -= 1;
@@ -51,7 +54,12 @@ const engine = () => {
   const letGo = () => {
     for (const resolve of state.release.splice(0)) resolve();
   };
-  return { classifier, state, letGo };
+  /** Settles once that many calls are in flight at the same time: the scan's own progress, not a clock, decides when. */
+  const running = (min: number) =>
+    state.inFlight >= min
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => state.waiting.push({ min, resolve }));
+  return { classifier, state, letGo, running };
 };
 
 const start = async (classifier: Classifier, power?: PowerMonitor) => {
@@ -72,7 +80,14 @@ const start = async (classifier: Classifier, power?: PowerMonitor) => {
   serveRpc(fromDomPort(port2), app.handlers);
   const rpc = createRpcClient(fromDomPort(port1));
   const events: string[] = [];
-  rpc.subscribe("app.events", undefined, (event) => events.push(event.type));
+  let completed!: () => void;
+  const scanCompleted = new Promise<void>((resolve) => {
+    completed = resolve;
+  });
+  rpc.subscribe("app.events", undefined, (event) => {
+    events.push(event.type);
+    if (event.type === "ScanCompleted") completed();
+  });
   const scan = () => rpc.call("scan.start", { accountId: ACCOUNT });
   const state = async () => ({
     overview: await rpc.call("overview.get", {}),
@@ -82,6 +97,7 @@ const start = async (classifier: Classifier, power?: PowerMonitor) => {
     app,
     rpc,
     events,
+    scanCompleted,
     scan,
     state,
     close: () => {
@@ -95,7 +111,7 @@ const uninterrupted = async () => {
   const fake = engine();
   const run = await start(fake.classifier);
   await run.scan();
-  await vi.waitFor(() => expect(run.events).toContain("ScanCompleted"));
+  await run.scanCompleted;
   await run.app.idle();
   const final = await run.state();
   run.close();
@@ -108,13 +124,13 @@ describe("scan classification speed and power", () => {
     const cached = createCachingClassifier(fake.classifier);
     const first = await start(cached);
     await first.scan();
-    await vi.waitFor(() => expect(first.events).toContain("ScanCompleted"));
+    await first.scanCompleted;
     await first.app.idle();
     const afterFirst = fake.state.inferred;
 
     const second = await start(cached);
     await second.scan();
-    await vi.waitFor(() => expect(second.events).toContain("ScanCompleted"));
+    await second.scanCompleted;
     await second.app.idle();
 
     expect(afterFirst).toBeLessThan(ACCOUNT_SIZE);
@@ -130,13 +146,13 @@ describe("scan classification speed and power", () => {
     const power = createFakePowerMonitor();
     const run = await start(fake.classifier, power);
     await run.scan();
-    await vi.waitFor(() => expect(fake.state.inFlight).toBeGreaterThan(1));
+    await fake.running(2);
 
     power.set({ onBattery: true });
     fake.state.hold = false;
     const before = fake.state.startedWith.length;
     fake.letGo();
-    await vi.waitFor(() => expect(run.events).toContain("ScanCompleted"));
+    await run.scanCompleted;
     await run.app.idle();
 
     expect(fake.state.peak).toBeGreaterThan(1);
@@ -151,7 +167,7 @@ describe("scan classification speed and power", () => {
     const power = createFakePowerMonitor();
     const run = await start(fake.classifier, power);
     await run.scan();
-    await vi.waitFor(() => expect(fake.state.inFlight).toBeGreaterThan(0));
+    await fake.running(1);
 
     power.sleep();
     fake.state.hold = false;
@@ -164,7 +180,7 @@ describe("scan classification speed and power", () => {
     expect(run.events).not.toContain("ScanCompleted");
 
     power.wake();
-    await vi.waitFor(() => expect(run.events).toContain("ScanCompleted"));
+    await run.scanCompleted;
     await run.app.idle();
 
     expect(fake.state.startedWith.length).toBeGreaterThan(callsWhileAsleep);
@@ -180,7 +196,7 @@ describe("scan classification speed and power", () => {
     const power = createFakePowerMonitor();
     const run = await start(fake.classifier, power);
     const { jobId } = await run.scan();
-    await vi.waitFor(() => expect(fake.state.inFlight).toBeGreaterThan(0));
+    await fake.running(1);
     await run.rpc.call("scan.pause", { jobId });
 
     power.set({ batterySaver: true });
@@ -202,7 +218,7 @@ describe("scan classification speed and power", () => {
     const power = createFakePowerMonitor();
     const run = await start(fake.classifier, power);
     const { jobId } = await run.scan();
-    await vi.waitFor(() => expect(fake.state.inFlight).toBeGreaterThan(0));
+    await fake.running(1);
 
     power.set({ batterySaver: true });
     await run.rpc.call("scan.pause", { jobId });
@@ -224,13 +240,13 @@ describe("scan classification speed and power", () => {
     const power = createFakePowerMonitor({ batterySaver: true });
     const run = await start(fake.classifier, power);
     await run.scan();
-    await vi.waitFor(() => expect(fake.state.inFlight).toBeGreaterThan(0));
+    await fake.running(1);
 
     power.set({ onBattery: true });
     power.sleep();
     fake.state.hold = false;
     fake.letGo();
-    await vi.waitFor(() => expect(run.events).toContain("ScanCompleted"));
+    await run.scanCompleted;
     await run.app.idle();
 
     expect(await run.rpc.call("scan.status", { accountIds: [ACCOUNT] })).toEqual([]);
@@ -253,7 +269,7 @@ describe("scan classification speed and power", () => {
     fake.state.hold = true;
     const run = await start(fake.classifier, worker.monitor);
     await run.scan();
-    await vi.waitFor(() => expect(fake.state.inFlight).toBeGreaterThan(1));
+    await fake.running(2);
 
     reading.onBattery = true;
     electron.emit("on-battery");
@@ -267,7 +283,7 @@ describe("scan classification speed and power", () => {
     ]);
 
     electron.emit("resume");
-    await vi.waitFor(() => expect(run.events).toContain("ScanCompleted"));
+    await run.scanCompleted;
     await run.app.idle();
 
     expect(fake.state.startedWith.slice(before).every((n) => n === 1)).toBe(true);

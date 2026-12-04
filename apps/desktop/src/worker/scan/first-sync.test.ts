@@ -13,8 +13,8 @@ import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EventOf } from "#shared/ipc/contract.ts";
-import { createAccountsRuntime } from "../runtime/accounts-runtime.ts";
 import { ALWAYS_VISIBLE } from "../environment/static-environment.ts";
+import { createAccountsRuntime } from "../runtime/accounts-runtime.ts";
 
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
