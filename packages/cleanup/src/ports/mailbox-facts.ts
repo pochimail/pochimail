@@ -133,6 +133,20 @@ export interface SenderGroupsQuery {
   readonly filter?: ReviewFilter;
 }
 
+/** The emails a list counts and their combined size in bytes; 0 when the provider reported none. */
+export interface MatchingEmails {
+  readonly emails: number;
+  readonly size: number;
+}
+
+/** The decided emails of one type that arrived in one month (UTC `YYYY-MM`), and how many of them are archived or in the Trash. */
+export interface MonthlyCount {
+  readonly category: string;
+  readonly month: string;
+  readonly emails: number;
+  readonly handled: number;
+}
+
 /** What one type of mail holds, for the header and the tabs. */
 export interface TypeSummary {
   readonly category: string;
@@ -166,12 +180,17 @@ export interface MailboxFacts {
     accountId: AccountId,
     q: SenderGroupsQuery,
   ): AsyncResult<readonly SenderGroup[], StorageError>;
-  /** The emails `senderGroups` lists over these accounts for the same query, whatever the page: the number the Overview shows. */
+  /** The emails `senderGroups` lists over these accounts for the same query, whatever the page, and their size: what the Overview shows. */
   emailsMatching(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
     q: Pick<SenderGroupsQuery, "category" | "protectingSignals" | "filter">,
-  ): AsyncResult<number, StorageError>;
+  ): AsyncResult<MatchingEmails, StorageError>;
+  /** One row per type and month with mail over these accounts: one aggregate read, whatever the mailbox size. Months with none are left out. */
+  monthlyCounts(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+  ): AsyncResult<readonly MonthlyCount[], StorageError>;
   /** The attention counts over these accounts: one aggregate read, whatever the mailbox size. */
   attention(
     ws: WorkspaceId,

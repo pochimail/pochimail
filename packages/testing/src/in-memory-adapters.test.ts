@@ -16,6 +16,7 @@ import { createFakeScheduler } from "./in-memory-scheduler.ts";
 import { createInMemoryUnitOfWork } from "./in-memory-store.ts";
 import { jobQueueContract } from "./job-queue-contract.ts";
 import { mailProviderContract } from "./mail-provider-contract.ts";
+import { monthlyCountsContract } from "./monthly-counts-contract.ts";
 import { notifierContract } from "./notifier-contract.ts";
 import { powerMonitorContract } from "./power-monitor-contract.ts";
 import { repositoriesContract } from "./repositories-contract.ts";
@@ -34,6 +35,7 @@ figuresContract(createInMemoryUnitOfWork);
 senderGroupsContract(createInMemoryUnitOfWork);
 senderFiltersContract(createInMemoryUnitOfWork);
 attentionContract(createInMemoryUnitOfWork);
+monthlyCountsContract(createInMemoryUnitOfWork);
 secretStoreContract(createInMemorySecretStore);
 jobQueueContract(() => {
   const clock = createFakeClock();

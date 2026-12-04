@@ -8,6 +8,7 @@ import type { ReadRepositories } from "../uow-types.ts";
 import { attentionOver } from "./attention.ts";
 import { handledOver } from "./handled.ts";
 import { mailboxFactsOver } from "./mailbox-facts.ts";
+import { monthlyCountsOver } from "./monthly-counts.ts";
 import { figuresOver } from "./overview-figures.ts";
 import { senderGroupsOver } from "./sender-groups.ts";
 import { signalFactsOver } from "./signal-facts.ts";
@@ -50,6 +51,7 @@ export function inMemoryReads(
       senderGroups: senderGroupsOver(data),
       handled: handledOver(data),
       attention: attentionOver(data),
+      monthly: monthlyCountsOver(data),
     }),
   };
 }

@@ -74,7 +74,7 @@ describe("GetOverview", () => {
           ...mailboxFacts,
           emailsMatching: async (...[, , q]: Parameters<typeof mailboxFacts.emailsMatching>) => {
             asked.push(`${q.category}:${q.filter}`);
-            return ok(counts[q.category] ?? 0);
+            return ok({ emails: counts[q.category] ?? 0, size: (counts[q.category] ?? 0) * 10 });
           },
         },
       },
@@ -82,8 +82,8 @@ describe("GetOverview", () => {
     const overview = unwrap(await new GetOverview({ uow, clock: fakeClock() }).execute(WS_A));
     expect(asked).toEqual(["newsletter:unsubscribe", "promotion:delete", "notification:archive"]);
     expect(overview.cleanable).toEqual([
-      { category: "notification", count: 9 },
-      { category: "newsletter", count: 4 },
+      { category: "notification", count: 9, size: 90 },
+      { category: "newsletter", count: 4, size: 40 },
     ]);
   });
 

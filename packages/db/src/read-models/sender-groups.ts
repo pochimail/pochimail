@@ -29,7 +29,7 @@ const summaryRow = z.object({
   can_unsubscribe: z.number(),
 });
 
-const emailsRow = z.object({ emails: z.number() });
+const emailsRow = z.object({ emails: z.number(), size: z.number() });
 
 const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSchema });
 
@@ -103,13 +103,13 @@ export function senderGroupsOver(
       }),
     emailsMatching: async (ws, accountIds, q) =>
       guard(() => {
-        if (accountIds.length === 0) return 0;
+        if (accountIds.length === 0) return { emails: 0, size: 0 };
         const { where, params, having } = filterSql(q.filter, { ws, accountIds, ...q });
         const marks = accountIds.map(() => "?").join(", ");
         const row = emailsRow.parse(
           one(
-            `SELECT coalesce(sum(n), 0) AS emails FROM (
-               SELECT count(*) AS n, ${GROUP_KEY} AS gkey, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}
+            `SELECT coalesce(sum(n), 0) AS emails, coalesce(sum(bytes), 0) AS size FROM (
+               SELECT count(*) AS n, coalesce(sum(m.size), 0) AS bytes, ${GROUP_KEY} AS gkey, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}
                ${FROM_DECIDED}
                WHERE m.workspace_id = ? AND m.account_id IN (${marks}) AND m.category = ? AND ${NOT_HANDLED} AND ${where}
                GROUP BY m.account_id, gkey
@@ -120,7 +120,7 @@ export function senderGroupsOver(
             ...params,
           ),
         );
-        return row.emails;
+        return { emails: row.emails, size: row.size };
       }),
     messageIdsOfSenders: async (ws, accountId, category, keys, limit, listed) =>
       guard(() => {

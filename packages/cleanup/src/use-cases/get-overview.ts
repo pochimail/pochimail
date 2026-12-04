@@ -40,7 +40,12 @@ export interface OverviewNumbers {
   /** Age in whole days of the oldest email still waiting for a reply; 0 when none. */
   readonly oldestWaitingDays: number;
   /** Emails Pochi could propose to clean, per category, largest first: what the matching review list shows, so the two always agree (ADR 0012). */
-  readonly cleanable: readonly { readonly category: CleanableLabel; readonly count: number }[];
+  readonly cleanable: readonly {
+    readonly category: CleanableLabel;
+    readonly count: number;
+    /** Bytes the counted emails take; 0 when the provider reported none. */
+    readonly size: number;
+  }[];
   readonly figures: OverviewFigures;
 }
 
@@ -78,7 +83,7 @@ export class GetOverview {
       figures.totalSize += row.totalSize;
     }
     const { signals, waiting, toReview, oldestWaitingAt } = attention.value;
-    const cleanable: { category: CleanableLabel; count: number }[] = [];
+    const cleanable: { category: CleanableLabel; count: number; size: number }[] = [];
     for (const category of CLEANABLE_LABELS) {
       const count = await this.deps.uow.reads.mailboxFacts.emailsMatching(workspaceId, ids, {
         category,
@@ -86,7 +91,8 @@ export class GetOverview {
         filter: CLEANING_FILTER[category],
       });
       if (!count.ok) return count;
-      if (count.value > 0) cleanable.push({ category, count: count.value });
+      if (count.value.emails > 0)
+        cleanable.push({ category, count: count.value.emails, size: count.value.size });
     }
     const deadlines = signals[ATTENTION_SIGNALS_BY_FILTER.deadlines] ?? 0;
     const important = signals[ATTENTION_SIGNALS_BY_FILTER.important] ?? 0;

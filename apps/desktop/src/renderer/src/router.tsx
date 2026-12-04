@@ -52,7 +52,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   // The account selection (switcher) and the Review list live in the URL, so neither is kept in component state.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { account?: string; review?: ReviewFilter | undefined } => ({
+  ): { account?: string; review?: ReviewFilter | undefined; tab?: "mailbox" | undefined } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
@@ -60,6 +60,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
       typeof search.review === "string" && isReviewFilter(search.review)
         ? search.review
         : undefined,
+    ...(search.tab === "mailbox" ? { tab: "mailbox" as const } : {}),
   }),
 });
 

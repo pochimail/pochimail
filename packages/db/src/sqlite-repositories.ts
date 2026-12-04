@@ -16,6 +16,7 @@ import { createTypeCounts } from "./mailbox/type-counts.ts";
 import { attentionOver } from "./read-models/attention-counts.ts";
 import { handledOver } from "./read-models/handled.ts";
 import { mailboxFactsOver } from "./read-models/mailbox-facts.ts";
+import { monthlyCountsOver } from "./read-models/monthly-counts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
 import { senderGroupsOver } from "./read-models/sender-groups.ts";
 import { signalFactsOver } from "./read-models/signal-facts.ts";
@@ -129,6 +130,7 @@ export function createSqliteRepositories(
       senderGroups: senderGroupsOver(db),
       handled: handledOver(db),
       attention: attentionOver(db),
+      monthly: monthlyCountsOver(db),
     }),
   };
   const writes: WriteRepositories = {

@@ -9,6 +9,7 @@ type Reads = SignalFactsReads & {
   readonly figures: MailboxFacts["figures"];
   readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly attention: Pick<MailboxFacts, "attention">;
+  readonly monthly: Pick<MailboxFacts, "monthlyCounts">;
   readonly senderGroups: Pick<
     MailboxFacts,
     "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
@@ -52,6 +53,7 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     ...reads.senderGroups,
     ...reads.handled,
     ...reads.attention,
+    ...reads.monthly,
     async decisions(ws, ids) {
       const found = await reads.derived.listForMessages(ws, ids);
       return found.ok
