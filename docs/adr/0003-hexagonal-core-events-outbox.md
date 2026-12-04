@@ -1,6 +1,6 @@
 # 0003 — Hexagonal domains, event bus, outbox and job queue
 
-Status: Accepted (2026-11-17) · Amended by [0015](0015-bounded-context-packages-and-quality-gates.md) (ports and use cases live in domain packages)
+Status: Accepted (2026-11-17) · Amended by [0015](0015-bounded-context-packages-and-quality-gates.md) (ports and use cases live in domain packages) and [0021](0021-autonomy-as-accepted-rules.md) (autonomy is accepted rules)
 
 ## Decision
 - **Ports** are interfaces owned by the domain that needs them: `MailProvider`, repositories, `BlobStore`, `SecretStore`, classifier and model ports, `Exporter`, `JobQueue`, `EventBus`, `Scheduler`, `Notifier`, `Clock`, `Logger`, `PowerMonitor`, `Platform`.

@@ -1,6 +1,6 @@
 # 0012 — Delete moves email to the Trash, only with the user's approval
 
-Status: Accepted (2026-11-19) · Changes "never delete" · Related: [ADR 0007](0007-oauth-credentials-scopes.md)
+Status: Accepted (2026-11-19) · Changes "never delete" · Amended by [0021](0021-autonomy-as-accepted-rules.md)
 
 ## Context
 Users want a disk cleaner result, safely; "nothing is ever deleted" made that impossible.
