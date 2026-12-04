@@ -19,7 +19,6 @@ export function createTypeCounts(db: Database) {
              FROM message m LEFT JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
             WHERE m.workspace_id = ? AND m.account_id IN (${marks}) GROUP BY m.category`,
           ws,
-          ws,
           ...accountIds,
         );
         let unclassified = 0;

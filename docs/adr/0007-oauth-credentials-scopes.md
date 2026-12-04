@@ -1,6 +1,6 @@
 # 0007 — OAuth, credentials and scopes
 
-Status: Accepted (2026-11-17) · Amended by [0011](0011-v1-providers-google-and-microsoft.md) (v1 providers) and [0012](0012-delete-moves-to-trash-with-approval.md) (no full-access scope)
+Status: Accepted (2026-11-17) · Amended by [0011](0011-v1-providers-google-and-microsoft.md) (v1 providers) and [0012](0012-delete-moves-to-trash-with-approval.md) (no full-access scope) and [0021](0021-autonomy-as-accepted-rules.md) (the write scope comes with the first accepted rule or confirmed change, not a mode)
 
 ## Decision
 - **Flow**: OAuth 2.0 authorization code with PKCE in the system browser, redirecting to a loopback `http://127.0.0.1:<random port>` listener that closes after one request. `state` is checked; cancel or timeout shows the "sign-in cancelled" state. No `id_token` is read: `openid` and `email` only identify the address.

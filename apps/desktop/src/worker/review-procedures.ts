@@ -1,5 +1,6 @@
-import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
+import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
+import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
 import type { TypeSummary } from "@pochimail/cleanup/ports/mailbox-facts";
 import { AccountId, type AccountId as AccountIdType } from "@pochimail/kernel/ids";
 import { REVIEW_PAGE_SIZE, SENDER_MESSAGES_MAX } from "../shared/ipc/review-contract.ts";
@@ -26,21 +27,23 @@ const splitCursor = (cursor: string | undefined): { index: number; inner: string
   };
 };
 
-/** The sender hashes among `hashes` that the person marked Keep (ADR 0013). */
-async function keptHashes(
-  deps: ReviewProcedureDeps,
-  accountId: AccountIdType,
-  hashes: readonly string[],
-): Promise<ReadonlySet<string>> {
-  const kept = new Set<string>();
-  for (const hash of new Set(hashes)) {
-    if (hash === "") continue;
-    const rules = unwrapOrThrow(
-      await deps.uow.reads.keepRules.list(deps.workspaceId, accountId, hash),
+/** What a list's header counts: the sidebar's decided mail of the type (a stored label alone is a default, not a type), or the mail a recommendation counted. */
+async function totalOf(
+  { uow, workspaceId }: ReviewProcedureDeps,
+  ids: readonly AccountIdType[],
+  type: EmailType,
+  review: ReviewFilter | undefined,
+): Promise<number> {
+  if (review !== undefined)
+    return unwrapOrThrow(
+      await uow.reads.mailboxFacts.emailsMatching(workspaceId, ids, {
+        category: type,
+        protectingSignals: PROTECTING_SIGNALS,
+        filter: review,
+      }),
     );
-    if (rules.length > 0) kept.add(hash);
-  }
-  return kept;
+  const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
+  return counted.classified[type] ?? 0;
 }
 
 /** The next page is this account's next one, else the next account's first, else none. */
@@ -96,12 +99,11 @@ export function createReviewProcedures(
   const { uow, workspaceId } = deps;
   return {
     ...createReviewIndexProcedure(deps),
-    "review.senders": async ({ accountIds, type, sort, limit, domain, cursor }) => {
+    "review.senders": async ({ accountIds, type, sort, limit, domain, cursor, review }) => {
       const pageSize = limit ?? REVIEW_PAGE_SIZE;
       const ids = accountIdsOf(accountIds);
       // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
-      const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
-      const total = counted.classified[type] ?? 0;
+      const total = await totalOf(deps, ids, type, review);
       const { index, inner } = splitCursor(cursor);
       const accountId = ids[index];
       if (accountId === undefined) return { total, items: [], nextCursor: null };
@@ -115,6 +117,7 @@ export function createReviewProcedures(
           limit: pageSize + 1,
           offset,
           ...(domain === undefined ? {} : { domain }),
+          ...(review === undefined ? {} : { filter: review }),
         }),
       );
       const groups = found.slice(0, pageSize);
@@ -122,11 +125,6 @@ export function createReviewProcedures(
         found.length > pageSize ? String(offset + pageSize) : null,
         index,
         ids.length,
-      );
-      const keptSenders = await keptHashes(
-        deps,
-        accountId,
-        groups.flatMap((g) => (g.senderHash === null ? [] : [g.senderHash])),
       );
       return {
         total,
@@ -144,7 +142,7 @@ export function createReviewProcedures(
           protectedMail: PROTECTED_CATEGORIES.includes(type),
           hasProtected: g.protecting,
           suspicious: g.suspicious,
-          kept: g.senderHash !== null && keptSenders.has(g.senderHash),
+          kept: g.kept,
           canUnsubscribe: g.canUnsubscribe,
         })),
       };
@@ -157,7 +155,7 @@ export function createReviewProcedures(
         );
       return { types: totalsByType(rows) };
     },
-    "review.senderMessages": async ({ accountId, type, senderKeys }) => ({
+    "review.senderMessages": async ({ accountId, type, senderKeys, review }) => ({
       messageIds: [
         ...unwrapOrThrow(
           await uow.reads.mailboxFacts.messageIdsOfSenders(
@@ -166,6 +164,10 @@ export function createReviewProcedures(
             type,
             senderKeys,
             SENDER_MESSAGES_MAX,
+            {
+              protectingSignals: PROTECTING_SIGNALS,
+              ...(review === undefined ? {} : { filter: review }),
+            },
           ),
         ),
       ],

@@ -13,12 +13,13 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 3. **Organize**: topics applied as real provider labels; types drive actions ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
 4. **Save documents**: invoices, contracts, IDs, payslips, saved to a folder the user chooses ([ADR 0010](adr/0010-saved-attachments-go-to-user-storage.md)).
 
-## Autonomy (one choice)
-- **Just look**: read-only.
-- **Suggest** (default): prepares; the user approves each step.
-- **Autopilot**: only high-confidence, low-risk actions, then a summary with undo. Never deletes, never acts on People.
+## Autonomy: rules you accept ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md))
+- There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, archive alert emails older than 30 days, a reminder before a contract renews, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
+- An accepted rule runs for you, then reports with undo. The accepted rules together are **Autopilot**. With none, Pochi only looks and changes nothing.
+- Pochi pre-picks only what it is sure about. Outside accepted rules, nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
+- A rule never deletes and never acts on People. Every rule can be turned off or removed in Settings.
 
-## Invariants in every mode
+## Invariants
 - You keep the control: nothing is deleted without your approval. Deleted emails go to the Trash, and you can undo.
 - Email from real people is never selected for cleanup without approval ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
 - Every batch is previewed, every action is logged and undoable. Unsubscribe is the exception and the UI says so first ([ADR 0013](adr/0013-unsubscribe-suggested-user-decides.md)).
@@ -26,6 +27,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 ## Mail model
 - **Types, signals and topics** ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)): every email has one of five types (personal, transactional, notification (shown as Alert emails), newsletter, promotion), per-email signals that drive protection, and topics discovered from the user's own mailbox. *Suspicious* is a flag. The sidebar lists every type and topic, muted when empty.
 - **Topics** (any number, user-editable): Job search, Work, Finance, Home, Health, Travel, Family, Projects…
+- **Cleanup lists** cover alerts, newsletters and promotions. Personal and transactional email are not cleanup lists: people waiting on you appear in Pochi's plan, documents in Documents ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md)).
 - **Signals** (computed): needs a reply, waiting on them, important sender, has a document, time-sensitive, old and never opened.
 - Classification is local, cheapest first: rules, then calibrated decision heads, then a small local LLM ([ADR 0006](adr/0006-local-ai-runtimes-and-models.md)). It learns from the user's corrections, on the device.
 
@@ -37,7 +39,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 5. Privacy is the first message wherever data is processed.
 
 ## Flow
-Welcome → Connect (Google) → Set up (two questions: what to help with, how much to do) → Overview while sorting → a Summary sheet when the first scan ends → the everyday loop: notification or menu bar → Overview → Review → act → Undo. Other screens: Documents, Activity and undo, Settings, Autopilot summary, menu-bar popover. Keep it tidy runs the same loop on a cadence: as it arrives, daily, weekly or only when asked.
+Welcome → Connect (Google) → Set up (one question: what to help with) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Activity and undo (with what Pochi did), Settings, menu-bar popover. Settings has one section, Pochi's rhythm, for when Pochi works and notifies: as it arrives, daily, weekly or only when asked. One scan entry point: the status line and ⌘R.
 
 ## Scope
 - **v1**: macOS first, then Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.
