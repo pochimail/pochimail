@@ -21,6 +21,7 @@ type AppEventHandlers = {
   readonly onAccountChanged: (event: AccountEvent) => void;
   readonly onSyncChanged: (finished: boolean) => void;
   readonly onOnline: () => void;
+  readonly onScanCompleted: (accountId: string) => void;
 };
 
 /** Routes one global app event to the reconciliation or shell callback that owns it. */
@@ -34,6 +35,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
       handlers.onMailboxChanged();
       break;
     case "ScanCompleted":
+      handlers.onScanCompleted(event.accountId);
       handlers.onMailboxChanged();
       break;
     case "ActionFailed":
@@ -81,6 +83,8 @@ export const subscribeAppEvents = (
   onSyncChanged: (finished: boolean) => void = () => {},
   /** The network is back: a scan that stopped for lack of it can start again. */
   onOnline: () => void = () => {},
+  /** An account's scan ended well: a failure recorded for it is over. */
+  onScanCompleted: (accountId: string) => void = () => {},
 ): (() => void) => {
   let closed = false;
   let currentUnsubscribe: (() => void) | undefined;
@@ -104,6 +108,7 @@ export const subscribeAppEvents = (
             onAccountChanged,
             onSyncChanged,
             onOnline,
+            onScanCompleted,
           });
         },
         (error) => {

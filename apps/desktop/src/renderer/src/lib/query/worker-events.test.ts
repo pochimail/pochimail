@@ -256,6 +256,7 @@ describe("app event routing", () => {
       (event) => seen.push(`account:${event.type}`),
       (finished) => seen.push(`sync:${finished}`),
       () => seen.push("online"),
+      (accountId) => seen.push(`completed:${accountId}`),
     );
     await vi.waitFor(() => expect(emit).toBeTypeOf("function"));
     for (const event of [
@@ -280,6 +281,7 @@ describe("app event routing", () => {
     expect(seen).toEqual([
       "mailbox", // ActionApplied
       "mailbox", // ActionFailed
+      "completed:x",
       "mailbox", // ScanCompleted
       "failed:model-unavailable:x",
       "ended",

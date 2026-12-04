@@ -16,11 +16,7 @@ const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {
     ...input,
     scan: { ...idle, ...input.scan },
   });
-const failure = (reason: ScanFailureReason, at = NOW - 1000) => ({
-  reason,
-  at,
-  accountIds: ["a1"],
-});
+const failure = (reason: ScanFailureReason, at = NOW - 1000) => ({ reason, at });
 
 describe("scanLineView", () => {
   // Guards: a running scan that offers anything but Pause, a paused one anything but Resume, or a percentage read as 0 before a total exists.

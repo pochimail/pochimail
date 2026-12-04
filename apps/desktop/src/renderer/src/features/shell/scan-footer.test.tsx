@@ -228,6 +228,34 @@ describe("scan status line", () => {
     await waitFor(() => expect(statusOf()).toBe("idle"));
   });
 
+  it("resumes from the window's own online event, without the worker saying Online (guards a scan left stopped because the worker's Online comes late)", async () => {
+    // Guards: a resume that waits for the worker's Online, which arrives only after a retried sync settled.
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+    await waitFor(() => expect(statusOf()).toBe("idle"));
+  });
+
+  it("drops an account whose scan completed from the offline failure, and leaves accounts with a live scan alone (guards a finished scan restarted, or a paused one un-paused)", async () => {
+    // Guards: resume restarting an account that finished meanwhile, or starting over a paused or running scan.
+    const state = setup([], ["a1", "a2", "a3"]);
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    for (const accountId of ["a1", "a2", "a3"])
+      state.appEvents({ type: "ScanFailed", accountId, reason: "offline" });
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    state.appEvents({ type: "ScanCompleted", accountId: "a1", processed: 5 });
+    state.jobs = [{ accountId: "a2", jobId: "job-a2", status: "paused", processed: 3 }];
+    // Events arrive in order, so the completion has been seen when this Online is.
+    state.appEvents({ type: "Online" });
+    await waitFor(() => expect(state.calls).toEqual(["start:a3"]));
+    expect(state.calls).not.toContain("resume:job-a2");
+    expect(state.calls).not.toContain("start:a1");
+    expect(state.calls).not.toContain("start:a2");
+  });
+
   it("says so when the scan cannot start again after the network returned (guards a silent failure of the automatic start)", async () => {
     // Guards: an automatic start that fails and leaves the line saying nothing.
     const state = setup();

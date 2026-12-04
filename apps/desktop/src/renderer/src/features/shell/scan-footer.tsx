@@ -62,7 +62,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
 
   const start = useMutation({
     mutationFn: () => {
-      clearScanFailure();
+      clearScanFailure(accountIds);
       return Promise.all(accountIds.map((accountId) => client.call("scan.start", { accountId })));
     },
     onError: failed,
