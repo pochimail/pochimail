@@ -5,7 +5,7 @@ import { createLogger } from "@pochimail/logger/logger";
 import type { DomainEventOf } from "@pochimail/workflows/events";
 import { describe, expect, it, vi } from "vitest";
 import { ACCOUNT, makeAdapters, scanned } from "../test-support/cleanup-ipc-harness.ts";
-import { refreshSignalsOnSchedule } from "./refresh-signals.ts";
+import { wireSignals } from "./wire-signals.ts";
 
 const DAY = 86_400_000;
 
@@ -88,7 +88,7 @@ describe("keeping the stored signals current", () => {
     };
     let scanning = true;
     let onScanCompleted: (event: DomainEventOf<"ScanCompleted">) => void = () => undefined;
-    const refresh = refreshSignalsOnSchedule({
+    const refresh = wireSignals({
       bus: {
         subscribe: (_type, handler) => {
           onScanCompleted = handler as typeof onScanCompleted;
@@ -132,6 +132,11 @@ describe("keeping the stored signals current", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
+    const order: string[] = [];
+    let lookupStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      lookupStarted = resolve;
+    });
     const { accounts } = adapters.uow.reads;
     const uow = {
       ...adapters.uow,
@@ -140,13 +145,15 @@ describe("keeping the stored signals current", () => {
         accounts: {
           ...accounts,
           list: async (...args: Parameters<typeof accounts.list>) => {
+            lookupStarted();
             await gate;
+            order.push("accounts listed");
             return accounts.list(...args);
           },
         },
       },
     };
-    const refresh = refreshSignalsOnSchedule({
+    const refresh = wireSignals({
       bus: { subscribe: () => () => undefined },
       uow,
       clock: adapters.clock,
@@ -154,15 +161,13 @@ describe("keeping the stored signals current", () => {
       workspaceId: adapters.workspaceId,
       adapters: { timer, logger: createLogger({ sink: { write: () => {} } }) },
     });
-    let settled = false;
-    const stopped = refresh.stop().then(() => {
-      settled = true;
-    });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(settled).toBe(false);
+    const stopped = refresh.stop().then(() => order.push("stopped"));
+    await started;
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(order).toEqual([]);
 
     release();
     await stopped;
-    expect(settled).toBe(true);
+    expect(order).toEqual(["accounts listed", "stopped"]);
   });
 });

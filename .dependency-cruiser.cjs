@@ -27,7 +27,7 @@ const DB_FOLDERS =
 
 /** The worker's feature folders. `common/` holds what two features share; `runtime/` and the root files compose them. */
 const WORKER_FEATURES =
-  "accounts|activity|cleanup|documents|environment|models|notifications|review|scan|settings|signals|sync";
+  "accounts|activity|cleanup|documents|environment|learning|models|notifications|review|scan|settings|signals|sync";
 
 module.exports = {
   forbidden: [
@@ -110,6 +110,14 @@ module.exports = {
         "A db folder holds one domain's repositories (or the job queue, or the read models). It never imports another folder; SQL used by several lives in shared/.",
       from: { path: `^packages/db/src/(${DB_FOLDERS})/`, pathNot: NOT_SHIPPED },
       to: { path: `^packages/db/src/(${DB_FOLDERS})/`, pathNot: "^packages/db/src/$1/" },
+    },
+    {
+      name: "db-folders-do-not-compose",
+      severity: "error",
+      comment:
+        "The db root files (open-storage, unit of work, repositories) compose the folders. A folder never imports them; what it shares with the root lives in shared/.",
+      from: { path: `^packages/db/src/(${DB_FOLDERS}|shared)/`, pathNot: NOT_SHIPPED },
+      to: { path: "^packages/db/src/[^/]+\\.ts$" },
     },
     {
       name: "db-shared-is-a-leaf",

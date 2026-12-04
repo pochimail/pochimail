@@ -14,11 +14,16 @@ import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
+import type { EventOf } from "#shared/ipc/contract.ts";
+import { watchConnection } from "./connectivity.ts";
 
 type Bus = Parameters<typeof pollAccounts>[0]["events"];
 
-/** Keeps connected accounts up to date after their first scan: one sync runner, polled by the power- and window-aware scheduler. */
-export const startAccountSync = (deps: {
+/**
+ * Keeps connected accounts up to date after their first scan: one sync runner, polled by the power- and window-aware
+ * scheduler, and the worker's one online/offline status that replays queued actions.
+ */
+export const wireSync = (deps: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
@@ -26,6 +31,8 @@ export const startAccountSync = (deps: {
   readonly classifier: Classifier;
   readonly flush: () => Promise<void>;
   readonly bus: Bus;
+  readonly emit: (event: EventOf<"app.events">) => void;
+  readonly replay: Parameters<typeof watchConnection>[0]["replay"];
   readonly adapters: {
     readonly providerFor: (account: Account) => MailProvider;
     readonly timer: Timer;
@@ -36,6 +43,12 @@ export const startAccountSync = (deps: {
   readonly power: PowerMonitor;
 }) => {
   const { uow, workspaceId, clock, scans, classifier, flush, bus, adapters, power } = deps;
+  const connectivity = watchConnection({
+    bus,
+    timer: adapters.timer,
+    emit: deps.emit,
+    replay: deps.replay,
+  });
   const syncs = new SyncRunner({
     uow,
     workspaceId,
@@ -67,5 +80,5 @@ export const startAccountSync = (deps: {
     activity: adapters.activity,
     events: bus,
   });
-  return { syncs, stopPolling };
+  return { syncs, stopPolling, connectivity };
 };

@@ -2,8 +2,8 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { z } from "zod";
-import { exclusiveResult, type Storage } from "../open-storage.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
+import { exclusiveResult, type Storage } from "../shared/storage.ts";
 
 const settingsRow = z.object({ data: z.string() });
 

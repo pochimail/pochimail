@@ -2,8 +2,9 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openStorage, type Storage } from "@pochimail/db/open-storage";
+import { openStorage } from "@pochimail/db/open-storage";
 import { createSqliteSettingsRepository } from "@pochimail/db/sqlite-settings-repository";
+import type { Storage } from "@pochimail/db/storage";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./open-storage": "./src/open-storage.ts",
+    "./storage": "./src/shared/storage.ts",
     "./migrator": "./src/migrator.ts",
     "./sqlite-unit-of-work": "./src/sqlite-unit-of-work.ts",
     "./prune": "./src/prune.ts",

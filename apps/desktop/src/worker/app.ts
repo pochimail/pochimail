@@ -7,7 +7,6 @@ import { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
-import { RecordDigestReady } from "@pochimail/cleanup/use-cases/record-digest-ready";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
@@ -16,11 +15,9 @@ import { createInMemoryEventBus } from "@pochimail/pipeline/in-memory-event-bus"
 import type { JobQueue } from "@pochimail/pipeline/job-queue";
 import type { OutboxStore } from "@pochimail/pipeline/outbox";
 import { createOutboxRelay } from "@pochimail/pipeline/outbox-relay";
-import { createPowerLimiter } from "@pochimail/pipeline/power-limiter";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
-import { CLASSIFY_LIMITS, limitClassifier } from "@pochimail/workflows/jobs/limit-classifier";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { EventOf } from "../shared/ipc/contract.ts";
@@ -28,12 +25,9 @@ import type { Handlers } from "../shared/ipc/server.ts";
 import type { NotifyMessage } from "../shared/notifications.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
 import type { SettingsStore } from "../shared/settings.ts";
+import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
-import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
-import { createDigestTally } from "./cleanup/digest-tally.ts";
-import { createLearning } from "./cleanup/learning.ts";
-import { replayPendingActions, resolvePendingActions } from "./cleanup/pending-actions.ts";
-import { proposeAfterScan } from "./cleanup/propose-after-scan.ts";
+import { wireCleanup, wireCleanupProcedures } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
 import {
   composeDocumentProcedures,
@@ -41,16 +35,14 @@ import {
 } from "./documents/document-procedures.ts";
 import { ALWAYS_PLUGGED } from "./environment/static-environment.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
+import { wireClassifier } from "./learning/wire-classifier.ts";
 import type { ModelsControl } from "./models/model-host-client.ts";
-import { modelsProcedures } from "./models/models-procedures.ts";
-import { wireModels } from "./models/models-watch.ts";
-import { createMainNotifier } from "./notifications/main-notifier.ts";
-import { notifyOnEvents } from "./notifications/notify-on-events.ts";
+import { wireModels } from "./models/wire-models.ts";
+import { wireNotifications } from "./notifications/wire-notifications.ts";
 import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
-import { refreshSignalsOnSchedule } from "./signals/refresh-signals.ts";
-import { startAccountSync } from "./sync/account-sync.ts";
-import { watchConnection } from "./sync/connectivity.ts";
+import { wireSignals } from "./signals/wire-signals.ts";
+import { wireSync } from "./sync/wire-sync.ts";
 
 /**
  * Everything the worker needs from the outside, as ports. The fixture bundle (dev/E2E) and M2's SQLite and real
@@ -126,53 +118,16 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     return draining;
   };
   void flush(); // events committed before a restart still go out
-  // Settles actions a crash left pending; its events go out with the next flush.
-  const recovery = resolvePendingActions(adapters).then(flush);
-
-  // One status for the connection: offline errors set it, reaching the provider clears it, queued actions replay meanwhile.
-  let announce: (event: EventOf<"app.events">) => void = () => {};
-  const connectivity = watchConnection({
-    bus,
-    timer: adapters.timer,
-    emit: (event) => announce(event),
-    replay: async () => {
-      const report = await replayPendingActions(adapters);
-      await flush();
-      return report;
-    },
-  });
-
-  const tally = createDigestTally();
-  const recordDigest = new RecordDigestReady({ tally });
-  bus.subscribe("DigestReady", (event) => recordDigest.execute(event));
-
-  bus.subscribe("AccountStateChanged", (event) => {
-    if (event.payload.state === "disconnected") adapters.clearClassifierCache?.();
-  });
 
   const settings = new ManageSettings({ store: adapters.settings, logger: adapters.logger });
-  const { sendNotification } = adapters;
-  if (sendNotification)
-    notifyOnEvents(bus, createMainNotifier({ settings, workspaceId, send: sendNotification }));
-
-  const limiter = adapters.power && createPowerLimiter(adapters.power, CLASSIFY_LIMITS);
-  // The scan and the sync after it classify through the same, power-limited classifier.
-  const learning =
-    adapters.learnedRules &&
-    createLearning({ uow, workspaceId, clock, rules: adapters.learnedRules });
-  const model = learning ? learning.putFirst(adapters.classifier) : adapters.classifier;
-  const classifier = limiter ? limitClassifier(model, limiter) : model;
-  const scans = wireScans({
-    uow,
-    workspaceId,
-    clock,
-    classifier,
-    limited: limiter !== undefined,
-    flush,
-    adapters,
-  });
-
-  const { syncs, stopPolling } = startAccountSync({
+  wireAccounts({ bus, adapters });
+  wireNotifications({ bus, settings, workspaceId, adapters });
+  const { classifier, limited, learning } = wireClassifier({ uow, workspaceId, clock, adapters });
+  const cleanup = wireCleanup({ bus, uow, clock, workspaceId, flush, adapters });
+  const scans = wireScans({ uow, workspaceId, clock, classifier, limited, flush, adapters });
+  // One status for the connection: offline errors set it, reaching the provider clears it, queued actions replay meanwhile.
+  let announce: (event: EventOf<"app.events">) => void = () => {};
+  const { syncs, stopPolling, connectivity } = wireSync({
     uow,
     workspaceId,
     clock,
@@ -182,23 +137,21 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     bus,
     adapters,
     power: adapters.power ?? ALWAYS_PLUGGED,
+    emit: (event) => announce(event),
+    replay: cleanup.replay,
   });
-
-  const signals = refreshSignalsOnSchedule({ bus, uow, clock, scans, workspaceId, adapters });
-  const propose = proposeAfterScan({ bus, uow, clock, workspaceId, logger: adapters.logger });
-  const modelsApp =
-    adapters.models &&
-    wireModels({
-      models: adapters.models,
-      timer: adapters.timer,
-      bus,
-      uow,
-      workspaceId,
-      classifier,
-      clock,
-      logger: adapters.logger,
-      settings,
-    });
+  const signals = wireSignals({ bus, uow, clock, scans, workspaceId, adapters });
+  const models = wireModels({
+    models: adapters.models,
+    timer: adapters.timer,
+    bus,
+    uow,
+    workspaceId,
+    classifier,
+    clock,
+    logger: adapters.logger,
+    settings,
+  });
   const base = createHandlers({
     workspaceId,
     listAccounts: new ListAccounts({ uow }),
@@ -206,7 +159,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     types: new CountTypes({ uow }),
     unclassified: new CountUnclassified({ uow }),
     topics: new CountTopics({ uow }),
-    digestStatus: new GetDigestStatus({ tally }),
+    digestStatus: new GetDigestStatus({ tally: cleanup.tally }),
     settings,
     scans,
     syncs,
@@ -219,24 +172,20 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   const handlers: Handlers = {
     procedures: {
       ...base.procedures,
-      ...createCleanupProcedures({
+      ...wireCleanupProcedures({
         workspaceId,
         clock,
         ids,
         ...(documents ? { untidy: documents.untidy } : {}),
         uow,
-        propose,
+        propose: cleanup.propose,
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
         flush,
         onQueued: connectivity.offline,
         providerFor: adapters.providerFor,
-        autonomy: async () => {
-          const current = await settings.get(workspaceId);
-          if (!current.ok) throw current.error;
-          return current.value.autonomy;
-        },
+        settings,
       }),
-      ...modelsProcedures({ models: modelsApp?.control, settings, workspaceId }),
+      ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createReviewProcedures({
         workspaceId,
@@ -248,7 +197,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   };
 
   if (documents) Object.assign(handlers.procedures, documents.procedures);
-  modelsApp?.attach(base.emitAppEvent);
+  models.attach(base.emitAppEvent);
   return {
     handlers,
     emitAppEvent: base.emitAppEvent,
@@ -258,10 +207,10 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     },
     forgetDigest: (accountId) => {
       const id = AccountId(accountId);
-      if (id.ok) tally.forget(id.value);
+      if (id.ok) cleanup.tally.forget(id.value);
     },
     idle: async () => {
-      await recovery;
+      await cleanup.recovery;
       await syncs.idle();
       await Promise.all([scans.idle(), signals.idle()]);
     },

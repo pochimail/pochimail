@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS } from "./migrator.ts";
-import { openStorage, type Storage } from "./open-storage.ts";
+import { openStorage } from "./open-storage.ts";
+import type { Storage } from "./shared/storage.ts";
 import { freshPath, open } from "./test-support/storage.ts";
 
 // One fixture per released `user_version`, written by that release and never regenerated. A release adds its own

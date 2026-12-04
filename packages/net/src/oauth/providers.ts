@@ -8,7 +8,7 @@ import { MissingClientConfig } from "./errors.ts";
 export const OAUTH_PROVIDER_IDS = ["google", "microsoft"] as const;
 export type OAuthProviderId = (typeof OAUTH_PROVIDER_IDS)[number];
 
-/** How much the account may do: "Just look" reads, Suggest/Autopilot change mail. */
+/** How much of the mailbox a consent asks for: `read` only reads mail, `modify` also changes it. */
 export type ScopeTier = "read" | "modify";
 
 export interface OAuthProviderConfig {
@@ -96,8 +96,8 @@ export const clientCredentialsFrom = (
 };
 
 /**
- * Whether raising the tier needs a new consent: the account was granted less than the tier asks.
- * ADR 0007: switching autonomy up re-prompts for the extra scope instead of failing later.
+ * Whether the tier needs a new consent: the account was granted fewer scopes than the tier asks, as when
+ * `read` was granted and `modify` is wanted (ADR 0007: re-prompt for the extra scope instead of failing later).
  */
 export const scopeUpgradeNeeded = (
   config: OAuthProviderConfig,

@@ -1,7 +1,7 @@
 import type { Clock } from "@pochimail/kernel/clock";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
-import { exclusiveResult, type Storage } from "./open-storage.ts";
+import { exclusiveResult, type Storage } from "./shared/storage.ts";
 
 export interface PruneReport {
   readonly outboxRows: number;

@@ -7,8 +7,8 @@ import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
 import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
 import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
-import { exclusiveResult, type Storage } from "../open-storage.ts";
 import { CHUNK, guard, type Row, sqlHelpers } from "../shared/sql.ts";
+import { exclusiveResult, type Storage } from "../shared/storage.ts";
 
 const savedRow = (r: Row): SavedDocument =>
   savedDocumentSchema.parse({

@@ -27,7 +27,7 @@ export interface SignalRefresh {
  * a request that arrives meanwhile is dropped (the next one covers it); the daily run leaves an account whose scan
  * is running alone. A failure is logged, never fatal.
  */
-export function refreshSignalsOnSchedule(options: {
+export function wireSignals(options: {
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly uow: WorkflowUnitOfWork;
   readonly clock: Clock;

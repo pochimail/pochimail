@@ -2,48 +2,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { closeSync, openSync, readSync } from "node:fs";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
-import type { SenderHasher } from "@pochimail/mailbox/ports/sender-hasher";
 import Database from "better-sqlite3-multiple-ciphers";
 import { createSenderHasher } from "./mailbox/hmac-sender-hasher.ts";
 import { migrate } from "./migrator.ts";
 import { guardSchema } from "./schema-guard.ts";
-
-/**
- * One encrypted database file: a single writer connection and a read-only one (ADR 0005).
- * Readers see only committed data; every write, and every statement that must not interleave with
- * a transaction, goes through `exclusive`.
- */
-export interface Storage {
-  readonly writer: Database.Database;
-  readonly reader: Database.Database;
-  /** Keyed sender digest; the key itself is never exposed (ADR 0014). */
-  readonly senderHasher: SenderHasher;
-  /** Runs `fn` after every earlier exclusive call settled. Do not call it from inside `fn`. */
-  exclusive<T>(fn: () => Promise<T> | T): Promise<T>;
-  /** True while running inside `exclusive` (a transaction or queue statement). */
-  inExclusive(): boolean;
-  close(): void;
-}
-
-/**
- * Like `exclusive`, but answers `Err(StorageError)` instead of hanging when called from inside an
- * exclusive section (for example the job queue or a nested `UnitOfWork.run` inside `run`'s work).
- */
-export function exclusiveResult<T, E>(
-  storage: Storage,
-  fn: () => Promise<Result<T, E>>,
-): Promise<Result<T, E | StorageError>> {
-  if (storage.inExclusive()) {
-    return Promise.resolve(
-      err(
-        new StorageError(
-          "Storage was called from inside a UnitOfWork transaction; use the transaction instead",
-        ),
-      ),
-    );
-  }
-  return storage.exclusive(fn);
-}
+import type { Storage } from "./shared/storage.ts";
 
 const CACHE_KIB = 32 * 1024;
 const MMAP_BYTES = 256 * 1024 * 1024;

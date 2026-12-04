@@ -1,5 +1,5 @@
-import type { Storage } from "@pochimail/db/open-storage";
 import { createSqliteSettingsRepository } from "@pochimail/db/sqlite-settings-repository";
+import type { Storage } from "@pochimail/db/storage";
 import { ok } from "@pochimail/kernel/result";
 import { normalizeSettings, type SettingsStore } from "#shared/settings.ts";
 

@@ -26,7 +26,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 ## Inside a package
 - Domain: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (its in-memory adapters).
 - `db/src`: one folder per domain, plus `jobs/`, `read-models/` and `shared/` (the SQL helpers). Folders never import each other.
-- `desktop/src/worker`: one folder per feature (`accounts`, `activity`, `cleanup`, `documents`, `models`, `review`, `scan`, `signals`, `sync`, …) with its procedures, wiring and tests. `common/` holds what two features share, `runtime/` builds the real adapters, `app.ts` only composes. Features never import each other.
+- `desktop/src/worker`: one folder per feature (`accounts`, `activity`, `cleanup`, `documents`, `learning`, `models`, `review`, `scan`, `signals`, `sync`, …) with its procedures, one `wire-*.ts` and tests. `common/`: what two features share. `runtime/`: the real adapters. `app.ts` only composes. Features never import each other.
 
 ## Processes
 | Process | Does |

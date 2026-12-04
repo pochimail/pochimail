@@ -6,8 +6,8 @@ import type {
 } from "@pochimail/documents/ports/attachment-catalog";
 import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
-import { exclusiveResult, type Storage } from "../open-storage.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
+import { exclusiveResult, type Storage } from "../shared/storage.ts";
 
 const fileRow = z.object({
   account_id: accountIdSchema,

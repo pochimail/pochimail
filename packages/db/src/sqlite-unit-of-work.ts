@@ -8,9 +8,9 @@ import type { JobRequest } from "@pochimail/pipeline/job-queue";
 import type { OutboxEntry, OutboxRecord, OutboxStore } from "@pochimail/pipeline/outbox";
 import { eventSinkOver } from "@pochimail/pipeline/outbox-event-sink";
 import { z } from "zod";
-import { exclusiveResult, type Storage } from "./open-storage.ts";
-import { accountIdOf, guardPayload } from "./payload-guard.ts";
 import { DisplayFieldsCache } from "./shared/display-fields-cache.ts";
+import { accountIdOf, guardPayload } from "./shared/payload-guard.ts";
+import { exclusiveResult, type Storage } from "./shared/storage.ts";
 import { createSqliteRepositories } from "./sqlite-repositories.ts";
 import type { Transaction, UnitOfWork } from "./unit-of-work-types.ts";
 
