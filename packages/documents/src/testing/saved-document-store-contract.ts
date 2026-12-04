@@ -82,9 +82,13 @@ export const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
         ),
       );
       expect(unwrap(await store.atRoot(ws, "/folder")).map((d) => d.partId)).toEqual(["1"]);
-      unwrap(await store.relocate(ws, savedDocument(), { path: "Invoices/a.pdf", tidyRun: "run-1" }));
+      unwrap(
+        await store.relocate(ws, savedDocument(), { path: "Invoices/a.pdf", tidyRun: "run-1" }),
+      );
       expect(unwrap(await store.atRoot(ws, "/folder"))).toHaveLength(0);
-      expect(unwrap(await store.ofTidyRun(ws, "run-1")).map((d) => d.path)).toEqual(["Invoices/a.pdf"]);
+      expect(unwrap(await store.ofTidyRun(ws, "run-1")).map((d) => d.path)).toEqual([
+        "Invoices/a.pdf",
+      ]);
       expect(unwrap(await store.ofTidyRun(ws, "run-2"))).toEqual([]);
     },
   ),
