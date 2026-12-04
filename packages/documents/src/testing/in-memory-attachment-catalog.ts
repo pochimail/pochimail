@@ -36,6 +36,9 @@ interface Row {
   readonly saved: boolean;
 }
 
+const recordKey = (accountId: string, messageId: string, partId: string) =>
+  `${accountId}/${messageId}/${partId}`;
+
 const savedKey = (accountId: string, messageId: string, partId: string) =>
   `${accountId}/${documentId(messageId, partId)}`;
 
@@ -80,14 +83,17 @@ export function createInMemoryAttachmentCatalog(
   saved: Pick<SavedDocumentStore, "savedFrom"> = createInMemorySavedDocumentStore(),
 ): InMemoryAttachmentCatalog {
   const faults = createFaults<StorageError>();
-  const messages = [...initial];
-  const records: StoredRecord[] = [];
+  const messageKey = (accountId: string, messageId: string) => `${accountId}/${messageId}`;
+  const messages = new Map(initial.map((m) => [messageKey(m.accountId, m.messageId), m]));
+  const records = new Map<string, StoredRecord>();
   const read = new Set<string>();
 
   const savedKeys = async (ws: WorkspaceId): Promise<ReadonlySet<string>> => {
     const keys = new Set<string>();
-    for (const accountId of new Set(records.map((r) => r.accountId))) {
-      const ids = records.filter((r) => r.accountId === accountId).map((r) => r.messageId);
+    for (const accountId of new Set([...records.values()].map((r) => r.accountId))) {
+      const ids = [...records.values()]
+        .filter((r) => r.accountId === accountId)
+        .map((r) => r.messageId);
       const found = await saved.savedFrom(ws, accountId, ids);
       if (found.ok) for (const id of found.value) keys.add(`${accountId}/${id}`);
     }
@@ -95,11 +101,9 @@ export function createInMemoryAttachmentCatalog(
   };
   const match = async (ws: WorkspaceId, filter: CatalogFilter): Promise<Row[]> => {
     const keys = await savedKeys(ws);
-    return records
+    return [...records.values()]
       .flatMap((record) => {
-        const message = messages.find(
-          (m) => m.accountId === record.accountId && m.messageId === record.messageId,
-        );
+        const message = messages.get(messageKey(record.accountId, record.messageId));
         if (message === undefined) return [];
         return [
           {
@@ -112,23 +116,22 @@ export function createInMemoryAttachmentCatalog(
       .filter((row) => matches(filter, row));
   };
   const unread = (accountIds: readonly AccountId[]) =>
-    messages.filter(
-      (m) => accountIds.includes(m.accountId) && !read.has(`${m.accountId}/${m.messageId}`),
+    [...messages.values()].filter(
+      (m) => accountIds.includes(m.accountId) && !read.has(messageKey(m.accountId, m.messageId)),
     );
 
   return {
     faults,
-    addMessage: (message) => void messages.push(message),
+    addMessage: (message) =>
+      void messages.set(messageKey(message.accountId, message.messageId), message),
     async record(_ws, accountId, messageIds, added) {
       const failure = faults.take();
       if (failure) return err(failure);
       for (const record of added) {
-        const at = records.findIndex(
-          (r) => r.messageId === record.messageId && r.partId === record.partId,
-        );
-        records[at < 0 ? records.length : at] = { ...record, sha256: records[at]?.sha256 ?? null };
+        const at = recordKey(record.accountId, record.messageId, record.partId);
+        records.set(at, { ...record, sha256: records.get(at)?.sha256 ?? null });
       }
-      for (const id of messageIds) read.add(`${accountId}/${id}`);
+      for (const id of messageIds) read.add(messageKey(accountId, id));
       return ok(undefined);
     },
     async unread(_ws, accountId, limit) {
@@ -141,11 +144,11 @@ export function createInMemoryAttachmentCatalog(
     async unreadCount(_ws, accountIds) {
       return ok(unread(accountIds).length);
     },
-    async setHash(_ws, _accountId, messageId, partId, sha256) {
+    async setHash(_ws, accountId, messageId, partId, sha256) {
       const failure = faults.take();
       if (failure) return err(failure);
-      for (const r of records)
-        if (r.messageId === messageId && r.partId === partId) r.sha256 = sha256;
+      const found = records.get(recordKey(accountId, messageId, partId));
+      if (found !== undefined) found.sha256 = sha256;
       return ok(undefined);
     },
     async files(ws, filter, { offset, limit }) {
@@ -154,7 +157,9 @@ export function createInMemoryAttachmentCatalog(
         receivedAt: message.receivedAt,
         domain: message.domain,
         copies:
-          record.sha256 === null ? 1 : records.filter((o) => o.sha256 === record.sha256).length,
+          record.sha256 === null
+            ? 1
+            : [...records.values()].filter((o) => o.sha256 === record.sha256).length,
       }));
       return ok(found.slice(offset, offset + limit));
     },
@@ -201,8 +206,8 @@ export function createInMemoryAttachmentCatalog(
       return ok([]);
     },
     async factsOf(_ws, accountId, messageId, partId) {
-      const message = messages.find((m) => m.accountId === accountId && m.messageId === messageId);
-      const record = records.find((r) => r.messageId === messageId && r.partId === partId);
+      const message = messages.get(messageKey(accountId, messageId));
+      const record = records.get(recordKey(accountId, messageId, partId));
       return ok(
         message === undefined
           ? null

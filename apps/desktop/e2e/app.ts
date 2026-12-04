@@ -17,6 +17,8 @@ export interface AppOptions {
   readonly firstRun?: boolean;
   /** Each provider page takes this many ms, so a scan stays in progress long enough to watch. Default: no delay. */
   readonly scanPaceMs?: number;
+  /** How many documents the demo library holds; none for 0. Default: a few. */
+  readonly documents?: number;
   readonly colorScheme?: ColorScheme;
   /** The language the OS reports (`--lang`); the app follows it until a language is chosen. Default: English. */
   readonly locale?: "en-US" | "fr" | "ja";
@@ -78,6 +80,7 @@ const environment = (options: AppOptions): Record<string, string> => {
   if (options.firstRun === true) env.POCHIMAIL_DEMO_FIRST_RUN = "1";
   if (options.scanPaceMs !== undefined)
     env.POCHIMAIL_DEMO_SCAN_PACE_MS = String(options.scanPaceMs);
+  if (options.documents !== undefined) env.POCHIMAIL_DEMO_DOCUMENTS = String(options.documents);
   return env;
 };
 

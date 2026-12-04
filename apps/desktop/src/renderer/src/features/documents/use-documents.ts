@@ -6,34 +6,9 @@ import { queryKeys } from "../../lib/query/keys.ts";
 import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { type Selection, saveBatches } from "./save-batches.ts";
 
-export type SaveAnswer =
-  | {
-      readonly status: "done";
-      readonly saved: number;
-      readonly alreadySaved: number;
-      readonly failed: number;
-    }
-  | { readonly status: "no-folder" | "failed" };
-
-/** Saves batch after batch while more wait and the last one made progress: a batch that only fails would repeat forever. */
-async function saveEverything(
-  client: RpcClient,
-  accountIds: readonly string[],
-): Promise<SaveAnswer> {
-  const total = { saved: 0, alreadySaved: 0, failed: 0 };
-  for (;;) {
-    const batch = await client.call("documents.save", { accountIds: [...accountIds] });
-    if (batch.status !== "done")
-      return total.saved + total.alreadySaved > 0 ? { status: "done", ...total } : batch;
-    total.saved += batch.saved;
-    total.alreadySaved += batch.alreadySaved;
-    total.failed += batch.failed;
-    if (!batch.more || batch.saved + batch.alreadySaved === 0) return { status: "done", ...total };
-  }
-}
-
-/** Reads the attachments of mail that has documents, a batch at a time until none is left, then refreshes the counts. */
+/** Reads the attachments of mail that has documents, a batch at a time until none is left, refreshing the counts as it goes. */
 async function readDocuments(
   client: RpcClient,
   accountIds: readonly string[],
@@ -46,8 +21,8 @@ async function readDocuments(
       const batch = await client.call("documents.index", { accountId });
       indexed += batch.indexed;
       more = batch.more;
+      if (batch.indexed > 0 && !stopped()) await refresh();
     }
-  if (!stopped() && indexed > 0) await refresh();
   return indexed;
 }
 
@@ -74,7 +49,8 @@ export function useDocuments() {
     onSettled: refresh,
   });
   const save = useMutation({
-    mutationFn: () => saveEverything(client, accountIds),
+    mutationFn: (selection: Omit<Selection, "accountIds"> = {}) =>
+      saveBatches(client, { accountIds, ...selection }),
     onSettled: refresh,
   });
 
@@ -86,5 +62,5 @@ export function useDocuments() {
     queryFn: ({ signal }) => readDocuments(client, accountIds, refresh, () => signal.aborted),
   });
 
-  return { kinds, chooseFolder, save, noAccount: loaded && accountIds.length === 0 };
+  return { accountIds, kinds, chooseFolder, save, noAccount: loaded && accountIds.length === 0 };
 }

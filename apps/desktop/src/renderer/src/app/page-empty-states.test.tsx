@@ -79,13 +79,6 @@ const cases = [
     pose: "happy",
   },
   {
-    name: "documents",
-    path: "/documents",
-    title: "No documents found",
-    body: "When an email carries a document, it shows up here, ready to save.",
-    pose: "reading",
-  },
-  {
     name: "category",
     path: "/type/personal",
     title: "Nothing to clean here",

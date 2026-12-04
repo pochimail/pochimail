@@ -1,6 +1,7 @@
 import { activityMessages } from "./activity-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
+import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
@@ -28,6 +29,7 @@ export const ja = {
   ...reviewFilterMessages.ja,
   ...activityMessages.ja,
   ...documentsMessages.ja,
+  ...documentsIssuerMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
 

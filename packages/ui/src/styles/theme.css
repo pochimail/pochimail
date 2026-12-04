@@ -88,6 +88,7 @@
   /* Named container widths: `@max-phone:`, `@min-desktop:`, `@tablet:`. "Narrower than" pairs with "from" with no gap. */
   --container-narrow: 480px;
   --container-phone: 560px;
+  --container-compact: 640px;
   --container-tablet: 760px;
   --container-desktop: 960px;
 }

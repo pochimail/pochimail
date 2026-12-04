@@ -158,10 +158,11 @@ describe("Pochi in the signed-in shell", () => {
     await waitFor(() => expect(mascot?.getAttribute("data-pose")).toBe("night"));
   });
 
-  it("uses the reading pose on Documents (guards a context-blind mascot)", async () => {
+  // Guards: a second Pochi acting in the sidebar while the Documents header already carries him.
+  it("keeps the logo at rest on Documents: the page header carries Pochi", async () => {
     setup("/documents");
     const mascot = await brandMascot();
-    expect(mascot?.getAttribute("data-pose")).toBe("reading");
+    expect(mascot?.getAttribute("data-pose")).toBe("default");
   });
 });
 
