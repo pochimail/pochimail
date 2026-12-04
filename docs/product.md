@@ -16,7 +16,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 ## Autonomy: rules you accept ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md))
 - There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, archive alert emails older than 30 days, a reminder before a contract renews, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
 - An accepted rule runs for you, then reports with undo. The accepted rules together are **Autopilot**. With none, Pochi only looks and changes nothing.
-- Pochi pre-picks only what it is sure about, and nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
+- Pochi pre-picks only what it is sure about. Outside accepted rules, nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
 - A rule never deletes and never acts on People. Every rule can be turned off or removed in Settings.
 
 ## Invariants

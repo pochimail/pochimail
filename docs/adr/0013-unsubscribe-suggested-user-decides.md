@@ -1,6 +1,6 @@
 # 0013 — Unsubscribe: suggested by Pochi, decided by the user
 
-Status: Accepted (2026-11-19) · Related: [ADR 0012](0012-delete-moves-to-trash-with-approval.md)
+Status: Accepted (2026-11-19) · Amended by [ADR 0021](0021-autonomy-as-accepted-rules.md) (Autopilot is accepted rules) · Related: [ADR 0012](0012-delete-moves-to-trash-with-approval.md)
 
 ## Context
 Newsletters and promotions are the largest source of unwanted email. Unsubscribing cannot be undone, so the user must stay in control.

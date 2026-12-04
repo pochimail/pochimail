@@ -15,11 +15,11 @@ One file per decision; accepted wins.
 | 0009 | Metadata only | Superseded by 0014 |
 | 0010 | Saved attachments | Accepted |
 | 0011 | v1 providers | Accepted |
-| 0012 | Delete to Trash | Accepted |
-| 0013 | Unsubscribe | Accepted |
-| 0014 | Store reports, not mail | Accepted |
-| 0015 | Packages, gates | Accepted |
-| 0016 | Types, topics | Accepted; amended 0021 |
+| 0012 | Delete to Trash | Accepted; amended 0021 |
+| 0013 | Unsubscribe | Accepted; amended 0021 |
+| 0014 | Reports only | Accepted |
+| 0015 | Packages | Accepted |
+| 0016 | Types | Accepted; amended 0021 |
 | 0017 | E2E tests | Accepted |
 | 0018 | Llama build | Accepted |
 | 0019 | CPU tiers | Accepted |
