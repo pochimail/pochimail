@@ -3,6 +3,7 @@ import { Sparkline } from "@pochimail/ui/components/sparkline";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
+import { carryAccount } from "../../lib/nav-search.ts";
 import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
 import type { TypeRow } from "./mailbox-view.ts";
@@ -37,7 +38,7 @@ export function TypeRows({
               <Link
                 to="/type/$typeId"
                 params={{ typeId: row.type }}
-                search={(prev) => (prev.account === undefined ? {} : { account: prev.account })}
+                search={carryAccount}
                 className="min-w-0 break-words text-body font-medium outline-none after:absolute after:inset-0 after:content-['']"
               >
                 {name}

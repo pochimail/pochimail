@@ -17,6 +17,7 @@ import {
   removeAccount,
 } from "./in-memory-store-data.ts";
 import { applyActionEffects, storeMessage } from "./read-models/action-effects.ts";
+import { actionLogReads } from "./read-models/action-log-reads.ts";
 import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
@@ -118,8 +119,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         listForAction: (ws, actionId) => logs(ws, (l) => l.actionId === actionId),
         listForKey: (ws, key) => logs(ws, (l) => l.idempotencyKey === key),
         listForBatch: (ws, batchId) => logs(ws, (l) => l.batchId === batchId),
-        lastSeq: (ws) =>
-          guarded(() => ok(sequenced(data().actionLog, ws).at(-1)?.seq ?? 0)) as never,
+        ...actionLogReads(data, guarded),
         listPending: (ws, bootSeq) =>
           guarded(() =>
             ok(unresolvedPending(sequenced(data().actionLog, ws), bootSeq).map(copy)),

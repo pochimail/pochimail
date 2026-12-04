@@ -58,14 +58,16 @@ export const pochiCopy = (line: PochiLine, t: T): { title: string; detail: strin
         detail: t("overview.pochi.first.detail"),
       };
     case "attention":
-      return {
-        title: t("overview.pochi.attention.title", { count: line.count }),
-        detail: attentionDetail(line.lead, t),
-      };
+      return { title: rowCopy(line.lead, t).sentence, detail: attentionDetail(line.lead, t) };
     case "cleanup":
       return {
         title: t("overview.pochi.cleanup.title", { count: line.emails }),
         detail: t("overview.pochi.cleanup.detail"),
+      };
+    case "sorting":
+      return {
+        title: t("overview.pochi.sorting.title", { count: line.emails }),
+        detail: t("overview.pochi.checking.detail"),
       };
     case "checking":
       return {

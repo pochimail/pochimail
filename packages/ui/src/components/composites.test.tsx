@@ -1,7 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { LedgerRow } from "@pochimail/ui/components/ledger-row";
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
-import { SignalRow } from "@pochimail/ui/components/signal-row";
 import { StatusLine, StatusStrip } from "@pochimail/ui/components/status-strip";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
 import { render, screen } from "@testing-library/react";
@@ -12,12 +11,6 @@ import { expect, it, vi } from "vitest";
 
 // Guards: a Review button that is not wired (or fires twice) in each row that has one.
 it.each([
-  [
-    "signal row",
-    (onReview: () => void) => (
-      <SignalRow figure={7} title="waiting" onReview={onReview} reviewLabel="Review" />
-    ),
-  ],
   [
     "recommendation row",
     (onReview: () => void) => (
@@ -100,7 +93,6 @@ it("ledger counts use the locale and tabular numbers", () => {
 it("row actions keep a 32px target and focus-visible ring", () => {
   const html = renderToStaticMarkup(
     <>
-      <SignalRow figure={1} title="a" reviewLabel="Review" />
       <RecommendationRow sentence="b" reviewLabel="Review" />
       <StatusStrip progress={1} headline="c">
         <Button variant="secondary" size="sm">
@@ -114,7 +106,7 @@ it("row actions keep a 32px target and focus-visible ring", () => {
     expect(m[1]).toContain("min-h-8");
     expect(m[1]).toContain("focus-visible:ring-2");
   }
-  expect(html.match(/<button/g)).toHaveLength(4);
+  expect(html.match(/<button/g)).toHaveLength(3);
 });
 
 // Guards: the status line losing its polite live region, or being unmounted when empty so a later message is not announced.

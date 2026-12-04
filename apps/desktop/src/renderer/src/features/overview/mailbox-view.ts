@@ -27,12 +27,28 @@ export type AccountRow = {
   readonly size: number;
 };
 
-/** A share in whole percents. A part that exists never reads 0%, and a part short of the whole never reads 100%. */
-export const percentOf = (part: number, whole: number): number => {
-  if (part <= 0 || whole <= 0) return 0;
-  const exact = (part / whole) * 100;
-  return part >= whole ? 100 : Math.min(99, Math.max(1, Math.round(exact)));
+/**
+ * Whole percents of one total for disjoint parts. A part that exists never reads 0%, one short of the whole never
+ * reads 100%, and the parts never add up to more than 100%.
+ */
+export const sharesOf = (parts: readonly number[], whole: number): number[] => {
+  if (whole <= 0) return parts.map(() => 0);
+  const shares = parts.map((part) => {
+    if (part <= 0) return 0;
+    if (part >= whole) return 100;
+    return Math.min(99, Math.max(1, Math.round((part / whole) * 100)));
+  });
+  for (let excess = shares.reduce((sum, share) => sum + share, 0) - 100; excess > 0; excess--) {
+    const largest = shares.indexOf(Math.max(...shares));
+    if ((shares[largest] ?? 0) <= 1) break;
+    shares[largest] = (shares[largest] ?? 0) - 1;
+  }
+  return shares;
 };
+
+/** Emails the classifier has typed: the one count behind the headline, the type rows and the growth line. */
+const classifiedEmails = (mailbox: MailboxData): number =>
+  mailbox.types.reduce((sum, row) => sum + row.emails, 0);
 
 const arrivals = (mailbox: MailboxData, index: number): number =>
   mailbox.types.reduce((sum, row) => sum + (row.monthly[index] ?? 0), 0);
@@ -50,7 +66,7 @@ const firstMonth = (mailbox: MailboxData): number => {
 
 /** Emails in the mailbox at the end of each month: today's total minus what arrived after. Empty when there is no mail. */
 const growthSeries = (mailbox: MailboxData): SeriesPoint[] => {
-  let remaining = mailbox.types.reduce((sum, row) => sum + row.emails, 0);
+  let remaining = classifiedEmails(mailbox);
   if (remaining === 0) return [];
   const points: SeriesPoint[] = [];
   for (let index = mailbox.months.length - 1; index >= 0; index--) {
@@ -100,7 +116,13 @@ export const typeRows = (mailbox: MailboxData, overview: OverviewData): TypeRow[
   return mailbox.types
     .map((row): TypeRow => {
       const cleanable = isCleanable(row.type);
-      const canGo = overview.cleanable.find((item) => item.category === row.type)?.count ?? 0;
+      const wanted = overview.cleanable.find((item) => item.category === row.type)?.count ?? 0;
+      const [canGoPercent = 0, handledPercent = 0] = cleanable
+        ? sharesOf(
+            [Math.min(wanted, Math.max(0, row.emails - row.handled)), row.handled],
+            row.emails,
+          )
+        : [];
       return {
         type: row.type,
         emails: row.emails,
@@ -110,8 +132,8 @@ export const typeRows = (mailbox: MailboxData, overview: OverviewData): TypeRow[
               .slice(first)
           : [],
         cleanable,
-        canGoPercent: cleanable ? percentOf(canGo, row.emails) : 0,
-        handledPercent: cleanable ? percentOf(row.handled, row.emails) : 0,
+        canGoPercent,
+        handledPercent,
       };
     })
     .sort(
@@ -128,9 +150,22 @@ export type MailboxFigures = {
   readonly waiting: number;
 };
 
-/** The headline figures. What can go is the clean-ups Pochi recommends, protected mail left out. */
-export const mailboxFigures = (overview: OverviewData): MailboxFigures => ({
-  emails: overview.scanned,
+/**
+ * The classified count Today needs: the dashboard's own, else, when that read failed, every stored email (so nothing
+ * is claimed about sorting); nothing while it is still loading.
+ */
+export const classifiedOr = (
+  mailbox: MailboxData | undefined,
+  failed: boolean,
+  stored: number | undefined,
+): number | undefined => {
+  if (mailbox !== undefined) return classifiedEmails(mailbox);
+  return failed ? stored : undefined;
+};
+
+/** The headline figures, the emails counted by what is classified. What can go is the clean-ups Pochi recommends, protected mail left out. */
+export const mailboxFigures = (overview: OverviewData, mailbox: MailboxData): MailboxFigures => ({
+  emails: classifiedEmails(mailbox),
   size: overview.figures.totalSize,
   canGoEmails: overview.cleanable.reduce((sum, item) => sum + item.count, 0),
   canGoSize: Math.min(

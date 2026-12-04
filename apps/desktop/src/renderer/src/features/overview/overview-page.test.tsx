@@ -145,26 +145,14 @@ const setup = (
       "overview.mailbox": ({ accountId }) => {
         state.mailboxAsked++;
         if (state.failMailbox) throw new Error("down");
-        return state.mailboxes[accountId ?? "all"] ?? mailboxOf({});
+        return (
+          state.mailboxes[accountId ?? "all"] ??
+          mailboxOf({ notification: (state.overviews[accountId ?? "all"] ?? empty).scanned })
+        );
       },
-      "activity.list": () => {
+      "activity.started": () => {
         if (state.failActivity) throw new Error("down");
-        return {
-          entries: state.history
-            ? [
-                {
-                  actionId: "x1",
-                  kind: "archive" as const,
-                  messageCount: 3,
-                  accountId: "a1",
-                  outcome: "applied" as const,
-                  at: "2026-12-03T10:00:00.000Z",
-                  undo: "available" as const,
-                },
-              ]
-            : [],
-          nextCursor: null,
-        };
+        return { started: state.history };
       },
       "settings.get": () => ({
         autonomy: "suggest" as const,
@@ -197,9 +185,14 @@ const setup = (
   return Object.assign(state, { router });
 };
 
+const LEAD = "Start with the people waiting on you. The oldest has waited 9 days.";
+
 const rowButton = (sentence: string | RegExp) => {
-  const row = screen.getByText(sentence).closest("li");
-  if (row === null) throw new Error(`No row for ${sentence}`);
+  const row = screen
+    .getAllByText(sentence)
+    .map((node) => node.closest("li"))
+    .find((item) => item !== null);
+  if (row === null || row === undefined) throw new Error(`No row for ${sentence}`);
   return within(row).getByRole("button");
 };
 
@@ -208,10 +201,9 @@ describe("Today", () => {
   it("shows Pochi's line and one ranked plan list: people first, then clean-ups, each with its reason and action", async () => {
     setup({ overviews: { all: sorted } });
     expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
-    expect(await screen.findByText("3 things need you today.")).toBeTruthy();
-    expect(
-      screen.getByText("Start with the people waiting on you. The oldest has waited 9 days."),
-    ).toBeTruthy();
+    expect(await screen.findByText(LEAD)).toBeTruthy();
+    // Pochi speaks the lead row's own count, not a count of rows.
+    expect(screen.getAllByText("7 people are waiting on you")).toHaveLength(2);
 
     const main = within(screen.getByRole("main"));
     expect(main.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
@@ -232,7 +224,7 @@ describe("Today", () => {
   // Guards: the old "What I've done" ledger staying on Overview, now that Activity owns history.
   it("no longer shows what Pochi has done", async () => {
     setup({ overviews: { all: sorted } });
-    await screen.findByText("3 things need you today.");
+    await screen.findByText(LEAD);
     expect(screen.queryByText("What I’ve done")).toBeNull();
     expect(screen.queryByText("emails archived")).toBeNull();
   });
@@ -257,11 +249,31 @@ describe("Today", () => {
     expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
   });
 
+  // Guards: "Nothing needs you today" while stored mail has no type yet, and a headline that counts the stored mail.
+  it("says it is still sorting, never quiet, while classified mail is behind the stored mail", async () => {
+    setup({
+      overviews: { all: quiet },
+      mailboxes: { all: mailboxOf({ notification: 25 }) },
+    });
+    expect(await screen.findByText("I’m still sorting 15 emails.")).toBeTruthy();
+    expect(screen.queryByText("Nothing needs you today.")).toBeNull();
+    cleanup();
+
+    const state = setup({
+      overviews: { all: sorted },
+      mailboxes: { all: mailboxOf({ notification: 640 }) },
+    });
+    state.history = false;
+    expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
+    expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Start here" })).toBeTruthy();
+  });
+
   // Guards: a failed read of the log claiming "nothing has changed yet".
   it("falls back to the plan, not the first-time line, when the log cannot be read", async () => {
     const state = setup({ overviews: { all: sorted } });
     state.failActivity = true;
-    expect(await screen.findByText("3 things need you today.", {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(LEAD, {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
   });
 
@@ -289,7 +301,7 @@ describe("Today", () => {
   it("opens its own list for each row, with no email in the target", async () => {
     const user = userEvent.setup();
     const { router } = setup({ overviews: { all: sorted } });
-    await screen.findByText("3 things need you today.");
+    await screen.findByText(LEAD);
     const cases: readonly (readonly [string, string, string])[] = [
       ["7 people are waiting on you", "/type/personal", "waiting"],
       ["1 email mentions a deadline", "/type/personal", "deadlines"],
@@ -303,7 +315,7 @@ describe("Today", () => {
       expect(router.state.location.search).toMatchObject({ review });
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email/iu);
       await user.click(await screen.findByRole("button", { name: "Back to overview" }));
-      await screen.findByText(sentence);
+      await screen.findAllByText(sentence);
     }
   });
 
@@ -328,7 +340,7 @@ describe("Today", () => {
       },
       "/overview?account=a2",
     );
-    await screen.findByText("2 people are waiting on you");
+    await screen.findAllByText("2 people are waiting on you");
     expect(state.asked).toEqual(["a2"]);
     expect(screen.queryByText(/Unsubscribe from/)).toBeNull();
     expect(within(document.body).getByText("1 account")).toBeTruthy();
@@ -340,11 +352,11 @@ describe("Today", () => {
       { accountId: "a1", jobId: "j1", status: "running", processed: 500 },
       { accountId: "a2", jobId: "j2", status: "running", processed: 0 },
     ];
-    await screen.findByText("7 people are waiting on you");
+    await screen.findAllByText("7 people are waiting on you");
     state.overviews.all = { ...sorted, waiting: 8, toReview: 11 };
     await state.progress({ accountId: "a1", phase: "classifying", processed: 500, total: 1000 });
     await state.progress({ accountId: "a2", phase: "classifying", processed: 0, total: 1000 });
-    await waitFor(() => expect(screen.getByText("8 people are waiting on you")).toBeTruthy(), {
+    await waitFor(() => expect(screen.getAllByText("8 people are waiting on you")).toBeTruthy(), {
       timeout: 3000,
     });
     expect(screen.queryByRole("status", { name: "Loading your overview" })).toBeNull();
@@ -352,7 +364,7 @@ describe("Today", () => {
 
   it("refetches the figures at most once per second however many events arrive (guards a refetch per event)", async () => {
     const state = setup({ overviews: { all: sorted } });
-    await screen.findByText("7 people are waiting on you");
+    await screen.findAllByText("7 people are waiting on you");
     const before = state.asked.length;
     for (let i = 1; i <= 20; i++)
       await state.progress({ accountId: "a1", phase: "classifying", processed: i, total: 100 });
@@ -363,7 +375,7 @@ describe("Today", () => {
 
   it("stops listening when the screen is left (guards leaked subscriptions after navigating away)", async () => {
     const state = setup({ overviews: { all: sorted } });
-    await screen.findByText("7 people are waiting on you");
+    await screen.findAllByText("7 people are waiting on you");
     await waitFor(() => expect(state.emitters.get("a1")?.length).toBeGreaterThan(0));
     cleanup();
     await waitFor(() => expect(state.stopped).toBeGreaterThan(0));
@@ -384,7 +396,7 @@ describe("states without a plan", () => {
     ).toBeTruthy();
     state.failOverview = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("7 people are waiting on you")).toBeTruthy();
+    expect(await screen.findAllByText("7 people are waiting on you")).toBeTruthy();
   });
 
   it("asks to connect only when no account exists (guards the connect prompt on a connected account)", async () => {
@@ -407,16 +419,40 @@ describe("Your mailbox", () => {
   it("opens from the header tab, keeps Pochi's line and puts the choice in the address", async () => {
     const user = userEvent.setup();
     const { router } = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
-    await screen.findByText("3 things need you today.");
+    await screen.findByText(LEAD);
     expect(screen.queryByRole("heading", { name: "Growth" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Your mailbox" }));
     expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    expect(screen.getByText("3 things need you today.")).toBeTruthy();
+    expect(screen.getByText(LEAD)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
     expect(router.state.location.search).toMatchObject({ tab: "mailbox" });
     await user.click(screen.getByRole("tab", { name: "Today" }));
     expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
     expect(router.state.location.search).not.toHaveProperty("tab");
+  });
+
+  // Guards: a headline that counts the stored mail while the rows and the line count the classified mail.
+  it("counts one thing everywhere: the classified emails", async () => {
+    setup(
+      {
+        overviews: { all: { ...sorted, scanned: 1500 } },
+        mailboxes: { all: sortedMailbox },
+      },
+      "/overview?tab=mailbox",
+    );
+    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
+    const figures = screen.getAllByRole("definition").map((node) => node.textContent);
+    expect(figures).toContain("1,000");
+    expect(figures).not.toContain("1,500");
+    const types = within(
+      screen.getByRole("heading", { name: "By type" }).closest("section") as HTMLElement,
+    );
+    const counted = types
+      .getAllByRole("listitem")
+      .map((row) =>
+        Number((row.textContent ?? "").match(/(\d[\d,]*)/)?.[1]?.replaceAll(",", "") ?? 0),
+      );
+    expect(counted.reduce((a, b) => a + b, 0)).toBe(1000);
   });
 
   // Guards: figures, growth, space and the per-type rows missing from the dashboard.
@@ -509,6 +545,32 @@ describe("Your mailbox", () => {
   });
 });
 
+describe("the tab", () => {
+  // Guards: the tab following the person to other screens, or Overview from the sidebar reopening Your mailbox.
+  it("is dropped from the sidebar links, and Overview from the sidebar opens Today", async () => {
+    const user = userEvent.setup();
+    const { router } = setup(
+      { overviews: { all: sorted }, mailboxes: { all: sortedMailbox } },
+      "/overview?tab=mailbox",
+    );
+    await screen.findByRole("heading", { name: "Growth" });
+    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+    for (const link of nav.getAllByRole("link"))
+      expect(link.getAttribute("href")).not.toContain("tab=");
+    await user.click(nav.getByRole("link", { name: "Overview" }));
+    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Today" }).getAttribute("aria-selected")).toBe("true");
+    expect(router.state.location.search).not.toHaveProperty("tab");
+  });
+
+  // Guards: an unknown tab in the address opening an empty panel instead of Today.
+  it("opens Today for any value but mailbox", async () => {
+    setup({ overviews: { all: sorted } }, "/overview?tab=nonsense");
+    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Today" }).getAttribute("aria-selected")).toBe("true");
+  });
+});
+
 describe("any size of mailbox", () => {
   const sizes: readonly (readonly [string, number])[] = [
     ["15", 15],
@@ -587,14 +649,14 @@ describe("languages", () => {
   // Guards: English-only copy or sizes on the new screen.
   it("speaks French", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "fr");
-    expect(await screen.findByText("3 choses vous attendent aujourd’hui.")).toBeTruthy();
+    expect(await screen.findAllByText("7 personnes vous attendent")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Le plan de Pochi" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Votre boîte mail" })).toBeTruthy();
   });
 
   it("speaks Japanese", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "ja");
-    expect(await screen.findByText("今日はあなたの対応が必要なことが3件あります。")).toBeTruthy();
+    expect(await screen.findAllByText("7人があなたの返信を待っています")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "メールボックス" })).toBeTruthy();
   });
 });

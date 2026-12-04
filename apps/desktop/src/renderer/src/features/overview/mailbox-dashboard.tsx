@@ -2,9 +2,9 @@ import { GrowthLine } from "@pochimail/ui/components/growth-line";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
-import { cn } from "@pochimail/ui/lib/utils";
 import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { sizeLabel } from "../../lib/size-label.ts";
+import { Figure, FigureLabel, FigureValue } from "./dashboard-figure.tsx";
 import {
   type AccountRow,
   type GrowthView,
@@ -25,22 +25,6 @@ type DashboardProps = {
   readonly t: T;
   readonly locale: UserLocale;
 };
-
-function Figure({ value, children, pick }: { value: string; children: string; pick?: boolean }) {
-  return (
-    <div className="flex min-w-32 flex-col gap-0.5">
-      <dt className="text-ui text-muted-foreground">{children}</dt>
-      <dd
-        className={cn(
-          "order-first m-0 font-display text-figure leading-none font-title tracking-title tabular-nums",
-          pick && "text-pick-ink",
-        )}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
 
 function GrowthSection({
   growth,
@@ -92,7 +76,7 @@ function GrowthSection({
 
 /** The dashboard: figures, growth, space and one row per type. Every figure is a count from the worker. */
 export function MailboxDashboard({ overview, mailbox, accounts, t, locale }: DashboardProps) {
-  const figures = mailboxFigures(overview);
+  const figures = mailboxFigures(overview, mailbox);
   const growth = growthView(mailbox);
   const pace = monthlyPace(mailbox);
   const stays = Math.max(0, figures.size - figures.canGoSize);
@@ -115,22 +99,30 @@ export function MailboxDashboard({ overview, mailbox, accounts, t, locale }: Das
   return (
     <div className="flex flex-col gap-8">
       <dl className="m-0 flex flex-wrap gap-x-10 gap-y-5">
-        <Figure value={figures.emails.toLocaleString(locale)}>
-          {t("overview.mailbox.emails", { count: figures.emails })}
+        <Figure>
+          <FigureLabel>{t("overview.mailbox.emails", { count: figures.emails })}</FigureLabel>
+          <FigureValue>{figures.emails.toLocaleString(locale)}</FigureValue>
         </Figure>
         {figures.size > 0 && (
-          <Figure value={sizeLabel(figures.size, t)}>{t("overview.mailbox.size")}</Figure>
+          <Figure>
+            <FigureLabel>{t("overview.mailbox.size")}</FigureLabel>
+            <FigureValue>{sizeLabel(figures.size, t)}</FigureValue>
+          </Figure>
         )}
         {figures.canGoEmails > 0 && (
-          <Figure pick value={figures.canGoEmails.toLocaleString(locale)}>
-            {figures.canGoSize > 0
-              ? t("overview.mailbox.canGoSize", { size: sizeLabel(figures.canGoSize, t) })
-              : t("overview.mailbox.canGo")}
+          <Figure>
+            <FigureLabel>
+              {figures.canGoSize > 0
+                ? t("overview.mailbox.canGoSize", { size: sizeLabel(figures.canGoSize, t) })
+                : t("overview.mailbox.canGo")}
+            </FigureLabel>
+            <FigureValue tone="pick">{figures.canGoEmails.toLocaleString(locale)}</FigureValue>
           </Figure>
         )}
         {figures.waiting > 0 && (
-          <Figure value={figures.waiting.toLocaleString(locale)}>
-            {t("overview.mailbox.waiting", { count: figures.waiting })}
+          <Figure>
+            <FigureLabel>{t("overview.mailbox.waiting", { count: figures.waiting })}</FigureLabel>
+            <FigureValue>{figures.waiting.toLocaleString(locale)}</FigureValue>
           </Figure>
         )}
       </dl>

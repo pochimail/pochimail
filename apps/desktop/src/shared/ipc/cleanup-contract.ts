@@ -62,6 +62,11 @@ export const cleanupQueries = {
       nextCursor: z.string().nullable(),
     }),
   },
+  /** Whether Pochi has applied anything yet, over the given accounts or all: the first-time view ends with the first action. */
+  "activity.started": {
+    input: z.object({ accountIds: z.array(accountId).max(100).optional() }),
+    output: z.object({ started: z.boolean() }),
+  },
 } as const;
 
 export const cleanupMutations = {

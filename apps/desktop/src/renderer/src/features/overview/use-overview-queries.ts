@@ -22,16 +22,13 @@ export function useMailboxQuery(accountId: string | undefined) {
   });
 }
 
-/** One log entry is enough to know Pochi has acted; the first-time view ends with it. */
-export function useActivityQuery(accountId: string | undefined) {
+/** Whether Pochi has applied anything yet; the first-time view ends with the first action. */
+export function useStartedQuery(accountId: string | undefined) {
   const client = useWorkerClient();
   return useQuery({
-    queryKey: queryKeys.hasActivity(accountId),
+    queryKey: queryKeys.activityStarted(accountId),
     queryFn: () =>
-      client.call("activity.list", {
-        limit: 1,
-        ...(accountId === undefined ? {} : { accountIds: [accountId] }),
-      }),
-    select: (page) => page.entries.length > 0,
+      client.call("activity.started", accountId === undefined ? {} : { accountIds: [accountId] }),
+    select: (answer) => answer.started,
   });
 }

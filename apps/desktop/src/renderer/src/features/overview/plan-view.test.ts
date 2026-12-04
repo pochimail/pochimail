@@ -30,7 +30,7 @@ const busy: OverviewData = {
     { category: "promotion", count: 300, size: 50_000_000 },
   ],
 };
-const returning = { returning: true, scanning: false };
+const returning = { returning: true, scanning: false, classified: 1000 };
 
 describe("planItems", () => {
   // Guards: a clean-up outranking a person waiting, or two lists that disagree on the order.
@@ -69,7 +69,7 @@ describe("planItems", () => {
 describe("todayPlan", () => {
   // Guards: the first view offering several starts, or starting with a person's mail instead of an undoable clean-up.
   it("before Pochi has acted, makes the first clean-up the one Start here and keeps the rest after it", () => {
-    const today = todayPlan(busy, { returning: false, scanning: false });
+    const today = todayPlan(busy, { returning: false, scanning: false, classified: 1000 });
     expect(today.line).toEqual({ kind: "first", emails: 1000 });
     expect(today.start?.id).toBe("promotion");
     expect(today.items.map((item) => item.id)).toEqual([
@@ -82,16 +82,19 @@ describe("todayPlan", () => {
 
   // Guards: a first view with nothing to start from, leaving an empty card.
   it("starts with the top row when only mail that needs you is found", () => {
-    const today = todayPlan({ ...base, waiting: 2 }, { returning: false, scanning: false });
+    const today = todayPlan(
+      { ...base, waiting: 2 },
+      { returning: false, scanning: false, classified: 1000 },
+    );
     expect(today.start?.id).toBe("waiting");
     expect(today.items).toEqual([]);
   });
 
-  // Guards: Pochi leading with a clean-up while people wait, or counting emails where she should count things.
-  it("after Pochi has acted, leads with what needs you and counts those rows", () => {
+  // Guards: Pochi leading with a clean-up while people wait, or speaking a count of rows instead of the lead row's own.
+  it("after Pochi has acted, leads with the first row that needs you and its own count", () => {
     const today = todayPlan(busy, returning);
     expect(today.start).toBeUndefined();
-    expect(today.line).toMatchObject({ kind: "attention", count: 2, lead: { id: "waiting" } });
+    expect(today.line).toMatchObject({ kind: "attention", lead: { id: "waiting", count: 3 } });
     expect(today.items).toHaveLength(5);
   });
 
@@ -103,13 +106,33 @@ describe("todayPlan", () => {
 
   // Guards: "Nothing needs you" while the first scan is still reading, which is a guess.
   it("says it is still checking while a scan runs and has found nothing", () => {
-    expect(todayPlan(base, { returning: true, scanning: true }).line).toEqual({ kind: "checking" });
+    expect(todayPlan(base, { returning: true, scanning: true, classified: 1000 }).line).toEqual({
+      kind: "checking",
+    });
     expect(todayPlan(base, returning).line).toEqual({ kind: "quiet" });
+  });
+
+  // Guards: "Nothing needs you today" or "I read all N emails" while stored mail is still waiting for its type.
+  it("never says quiet or first-time while classified mail is behind the stored mail", () => {
+    const sorting = { returning: true, scanning: false, classified: 640 };
+    expect(todayPlan(base, sorting)).toEqual({
+      line: { kind: "sorting", emails: 360 },
+      start: undefined,
+      items: [],
+    });
+    expect(todayPlan(base, { ...sorting, scanning: true }).line).toEqual({
+      kind: "sorting",
+      emails: 360,
+    });
+    const first = todayPlan(busy, { ...sorting, returning: false });
+    expect(first.line).toEqual({ kind: "sorting", emails: 360 });
+    expect(first.start?.id).toBe("promotion");
+    expect(todayPlan(busy, sorting).line).toMatchObject({ kind: "attention" });
   });
 
   // Guards: a quiet first day showing a Start here with nothing in it.
   it("is quiet, not first-time, when there is nothing to do", () => {
-    const today = todayPlan(base, { returning: false, scanning: false });
+    const today = todayPlan(base, { returning: false, scanning: false, classified: 1000 });
     expect(today).toEqual({ line: { kind: "quiet" }, start: undefined, items: [] });
   });
 
@@ -117,7 +140,7 @@ describe("todayPlan", () => {
   it("handles a single email", () => {
     const today = todayPlan(
       { ...base, scanned: 1, cleanable: [{ category: "promotion", count: 1, size: 0 }] },
-      { returning: false, scanning: false },
+      { returning: false, scanning: false, classified: 1 },
     );
     expect(today.line).toEqual({ kind: "first", emails: 1 });
     expect(today.start).toMatchObject({ id: "promotion", count: 1 });
@@ -129,6 +152,7 @@ describe("pochiState", () => {
   it("sleeps when quiet and reads while checking", () => {
     expect(pochiState({ kind: "quiet" })).toBe("sleepy");
     expect(pochiState({ kind: "checking" })).toBe("thinking");
+    expect(pochiState({ kind: "sorting", emails: 5 })).toBe("thinking");
     expect(pochiState({ kind: "first", emails: 3 })).toBe("idle");
   });
 });

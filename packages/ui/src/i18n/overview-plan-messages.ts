@@ -16,8 +16,8 @@ export const overviewPlanMessages = {
       text: "Here’s the easiest place to start. It takes about a minute, and you can undo it.",
       params: [],
     },
-    "overview.pochi.attention.title": {
-      text: "{count, plural, one {# thing needs you today.} other {# things need you today.}}",
+    "overview.pochi.sorting.title": {
+      text: "I’m still sorting {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
     },
     "overview.pochi.attention.waiting": {
@@ -103,8 +103,8 @@ export const overviewPlanMessages = {
       text: "Voici le plus simple pour commencer. Cela prend environ une minute, et vous pouvez annuler.",
       params: [],
     },
-    "overview.pochi.attention.title": {
-      text: "{count, plural, one {# chose vous attend aujourd’hui.} other {# choses vous attendent aujourd’hui.}}",
+    "overview.pochi.sorting.title": {
+      text: "Je trie encore {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
     },
     "overview.pochi.attention.waiting": {
@@ -196,8 +196,8 @@ export const overviewPlanMessages = {
       text: "まず取りかかりやすいところをご案内します。1分ほどで終わり、元に戻すこともできます。",
       params: [],
     },
-    "overview.pochi.attention.title": {
-      text: "{count, plural, other {今日はあなたの対応が必要なことが#件あります。}}",
+    "overview.pochi.sorting.title": {
+      text: "{count, plural, other {#件のメールをまだ仕分けています。}}",
       params: ["count"],
     },
     "overview.pochi.attention.waiting": {

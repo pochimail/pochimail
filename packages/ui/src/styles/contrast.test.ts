@@ -67,6 +67,8 @@ const textPairs: [string, string][] = [
   ["background", "destructive"], // destructive button label
   // Pochi's pick as text, on the surfaces and on its own soft fill.
   ...["background", "card", "muted", "pick-soft"].map((s): [string, string] => ["pick-ink", s]),
+  // The "Start here" card: its title in the foreground on the soft fill, and its button's fill against the card.
+  ["foreground", "pick-soft"],
   // Text on the ink fills of the sender map and the document monogram (a card-colored letter on ink-1 or ink-2).
   ["foreground", "ink-5"],
   ["muted-foreground", "ink-5"],
@@ -99,6 +101,7 @@ const graphicPairs: [string, string][] = [
   ["ink-3", "accent"],
   ["pick", "ink-5"],
   ["pick", "pick-soft"],
+  ["primary", "pick-soft"],
   ["ring", "ink-5"],
   ["ring", "pick-soft"],
   ["ring", "muted"],

@@ -81,10 +81,8 @@ export function StartHere({
           <p className="m-0 font-display text-title-sm leading-heading font-title tracking-title text-balance">
             {copy.sentence}
           </p>
-          <p className="m-0 flex flex-wrap gap-x-3 text-ui text-muted-foreground">
-            {size === undefined ? null : (
-              <span className="font-medium text-foreground tabular-nums">{size}</span>
-            )}
+          <p className="m-0 flex flex-wrap gap-x-3 text-ui text-pick-ink">
+            {size === undefined ? null : <span className="font-medium tabular-nums">{size}</span>}
             <span>{copy.reason}</span>
           </p>
         </div>

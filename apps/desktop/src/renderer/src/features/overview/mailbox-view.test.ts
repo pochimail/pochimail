@@ -5,7 +5,7 @@ import {
   type MailboxData,
   mailboxFigures,
   monthlyPace,
-  percentOf,
+  sharesOf,
   typeRows,
 } from "./mailbox-view.ts";
 import type { OverviewData } from "./overview-state.ts";
@@ -49,15 +49,22 @@ const overview: OverviewData = {
   },
 };
 
-describe("percentOf", () => {
+describe("sharesOf", () => {
   // Guards: a share that exists reading 0%, or one short of the whole reading 100%.
   it("never rounds a real share to 0% or an incomplete one to 100%", () => {
-    expect(percentOf(1, 100_000)).toBe(1);
-    expect(percentOf(99_999, 100_000)).toBe(99);
-    expect(percentOf(5, 5)).toBe(100);
-    expect(percentOf(0, 5)).toBe(0);
-    expect(percentOf(3, 0)).toBe(0);
-    expect(percentOf(1, 3)).toBe(33);
+    expect(sharesOf([1], 100_000)).toEqual([1]);
+    expect(sharesOf([99_999], 100_000)).toEqual([99]);
+    expect(sharesOf([5], 5)).toEqual([100]);
+    expect(sharesOf([0], 5)).toEqual([0]);
+    expect(sharesOf([3], 0)).toEqual([0]);
+    expect(sharesOf([1], 3)).toEqual([33]);
+  });
+
+  // Guards: two rounded shares of one total adding up to 101% or more.
+  it("never adds up to more than 100%", () => {
+    expect(sharesOf([505, 495], 1000)).toEqual([50, 50]);
+    expect(sharesOf([335, 335, 330], 1000).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(100);
+    expect(sharesOf([1, 999], 1000)).toEqual([1, 99]);
   });
 });
 
@@ -154,6 +161,17 @@ describe("typeRows", () => {
     expect(rows[1]).toMatchObject({ canGoPercent: 100, handledPercent: 0 });
   });
 
+  // Guards: a row reading 109% because can go and handled were taken from different totals.
+  it("keeps can go and handled within the type's emails", () => {
+    const [row] = typeRows(data, {
+      ...overview,
+      cleanable: [{ category: "newsletter", count: 900, size: 0 }],
+    });
+    expect(row?.type).toBe("newsletter");
+    expect((row?.canGoPercent ?? 0) + (row?.handledPercent ?? 0)).toBeLessThanOrEqual(100);
+    expect(row).toMatchObject({ canGoPercent: 62, handledPercent: 38 });
+  });
+
   // Guards: Personal getting a clean-up share, against ADR 0016.
   it("gives types Pochi does not clean no shares", () => {
     expect(rows.find((row) => row.type === "personal")).toMatchObject({
@@ -178,18 +196,21 @@ describe("typeRows", () => {
 });
 
 describe("mailboxFigures", () => {
-  // Guards: can-go space past the whole mailbox, or sizes counted when none was reported.
-  it("sums what can go and never exceeds the mailbox size", () => {
-    const figures = mailboxFigures({
-      ...overview,
-      scanned: 1000,
-      waiting: 4,
-      cleanable: [
-        { category: "newsletter", count: 300, size: 700 },
-        { category: "promotion", count: 100, size: 600 },
-      ],
-      figures: { ...overview.figures, totalSize: 1000 },
-    });
+  // Guards: can-go space past the whole mailbox, or the headline counting stored mail instead of classified mail.
+  it("sums what can go, never past the mailbox size, and counts the classified emails", () => {
+    const figures = mailboxFigures(
+      {
+        ...overview,
+        scanned: 1500,
+        waiting: 4,
+        cleanable: [
+          { category: "newsletter", count: 300, size: 700 },
+          { category: "promotion", count: 100, size: 600 },
+        ],
+        figures: { ...overview.figures, totalSize: 1000 },
+      },
+      mailbox({ newsletter: [...zeros(11), 600], promotion: [...zeros(11), 400] }),
+    );
     expect(figures).toEqual({
       emails: 1000,
       size: 1000,

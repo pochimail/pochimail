@@ -91,6 +91,7 @@ export function createSqliteRepositories(
     listForKey: lift(core.actionLog.listForKey),
     listForBatch: lift(core.actionLog.listForBatch),
     lastSeq: lift(core.actionLog.lastSeq),
+    hasApplied: lift(core.actionLog.hasApplied),
     listPending: lift(core.actionLog.listPending),
     list: lift(core.actionLog.list),
   };

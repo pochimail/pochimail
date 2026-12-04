@@ -7,13 +7,14 @@ import { useScanStatus } from "../../lib/scan-status.tsx";
 import { PAGE_MAIN_CLASS, PageHeading } from "../../lib/screen-heading.tsx";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { DashboardPanel } from "./dashboard-panel.tsx";
+import { classifiedOr } from "./mailbox-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
 import { overviewView } from "./overview-state.ts";
 import { pochiCopy } from "./plan-copy.ts";
 import { pochiState, type ReviewTarget, todayPlan } from "./plan-view.ts";
-import { PochiVoice } from "./pochi-voice.tsx";
+import { PochiVoice, PochiVoiceDetail, PochiVoiceFrom, PochiVoiceTitle } from "./pochi-voice.tsx";
 import { TodayPanel } from "./today-panels.tsx";
-import { useActivityQuery, useOverviewQuery } from "./use-overview-queries.ts";
+import { useMailboxQuery, useOverviewQuery, useStartedQuery } from "./use-overview-queries.ts";
 
 /** Overview: Pochi's line in the header, then Today (the plan) or Your mailbox (the dashboard). */
 export function OverviewPage() {
@@ -23,16 +24,19 @@ export function OverviewPage() {
   const { account, tab } = useSearch({ strict: false });
   const { list: accounts, accountIds, loaded } = useSelectedAccounts();
   const overview = useOverviewQuery(account);
-  const activity = useActivityQuery(account);
+  const started = useStartedQuery(account);
+  const mailbox = useMailboxQuery(account);
   const scan = useScanStatus(accountIds);
   const data = overview.data;
   const view = overviewView(data, overview.isError, accountIds.length > 0);
-  // A failed read of the log must not claim "nothing has changed yet": it falls back to the returning view.
-  const returning = activity.isError ? true : activity.data;
+  // A failed read must not claim "nothing has changed yet" or "nothing is left to sort": the first falls back to
+  // the returning view, the second to every stored email being sorted.
+  const returning = started.isError ? true : started.data;
+  const classified = classifiedOr(mailbox.data, mailbox.isError, data?.scanned);
   const today =
-    data === undefined || returning === undefined
+    data === undefined || returning === undefined || classified === undefined
       ? undefined
-      : todayPlan(data, { returning, scanning: scan.active });
+      : todayPlan(data, { returning, scanning: scan.active, classified });
 
   const review = ({ category, review }: ReviewTarget) =>
     void navigate({
@@ -43,12 +47,17 @@ export function OverviewPage() {
   const selectTab = (next: string) =>
     void navigate({
       to: ".",
-      search: (prev) => ({ ...prev, tab: next === "mailbox" ? "mailbox" : undefined }),
+      search: (prev) => {
+        const { tab: _shown, ...rest } = prev;
+        return next === "mailbox" ? { ...rest, tab: "mailbox" as const } : rest;
+      },
     });
 
   const dashboard = (overviewData: NonNullable<typeof data>) => (
     <DashboardPanel
-      account={account}
+      mailbox={mailbox.data}
+      failed={mailbox.isError}
+      retry={() => void mailbox.refetch()}
       overview={overviewData}
       accounts={accounts}
       t={t}
@@ -60,7 +69,7 @@ export function OverviewPage() {
   const voice = content === undefined ? undefined : pochiCopy(content.today.line, t);
 
   return (
-    <Tabs asChild value={tab ?? "today"} onValueChange={selectTab}>
+    <Tabs asChild value={tab === "mailbox" ? "mailbox" : "today"} onValueChange={selectTab}>
       <main className={cn(PAGE_MAIN_CLASS, "@container")}>
         <PageHeading
           title={t("overview.title")}
@@ -89,12 +98,11 @@ export function OverviewPage() {
         />
         {content !== undefined && voice !== undefined && (
           <>
-            <PochiVoice
-              state={pochiState(content.today.line)}
-              from={t("overview.pochi.from")}
-              title={voice.title}
-              detail={voice.detail}
-            />
+            <PochiVoice state={pochiState(content.today.line)}>
+              <PochiVoiceFrom>{t("overview.pochi.from")}</PochiVoiceFrom>
+              <PochiVoiceTitle>{voice.title}</PochiVoiceTitle>
+              <PochiVoiceDetail>{voice.detail}</PochiVoiceDetail>
+            </PochiVoice>
             <TabsContent value="today">
               <TodayPanel
                 today={content.today}

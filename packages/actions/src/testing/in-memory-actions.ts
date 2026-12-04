@@ -27,6 +27,8 @@ export function createInMemoryActions(): InMemoryActions {
       ok(logs.filter((e) => e.workspaceId === ws && e.idempotencyKey === key).map(copy)),
     listForBatch: async (ws, id) =>
       ok(logs.filter((e) => e.workspaceId === ws && e.batchId === id).map(copy)),
+    // The fake holds no accounts: it answers for the whole workspace.
+    hasApplied: async (ws) => ok(logs.some((e) => e.workspaceId === ws && e.outcome === "applied")),
     lastSeq: async (ws) => ok(logs.findLastIndex((e) => e.workspaceId === ws) + 1),
     listPending: async (ws, bootSeq) =>
       ok(

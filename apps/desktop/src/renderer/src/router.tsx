@@ -52,7 +52,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   // The account selection (switcher) and the Review list live in the URL, so neither is kept in component state.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { account?: string; review?: ReviewFilter | undefined; tab?: "mailbox" | undefined } => ({
+  ): { account?: string; review?: ReviewFilter | undefined } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
@@ -60,7 +60,6 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
       typeof search.review === "string" && isReviewFilter(search.review)
         ? search.review
         : undefined,
-    ...(search.tab === "mailbox" ? { tab: "mailbox" as const } : {}),
   }),
 });
 
@@ -128,6 +127,9 @@ const gateRoute = createRoute({
 const overviewRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/overview",
+  // The tab belongs to this screen alone: no other route knows it, and links from here do not carry it.
+  validateSearch: (search: Record<string, unknown>): { tab?: "mailbox" } =>
+    search.tab === "mailbox" ? { tab: "mailbox" } : {},
   component: OverviewPage,
 });
 

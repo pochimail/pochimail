@@ -10,8 +10,8 @@ export const queryKeys = {
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   overviewMailbox: (accountId?: string) => ["overview", "mailbox", accountId ?? "all"] as const,
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
-  /** Whether Pochi has done anything yet: one entry of the log, under the activity root so every action refreshes it. */
-  hasActivity: (accountId?: string) => ["activity", "any", accountId ?? "all"] as const,
+  /** Whether Pochi has applied anything yet, under the activity root so every action refreshes it. */
+  activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
   reviewList: (type: string, accountIds: readonly string[], review?: string) =>
     ["review", "list", type, accountIds, review ?? "all"] as const,
   /** Live sender names: its own root, so refreshing the lists after an action never re-asks the provider. */

@@ -64,6 +64,7 @@
     "./recorded/protocol-contract": "./src/recorded/protocol-contract.ts",
     "./recorded/scrub": "./src/recorded/scrub.ts",
     "./repositories-contract": "./src/repositories-contract.ts",
+    "./action-applied-contract": "./src/action-applied-contract.ts",
     "./attention-contract": "./src/attention-contract.ts",
     "./monthly-counts-contract": "./src/monthly-counts-contract.ts",
     "./sender-filters-contract": "./src/sender-filters-contract.ts",

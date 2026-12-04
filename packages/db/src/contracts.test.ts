@@ -19,6 +19,7 @@ import { suggestionRepositoryContract } from "@pochimail/cleanup/testing/suggest
 import { suggestionsContract } from "@pochimail/cleanup/testing/suggestions-contract";
 import type { ProviderError } from "@pochimail/kernel/errors";
 import { mailboxRepositoryContract } from "@pochimail/mailbox/testing/mailbox-repository-contract";
+import { actionAppliedContract } from "@pochimail/testing/action-applied-contract";
 import { attentionContract } from "@pochimail/testing/attention-contract";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { createFakeMailProvider } from "@pochimail/testing/fake-mail-provider";
@@ -52,6 +53,7 @@ figuresContract(uowHarness);
 senderGroupsContract(uowHarness);
 senderFiltersContract(uowHarness);
 attentionContract(uowHarness);
+actionAppliedContract(uowHarness);
 monthlyCountsContract(uowHarness);
 derivedContract(uowHarness);
 signalRepositoryContract(uowHarness);

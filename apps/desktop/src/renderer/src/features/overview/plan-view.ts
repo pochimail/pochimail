@@ -39,8 +39,10 @@ export type AttentionItem = Extract<PlanItem, { kind: "attention" }>;
 /** Pochi's one sentence, with the number and the reason it speaks. */
 export type PochiLine =
   | { readonly kind: "first"; readonly emails: number }
-  | { readonly kind: "attention"; readonly count: number; readonly lead: AttentionItem }
+  | { readonly kind: "attention"; readonly lead: AttentionItem }
   | { readonly kind: "cleanup"; readonly emails: number }
+  /** Mail is stored that the classifier has not typed yet: no verdict, quiet or otherwise, is true until it has. */
+  | { readonly kind: "sorting"; readonly emails: number }
   | { readonly kind: "checking" }
   | { readonly kind: "quiet" };
 
@@ -101,33 +103,41 @@ export const planItems = (data: OverviewData): PlanItem[] => {
 
 /**
  * Today: Pochi's line and the plan. Before Pochi has done anything the first clean-up (undoable, one minute) is
- * the one "Start here" and the rest wait; later the whole ranking is the list. With nothing to do, the line says so.
+ * the one "Start here" and the rest wait; later the whole ranking is the list. With nothing to do, the line says so,
+ * unless mail is still being sorted: then nothing is known to be quiet and the line says she is still sorting.
+ * Her number is the lead row's count, or the emails sorted so far, never a count of rows.
  */
 export const todayPlan = (
   data: OverviewData,
-  context: { readonly returning: boolean; readonly scanning: boolean },
+  context: {
+    readonly returning: boolean;
+    readonly scanning: boolean;
+    /** Emails the classifier has typed, the count every figure of the screen uses. */
+    readonly classified: number;
+  },
 ): Today => {
   const all = planItems(data);
-  if (all.length === 0)
-    return { line: { kind: context.scanning ? "checking" : "quiet" }, start: undefined, items: [] };
+  const unsorted = Math.max(0, data.scanned - context.classified);
+  const sorting: PochiLine = { kind: "sorting", emails: unsorted };
+  if (all.length === 0) {
+    const line: PochiLine =
+      unsorted > 0 ? sorting : { kind: context.scanning ? "checking" : "quiet" };
+    return { line, start: undefined, items: [] };
+  }
   if (!context.returning) {
     const start = all.find((item) => item.kind === "cleanup") ?? all[0];
     return {
-      line: { kind: "first", emails: data.scanned },
+      line: unsorted > 0 ? sorting : { kind: "first", emails: context.classified },
       start,
       items: all.filter((item) => item !== start),
     };
   }
   const lead = all.find((item): item is AttentionItem => item.kind === "attention");
-  const attentionCount = all.filter((item) => item.kind === "attention").length;
   return {
     line:
       lead === undefined
-        ? {
-            kind: "cleanup",
-            emails: data.cleanable.reduce((sum, item) => sum + item.count, 0),
-          }
-        : { kind: "attention", count: attentionCount, lead },
+        ? { kind: "cleanup", emails: data.cleanable.reduce((sum, item) => sum + item.count, 0) }
+        : { kind: "attention", lead },
     start: undefined,
     items: all,
   };
@@ -138,6 +148,6 @@ export type PochiMood = "idle" | "thinking" | "sleepy";
 /** Pochi sleeps on a quiet day and reads while a scan runs. */
 export const pochiState = (line: PochiLine): PochiMood => {
   if (line.kind === "quiet") return "sleepy";
-  if (line.kind === "checking") return "thinking";
+  if (line.kind === "checking" || line.kind === "sorting") return "thinking";
   return "idle";
 };
