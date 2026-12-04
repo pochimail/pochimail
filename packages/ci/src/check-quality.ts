@@ -14,8 +14,8 @@ import {
 // Run from the repo root: `pnpm quality` (CI), `pnpm quality --update-baseline` (only to shrink it),
 // or `--docs-only` (documentation checks alone).
 const ROOT = process.cwd();
-const BASELINE = join(ROOT, "scripts/ci/quality-baseline.json");
-const SCAN = ["apps", "packages", "scripts"].filter((dir) => existsSync(join(ROOT, dir)));
+const BASELINE = join(ROOT, "packages/ci/quality-baseline.json");
+const SCAN = ["apps", "packages"].filter((dir) => existsSync(join(ROOT, dir)));
 const SKIP_DIR = new Set(["node_modules", "dist", "out", "build", "coverage", "storybook-static"]);
 // Not shipped, so not held to production rules.
 const SKIP_FILE =

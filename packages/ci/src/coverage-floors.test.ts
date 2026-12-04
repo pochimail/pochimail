@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 const root = new URL("../../../", import.meta.url);
 const floors: Record<string, { lines: number; branches?: number }> = JSON.parse(
-  readFileSync(new URL("scripts/ci/coverage-floors.json", root), "utf8"),
+  readFileSync(new URL("packages/ci/coverage-floors.json", root), "utf8"),
 );
 
 /** Packages whose `src` is measured: everything except the test kit and the website (see vitest.config.ts). */

@@ -125,7 +125,7 @@ const DOC_BUDGETS: readonly (readonly [pattern: RegExp, maxWords: number])[] = [
   [/^docs\/adr\/\d{4}-[a-z0-9-]+\.md$/, 400],
   [/^docs\/design\/README\.md$/, 200],
   [/^docs\/design\/[^/]+\/README\.md$/, 120],
-  [/^(apps|packages|scripts)\/[^/]+\/README\.md$/, 150],
+  [/^(apps|packages)\/[^/]+\/README\.md$/, 150],
   [/^\.github\/[^/]+\.md$/, 250],
   [/^\.github\/ISSUE_TEMPLATE\/[^/]+\.md$/, 200],
   [/^(apps|packages)\/(?:[^/]+\/)*AGENTS\.md$/, 200],

@@ -148,7 +148,7 @@
     },
     {
       "includes": [
-        "scripts/**",
+        "packages/ci/**",
         "packages/ui/scripts/**",
         "apps/cli/**",
         "**/packaging/**",

@@ -3,7 +3,7 @@ import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = resolve(import.meta.dirname, "../../..");
-const groups = ["apps", "packages", "scripts"];
+const groups = ["apps", "packages"];
 
 const workspaces = groups.flatMap((group) =>
   readdirSync(join(root, group))
