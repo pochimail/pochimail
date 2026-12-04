@@ -1,9 +1,9 @@
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { Socket } from "node:net";
-import { InvalidCallback, SignInCancelled } from "@pochimail/accounts/errors";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import { InvalidCallback, SignInCancelled } from "./errors.ts";
 
 /** The one path the provider may redirect to; anything else on the port is ignored. */
 export const CALLBACK_PATH = "/callback";

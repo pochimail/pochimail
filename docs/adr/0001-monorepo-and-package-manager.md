@@ -7,7 +7,7 @@ One desktop app now, a mobile companion later, shared domain code.
 
 ## Decision
 - **Turborepo + pnpm workspaces.** pnpm over Bun because electron-builder, `@electron/rebuild` and native modules (`node-llama-cpp`, SQLite, `onnxruntime-node`) are best supported with Node and pnpm. Keep pnpm's default `node-linker`; use `hoisted` only if packaging fails without it.
-- Workspaces: `apps/desktop` (Electron: `src/main`, `preload`, `worker`, `renderer`), `apps/cli` (dev-only fixture pipeline CLI, private, never shipped), `packages/*`, `packages/tsconfig` (`@pochimail/tsconfig`), `scripts/ci` (repository checks). The package list is in [ADR 0015](0015-bounded-context-packages-and-quality-gates.md).
+- Workspaces: `apps/desktop` (Electron: `src/main`, `preload`, `worker`, `renderer`), `apps/cli` (dev-only fixture pipeline CLI, private, never shipped), `packages/*` (`packages/tsconfig` is `@pochimail/tsconfig`, `packages/ci` the repository checks). The package list is in [ADR 0015](0015-bounded-context-packages-and-quality-gates.md).
 - Names are `@pochimail/<name>`, all `private: true`, never published.
 - Every package.json has `exports` (no `main`). No barrel files, no `../` across packages, no root tsconfig (each package extends the shared config). Internal packages are consumed as TypeScript source; electron-vite bundles them.
 - Biome (lint and format) at the root, manypkg for consistent versions, knip for dead code, Vitest everywhere.

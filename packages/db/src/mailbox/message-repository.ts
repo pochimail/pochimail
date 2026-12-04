@@ -14,9 +14,9 @@ import { z } from "zod";
 import { decodeCursor, page } from "../shared/paging.ts";
 import type { RepositoryContext } from "../shared/repository-context.ts";
 import { CHUNK, find, guard, sqlHelpers } from "../shared/sql.ts";
+import { encodeReasons } from "../shared/suspicious-reasons.ts";
 import { countRow, text } from "../shared/values.ts";
 import { MESSAGE_COLUMNS, messageOf } from "./message-row.ts";
-import { encodeReasons } from "./suspicious-reasons.ts";
 
 const categoryCountRow = z.object({ category: emailTypeSchema, value: z.number() });
 const topicCountRow = z.object({ topic_id: z.string(), value: z.number() });

@@ -8,8 +8,8 @@ import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import type { SenderHasher } from "@pochimail/mailbox/ports/sender-hasher";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
-import { decodeReasons } from "../mailbox/suspicious-reasons.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
+import { suspiciousOf } from "../shared/suspicious-reasons.ts";
 
 const factsRow = z.object({
   id: messageIdSchema,
@@ -47,13 +47,7 @@ const FACTS = `SELECT m.id AS id, m.account_id AS account_id, m.sender_hash AS s
 type FactsRow = z.infer<typeof factsRow>;
 
 function factsOf(r: FactsRow, owner: string): SignalFacts {
-  const suspicious =
-    r.suspicious_reason_code === null
-      ? undefined
-      : {
-          reasons: decodeReasons(r.suspicious_reason_code),
-          confidence: r.suspicious_confidence ?? 0.5,
-        };
+  const suspicious = suspiciousOf(r);
   const decision =
     r.decided_category === null || r.decided_confidence === null
       ? undefined

@@ -1,7 +1,6 @@
-import { MissingClientConfig } from "@pochimail/accounts/errors";
-import type { ProviderKind } from "@pochimail/accounts/model/account";
-import type { AutonomyLevel } from "@pochimail/actions/policies/autonomy";
+import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import { MissingClientConfig } from "./errors.ts";
 
 /**
  * The two OAuth providers of v1 (ADR 0007). Send scopes stay out until M5/P2.
@@ -9,7 +8,7 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 export const OAUTH_PROVIDER_IDS = ["google", "microsoft"] as const;
 export type OAuthProviderId = (typeof OAUTH_PROVIDER_IDS)[number];
 
-/** How much the account may do: "Just look" reads, Suggest/Autopilot change mail. */
+/** How much of the mailbox a consent asks for: `read` only reads mail, `modify` also changes it. */
 export type ScopeTier = "read" | "modify";
 
 export interface OAuthProviderConfig {
@@ -68,14 +67,8 @@ export const OAUTH_PROVIDER_CONFIGS: Readonly<Record<OAuthProviderId, OAuthProvi
 export const oauthProviderConfig = (id: OAuthProviderId): OAuthProviderConfig =>
   OAUTH_PROVIDER_CONFIGS[id];
 
-/** Just look reads; Suggest and Autopilot need the modify tier (ADR 0007 scope table). */
-export const scopeTierFor = (autonomy: AutonomyLevel): ScopeTier =>
-  autonomy === "just-look" ? "read" : "modify";
-
-export const scopesFor = (
-  config: OAuthProviderConfig,
-  autonomy: AutonomyLevel,
-): readonly string[] => config.scopes[scopeTierFor(autonomy)];
+export const scopesFor = (config: OAuthProviderConfig, tier: ScopeTier): readonly string[] =>
+  config.scopes[tier];
 
 /** The client id from build-time config, or a typed error the UI can explain (never a hard-coded id). */
 export const clientIdFrom = (
@@ -103,11 +96,11 @@ export const clientCredentialsFrom = (
 };
 
 /**
- * Whether raising autonomy needs a new consent: the account was granted less than the tier asks.
- * ADR 0007: switching autonomy up re-prompts for the extra scope instead of failing later.
+ * Whether the tier needs a new consent: the account was granted fewer scopes than the tier asks, as when
+ * `read` was granted and `modify` is wanted (ADR 0007: re-prompt for the extra scope instead of failing later).
  */
 export const scopeUpgradeNeeded = (
   config: OAuthProviderConfig,
   grantedScopes: readonly string[],
-  autonomy: AutonomyLevel,
-): boolean => scopesFor(config, autonomy).some((scope) => !grantedScopes.includes(scope));
+  tier: ScopeTier,
+): boolean => scopesFor(config, tier).some((scope) => !grantedScopes.includes(scope));

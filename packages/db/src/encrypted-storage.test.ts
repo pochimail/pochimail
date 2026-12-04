@@ -2,11 +2,11 @@ import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import Database from "better-sqlite3-multiple-ciphers";
 import { describe, expect, it } from "vitest";
-import { DisplayFieldsCache } from "./mailbox/display-fields-cache.ts";
 import { createMessageRepository } from "./mailbox/message-repository.ts";
 import { MIGRATIONS, migrate } from "./migrator.ts";
 import { isPlainSqliteFile, openStorage } from "./open-storage.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
+import { DisplayFieldsCache } from "./shared/display-fields-cache.ts";
 import { freshPath, key, open } from "./test-support/storage.ts";
 
 describe("encrypted storage", () => {

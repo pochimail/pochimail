@@ -1,13 +1,8 @@
-import {
-  type InvalidCallback,
-  type MissingClientConfig,
-  SignInCancelled,
-} from "@pochimail/accounts/errors";
-import type { ProviderKind } from "@pochimail/accounts/model/account";
-import type { AutonomyLevel } from "@pochimail/actions/policies/autonomy";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
+import { type InvalidCallback, type MissingClientConfig, SignInCancelled } from "./errors.ts";
 import { type FetchLike, postForm } from "./http.ts";
 import { openLoopbackReceiver, SIGN_IN_TIMEOUT_MS } from "./loopback.ts";
 import { createPkce, randomToken } from "./pkce.ts";
@@ -17,6 +12,7 @@ import {
   type OAuthProviderConfig,
   type OAuthProviderId,
   oauthProviderConfig,
+  type ScopeTier,
   scopesFor,
 } from "./providers.ts";
 import {
@@ -39,7 +35,8 @@ export interface OAuthSignInOptions {
 
 export interface SignInRequest {
   readonly provider: OAuthProviderId;
-  readonly autonomy: AutonomyLevel;
+  /** How much of the mailbox the consent asks for; the caller derives it from the autonomy the person chose. */
+  readonly tier: ScopeTier;
   /** Test seam: a provider config whose endpoints point at a local fake authorization server. */
   readonly config?: OAuthProviderConfig;
 }
@@ -78,7 +75,7 @@ export class OAuthSignIn {
 
     const pkce = createPkce();
     const state = randomToken(32);
-    const scopes = scopesFor(config, request.autonomy);
+    const scopes = scopesFor(config, request.tier);
     const receiver = await openLoopbackReceiver();
     if (!receiver.ok) return receiver;
 

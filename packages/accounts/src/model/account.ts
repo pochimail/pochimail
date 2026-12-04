@@ -1,3 +1,4 @@
+import { PROVIDER_KINDS } from "@pochimail/kernel/provider-kind";
 import {
   accountIdSchema,
   schemaVersion,
@@ -6,9 +7,7 @@ import {
 } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 
-export const PROVIDER_KINDS = ["gmail", "graph"] as const;
 export const providerKindSchema = z.enum(PROVIDER_KINDS);
-export type ProviderKind = z.infer<typeof providerKindSchema>;
 
 export const accountSchema = z.object({
   schemaVersion,

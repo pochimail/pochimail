@@ -1,5 +1,5 @@
-import { MissingClientConfig, SignInCancelled } from "@pochimail/accounts/errors";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import { MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { FetchLike } from "@pochimail/net/oauth/http";
 import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
@@ -57,7 +57,7 @@ it("signs in for suggest with PKCE, the modify scope and the configured client i
       fetch: loopbackFetch,
     });
     const result = await signIn.execute(
-      { provider: "google", autonomy: "suggest", config: localConfig(server) },
+      { provider: "google", tier: "modify", config: localConfig(server) },
       live(),
     );
     expect(result.ok).toBe(true);
@@ -92,7 +92,7 @@ it("signs in to just look with the read-only scope only (guards asking for write
       fetch: loopbackFetch,
     });
     const result = await signIn.execute(
-      { provider: "microsoft", autonomy: "just-look", config: localConfig(server, "microsoft") },
+      { provider: "microsoft", tier: "read", config: localConfig(server, "microsoft") },
       live(),
     );
     expect(result.ok).toBe(true);
@@ -109,7 +109,7 @@ it("signs in to just look with the read-only scope only (guards asking for write
 it("a build without a client id fails typed before opening a browser (guards a hard-coded or missing client id)", async () => {
   const opened = vi.fn();
   const signIn = new OAuthSignIn({ env: {}, openBrowser: opened, fetch: loopbackFetch });
-  const result = await signIn.execute({ provider: "google", autonomy: "just-look" }, live());
+  const result = await signIn.execute({ provider: "google", tier: "read" }, live());
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(result.error).toBeInstanceOf(MissingClientConfig);
@@ -128,7 +128,7 @@ it("a consent the user cancels returns SignInCancelled, not a failure (guards a 
       fetch: loopbackFetch,
     });
     const result = await signIn.execute(
-      { provider: "google", autonomy: "just-look", config: localConfig(server) },
+      { provider: "google", tier: "read", config: localConfig(server) },
       live(),
     );
     expect(result.ok).toBe(false);
@@ -151,7 +151,7 @@ it("a token exchange the provider refuses is a typed provider failure, never a g
       fetch: refusing,
     });
     const result = await signIn.execute(
-      { provider: "google", autonomy: "just-look", config: localConfig(server) },
+      { provider: "google", tier: "read", config: localConfig(server) },
       live(),
     );
     expect(result.ok).toBe(false);
@@ -174,7 +174,7 @@ it("cancelling after the browser opened frees the loopback port (guards a port l
     });
     const controller = new AbortController();
     const running = signIn.execute(
-      { provider: "google", autonomy: "just-look", config: localConfig(server) },
+      { provider: "google", tier: "read", config: localConfig(server) },
       controller.signal,
     );
     await vi.waitFor(() => expect(opened).toBeDefined());
@@ -203,7 +203,7 @@ it("a sign-in nobody answers times out and frees the port (guards a listener han
       timeoutMs: 25,
     });
     const result = await signIn.execute(
-      { provider: "google", autonomy: "just-look", config: localConfig(server) },
+      { provider: "google", tier: "read", config: localConfig(server) },
       live(),
     );
     expect(result.ok).toBe(false);
@@ -225,7 +225,7 @@ it("sends the client secret only in the code exchange and reads the signed-in ad
       fetch: loopbackFetch,
     });
     const result = await signIn.execute(
-      { provider: "google", autonomy: "suggest", config: localConfig(server) },
+      { provider: "google", tier: "modify", config: localConfig(server) },
       live(),
     );
     expect(result.ok).toBe(true);
@@ -249,7 +249,7 @@ it("omits the client secret when the build has none (guards an empty client_secr
       fetch: loopbackFetch,
     });
     const result = await signIn.execute(
-      { provider: "google", autonomy: "suggest", config: localConfig(server) },
+      { provider: "google", tier: "modify", config: localConfig(server) },
       live(),
     );
     expect(result.ok && result.value.address).toBe(undefined);

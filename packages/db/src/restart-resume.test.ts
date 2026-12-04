@@ -15,7 +15,7 @@ import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { describe, expect, it } from "vitest";
-import { createSqliteJobQueue } from "./sqlite-job-queue.ts";
+import { createSqliteJobQueue } from "./jobs/sqlite-job-queue.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
 import { freshPath, open } from "./test-support/storage.ts";
 

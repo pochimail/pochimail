@@ -7,14 +7,14 @@ import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
 import { createPlatformAdapter } from "../shared/platform.ts";
 import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
 import { DATABASE_CLOSED } from "../shared/worker-shutdown.ts";
-import { createAccountsRuntime } from "./accounts-runtime.ts";
 import { createWorkerApp } from "./app.ts";
-import { e2eNetwork, e2eOpenBrowser } from "./e2e-network.ts";
-import { createModelHostClient } from "./model-host-client.ts";
+import { createMainPowerMonitor } from "./environment/power-adapter.ts";
+import { createWindowActivity } from "./environment/window-activity-adapter.ts";
+import { createModelHostClient } from "./models/model-host-client.ts";
 import { acceptPorts } from "./ports.ts";
-import { createMainPowerMonitor } from "./power-adapter.ts";
+import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
+import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
-import { createWindowActivity } from "./window-activity-adapter.ts";
 
 // Runs inside Electron's utilityProcess: the composition root of the app (M4-02).
 const platform = createPlatformAdapter(process.platform, process.cwd());

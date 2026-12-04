@@ -26,7 +26,7 @@ runs:
     - name: Lint
       run: pnpm lint
       shell: bash
-    # The tests, run once over every package with v8 coverage; fails when a package falls below its floor (scripts/ci/coverage-floors.json).
+    # The tests, run once over every package with v8 coverage; fails when a package falls below its floor (packages/ci/coverage-floors.json).
     - name: Test with coverage
       run: pnpm coverage
       shell: bash

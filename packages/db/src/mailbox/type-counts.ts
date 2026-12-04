@@ -1,6 +1,6 @@
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
-import { NOT_HANDLED } from "../read-models/handled.ts";
+import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 
 const row = z.object({ category: z.string(), value: z.number(), missing: z.number() });

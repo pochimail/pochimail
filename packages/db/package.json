@@ -6,10 +6,11 @@
   "type": "module",
   "exports": {
     "./open-storage": "./src/open-storage.ts",
+    "./storage": "./src/shared/storage.ts",
     "./migrator": "./src/migrator.ts",
     "./sqlite-unit-of-work": "./src/sqlite-unit-of-work.ts",
     "./prune": "./src/prune.ts",
-    "./sqlite-job-queue": "./src/sqlite-job-queue.ts",
+    "./sqlite-job-queue": "./src/jobs/sqlite-job-queue.ts",
     "./sqlite-repositories": "./src/sqlite-repositories.ts",
     "./sqlite-settings-repository": "./src/settings/sqlite-settings-repository.ts",
     "./sqlite-learned-rules": "./src/classification/sqlite-learned-rules.ts",

@@ -148,7 +148,7 @@
     },
     {
       "includes": [
-        "scripts/**",
+        "packages/ci/**",
         "packages/ui/scripts/**",
         "apps/cli/**",
         "**/packaging/**",
@@ -199,7 +199,7 @@
         "packages/db/src/actions/action-log-repository.ts",
         "packages/db/src/classification/signal-repository.ts",
         "packages/db/src/mailbox/message-repository.ts",
-        "packages/db/src/sqlite-job-queue.ts",
+        "packages/db/src/jobs/sqlite-job-queue.ts",
         "packages/db/src/sqlite-unit-of-work.ts",
         "packages/net/src/egress/http-client.ts",
         "packages/net/src/egress/rate-limit.ts",

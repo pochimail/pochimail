@@ -1,9 +1,9 @@
 import { threadSchema } from "@pochimail/mailbox/model/thread";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import type { z } from "zod";
+import type { DisplayFieldsCache } from "../shared/display-fields-cache.ts";
 import { find, guard, type Row, sqlHelpers } from "../shared/sql.ts";
 import { json, text } from "../shared/values.ts";
-import type { DisplayFieldsCache } from "./display-fields-cache.ts";
 
 const threadOf = (r: Row, cache: DisplayFieldsCache) => {
   const ws = text(r.workspace_id);

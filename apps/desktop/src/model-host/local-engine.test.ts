@@ -7,7 +7,7 @@ import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { fromDomPort } from "../shared/ipc/transport.ts";
-import { createModelHostClient } from "../worker/model-host-client.ts";
+import { createModelHostClient } from "../worker/models/model-host-client.ts";
 import { loadEngine } from "./engine.ts";
 import { createLocalEngine } from "./local-engine.ts";
 import { serveModelHost } from "./serve.ts";

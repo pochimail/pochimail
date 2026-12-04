@@ -127,8 +127,8 @@ it("stores the scopes granted at sign-in with the account, so raising autonomy k
   expect(stored.ok).toBe(true);
   if (!stored.ok) return;
   expect(stored.value.grantedScopes).toEqual(google.scopes.read);
-  expect(scopeUpgradeNeeded(google, stored.value.grantedScopes, "just-look")).toBe(false);
-  expect(scopeUpgradeNeeded(google, stored.value.grantedScopes, "suggest")).toBe(true);
+  expect(scopeUpgradeNeeded(google, stored.value.grantedScopes, "read")).toBe(false);
+  expect(scopeUpgradeNeeded(google, stored.value.grantedScopes, "modify")).toBe(true);
 });
 
 it("removing an account revokes the token at the provider, then deletes the secret and the local data (guards credentials left behind)", async () => {

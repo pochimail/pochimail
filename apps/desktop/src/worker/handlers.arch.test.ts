@@ -13,7 +13,7 @@ describe("worker architecture", () => {
         path.startsWith("@pochimail/workflows/use-cases/") ||
         path.startsWith("@pochimail/classification/use-cases/") ||
         path.startsWith("@pochimail/cleanup/use-cases/") ||
-        path === "./manage-settings.ts" ||
+        path === "./common/manage-settings.ts" ||
         path === "@pochimail/accounts/model/account" ||
         path.startsWith("@pochimail/accounts/use-cases/") ||
         path === "@pochimail/workflows/events" ||
@@ -21,7 +21,7 @@ describe("worker architecture", () => {
         path === "@pochimail/pipeline/event-bus" ||
         path === "../shared/platform-port.ts" ||
         path === "../shared/models-status.ts" ||
-        path === "./model-host-client.ts" ||
+        path === "./models/model-host-client.ts" ||
         path === "../shared/ipc/contract.ts" ||
         path === "../shared/ipc/server.ts";
       expect(allowed, `handlers.ts must not import ${path}`).toBe(true);
@@ -36,7 +36,7 @@ describe("worker architecture", () => {
     for (const file of [
       "./app.ts",
       "./handlers.ts",
-      "./model-host-client.ts",
+      "./models/model-host-client.ts",
       "../model-host/serve.ts",
       "../model-host/engine.ts",
       "../model-host/model-host.ts",

@@ -7,8 +7,9 @@ import { ok, unwrap } from "@pochimail/kernel/result";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { afterEach } from "vitest";
-import { openStorage, type Storage } from "../open-storage.ts";
-import { createSqliteJobQueue } from "../sqlite-job-queue.ts";
+import { createSqliteJobQueue } from "../jobs/sqlite-job-queue.ts";
+import { openStorage } from "../open-storage.ts";
+import type { Storage } from "../shared/storage.ts";
 import { createSqliteUnitOfWork } from "../sqlite-unit-of-work.ts";
 
 const dirs: string[] = [];

@@ -44,7 +44,7 @@ it("tokens stay out of rows, the secret store keeps only the refresh token, and 
     const grant = await signIn.execute(
       {
         provider: "google",
-        autonomy: "just-look",
+        tier: "read",
         config: {
           ...oauthProviderConfig("google"),
           authorizeUrl: server.authorizeUrl,

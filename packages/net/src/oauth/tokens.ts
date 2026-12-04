@@ -1,13 +1,13 @@
-import type {
-  AccessToken,
-  OAuthTokenError,
-  OAuthTokenSource,
-} from "@pochimail/accounts/ports/oauth";
-import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
 import type { CancelSignal } from "@pochimail/kernel/common";
 import { AuthExpired, Cancelled, Offline, ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { type FetchLike, postForm } from "./http.ts";
+import type {
+  AccessToken,
+  AccessTokenError,
+  AccessTokenSource,
+  RefreshTokenStore,
+} from "./ports.ts";
 import { clientCredentialsFrom, type OAuthProviderConfig } from "./providers.ts";
 import { expiresAtFrom, parseTokenResponse, scopeList } from "./token-response.ts";
 
@@ -21,7 +21,7 @@ export interface AccessTokenSourceOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Where the account's refresh token lives; written by sign-in through `ConnectAccount`. */
   readonly secretKey: string;
-  readonly secrets: SecretStore;
+  readonly secrets: RefreshTokenStore;
   readonly fetch: FetchLike;
   readonly now?: () => Date;
   /** Scopes the sign-in granted, until the provider says something newer. */
@@ -33,7 +33,7 @@ export interface AccessTokenSourceOptions {
  * when they near expiry (ADR 0007). Nothing is written to disk here except a rotated refresh token,
  * back to the secret store, and no token ever appears in an error message.
  */
-export const createAccessTokenSource = (options: AccessTokenSourceOptions): OAuthTokenSource => {
+export const createAccessTokenSource = (options: AccessTokenSourceOptions): AccessTokenSource => {
   const { config, clientId, secretKey, secrets, fetch: fetchLike } = options;
   const now = options.now ?? (() => new Date());
   let cached: AccessToken | null = null;
@@ -43,11 +43,11 @@ export const createAccessTokenSource = (options: AccessTokenSourceOptions): OAut
     Date.parse(token.expiresAt) - TOKEN_EXPIRY_SKEW_MS > now().getTime();
 
   /** Shared by every caller: at most one refresh request is in flight per account. */
-  let inFlight: Promise<Result<AccessToken, OAuthTokenError>> | null = null;
+  let inFlight: Promise<Result<AccessToken, AccessTokenError>> | null = null;
 
   const refreshOnce = async (
     signal: CancelSignal,
-  ): Promise<Result<AccessToken, OAuthTokenError>> => {
+  ): Promise<Result<AccessToken, AccessTokenError>> => {
     if (signal.aborted) return err(new Cancelled());
     const stored = await secrets.get(secretKey);
     if (!stored.ok) return stored;
@@ -110,7 +110,7 @@ export const createAccessTokenSource = (options: AccessTokenSourceOptions): OAut
    * provider, posting the same refresh token twice would make the loser `invalid_grant` and
    * wrongly mark the account `needs_reauth`.
    */
-  const refresh = (signal: CancelSignal): Promise<Result<AccessToken, OAuthTokenError>> => {
+  const refresh = (signal: CancelSignal): Promise<Result<AccessToken, AccessTokenError>> => {
     if (inFlight !== null) return inFlight;
     const run = refreshOnce(signal);
     inFlight = run;

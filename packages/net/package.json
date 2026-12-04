@@ -11,8 +11,10 @@
     "./egress/model-download": "./src/egress/model-download.ts",
     "./egress/rate-limit": "./src/egress/rate-limit.ts",
     "./egress/version-file": "./src/egress/version-file.ts",
+    "./oauth/errors": "./src/oauth/errors.ts",
     "./oauth/http": "./src/oauth/http.ts",
     "./oauth/loopback": "./src/oauth/loopback.ts",
+    "./oauth/ports": "./src/oauth/ports.ts",
     "./oauth/providers": "./src/oauth/providers.ts",
     "./oauth/revoke": "./src/oauth/revoke.ts",
     "./oauth/sign-in": "./src/oauth/sign-in.ts",
@@ -25,8 +27,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@pochimail/accounts": "workspace:*",
-    "@pochimail/actions": "workspace:*",
     "@pochimail/kernel": "workspace:*",
     "@pochimail/logger": "workspace:*",
     "@pochimail/pipeline": "workspace:*",

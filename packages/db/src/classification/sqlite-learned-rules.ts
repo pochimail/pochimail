@@ -1,7 +1,7 @@
 import { learnedRuleSchema } from "@pochimail/classification/model/learned-rule";
 import type { LearnedRuleRepository } from "@pochimail/classification/ports/learned-rule-repository";
-import { exclusiveResult, type Storage } from "../open-storage.ts";
 import { CHUNK, guard, type Row, sqlHelpers } from "../shared/sql.ts";
+import { exclusiveResult, type Storage } from "../shared/storage.ts";
 
 const ruleOf = (r: Row) =>
   learnedRuleSchema.parse({

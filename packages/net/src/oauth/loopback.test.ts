@@ -1,5 +1,5 @@
-import { InvalidCallback, SignInCancelled } from "@pochimail/accounts/errors";
 import { expect, it } from "vitest";
+import { InvalidCallback, SignInCancelled } from "./errors.ts";
 import { openLoopbackReceiver } from "./loopback.ts";
 
 const live = () => new AbortController().signal;

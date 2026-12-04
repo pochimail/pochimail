@@ -6,7 +6,7 @@ import type {
   ProviderError,
   StorageError,
 } from "@pochimail/kernel/errors";
-import type { ProviderKind } from "../model/account.ts";
+import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 
 /**
  * A short-lived bearer token. Lives in memory only: it is never written to a row, the secret
