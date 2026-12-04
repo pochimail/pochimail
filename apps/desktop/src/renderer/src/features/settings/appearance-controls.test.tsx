@@ -56,7 +56,7 @@ describe("Settings language control", () => {
     renderSettings();
     await screen.findByRole("heading", { level: 1, name: "Settings" });
 
-    const trigger = screen.getByRole("button", { name: "Language" });
+    const trigger = screen.getByRole("button", { name: /^Language/ });
     expect(trigger?.textContent).toContain("English");
     expect(screen.queryAllByRole("radio", { name: "Français" })).toHaveLength(0);
 
@@ -76,7 +76,7 @@ describe("Settings language control", () => {
   it("selects a language with the keyboard, updating the label, the screen and settings", async () => {
     const { updates } = renderSettings();
     const heading = await screen.findByRole("heading", { level: 1, name: "Settings" });
-    const trigger = screen.getByRole("button", { name: "Language" });
+    const trigger = screen.getByRole("button", { name: /^Language/ });
 
     trigger?.focus();
     await userEvent.keyboard("{ArrowDown}");

@@ -154,6 +154,7 @@ export const fr = {
   "devGallery.reduceMotion": entry("Réduire les animations", []),
   "devGallery.states": entry("États", []),
   "devGallery.motion": entry("Animations", []),
+  "devGallery.data": entry("Vues de données", []),
   "action.close": entry("Fermer", []),
   "action.undo": entry("Annuler", []),
   "action.backToOverview": entry("Retour à la vue d’ensemble", []),

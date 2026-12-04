@@ -27,6 +27,13 @@
   --accent-foreground: #15171A;
   --input: #E3E5E8;
   --sidebar-foreground: #15171A;
+  --ink-1: var(--foreground);
+  --ink-2: #57585A;
+  --ink-3: #818283;
+  --ink-5: #ECECED;
+  --pick: var(--type-notification);
+  --pick-soft: #D7E1DF;
+  --pick-ink: #45615E;
   --type-personal: #4E6A8A;
   --type-transactional: #8A6A4E;
   --type-notification: #5A817B;
@@ -75,6 +82,13 @@
   --accent-foreground: #EEF0F2;
   --input: #2A2D32;
   --sidebar-foreground: #EEF0F2;
+  --ink-1: var(--foreground);
+  --ink-2: #B3B5B7;
+  --ink-3: #8C8E91;
+  --ink-5: #2B2D30;
+  --pick: var(--type-notification);
+  --pick-soft: #364343;
+  --pick-ink: #AACCC8;
   --type-personal: #8FA9C9;
   --type-transactional: #C2A285;
   --type-notification: #8DBDB6;

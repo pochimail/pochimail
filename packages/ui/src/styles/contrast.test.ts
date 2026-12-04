@@ -18,11 +18,19 @@ type Theme = "light" | "dark";
 type Tokens = Record<string, string>;
 
 function cssTokens(selector: ":root" | ".dark"): Tokens {
-  const out: Tokens = {};
+  const raw: Tokens = {};
   for (const block of css.matchAll(/(^|\n)([^\s{][^{]*)\{([^}]*)\}/g)) {
     if (block[2]?.trim() !== selector) continue;
-    for (const decl of (block[3] ?? "").matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g))
-      out[decl[1] as string] = decl[2] as string;
+    for (const decl of (block[3] ?? "").matchAll(
+      /--([\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))\s*;/g,
+    ))
+      raw[decl[1] as string] = decl[2] as string;
+  }
+  const out: Tokens = {};
+  for (const [name, value] of Object.entries(raw)) {
+    const alias = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
+    const resolved = alias ? raw[alias] : value;
+    if (resolved?.startsWith("#")) out[name] = resolved;
   }
   return out;
 }
@@ -57,6 +65,15 @@ const textPairs: [string, string][] = [
   ["destructive", "background"],
   ["destructive", "card"],
   ["background", "destructive"], // destructive button label
+  // Pochi's pick as text, on the surfaces and on its own soft fill.
+  ...["background", "card", "muted", "pick-soft"].map((s): [string, string] => ["pick-ink", s]),
+  // Text on the ink fills of the sender map and the document monogram (a card-colored letter on ink-1 or ink-2).
+  ["foreground", "ink-5"],
+  ["muted-foreground", "ink-5"],
+  ["card", "ink-1"],
+  ["card", "ink-2"],
+  // The shortcut hint in a ghost button on its hover fill.
+  ["muted-foreground", "accent"],
 ];
 const types = Object.keys(json.color.type ?? {}).map((n) => `type-${n}`);
 const graphicPairs: [string, string][] = [
@@ -70,6 +87,22 @@ const graphicPairs: [string, string][] = [
   // Composites (M4-03): hatched storage segment and ledger bar fill on the muted track, progress fill on its track.
   ["foreground-tertiary", "muted"],
   ["primary", "muted"],
+  // Data views (WCAG 1.4.11): ink lines and borders, the pick's stripes and outline, and the focus ring, on every surface and fill they touch. ink-5 is a fill that a border or a label always names.
+  ...["background", "card", "muted", "sidebar"].flatMap((s): [string, string][] => [
+    ["ink-1", s],
+    ["ink-2", s],
+    ["ink-3", s],
+    ["pick", s],
+  ]),
+  ["ink-2", "ink-5"],
+  ["ink-3", "ink-5"],
+  ["ink-3", "accent"],
+  ["pick", "ink-5"],
+  ["pick", "pick-soft"],
+  ["ring", "ink-5"],
+  ["ring", "pick-soft"],
+  ["ring", "muted"],
+  ["ring", "sidebar"],
   ...types.map((c): [string, string] => [c, "muted"]),
   ...types.flatMap((c): [string, string][] => [
     [c, "background"],
@@ -122,6 +155,11 @@ it("tokens.css matches tokens.json in both themes", () => {
     focus: "ring",
     danger: "destructive",
     frame: "frame",
+    ink2: "ink-2",
+    ink3: "ink-3",
+    ink5: "ink-5",
+    pickSoft: "pick-soft",
+    pickInk: "pick-ink",
   };
   const mismatches: string[] = [];
   for (const theme of ["light", "dark"] as const) {
@@ -140,6 +178,20 @@ it("tokens.css matches tokens.json in both themes", () => {
   if (themes.light["mascot-rim"] !== undefined) mismatches.push("light.mascotRim must not exist");
   expect(mismatches).toEqual([]);
 });
+
+// Guards: the ink steps losing their order (a data view reads darker as more important), or the pick becoming a second ink.
+it.each(["light", "dark"] as const)(
+  "%s theme: ink steps fade away from the text color",
+  (theme) => {
+    const tokens = themes[theme];
+    const ratios = ["ink-1", "ink-2", "ink-3", "ink-5"].map((n) =>
+      contrast(tokens[n] as string, tokens.card as string),
+    );
+    expect([...ratios].sort((a, b) => b - a)).toEqual(ratios);
+    expect(tokens["ink-1"]).toBe(tokens.foreground);
+    expect(tokens.pick).toBe(tokens["type-notification"]);
+  },
+);
 
 // Guards: a vacuous gate. A real token pushed to a failing value must be reported, in either theme.
 it("reports a token changed to a failing value", () => {

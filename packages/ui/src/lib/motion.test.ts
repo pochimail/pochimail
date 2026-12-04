@@ -45,6 +45,23 @@ describe("motion catalog timings", () => {
     expect(Number(anim("pochi-found"))).toBe(MOTION.mascotFoundMs);
     for (const name of ["pochi-glance", "pochi-nod", "pochi-tilt"])
       expect(Number(anim(name)), `${name} duration`).toBe(MOTION.mascotIdleMs);
+    for (const [name, ms] of [
+      ["presence-breathe", MOTION.presenceBreathMs],
+      ["presence-breathe-slow", MOTION.presenceSleepyBreathMs],
+      ["presence-sway", MOTION.presenceSwayMs],
+    ] as const)
+      expect(
+        Number(new RegExp(`--animate-${name}: [\\w-]+ ([\\d.]+)s `).exec(css)?.[1]) * 1000,
+        name,
+      ).toBe(ms);
+    expect(
+      Number(/--animate-scan-glide: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
+      "scan-glide",
+    ).toBe(MOTION.scanGlideMs);
+    for (const name of ["presence-hop"])
+      expect(Number(new RegExp(`--animate-${name}: [\\w-]+ (\\d+)ms `).exec(css)?.[1]), name).toBe(
+        MOTION.presenceHopMs,
+      );
     // The flat-PNG eyelids use the board's blink cadence without adding a second looping token.
     expect(css).toContain(`animation: pochi-lid ${MOTION.mascotBlinkMs / 1000}s infinite`);
     // Guards: the hover response invents a keyframe or fires when motion is disabled.
@@ -54,10 +71,17 @@ describe("motion catalog timings", () => {
     expect(css).toMatch(new RegExp(`\\[data-sonner-toast\\][^}]*${MOTION.toastMs}ms`));
   });
 
-  // Guards: a decorative loop sneaking in; only Pochi's breathing and blink may repeat, never an idle flourish.
+  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide, may repeat, never an idle flourish or a hop.
   it("only the mascot animations loop", () => {
     const loops = [...css.matchAll(/--animate-([\w-]+):[^;]*\binfinite\b/g)].map((m) => m[1]);
-    expect(loops.sort()).toEqual(["pochi-blink", "pochi-breathe"]);
+    expect(loops.sort()).toEqual([
+      "pochi-blink",
+      "pochi-breathe",
+      "presence-breathe",
+      "presence-breathe-slow",
+      "presence-sway",
+      "scan-glide",
+    ]);
   });
 
   // Guards: component classes hard-coding a timing or easing instead of the catalog tokens/inline MOTION values.
@@ -127,7 +151,8 @@ describe("motion catalog timings", () => {
   it("every non-mascot keyframe transform reads a --motion-shift variable", () => {
     const frames = [...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?\n {2}\}|[^\n]*\})/g)];
     const moving = frames.filter(
-      ([, name, body]) => !name?.startsWith("pochi") && /translate/.test(body ?? ""),
+      ([, name, body]) =>
+        !/^(pochi|presence|scan)/.test(name ?? "") && /translate/.test(body ?? ""),
     );
     expect(moving.length).toBeGreaterThan(0);
     for (const [, name, body] of moving)

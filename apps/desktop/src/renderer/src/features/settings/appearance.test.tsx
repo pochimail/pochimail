@@ -157,7 +157,7 @@ describe("appearance controller", () => {
     openSettings(fake);
     await screen.findByRole("heading", { level: 1, name: "Settings" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Language" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Language/ }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Français" }));
 
     await waitFor(() =>
@@ -174,7 +174,7 @@ describe("appearance controller", () => {
     const view = openSettings(fake);
     await screen.findByRole("heading", { level: 1, name: "Réglages" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Langue" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Langue/ }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "English" }));
 
     await waitFor(() =>

@@ -433,9 +433,9 @@ describe("app frame", () => {
 
     const frame = screen.getByRole("complementary");
     expect(within(frame).queryByRole("radiogroup", { name: "Theme" })).toBeNull();
-    expect(within(frame).queryByRole("button", { name: "Language" })).toBeNull();
+    expect(within(frame).queryByRole("button", { name: /^Language/ })).toBeNull();
     expect(screen.getAllByRole("radiogroup", { name: "Theme" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Language" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Language/ })).toHaveLength(1);
   });
 
   it("reserves top inset and drag region for macOS window controls (guards traffic lights overlapping sidebar content)", async () => {

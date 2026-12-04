@@ -155,6 +155,7 @@ export const messages = {
   "devGallery.reduceMotion": entry("Reduce motion", []),
   "devGallery.states": entry("States", []),
   "devGallery.motion": entry("Motion", []),
+  "devGallery.data": entry("Data views", []),
   "storageBar.description": entry("{summary}: {items}", ["summary", "items"]),
   "storageBar.descriptionItem": entry("{size} {label}", ["size", "label"]),
   "storageBar.itemSeparator": entry(", ", []),

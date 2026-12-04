@@ -56,6 +56,49 @@
   }
 }
 
+/* Pochi's presence (PochiPresence): softer and longer than the mascot above. Sine-like loops, one gentle overshoot on the hop. */
+@theme {
+  --animate-presence-breathe: presence-breathe 5.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-presence-breathe-slow: presence-breathe-slow 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-presence-sway: presence-sway 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-presence-hop: presence-hop 1200ms cubic-bezier(0.34, 1.4, 0.64, 1) 1;
+
+  @keyframes presence-breathe {
+    0%, 100% { transform: scale(1, 1); }
+    50% { transform: scale(1.015, 1.03); }
+  }
+
+  @keyframes presence-breathe-slow {
+    0%, 100% { transform: scale(1, 1) translateY(0); }
+    50% { transform: scale(1.02, 0.985) translateY(1px); }
+  }
+
+  @keyframes presence-sway {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+  }
+
+  @keyframes presence-hop {
+    0% { transform: none; }
+    14% { transform: scale(1.07, 0.92); }
+    45% { transform: translateY(-20px) scale(0.97, 1.05); }
+    70% { transform: translateY(0) scale(1.05, 0.95); }
+    85% { transform: translateY(-3px) scale(0.99, 1.01); }
+    100% { transform: none; }
+  }
+
+}
+
+/* ScanProgress without a known total: one short segment glides along the hairline. Static (dashed) with Animations off or reduced motion. */
+@theme {
+  --animate-scan-glide: scan-glide 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+
+  @keyframes scan-glide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(400%); }
+  }
+}
+
 /* The shell's small Pochi replays the found keyframes on hover; no new motion and no loop. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-animations="off"]) [data-hover-pochi]:hover {
