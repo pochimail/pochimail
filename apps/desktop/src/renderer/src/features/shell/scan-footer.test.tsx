@@ -29,6 +29,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
     digestAt: undefined as string | undefined,
     calls: [] as string[],
     failStart: false,
+    failStatus: false,
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
     listeners: [] as ((event: EventOf<"app.events">) => void)[],
     appEvents: (event: EventOf<"app.events">) => {
@@ -57,8 +58,10 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
         unsubscribed: 0,
         ...(state.digestAt === undefined ? {} : { generatedAt: state.digestAt }),
       }),
-      "scan.status": ({ accountIds: asked }) =>
-        state.jobs.filter((job) => asked.includes(job.accountId)),
+      "scan.status": ({ accountIds: asked }) => {
+        if (state.failStatus) throw new Error("down");
+        return state.jobs.filter((job) => asked.includes(job.accountId));
+      },
       "scan.start": ({ accountId }) => {
         state.calls.push(`start:${accountId}`);
         if (state.failStart) throw new Error("down");
@@ -267,6 +270,19 @@ describe("scan status line", () => {
     await waitFor(() => expect(statusOf()).toBe("error"));
     expect(inLine().getByText("Something interrupted the scan. Nothing was changed.")).toBeTruthy();
     expect(inLine().getByRole("button", { name: /^Retry/ })).toBeTruthy();
+  });
+
+  it("shows an error with Retry and starts nothing when the live jobs cannot be read after the network returned (guards a scan started over a job it could not see)", async () => {
+    // Guards: a resume that starts scans blind when scan.status fails, or leaves the line silent.
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    state.failStatus = true;
+    state.appEvents({ type: "Online" });
+    await waitFor(() => expect(statusOf()).toBe("error"));
+    expect(inLine().getByRole("button", { name: /^Retry/ })).toBeTruthy();
+    expect(state.calls).toEqual([]);
   });
 
   it("offers Retry with the reason for any other failure, and the network coming back does not restart it (guards a silent failure, or a scan started for a failure the network did not cause)", async () => {
