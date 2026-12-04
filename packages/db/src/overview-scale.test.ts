@@ -8,6 +8,8 @@ import { harness, mail, put, sender } from "./test-support/harness.ts";
 const MESSAGES = 100_000;
 const SENDERS = 2_000;
 const DAY_MS = 86_400_000;
+/** About a second on a developer machine; the coverage run on CI is slower, and the per-message reads it guards against took 15 s. */
+const CI_LIMIT_MS = 2_500;
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 
 /** 100k decided messages over 90 days, with stored signals for about half of them. */
@@ -68,7 +70,7 @@ const milliseconds = async (run: () => Promise<unknown>) => {
 
 describe("a mailbox of 100k messages", () => {
   // Guards: an Overview that reads facts message by message (13 s at this size) instead of counting stored signals in SQL.
-  it("loads the Overview in under a second", async () => {
+  it("loads the Overview in about a second, not the 15 s of one read per message", async () => {
     const h = await seedMailbox();
     const overview = new GetOverview({ uow: h.uow, clock: { now: () => NOW } });
     const samples: number[] = [];
@@ -83,7 +85,7 @@ describe("a mailbox of 100k messages", () => {
 
     expect(figures.scanned).toBe(MESSAGES);
     expect(figures.waiting + figures.important).toBeGreaterThan(0);
-    expect(ms).toBeLessThan(1_000);
+    expect(ms).toBeLessThan(CI_LIMIT_MS);
   }, 300_000);
 
   // Guards: a refresh that reads facts message by message or rewrites every message each day, which would stall the worker.
