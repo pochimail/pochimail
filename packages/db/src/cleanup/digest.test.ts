@@ -2,7 +2,7 @@ import type { AccountId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { harness, mail, put } from "./test-support/harness.ts";
+import { harness, mail, put } from "../test-support/harness.ts";
 
 const stamp = "2026-01-01T00:00:00.000Z";
 

@@ -3,7 +3,7 @@ import { ok, unwrap } from "@pochimail/kernel/result";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { ACCOUNT_1, makeAccount, makeActionLog, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { createSqliteJobQueue } from "./sqlite-job-queue.ts";
+import { createSqliteJobQueue } from "./jobs/sqlite-job-queue.ts";
 import { harness, mail, put } from "./test-support/harness.ts";
 
 describe("account removal", () => {

@@ -1,8 +1,8 @@
 import { type Message, messageSchema } from "@pochimail/mailbox/model/message";
+import type { DisplayFieldsCache } from "../shared/display-fields-cache.ts";
 import type { Row } from "../shared/sql.ts";
+import { suspiciousOf } from "../shared/suspicious-reasons.ts";
 import { flag, json, placeholderAddress, text } from "../shared/values.ts";
-import type { DisplayFieldsCache } from "./display-fields-cache.ts";
-import { decodeReasons } from "./suspicious-reasons.ts";
 
 export const MESSAGE_COLUMNS =
   "workspace_id, id, account_id, thread_id, sender_hash, received_at, has_list_unsubscribe, opened, size, saved_count, saved_size, archived, topic_ids, suspicious_reason_code, suspicious_confidence, category";
@@ -15,14 +15,7 @@ export const messageOf = (r: Row, cache: DisplayFieldsCache): Message => {
   const ws = text(r.workspace_id);
   const id = text(r.id);
   const fields = cache.of(ws, id);
-  const code = r.suspicious_reason_code === null ? undefined : text(r.suspicious_reason_code);
-  const suspicious =
-    code === undefined
-      ? undefined
-      : {
-          reasons: decodeReasons(code),
-          confidence: typeof r.suspicious_confidence === "number" ? r.suspicious_confidence : 0.5,
-        };
+  const suspicious = suspiciousOf(r);
   return messageSchema.parse({
     schemaVersion: 1,
     id,

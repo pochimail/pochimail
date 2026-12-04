@@ -6,7 +6,7 @@ import { runJobQueueContract } from "@pochimail/testing/job-queue-lease-contract
 import { runOutboxContract } from "@pochimail/testing/outbox-contract";
 import { runPipelineContract } from "@pochimail/testing/pipeline-contract";
 import { unitOfWorkContract } from "@pochimail/testing/unit-of-work-contract";
-import { createSqliteJobQueue } from "./sqlite-job-queue.ts";
+import { createSqliteJobQueue } from "./jobs/sqlite-job-queue.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
 import { open, queueHarness, sqliteUnitOfWorkHarness } from "./test-support/storage.ts";
 

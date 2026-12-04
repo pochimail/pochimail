@@ -4,11 +4,11 @@ import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggest
 import { unwrap } from "@pochimail/kernel/result";
 import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { createSenderHasher } from "./hmac-sender-hasher.ts";
-import { guardSchema } from "./schema-guard.ts";
-import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
-import { cleanupSeeder } from "./test-support/seeders.ts";
-import { freshPath, key, open } from "./test-support/storage.ts";
+import { createSenderHasher } from "../mailbox/hmac-sender-hasher.ts";
+import { guardSchema } from "../schema-guard.ts";
+import { createSqliteUnitOfWork } from "../sqlite-unit-of-work.ts";
+import { cleanupSeeder } from "../test-support/seeders.ts";
+import { freshPath, key, open } from "../test-support/storage.ts";
 
 const ADDRESS = "promo@example.com";
 const promo = (): SeedRow => ({

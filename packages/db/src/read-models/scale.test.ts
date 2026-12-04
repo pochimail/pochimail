@@ -4,8 +4,8 @@ import { ok, unwrap } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { overviewFiguresOver } from "./read-models/overview-figures.ts";
-import { harness, mail, put, sender } from "./test-support/harness.ts";
+import { harness, mail, put, sender } from "../test-support/harness.ts";
+import { overviewFiguresOver } from "./overview-figures.ts";
 
 describe("100,000 messages", () => {
   it("keeps indexed top-50, sender GROUP BY and Overview figures inside their budgets (guards a missing index or full scans)", {

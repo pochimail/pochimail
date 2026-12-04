@@ -3,8 +3,8 @@ import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
+import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
-import { NOT_HANDLED } from "./handled.ts";
 import { ATTENTION, sure } from "./sender-group-sql.ts";
 
 const kindRow = z.object({ kind: z.string(), n: z.number() });

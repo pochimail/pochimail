@@ -4,7 +4,7 @@ import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { SenderHasher } from "@pochimail/mailbox/ports/sender-hasher";
 import Database from "better-sqlite3-multiple-ciphers";
-import { createSenderHasher } from "./hmac-sender-hasher.ts";
+import { createSenderHasher } from "./mailbox/hmac-sender-hasher.ts";
 import { migrate } from "./migrator.ts";
 import { guardSchema } from "./schema-guard.ts";
 

@@ -13,10 +13,10 @@ import {
 } from "@pochimail/testing/fixtures";
 import Database from "better-sqlite3-multiple-ciphers";
 import { describe, expect, it } from "vitest";
-import { createSenderHasher } from "./hmac-sender-hasher.ts";
-import { DisplayFieldsCache } from "./mailbox/display-fields-cache.ts";
+import { createSenderHasher } from "./mailbox/hmac-sender-hasher.ts";
 import { MIGRATIONS, migrate } from "./migrator.ts";
 import { ALLOWED_COLUMNS, guardSchema } from "./schema-guard.ts";
+import { DisplayFieldsCache } from "./shared/display-fields-cache.ts";
 import { createSqliteCore } from "./sqlite-repositories.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
 import { freshPath, key, open } from "./test-support/storage.ts";

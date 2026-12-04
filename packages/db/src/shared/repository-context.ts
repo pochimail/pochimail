@@ -1,5 +1,5 @@
 import type { SenderHasher } from "@pochimail/mailbox/ports/sender-hasher";
-import type { DisplayFieldsCache } from "../mailbox/display-fields-cache.ts";
+import type { DisplayFieldsCache } from "./display-fields-cache.ts";
 
 /** One unit of work's in-memory private fields and the keyed digest used by every repository. */
 export interface RepositoryContext {

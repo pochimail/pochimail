@@ -1,8 +1,8 @@
 import { unwrap } from "@pochimail/kernel/result";
 import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { createSqliteDocumentStore } from "./documents/sqlite-document-store.ts";
-import { harness, mail, put, sender } from "./test-support/harness.ts";
+import { createSqliteDocumentStore } from "../documents/sqlite-document-store.ts";
+import { harness, mail, put, sender } from "../test-support/harness.ts";
 
 const MESSAGES = 6_000;
 const SENDERS = 600;

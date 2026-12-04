@@ -2,8 +2,8 @@ import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
+import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
-import { NOT_HANDLED } from "./handled.ts";
 import { FROM_DECIDED, filterSql, GROUP_KEY, KEPT, PROTECTING } from "./sender-group-sql.ts";
 
 const groupRow = z.object({

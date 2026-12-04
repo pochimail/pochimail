@@ -5,8 +5,8 @@ import { err, ok } from "@pochimail/kernel/result";
 import { workspaceIdSchema } from "@pochimail/kernel/schemas";
 import type { Job, JobQueue } from "@pochimail/pipeline/job-queue";
 import { z } from "zod";
-import { exclusiveResult, type Storage } from "./open-storage.ts";
-import { accountIdOf, guardPayload } from "./payload-guard.ts";
+import { exclusiveResult, type Storage } from "../open-storage.ts";
+import { accountIdOf, guardPayload } from "../payload-guard.ts";
 
 export const DEFAULT_LEASE_MS = 30_000;
 

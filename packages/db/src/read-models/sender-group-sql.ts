@@ -3,7 +3,7 @@ import {
   ATTENTION_SIGNALS_BY_FILTER as SIGNAL,
 } from "@pochimail/cleanup/policies/review-filters";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
-import { NOT_HANDLED } from "./handled.ts";
+import { NOT_HANDLED } from "../shared/handled-sql.ts";
 
 /** The group a message belongs to: its company when the domain is known, else its sender. */
 export const GROUP_KEY =

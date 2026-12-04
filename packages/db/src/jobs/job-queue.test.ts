@@ -2,7 +2,7 @@ import { unwrap } from "@pochimail/kernel/result";
 import { failingChecks } from "@pochimail/kernel/testing/contract";
 import { unitOfWorkChecks } from "@pochimail/testing/unit-of-work-contract";
 import { describe, expect, it } from "vitest";
-import { queueHarness, sqliteUnitOfWorkHarness, ws } from "./test-support/storage.ts";
+import { queueHarness, sqliteUnitOfWorkHarness, ws } from "../test-support/storage.ts";
 
 describe("job leases", () => {
   it("refuses a lease-less or wrong-lease ack (guards acknowledging a job another consumer holds)", async () => {

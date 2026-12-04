@@ -4,7 +4,7 @@ import { createOutboxRelay } from "@pochimail/pipeline/outbox-relay";
 import { sampleEvent } from "@pochimail/testing/event-samples";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { describe, expect, it } from "vitest";
-import { createSqliteJobQueue } from "./sqlite-job-queue.ts";
+import { createSqliteJobQueue } from "./jobs/sqlite-job-queue.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
 import { freshPath, open, opened, queueHarness, recordingBus, ws } from "./test-support/storage.ts";
 

@@ -1,7 +1,7 @@
 import { unwrap } from "@pochimail/kernel/result";
 import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { harness, mail, put, sender, T0 } from "./test-support/harness.ts";
+import { harness, mail, put, sender, T0 } from "../test-support/harness.ts";
 
 describe("sender stats", () => {
   it("equal a full recount after a mixed upsert, replay, open and move sequence (guards drifting incremental counters)", async () => {

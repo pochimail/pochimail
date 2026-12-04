@@ -6,8 +6,8 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { entityRoundTripContract } from "@pochimail/testing/entity-contract";
 import { afterAll } from "vitest";
-import { DisplayFieldsCache } from "./mailbox/display-fields-cache.ts";
 import { openStorage, type Storage } from "./open-storage.ts";
+import { DisplayFieldsCache } from "./shared/display-fields-cache.ts";
 import { createSqliteCore } from "./sqlite-repositories.ts";
 
 // Entities stored by a repository go through a real (in-memory) encrypted-free SQLite round trip;

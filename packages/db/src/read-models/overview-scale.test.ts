@@ -3,7 +3,7 @@ import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { makeAccount, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
-import { harness, mail, put, sender } from "./test-support/harness.ts";
+import { harness, mail, put, sender } from "../test-support/harness.ts";
 
 const MESSAGES = 100_000;
 const SENDERS = 2_000;
