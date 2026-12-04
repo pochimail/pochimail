@@ -8,25 +8,40 @@ const powerLaw = (length: number, biggest: number) =>
   );
 const sum = (items: { value: number }[]) => items.reduce((total, item) => total + item.value, 0);
 
-// Guards: the grouped box swallowing most of the map, or emails lost between the boxes and the tail.
+// Guards: the grouped box swallowing most of a typical, skewed map, or emails lost between the boxes and the tail.
 it.each([
   [60, 4200],
-  [500, 18000],
-  [500, 128400],
-])("keeps the tail of %i senders to a fifth of the emails and loses none", (length, biggest) => {
-  const all = powerLaw(length, biggest);
+  [60, 128400],
+])(
+  "keeps the tail of %i skewed senders to a fifth of the emails and loses none",
+  (length, biggest) => {
+    const all = powerLaw(length, biggest);
+    const { shown, tail } = splitTail(all);
+    expect(tail.length).toBeGreaterThan(1);
+    expect(sum(tail)).toBeLessThanOrEqual(0.2 * sum(all));
+    expect(shown.length).toBeLessThanOrEqual(40);
+    expect(sum(shown) + sum(tail)).toBe(sum(all));
+  },
+);
+
+// Guards: hundreds of boxes nobody can read, however long the tail is.
+it("never shows more than 40 boxes, and keeps every email in the tail", () => {
+  const all = powerLaw(500, 18000);
   const { shown, tail } = splitTail(all);
-  expect(tail.length).toBeGreaterThan(1);
-  expect(sum(tail)).toBeLessThanOrEqual(0.2 * sum(all));
-  expect(shown.length + tail.length).toBe(length);
+  expect(shown.length).toBeLessThanOrEqual(40);
+  expect(shown.length + tail.length).toBe(500);
   expect(sum(shown) + sum(tail)).toBe(sum(all));
 });
 
-// Guards: a flat mailbox grouped as one block, because no sender passes the share cut.
-it("shows more senders until the tail fits, even when none is big", () => {
-  const { shown, tail } = splitTail(senders(Array.from({ length: 100 }, () => 5)));
-  expect(tail).toHaveLength(20);
-  expect(shown).toHaveLength(80);
+// Guards: a flat mailbox cut into 400 slivers, or a lone box per straggler past the ceiling.
+it.each([
+  [500, 0],
+  [100, 40],
+])("a flat mailbox of %i equal senders gets at most 40 boxes and one tail", (length, boxes) => {
+  const { shown, tail } = splitTail(senders(Array.from({ length }, () => 5)));
+  expect(shown).toHaveLength(boxes);
+  expect(shown.length + tail.length).toBe(length);
+  expect(tail.length).toBeGreaterThan(1);
 });
 
 // Guards: a mailbox of 15 emails getting a pointless tail box.

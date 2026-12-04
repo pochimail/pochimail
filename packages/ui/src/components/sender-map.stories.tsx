@@ -95,6 +95,9 @@ export const FifteenEmails: Story = {
 export const SixtySenders: Story = { args: mapOf(longTail(60, 4200)) };
 export const HugeMailbox: Story = { args: mapOf(longTail(60, 128400)) };
 export const FiveHundredSenders: Story = { args: mapOf(longTail(500, 18000)) };
+export const FlatMailbox: Story = {
+  args: mapOf(Array.from({ length: 500 }, (_, index) => sender(`Sender ${index + 1}`, 12))),
+};
 export const HugeMailboxDark: Story = {
   decorators: [darkDecorator],
   args: mapOf(longTail(60, 128400)),
