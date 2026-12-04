@@ -15,11 +15,12 @@ export type AccountEvent = Extract<
 type AppEventHandlers = {
   readonly registry: OptimisticActionRegistry;
   readonly onMailboxChanged: () => void;
-  readonly onScanFailed: (reason: ScanFailureReason) => void;
+  readonly onScanFailed: (reason: ScanFailureReason, accountId: string) => void;
   readonly onScanEnded: () => void;
   readonly onDigestReady: () => void;
   readonly onAccountChanged: (event: AccountEvent) => void;
   readonly onSyncChanged: (finished: boolean) => void;
+  readonly onOnline: () => void;
 };
 
 /** Routes one global app event to the reconciliation or shell callback that owns it. */
@@ -40,7 +41,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
       handlers.onMailboxChanged();
       break;
     case "ScanFailed":
-      handlers.onScanFailed(event.reason);
+      handlers.onScanFailed(event.reason, event.accountId);
       handlers.onScanEnded();
       break;
     case "ScanCancelled":
@@ -57,6 +58,9 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
     case "SyncChanged":
       handlers.onSyncChanged(!event.running);
       break;
+    case "Online":
+      handlers.onOnline();
+      break;
   }
 };
 
@@ -64,7 +68,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
 export const subscribeAppEvents = (
   client: RpcClient,
   registry: OptimisticActionRegistry,
-  onScanFailed: (reason: ScanFailureReason) => void = () => {},
+  onScanFailed: (reason: ScanFailureReason, accountId: string) => void = () => {},
   /** Emails were scanned or moved: counts derived from the mailbox are stale. */
   onMailboxChanged: () => void = () => {},
   /** A scan ended without completing: the shell's progress state must be re-read. */
@@ -75,6 +79,8 @@ export const subscribeAppEvents = (
   onAccountChanged: AppEventHandlers["onAccountChanged"] = () => {},
   /** A sync started or ended: the shell's Scan button state must be re-read, and the figures when it ended. */
   onSyncChanged: (finished: boolean) => void = () => {},
+  /** The network is back: a scan that stopped for lack of it can start again. */
+  onOnline: () => void = () => {},
 ): (() => void) => {
   let closed = false;
   let currentUnsubscribe: (() => void) | undefined;
@@ -97,6 +103,7 @@ export const subscribeAppEvents = (
             onDigestReady,
             onAccountChanged,
             onSyncChanged,
+            onOnline,
           });
         },
         (error) => {

@@ -15,7 +15,6 @@ import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
-import { syncMessages } from "./sync-messages.ts";
 
 /**
  * Japanese catalog. Polite です・ます register, natural product Japanese, no machine-literal
@@ -35,7 +34,6 @@ export const ja = {
   ...explainMessages.ja,
   ...modelsMessages.ja,
   ...aiModelMessages.ja,
-  ...syncMessages.ja,
   "shell.loading": entry("起動しています…", []),
 
   "tray.open": entry("Pochimailを開く", []),

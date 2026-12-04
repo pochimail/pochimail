@@ -1,17 +1,19 @@
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
+import { SidebarLayoutContext } from "@pochimail/ui/components/sidebar";
 import { toast } from "@pochimail/ui/components/sonner";
-import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PauseIcon, PlayIcon, RotateCcwIcon, ScanLineIcon } from "lucide-react";
-import { type ComponentType, useEffect } from "react";
+import { KeyRoundIcon, PauseIcon, PlayIcon, RotateCcwIcon, ScanLineIcon } from "lucide-react";
+import { type ComponentType, useContext, useEffect } from "react";
+import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
 import { isMacDesktop } from "../../lib/platform.ts";
 import { clearScanFailure, useScanFailure } from "../../lib/scan-failure.ts";
+import { type ScanLineAction, scanLineView } from "../../lib/scan-line-view.ts";
 import { useScanStatus } from "../../lib/scan-status.tsx";
-import { sinceLabel } from "../../lib/since-label.ts";
+import { scanWords } from "../../lib/scan-words.ts";
 import { useNow } from "../../lib/use-now.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
-import { type ScanLineAction, type ScanLineWords, scanLineView } from "./scan-line-view.ts";
 
 const ACTIONS: Record<
   ScanLineAction,
@@ -21,6 +23,7 @@ const ACTIONS: Record<
   retry: { icon: RotateCcwIcon, label: "scan.line.retry", hinted: true },
   pause: { icon: PauseIcon, label: "scan.line.pause", hinted: false },
   resume: { icon: PlayIcon, label: "scan.line.resume", hinted: false },
+  reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false },
 };
 
 /** One text button; in the icon rail only its glyph shows and the words are for assistive tech. */
@@ -45,25 +48,6 @@ function ScanAction({
   );
 }
 
-const wordsOf = (words: ScanLineWords, now: number, locale: string, t: T): string => {
-  switch (words.kind) {
-    case "never":
-      return t("scan.line.never");
-    case "checked":
-      return t("scan.line.checked", { when: sinceLabel(words.at, now, locale, t) });
-    case "done":
-      return t("scan.line.done", { count: words.count });
-    case "reading":
-      return t("scan.line.reading");
-    case "paused":
-      return t("scan.line.paused");
-    case "offline":
-      return t("scan.line.offline");
-    case "failed":
-      return t(`scan.line.reason.${words.reason}`);
-  }
-};
-
 /** The sidebar's one scan control: what the scan is doing, and the one thing to do about it. ⌘R (Ctrl R elsewhere) starts a scan from any screen. */
 export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const t = useT();
@@ -86,6 +70,15 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   });
   const pause = useMutation({ mutationFn: scan.pause, onError: failed });
   const resume = useMutation({ mutationFn: scan.resume, onError: failed });
+  const reconnect = useReconnect();
+  const needsReauth = useNeedsReauth();
+  const lost = needsReauth.find((entry) => accountIds.includes(entry.accountId));
+  const signIn = useMutation({
+    mutationFn: async () => {
+      if (lost !== undefined) await reconnect(lost.accountId);
+    },
+  });
+  const rail = useContext(SidebarLayoutContext) !== "full";
 
   const canStart = accountIds.length > 0 && !start.isPending && !scan.active;
   const startScan = start.mutate;
@@ -100,15 +93,21 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [canStart, startScan]);
 
-  const view = scanLineView({ scan, failure, now, canStart: accountIds.length > 0 });
-  const words = wordsOf(view.words, now, locale, t);
-  const run = { scan: start, retry: start, pause, resume };
+  const view = scanLineView({
+    scan,
+    failure,
+    now,
+    canStart: accountIds.length > 0,
+    canReconnect: lost !== undefined,
+  });
+  const words = scanWords(view.words, now, locale, t);
+  const run = { scan: start, retry: start, pause, resume, reconnect: signIn };
   const { action } = view;
 
   return (
     <ScanStatusLine
       status={view.status}
-      title={words}
+      {...(rail ? { title: words } : {})}
       percent={
         view.percent === null
           ? undefined

@@ -7,6 +7,7 @@ import { dropAccountQueries } from "./query/account-queries.ts";
 import { queryKeys } from "./query/keys.ts";
 import { subscribeAppEvents } from "./query/worker-events.ts";
 import { recordScanFailure } from "./scan-failure.ts";
+import { resumeScansAfterOffline } from "./scan-resume.ts";
 
 /** Keeps the global app.events subscription active so optimistic mutations reconcile without polling. */
 export function AppEventsBridge({ client }: { client: RpcClient }) {
@@ -33,6 +34,10 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
         void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
         void queryClient.invalidateQueries({ queryKey: ["overview"] });
       },
+      () =>
+        void resumeScansAfterOffline(client).then(() =>
+          queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+        ),
     );
     // Read after subscribing, so no event falls between the two.
     void seedNeedsReauth(queryClient, client);

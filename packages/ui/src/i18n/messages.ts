@@ -14,7 +14,6 @@ import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
-import { syncMessages } from "./sync-messages.ts";
 
 /** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
 export const USER_LOCALES = ["en", "fr", "ja"] as const;
@@ -52,7 +51,6 @@ export const messages = {
   ...explainMessages.en,
   ...modelsMessages.en,
   ...aiModelMessages.en,
-  ...syncMessages.en,
   "shell.loading": entry("Starting…", []),
   "tray.open": entry("Open Pochimail", []),
   "tray.quit": entry("Quit Pochimail", []),

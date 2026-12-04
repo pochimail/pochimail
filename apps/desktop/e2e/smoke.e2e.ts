@@ -11,7 +11,7 @@ test("a new user gets from Welcome to the first finished scan, and can pause and
   const running = await launchApp({ firstRun: true, scanPaceMs: SCAN_PACE_MS });
   const { page } = running;
   const line = page.locator('[data-slot="scan-status-line"]');
-  const bar = page.getByRole("progressbar", { name: copy("sync.progress") });
+  const bar = page.getByRole("progressbar", { name: copy("scan.line.reading") });
   try {
     await test.step("Welcome", async () => {
       await expect(
@@ -47,6 +47,7 @@ test("a new user gets from Welcome to the first finished scan, and can pause and
     await test.step("Pause holds the scan, Resume carries it on", async () => {
       await page.getByRole("button", { name: copy("scan.line.pause") }).click();
       await expect(line).toHaveAttribute("data-status", "paused");
+      await expect(page.getByRole("progressbar", { name: copy("scan.line.paused") })).toBeVisible();
       await page.getByRole("button", { name: copy("scan.line.resume") }).click();
       await expect(line).toHaveAttribute("data-status", "scanning");
     });

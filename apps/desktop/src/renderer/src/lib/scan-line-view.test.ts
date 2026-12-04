@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import type { ScanFailureReason } from "./scan-failure.ts";
+import { scanLineView } from "./scan-line-view.ts";
+
+type Input = Parameters<typeof scanLineView>[0];
+type Scan = Input["scan"];
+
+const NOW = 10 * 60_000;
+const idle: Scan = { active: false, paused: false, total: null, percent: 0, lastRun: null };
+const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {}) =>
+  scanLineView({
+    failure: undefined,
+    now: NOW,
+    canStart: true,
+    canReconnect: false,
+    ...input,
+    scan: { ...idle, ...input.scan },
+  });
+const failure = (reason: ScanFailureReason, at = NOW - 1000) => ({
+  reason,
+  at,
+  accountIds: ["a1"],
+});
+
+describe("scanLineView", () => {
+  // Guards: a running scan that offers anything but Pause, a paused one anything but Resume, or a percentage read as 0 before a total exists.
+  it("offers Pause while a scan runs and Resume while it is paused, with a percentage only when the total is known", () => {
+    expect(view({ scan: { active: true } })).toMatchObject({
+      status: "scanning",
+      words: { kind: "reading" },
+      percent: null,
+      action: "pause",
+    });
+    expect(view({ scan: { active: true, total: 800, percent: 25 } }).percent).toBe(25);
+    expect(view({ scan: { active: true, paused: true } })).toMatchObject({
+      status: "paused",
+      words: { kind: "paused" },
+      action: "resume",
+    });
+  });
+
+  // Guards: a failure with no way forward, or an action that cannot help: Retry for a lost sign-in, a Reconnect with no account to reconnect.
+  it("offers Retry after offline and other failures, and Reconnect only for a lost sign-in", () => {
+    expect(view({ failure: failure("offline") })).toMatchObject({
+      status: "offline",
+      words: { kind: "offline" },
+      action: "retry",
+    });
+    expect(view({ failure: failure("rate-limited") })).toMatchObject({
+      status: "error",
+      action: "retry",
+    });
+    expect(view({ failure: failure("auth-expired"), canReconnect: true }).action).toBe("reconnect");
+    expect(view({ failure: failure("auth-expired"), canReconnect: false }).action).toBeNull();
+  });
+
+  // Guards: an old failure shown again after a later scan ended, or a live scan hidden behind a failure.
+  it("shows a failure only until a later scan has ended, and never over a live scan", () => {
+    const later = { at: NOW - 500, processed: 5 };
+    expect(view({ failure: failure("unknown"), scan: { lastRun: later } }).status).toBe("done");
+    expect(view({ failure: failure("unknown"), scan: { active: true } }).status).toBe("scanning");
+  });
+
+  // Guards: "Done" for a scan whose count is unknown, a done line that outlasts its minute, or a missing Scan now when nothing runs.
+  it("says done for a minute with the count, then when it last checked, and offers Scan now", () => {
+    const ended = (processed: number | null, ago: number) => ({
+      scan: { lastRun: { at: NOW - ago, processed } },
+    });
+    expect(view(ended(40, 1000))).toMatchObject({
+      status: "done",
+      words: { kind: "done", count: 40 },
+      action: null,
+    });
+    expect(view(ended(40, 61_000))).toMatchObject({
+      status: "idle",
+      words: { kind: "checked", at: NOW - 61_000 },
+      action: "scan",
+    });
+    expect(view(ended(null, 1000)).words.kind).toBe("checked");
+    expect(view()).toMatchObject({ status: "idle", words: { kind: "never" }, action: "scan" });
+    expect(view({ canStart: false }).action).toBeNull();
+  });
+});

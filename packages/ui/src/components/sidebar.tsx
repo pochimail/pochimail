@@ -34,7 +34,7 @@ const sidebarLayoutFor = (width: number): SidebarLayoutMode =>
         ? "compact"
         : "tabs";
 
-const SidebarLayoutContext = React.createContext<SidebarLayoutMode>("full");
+export const SidebarLayoutContext = React.createContext<SidebarLayoutMode>("full");
 
 function SidebarProvider({ className, ...props }: React.ComponentProps<"div">) {
   const ref = React.useRef<HTMLDivElement>(null);

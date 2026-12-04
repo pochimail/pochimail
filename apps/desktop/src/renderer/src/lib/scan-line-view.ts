@@ -1,11 +1,11 @@
-import type { ScanFailure, ScanFailureReason } from "../../lib/scan-failure.ts";
-import type { LastRun } from "../../lib/scan-status-types.ts";
+import type { ScanFailure, ScanFailureReason } from "./scan-failure.ts";
+import type { LastRun } from "./scan-status-types.ts";
 
 /** A scan that ended less than a minute ago still reads as done; after that it is the plain "checked" line. */
 const DONE_WINDOW_MS = 60_000;
 
 type ScanLineStatus = "idle" | "scanning" | "paused" | "done" | "offline" | "error";
-export type ScanLineAction = "scan" | "pause" | "resume" | "retry";
+export type ScanLineAction = "scan" | "pause" | "resume" | "retry" | "reconnect";
 
 export type ScanLineWords =
   | { kind: "never" }
@@ -36,31 +36,44 @@ type ScanLineInput = {
   failure: ScanFailure | undefined;
   now: number;
   canStart: boolean;
+  /** An account lost access, so signing in again is possible from here. */
+  canReconnect: boolean;
+};
+
+const liveView = (scan: ScanLineInput["scan"]): ScanLineView =>
+  scan.paused
+    ? { status: "paused", words: { kind: "paused" }, percent: null, action: "resume" }
+    : {
+        status: "scanning",
+        words: { kind: "reading" },
+        percent: scan.total === null ? null : scan.percent,
+        action: "pause",
+      };
+
+const failureView = (reason: ScanFailureReason, canReconnect: boolean): ScanLineView => {
+  if (reason === "offline")
+    return { status: "offline", words: { kind: "offline" }, percent: null, action: "retry" };
+  const reconnect = canReconnect ? "reconnect" : null;
+  return {
+    status: "error",
+    words: { kind: "failed", reason },
+    percent: null,
+    action: reason === "auth-expired" ? reconnect : "retry",
+  };
 };
 
 /** What the sidebar's status line says and offers: a live scan first, then a failure the last scan has not outlived, then the last scan. */
-export function scanLineView({ scan, failure, now, canStart }: ScanLineInput): ScanLineView {
-  if (scan.active) {
-    return scan.paused
-      ? { status: "paused", words: { kind: "paused" }, percent: null, action: "resume" }
-      : {
-          status: "scanning",
-          words: { kind: "reading" },
-          percent: scan.total === null ? null : scan.percent,
-          action: "pause",
-        };
-  }
+export function scanLineView({
+  scan,
+  failure,
+  now,
+  canStart,
+  canReconnect,
+}: ScanLineInput): ScanLineView {
+  if (scan.active) return liveView(scan);
   const { lastRun } = scan;
-  if (failure !== undefined && (lastRun === null || lastRun.at < failure.at)) {
-    return failure.reason === "offline"
-      ? { status: "offline", words: { kind: "offline" }, percent: null, action: null }
-      : {
-          status: "error",
-          words: { kind: "failed", reason: failure.reason },
-          percent: null,
-          action: "retry",
-        };
-  }
+  if (failure !== undefined && (lastRun === null || lastRun.at < failure.at))
+    return failureView(failure.reason, canReconnect);
   const action = canStart ? "scan" : null;
   if (lastRun === null) {
     return { status: "idle", words: { kind: "never" }, percent: null, action };

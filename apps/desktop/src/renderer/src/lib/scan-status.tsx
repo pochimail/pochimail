@@ -11,7 +11,7 @@ const REFRESH_EVERY_MS = 1000;
 
 type ScanState = {
   readonly jobs: readonly ScanJob[];
-  /** The newest scan that finished: this session's, else the one kept on this device. */
+  /** The newest scan that finished: seen ending in this session, else the newer of the record in `last-scan-store` (localStorage) and the worker's `digest.get` `generatedAt`. */
   readonly lastRun: LastRun | null;
   readonly progress: Readonly<Record<string, SeenProgress>>;
 };
@@ -30,7 +30,7 @@ export type ScanStatus = {
   readonly processed: number;
   /** `null` while any account cannot say how many emails it has. */
   readonly total: number | null;
-  /** The newest scan that finished: this session's, else the one kept on this device. */
+  /** The newest scan that finished: seen ending in this session, else the newer of the record in `last-scan-store` (localStorage) and the worker's `digest.get` `generatedAt`. */
   readonly lastRun: LastRun | null;
   pause: ScanAction;
   resume: ScanAction;

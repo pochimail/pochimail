@@ -15,7 +15,6 @@ import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
-import { syncMessages } from "./sync-messages.ts";
 
 /**
  * French catalog. Typed against the English keys: a missing key or a renamed placeholder fails
@@ -35,7 +34,6 @@ export const fr = {
   ...explainMessages.fr,
   ...modelsMessages.fr,
   ...aiModelMessages.fr,
-  ...syncMessages.fr,
   "shell.loading": entry("Démarrage…", []),
 
   "tray.open": entry("Ouvrir Pochimail", []),

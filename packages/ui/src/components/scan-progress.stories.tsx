@@ -1,5 +1,5 @@
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
-import { ScanProgress } from "@pochimail/ui/components/scan-progress";
+import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator } from "./story-utils";
 
@@ -47,8 +47,16 @@ export const UnknownTotalStill: Story = {
   decorators: [animationsOff, inShell],
   render: () => <ScanProgress>Reading your mailbox</ScanProgress>,
 };
+export const Paused: Story = {
+  decorators: shell,
+  render: () => <ScanProgressPaused value={42}>Paused</ScanProgressPaused>,
+};
 export const DeterminateDark: Story = { decorators: shellDark };
 export const UnknownTotalDark: Story = {
   decorators: shellDark,
   render: () => <ScanProgress>Reading your mailbox</ScanProgress>,
+};
+export const PausedDark: Story = {
+  decorators: shellDark,
+  render: () => <ScanProgressPaused value={42}>Paused</ScanProgressPaused>,
 };

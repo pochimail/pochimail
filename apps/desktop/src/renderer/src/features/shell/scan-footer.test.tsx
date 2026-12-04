@@ -28,6 +28,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
     /** When the worker's newest digest was generated: a scan ended then. */
     digestAt: undefined as string | undefined,
     calls: [] as string[],
+    failStart: false,
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
     listeners: [] as ((event: EventOf<"app.events">) => void)[],
     appEvents: (event: EventOf<"app.events">) => {
@@ -60,7 +61,12 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
         state.jobs.filter((job) => asked.includes(job.accountId)),
       "scan.start": ({ accountId }) => {
         state.calls.push(`start:${accountId}`);
+        if (state.failStart) throw new Error("down");
         return { jobId: `job-${accountId}` };
+      },
+      "accounts.reconnect": ({ accountId }) => {
+        state.calls.push(`reconnect:${accountId}`);
+        return { status: "reconnected" as const };
       },
       "scan.pause": ({ jobId }) => {
         state.calls.push(`pause:${jobId}`);
@@ -199,23 +205,70 @@ describe("scan status line", () => {
     expect(inLine().queryByRole("button")).toBeNull();
   });
 
-  it("says offline without an action, and offers Retry with the reason for any other failure (guards a Retry that cannot help, or a silent failure)", async () => {
-    // Guards: a failure with no words, or an offline state with a Retry that fails again.
+  it("offers Retry after an offline failure and starts the scan by itself when the network is back (guards a scan left stopped after the connection returned)", async () => {
+    // Guards: an offline line with no way forward, or a scan that waits for a click after the network returned.
+    const user = userEvent.setup();
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "Online" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(state.calls).toEqual([]);
+
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    expect(inLine().getByText("Offline. I’ll pick up when you’re back.")).toBeTruthy();
+    await user.click(inLine().getByRole("button", { name: /^Retry/ }));
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+    await waitFor(() => expect(statusOf()).toBe("idle"));
+
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    state.appEvents({ type: "Online" });
+    await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a1"]));
+    await waitFor(() => expect(statusOf()).toBe("idle"));
+  });
+
+  it("says so when the scan cannot start again after the network returned (guards a silent failure of the automatic start)", async () => {
+    // Guards: an automatic start that fails and leaves the line saying nothing.
     const state = setup();
     await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
     await waitFor(() => expect(statusOf()).toBe("offline"));
-    expect(inLine().getByText("Offline. I’ll check when you’re back")).toBeTruthy();
-    expect(inLine().queryByRole("button")).toBeNull();
+    state.failStart = true;
+    state.appEvents({ type: "Online" });
+    await waitFor(() => expect(statusOf()).toBe("error"));
+    expect(inLine().getByText("Something interrupted the scan. Nothing was changed.")).toBeTruthy();
+    expect(inLine().getByRole("button", { name: /^Retry/ })).toBeTruthy();
+  });
 
+  it("offers Retry with the reason for any other failure, and the network coming back does not restart it (guards a silent failure, or a scan started for a failure the network did not cause)", async () => {
+    // Guards: a failure with no words, or an automatic restart of a scan that did not stop for lack of network.
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "model-unavailable" });
     await waitFor(() => expect(statusOf()).toBe("error"));
     expect(
       inLine().getByText("The local model isn’t ready yet. Try again in a moment."),
     ).toBeTruthy();
+    state.appEvents({ type: "Online" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(state.calls).toEqual([]);
     await userEvent.setup().click(inLine().getByRole("button", { name: /^Retry/ }));
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
     await waitFor(() => expect(statusOf()).toBe("idle"));
+  });
+
+  it("offers Reconnect, not Retry, when a sign-in expired, and opens the reconnect flow for that account (guards a Retry that fails again until the person signs in)", async () => {
+    // Guards: a Retry that cannot work, or a Reconnect that does not reach the account that lost access.
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "NeedsReauth", accountId: "a1", provider: "Gmail" });
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "auth-expired" });
+    await waitFor(() => expect(statusOf()).toBe("error"));
+    expect(inLine().getByText("An account needs to be reconnected.")).toBeTruthy();
+    expect(inLine().queryByRole("button", { name: /^Retry/ })).toBeNull();
+    await userEvent.setup().click(await inLine().findByRole("button", { name: "Reconnect" }));
+    await waitFor(() => expect(state.calls).toEqual(["reconnect:a1"]));
   });
 
   it("drops a failure once a later scan has finished (guards an error that outlives the scan that fixed it)", async () => {

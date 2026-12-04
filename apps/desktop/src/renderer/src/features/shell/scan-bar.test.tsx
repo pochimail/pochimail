@@ -20,7 +20,7 @@ const zero = {
   newsletter: 0,
   promotion: 0,
 };
-const indicator = () => screen.queryByRole("progressbar", { name: "Syncing your email" });
+const indicator = () => screen.queryByRole("progressbar", { name: "Reading" });
 
 const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
   const { port1, port2 } = new MessageChannel();
@@ -105,19 +105,17 @@ describe("scan bar", () => {
     // Guards: a progress bar scoped to one page, or one that stays after the scan completes.
     const user = userEvent.setup();
     const state = setup();
-    const bar = await screen.findByRole("progressbar", { name: "Syncing your email" });
+    const bar = await screen.findByRole("progressbar", { name: "Reading" });
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
 
     await user.click(within(nav).getByRole("link", { name: "Settings" }));
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Syncing your email" })).toBe(bar);
+    expect(screen.getByRole("progressbar", { name: "Reading" })).toBe(bar);
 
     await state.progress({ accountId: "a1", phase: "classifying", processed: 25, total: 100 });
     await waitFor(() =>
       expect(
-        screen
-          .getByRole("progressbar", { name: "Syncing your email" })
-          .getAttribute("aria-valuenow"),
+        screen.getByRole("progressbar", { name: "Reading" }).getAttribute("aria-valuenow"),
       ).toBe("25"),
     );
 
@@ -129,7 +127,7 @@ describe("scan bar", () => {
   it("clears on failure and cancellation reported by the worker (guards a bar left over after the scan stopped)", async () => {
     // Guards: a bar left on screen when the worker reports failure or cancellation.
     const state = setup([activeJob], "/settings");
-    expect(await screen.findByRole("progressbar", { name: "Syncing your email" })).toBeTruthy();
+    expect(await screen.findByRole("progressbar", { name: "Reading" })).toBeTruthy();
 
     state.jobs = [];
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
@@ -137,17 +135,27 @@ describe("scan bar", () => {
 
     state.jobs = [activeJob];
     await state.progress({ accountId: "a1", phase: "classifying", processed: 5, total: 100 });
-    expect(await screen.findByRole("progressbar", { name: "Syncing your email" })).toBeTruthy();
+    expect(await screen.findByRole("progressbar", { name: "Reading" })).toBeTruthy();
 
     state.jobs = [];
     state.appEvents({ type: "ScanCancelled", accountId: "a1", jobId: "j1" });
     await waitFor(() => expect(indicator()).toBeNull());
   });
 
+  // Guards: a paused scan drawn as a running one, or named with other words than the status line.
+  it("draws a paused scan as a still line named Paused, like the status line says", async () => {
+    setup([{ ...activeJob, status: "paused" }]);
+    const bar = await screen.findByRole("progressbar", { name: "Paused" });
+    expect(bar.closest('[data-slot="scan-progress-paused"]')).not.toBeNull();
+    expect(document.querySelector('[data-slot="scan-status-line"]')?.textContent).toContain(
+      "Paused",
+    );
+  });
+
   // Guards: a scan whose total no provider reports drawn as an empty bar or announced as 0%.
   it("is indeterminate while the total is unknown and determinate once it is known", async () => {
     const state = setup();
-    const bar = await screen.findByRole("progressbar", { name: "Syncing your email" });
+    const bar = await screen.findByRole("progressbar", { name: "Reading" });
     expect(bar.hasAttribute("aria-valuenow")).toBe(false);
 
     await state.progress({ accountId: "a1", phase: "classifying", processed: 10, total: 40 });
@@ -162,7 +170,7 @@ describe("scan bar", () => {
     cleanup();
 
     const state = setup();
-    expect(await screen.findByRole("progressbar", { name: "Syncing your email" })).toBeTruthy();
+    expect(await screen.findByRole("progressbar", { name: "Reading" })).toBeTruthy();
     await waitFor(() => expect(state.emitters.get("a1")?.length).toBeGreaterThan(0));
     cleanup();
     await waitFor(() => expect(state.stopped).toBeGreaterThan(0));

@@ -1,5 +1,5 @@
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
-import { ScanProgress } from "@pochimail/ui/components/scan-progress";
+import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
@@ -78,4 +78,15 @@ it("does not transition the fill when Animations are off", () => {
   expect(
     document.querySelector<HTMLElement>('[data-slot="scan-progress-fill"]')?.style.transition,
   ).toBe("");
+});
+
+// Guards: a paused scan drawn like a running one (a fill or a glide), or one that loses its name and value.
+it("draws a pause as one still line, named, that keeps the value", () => {
+  const { container } = render(<ScanProgressPaused value={42}>Paused</ScanProgressPaused>);
+  expect(screen.getByRole("progressbar", { name: "Paused" }).getAttribute("aria-valuenow")).toBe(
+    "42",
+  );
+  expect(container.querySelector('[data-slot="scan-progress-fill"]')).toBeNull();
+  expect(container.querySelector('[class*="animate-"]')).toBeNull();
+  expect(announcement()).toBe("Paused");
 });
