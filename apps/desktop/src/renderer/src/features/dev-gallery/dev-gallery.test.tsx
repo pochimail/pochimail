@@ -78,11 +78,11 @@ const momentEntry: Record<string, string> = {
   "Scan, total unknown": "ScanProgressUnknown",
   "Pochi idle flourish": "PochiIdleFlourish",
   "Pochi finds something": "PochiFindsSomething",
-  "Summary arrives": "SummarySheet",
+  "Sheet arrives": "SheetArrives",
   "Choices respond": "ChoicesRespond",
   "Screen to screen": "ScreenToScreen",
   // Panels and menus share the sheet's enter motion (fade + scale/slide from the trigger).
-  "Panels and menus": "SummarySheet",
+  "Panels and menus": "SheetArrives",
 };
 const stateEntry: Record<string, string> = {
   SignInCancelledState: "SignInCancelled",
@@ -104,11 +104,9 @@ describe("dev gallery", () => {
     expect(entries("motion")).toEqual(expect.arrayContaining(moments.map((m) => momentEntry[m])));
     expect(Object.keys(requiredStates).filter((s) => stateEntry[s] === undefined)).toEqual([]);
     expect(entries("state").sort()).toEqual(
-      [
-        ...Object.keys(requiredStates).map((s) => stateEntry[s]),
-        // The Scan dock's own states (features/shell/scan-dock.stories.tsx) are reviewable here too.
-        ...["ScanIdle", "ScanFirstRun", "ScanRunning", "ScanPaused", "ScanDone", "ScanFailed"],
-      ].sort(),
+      Object.keys(requiredStates)
+        .map((s) => stateEntry[s])
+        .sort(),
     );
   });
 

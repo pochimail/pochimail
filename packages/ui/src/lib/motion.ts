@@ -37,8 +37,6 @@ export const MOTION = {
   /** Infrequent, randomized gap between idle flourishes. */
   mascotIdleMinGapMs: 9000,
   mascotIdleMaxGapMs: 18000,
-  /** The Scan control's Pochi: one slow bob while it reads. Not in the board. */
-  peekBobMs: 2800,
   /** Pochi's presence (PochiPresence): softer and longer than the rest, calm springs. Not in the board. */
   presenceBreathMs: 5200,
   presenceSleepyBreathMs: 7500,
@@ -50,9 +48,6 @@ export const MOTION = {
   /** ScanProgress while the total is unknown: one calm glide. Not in the board. */
   scanGlideMs: 2400,
 } as const;
-
-/** Spring for Pochi sliding up or down at the Scan control (a spring, not a linear slide). */
-export const PEEK_SPRING = { stiffness: 260, damping: 22 } as const;
 
 /** Opacity-only fades (row fade, reduced-motion cross-fade). */
 export const MOTION_FADE_EASE = "ease-out";

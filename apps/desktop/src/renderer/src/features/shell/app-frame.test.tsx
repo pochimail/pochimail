@@ -91,7 +91,6 @@ const setup = (
         },
       }),
       "scan.status": () => [],
-      "digest.get": () => ({ ready: false, itemCount: 0, archived: 0, saved: 0, unsubscribed: 0 }),
       "settings.get": () => ({
         autonomy: "suggest" as const,
         capabilities: {
@@ -223,7 +222,7 @@ describe("app frame", () => {
   const link = (nav: ReturnType<typeof within>, name: string) =>
     nav.getByRole("link", { name: new RegExp(`^${name}(, empty)?[\\d,]*$`) });
 
-  // Guards: a sidebar that looks empty or broken when a new account has no mail, or a 0 dimmed below readable contrast (#291).
+  // Guards: a sidebar that looks empty or broken when a new account has no mail, or a 0 dimmed below readable contrast.
   it("lists all five types for an account with no mail, each muted and named empty", async () => {
     const state = setup();
     state.mailboxes.a1 = { ...zero };
@@ -242,7 +241,7 @@ describe("app frame", () => {
     }
   });
 
-  // Guards: an entry that stays muted after mail arrives, or one that needs a reload (#291).
+  // Guards: an entry that stays muted after mail arrives, or one that needs a reload.
   it("shows every type at all times and un-mutes one as soon as it gets mail, without a reload", async () => {
     const state = setup();
     const nav = await sidebar();
@@ -280,7 +279,7 @@ describe("app frame", () => {
     await waitFor(() =>
       expect(nav.getByRole("link", { name: /Personal/ }).textContent).toContain("2"),
     );
-    // One account lists the same sections as All accounts: the empty ones stay, muted (#291).
+    // One account lists the same sections as All accounts: the empty ones stay, muted.
     for (const name of TYPE_NAMES) expect(link(nav, name)).toBeTruthy();
     expect(link(nav, "Newsletters").getAttribute("aria-label")).toBe("Newsletters, empty");
     expect(link(nav, "Transactional").textContent).toContain("3");

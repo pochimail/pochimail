@@ -21,8 +21,8 @@ const isQuiet = (at: number): boolean => {
 
 const SCREEN_OF_KIND: Record<NotifyMessage["kind"], NotificationScreen> = {
   "scan-complete": "overview",
-  "digest-ready": "review",
-  "review-waiting": "review",
+  "digest-ready": "overview",
+  "review-waiting": "overview",
 };
 
 export interface ShownNotification {

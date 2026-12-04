@@ -24,7 +24,7 @@ const presenceOf: Record<ScanStatus, Exclude<PochiState, "lookToward">> = {
   error: "idle",
 };
 
-/** The quiet scan status at the foot of the sidebar: one row, a rule above, no colored block. Pochi's state, the status, the action; a long status wraps the action to the next line. */
+/** The quiet scan status at the foot of the sidebar: one row, a rule above, no colored block. Pochi's state, the status, the action; a long status wraps the action to the next line. In the icon rail it keeps Pochi and the action, and the status is read by assistive tech only. */
 function ScanStatusLine({
   status,
   percent,
@@ -38,7 +38,7 @@ function ScanStatusLine({
       data-slot="scan-status-line"
       data-status={status}
       className={cn(
-        "flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border px-2.5 pt-2.5 pb-1 text-caption",
+        "flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border px-2.5 pt-2.5 pb-1 text-caption @max-desktop:flex-col @max-desktop:px-0",
         className,
       )}
       {...props}
@@ -46,7 +46,7 @@ function ScanStatusLine({
       <PochiPresence state={presenceOf[status]} size="mini" className="shrink-0" />
       <span
         className={cn(
-          "min-w-24 flex-1 break-words",
+          "min-w-24 flex-1 break-words @max-desktop:sr-only @max-desktop:min-w-0",
           status === "error" ? "text-foreground" : "text-muted-foreground",
         )}
       >
@@ -59,14 +59,14 @@ function ScanStatusLine({
           </span>
         ) : null}
       </span>
-      {action ? <span className="ml-auto">{action}</span> : null}
+      {action ? <span className="ml-auto @max-desktop:ml-0">{action}</span> : null}
     </div>
   );
 }
 
 type ScanStatusActionProps = ButtonProps & {
   /** The keyboard shortcut, shown as a hint, e.g. "⌘R". */
-  shortcut?: string;
+  shortcut?: string | undefined;
 };
 
 /** A quiet text button for the status line, with the shortcut as a hint. */
@@ -81,7 +81,7 @@ function ScanStatusAction({ shortcut, children, className, ...props }: ScanStatu
     >
       {children}
       {shortcut ? (
-        <kbd className="rounded-sm border border-ink-3 px-1 font-sans text-overline font-medium text-muted-foreground forced-colors:border-[CanvasText]">
+        <kbd className="@max-desktop:hidden rounded-sm border border-ink-3 px-1 font-sans text-overline font-medium text-muted-foreground forced-colors:border-[CanvasText]">
           {shortcut}
         </kbd>
       ) : null}

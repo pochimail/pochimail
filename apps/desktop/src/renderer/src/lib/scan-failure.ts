@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Why the last scan stopped, as `ScanFailed` reports it; `undefined` until one fails and again once the person retries. */
+/** Why the last scan stopped, as `ScanFailed` reports it. */
 export type ScanFailureReason =
   | "offline"
   | "rate-limited"
@@ -8,19 +8,22 @@ export type ScanFailureReason =
   | "model-unavailable"
   | "unknown";
 
-let failure: ScanFailureReason | undefined;
+export type ScanFailure = { readonly reason: ScanFailureReason; readonly at: number };
+
+let failure: ScanFailure | undefined;
 const listeners = new Set<() => void>();
 
-const publish = (next: ScanFailureReason | undefined) => {
+const publish = (next: ScanFailure | undefined) => {
   failure = next;
   for (const listener of listeners) listener();
 };
 
-export const recordScanFailure = (reason: ScanFailureReason): void => publish(reason);
+export const recordScanFailure = (reason: ScanFailureReason): void =>
+  publish({ reason, at: Date.now() });
 export const clearScanFailure = (): void => publish(undefined);
 
-/** The scan dock's error state: one process-wide value, so every screen's dock agrees. */
-export function useScanFailure(): ScanFailureReason | undefined {
+/** The last failure, until the person retries: one process-wide value, so every screen agrees. */
+export function useScanFailure(): ScanFailure | undefined {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);

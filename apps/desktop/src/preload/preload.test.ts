@@ -132,15 +132,16 @@ describe("preload surface", () => {
     ) => void;
     const seen: string[] = [];
 
+    deliver({}, "overview");
     deliver({}, "review");
     deliver({}, "https://evil.example");
     const stop = api.onOpenScreen((screen) => void seen.push(screen));
     deliver({}, "overview");
     deliver({}, { screen: "overview" });
     stop();
-    deliver({}, "review");
+    deliver({}, "overview");
 
-    expect(seen).toEqual(["review", "overview"]);
+    expect(seen).toEqual(["overview", "overview"]);
   });
 
   // Guards: the Download call taking a URL from the page, or a bad version or answer crossing the bridge unchecked.

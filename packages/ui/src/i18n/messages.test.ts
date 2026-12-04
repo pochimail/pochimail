@@ -20,11 +20,8 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
       }
     expect(messages["overview.see.promotions"].text).toContain("promotion");
   });
-  // Guards: the pre-ADR-0012 "nothing is deleted" reassurance creeping back into the copy (#114).
-  it("drops the 'nothing is deleted' reassurance from the summary, notifications and setup copy", () => {
-    expect(messages["summary.sentence"].text).not.toMatch(/nothing was deleted/i);
-    expect(fr["summary.sentence"].text).not.toMatch(/rien n’a été supprimé/i);
-    expect(ja["summary.sentence"].text).not.toContain("削除したものはありません");
+  // Guards: the pre-ADR-0012 "nothing is deleted" reassurance creeping back into the copy.
+  it("drops the 'nothing is deleted' reassurance from the setup copy", () => {
     expect(messages["setup.invariants"].text).not.toMatch(/never delete/i);
     expect(fr["setup.invariants"].text).not.toMatch(/ne supprime jamais rien/i);
     expect(ja["setup.invariants"].text).not.toContain("何も削除せず");

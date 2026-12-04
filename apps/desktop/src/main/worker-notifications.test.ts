@@ -70,7 +70,7 @@ describe("showWorkerNotifications", () => {
     shown[0]?.click();
     shown[1]?.click();
 
-    expect(open.mock.calls).toEqual([["overview"], ["review"]]);
+    expect(open.mock.calls).toEqual([["overview"], ["overview"]]);
   });
 
   it("shows one notification per kind per window (guards a notification storm from repeated events)", () => {

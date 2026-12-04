@@ -11,12 +11,10 @@ import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
 import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
-import { reviewMessages } from "./review-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
-import { summaryMessages } from "./summary-messages.ts";
 import { syncMessages } from "./sync-messages.ts";
 
 /**
@@ -25,22 +23,12 @@ import { syncMessages } from "./sync-messages.ts";
  */
 export const fr = {
   ...sizeMessages.fr,
-  "review.counts.title": entry("Ce que j’ai trouvé", []),
-  "review.counts.toReview": entry("À examiner", []),
-  "review.counts.waiting": entry("Qui vous attendent", []),
-  "review.counts.deadlines": entry("Avec une échéance", []),
-  "review.counts.important": entry("De personnes importantes", []),
-  "review.cleanable.title": entry("À nettoyer sans risque", []),
   ...errorMessages.fr,
   ...scanMessages.fr,
-  ...reviewMessages.fr,
   ...reviewListMessages.fr,
   ...reviewFilterMessages.fr,
   ...activityMessages.fr,
   ...documentsMessages.fr,
-  "review.loading": entry("Chargement de votre examen", []),
-  "review.error.title": entry("Je n’ai pas pu charger votre examen.", []),
-  ...summaryMessages.fr,
   ...overviewMessages.fr,
   ...overviewPlanMessages.fr,
 

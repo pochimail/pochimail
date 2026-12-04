@@ -24,7 +24,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
         <Button variant="secondary" size="sm" onClick={() => setPaused((p) => !p)}>
           {paused ? t("overview.resume", {}, options) : t("overview.pause", {}, options)}
         </Button>
-        <Button size="sm">{t("overview.viewSummary", {}, options)}</Button>
+        <Button size="sm">{t("scan.line.scanNow", {}, options)}</Button>
       </StatusStrip>
       <ul className="m-0 min-w-0 p-0">
         <RecommendationRow
@@ -35,7 +35,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
         />
       </ul>
       <p className="m-0 min-w-0 text-ui break-words text-foreground-tertiary">
-        {t("summary.from", { date: "2026-11-19T12:00:00Z", device }, options)}
+        {t("scan.line.done", { count: 1240 }, options)}
       </p>
     </div>
   );

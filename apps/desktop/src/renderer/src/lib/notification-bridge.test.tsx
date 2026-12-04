@@ -27,9 +27,9 @@ it("opens the screen a clicked notification names and stops listening when unmou
   await router.load();
   const view = render(<NotificationBridge router={router} />);
 
-  listener?.("review");
+  listener?.("overview");
 
-  await waitFor(() => expect(router.state.location.pathname).toBe("/review"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/overview"));
   view.unmount();
   expect(stop).toHaveBeenCalledOnce();
 });

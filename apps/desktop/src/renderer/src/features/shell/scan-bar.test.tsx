@@ -67,7 +67,6 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
           totalSize: 0,
         },
       }),
-      "digest.get": () => ({ ready: false, itemCount: 0, archived: 0, saved: 0, unsubscribed: 0 }),
       "settings.get": () => ({
         autonomy: "suggest" as const,
         capabilities: {
@@ -101,7 +100,7 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
   return state;
 };
 
-describe("sync progress", () => {
+describe("scan bar", () => {
   it("stays visible across navigation and clears when the scan completes (guards a per-page or stuck bar)", async () => {
     // Guards: a progress bar scoped to one page, or one that stays after the scan completes.
     const user = userEvent.setup();
@@ -145,17 +144,14 @@ describe("sync progress", () => {
     await waitFor(() => expect(indicator()).toBeNull());
   });
 
-  // Guards: a scan stopped by a missing model shown as a generic interruption, or as if mail had been sorted.
-  it("says the email is not checked yet when the model is unavailable (guards a silent zero)", async () => {
-    const state = setup([], "/settings");
-    const idle = state.listeners.length;
-    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(idle));
-    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "model-unavailable" });
-    expect(
-      await screen.findByText(
-        "The local model is not available, so your email is not checked yet. Try again in a moment.",
-      ),
-    ).toBeTruthy();
+  // Guards: a scan whose total no provider reports drawn as an empty bar or announced as 0%.
+  it("is indeterminate while the total is unknown and determinate once it is known", async () => {
+    const state = setup();
+    const bar = await screen.findByRole("progressbar", { name: "Syncing your email" });
+    expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 10, total: 40 });
+    await waitFor(() => expect(bar.getAttribute("aria-valuenow")).toBe("25"));
   });
 
   it("shows nothing without a live scan and unsubscribes on unmount (guards a fake timer or leaked listener)", async () => {

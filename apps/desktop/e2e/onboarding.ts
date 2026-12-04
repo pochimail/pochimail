@@ -14,3 +14,15 @@ export async function startChecking(page: Page): Promise<void> {
   await start.click();
   await expect(page.getByRole("heading", { level: 1, name: copy("overview.title") })).toBeVisible();
 }
+
+/** A page every 50 ms keeps the first scan of the small fixture running for about a second, so the shell is mounted before it ends. */
+export const FIRST_SCAN_PACE_MS = 50;
+
+/** The first scan has ended: the sidebar's status line says so for the next minute. */
+export async function waitForScan(page: Page): Promise<void> {
+  await expect(page.locator('[data-slot="scan-status-line"]')).toHaveAttribute(
+    "data-status",
+    "done",
+    { timeout: 30_000 },
+  );
+}

@@ -1,0 +1,220 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
+import { App } from "../../app/app.tsx";
+import { clearScanFailure } from "../../lib/scan-failure.ts";
+import { createAppRouter } from "../../router.tsx";
+
+afterEach(() => {
+  cleanup();
+  clearScanFailure();
+  window.localStorage.clear();
+});
+
+type Job = OutputOf<"scan.status">[number];
+const zero = { personal: 0, transactional: 0, notification: 0, newsletter: 0, promotion: 0 };
+
+const setup = (jobs: Job[] = [], accountIds = ["a1"]) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  const state = {
+    jobs: [...jobs],
+    calls: [] as string[],
+    emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
+    listeners: [] as ((event: EventOf<"app.events">) => void)[],
+    appEvents: (event: EventOf<"app.events">) => {
+      for (const send of state.listeners) send(event);
+    },
+    progress: async (event: EventOf<"scan.progress">) => {
+      await waitFor(() => expect(state.emitters.get(event.accountId)?.length).toBeGreaterThan(0));
+      for (const emit of state.emitters.get(event.accountId) ?? []) emit(event);
+    },
+  };
+  serveRpc(fromDomPort(port2), {
+    procedures: {
+      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
+      "accounts.list": () =>
+        accountIds.map((id) => ({
+          id,
+          provider: "google" as const,
+          displayName: `${id}@example.test`,
+        })),
+      "mailbox.types": () => zero,
+      "scan.status": ({ accountIds: asked }) =>
+        state.jobs.filter((job) => asked.includes(job.accountId)),
+      "scan.start": ({ accountId }) => {
+        state.calls.push(`start:${accountId}`);
+        return { jobId: `job-${accountId}` };
+      },
+      "scan.pause": ({ jobId }) => {
+        state.calls.push(`pause:${jobId}`);
+        state.jobs = state.jobs.map((job) =>
+          job.jobId === jobId ? { ...job, status: "paused" } : job,
+        );
+      },
+      "scan.resume": ({ jobId }) => {
+        state.calls.push(`resume:${jobId}`);
+        state.jobs = state.jobs.map((job) =>
+          job.jobId === jobId ? { ...job, status: "running" } : job,
+        );
+      },
+      "overview.get": () => ({
+        scanned: 0,
+        toReview: 0,
+        waiting: 0,
+        deadlines: 0,
+        important: 0,
+        oldestWaitingDays: 0,
+        cleanable: [],
+        figures: {
+          archived: 0,
+          savedCount: 0,
+          savedSize: 0,
+          deletableSize: 0,
+          unsubscribed: 0,
+          totalSize: 0,
+        },
+      }),
+      "settings.get": () => ({
+        autonomy: "suggest" as const,
+        capabilities: {
+          "catch-what-matters": true,
+          declutter: true,
+          organize: true,
+          "save-documents": true,
+        },
+        notifications: true,
+      }),
+    },
+    subscriptions: {
+      "scan.progress": ({ accountId }, emit) => {
+        state.emitters.set(accountId, [...(state.emitters.get(accountId) ?? []), emit]);
+        return undefined;
+      },
+      "app.events": (_input, emit) => {
+        state.listeners.push(emit);
+        return undefined;
+      },
+    },
+  });
+  const client = createRpcClient(fromDomPort(port1));
+  const router = createAppRouter(
+    { getWorkerClient: () => Promise.resolve(client) },
+    { initialEntries: ["/settings"] },
+  );
+  render(<App workerClient={client} router={router} />);
+  return state;
+};
+
+const line = () => document.querySelector<HTMLElement>('[data-slot="scan-status-line"]');
+const statusOf = () => line()?.getAttribute("data-status");
+const inLine = () => {
+  const found = line();
+  if (found === null) throw new Error("the status line is not mounted");
+  return within(found);
+};
+
+describe("scan status line", () => {
+  it("offers Scan now with its shortcut and starts every account (guards a scan that starts only the first account)", async () => {
+    // Guards: a footer without Scan, or a Scan that starts one account.
+    const state = setup([], ["a1", "a2"]);
+    const scan = await screen.findByRole("button", { name: /^Scan now/ });
+    expect(scan.textContent).toContain("Ctrl R");
+    await waitFor(() => expect(statusOf()).toBe("idle"));
+    expect(inLine().getByText("Nothing checked yet")).toBeTruthy();
+    await userEvent.setup().click(scan);
+    await waitFor(() => expect(state.calls).toEqual(["start:a1", "start:a2"]));
+  });
+
+  it("starts a scan from the keyboard shortcut on any screen and ignores it while one runs (guards a second job on top of a running scan)", async () => {
+    // Guards: the shortcut doing nothing, or starting a scan while one already runs.
+    const state = setup();
+    await screen.findByRole("button", { name: /^Scan now/ });
+    fireEvent.keyDown(window, { key: "r", ctrlKey: true });
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+
+    state.jobs = [{ accountId: "a1", jobId: "job-a1", status: "running", processed: 1 }];
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 1, total: 10 });
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    fireEvent.keyDown(window, { key: "r", ctrlKey: true });
+    expect(state.calls).toEqual(["start:a1"]);
+  });
+
+  it("pauses and resumes only live jobs through the worker, and offers no other action (guards Pause that restarts finished scans, or a second control)", async () => {
+    // Guards: Pause that starts a scan, or a state with more than one action.
+    const user = userEvent.setup();
+    const state = setup([{ accountId: "a1", jobId: "job-a1", status: "running", processed: 10 }]);
+    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(statusOf()).toBe("paused");
+    expect(inLine().getAllByRole("button")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Resume" }));
+    expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(state.calls).toEqual(["pause:job-a1", "resume:job-a1"]);
+  });
+
+  it("shows Resume when the app opens while the worker's scan is paused (guards pause state kept only in the component)", async () => {
+    setup([{ accountId: "a1", jobId: "job-a1", status: "paused", processed: 400 }]);
+    expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("shows a percentage only while the total is known (guards 'Scanning 0%' before any provider reports a total)", async () => {
+    // Guards: a percentage read as 0% while the total is unknown.
+    const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 200, total: null });
+    await waitFor(() => expect(inLine().getByText("Reading")).toBeTruthy());
+    expect(line()?.textContent).not.toContain("%");
+
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 200, total: 800 });
+    expect(await inLine().findByText("25%")).toBeTruthy();
+  });
+
+  it("says done with the count when the scan ends, then offers nothing until it is a plain 'checked' line (guards a stale scanning line)", async () => {
+    // Guards: a status line that stays on "scanning" after the scan ended, or loses the count.
+    const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    state.jobs = [];
+    await state.progress({ accountId: "a1", phase: "done", processed: 200, total: 200 });
+    await waitFor(() => expect(statusOf()).toBe("done"));
+    expect(inLine().getByText("Done · 200 emails")).toBeTruthy();
+    expect(inLine().queryByRole("button")).toBeNull();
+  });
+
+  it("says offline without an action, and offers Retry with the reason for any other failure (guards a Retry that cannot help, or a silent failure)", async () => {
+    // Guards: a failure with no words, or an offline state with a Retry that fails again.
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    expect(inLine().getByText("Offline. I’ll check when you’re back")).toBeTruthy();
+    expect(inLine().queryByRole("button")).toBeNull();
+
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "model-unavailable" });
+    await waitFor(() => expect(statusOf()).toBe("error"));
+    expect(
+      inLine().getByText("The local model isn’t ready yet. Try again in a moment."),
+    ).toBeTruthy();
+    await userEvent.setup().click(inLine().getByRole("button", { name: /^Retry/ }));
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+    await waitFor(() => expect(statusOf()).toBe("idle"));
+  });
+
+  it("drops a failure once a later scan has finished (guards an error that outlives the scan that fixed it)", async () => {
+    // Guards: an old failure shown again after a later scan completed.
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "rate-limited" });
+    await waitFor(() => expect(statusOf()).toBe("error"));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await state.progress({ accountId: "a1", phase: "done", processed: 50, total: 50 });
+    await waitFor(() => expect(statusOf()).toBe("done"));
+  });
+});

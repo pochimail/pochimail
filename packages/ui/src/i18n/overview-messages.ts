@@ -17,8 +17,6 @@ export const overviewMessages = {
     "overview.figure.archived": { text: "emails archived", params: [] },
     "overview.figure.saved": { text: "attachments saved", params: [] },
     "overview.figure.unsubscribed": { text: "newsletters unsubscribed", params: [] },
-    "overview.review": { text: "Review", params: [] },
-    "overview.viewSummary": { text: "View summary", params: [] },
     "overview.catch.title": { text: "Needs your attention", params: [] },
     "overview.clean.title": { text: "Clean up", params: [] },
     "overview.accounts": {
@@ -67,7 +65,6 @@ export const overviewMessages = {
     },
     "overview.pause": { text: "Pause", params: [] },
     "overview.resume": { text: "Resume", params: [] },
-    "overview.nothingToClean": { text: "Nothing to clean up right now.", params: [] },
     "overview.empty.title": { text: "No emails yet", params: [] },
     "overview.empty.description": {
       text: "Connect Gmail or Outlook and I’ll find the newsletters and promotions you can clean up.",
@@ -100,8 +97,6 @@ export const overviewMessages = {
     "overview.figure.archived": { text: "emails archivés", params: [] },
     "overview.figure.saved": { text: "pièces jointes enregistrées", params: [] },
     "overview.figure.unsubscribed": { text: "newsletters désabonnées", params: [] },
-    "overview.review": { text: "Examiner", params: [] },
-    "overview.viewSummary": { text: "Voir le résumé", params: [] },
     "overview.catch.title": { text: "À traiter", params: [] },
     "overview.clean.title": { text: "Nettoyer", params: [] },
     "overview.accounts": {
@@ -159,7 +154,6 @@ export const overviewMessages = {
     },
     "overview.pause": { text: "Pause", params: [] },
     "overview.resume": { text: "Reprendre", params: [] },
-    "overview.nothingToClean": { text: "Rien à nettoyer pour le moment.", params: [] },
     "overview.empty.title": { text: "Aucun email pour l’instant", params: [] },
     "overview.empty.description": {
       text: "Connectez Gmail ou Outlook et je trouverai les newsletters et promotions que vous pouvez nettoyer.",
@@ -195,8 +189,6 @@ export const overviewMessages = {
     "overview.figure.archived": { text: "アーカイブしたメール", params: [] },
     "overview.figure.saved": { text: "保存した添付ファイル", params: [] },
     "overview.figure.unsubscribed": { text: "登録解除したニュースレター", params: [] },
-    "overview.review": { text: "確認する", params: [] },
-    "overview.viewSummary": { text: "まとめを見る", params: [] },
     "overview.catch.title": { text: "対応が必要なもの", params: [] },
     "overview.clean.title": { text: "整理", params: [] },
     "overview.accounts": { text: "{count, plural, other {#件のアカウント}}", params: ["count"] },
@@ -242,7 +234,6 @@ export const overviewMessages = {
     },
     "overview.pause": { text: "一時停止", params: [] },
     "overview.resume": { text: "再開", params: [] },
-    "overview.nothingToClean": { text: "今、整理できるものはありません。", params: [] },
     "overview.empty.title": { text: "まだメールがありません", params: [] },
     "overview.empty.description": {
       text: "GmailまたはOutlookを接続すると、整理できるニュースレターや広告メールを見つけます。",

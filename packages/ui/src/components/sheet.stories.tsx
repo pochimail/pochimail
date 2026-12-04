@@ -10,7 +10,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@pochimail/ui/components/sheet";
-import { t } from "@pochimail/ui/i18n/format.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
@@ -23,28 +22,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The summary content is composed later in the feature (M4-15); this shows the sheet fits it with plain primitives. */
-const SummarySheet = ({
+/** A sheet with plain primitives: a header, a few figures, a choice and two actions. */
+const ExampleSheet = ({
   container,
   ...args
 }: React.ComponentProps<typeof Sheet> & { container?: HTMLElement | null }) => (
   <Sheet {...args}>
     <SheetTrigger asChild>
-      <Button variant="secondary">{t("overview.viewSummary")}</Button>
+      <Button variant="secondary">Open</Button>
     </SheetTrigger>
     <SheetContent container={container}>
       <SheetHeader>
-        <p className="text-ui text-muted-foreground">
-          {t("summary.from", { date: "2026-11-19T12:00:00Z", device: "Mac" })}
-        </p>
-        <SheetTitle>{t("summary.title")}</SheetTitle>
-        <SheetDescription>{t("summary.sentence", { count: 128 })}</SheetDescription>
+        <p className="text-ui text-muted-foreground">From Pochi · 19 November 2026 · on this Mac</p>
+        <SheetTitle>While you were away</SheetTitle>
+        <SheetDescription>I checked 128 new emails.</SheetDescription>
       </SheetHeader>
       <dl className="grid grid-cols-3 gap-4">
         {[
-          ["128", t("summary.figure.sorted")],
-          ["9", t("summary.figure.review")],
-          ["340 MB", t("summary.figure.free")],
+          ["128", "checked"],
+          ["9", "to review"],
+          ["340 MB", "to free"],
         ].map(([figure, label]) => (
           <div key={label}>
             <dd className="font-display text-3xl tabular-nums">{figure}</dd>
@@ -52,22 +49,22 @@ const SummarySheet = ({
           </div>
         ))}
       </dl>
-      <PillRadioGroup defaultValue="weekly" aria-label={t("summary.tidy")}>
-        <PillRadioGroupItem value="weekly">{t("summary.tidy.weekly")}</PillRadioGroupItem>
-        <PillRadioGroupItem value="daily">{t("summary.tidy.daily")}</PillRadioGroupItem>
+      <PillRadioGroup defaultValue="weekly" aria-label="Keep it tidy">
+        <PillRadioGroupItem value="weekly">Once a week</PillRadioGroupItem>
+        <PillRadioGroupItem value="daily">Once a day</PillRadioGroupItem>
       </PillRadioGroup>
       <SheetFooter>
         <SheetClose asChild>
-          <Button variant="ghost">{t("summary.later")}</Button>
+          <Button variant="ghost">Later</Button>
         </SheetClose>
-        <Button>{t("summary.reviewCount", { count: 9 })}</Button>
+        <Button>Review 9 emails</Button>
       </SheetFooter>
     </SheetContent>
   </Sheet>
 );
 
 export const Desktop: Story = {
-  render: (args) => <SummarySheet {...args} />,
+  render: (args) => <ExampleSheet {...args} />,
   args: { defaultOpen: true },
 };
 
@@ -80,7 +77,7 @@ function PhoneFrame(args: React.ComponentProps<typeof Sheet>) {
       className="relative h-160 w-97.5 overflow-hidden border"
       style={{ contain: "layout paint" }}
     >
-      {frame ? <SummarySheet {...args} container={frame} /> : null}
+      {frame ? <ExampleSheet {...args} container={frame} /> : null}
     </div>
   );
 }

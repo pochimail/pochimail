@@ -4,15 +4,13 @@ import { SignalRow } from "@pochimail/ui/components/signal-row";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { queryKeys } from "../../lib/query/keys.ts";
 import { useScanStatus } from "../../lib/scan-status.tsx";
 import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { sinceLabel } from "../../lib/since-label.ts";
 import { freeSizeLabel } from "../../lib/size-label.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { FiguresSection } from "./figures-section.tsx";
@@ -28,10 +26,8 @@ import {
   signalRows,
 } from "./overview-figures.ts";
 import { PlanSection } from "./plan-section.tsx";
-import { SummarySheet } from "./summary-sheet.tsx";
-import { SUMMARY_FOCUS_TARGET_ID, useSummarySheet } from "./use-summary-sheet.ts";
 
-/** The route's account scopes both reads; no account means All accounts (#110). */
+/** The route's account scopes both reads; no account means All accounts. */
 const scopeInput = (accountId: string | undefined): { accountId?: string } =>
   accountId === undefined ? {} : { accountId };
 
@@ -138,17 +134,11 @@ function CatchSection({ rows, t, locale, onReview }: SectionProps & { rows: RowV
 export function OverviewPage() {
   const t = useT();
   const client = useWorkerClient();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { account } = useSearch({ strict: false });
   const accounts = useQuery({
     queryKey: queryKeys.accounts(),
     queryFn: () => client.call("accounts.list"),
-  });
-  const summary = useSummarySheet(client, queryClient, scopeInput(account));
-  const deviceName = useQuery({
-    queryKey: queryKeys.deviceName(),
-    queryFn: () => client.call("device.name"),
   });
   const overview = useQuery({
     queryKey: queryKeys.overview(account),
@@ -158,15 +148,7 @@ export function OverviewPage() {
     (a) => account === undefined || a.id === account,
   );
   const scan = useScanStatus(scopedAccounts.map((a) => a.id));
-  // No scan runs and no mail is stored yet: starting again is the retry (a start while one runs shares that job).
-  const startSync = useMutation({
-    mutationFn: () =>
-      Promise.all(scopedAccounts.map((a) => client.call("scan.start", { accountId: a.id }))),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
-  });
-
   const locale = useLocale();
-  const device = deviceLabel(deviceName.data ?? "device", locale);
   const data = overview.data;
   const goToType = (category: EmailType, filter?: ReviewTarget["review"]) =>
     void navigate({
@@ -183,34 +165,8 @@ export function OverviewPage() {
   return (
     <main className={cn(PAGE_MAIN_CLASS, "@container")}>
       <PageHeading
-        id={SUMMARY_FOCUS_TARGET_ID}
         title={t("overview.title")}
-        note={
-          <>
-            {accounts.data ? t("overview.accounts", { count: scopedAccounts.length }) : null}
-            {scan.lastRun === null ? null : (
-              <span className="ml-3">
-                {t("scan.dock.last", {
-                  when: sinceLabel(scan.lastRun.at, Date.now(), locale, t),
-                  count: scan.lastRun.processed,
-                })}
-              </span>
-            )}
-          </>
-        }
-        action={
-          summary.digest?.ready === true ? (
-            <SummarySheet
-              open={summary.open}
-              onOpenChange={summary.setOpen}
-              digest={summary.digest}
-              device={device}
-              cadence={summary.cadence}
-              onCadenceChange={summary.selectCadence}
-              onReview={goToType}
-            />
-          ) : undefined
-        }
+        note={accounts.data ? t("overview.accounts", { count: scopedAccounts.length }) : null}
       />
 
       {view === "loading" && (
@@ -225,7 +181,6 @@ export function OverviewPage() {
         t={t}
         onRetry={() => void overview.refetch()}
         onConnect={() => void navigate({ to: "/connect" })}
-        onSync={() => startSync.mutate()}
       />
       {view === "content" && data !== undefined && (
         <div className="flex flex-col gap-8">

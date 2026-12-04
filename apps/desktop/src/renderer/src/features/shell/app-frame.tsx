@@ -30,7 +30,7 @@ import {
   SidebarMenuLabel,
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
-import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -50,8 +50,8 @@ import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useTopics } from "../../lib/use-topics.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
-import { ScanDock } from "./scan-dock.tsx";
-import { SyncProgress } from "./sync-progress.tsx";
+import { ScanBar } from "./scan-bar.tsx";
+import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 
 /** What the user does with each type (ADR 0016 order): catch up on people and records, clean up the automated rest. */
@@ -87,7 +87,6 @@ function NavItem({
 /** The signed-in shell: sidebar/tabs, account switcher (`?account=`) and counts. */
 export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const t = useT();
-  const _locale = useLocale();
   const client = useWorkerClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -121,7 +120,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
 
   return (
     <SidebarProvider>
-      <SyncProgress accountIds={allAccountIds} />
+      <ScanBar accountIds={allAccountIds} />
       <SidebarLayout>
         <Sidebar>
           <SidebarHeader
@@ -218,8 +217,8 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
               </SidebarMenu>
             </SidebarGroup>
           </SidebarContent>
-          <SidebarFooter className="flex flex-col gap-3">
-            <ScanDock accountIds={accountIds} />
+          <SidebarFooter>
+            <ScanFooter accountIds={accountIds} />
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>

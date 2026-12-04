@@ -45,7 +45,6 @@ const setup = (path: string) => {
           totalSize: 0,
         },
       }),
-      "digest.get": () => ({ ready: false, itemCount: 0, archived: 0, saved: 0, unsubscribed: 0 }),
       "settings.get": () => ({
         autonomy: "suggest" as const,
         capabilities: {
@@ -95,7 +94,7 @@ const cases = [
   },
 ] as const;
 
-describe("page empty states (issue #189)", () => {
+describe("page empty states", () => {
   for (const entry of cases) {
     // Guards: an ad-hoc paragraph with no Pochi, no action or a dead-end action.
     it(`${entry.name}: shows the shared Pochi state with its pose and one working way out`, async () => {
