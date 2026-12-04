@@ -12,7 +12,7 @@ const ROW_PAGE_WIDTH = 112;
 
 /** Columns of the list and of its month header, so the strips line up. */
 export const ISSUER_COLUMNS =
-  "grid-cols-[3.5rem_minmax(0,1fr)_14rem_6rem] @max-desktop:grid-cols-[3.5rem_minmax(0,1fr)_9rem_6rem] @max-compact:grid-cols-[3.5rem_minmax(0,1fr)_auto]";
+  "grid-cols-[3.5rem_minmax(0,1fr)_14rem_6rem] @max-desktop:grid-cols-[3.5rem_minmax(0,1fr)_11rem_6rem] @max-compact:grid-cols-[3.5rem_minmax(0,1fr)_auto]";
 
 /** One issuer's stack for the shown kind and year: its page, its name and how many, twelve months, and what is left to save. */
 export function IssuerRow({
