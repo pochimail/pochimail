@@ -3,33 +3,30 @@
 ## Overview
 Pochimail is an Electron app. It connects to Gmail with OAuth (Outlook comes in v1.1), syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
 
-## Packages ([ADR 0015](docs/adr/0015-bounded-context-packages-and-quality-gates.md))
-Every workspace is `packages/<name>` or `apps/<name>`. Packages are of three kinds.
+## Layout
+- `apps/`: products (`desktop`, `cli`, `website`). Apps compose packages; nothing imports an app.
+- `packages/`: everything shared, tooling included (`ci`: repository checks; `tsconfig`: compiler base).
 
-| Domain | Owns |
-|---|---|
-| `accounts` | connected mailboxes and their lifecycle |
-| `mailbox` | incremental sync into the minimal message record |
-| `classification` | type, signals and topics per email |
-| `cleanup` | recommendations, protection, scan reports |
-| `actions` | apply, log and undo; unsubscribe; Autopilot |
-| `documents` | saving attachments to the user's storage |
+## Layers ([ADR 0015](docs/adr/0015-bounded-context-packages-and-quality-gates.md))
+A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it (`pnpm arch`).
 
-| Adapter | Implements |
-|---|---|
-| `db` | every repository port, in one encrypted SQLite file |
-| `net` | allow-listed HTTP and OAuth sign-in |
-| `gmail`, `graph` | provider ports for accounts, mailbox, actions, documents |
-| `ai` | classification ports with local models |
+| Layer | Packages | Imports |
+|---|---|---|
+| Base | `kernel`: Result, ids, errors, clock, event envelope | nothing |
+| Domain | `accounts`, `mailbox`, `classification`, `cleanup`, `actions`, `documents` | `kernel`, `zod`; never another domain, only ids and events |
+| Infrastructure | `logger`, `pipeline` (event bus, jobs, outbox, scheduling) | `kernel`; `pipeline` also `logger` |
+| Adapters | `db` (one encrypted SQLite file), `net` (allow-listed HTTP, OAuth), `gmail`, `graph`, `ai` | the domains whose ports they implement, `kernel`, `logger`; never another adapter except `gmail`, `graph` → `net` |
+| Workflows | `workflows`: events → commands | domains, `pipeline`; the only place domains meet |
+| Testing | `testing`: in-memory adapters, fixture mailbox, contract suites | anything, in tests only |
+| UI | `ui`: design system | nothing internal |
+| Apps | `desktop`, `cli` | everything |
 
-| Shared | Role |
-|---|---|
-| `kernel` | Result, ids, errors, clock, event envelope |
-| `workflows` | the only place domains meet: events → commands |
-| `pipeline` | event bus, jobs, outbox, scheduling |
-| `logger`, `ui`, `testing` | logging with redaction; design system; fixture mailbox and eval |
+`net` imports no domain: it defines the ports it needs (`oauth/ports.ts`) and the caller implements them. `db` also implements the `pipeline` job-queue and outbox ports; `net` reuses its retry backoff.
 
-**Imports:** domains → `kernel` and `zod`. `workflows` → domains and `pipeline` (it assembles the scan as jobs; `pipeline` never imports a domain). Adapters → the domains whose ports they implement, plus `kernel`, `logger`, and `net` for `gmail` and `graph`; `db` also implements the `pipeline` job-queue and outbox ports and `net` reuses its retry backoff; `testing` hosts the `net` contract suites. Apps compose all. Enforced by `.dependency-cruiser.cjs`.
+## Inside a package
+- Domain: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (its in-memory adapters).
+- `db/src`: one folder per domain, plus `jobs/`, `read-models/` and `shared/` (the SQL helpers). Folders never import each other.
+- `desktop/src/worker`: one folder per feature (`accounts`, `activity`, `cleanup`, `documents`, `models`, `review`, `scan`, `signals`, `sync`, …) with its procedures, wiring and tests. `common/` holds what two features share, `runtime/` builds the real adapters, `app.ts` only composes. Features never import each other.
 
 ## Processes
 | Process | Does |

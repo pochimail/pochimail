@@ -21,6 +21,14 @@ const DEV_ONLY_ENTRIES = [
 const DOMAINS = "accounts|mailbox|classification|cleanup|actions|documents";
 const ADAPTERS = "db|net|gmail|graph|ai";
 
+/** db's folders: one per domain, plus jobs and read-models. They share only `shared/` (SQL helpers). */
+const DB_FOLDERS =
+  "accounts|actions|classification|cleanup|documents|jobs|mailbox|read-models|settings";
+
+/** The worker's feature folders. `common/` holds what two features share; `runtime/` and the root files compose them. */
+const WORKER_FEATURES =
+  "accounts|activity|cleanup|documents|environment|models|notifications|review|scan|settings|signals|sync";
+
 module.exports = {
   forbidden: [
     {
@@ -86,6 +94,29 @@ module.exports = {
         path: "^packages/pipeline/src/",
         pathNot: "^packages/pipeline/src/(job-queue|outbox|outbox-event-sink)\\.ts$",
       },
+    },
+    {
+      name: "net-imports-no-domain",
+      severity: "error",
+      comment:
+        "net defines the ports it needs (oauth/ports.ts) and the caller implements them, so it imports no domain package.",
+      from: { path: "^packages/net/src/", pathNot: NOT_SHIPPED },
+      to: { path: `^packages/(${DOMAINS})/` },
+    },
+    {
+      name: "db-folders-are-independent",
+      severity: "error",
+      comment:
+        "A db folder holds one domain's repositories (or the job queue, or the read models). It never imports another folder; SQL used by several lives in shared/.",
+      from: { path: `^packages/db/src/(${DB_FOLDERS})/`, pathNot: NOT_SHIPPED },
+      to: { path: `^packages/db/src/(${DB_FOLDERS})/`, pathNot: "^packages/db/src/$1/" },
+    },
+    {
+      name: "db-shared-is-a-leaf",
+      severity: "error",
+      comment: "db/shared is the SQL every folder uses; it imports none of them.",
+      from: { path: "^packages/db/src/shared/", pathNot: NOT_SHIPPED },
+      to: { path: `^packages/db/src/(${DB_FOLDERS})/` },
     },
     {
       name: "only-mail-adapters-use-net",
@@ -225,6 +256,38 @@ module.exports = {
       comment: "shared/ holds contracts used by every process; it imports none of them.",
       from: { path: "^apps/desktop/src/shared/" },
       to: { path: "^apps/desktop/src/(main|renderer|worker|model-host|preload)/" },
+    },
+    {
+      name: "worker-features-are-independent",
+      severity: "error",
+      comment:
+        "A worker feature folder never imports another feature. What two features share moves to worker/common/; app.ts and runtime/ compose features.",
+      from: {
+        path: `^apps/desktop/src/worker/(${WORKER_FEATURES}|common)/`,
+        pathNot: NOT_SHIPPED,
+      },
+      to: {
+        path: `^apps/desktop/src/worker/(${WORKER_FEATURES})/`,
+        pathNot: "^apps/desktop/src/worker/$1/",
+      },
+    },
+    {
+      name: "worker-features-do-not-compose",
+      severity: "error",
+      comment: "Composition runs one way: app.ts and runtime/ import features, never the reverse.",
+      from: {
+        path: `^apps/desktop/src/worker/(${WORKER_FEATURES}|common)/`,
+        pathNot: NOT_SHIPPED,
+      },
+      to: { path: "^apps/desktop/src/worker/(runtime/|[^/]+\\.ts$)" },
+    },
+    {
+      name: "ci-is-tooling-only",
+      severity: "error",
+      comment:
+        "packages/ci holds repository checks. Nothing in apps or in another package imports it.",
+      from: { path: "^(apps/|packages/(?!ci/))" },
+      to: { path: "^packages/ci/" },
     },
     {
       name: "features-are-independent",
