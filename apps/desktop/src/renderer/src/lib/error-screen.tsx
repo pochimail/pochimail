@@ -11,7 +11,7 @@ export function ErrorScreen({
   description,
   details,
   onRetry,
-  className = "min-h-dvh",
+  className = "min-h-full",
 }: {
   title: ReactNode;
   description: ReactNode;

@@ -439,6 +439,20 @@ describe("app frame", () => {
     expect(screen.getAllByRole("button", { name: /^Language/ })).toHaveLength(1);
   });
 
+  // Guards: a crash or a worker that never connects leaving a window with no title bar to move it by.
+  it("keeps the title bar on the error screen", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(
+      <App
+        workerClient={Promise.reject(new Error("worker gone"))}
+        setWindowTheme={setWindowTheme}
+      />,
+    );
+    await screen.findByRole("button", { name: "Try again" });
+    expect(document.querySelector('[data-slot="title-bar"]')).not.toBeNull();
+    logged.mockRestore();
+  });
+
   // Guards: the Windows and Linux window buttons staying in the OS theme when the app shows another one.
   it("tells main the theme on screen, so the window buttons match it", async () => {
     setup("/overview", "dark");

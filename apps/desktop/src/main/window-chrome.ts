@@ -23,6 +23,7 @@ export const titleBarOverlay = (theme: WindowTheme): TitleBarOverlayOptions => (
 /**
  * The frame of the main window: no native title bar, the system buttons drawn over the page's own bar. The overlay also
  * turns on the env(titlebar-area-*) values the bar is laid out with, on macOS too, where the buttons keep their own colours.
+ * On Windows and Linux the hidden title bar also hides the default menu bar (File, Edit, View…).
  */
 export const windowChromeOptions = (
   platform: NodeJS.Platform,
