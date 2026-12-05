@@ -83,7 +83,7 @@ export function App(props: AppProps = {}) {
                     {props.setWindowTheme === undefined ? null : (
                       <TitleBar setWindowTheme={props.setWindowTheme} />
                     )}
-                    <div data-slot="app-screen" className="min-h-0 flex-1 overflow-y-auto">
+                    <div data-slot="app-screen" className="relative min-h-0 flex-1 overflow-y-auto">
                       <UpdatesProvider api={props.updates}>
                         <AppShell router={router} />
                         <UpdateNotice />
