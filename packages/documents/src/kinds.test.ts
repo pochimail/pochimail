@@ -310,6 +310,20 @@ describe("reading a saved document back", () => {
       unwrap(await (await saved("a.jpg", jpegHeader(8000, 6000))).execute(ws, key)),
     ).toBeNull();
     expect(unwrap(await (await saved("a.gif", new Uint8Array(64))).execute(ws, key))).toBeNull();
+  });
+
+  // Guards: a fill byte before the real 8000x8000 frame making the size check skip to a 1x1 decoy frame further on.
+  it("reads a JPEG's real frame past fill bytes, not a decoy", async () => {
+    const decoyAt = 4 + 0xc000;
+    const hostile = new Uint8Array(decoyAt + 64);
+    const real = jpegHeader(8000, 8000).subarray(8, 20);
+    hostile.set([0xff, 0xd8, 0xff]);
+    hostile.set(real, 3);
+    hostile.set(jpegHeader(1, 1).subarray(8, 20), decoyAt);
+    expect(unwrap(await (await saved("a.jpg", hostile)).execute(ws, key))).toBeNull();
+    const stuffed = jpegHeader(1, 1);
+    stuffed.set([0xff, 0xd8, 0xff, 0x00]);
+    expect(unwrap(await (await saved("a.jpg", stuffed)).execute(ws, key))).toBeNull();
     expect(
       unwrap(await (await saved("a.png", new Uint8Array([1, 2, 3]))).execute(ws, key)),
     ).toBeNull();

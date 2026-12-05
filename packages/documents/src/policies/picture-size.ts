@@ -16,15 +16,26 @@ function pngSize(view: DataView): PictureSize | null {
   return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
+/** Markers that have no length or end the header before a frame: a stuffed byte, TEM, restarts, SOI, EOI, start of scan. */
+const endsHeader = (marker: number) => marker <= 0x01 || (marker >= 0xd0 && marker <= 0xda);
+
+/** Walks the segments as a decoder does: an FF before a marker is fill, so a decoy frame cannot hide the real one. */
 function jpegSize(view: DataView): PictureSize | null {
   if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
   let at = 2;
   while (at + 9 <= view.byteLength) {
     if (view.getUint8(at) !== 0xff) return null;
     const marker = view.getUint8(at + 1);
+    if (marker === 0xff) {
+      at += 1;
+      continue;
+    }
+    if (endsHeader(marker)) return null;
     if (isStartOfFrame(marker))
       return { height: view.getUint16(at + 5), width: view.getUint16(at + 7) };
-    at += 2 + view.getUint16(at + 2);
+    const length = view.getUint16(at + 2);
+    if (length < 2) return null;
+    at += 2 + length;
   }
   return null;
 }
