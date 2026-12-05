@@ -493,4 +493,33 @@ describe("a cleanup section", () => {
       expect(retyped.at(-1)).toMatchObject({ type: "promotion", messageIds: ["m0"] }),
     );
   });
+  // Guards: a move that fails part way making the plan forget the sender, so a sure sender the person unticked is pre-picked again.
+  it("keeps an unticked sure sender unticked after a move that failed part way", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    setup("/type/promotion", {
+      "review.senderMessages": () => ({ messageIds: [`m${calls}`], more: true }),
+      "cleanup.retype": (input) => {
+        calls += 1;
+        if (calls > 1) throw new Error("worker gone");
+        return {
+          moved: 1,
+          previous: [{ type: "promotion" as const, messageIds: input.messageIds }],
+        };
+      },
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
+    await user.click(pick);
+    expect(pick.getAttribute("aria-pressed")).toBe("false");
+    await user.click(screen.getByRole("button", { name: "Sender sure1" }));
+    await user.click(await screen.findByRole("button", { name: "Move to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
+    expect(await screen.findByText(/Moved 1 email.*I couldn’t do that/u)).toBeTruthy();
+    expect(
+      (await screen.findByRole("button", { name: "Pick Sender sure1" })).getAttribute(
+        "aria-pressed",
+      ),
+    ).toBe("false");
+  });
 });

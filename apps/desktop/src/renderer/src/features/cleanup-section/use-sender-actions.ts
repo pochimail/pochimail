@@ -61,7 +61,8 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
       return { row, moved, was, failed };
     },
     onSuccess: ({ row, moved, was, failed }) => {
-      if (moved > 0) onLeft(row);
+      // Only a sender whose mail all left the section is forgotten: after a partial move the person's choices about it still hold.
+      if (moved > 0 && !failed) onLeft(row);
       const undo = () => moveBack.mutate({ row, was });
       if (moved > 0 && failed)
         undoToast(`${t("review.done.move", { count: moved })} ${t("review.failed")}`, undo);

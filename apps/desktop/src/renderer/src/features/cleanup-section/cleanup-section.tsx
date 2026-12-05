@@ -18,7 +18,6 @@ import {
   type SectionRow,
   type SectionTotals,
   summarize,
-  withFreshRows,
 } from "./section-plan.ts";
 import { mapBoxesOf, SenderMapView } from "./sender-map-view.tsx";
 import { OpenedSender } from "./sender-panel.tsx";
@@ -132,7 +131,8 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const locale = useLocale();
   const data = useSectionData(type);
   const groups = useGroupPages(type, data.accountIds);
-  const shaped = useSectionPlan(type);
+  const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
+  const shaped = useSectionPlan(type, loaded);
   const actions = useSectionActions(type, data.accountIds);
   const [chosenView, setView] = useState((): View | null => null);
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
@@ -167,9 +167,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       />
     );
   const senders = sumOf(totals, (each) => each.senders);
-  // The rows as loaded now: a sender the person changed earlier is counted, and acted on, with today's figures.
-  const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
-  const plan = withFreshRows(shaped.plan, loaded);
+  const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
   const summary = summarize(plan, totals, type);
   const confirm = () => {

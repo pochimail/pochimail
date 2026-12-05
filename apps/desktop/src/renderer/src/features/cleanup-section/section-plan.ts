@@ -78,18 +78,23 @@ export const forget = (plan: SectionPlan, key: string): SectionPlan => ({
 });
 
 /**
- * The plan with each sender's latest figures where the lists have them: a row the person changed keeps the counts
- * it had when they changed it, but what the bar says and what the actions reach are today's.
+ * The plan against the senders as loaded now: what every reader of the plan (rows, bar, confirmation, run) sees. A
+ * decision holds only for what the person saw: a sender that has turned protected since loses its decision, since
+ * picking a protected sender needs its own confirm line (ADR 0012); an unsubscribe is checked again against today's
+ * link and Keep (ADR 0013); a sender no longer sure leaves the bulk's exceptions. Figures are today's.
  */
-export function withFreshRows(plan: SectionPlan, rows: readonly SectionRow[]): SectionPlan {
+export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): SectionPlan {
   const fresh = new Map(rows.map((row) => [rowKey(row), row]));
-  return {
-    sure: plan.sure,
-    out: new Map([...plan.out].map(([key, row]) => [key, fresh.get(key) ?? row])),
-    decided: new Map(
-      [...plan.decided].map(([key, each]) => [key, { ...each, row: fresh.get(key) ?? each.row }]),
-    ),
-  };
+  const out = [...plan.out].flatMap(([key, seen]): [string, SectionRow][] => {
+    const row = fresh.get(key) ?? seen;
+    return row.confidence === "sure" ? [[key, row]] : [];
+  });
+  const decided = [...plan.decided].flatMap(([key, each]) => {
+    const row = fresh.get(key) ?? each.row;
+    if (row.confidence === "protected" && each.row.confidence !== "protected") return [];
+    return [[key, { row, decision: possible(row, each.decision) }] as const];
+  });
+  return { sure: plan.sure, out: new Map(out), decided: new Map(decided) };
 }
 
 /** Picks every sure sender again, or none of them; senders decided by hand keep their decision. */

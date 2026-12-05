@@ -7,16 +7,21 @@ import {
   EMPTY_PLAN,
   forget,
   pickSure,
+  reconcile,
   rowKey,
   type SectionPlan,
   type SectionRow,
   toggle,
 } from "./section-plan.ts";
 
-/** The section's plan as the person shapes it, with every change undoable one step at a time (z). */
-export function useSectionPlan(type: CleanupType) {
+/**
+ * The section's plan as the person shapes it, with every change undoable one step at a time (z). What it hands out is
+ * always reconciled with `rows`, the senders as loaded now, so the rows, the bar, the confirmation and the run agree.
+ */
+export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
   const [history, setHistory] = useState<readonly SectionPlan[]>([]);
-  const [plan, setPlan] = useState<SectionPlan>(EMPTY_PLAN);
+  const [stored, setPlan] = useState<SectionPlan>(EMPTY_PLAN);
+  const plan = reconcile(stored, rows);
   /** The protected sender waiting for its explicit confirm line before it can be picked (ADR 0012). */
   const [confirming, setConfirming] = useState<string | null>(null);
   const change = (next: SectionPlan) => {

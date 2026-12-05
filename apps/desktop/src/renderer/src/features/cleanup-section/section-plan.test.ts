@@ -5,6 +5,7 @@ import {
   EMPTY_PLAN,
   opensInList,
   pickSure,
+  reconcile,
   type SectionRow,
   type SectionTotals,
   stepsOf,
@@ -116,5 +117,52 @@ describe("section plan", () => {
     plan = pickSure(plan, true);
     expect(stepsOf(plan, "promotion").single.map((s) => s.row.senderKey)).toEqual(["c"]);
     expect(decisionOf(plan, row("s"), "promotion")).toBe("trash");
+  });
+  // Guards: a sender decided while it was sure or the person's call, now protected, moving all its mail with no confirm line (ADR 0012).
+  it("drops a decision whose sender has turned protected since, but keeps one the person confirmed as protected", () => {
+    let plan = decide(EMPTY_PLAN, row("c", { confidence: "call" }), "trash", "promotion");
+    plan = decide(plan, row("p", { confidence: "protected" }), "archive", "promotion");
+    const now = reconcile(plan, [
+      row("c", { confidence: "protected" }),
+      row("p", { confidence: "protected", emails: 12 }),
+    ]);
+    expect([...now.decided.keys()]).toEqual(["a1|p"]);
+    expect(now.decided.get("a1|p")?.row.emails).toBe(12);
+    expect(stepsOf(now, "promotion").single.map((s) => s.row.senderKey)).toEqual(["p"]);
+  });
+
+  // Guards: an unsubscribe sent to a sender that lost its link or that the person kept since (ADR 0013).
+  it("checks an unsubscribe again against today's link and Keep", () => {
+    let plan = decide(EMPTY_PLAN, row("l", { confidence: "call" }), "unsubscribe", "promotion");
+    plan = decide(plan, row("k", { confidence: "call" }), "unsubscribe", "promotion");
+    plan = decide(plan, row("s", { confidence: "call" }), "unsubscribe", "promotion");
+    const now = reconcile(plan, [
+      row("l", { confidence: "call", canUnsubscribe: false }),
+      row("k", { confidence: "call", kept: true }),
+      row("s", { confidence: "call" }),
+    ]);
+    expect([...now.decided.values()].map((d) => [d.row.senderKey, d.decision])).toEqual([
+      ["l", "archive"],
+      ["k", "archive"],
+      ["s", "unsubscribe"],
+    ]);
+  });
+
+  // Guards: the bar or the run using the counts a sender had when it was changed, or a sender no longer sure still left out of the bulk.
+  it("uses today's counts and lets a sender that is no longer sure leave the bulk's exceptions", () => {
+    let plan = toggle(EMPTY_PLAN, row("s1"), "promotion");
+    plan = toggle(plan, row("s2"), "promotion");
+    const now = reconcile(plan, [
+      row("s1", { emails: 4, sizeBytes: 400 }),
+      row("s2", { confidence: "call" }),
+    ]);
+    expect([...now.out.keys()]).toEqual(["a1|s1"]);
+    expect(summarize(now, totals, "promotion").trash).toEqual({
+      senders: 2,
+      emails: 26,
+      bytes: 2_600,
+    });
+    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["s1"]);
+    expect(reconcile(plan, []).out.size).toBe(2);
   });
 });
