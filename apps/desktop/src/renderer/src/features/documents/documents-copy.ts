@@ -35,6 +35,13 @@ export function saysText(t: T, says: Says): string {
   }
 }
 
+/** The last two folder names of a path, on any platform: "/Users/me/Documents/Pochimail" reads Documents › Pochimail. */
+export const folderTrail = (path: string): string[] =>
+  path
+    .split(/[\\/]/u)
+    .filter((name) => name !== "" && name !== "~")
+    .slice(-2);
+
 /** The month names, January first, in the person's language: J F M A M J J A S O N D narrow in English. */
 export function monthNames(locale: string, width: "narrow" | "long"): string[] {
   const format = new Intl.DateTimeFormat(locale, { month: width, timeZone: "UTC" });

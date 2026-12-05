@@ -207,7 +207,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
-            <ScanFooter accountIds={accountIds} />
+            <ScanFooter accountIds={accountIds} allAccountIds={accountList.map((a) => a.id)} />
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>

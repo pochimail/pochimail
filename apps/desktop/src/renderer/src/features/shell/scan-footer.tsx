@@ -2,6 +2,7 @@ import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import { SidebarLayoutContext } from "@pochimail/ui/components/sidebar";
 import { toast } from "@pochimail/ui/components/sonner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@pochimail/ui/components/tooltip";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ const ACTIONS: Record<
   reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false, inline: false },
 };
 
-/** One button with its glyph; its words show in the full sidebar unless it is inline, and are always read by assistive tech. */
+/** One button with its glyph; its words show in the full sidebar unless it is inline, where a tooltip says them, and are always read by assistive tech. */
 function ScanAction({
   action,
   hint,
@@ -49,10 +50,15 @@ function ScanAction({
   const t = useT();
   const { icon: Icon, label, hinted, inline } = ACTIONS[action];
   return inline ? (
-    <ScanStatusAction disabled={pending} onClick={onRun}>
-      <Icon className="size-4" />
-      <span className="sr-only">{t(label)}</span>
-    </ScanStatusAction>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <ScanStatusAction disabled={pending} onClick={onRun}>
+          <Icon className="size-4" />
+          <span className="sr-only">{t(label)}</span>
+        </ScanStatusAction>
+      </TooltipTrigger>
+      <TooltipContent side="top">{t(label)}</TooltipContent>
+    </Tooltip>
   ) : (
     <ScanStatusAction
       variant="secondary"
@@ -67,13 +73,24 @@ function ScanAction({
   );
 }
 
-/** The sidebar's one scan control: what the scan is doing, and the one thing to do about it. ⌘R (Ctrl+R elsewhere) starts a scan from any screen. */
-export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
+/**
+ * The sidebar's one scan control: what the scan is doing, and the one thing to do about it. A scan of any account
+ * shows here, and Pause or Resume acts on that scan; Check now and ⌘R (Ctrl+R elsewhere) start the selected accounts.
+ */
+export function ScanFooter({
+  accountIds,
+  allAccountIds,
+}: {
+  /** The selected accounts: the ones a new scan starts. */
+  accountIds: readonly string[];
+  /** Every account, so a scan the selection hides still shows. */
+  allAccountIds: readonly string[];
+}) {
   const t = useT();
   const locale = useLocale();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const scan = useScanStatus(accountIds);
+  const scan = useScanStatus(allAccountIds);
   const failure = useScanFailure();
   const now = useNow();
   const hint = isMacDesktop() ? "⌘R" : "Ctrl+R";

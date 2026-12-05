@@ -1,13 +1,13 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
-/** One kind of document: its glyph, name and count, how much is saved and where it goes. The head selects the kind; the foot holds its own controls (the folder's Change), so no control sits inside another. */
+/** One kind of document: its glyph, name and count, how much is saved and where it goes. The head selects the kind, so a card that can be shown answers hover and the shown one wears a 2 px ink border; the foot holds its own controls (the folder's Change), so no control sits inside another. */
 function KindCard({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="kind-card"
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-transparent bg-muted p-4 outline-none has-[[aria-pressed=true]]:border-foreground has-[[aria-pressed=true]]:bg-card has-[[aria-pressed=true]]:shadow-sm has-[[aria-pressed=true]]:forced-colors:border-[Highlight] @max-compact:flex-row @max-compact:flex-wrap @max-compact:items-center @max-compact:bg-transparent @max-compact:px-0 @max-compact:py-3",
+        "flex flex-col gap-3 rounded-xl border border-transparent bg-muted p-4 outline-none transition-colors motion-reduce:transition-none has-[[data-slot=kind-card-select]:enabled:hover]:border-ink-3 has-[[data-slot=kind-card-select]:enabled:hover]:bg-card has-[[aria-pressed=true]]:border-foreground has-[[aria-pressed=true]]:bg-card has-[[aria-pressed=true]]:shadow-sm has-[[aria-pressed=true]]:ring-1 has-[[aria-pressed=true]]:ring-foreground has-[[aria-pressed=true]]:forced-colors:border-[Highlight] @max-compact:flex-row @max-compact:flex-wrap @max-compact:items-center @max-compact:bg-transparent @max-compact:px-0 @max-compact:py-3",
         className,
       )}
       {...props}
