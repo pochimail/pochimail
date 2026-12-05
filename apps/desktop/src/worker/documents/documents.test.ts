@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
+import { jpegHeader } from "@pochimail/documents/testing/picture-headers";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   closeHarnesses,
@@ -58,6 +59,7 @@ const message = (id: string, day: number, owner: string) => ({
   opened: true,
 });
 const pdf = (n: number) => new Uint8Array(2000).fill(n);
+const SCAN = jpegHeader(1200, 1600, 50_000);
 
 /** Reads the attachments of the mail stored so far, as the screen does while emails with a document are unread. */
 const indexAll = async (h: RuntimeHarness, accountId: string) => {
@@ -78,7 +80,7 @@ const scannedMailbox = async (address = ADDRESS) => {
     inline: true,
   });
   gmail.attach("m1", { name: "pixel.gif", mimeType: "image/gif", bytes: new Uint8Array(43) });
-  gmail.attach("m1", { name: "scan.jpg", mimeType: "image/jpeg", bytes: new Uint8Array(50_000) });
+  gmail.attach("m1", { name: "scan.jpg", mimeType: "image/jpeg", bytes: SCAN });
   const accountId = await h.connect(address);
   await eventually(() =>
     expect(h.events).toContainEqual(expect.objectContaining({ type: "ScanCompleted", accountId })),
@@ -247,7 +249,7 @@ describe("documents over the real worker", () => {
     expect(preview).not.toBeNull();
     expect(await h.client.call("documents.preview", { accountId, id: preview?.id ?? "" })).toEqual({
       status: "ok",
-      base64: Buffer.from(new Uint8Array(50_000)).toString("base64"),
+      base64: Buffer.from(SCAN).toString("base64"),
     });
     expect(await h.client.call("documents.preview", { accountId, id: "m1/99" })).toEqual({
       status: "none",

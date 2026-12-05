@@ -387,13 +387,17 @@ describe("documents screen", () => {
     await vi.waitFor(() => expect(screen.queryByText(saved)).toBeNull());
   });
 
-  // Guards: a folder the worker could not keep looking chosen.
+  // Guards: a folder the worker could not keep looking chosen, or its message outliving a move to another kind.
   it("says so when the chosen folder could not be kept", async () => {
     const user = userEvent.setup();
     setup({ folderFails: true });
     await user.click(await screen.findByRole("button", { name: "Change the folder for Tickets" }));
     expect(await screen.findByText("I could not keep that folder. Choose it again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Invoices \d/u }));
+    await vi.waitFor(() =>
+      expect(screen.queryByText("I could not keep that folder. Choose it again.")).toBeNull(),
+    );
   });
 
   // Guards: the screen asking the worker for documents of no account.

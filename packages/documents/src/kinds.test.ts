@@ -11,6 +11,7 @@ import { createFakeAttachmentSource } from "./testing/fake-attachment-source.ts"
 import { createFakeFolderWriter } from "./testing/fake-folder-writer.ts";
 import { createInMemoryAttachmentCatalog } from "./testing/in-memory-attachment-catalog.ts";
 import { createInMemorySavedDocumentStore } from "./testing/in-memory-saved-document-store.ts";
+import { jpegHeader, pngHeader } from "./testing/picture-headers.ts";
 import { IndexAttachments } from "./use-cases/index-attachments.ts";
 import { ListDocumentIssuers } from "./use-cases/list-document-issuers.ts";
 import { ListDocumentKinds } from "./use-cases/list-document-kinds.ts";
@@ -269,7 +270,9 @@ describe("the Documents library", () => {
 describe("reading a saved document back", () => {
   const key = { accountId: a1, id: "m1/1" };
 
-  async function saved(path: string | null, bytes = new Uint8Array([1, 2, 3])) {
+  const picture = pngHeader(800, 1100);
+
+  async function saved(path: string | null, bytes = picture) {
     const store = createInMemorySavedDocumentStore();
     const writer = createFakeFolderWriter();
     if (path !== null) writer.seed(`/docs/${path}`, bytes);
@@ -291,11 +294,25 @@ describe("reading a saved document back", () => {
   }
 
   it("answers an image of the device and nothing else (guards a PDF from an email reaching the window to be parsed)", async () => {
-    expect(unwrap(await (await saved("a.JPG")).execute(ws, key))).toEqual(
-      new Uint8Array([1, 2, 3]),
-    );
+    expect(unwrap(await (await saved("a.png")).execute(ws, key))).toEqual(picture);
+    const photo = jpegHeader(4000, 3000);
+    expect(unwrap(await (await saved("a.JPG", photo)).execute(ws, key))).toEqual(photo);
     expect(unwrap(await (await saved("a.pdf")).execute(ws, key))).toBeNull();
     expect(unwrap(await (await saved("a.xlsx")).execute(ws, key))).toBeNull();
+  });
+
+  // Guards: a small file that decodes to gigabytes of pixels in the window, or a format whose size is not read.
+  it("answers nothing for more than 40 million pixels or a picture that is not a PNG or JPEG", async () => {
+    expect(
+      unwrap(await (await saved("a.png", pngHeader(40_000, 40_000))).execute(ws, key)),
+    ).toBeNull();
+    expect(
+      unwrap(await (await saved("a.jpg", jpegHeader(8000, 6000))).execute(ws, key)),
+    ).toBeNull();
+    expect(unwrap(await (await saved("a.gif", new Uint8Array(64))).execute(ws, key))).toBeNull();
+    expect(
+      unwrap(await (await saved("a.png", new Uint8Array([1, 2, 3]))).execute(ws, key)),
+    ).toBeNull();
   });
 
   it("answers nothing for a file never placed, gone, too big, not saved or an unreadable id (guards a broken thumbnail)", async () => {

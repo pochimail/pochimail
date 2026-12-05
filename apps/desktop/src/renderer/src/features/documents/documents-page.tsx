@@ -35,6 +35,7 @@ export function DocumentsPage() {
   });
   const scope = (next: { kind?: DocumentKind; year?: string }) => {
     d.save.reset();
+    d.chooseFolder.reset();
     void navigate({ to: ".", search: (previous) => ({ ...previous, year: undefined, ...next }) });
   };
 

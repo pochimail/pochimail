@@ -4,13 +4,20 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import { parseDocumentId } from "../model/saved-document.ts";
 import { baseKindOf, extensionOf } from "../policies/document-kind.ts";
+import { pictureSizeOf } from "../policies/picture-size.ts";
 import type { FolderWriter } from "../ports/folder-writer.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 
 /** Larger files are not read back: a preview message must fit the IPC limit once encoded. */
 export const PREVIEW_MAX_BYTES = 700_000;
 
-/** The bytes of a picture saved on this device, so a screen can draw it. Only an image, only a file Pochimail saved: PDFs are not drawn (ADR 0022). */
+/** Larger pictures are not drawn: a small file can decode to gigabytes of pixels. */
+export const PREVIEW_MAX_PIXELS = 40_000_000;
+
+/**
+ * The bytes of a picture saved on this device, so a screen can draw it. Only a PNG or a JPEG whose header gives a size
+ * within the limit, only a file Pochimail saved: PDFs are not drawn (ADR 0022).
+ */
 export class ReadSavedDocument {
   constructor(
     private readonly deps: {
@@ -19,7 +26,7 @@ export class ReadSavedDocument {
     },
   ) {}
 
-  /** Null when there is nothing to show: not saved here, not placed yet, moved away, too big or not a picture. */
+  /** Null when there is nothing to show: not saved here, not placed yet, moved away, too big, too many pixels, or not a PNG or JPEG. */
   async execute(
     ws: WorkspaceId,
     request: { readonly accountId: AccountId; readonly id: string },
@@ -35,7 +42,8 @@ export class ReadSavedDocument {
       saved.value.path,
       PREVIEW_MAX_BYTES,
     );
-    if (!bytes.ok) return bytes;
-    return bytes;
+    if (!bytes.ok || bytes.value === null) return bytes;
+    const size = pictureSizeOf(bytes.value);
+    return ok(size !== null && size.width * size.height <= PREVIEW_MAX_PIXELS ? bytes.value : null);
   }
 }
