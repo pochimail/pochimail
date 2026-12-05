@@ -24,7 +24,9 @@ describe("overview over the real IPC layer", () => {
     expect(mailbox.months).toHaveLength(24);
     for (const row of mailbox.types) expect(row.monthly).toHaveLength(24);
     expect(mailbox.types.reduce((sum, row) => sum + row.emails, 0)).toBe(overview.scanned);
-    expect(mailbox.accounts.reduce((sum, row) => sum + row.emails, 0)).toBe(overview.scanned);
+    expect(mailbox.accounts.reduce((sum, row) => sum + row.emails, 0)).toBe(
+      mailbox.types.reduce((sum, row) => sum + row.emails, 0),
+    );
     close();
   });
 

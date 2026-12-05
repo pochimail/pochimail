@@ -249,7 +249,7 @@ describe("Today", () => {
     expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
   });
 
-  // Guards: "Nothing needs you today" while stored mail has no type yet, and a headline that counts the stored mail.
+  // Guards: "Nothing needs you today" or a lead while stored mail has no type yet, and a headline that counts the stored mail.
   it("says it is still sorting, never quiet, while classified mail is behind the stored mail", async () => {
     setup({
       overviews: { all: quiet },
@@ -267,6 +267,12 @@ describe("Today", () => {
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
     expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
     expect(screen.getByRole("heading", { name: "Start here" })).toBeTruthy();
+    cleanup();
+
+    setup({ overviews: { all: sorted }, mailboxes: { all: mailboxOf({ notification: 640 }) } });
+    expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
+    expect(screen.queryByText(LEAD)).toBeNull();
+    expect(within(screen.getByRole("main")).getAllByRole("listitem")).toHaveLength(5);
   });
 
   // Guards: a failed read of the log claiming "nothing has changed yet".

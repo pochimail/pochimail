@@ -61,7 +61,7 @@ export const overviewQueries = {
           }),
         )
         .max(EMAIL_TYPES.length),
-      /** One entry per account with stored mail: its emails and their combined size in bytes (0 when unknown). */
+      /** One entry per account with stored mail: its classified emails (the count every figure uses) and the combined size in bytes of all it stores (0 when unknown). */
       accounts: z.array(z.object({ accountId, emails: count, size: count })).max(100),
     }),
   },

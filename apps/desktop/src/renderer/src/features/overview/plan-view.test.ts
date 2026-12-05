@@ -127,7 +127,9 @@ describe("todayPlan", () => {
     const first = todayPlan(busy, { ...sorting, returning: false });
     expect(first.line).toEqual({ kind: "sorting", emails: 360 });
     expect(first.start?.id).toBe("promotion");
-    expect(todayPlan(busy, sorting).line).toMatchObject({ kind: "attention" });
+    const back = todayPlan(busy, sorting);
+    expect(back.line).toEqual({ kind: "sorting", emails: 360 });
+    expect(back.items).toHaveLength(5);
   });
 
   // Guards: a quiet first day showing a Start here with nothing in it.

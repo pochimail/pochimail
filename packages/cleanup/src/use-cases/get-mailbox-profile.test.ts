@@ -9,15 +9,22 @@ import { GetMailboxProfile } from "./get-mailbox-profile.ts";
 
 const clock = { now: () => new Date("2026-12-04T12:00:00.000Z") };
 
-async function profile(rows: readonly MonthlyCount[]) {
+async function profile(rows: readonly MonthlyCount[], classified = 1) {
   const cleanup = createInMemoryCleanup();
-  await cleanup.seed({ 1: { category: "promotion", message: { size: 700 } } });
+  await cleanup.seed({
+    1: { category: "promotion", message: { size: 700 } },
+    2: { category: "promotion", message: { size: 100 } },
+  });
   const { mailboxFacts } = cleanup.uow.reads;
   const uow = {
     ...cleanup.uow,
     reads: {
       ...cleanup.uow.reads,
-      mailboxFacts: { ...mailboxFacts, monthlyCounts: async () => ok(rows) },
+      mailboxFacts: {
+        ...mailboxFacts,
+        monthlyCounts: async () => ok(rows),
+        classifiedCounts: async () => ok([{ accountId: ACCOUNT_1, emails: classified }]),
+      },
     },
   };
   return unwrap(await new GetMailboxProfile({ uow, clock }).execute(WS_A, ACCOUNT_1));
@@ -57,10 +64,10 @@ describe("GetMailboxProfile", () => {
     expect(categories[0]?.emails).toBe(4);
   });
 
-  // Guards: the account breakdown disagreeing with the Overview's total size.
-  it("lists each account with its emails and size", async () => {
-    const { accounts } = await profile([]);
-    expect(accounts).toEqual([{ accountId: ACCOUNT_1, emails: 1, size: 700 }]);
+  // Guards: an account row counting stored mail while the headline counts classified mail.
+  it("lists each account with its classified emails and the size it stores", async () => {
+    const { accounts } = await profile([], 1);
+    expect(accounts).toEqual([{ accountId: ACCOUNT_1, emails: 1, size: 800 }]);
   });
 
   // Guards: an account switch that reads the other accounts' mail, or a failed read answered as an empty mailbox.

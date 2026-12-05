@@ -14,7 +14,7 @@ type Reads = {
   readonly figures: MailboxFacts["figures"];
   readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly attention: Pick<MailboxFacts, "attention">;
-  readonly monthly: Pick<MailboxFacts, "monthlyCounts">;
+  readonly monthly: Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts">;
   readonly senderGroups: Pick<
     MailboxFacts,
     "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"

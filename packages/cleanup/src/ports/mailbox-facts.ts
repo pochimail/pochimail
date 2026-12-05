@@ -191,6 +191,14 @@ export interface MailboxFacts {
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
   ): AsyncResult<readonly MonthlyCount[], StorageError>;
+  /** The decided (classified) emails of each of these accounts, archived or not: one aggregate read. An account with none is left out. */
+  classifiedCounts(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+  ): AsyncResult<
+    readonly { readonly accountId: AccountId; readonly emails: number }[],
+    StorageError
+  >;
   /** The attention counts over these accounts: one aggregate read, whatever the mailbox size. */
   attention(
     ws: WorkspaceId,

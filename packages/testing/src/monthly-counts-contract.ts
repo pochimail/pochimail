@@ -82,6 +82,22 @@ const monthlyChecks: readonly Check<H>[] = [
     expect(unwrap(await h.uow.reads.mailboxFacts.monthlyCounts(WS_A, []))).toEqual([]);
     expect(unwrap(await h.uow.reads.mailboxFacts.monthlyCounts(WS_B, [ACCOUNT_1]))).toEqual([]);
   }),
+  // Guards: an account count that includes undecided or other accounts' mail.
+  check("classified counts are the decided mail of each selected account", async (h) => {
+    await seed(h);
+    const counts = unwrap(
+      await h.uow.reads.mailboxFacts.classifiedCounts(WS_A, [ACCOUNT_1, OTHER]),
+    );
+    expect([...counts].sort((a, b) => (a.accountId < b.accountId ? -1 : 1))).toEqual([
+      { accountId: ACCOUNT_1, emails: 5 },
+      { accountId: OTHER, emails: 1 },
+    ]);
+    expect(unwrap(await h.uow.reads.mailboxFacts.classifiedCounts(WS_A, [OTHER]))).toEqual([
+      { accountId: OTHER, emails: 1 },
+    ]);
+    expect(unwrap(await h.uow.reads.mailboxFacts.classifiedCounts(WS_A, []))).toEqual([]);
+    expect(unwrap(await h.uow.reads.mailboxFacts.classifiedCounts(WS_B, [ACCOUNT_1]))).toEqual([]);
+  }),
 ];
 
 /** The mailbox-over-time read behind the Overview's dashboard, shared by both stores. */

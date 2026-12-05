@@ -17,7 +17,7 @@ export interface MailboxProfile {
     readonly handled: number;
     readonly monthly: readonly number[];
   }[];
-  /** Each account with stored mail: its emails and their size in bytes. */
+  /** Each account with stored mail: its classified emails, like every count of the dashboard, and the size in bytes of all it stores. */
   readonly accounts: readonly {
     readonly accountId: AccountId;
     readonly emails: number;
@@ -41,6 +41,8 @@ export class GetMailboxProfile {
     if (!counts.ok) return counts;
     const figures = await mailboxFacts.figures(workspaceId, ids);
     if (!figures.ok) return figures;
+    const classified = await mailboxFacts.classifiedCounts(workspaceId, ids);
+    if (!classified.ok) return classified;
 
     const months = monthsEnding(this.deps.clock.now(), MAILBOX_MONTHS);
     const last = months.length - 1;
@@ -66,7 +68,7 @@ export class GetMailboxProfile {
       categories: [...byCategory.values()],
       accounts: figures.value.map((row) => ({
         accountId: row.accountId,
-        emails: row.emails,
+        emails: classified.value.find((item) => item.accountId === row.accountId)?.emails ?? 0,
         size: row.totalSize,
       })),
     });

@@ -4,7 +4,9 @@ import { type Data, key } from "../in-memory-store-data.ts";
 import { handledTest } from "./handled.ts";
 
 /** The mailbox over time, built from the rows like the SQL read model: decided mail by type and UTC month, handled counted apart. */
-export function monthlyCountsOver(data: () => Data): Pick<MailboxFacts, "monthlyCounts"> {
+export function monthlyCountsOver(
+  data: () => Data,
+): Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts"> {
   return {
     monthlyCounts: async (ws, accountIds) => {
       const d = data();
@@ -32,6 +34,20 @@ export function monthlyCountsOver(data: () => Data): Pick<MailboxFacts, "monthly
         counts.set(`${m.category}|${month}`, row);
       }
       return ok([...counts.values()]);
+    },
+    classifiedCounts: async (ws, accountIds) => {
+      const d = data();
+      const decided = [...d.messages.values()].filter(
+        (m) => m.workspaceId === ws && d.derived.has(key(ws, m.id)),
+      );
+      return ok(
+        accountIds
+          .map((accountId) => ({
+            accountId,
+            emails: decided.filter((m) => m.accountId === accountId).length,
+          }))
+          .filter((row) => row.emails > 0),
+      );
     },
   };
 }

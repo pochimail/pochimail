@@ -122,6 +122,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     unindexedSenders: async () => ok([]),
     handledAmong: async () => ok([]),
     monthlyCounts: async () => ok([]),
+    classifiedCounts: async () => ok([]),
     attention: async (ws) =>
       ok(attentionOf([...facts].filter(([k]) => k.startsWith(`${ws}/`)).map(([, f]) => f))),
     decisions: async (ws, ids) =>

@@ -103,8 +103,8 @@ export const planItems = (data: OverviewData): PlanItem[] => {
 
 /**
  * Today: Pochi's line and the plan. Before Pochi has done anything the first clean-up (undoable, one minute) is
- * the one "Start here" and the rest wait; later the whole ranking is the list. With nothing to do, the line says so,
- * unless mail is still being sorted: then nothing is known to be quiet and the line says she is still sorting.
+ * the one "Start here" and the rest wait; later the whole ranking is the list. With nothing to do, the line says so.
+ * Whenever mail is still being sorted the line says she is still sorting: no verdict or count is final until then.
  * Her number is the lead row's count, or the emails sorted so far, never a count of rows.
  */
 export const todayPlan = (
@@ -132,6 +132,7 @@ export const todayPlan = (
       items: all.filter((item) => item !== start),
     };
   }
+  if (unsorted > 0) return { line: sorting, start: undefined, items: all };
   const lead = all.find((item): item is AttentionItem => item.kind === "attention");
   return {
     line:
