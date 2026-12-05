@@ -156,7 +156,15 @@ attachmentCatalogContract(async () => {
         );
         return ok(undefined);
       });
-      if (domain !== null)
+      // No domain: a sender scanned before sync kept one.
+      if (domain === null)
+        writer
+          .prepare(
+            `DELETE FROM sender_domain WHERE (workspace_id, account_id, sender_hash) IN
+               (SELECT workspace_id, account_id, sender_hash FROM message WHERE workspace_id = ? AND id = ?)`,
+          )
+          .run(WS_A, messageId);
+      else
         writer
           .prepare(
             `INSERT OR REPLACE INTO sender_domain (workspace_id, account_id, sender_hash, domain)

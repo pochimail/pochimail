@@ -44,8 +44,8 @@ const filesIn = (dir: string): string[] =>
         .join("/"),
     )
     .sort();
-const PDF_PATH = "Other/Unknown sender/2026/2026-01-02 Unknown sender document.pdf";
-const IMAGE_PATH = "Other/Unknown sender/2026/2026-01-02 Unknown sender document.jpg";
+const PDF_PATH = "Other/example.test/2026/2026-01-02 Example document.pdf";
+const IMAGE_PATH = "Other/example.test/2026/2026-01-02 Example document.jpg";
 
 const message = (id: string, day: number, owner: string) => ({
   id,
@@ -171,7 +171,7 @@ describe("documents over the real worker", () => {
       own: false,
     });
     await h.client.call("documents.save", { accountIds: [accountId] });
-    expect(filesIn(finance)).toEqual(["Unknown sender/2026/2026-01-04 Unknown sender invoice.pdf"]);
+    expect(filesIn(finance)).toEqual(["example.test/2026/2026-01-04 Example invoice.pdf"]);
     expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH]);
   });
 
@@ -235,7 +235,7 @@ describe("documents over the real worker", () => {
     });
     expect(page.year).toBe("2026");
     expect(page.issuers.map((i) => [i.domain, i.count, i.saved, i.preview])).toEqual([
-      ["", 2, 0, null],
+      ["example.test", 2, 0, null],
     ]);
     expect(page.issuers[0]?.months[0]).toEqual({ count: 2, saved: 0 });
 
@@ -326,8 +326,8 @@ describe("library over the real worker", () => {
     const undone = await h.client.call("cleanup.undo", { actionId: entry?.actionId ?? "" });
     expect(undone.undone).toBe(1);
     expect(filesIn(target)).toEqual([
-      "2026-01-02 Unknown sender document.jpg",
-      "2026-01-02 Unknown sender document.pdf",
+      "2026-01-02 Example document.jpg",
+      "2026-01-02 Example document.pdf",
       "mine.txt",
     ]);
     // Nothing loose is left unrecorded: a second Tidy moves them again.

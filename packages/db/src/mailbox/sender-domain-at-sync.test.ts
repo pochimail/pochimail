@@ -1,0 +1,63 @@
+import { ACCOUNT_1 } from "@pochimail/testing/fixtures";
+import { describe, expect, it } from "vitest";
+import { harness, mail, put } from "../test-support/harness.ts";
+
+const domainRows = (h: ReturnType<typeof harness>) =>
+  h.storage.reader.prepare("SELECT sender_hash, domain FROM sender_domain ORDER BY domain").all();
+
+const hashOf = (h: ReturnType<typeof harness>, from: string) =>
+  h.storage.senderHasher.hash(ACCOUNT_1, from);
+
+describe("a sync keeps the domain of a new sender", () => {
+  // Guards: a sender's address or name stored with its domain, or a sender of a later sync left without one (ADR 0014 addendum).
+  it("stores only the registrable domain of each sender, once", async () => {
+    const h = harness();
+    await put(h, [
+      mail(1, { from: "news@mail.shop.example.co.uk" }),
+      mail(2, { from: "news@mail.shop.example.co.uk" }),
+    ]);
+    await put(h, [mail(3, { from: "alerts@bank.example" })]);
+    expect(domainRows(h)).toEqual([
+      { sender_hash: hashOf(h, "alerts@bank.example"), domain: "bank.example" },
+      { sender_hash: hashOf(h, "news@mail.shop.example.co.uk"), domain: "example.co.uk" },
+    ]);
+  });
+
+  // Guards: a later sync regrouping a listed sender (`s:` to `d:`) under an open plan, so a sender left out is acted on.
+  it("leaves a listed sender without a domain as it is, while a new sender of that company joins its group", async () => {
+    const h = harness();
+    await put(h, [mail(1, { from: "old@acme.example" }), mail(2, { from: "kept@acme.example" })]);
+    h.storage.writer
+      .prepare("DELETE FROM sender_domain WHERE sender_hash = ?")
+      .run(hashOf(h, "old@acme.example"));
+    await put(h, [mail(3, { from: "old@acme.example" }), mail(4, { from: "new@acme.example" })]);
+    expect(domainRows(h)).toEqual(
+      expect.arrayContaining([
+        { sender_hash: hashOf(h, "kept@acme.example"), domain: "acme.example" },
+        { sender_hash: hashOf(h, "new@acme.example"), domain: "acme.example" },
+      ]),
+    );
+    expect(domainRows(h)).toHaveLength(2);
+  });
+
+  // Guards: the domain write slowing a first scan of a big mailbox.
+  it("syncs 100,000 messages from 10,000 senders inside its budget", {
+    timeout: 120_000,
+  }, async () => {
+    const h = harness();
+    const batches = Array.from({ length: 100 }, (_, b) =>
+      Array.from({ length: 1_000 }, (_, i) => {
+        const n = b * 1_000 + i + 1;
+        return mail(n, { from: `sender@s${n % 10_000}.example` });
+      }),
+    );
+    const start = performance.now();
+    for (const batch of batches) await put(h, batch);
+    const ms = performance.now() - start;
+    console.info(`sync of 100,000 messages: ${Math.round(ms)} ms`);
+    expect(h.storage.reader.prepare("SELECT count(*) AS n FROM sender_domain").get()).toEqual({
+      n: 10_000,
+    });
+    expect(ms).toBeLessThan(30_000);
+  });
+});

@@ -143,7 +143,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
-  const senders = useSendersReady(data.index, () => {
+  const senders = useSendersReady(() => {
     shaped.reset();
     setOpened(null);
   });

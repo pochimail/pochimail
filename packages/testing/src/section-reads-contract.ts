@@ -29,7 +29,7 @@ async function seed(h: H) {
     await tx.repositories.messages.upsertMany(
       Object.entries(FROM).map(([n, s]) =>
         makeIncomingMessage(Number(n), {
-          from: `${s}@example.com`,
+          from: `${s}@${s}.test`,
           size: 1_000,
           opened: s === "b",
           hasListUnsubscribe: s === "a" || s === "d" || s === "f",
@@ -172,20 +172,13 @@ const sectionChecks: readonly Check<H>[] = [
   check(
     "a company with one kept sender is kept, and only its other senders' mail is actionable",
     async (h) => {
-      await seed(h);
+      const by = await seed(h);
       const facts = h.uow.reads.mailboxFacts;
-      const unindexed = unwrap(await facts.unindexedSenders(WS_A, ACCOUNT_1, 100));
       await write(h, async (tx) => {
         await tx.repositories.senderDomains.record(
           WS_A,
           ACCOUNT_1,
-          unindexed.map((u) => {
-            const from = FROM[Number(u.messageId.slice(4))];
-            return {
-              senderHash: u.senderHash,
-              domain: from === "a" || from === "d" ? "acme.test" : `${from}.test`,
-            };
-          }),
+          [by.a, by.d].map((g) => ({ senderHash: g?.senderHash ?? "", domain: "acme.test" })),
         );
       });
       const acme = unwrap(await groupsOf(h)).find((g) => g.domain === "acme.test");

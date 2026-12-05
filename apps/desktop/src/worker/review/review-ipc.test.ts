@@ -51,30 +51,20 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
-  // Guards: one company listed once per address (the same sender shown three times), or an index that stores more than a domain.
-  it("learns each sender's domain once, after which a company is one row and its emails still add up", async () => {
+  // Guards: one company listed once per address (the same sender shown three times), or a scan that leaves its senders for a fill to read again.
+  it("keeps each sender's domain from the scan, so a company is one row and its emails still add up", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const before = await walk(client, "newsletter");
-    expect(before.every((row) => row.senderKey.startsWith("s:"))).toBe(true);
-    let learned = 0;
-    for (let n = 1; n > 0; ) {
-      n = (await client.call("review.indexSenders", { accountId: ACCOUNT })).indexed;
-      learned += n;
-    }
-    expect(learned).toBeGreaterThan(0);
-    const after = await walk(client, "newsletter");
-    expect(after.length).toBeLessThanOrEqual(before.length);
-    expect(after.reduce((sum, row) => sum + row.emails, 0)).toBe(
-      before.reduce((sum, row) => sum + row.emails, 0),
-    );
-    expect(after.every((row) => row.domain !== null && row.senderKey === `d:${row.domain}`)).toBe(
+    const counts = await client.call("mailbox.types", { accountIds: [ACCOUNT] });
+    const rows = await walk(client, "newsletter");
+    expect(rows.reduce((sum, row) => sum + row.emails, 0)).toBe(counts.newsletter);
+    expect(rows.every((row) => row.domain !== null && row.senderKey === `d:${row.domain}`)).toBe(
       true,
     );
-    expect(new Set(after.map((row) => row.domain)).size).toBe(after.length);
-    expect(
-      (await client.call("review.summary", { accountIds: [ACCOUNT] })).types.length,
-    ).toBeGreaterThan(0);
+    expect(new Set(rows.map((row) => row.domain)).size).toBe(rows.length);
+    expect(await client.call("review.indexSenders", { accountId: ACCOUNT })).toEqual({
+      indexed: 0,
+    });
     close();
   });
 

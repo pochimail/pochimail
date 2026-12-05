@@ -16,7 +16,7 @@ import {
   paginate,
   removeAccount,
 } from "./in-memory-store-data.ts";
-import { applyActionEffects, storeMessage } from "./read-models/action-effects.ts";
+import { applyActionEffects, upsertMessages } from "./read-models/action-effects.ts";
 import { actionLogReads } from "./read-models/action-log-reads.ts";
 import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
@@ -195,16 +195,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         upsertMany: async (messages) => {
           const failure = fail();
           if (failure) return err(failure);
-          for (const m of messages) {
-            const k = key(m.workspaceId, m.id);
-            const existing = data().messages.get(k);
-            if (!existing) {
-              const next = (data().counters.get("ingest") ?? 0) + 1;
-              data().counters.set("ingest", next);
-              data().messageSequence.set(k, next);
-            }
-            data().messages.set(k, storeMessage(m, existing));
-          }
+          upsertMessages(data(), messages);
           return ok(undefined);
         },
         setCategory: (ws, id, category) => patchMessage(ws, id, { category }),

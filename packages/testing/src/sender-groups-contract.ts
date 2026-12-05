@@ -16,12 +16,12 @@ const signal = (n: number, kind: string) => ({
   detectedAt: "2026-01-01T00:00:00.000Z",
 });
 
-/** msg-1..3 from a@, msg-4 from b@, msg-5 from c@ (no decision), msg-6 from a@ but another type. */
+/** msg-1..3 from a.test, msg-4 from b.test, msg-5 from c.test (no decision), msg-6 from a.test but another type. */
 async function seed(h: H, split = false) {
   const from = (n: number) => {
-    if (n === 4) return "b@example.com";
-    if (n === 5) return "c@example.com";
-    return split ? `a${n}@example.com` : "a@example.com";
+    if (n === 4) return "b@b.test";
+    if (n === 5) return "c@c.test";
+    return split ? `a${n}@a.test` : "a@a.test";
   };
   await write(h, async (tx) => {
     await tx.repositories.messages.upsertMany(
@@ -58,22 +58,6 @@ const query = {
   offset: 0,
 } as const;
 
-/** Records one domain for every sender the store does not know a domain for yet. */
-async function indexAll(h: H, domainOf: (n: number) => string) {
-  const found = unwrap(await h.uow.reads.mailboxFacts.unindexedSenders(WS_A, ACCOUNT_1, 100));
-  await write(h, async (tx) => {
-    await tx.repositories.senderDomains.record(
-      WS_A,
-      ACCOUNT_1,
-      found.map((u) => ({
-        senderHash: u.senderHash,
-        domain: domainOf(Number(u.messageId.slice(4))),
-      })),
-    );
-  });
-  return found;
-}
-
 const senderGroupChecks: readonly Check<H>[] = [
   // Guards: a review list that shows individual emails, counts mail with no decision, or loses a flag.
   check(
@@ -94,7 +78,7 @@ const senderGroupChecks: readonly Check<H>[] = [
         [1, "msg-4", null, false, false, 1],
         [3, "msg-3", 2_000, true, true, 1],
       ]);
-      expect(groups.map((g) => g.key.slice(0, 2))).toEqual(["s:", "s:"]);
+      expect(groups.map((g) => g.key)).toEqual(["d:b.test", "d:a.test"]);
       expect(groups[1]?.lastReceivedAt).toBe(makeIncomingMessage(3).receivedAt);
     },
   ),
@@ -103,11 +87,10 @@ const senderGroupChecks: readonly Check<H>[] = [
     "senderGroups gives one row per domain, even for several addresses and mixed protection",
     async (h) => {
       await seed(h, true);
-      await indexAll(h, (n) => (n <= 3 ? "acme.test" : "other.test"));
       const groups = unwrap(await h.uow.reads.mailboxFacts.senderGroups(WS_A, ACCOUNT_1, query));
       expect(groups.map((g) => [g.key, g.count, g.senders, g.protecting, g.senderHash])).toEqual([
-        ["d:other.test", 1, 1, false, expect.any(String)],
-        ["d:acme.test", 3, 3, true, null],
+        ["d:b.test", 1, 1, false, expect.any(String)],
+        ["d:a.test", 3, 3, true, null],
       ]);
     },
   ),
@@ -117,20 +100,19 @@ const senderGroupChecks: readonly Check<H>[] = [
       await seed(h);
       await write(h, async (tx) => {
         await tx.repositories.messages.upsertMany([
-          makeIncomingMessage(7, { from: "z@example.com" }),
+          makeIncomingMessage(7, { from: "z@news.a.test" }),
         ]);
         await tx.repositories.messages.setCategory(WS_A, "msg-7" as MessageId, "newsletter");
         const { makeDerived } = await import("@pochimail/classification/testing/samples");
         await tx.repositories.derived.save(makeDerived(7));
       });
-      await indexAll(h, (n) => (n === 4 ? "other.test" : "acme.test"));
       const facts = h.uow.reads.mailboxFacts;
       const company = unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, query)).find(
-        (g) => g.domain === "acme.test",
+        (g) => g.domain === "a.test",
       );
       expect([company?.count, company?.senders]).toEqual([4, 2]);
       const children = unwrap(
-        await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, domain: "acme.test" }),
+        await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, domain: "a.test" }),
       );
       expect(children.map((c) => [c.count, c.key.slice(0, 2)]).sort()).toEqual([
         [1, "s:"],

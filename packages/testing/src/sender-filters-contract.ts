@@ -28,7 +28,7 @@ async function seed(h: H) {
   await write(h, async (tx) => {
     await tx.repositories.messages.upsertMany(
       SENDERS.map((s, i) =>
-        makeIncomingMessage(i + 1, { from: `${s}@example.com`, hasListUnsubscribe: i >= 2 }),
+        makeIncomingMessage(i + 1, { from: `${s}@${s}.test`, hasListUnsubscribe: i >= 2 }),
       ),
     );
     for (let n = 1; n <= 6; n++) {

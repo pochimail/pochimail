@@ -17,6 +17,7 @@ import { CHUNK, find, guard, sqlHelpers } from "../shared/sql.ts";
 import { encodeReasons } from "../shared/suspicious-reasons.ts";
 import { countRow, text } from "../shared/values.ts";
 import { MESSAGE_COLUMNS, messageOf } from "./message-row.ts";
+import { newSenderDomainWriter } from "./new-sender-domain.ts";
 
 const categoryCountRow = z.object({ category: emailTypeSchema, value: z.number() });
 const topicCountRow = z.object({ topic_id: z.string(), value: z.number() });
@@ -59,6 +60,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
        opened_count = opened_count + excluded.opened_count,
        last_message_at = max(last_message_at, excluded.last_message_at)`,
   );
+  const recordNewSenderDomain = newSenderDomainWriter(db);
   const openedFlip = db.prepare(
     `UPDATE sender_stats SET opened_count = opened_count + ? WHERE workspace_id = ? AND account_id = ? AND sender_hash = ?`,
   );
@@ -136,6 +138,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
       );
       if (before === undefined) {
         const seq = countRow.parse(nextSequence.get()).value;
+        recordNewSenderDomain(m, hash);
         insertMessage.run({ ...bound, category: DEFAULT_EMAIL_TYPE, ingest_seq: seq });
         bumpSender.run(m.workspaceId, m.accountId, hash, bound.opened, m.receivedAt);
         cache.rememberSender(m.workspaceId, m.accountId, hash, m.from);

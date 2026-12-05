@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
-import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { SaveAnswer } from "./documents-view.ts";
@@ -60,7 +59,6 @@ export function useDocuments() {
   const answer: SaveAnswer | undefined = save.isError ? { status: "failed" } : save.data;
   const lastSave = answered ? answer : undefined;
 
-  useIndexSenders(accountIds, key);
   useQuery({
     queryKey: queryKeys.documentsRead(accountIds),
     enabled: accountIds.length > 0,

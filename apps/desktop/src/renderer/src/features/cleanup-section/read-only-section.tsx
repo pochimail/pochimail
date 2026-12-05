@@ -6,7 +6,6 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReviewFilter } from "../../lib/review-filter.ts";
 import { PageHeading } from "../../lib/screen-heading.tsx";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
-import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { SenderRows } from "./sender-list.tsx";
 import { useSenderPages } from "./use-section-data.ts";
@@ -26,7 +25,6 @@ export function ReadOnlySection({
   const navigate = useNavigate();
   const { accountIds } = useSelectedAccounts();
   const { pages, rows } = useSenderPages(type, accountIds, { review });
-  useIndexSenders(accountIds, ["review"]);
   const first = pages.data?.pages[0];
   return (
     <>

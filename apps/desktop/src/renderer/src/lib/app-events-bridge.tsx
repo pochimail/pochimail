@@ -8,6 +8,7 @@ import { queryKeys } from "./query/keys.ts";
 import { subscribeAppEvents } from "./query/worker-events.ts";
 import { clearScanFailure, recordScanFailure } from "./scan-failure.ts";
 import { resumeScansAfterOffline } from "./scan-resume.ts";
+import { fillSenders } from "./sender-fill.ts";
 
 /** Keeps the global app.events subscription active so optimistic mutations reconcile without polling. */
 export function AppEventsBridge({ client }: { client: RpcClient }) {
@@ -40,7 +41,10 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
         void queryClient.invalidateQueries({ queryKey: ["overview"] });
       },
       resume,
-      (accountId) => clearScanFailure([accountId]),
+      (accountId) => {
+        clearScanFailure([accountId]);
+        fillSenders(client, queryClient, accountId);
+      },
     );
     window.addEventListener("online", resume);
     // Read after subscribing, so no event falls between the two.
