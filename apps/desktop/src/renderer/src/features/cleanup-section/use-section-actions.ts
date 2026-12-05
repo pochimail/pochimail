@@ -3,6 +3,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RpcClient } from "#shared/ipc/client.ts";
+import { holdSenderFill } from "../../lib/sender-fill.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import {
   type CleanupType,
@@ -170,6 +171,8 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
       const steps = stepsOf(plan, type);
       const { bulk } = steps;
       let failed = false;
+      // The plan names senders by key: no fill may change a key until it ends, even if the section closes meanwhile.
+      const release = holdSenderFill(client, queryClient);
       try {
         if (bulk !== null)
           for (const accountId of accountIds)
@@ -177,6 +180,8 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
         for (const { row, decision } of steps.single) await runner.single(row, decision);
       } catch {
         failed = true;
+      } finally {
+        release();
       }
       const { tally } = runner;
       const rest = Math.max(0, planned - tally.moved - tally.left);

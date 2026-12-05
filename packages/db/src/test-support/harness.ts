@@ -44,7 +44,7 @@ export const uowHarness = () => {
 };
 
 export const T0 = Date.UTC(2026, 0, 1);
-export const sender = (n: number) => `sender${n}@example.com`;
+export const sender = (n: number) => `sender@s${n}.example`;
 export const mail = (n: number, over: Partial<IncomingMessage> = {}) =>
   makeIncomingMessage(n, { receivedAt: new Date(T0 + n * 60_000).toISOString(), ...over });
 

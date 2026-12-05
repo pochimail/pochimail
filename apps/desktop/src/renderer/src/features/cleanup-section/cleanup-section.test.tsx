@@ -5,7 +5,7 @@ import { cleanup, configure, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { App } from "../../app/app.tsx";
@@ -68,6 +68,7 @@ const setup = (path: string, over: Partial<Procedures> = {}) => {
   const applied: InputOf<"cleanup.apply">[] = [];
   const messaged: InputOf<"review.senderMessages">[] = [];
   const listed: InputOf<"review.senders">[] = [];
+  const events: { emit?: (event: EventOf<"app.events">) => void } = {};
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () => [
@@ -83,7 +84,6 @@ const setup = (path: string, over: Partial<Procedures> = {}) => {
       "mailbox.topics": () => [],
       "mailbox.unclassified": () => 0,
       "scan.status": () => [],
-      "review.indexSenders": () => ({ indexed: 0 }),
       "review.section": () => ({
         sure: totalsOf(GROUPS.sure),
         call: totalsOf(GROUPS.call),
@@ -124,7 +124,13 @@ const setup = (path: string, over: Partial<Procedures> = {}) => {
       }),
       ...over,
     },
-    subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
+    subscriptions: {
+      "app.events": (_input, emit) => {
+        events.emit = emit;
+        return undefined;
+      },
+      "scan.progress": () => undefined,
+    },
   });
   const client = createRpcClient(fromDomPort(port1));
   const router = createAppRouter(
@@ -132,7 +138,12 @@ const setup = (path: string, over: Partial<Procedures> = {}) => {
     { initialEntries: [path] },
   );
   render(<App workerClient={client} router={router} />);
-  return { applied, messaged, listed };
+  /** The account's scan ended well, as the worker says it. */
+  const scanCompleted = async () => {
+    await waitFor(() => expect(events.emit).toBeDefined());
+    events.emit?.({ type: "ScanCompleted", accountId: "a1", processed: 1 });
+  };
+  return { applied, messaged, listed, router, scanCompleted };
 };
 
 describe("a cleanup section", () => {
@@ -549,29 +560,30 @@ describe("a cleanup section", () => {
     expect(await within(panel).findByRole("button", { name: "Pick it anyway" })).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "Archive" })).toBeNull();
   });
-  // Guards: picks made while domains are learned keyed s:<hash>, so the re-keyed d:<domain> row shows picked again and the bulk unsubscribes a sender the person had unticked.
-  it("locks picking and confirming while senders are sorted by company, then picks on the new keys", async () => {
+  // Guards: a background fill re-keying rows under an open plan (an unticked s:<hash> sender bulked as d:<domain>), or locking the section batch after batch.
+  it("holds the background fill while open: locked only until the batch in flight lands, then picks on the new keys", async () => {
     const user = userEvent.setup();
-    let release: (indexed: number) => void = () => {};
-    let indexedOnce = false;
+    const calls: (() => void)[] = [];
+    let indexed = false;
     const keyed = (each: Row): Row =>
-      indexedOnce ? each : { ...each, senderKey: `s:${each.senderKey.slice(2)}`, domain: null };
-    setup("/type/promotion", {
-      "review.indexSenders": () => {
-        if (indexedOnce) return { indexed: 0 };
-        return new Promise<{ indexed: number }>((resolve) => {
-          release = (indexed) => {
-            indexedOnce = true;
-            resolve({ indexed });
-          };
-        });
-      },
+      indexed ? each : { ...each, senderKey: `s:${each.senderKey.slice(2)}`, domain: null };
+    const { router, scanCompleted } = setup("/type/personal", {
+      "review.indexSenders": () =>
+        new Promise<{ indexed: number }>((resolve) => {
+          calls.push(() => {
+            indexed = true;
+            resolve({ indexed: 3 });
+          });
+        }),
       "review.senders": (input) => {
         const items =
           input.confidence === undefined ? Object.values(GROUPS).flat() : GROUPS[input.confidence];
         return { total: 0, items: items.map(keyed), nextCursor: null };
       },
     });
+    await scanCompleted();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "promotion" } });
     expect(
       await screen.findByText("I’m still sorting your senders by company. One moment."),
     ).toBeTruthy();
@@ -579,32 +591,120 @@ describe("a cleanup section", () => {
     const before = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(before.closest("fieldset")?.disabled).toBe(true);
     await user.keyboard("jx");
-    release(3);
+    calls[0]?.();
     expect(await screen.findByText(/I’d move the mail of the 2 senders/u)).toBeTruthy();
     const after = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(after.closest("fieldset")?.disabled).toBe(false);
     expect(after.getAttribute("aria-pressed")).toBe("true");
-    expect(
-      within(screen.getByRole("region", { name: "Your plan" })).getByText(/^2 senders/u),
-    ).toBeTruthy();
+    await scanCompleted();
+    await user.click(after);
+    expect(after.getAttribute("aria-pressed")).toBe("false");
+    expect(calls).toHaveLength(1);
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
+    await waitFor(() => expect(calls).toHaveLength(2));
   });
 
-  // Guards: a sort that fails leaving the section locked for good.
-  it("unlocks when sorting senders fails and offers to try again", async () => {
+  // Guards: a confirmed plan still running after the section closes while a fill re-keys its senders, so the bulk unsubscribes a sender the person unticked.
+  it("holds the fill until a confirmed plan ends, even once the section is closed", async () => {
     const user = userEvent.setup();
-    let fail = true;
-    setup("/type/promotion", {
+    let indexCalls = 0;
+    let typesCalls = 0;
+    let finish: (() => void) | undefined;
+    const { router, scanCompleted } = setup("/type/promotion", {
+      "mailbox.types": () => {
+        typesCalls += 1;
+        return { personal: 4, transactional: 0, notification: 0, newsletter: 0, promotion: 38 };
+      },
       "review.indexSenders": () => {
-        if (fail) throw new Error("provider offline");
+        indexCalls += 1;
         return { indexed: 0 };
       },
+      "cleanup.apply": (input) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              batchId: "b1",
+              applied: input.messageIds.length,
+              queued: 0,
+              refused: 0,
+              failed: 0,
+            });
+        }),
     });
-    expect(await screen.findByText(/I couldn’t sort every sender by company yet/u)).toBeTruthy();
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+    await user.click(within(bar).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(finish).toBeDefined());
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
+    // The event has landed once the counts it makes stale are read again.
+    const counted = typesCalls;
+    await scanCompleted();
+    await waitFor(() => expect(typesCalls).toBeGreaterThan(counted));
+    expect(indexCalls).toBe(0);
+    finish?.();
+    await waitFor(() => expect(indexCalls).toBe(1));
+  });
+
+  // Guards: a fill re-keying a sender while a Move to… still walks it by key, once the section closed.
+  it("holds the fill until a Move to… ends, even once the section is closed", async () => {
+    const user = userEvent.setup();
+    let indexCalls = 0;
+    let typesCalls = 0;
+    let finish: (() => void) | undefined;
+    const { router, scanCompleted } = setup("/type/promotion", {
+      "mailbox.types": () => {
+        typesCalls += 1;
+        return { personal: 4, transactional: 0, notification: 0, newsletter: 0, promotion: 38 };
+      },
+      "review.indexSenders": () => {
+        indexCalls += 1;
+        return { indexed: 0 };
+      },
+      "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
+      "cleanup.retype": (input) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              moved: input.messageIds.length,
+              previous: [{ type: "promotion" as const, messageIds: input.messageIds }],
+            });
+        }),
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Move to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
+    await waitFor(() => expect(finish).toBeDefined());
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
+    // The event has landed once the counts it makes stale are read again.
+    const counted = typesCalls;
+    await scanCompleted();
+    await waitFor(() => expect(typesCalls).toBeGreaterThan(counted));
+    expect(indexCalls).toBe(0);
+    finish?.();
+    await waitFor(() => expect(indexCalls).toBe(1));
+  });
+
+  // Guards: a fill batch that fails leaving the section locked for good.
+  it("unlocks when the batch in flight fails", async () => {
+    const user = userEvent.setup();
+    let fail: (() => void) | undefined;
+    const { router, scanCompleted } = setup("/type/personal", {
+      "review.indexSenders": () =>
+        new Promise<{ indexed: number }>((_resolve, reject) => {
+          fail = () => reject(new Error("provider offline"));
+        }),
+    });
+    await scanCompleted();
+    await waitFor(() => expect(fail).toBeDefined());
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "promotion" } });
+    expect(
+      await screen.findByText("I’m still sorting your senders by company. One moment."),
+    ).toBeTruthy();
+    fail?.();
+    expect(await screen.findByText(/I’d move the mail of the 2 senders/u)).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: "List" }));
     const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(pick.closest("fieldset")?.disabled).toBe(false);
-    fail = false;
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(screen.queryByText(/I couldn’t sort every sender/u)).toBeNull());
   });
 });

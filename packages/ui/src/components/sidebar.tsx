@@ -113,13 +113,13 @@ function SidebarBrand({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-/** The navigation landmark. Pass `aria-label`. It becomes the bottom tab bar under 560px. */
+/** The navigation landmark. Pass `aria-label`. The bottom tab bar under 560px wide; tighter under 720px tall. */
 function SidebarContent({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
       data-slot="sidebar-content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
+        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @min-desktop:[@media(max-height:45rem)]:gap-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
         className,
       )}
       {...props}
@@ -148,7 +148,7 @@ function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"h2">) 
     <h2
       data-slot="sidebar-group-label"
       className={cn(
-        "px-2 pt-1 pb-1 font-semibold text-overline text-muted-foreground uppercase tracking-overline @max-desktop:hidden",
+        "px-2 pt-1 pb-1 @min-desktop:[@media(max-height:45rem)]:pt-0 font-semibold text-overline text-muted-foreground uppercase tracking-overline @max-desktop:hidden",
         className,
       )}
       {...props}
@@ -192,7 +192,7 @@ function SidebarMenuItem({
 }
 
 const sidebarMenuButtonVariants = cva(
-  "flex min-h-9 w-full items-center gap-3 rounded-md px-2 text-start text-body outline-hidden transition-colors duration-(--duration-press) hover:bg-background/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-background aria-[current=page]:font-medium aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
+  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-3 rounded-md px-2 text-start text-body outline-hidden transition-colors duration-(--duration-press) hover:bg-background/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-background aria-[current=page]:font-medium aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
   {
     variants: {
       tone: {

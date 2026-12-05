@@ -36,7 +36,7 @@ async function seedLibrary() {
   writer.transaction(() => {
     writer
       .prepare(
-        `INSERT INTO sender_domain (workspace_id, account_id, sender_hash, domain)
+        `INSERT OR REPLACE INTO sender_domain (workspace_id, account_id, sender_hash, domain)
          SELECT workspace_id, account_id, sender_hash, 'issuer' || row_number() OVER (ORDER BY sender_hash) || '.example'
          FROM (SELECT DISTINCT workspace_id, account_id, sender_hash FROM message WHERE workspace_id = ?)`,
       )

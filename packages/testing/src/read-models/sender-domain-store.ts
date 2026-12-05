@@ -1,4 +1,6 @@
 import { ok } from "@pochimail/kernel/result";
+import type { Message } from "@pochimail/mailbox/model/message";
+import { registrableDomain } from "@pochimail/mailbox/policies/registrable-domain";
 import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
 import type { ReadRepositories, WriteRepositories } from "../uow-types.ts";
@@ -32,3 +34,22 @@ export const senderDomainWrites = (
     return ok(undefined);
   },
 });
+
+/** What a sync writes, like SQL's upsert: the domain of a sender new to the store; a listed sender keeps its key. */
+export function newSenderDomains(data: Data): (m: Message, from: string) => void {
+  const listed = new Set(
+    [...data.messages.values()].map((m) => key(m.workspaceId, m.accountId, m.senderHash)),
+  );
+  return (m, from) => {
+    const k = key(m.workspaceId, m.accountId, m.senderHash);
+    const domain = registrableDomain(from);
+    if (!listed.has(k) && domain !== "" && !data.senderDomains.has(k))
+      data.senderDomains.set(k, {
+        workspaceId: m.workspaceId,
+        accountId: m.accountId,
+        senderHash: m.senderHash,
+        domain,
+      });
+    listed.add(k);
+  };
+}

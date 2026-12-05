@@ -1,11 +1,17 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
-import { type UseQueryResult, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import {
+  useInfiniteQuery,
+  useIsFetching,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
 import type { ReviewFilter } from "../../lib/review-filter.ts";
-import { useIndexSenders } from "../../lib/use-index-senders.ts";
+import { holdSenderFill, SENDER_FILL } from "../../lib/sender-fill.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
@@ -56,10 +62,7 @@ export function useSenderPages(type: EmailType, accountIds: readonly string[], s
   return { pages, rows };
 }
 
-/**
- * A cleanup section's reads: its totals per confidence, the biggest senders of every account for the map, and a
- * walk per confidence group. Domains are learned meanwhile, so rows of one company merge (ADR 0014 addendum).
- */
+/** A cleanup section's reads: its totals per confidence, the biggest senders of every account for the map, and a walk per confidence group. */
 export function useSectionData(type: EmailType) {
   const client = useWorkerClient();
   const { accountIds, list, loaded } = useSelectedAccounts();
@@ -80,7 +83,6 @@ export function useSectionData(type: EmailType) {
         }),
     })),
   });
-  const index = useIndexSenders(accountIds, ["review"]);
   const biggest = maps
     .flatMap((map) => map.data?.items ?? [])
     .sort((a, b) => b.emails - a.emails)
@@ -92,8 +94,6 @@ export function useSectionData(type: EmailType) {
     totals,
     biggest,
     mapLoading: maps.some((map) => map.isPending),
-    /** Learning the senders' domains: while it runs, rows may change keys. */
-    index,
   };
 }
 
@@ -126,25 +126,19 @@ export const walkedRows = (groups: SectionGroupPages, unfolded: Unfolded): Secti
   );
 
 /**
- * Whether the senders are still being prepared: while a domain run is in flight, rows can change keys (`s:` becomes
- * `d:`), so nothing may be picked or confirmed. A run that learned any domain has re-keyed rows: `onRekeyed` then
- * clears what the person picked under the old keys. A failed run never blocks; it offers to try again.
+ * Holds the background domain fill while the section is open, so no row changes key (`s:` to `d:`) under its plan. A
+ * batch already in flight when it opens may still do so: the section is preparing (locked) until it lands, then
+ * `onSettled` clears the plan and the opened sender, whose keys may have changed, whether the batch stored or failed.
  */
-export function useSendersReady(
-  index: Pick<
-    UseQueryResult<number>,
-    "data" | "dataUpdatedAt" | "isFetching" | "isError" | "refetch"
-  >,
-  onRekeyed: () => void,
-) {
-  const [seen, setSeen] = useState(index.dataUpdatedAt);
-  if (index.dataUpdatedAt !== seen) {
-    setSeen(index.dataUpdatedAt);
-    if ((index.data ?? 0) > 0) onRekeyed();
+export function useSendersReady(onSettled: () => void) {
+  const client = useWorkerClient();
+  const queryClient = useQueryClient();
+  useEffect(() => holdSenderFill(client, queryClient), [client, queryClient]);
+  const preparing = useIsFetching({ queryKey: SENDER_FILL }) > 0;
+  const [seen, setSeen] = useState(preparing);
+  if (seen !== preparing) {
+    setSeen(preparing);
+    if (!preparing) onSettled();
   }
-  return {
-    preparing: index.isFetching,
-    failed: index.isError && !index.isFetching,
-    retry: () => void index.refetch(),
-  };
+  return { preparing };
 }

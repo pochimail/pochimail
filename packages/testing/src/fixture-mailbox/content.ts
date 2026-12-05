@@ -140,29 +140,29 @@ export interface Sender {
 /** Invented senders per type other than personal; every domain is reserved (RFC 2606). */
 export const SENDERS: Record<Exclude<EmailType, "personal">, readonly Sender[]> = {
   transactional: [
-    { name: "Northwind Bank", address: "statements@bank.example.net" },
-    { name: "Fabrikam Insurance", address: "policy@insure.example.net" },
-    { name: "Tax Office", address: "documents@tax.example.org" },
-    { name: "Contoso Shop", address: "orders@shop.example.net" },
-    { name: "Wingtip Air", address: "booking@air.example.net" },
-    { name: "Tailspin Rail", address: "tickets@rail.example.net" },
-    { name: "Accounts", address: "no-reply@accounts.example.net" },
-    { name: "Security", address: "security@id.example.net" },
+    { name: "Northwind Bank", address: "statements@bank.example" },
+    { name: "Fabrikam Insurance", address: "policy@insure.example" },
+    { name: "Tax Office", address: "documents@tax.example" },
+    { name: "Contoso Shop", address: "orders@shop.example" },
+    { name: "Wingtip Air", address: "booking@air.example" },
+    { name: "Tailspin Rail", address: "tickets@rail.example" },
+    { name: "Accounts", address: "no-reply@accounts.example" },
+    { name: "Security", address: "security@id.example" },
   ],
   notification: [
-    { name: "Projects", address: "notify@projects.example.net" },
-    { name: "Calendar", address: "calendar@cal.example.net" },
-    { name: "Community", address: "hello@community.example.org" },
+    { name: "Projects", address: "notify@projects.example" },
+    { name: "Calendar", address: "calendar@cal.example" },
+    { name: "Community", address: "hello@community.example" },
   ],
   newsletter: [
-    { name: "The Weekly Desk", address: "digest@weekly.example.org" },
-    { name: "Garden Notes", address: "letters@garden.example.org" },
-    { name: "Tech Sunday", address: "hello@sunday.example.net" },
+    { name: "The Weekly Desk", address: "digest@weekly.example" },
+    { name: "Garden Notes", address: "letters@garden.example" },
+    { name: "Tech Sunday", address: "hello@sunday.example" },
   ],
   promotion: [
-    { name: "Adventure Works", address: "deals@adventure.example.net" },
-    { name: "Litware Outlet", address: "offers@outlet.example.net" },
-    { name: "Proseware Home", address: "promo@home.example.net" },
+    { name: "Adventure Works", address: "deals@adventure.example" },
+    { name: "Litware Outlet", address: "offers@outlet.example" },
+    { name: "Proseware Home", address: "promo@home.example" },
   ],
 };
 

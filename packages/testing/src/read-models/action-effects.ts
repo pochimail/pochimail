@@ -3,6 +3,7 @@ import { DEFAULT_EMAIL_TYPE } from "@pochimail/classification/model/email-type";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { IncomingMessage, Message } from "@pochimail/mailbox/model/message";
 import { copy, type Data, key } from "../in-memory-store-data.ts";
+import { newSenderDomains } from "./sender-domain-store.ts";
 
 /**
  * What SQL's action-log append writes besides the row itself (#114): the owner account for
@@ -30,7 +31,7 @@ export function applyActionEffects(data: Data, k: string, entry: ActionLog): voi
  * The upserted message row (#114): a re-sync keeps the category and the archive marker an executed
  * action set at append time, so scanning the same mailbox again never erases the figures' history.
  */
-export function storeMessage(m: IncomingMessage, existing: Message | undefined): Message {
+function storeMessage(m: IncomingMessage, existing: Message | undefined): Message {
   return copy({
     ...m,
     category: existing?.category ?? DEFAULT_EMAIL_TYPE,
@@ -38,4 +39,21 @@ export function storeMessage(m: IncomingMessage, existing: Message | undefined):
     senderHash: fakeSenderHash(m.accountId, m.from),
     ...(existing?.archived === undefined ? {} : { archived: existing.archived }),
   });
+}
+
+/** A synced batch, like SQL's upsert: each row, its ingest sequence when new, and a new sender's domain. */
+export function upsertMessages(data: Data, messages: readonly IncomingMessage[]): void {
+  const recordDomain = newSenderDomains(data);
+  for (const m of messages) {
+    const k = key(m.workspaceId, m.id);
+    const existing = data.messages.get(k);
+    const stored = storeMessage(m, existing);
+    if (!existing) {
+      const next = (data.counters.get("ingest") ?? 0) + 1;
+      data.counters.set("ingest", next);
+      data.messageSequence.set(k, next);
+      recordDomain(stored, m.from);
+    }
+    data.messages.set(k, stored);
+  }
 }
