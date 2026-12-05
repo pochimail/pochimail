@@ -34,10 +34,8 @@ async function connected(options: {
       "done",
       { timeout: 240_000 },
     );
-  await running.page
-    .locator('[data-slot="sidebar-content"]')
-    .getByRole("link", { name: copy("type.newsletter") })
-    .click();
+  // The 720px window shows the sidebar as an icon rail: open the section by its route.
+  await running.open("/type/newsletter");
   return running;
 }
 
