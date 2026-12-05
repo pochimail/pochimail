@@ -6,7 +6,7 @@ import { startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 // A scan of the small fixture is 483 messages; 20 per 200 ms page keeps it running for several seconds.
 const SCAN_PACE_MS = 200;
 
-// Guards: a screen of the first-run path that throws, a scan bar that is not app-wide, or a Pause/Resume that does not reach the scan.
+// Guards: a screen of the first-run path that throws, a scan bar that is not app-wide, a second scan bar, a Pause/Resume that does not reach the scan, or a done line with no way to check again.
 test("a new user gets from Welcome to the first finished scan, and can pause and resume it", async () => {
   const running = await launchApp({ firstRun: true, scanPaceMs: SCAN_PACE_MS });
   const { page } = running;
@@ -19,7 +19,7 @@ test("a new user gets from Welcome to the first finished scan, and can pause and
       ).toBeVisible();
     });
     await test.step("Connect the fixture account, then Setup", () => walkToSetup(page));
-    await test.step("The status line reads while the progress runs along the top edge", async () => {
+    await test.step("The status line reads and holds the only progress bar", async () => {
       await startChecking(page);
       // Every percentage the bar shows from here on, in order: it must never go down.
       await page.evaluate(() => {
@@ -33,7 +33,9 @@ test("a new user gets from Welcome to the first finished scan, and can pause and
         }).observe(document.body, { attributes: true, childList: true, subtree: true });
       });
       await expect(line).toHaveAttribute("data-status", "scanning");
-      await expect(bar).toBeVisible();
+      await expect(line.getByRole("progressbar")).toBeVisible();
+      await expect(page.getByRole("progressbar")).toHaveCount(1);
+      await expect(line).toContainText(/\d/);
     });
     await test.step("The progress stays while navigating", async () => {
       await page.getByRole("link", { name: copy("settings.title") }).click();
@@ -43,6 +45,7 @@ test("a new user gets from Welcome to the first finished scan, and can pause and
       await expect(bar).toBeVisible();
       await page.getByRole("link", { name: copy("overview.title") }).click();
       await expect(bar).toBeVisible();
+      await expect(page.getByRole("progressbar")).toHaveCount(1);
     });
     await test.step("Pause holds the scan, Resume carries it on", async () => {
       await page.getByRole("button", { name: copy("scan.line.pause") }).click();
@@ -51,9 +54,17 @@ test("a new user gets from Welcome to the first finished scan, and can pause and
       await page.getByRole("button", { name: copy("scan.line.resume") }).click();
       await expect(line).toHaveAttribute("data-status", "scanning");
     });
-    await test.step("The status line says when the scan is done", async () => {
+    await test.step("The status line says when the scan is done and offers to check again", async () => {
       await waitForScan(page);
       await expect(bar).toBeHidden();
+      const shortcut = process.platform === "darwin" ? "⌘R" : "Ctrl+R";
+      const again = line.getByRole("button", { name: copy("scan.line.checkAgain") });
+      await expect(again).toContainText(shortcut);
+      await running.app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setContentSize(800, 700);
+      });
+      await expect(again).toBeVisible();
+      await expect(again.locator("kbd")).toBeHidden();
       const values = await page.evaluate(
         () => (window as unknown as { barValues: number[] }).barValues,
       );

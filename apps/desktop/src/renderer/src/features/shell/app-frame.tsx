@@ -50,7 +50,6 @@ import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useTopics } from "../../lib/use-topics.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
-import { ScanBar } from "./scan-bar.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 
@@ -91,7 +90,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { list: accountList, selected, accountIds, loaded } = useSelectedAccounts();
-  const allAccountIds = accountList.map((a) => a.id);
 
   const counts = useQuery({
     queryKey: queryKeys.typeCounts(accountIds),
@@ -118,7 +116,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
 
   return (
     <SidebarProvider>
-      <ScanBar accountIds={allAccountIds} />
       <SidebarLayout>
         <Sidebar>
           <SidebarHeader>

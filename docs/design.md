@@ -43,7 +43,7 @@ Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reacha
 No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
-150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide, loop; glance/nod/tilt are one-shot (800ms). Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Animations off share one rule: instant opacity cross-fades, final values shown, mascot still. The system setting always wins.
+150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Only Pochi's breathing, blink, thinking sway and sleepy breathing, and the sidebar scan hairline's glide, loop; glance/nod/tilt are one-shot (800ms). Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Animations off share one rule: instant opacity cross-fades, final values shown, mascot still. The system setting always wins.
 
 ## Motion catalog
 | Moment | Motion |
@@ -52,7 +52,7 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 | Numbers arrive | Count up once from 0 (600ms) |
 | Storage settles | The bar shows what stays against what can be deleted ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)) |
 | Clean up, then undo | Row folds away (260ms); dark Undo toast for 5s; Undo unfolds the row |
-| Scan, total unknown | A short segment glides along the hairline (2.4s); dashed and still without motion |
+| Scan, total unknown | A short segment glides along the sidebar's scan hairline, the only scan bar (2.4s); dashed and still without motion |
 | Pochi at rest | Breathing (4.2s), blink (5.3s) |
 | Pochi present | Breathes (5.2s); leans toward a row (700ms spring, back in 900ms); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
 | Pochi idle flourish | glance/nod/tilt, 800ms one-shot, randomized 9-18s gap; JS-triggered, not in the board |

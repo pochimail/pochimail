@@ -24,7 +24,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
         <Button variant="secondary" size="sm" onClick={() => setPaused((p) => !p)}>
           {paused ? t("overview.resume", {}, options) : t("overview.pause", {}, options)}
         </Button>
-        <Button size="sm">{t("scan.line.scanNow", {}, options)}</Button>
+        <Button size="sm">{t("scan.line.checkNow", {}, options)}</Button>
       </StatusStrip>
       <ul className="m-0 min-w-0 p-0">
         <RecommendationRow

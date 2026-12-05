@@ -1,5 +1,7 @@
+import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { PauseIcon, PlayIcon, RefreshCwIcon } from "lucide-react";
 import { darkDecorator, narrowDecorator } from "./story-utils";
 
 const inSidebar: Decorator = (Story) => (
@@ -10,25 +12,41 @@ const inSidebar: Decorator = (Story) => (
 const sidebar = [inSidebar];
 const sidebarDark = [inSidebar, darkDecorator];
 
-const scanNow = <ScanStatusAction shortcut="⌘R">Scan now</ScanStatusAction>;
-const pause = <ScanStatusAction>Pause</ScanStatusAction>;
+const block = (words: string) => (
+  <ScanStatusAction variant="secondary" shortcut="⌘R" className="w-full">
+    <RefreshCwIcon />
+    {words}
+  </ScanStatusAction>
+);
+const pause = (
+  <ScanStatusAction aria-label="Pause">
+    <PauseIcon />
+  </ScanStatusAction>
+);
 
 const scanning = {
   status: "scanning",
-  percent: "42%",
+  count: "2,016 of 4,800",
   children: "Reading",
   action: pause,
+  progress: <ScanProgress value={42}>Reading</ScanProgress>,
 } as const;
 const paused = {
   status: "paused",
+  count: "2,016 of 4,800",
   children: "Paused",
-  action: <ScanStatusAction>Resume</ScanStatusAction>,
+  action: (
+    <ScanStatusAction aria-label="Resume">
+      <PlayIcon />
+    </ScanStatusAction>
+  ),
+  progress: <ScanProgressPaused value={42}>Paused</ScanProgressPaused>,
 } as const;
 
 const meta = {
   title: "Components/ScanStatusLine",
   component: ScanStatusLine,
-  args: { status: "idle", children: "Checked 4 min ago", action: scanNow },
+  args: { status: "idle", children: "Checked 4 min ago", action: block("Check now") },
 } satisfies Meta<typeof ScanStatusLine>;
 
 export default meta;
@@ -38,12 +56,18 @@ export const Idle: Story = { decorators: sidebar };
 export const Scanning: Story = { decorators: sidebar, args: scanning };
 export const ScanningUnknownTotal: Story = {
   decorators: sidebar,
-  args: { status: "scanning", children: "Reading your email", action: pause },
+  args: {
+    status: "scanning",
+    count: "2,016",
+    children: "Reading",
+    action: pause,
+    progress: <ScanProgress>Reading</ScanProgress>,
+  },
 };
 export const Paused: Story = { decorators: sidebar, args: paused };
 export const Done: Story = {
   decorators: sidebar,
-  args: { status: "done", children: "Done · 4,800 emails" },
+  args: { status: "done", children: "Done · 4,800 emails", action: block("Check again") },
 };
 export const Offline: Story = {
   decorators: sidebar,
@@ -54,15 +78,15 @@ export const Failed: Story = {
   args: {
     status: "error",
     children: "I couldn't finish reading",
-    action: <ScanStatusAction>Retry</ScanStatusAction>,
+    action: block("Retry"),
   },
 };
 export const VeryLongScan: Story = {
   decorators: sidebar,
   args: {
     ...scanning,
-    percent: "3%",
-    children: "Reading 128,400 emails. This can take a few hours; you can keep using your Mac",
+    count: "3,852 of 128,400",
+    progress: <ScanProgress value={3}>Reading</ScanProgress>,
   },
 };
 export const LongFrench: Story = {
@@ -70,7 +94,7 @@ export const LongFrench: Story = {
   args: {
     status: "idle",
     children: "Dernière vérification il y a quatre minutes",
-    action: <ScanStatusAction shortcut="⌘R">Analyser maintenant</ScanStatusAction>,
+    action: block("Vérifier à nouveau"),
   },
 };
 export const IdleDark: Story = { decorators: sidebarDark };

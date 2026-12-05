@@ -6,7 +6,7 @@ type Input = Parameters<typeof scanLineView>[0];
 type Scan = Input["scan"];
 
 const NOW = 10 * 60_000;
-const idle: Scan = { active: false, paused: false, total: null, percent: 0, lastRun: null };
+const idle: Scan = { active: false, paused: false, processed: 0, total: null, lastRun: null };
 const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {}) =>
   scanLineView({
     failure: undefined,
@@ -19,15 +19,18 @@ const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {
 const failure = (reason: ScanFailureReason, at = NOW - 1000) => ({ reason, at });
 
 describe("scanLineView", () => {
-  // Guards: a running scan that offers anything but Pause, a paused one anything but Resume, or a percentage read as 0 before a total exists.
-  it("offers Pause while a scan runs and Resume while it is paused, with a percentage only when the total is known", () => {
-    expect(view({ scan: { active: true } })).toMatchObject({
+  // Guards: a running scan that offers anything but Pause, a paused one anything but Resume, or a count that is not the one read.
+  it("offers Pause while a scan runs and Resume while it is paused, with the count read and the total once known", () => {
+    expect(view({ scan: { active: true, processed: 2016 } })).toMatchObject({
       status: "scanning",
       words: { kind: "reading" },
-      percent: null,
+      count: { processed: 2016, total: null },
       action: "pause",
     });
-    expect(view({ scan: { active: true, total: 800, percent: 25 } }).percent).toBe(25);
+    expect(view({ scan: { active: true, processed: 2016, total: 4800 } }).count).toEqual({
+      processed: 2016,
+      total: 4800,
+    });
     expect(view({ scan: { active: true, paused: true } })).toMatchObject({
       status: "paused",
       words: { kind: "paused" },
@@ -57,15 +60,16 @@ describe("scanLineView", () => {
     expect(view({ failure: failure("unknown"), scan: { active: true } }).status).toBe("scanning");
   });
 
-  // Guards: "Done" for a scan whose count is unknown, a done line that outlasts its minute, or a missing Scan now when nothing runs.
-  it("says done for a minute with the count, then when it last checked, and offers Scan now", () => {
+  // Guards: "Done" for a scan whose count is unknown, a done line that outlasts its minute, or a line with no action when nothing runs.
+  it("says done for a minute with the count and offers Check again, then says when it last checked and offers Check now", () => {
     const ended = (processed: number | null, ago: number) => ({
       scan: { lastRun: { at: NOW - ago, processed } },
     });
     expect(view(ended(40, 1000))).toMatchObject({
       status: "done",
       words: { kind: "done", count: 40 },
-      action: null,
+      count: null,
+      action: "rescan",
     });
     expect(view(ended(40, 61_000))).toMatchObject({
       status: "idle",
@@ -75,5 +79,6 @@ describe("scanLineView", () => {
     expect(view(ended(null, 1000)).words.kind).toBe("checked");
     expect(view()).toMatchObject({ status: "idle", words: { kind: "never" }, action: "scan" });
     expect(view({ canStart: false }).action).toBeNull();
+    expect(view({ ...ended(40, 1000), canStart: false }).action).toBeNull();
   });
 });

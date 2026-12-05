@@ -100,17 +100,22 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
   return state;
 };
 
-describe("scan bar", () => {
-  it("stays visible across navigation and clears when the scan completes (guards a per-page or stuck bar)", async () => {
-    // Guards: a progress bar scoped to one page, or one that stays after the scan completes.
+const line = () => document.querySelector('[data-slot="scan-status-line"]');
+
+describe("scan progress bar", () => {
+  it("is the one bar on screen, in the sidebar's status line, across navigation, and clears when the scan completes (guards a second bar or a stuck one)", async () => {
+    // Guards: a second scan bar (title bar or page header) next to the status line's, a per-page bar, or one that stays after the scan completes.
     const user = userEvent.setup();
     const state = setup();
     const bar = await screen.findByRole("progressbar", { name: "Reading" });
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    expect(line()?.contains(bar)).toBe(true);
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
 
     await user.click(within(nav).getByRole("link", { name: "Settings" }));
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: "Reading" })).toBe(bar);
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
 
     await state.progress({ accountId: "a1", phase: "classifying", processed: 25, total: 100 });
     await waitFor(() =>
@@ -147,9 +152,8 @@ describe("scan bar", () => {
     setup([{ ...activeJob, status: "paused" }]);
     const bar = await screen.findByRole("progressbar", { name: "Paused" });
     expect(bar.closest('[data-slot="scan-progress-paused"]')).not.toBeNull();
-    expect(document.querySelector('[data-slot="scan-status-line"]')?.textContent).toContain(
-      "Paused",
-    );
+    expect(line()?.contains(bar)).toBe(true);
+    expect(line()?.textContent).toContain("Paused");
   });
 
   // Guards: a scan whose total no provider reports drawn as an empty bar or announced as 0%.
