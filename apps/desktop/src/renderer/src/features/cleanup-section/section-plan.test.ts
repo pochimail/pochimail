@@ -92,7 +92,7 @@ describe("section plan", () => {
     plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
     const steps = stepsOf(plan, "promotion");
     expect(steps.bulk).toBe("trash");
-    expect(steps.except.get("a1")).toEqual(["s1", "s2"]);
+    expect(steps.except.get("a1")).toEqual(["s1", "s2", "c"]);
     expect(steps.single.map((s) => [s.row.senderKey, s.decision])).toEqual([
       ["s2", "archive"],
       ["c", "trash"],
@@ -149,35 +149,44 @@ describe("section plan", () => {
   });
 
   // Guards: the bar or the run using the counts a sender had when it was changed, or a sender no longer sure still left out of the bulk.
-  it("uses today's counts and lets a sender that is no longer sure leave the bulk's exceptions", () => {
+  it("uses today's counts, and keeps every changed sender out of the bulk whatever its confidence today", () => {
     let plan = toggle(EMPTY_PLAN, row("s1"), "promotion");
     plan = toggle(plan, row("s2"), "promotion");
     const now = reconcile(plan, [
       row("s1", { emails: 4, sizeBytes: 400 }),
       row("s2", { confidence: "call" }),
     ]);
-    expect([...now.out.keys()]).toEqual(["a1|s1"]);
+    expect([...now.out.keys()]).toEqual(["a1|s1", "a1|s2"]);
     expect(summarize(now, totals, "promotion").trash).toEqual({
       senders: 2,
       emails: 26,
       bytes: 2_600,
     });
-    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["s1"]);
-    expect(reconcile(plan, []).out.size).toBe(0);
+    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["s1", "s2"]);
+    expect(reconcile(plan, []).out.size).toBe(2);
   });
-  // Guards: a bar that shows fewer emails than the run moves, because a sender no longer on any loaded list is still taken off the sure totals.
-  it("counts nothing for a changed sender that is on no loaded list, and finds it again when it is", () => {
+  // Guards: the bulk moving a sender the person unticked or chose Keep for, because it sits on a page not loaded now; or the bar taking it off the totals.
+  it("leaves every changed sender out of the bulk, loaded or not, and counts only the loaded ones", () => {
     const gone = row("gone");
     let plan = toggle(EMPTY_PLAN, gone, "promotion");
+    plan = decide(plan, row("kept"), "keep", "promotion");
     plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
     const now = reconcile(plan, [row("other")]);
+    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["gone", "kept", "c"]);
+    expect(stepsOf(now, "promotion").single).toEqual([]);
     expect(summarize(now, totals, "promotion").trash).toEqual({
       senders: 3,
       emails: 30,
       bytes: 3_000,
     });
-    expect(stepsOf(now, "promotion").except.size).toBe(0);
-    expect(stepsOf(now, "promotion").single).toEqual([]);
-    expect([...reconcile(plan, [gone]).out.keys()]).toEqual(["a1|gone"]);
+    const back = reconcile(plan, [gone, row("kept")]);
+    expect(summarize(back, totals, "promotion").trash).toEqual({
+      senders: 1,
+      emails: 10,
+      bytes: 1_000,
+    });
+    expect(stepsOf(back, "promotion").single.map((s) => [s.row.senderKey, s.decision])).toEqual([
+      ["kept", "keep"],
+    ]);
   });
 });
