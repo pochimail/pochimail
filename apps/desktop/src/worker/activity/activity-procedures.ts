@@ -110,6 +110,13 @@ async function allEntries(uow: Uow, workspaceId: WorkspaceId): Promise<Entry[]> 
   return entries.sort(newestFirst);
 }
 
+/** `activity.started`: one read that stops at the first applied action. */
+const started =
+  (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow }) =>
+  async ({ accountIds }: { accountIds?: string[] | undefined }) => ({
+    started: unwrapOrThrow(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
+  });
+
 /** `activity.list` (#138): the action log read through the actions repository, newest first, paged by offset. */
 export function createActivityProcedures(deps: {
   readonly workspaceId: WorkspaceId;
@@ -117,6 +124,7 @@ export function createActivityProcedures(deps: {
 }): Handlers["procedures"] {
   const { uow, workspaceId } = deps;
   return {
+    "activity.started": started(deps),
     "activity.list": async ({ accountIds, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
       const entries = (await allEntries(uow, workspaceId)).filter(
         (entry) => accountIds === undefined || accountIds.includes(entry.accountId ?? ""),

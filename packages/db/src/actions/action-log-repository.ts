@@ -84,6 +84,18 @@ export function createActionLogRepository(db: Database) {
         ws,
         bootSeq,
       ),
+    hasApplied: (ws: string, accountIds?: readonly string[]) =>
+      guard(
+        () =>
+          one(
+            `SELECT 1 AS found FROM action_log
+             WHERE workspace_id = ? AND outcome = 'applied'
+               ${accountIds === undefined ? "" : "AND account_id IN (SELECT value FROM json_each(?))"}
+             LIMIT 1`,
+            ws,
+            ...(accountIds === undefined ? [] : [JSON.stringify(accountIds)]),
+          ) !== undefined,
+      ),
     list: (ws: string, p: { limit: number; cursor?: string }) =>
       guard(() => {
         const after = p.cursor === undefined ? undefined : decodeCursor(p.cursor, 1)[0];

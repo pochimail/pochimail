@@ -41,7 +41,7 @@ async function totalOf(
         protectingSignals: PROTECTING_SIGNALS,
         filter: review,
       }),
-    );
+    ).emails;
   const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
   return counted.classified[type] ?? 0;
 }

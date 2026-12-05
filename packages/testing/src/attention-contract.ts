@@ -83,7 +83,7 @@ const sectionTotal = async (h: H, filter: ReviewFilter) => {
         protectingSignals: PROTECTING_SIGNALS,
         filter,
       }),
-    );
+    ).emails;
   return total;
 };
 

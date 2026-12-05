@@ -1,0 +1,34 @@
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "../../lib/query/keys.ts";
+import { useWorkerClient } from "../../lib/worker-context.tsx";
+
+/** The route's account scopes every read; no account means All accounts. */
+const scopeInput = (accountId: string | undefined): { accountId?: string } =>
+  accountId === undefined ? {} : { accountId };
+
+export function useOverviewQuery(accountId: string | undefined) {
+  const client = useWorkerClient();
+  return useQuery({
+    queryKey: queryKeys.overview(accountId),
+    queryFn: () => client.call("overview.get", scopeInput(accountId)),
+  });
+}
+
+export function useMailboxQuery(accountId: string | undefined) {
+  const client = useWorkerClient();
+  return useQuery({
+    queryKey: queryKeys.overviewMailbox(accountId),
+    queryFn: () => client.call("overview.mailbox", scopeInput(accountId)),
+  });
+}
+
+/** Whether Pochi has applied anything yet; the first-time view ends with the first action. */
+export function useStartedQuery(accountId: string | undefined) {
+  const client = useWorkerClient();
+  return useQuery({
+    queryKey: queryKeys.activityStarted(accountId),
+    queryFn: () =>
+      client.call("activity.started", accountId === undefined ? {} : { accountIds: [accountId] }),
+    select: (answer) => answer.started,
+  });
+}

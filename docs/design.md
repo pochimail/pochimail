@@ -31,7 +31,7 @@ Resizable, minimum 720×560. One markup, restyled by width.
 - Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 
 ## Components
-shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, recommendation, ledger and signal rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar, sender map), scan status line, scan progress, Pochi presence, document glyph. Only these exist; screen pieces live in the app.
+shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar, sender map), scan status line, scan progress, Pochi presence, document glyph. Only these exist; screen pieces live in the app.
 Every component stays clear from 15 to 100,000+ emails, 1 to 60+ senders, 0 to 500 documents: long tails group (`splitTail`); extremes have stories.
 Data views are plain SVG with a hidden table. New components never build or format text, take no locale, and take children or formatted strings ([ADR 0020](adr/0020-data-views-status-line-presence-glyph.md)).
 Text field: muted label above, 44px high, 10px radius, 1px border; focus is a 2px primary ring.

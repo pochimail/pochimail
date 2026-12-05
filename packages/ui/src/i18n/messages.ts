@@ -6,6 +6,7 @@ import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
@@ -50,6 +51,7 @@ export const messages = {
   ...documentsIssuerMessages.en,
   ...overviewMessages.en,
   ...overviewPlanMessages.en,
+  ...overviewMailboxMessages.en,
   ...explainMessages.en,
   ...modelsMessages.en,
   ...aiModelMessages.en,

@@ -45,24 +45,25 @@ export function DocumentsHeader({
       <PageHeading
         title={t("documents.title")}
         note={notes.length === 0 ? undefined : notes.join(" · ")}
-      >
-        {found !== undefined && (
-          <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-ui text-muted-foreground">
-            {found.fallback === null
-              ? t("documents.default.none")
-              : t("documents.default.to", { folder: found.fallback })}
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto min-h-0 p-0"
-              disabled={busy}
-              onClick={onChangeDefault}
-            >
-              {t("documents.change")}
-            </Button>
-          </p>
-        )}
-      </PageHeading>
+        actions={
+          found === undefined ? undefined : (
+            <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-ui text-muted-foreground">
+              {found.fallback === null
+                ? t("documents.default.none")
+                : t("documents.default.to", { folder: found.fallback })}
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto min-h-0 p-0"
+                disabled={busy}
+                onClick={onChangeDefault}
+              >
+                {t("documents.change")}
+              </Button>
+            </p>
+          )
+        }
+      />
       <section className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <PochiPresence state={pochi.state} size="sm" />
         {pochi.says.kind === "loading" ? (

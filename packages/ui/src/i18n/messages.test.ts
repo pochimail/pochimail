@@ -12,13 +12,15 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
     expect(messages["overview.email.count"].text).toMatch(/\bemails\b/);
   });
 
-  // Guards: each Overview action button naming only "Review", so five identical buttons say nothing about what opens.
-  it("names what opens on every Overview action button, in every locale", () => {
-    for (const catalog of catalogs)
-      for (const key of Object.keys(catalog).filter((k) => k.startsWith("overview.see."))) {
-        expect(catalog[key as keyof typeof catalog].params).toEqual(["count"]);
-      }
-    expect(messages["overview.see.promotions"].text).toContain("promotion");
+  // Guards: Overview action buttons sharing one text, so six identical buttons say nothing about what opens.
+  it("gives every Overview action button its own text, in every locale", () => {
+    for (const catalog of catalogs) {
+      const texts = Object.keys(catalog)
+        .filter((key) => key.startsWith("overview.see."))
+        .map((key) => catalog[key as keyof typeof catalog].text);
+      expect(texts).toHaveLength(6);
+      expect(new Set(texts).size).toBe(texts.length);
+    }
   });
   // Guards: the pre-ADR-0012 "nothing is deleted" reassurance creeping back into the copy.
   it("drops the 'nothing is deleted' reassurance from the setup copy", () => {
