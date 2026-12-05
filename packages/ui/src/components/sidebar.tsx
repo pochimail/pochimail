@@ -119,7 +119,7 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"nav">) {
     <nav
       data-slot="sidebar-content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
+        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
         className,
       )}
       {...props}
@@ -148,7 +148,7 @@ function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"h2">) 
     <h2
       data-slot="sidebar-group-label"
       className={cn(
-        "px-2 pt-2 pb-1 font-semibold text-overline text-muted-foreground uppercase tracking-overline @max-desktop:hidden",
+        "px-2 pt-1 pb-1 font-semibold text-overline text-muted-foreground uppercase tracking-overline @max-desktop:hidden",
         className,
       )}
       {...props}

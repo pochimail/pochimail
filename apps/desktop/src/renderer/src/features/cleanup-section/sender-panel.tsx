@@ -41,7 +41,8 @@ export function SenderPanel({
   return (
     <section
       aria-label={name}
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
+      ref={(panel) => panel?.scrollIntoView({ block: "nearest" })}
+      className="flex min-w-0 scroll-mb-32 flex-col gap-3 self-start rounded-xl border bg-card p-4 shadow-sm @desktop:sticky @desktop:top-4"
     >
       <header className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col">

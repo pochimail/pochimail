@@ -26,18 +26,29 @@ function scopeInput(scope: SenderScope) {
 /** One type's senders for a scope, biggest first, a page at a time over the selected accounts. */
 export function useSenderPages(type: EmailType, accountIds: readonly string[], scope: SenderScope) {
   const client = useWorkerClient();
+  const inputAt = (cursor: string | undefined) => ({
+    accountIds: [...accountIds],
+    type,
+    sort: "volume" as const,
+    ...scopeInput(scope),
+    ...(cursor === undefined ? {} : { cursor }),
+  });
   const pages = useInfiniteQuery({
     queryKey: queryKeys.senderPages(type, accountIds, scopeKey(scope)),
     enabled: accountIds.length > 0,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      client.call("review.senders", {
-        accountIds: [...accountIds],
-        type,
-        sort: "volume",
-        ...scopeInput(scope),
-        ...(pageParam === undefined ? {} : { cursor: pageParam }),
-      }),
+    queryFn: async ({ pageParam }) => {
+      // The worker walks one account at a time: a short page goes on to the next account, so a page is full while there is more.
+      const page = await client.call("review.senders", inputAt(pageParam));
+      const items = [...page.items];
+      let next = page.nextCursor;
+      while (next !== null && items.length < REVIEW_PAGE_SIZE) {
+        const more = await client.call("review.senders", inputAt(next));
+        items.push(...more.items);
+        next = more.nextCursor;
+      }
+      return { total: page.total, items, nextCursor: next };
+    },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const rows: SectionRow[] = pages.data?.pages.flatMap((page) => page.items) ?? [];
