@@ -44,7 +44,6 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { carryAccount } from "../../lib/nav-search.ts";
-import { isMacDesktop } from "../../lib/platform.ts";
 import { ProviderIcon } from "../../lib/provider-icon.tsx";
 import { queryKeys } from "../../lib/query/keys.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
@@ -117,20 +116,12 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
     });
   useRefreshCategoriesWhileScanning(accountList);
 
-  const onMac = isMacDesktop();
-
   return (
     <SidebarProvider>
       <ScanBar accountIds={allAccountIds} />
       <SidebarLayout>
         <Sidebar>
-          <SidebarHeader
-            className={
-              onMac
-                ? "pt-12 [-webkit-app-region:drag] [app-region:drag] [&_a]:[-webkit-app-region:no-drag] [&_a]:[app-region:no-drag] [&_button]:[-webkit-app-region:no-drag] [&_button]:[app-region:no-drag]"
-                : undefined
-            }
-          >
+          <SidebarHeader>
             <SidebarBrand className="flex items-center gap-2">
               <Mascot pose={pose} size="xs" className="w-8" data-hover-pochi="" />
               {t("nav.brand")}

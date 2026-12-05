@@ -25,6 +25,11 @@ import {
   updateStateSchema,
   versionSchema,
 } from "../shared/update-calls.ts";
+import {
+  type WindowTheme,
+  windowChromeChannels,
+  windowThemeSchema,
+} from "../shared/window-chrome.ts";
 
 /**
  * Narrow bridge (ADR 0002). Main sends one MessagePort connected to the worker; the page asks for it and the preload
@@ -77,6 +82,8 @@ const api = {
     ipcRenderer.invoke(osChannels.showInFinder, folderPathSchema.parse(path)),
   chooseFolder: async (): Promise<string | null> =>
     chosenFolderSchema.parse(await ipcRenderer.invoke(osChannels.chooseFolder)),
+  setWindowTheme: (theme: WindowTheme): Promise<void> =>
+    ipcRenderer.invoke(windowChromeChannels.setTheme, windowThemeSchema.parse(theme)),
   updates: {
     state: async () => updateStateSchema.parse(await ipcRenderer.invoke(updateChannels.state)),
     checkNow: async () =>

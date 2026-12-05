@@ -11,6 +11,8 @@ interface Window {
     openMailAppLink: (link: string) => Promise<void>;
     showInFinder: (path: string) => Promise<void>;
     chooseFolder: () => Promise<string | null>;
+    /** Tells main which theme is on screen, so the Windows and Linux window buttons match it (src/shared/window-chrome.ts). */
+    setWindowTheme: (theme: import("#shared/window-chrome.ts").WindowTheme) => Promise<void>;
     /** The update notice's calls (src/shared/update-calls.ts): it only tells, nothing downloads or installs. */
     updates: {
       state: () => Promise<import("#shared/update-calls.ts").UpdateState>;

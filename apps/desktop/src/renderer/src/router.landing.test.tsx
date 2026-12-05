@@ -139,13 +139,8 @@ describe("first-run redirect from app.state", () => {
     fake.close();
   });
 
-  // Guards: the controls drifting off the window's right edge, or the mac title bar losing its drag area.
-  it("pins the onboarding appearance controls top-right and makes the header draggable on macOS", async () => {
-    const original = navigator.userAgent;
-    Object.defineProperty(navigator, "userAgent", {
-      value: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-      configurable: true,
-    });
+  // Guards: the controls drifting off the window's right edge.
+  it("pins the onboarding appearance controls top-right", async () => {
     const fake = createFakeAppClient(false);
     try {
       render(<App workerClient={fake.client} />);
@@ -158,16 +153,11 @@ describe("first-run redirect from app.state", () => {
       expect(wrapper?.classList.contains("-translate-y-1/2")).toBe(true);
       expect(wrapper?.classList.contains("right-4")).toBe(true);
       expect(wrapper?.classList.contains("@phone:right-8")).toBe(false);
-      expect(wrapper?.className).toContain("[-webkit-app-region:no-drag]");
-      expect(wrapper?.className).toContain("[app-region:no-drag]");
       expect(header?.tagName).toBe("HEADER");
-      expect(header?.className).toContain("[-webkit-app-region:drag]");
-      expect(header?.className).toContain("[app-region:drag]");
       expect(header?.nextElementSibling?.tagName).toBe("MAIN");
       expect(header?.nextElementSibling?.className).toMatch(/\bpx-4\b.*@phone:px-8/);
     } finally {
       fake.close();
-      Object.defineProperty(navigator, "userAgent", { value: original, configurable: true });
     }
   });
 
