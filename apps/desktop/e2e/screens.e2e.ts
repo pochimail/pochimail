@@ -57,9 +57,9 @@ for (const colorScheme of COLOR_SCHEMES) {
       await expect.soft(page).toHaveScreenshot(`overview-${colorScheme}.png`);
       const screens: readonly [name: string, title: string][] = [
         ["notifications", copy("type.notification")],
+        ["documents", copy("documents.title")],
         ["activity", copy("activity.title")],
         ["settings", copy("settings.title")],
-        ["documents", copy("documents.title")],
       ];
       for (const [name, title] of screens) {
         await page.getByRole("link", { name: title }).click();
