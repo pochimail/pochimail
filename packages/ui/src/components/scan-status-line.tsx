@@ -7,10 +7,12 @@ type ScanStatus = "idle" | "scanning" | "paused" | "done" | "offline" | "error";
 
 type ScanStatusLineProps = Omit<React.ComponentProps<"div">, "children" | "role"> & {
   status: ScanStatus;
-  /** The percentage already formatted, e.g. "42%", while scanning when the total is known. Shown, never announced (ScanProgress announces milestones). */
-  percent?: React.ReactNode;
-  /** The one action that fits the state: a ScanStatusAction (Scan now, Pause, Resume, Retry). Offline has none. */
+  /** The emails read, already formatted, e.g. "2,016 of 4,800", while a scan runs or is paused. Shown, never announced (the progress bar announces milestones). */
+  count?: React.ReactNode;
+  /** The one action that fits the state: a ScanStatusAction (Check now, Pause, Resume, Retry, Check again). */
   action?: React.ReactNode;
+  /** The scan's progress bar (ScanProgress or ScanProgressPaused) while a scan runs or is paused: the only one on screen. */
+  progress?: React.ReactNode;
   /** The status in a few plain words. It changes only when the status does, so it is announced politely. */
   children: React.ReactNode;
 };
@@ -24,11 +26,16 @@ const presenceOf: Record<ScanStatus, Exclude<PochiState, "lookToward">> = {
   error: "idle",
 };
 
-/** The quiet scan status at the foot of the sidebar: one row, a rule above, no colored block. Pochi's state, the status, the action; a long status wraps the action to the next line. In the icon rail it keeps Pochi and the action, and the status is read by assistive tech only. */
+/**
+ * The quiet scan status at the foot of the sidebar: a rule above, no colored block. Pochi's state, the status and the
+ * count read, then the action (a full-width one wraps to its own row), then the progress bar. In the icon rail it keeps
+ * Pochi, the action and the bar, and the status is read by assistive tech only.
+ */
 function ScanStatusLine({
   status,
-  percent,
+  count,
   action,
+  progress,
   children,
   className,
   ...props
@@ -38,28 +45,33 @@ function ScanStatusLine({
       data-slot="scan-status-line"
       data-status={status}
       className={cn(
-        "flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border px-2.5 pt-2.5 pb-1 text-caption @max-desktop:flex-col @max-desktop:px-0",
+        "flex flex-col gap-2 border-t border-border px-1.5 pt-2.5 pb-1 text-caption @max-desktop:px-0",
         className,
       )}
       {...props}
     >
-      <PochiPresence state={presenceOf[status]} size="mini" className="shrink-0" />
-      <span
-        className={cn(
-          "min-w-24 flex-1 break-words @max-desktop:sr-only @max-desktop:min-w-0",
-          status === "error" ? "text-foreground" : "text-muted-foreground",
-        )}
-      >
-        <span role="status" aria-live="polite">
-          {children}
-        </span>
-        {status === "scanning" && percent ? (
-          <span aria-hidden="true" className="ml-1.5 tabular-nums">
-            {percent}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 @max-desktop:flex-col">
+        <PochiPresence state={presenceOf[status]} size="mini" className="shrink-0" />
+        <span
+          className={cn(
+            "min-w-24 flex-1 break-words @max-desktop:sr-only @max-desktop:min-w-0",
+            status === "idle" || status === "paused" || status === "offline"
+              ? "text-muted-foreground"
+              : "text-foreground",
+          )}
+        >
+          <span role="status" aria-live="polite">
+            {children}
           </span>
-        ) : null}
-      </span>
-      {action ? <span className="ml-auto @max-desktop:ml-0">{action}</span> : null}
+          {count ? (
+            <span aria-hidden="true" className="ml-1 text-muted-foreground tabular-nums">
+              {count}
+            </span>
+          ) : null}
+        </span>
+        {action}
+      </div>
+      {progress}
     </div>
   );
 }
@@ -69,14 +81,14 @@ type ScanStatusActionProps = ButtonProps & {
   shortcut?: string | undefined;
 };
 
-/** A quiet text button for the status line, with the shortcut as a hint. */
+/** A quiet button for the status line, with the shortcut as a hint; hidden in the icon rail. */
 function ScanStatusAction({ shortcut, children, className, ...props }: ScanStatusActionProps) {
   return (
     <Button
       variant="ghost"
       size="sm"
       data-slot="scan-status-action"
-      className={cn("shrink-0 px-2 text-caption", className)}
+      className={cn("ml-auto shrink-0 px-2 text-caption @max-desktop:ml-0", className)}
       {...props}
     >
       {children}

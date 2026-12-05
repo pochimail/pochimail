@@ -1,32 +1,40 @@
+import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import { SidebarLayoutContext } from "@pochimail/ui/components/sidebar";
 import { toast } from "@pochimail/ui/components/sonner";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { KeyRoundIcon, PauseIcon, PlayIcon, RotateCcwIcon, ScanLineIcon } from "lucide-react";
+import { KeyRoundIcon, PauseIcon, PlayIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react";
 import { type ComponentType, useContext, useEffect } from "react";
 import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
 import { isMacDesktop } from "../../lib/platform.ts";
 import { clearScanFailure, useScanFailure } from "../../lib/scan-failure.ts";
 import { type ScanLineAction, scanLineView } from "../../lib/scan-line-view.ts";
 import { useScanStatus } from "../../lib/scan-status.tsx";
-import { scanWords } from "../../lib/scan-words.ts";
+import { readWords, scanWords } from "../../lib/scan-words.ts";
 import { useNow } from "../../lib/use-now.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 
+/** `hinted` actions start a scan, so they show its shortcut; `inline` ones sit beside the words as a glyph, the others take the row below. */
 const ACTIONS: Record<
   ScanLineAction,
-  { icon: ComponentType<{ className?: string }>; label: MessageKey; hinted: boolean }
+  {
+    icon: ComponentType<{ className?: string }>;
+    label: MessageKey;
+    hinted: boolean;
+    inline: boolean;
+  }
 > = {
-  scan: { icon: ScanLineIcon, label: "scan.line.scanNow", hinted: true },
-  retry: { icon: RotateCcwIcon, label: "scan.line.retry", hinted: true },
-  pause: { icon: PauseIcon, label: "scan.line.pause", hinted: false },
-  resume: { icon: PlayIcon, label: "scan.line.resume", hinted: false },
-  reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false },
+  scan: { icon: RefreshCwIcon, label: "scan.line.checkNow", hinted: true, inline: false },
+  rescan: { icon: RefreshCwIcon, label: "scan.line.checkAgain", hinted: true, inline: false },
+  retry: { icon: RotateCcwIcon, label: "scan.line.retry", hinted: true, inline: false },
+  pause: { icon: PauseIcon, label: "scan.line.pause", hinted: false, inline: true },
+  resume: { icon: PlayIcon, label: "scan.line.resume", hinted: false, inline: true },
+  reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false, inline: false },
 };
 
-/** One text button; in the icon rail only its glyph shows and the words are for assistive tech. */
+/** One button with its glyph; its words show in the full sidebar unless it is inline, and are always read by assistive tech. */
 function ScanAction({
   action,
   hint,
@@ -39,16 +47,27 @@ function ScanAction({
   onRun: () => void;
 }) {
   const t = useT();
-  const { icon: Icon, label, hinted } = ACTIONS[action];
-  return (
-    <ScanStatusAction shortcut={hinted ? hint : undefined} disabled={pending} onClick={onRun}>
-      <Icon className="size-4 @min-desktop:hidden" />
+  const { icon: Icon, label, hinted, inline } = ACTIONS[action];
+  return inline ? (
+    <ScanStatusAction disabled={pending} onClick={onRun}>
+      <Icon className="size-4" />
+      <span className="sr-only">{t(label)}</span>
+    </ScanStatusAction>
+  ) : (
+    <ScanStatusAction
+      variant="secondary"
+      shortcut={hinted ? hint : undefined}
+      disabled={pending}
+      onClick={onRun}
+      className="@min-desktop:w-full"
+    >
+      <Icon className="size-4" />
       <span className="@max-desktop:sr-only">{t(label)}</span>
     </ScanStatusAction>
   );
 }
 
-/** The sidebar's one scan control: what the scan is doing, and the one thing to do about it. ⌘R (Ctrl R elsewhere) starts a scan from any screen. */
+/** The sidebar's one scan control: what the scan is doing, and the one thing to do about it. ⌘R (Ctrl+R elsewhere) starts a scan from any screen. */
 export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const t = useT();
   const locale = useLocale();
@@ -57,7 +76,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const scan = useScanStatus(accountIds);
   const failure = useScanFailure();
   const now = useNow();
-  const hint = isMacDesktop() ? "⌘R" : "Ctrl R";
+  const hint = isMacDesktop() ? "⌘R" : "Ctrl+R";
   const failed = () => toast.error(t("scan.line.actionFailed"));
 
   const start = useMutation({
@@ -101,18 +120,17 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
     canReconnect: lost !== undefined,
   });
   const words = scanWords(view.words, now, locale, t);
-  const run = { scan: start, retry: start, pause, resume, reconnect: signIn };
-  const { action } = view;
+  const run = { scan: start, rescan: start, retry: start, pause, resume, reconnect: signIn };
+  const { action, count } = view;
+  const value = scan.total === null ? undefined : scan.percent;
+  const Bar = scan.paused ? ScanProgressPaused : ScanProgress;
 
   return (
     <ScanStatusLine
       status={view.status}
       {...(rail ? { title: words } : {})}
-      percent={
-        view.percent === null
-          ? undefined
-          : new Intl.NumberFormat(locale, { style: "percent" }).format(view.percent / 100)
-      }
+      count={count === null ? undefined : readWords(count, t)}
+      progress={count === null ? null : <Bar value={value}>{words}</Bar>}
       action={
         action === null ? null : (
           <ScanAction

@@ -6,7 +6,7 @@ import { darkDecorator } from "./story-utils";
 const inShell: Decorator = (Story) => (
   <div className="w-160 max-w-full overflow-hidden rounded-lg border border-border bg-card">
     <Story />
-    <p className="p-6 text-ui text-muted-foreground">The top edge of the app shell.</p>
+    <p className="p-6 text-ui text-muted-foreground">The scan status at the foot of the sidebar.</p>
   </div>
 );
 const animationsOff: Decorator = (Story) => (

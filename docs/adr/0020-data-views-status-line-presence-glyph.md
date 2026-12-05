@@ -9,8 +9,8 @@ The component list in [design.md](../design.md) is closed. Screens must show a m
 - **Palette for data**: the ink scale plus one sage accent, `pick`, meaning only "Pochi suggests this" or "Autopilot did this". No other hue; can-go space is hatched. Every pair is gated in `contrast.test.ts` (WCAG 2.2 AA). A pick is never sage alone: a stripe, diamond or outline comes with it; forced colors keep borders and stripes.
 - **Data views**: `BarChart`, `Sparkline`, `GrowthLine`, `SpaceBar`, `SenderMap`. Plain SVG, no chart library; a hidden table carries the numbers. `SenderMap` is a treemap (box = emails, striped = pick) of buttons.
 - **Scale**: `splitTail` groups senders under 2.5% of emails, or past 20 boxes, into one box and shows more senders until it holds at most a fifth of the emails, within 40 boxes with room for their name. Marks keep a minimum size; empty and one-value data render.
-- **`ScanStatusLine`** replaces the scan dock block in the sidebar footer: one row with Pochi's state, the status and one action (`ScanStatusAction`, with its shortcut).
-- **`ScanProgress`**: a hairline at the shell's top edge; it announces at the start, each quarter and the end.
+- **`ScanStatusLine`** replaces the scan dock in the sidebar footer: Pochi, the status, the count read, always one action (`ScanStatusAction`, with its shortcut).
+- **`ScanProgress`**: a hairline under the status line, the only scan bar. It announces the start, each quarter and the end.
 - **`PochiPresence`** wraps `Mascot` with idle, lookToward, thinking, celebrate and sleepy. With Animations off or reduced motion he is upright and still.
 - **`DocGlyph`**: a glyph per kind plus the issuer's monogram, for files not on the device.
 - These components never build or format text and take no locale. The caller passes children or formatted strings (a sender's name, a formatted count).

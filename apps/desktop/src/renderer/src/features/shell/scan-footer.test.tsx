@@ -141,11 +141,11 @@ const inLine = () => {
 };
 
 describe("scan status line", () => {
-  it("offers Scan now with its shortcut and starts every account (guards a scan that starts only the first account)", async () => {
-    // Guards: a footer without Scan, or a Scan that starts one account.
+  it("offers Check now with the platform's shortcut and starts every account (guards a scan that starts only the first account)", async () => {
+    // Guards: a footer without Check now, a shortcut label of another platform, or a check that starts one account.
     const state = setup([], ["a1", "a2"]);
-    const scan = await screen.findByRole("button", { name: /^Scan now/ });
-    expect(scan.textContent).toContain("Ctrl R");
+    const scan = await screen.findByRole("button", { name: /^Check now/ });
+    expect(scan.textContent).toContain("Ctrl+R");
     await waitFor(() => expect(statusOf()).toBe("idle"));
     expect(inLine().getByText("Nothing checked yet")).toBeTruthy();
     await userEvent.setup().click(scan);
@@ -155,7 +155,7 @@ describe("scan status line", () => {
   it("starts a scan from the keyboard shortcut on any screen and ignores it while one runs (guards a second job on top of a running scan)", async () => {
     // Guards: the shortcut doing nothing, or starting a scan while one already runs.
     const state = setup();
-    await screen.findByRole("button", { name: /^Scan now/ });
+    await screen.findByRole("button", { name: /^Check now/ });
     fireEvent.keyDown(window, { key: "r", ctrlKey: true });
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
 
@@ -185,27 +185,30 @@ describe("scan status line", () => {
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
   });
 
-  it("shows a percentage only while the total is known (guards 'Scanning 0%' before any provider reports a total)", async () => {
-    // Guards: a percentage read as 0% while the total is unknown.
+  it("shows the count read, and the total once every account knows it (guards a stale total, or a percentage with no count)", async () => {
+    // Guards: a total that is not this scan's (a stale "800"), or a count that does not follow the scan.
     const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
     await waitFor(() => expect(statusOf()).toBe("scanning"));
-    await state.progress({ accountId: "a1", phase: "classifying", processed: 200, total: null });
-    await waitFor(() => expect(inLine().getByText("Reading")).toBeTruthy());
-    expect(line()?.textContent).not.toContain("%");
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 2016, total: null });
+    expect(await inLine().findByText("2,016")).toBeTruthy();
+    expect(inLine().queryByText(/ of /)).toBeNull();
 
-    await state.progress({ accountId: "a1", phase: "classifying", processed: 200, total: 800 });
-    expect(await inLine().findByText("25%")).toBeTruthy();
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 2016, total: 4800 });
+    expect(await inLine().findByText("2,016 of 4,800")).toBeTruthy();
   });
 
-  it("says done with the count when the scan ends, then offers nothing until it is a plain 'checked' line (guards a stale scanning line)", async () => {
-    // Guards: a status line that stays on "scanning" after the scan ended, or loses the count.
+  it("says done with the count when the scan ends and offers Check again, which starts a new scan (guards a stale scanning line, or a done line with no way to check again)", async () => {
+    // Guards: a status line that stays on "scanning" after the scan ended, loses the count, or offers nothing right after a scan.
     const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
     await waitFor(() => expect(statusOf()).toBe("scanning"));
     state.jobs = [];
     await state.progress({ accountId: "a1", phase: "done", processed: 200, total: 200 });
     await waitFor(() => expect(statusOf()).toBe("done"));
     expect(inLine().getByText("Done · 200 emails")).toBeTruthy();
-    expect(inLine().queryByRole("button")).toBeNull();
+    const again = inLine().getByRole("button", { name: /^Check again/ });
+    expect(again.textContent).toContain("Ctrl+R");
+    await userEvent.setup().click(again);
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
   });
 
   it("offers Retry after an offline failure and starts the scan by itself when the network is back (guards a scan left stopped after the connection returned)", async () => {
@@ -333,7 +336,7 @@ describe("scan status line", () => {
     await waitFor(() => expect(statusOf()).toBe("idle"));
     expect(await inLine().findByText(/^Checked 4 min\.? ago$/)).toBeTruthy();
     expect(inLine().queryByText("Nothing checked yet")).toBeNull();
-    expect(inLine().getByRole("button", { name: /^Scan now/ })).toBeTruthy();
+    expect(inLine().getByRole("button", { name: /^Check now/ })).toBeTruthy();
 
     await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
     state.digestAt = new Date().toISOString();

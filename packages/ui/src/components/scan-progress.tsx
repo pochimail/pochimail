@@ -19,7 +19,7 @@ const milestoneOf = (value: number | undefined) =>
   value === undefined ? 0 : Math.floor(clamp(value) / MILESTONE_STEP);
 
 /**
- * A hairline for the top edge of the app shell. Determinate when the total is known, a calm glide when it is not, a dashed
+ * The hairline under the sidebar's scan status line, the only scan bar on screen. Determinate when the total is known, a calm glide when it is not, a dashed
  * static line with Animations off or reduced motion. The line is made of borders, so forced colors keep it.
  */
 function ScanProgress({ value, children, className, ...props }: ScanProgressProps) {
@@ -75,7 +75,7 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
 }
 
 /**
- * The same edge while the scan is paused: one flat, still, mid-grey line across the top. It moves for nothing and is
+ * The same line while the scan is paused: one flat, still, mid-grey line. It moves for nothing and is
  * unlike the running bar (dark fill, or a glide) and the dashed wait, so a pause reads as a pause. It is a progressbar
  * that keeps the value, named by its words.
  */
