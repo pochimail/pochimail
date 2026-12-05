@@ -28,6 +28,8 @@ export function saysText(t: T, says: Says): string {
       return t("documents.says.noFolder");
     case "save-failed":
       return t("documents.says.failed");
+    case "save-busy":
+      return t("documents.says.busy");
   }
 }
 

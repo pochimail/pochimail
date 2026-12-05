@@ -1,5 +1,4 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
-import { withFolder } from "@pochimail/documents/model/folders";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
@@ -40,12 +39,7 @@ export function useDocuments() {
     queryFn: () => client.call("documents.kinds", { accountIds }),
   });
   const chooseFolder = useMutation({
-    mutationFn: async (kind: DocumentKind | null) => {
-      const { folder } = await client.call("documents.chooseFolder");
-      const current = kinds.data?.folders;
-      if (folder === null || current === undefined) return;
-      await client.call("settings.update", { documentFolders: withFolder(current, kind, folder) });
-    },
+    mutationFn: (kind: DocumentKind | null) => client.call("documents.chooseFolder", { kind }),
     onSettled: refresh,
   });
   const save = useMutation({

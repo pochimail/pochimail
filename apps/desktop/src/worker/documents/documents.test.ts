@@ -91,11 +91,11 @@ const kindsOf = (h: RuntimeHarness, accountIds: string[]) =>
   h.client.call("documents.kinds", { accountIds });
 const countOf = async (h: RuntimeHarness, accountIds: string[], kind: string) =>
   (await kindsOf(h, accountIds)).kinds.find((k) => k.kind === kind);
-const chooseDefault = async (h: RuntimeHarness, target: string) => {
+const chooseFolder = async (h: RuntimeHarness, target: string, kind: "invoice" | null = null) => {
   h.pickFolder(target);
-  const { folder } = await h.client.call("documents.chooseFolder");
-  await h.client.call("settings.update", { documentFolders: { default: folder, kinds: {} } });
+  await h.client.call("documents.chooseFolder", { kind });
 };
+const chooseDefault = (h: RuntimeHarness, target: string) => chooseFolder(h, target);
 
 describe("documents over the real worker", () => {
   // Guards: counts that include the logo and the pixel, name a file, or need the provider.
@@ -129,7 +129,7 @@ describe("documents over the real worker", () => {
       saved: 2,
       alreadySaved: 0,
       failed: 0,
-      more: false,
+      next: null,
     });
     expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH]);
     expect(readFileSync(join(target, PDF_PATH))).toEqual(Buffer.from(pdf(1)));
@@ -143,7 +143,7 @@ describe("documents over the real worker", () => {
     await indexAll(h, accountId);
     expect(await countOf(h, [accountId], "other")).toMatchObject({ count: 3, saved: 2 });
     const again = await h.client.call("documents.save", { accountIds: [accountId] });
-    expect(again).toEqual({ status: "done", saved: 0, alreadySaved: 1, failed: 0, more: false });
+    expect(again).toEqual({ status: "done", saved: 0, alreadySaved: 1, failed: 0, next: null });
     expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH]);
   });
 
@@ -157,9 +157,8 @@ describe("documents over the real worker", () => {
     await indexAll(h, accountId);
     const target = folder();
     const finance = folder();
-    await h.client.call("settings.update", {
-      documentFolders: { default: target, kinds: { invoice: finance } },
-    });
+    await chooseDefault(h, target);
+    await chooseFolder(h, finance, "invoice");
     const found = await kindsOf(h, [accountId]);
     expect(found.kinds.find((k) => k.kind === "invoice")?.destination).toEqual({
       folder: finance,
@@ -183,7 +182,7 @@ describe("documents over the real worker", () => {
       saved: 0,
       alreadySaved: 0,
       failed: 2,
-      more: false,
+      next: null,
     });
     expect(await countOf(h, [accountId], "other")).toMatchObject({ saved: 0 });
   });
@@ -192,10 +191,19 @@ describe("documents over the real worker", () => {
   it("asks for a folder first, and a cancelled dialog keeps none", async () => {
     const { h, accountId } = await scannedMailbox();
     h.pickFolder(null);
-    expect(await h.client.call("documents.chooseFolder")).toEqual({ folder: null });
+    await h.client.call("documents.chooseFolder", { kind: null });
     expect(await h.client.call("documents.save", { accountIds: [accountId] })).toEqual({
       status: "no-folder",
     });
+  });
+
+  // Guards: the window naming any path as a save destination without the folder dialog.
+  it("takes folders only from the dialog, never from a settings update", async () => {
+    const { h, accountId } = await scannedMailbox();
+    await h.client.call("settings.update", {
+      documentFolders: { default: folder(), kinds: {} },
+    } as never);
+    expect((await kindsOf(h, [accountId])).folders).toEqual({ default: null, kinds: {} });
   });
 
   // Guards: a stale account id, or another account's documents leaking into the counts.

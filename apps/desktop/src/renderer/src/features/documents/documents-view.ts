@@ -17,7 +17,8 @@ export type SaveAnswer =
       readonly failed: number;
     }
   | { readonly status: "no-folder" }
-  | { readonly status: "failed" };
+  | { readonly status: "failed" }
+  | { readonly status: "busy" };
 
 const unsavedIn = (kind: Pick<KindRow, "count" | "saved">) => kind.count - kind.saved;
 
@@ -41,7 +42,7 @@ export type Says =
   | { readonly kind: "unsaved" | "choose-folder" | "all-saved"; readonly count: number }
   | { readonly kind: "saved"; readonly count: number }
   | { readonly kind: "saved-some"; readonly saved: number; readonly failed: number }
-  | { readonly kind: "no-folder" | "save-failed" };
+  | { readonly kind: "no-folder" | "save-failed" | "save-busy" };
 
 export type Action = "save" | "choose-folder" | "retry" | "none";
 
@@ -61,6 +62,7 @@ const pochi = (says: Says, state: Pose, action: Action = "none"): Pochi => ({
 function afterSave(answer: SaveAnswer): Pochi {
   if (answer.status === "no-folder") return pochi({ kind: "no-folder" }, "idle", "choose-folder");
   if (answer.status === "failed") return pochi({ kind: "save-failed" }, "idle", "retry");
+  if (answer.status === "busy") return pochi({ kind: "save-busy" }, "thinking");
   const saved = answer.saved + answer.alreadySaved;
   if (answer.failed > 0)
     return pochi({ kind: "saved-some", saved, failed: answer.failed }, "idle", "retry");

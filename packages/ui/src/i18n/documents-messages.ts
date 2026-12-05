@@ -69,6 +69,10 @@ export const documentsMessages = {
     },
     "documents.says.noFolder": { text: "Choose a folder first.", params: [] },
     "documents.says.failed": { text: "I could not save these documents.", params: [] },
+    "documents.says.busy": {
+      text: "I am still saving your documents. Try again in a moment.",
+      params: [],
+    },
     "documents.retry": { text: "Try again", params: [] },
   },
   fr: {
@@ -140,6 +144,10 @@ export const documentsMessages = {
     },
     "documents.says.noFolder": { text: "Choisissez d’abord un dossier.", params: [] },
     "documents.says.failed": { text: "Je n’ai pas pu enregistrer ces documents.", params: [] },
+    "documents.says.busy": {
+      text: "J’enregistre encore vos documents. Réessayez dans un instant.",
+      params: [],
+    },
     "documents.retry": { text: "Réessayer", params: [] },
   },
   ja: {
@@ -208,6 +216,10 @@ export const documentsMessages = {
     },
     "documents.says.noFolder": { text: "先にフォルダを選んでください。", params: [] },
     "documents.says.failed": { text: "ドキュメントを保存できませんでした。", params: [] },
+    "documents.says.busy": {
+      text: "まだドキュメントを保存しています。少ししてからもう一度お試しください。",
+      params: [],
+    },
     "documents.retry": { text: "もう一度試す", params: [] },
   },
 } as const;

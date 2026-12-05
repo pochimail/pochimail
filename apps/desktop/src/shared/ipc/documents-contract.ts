@@ -20,6 +20,13 @@ const documentFilter = {
 };
 
 const kind = z.enum(DOCUMENT_KINDS);
+/** Where the next go of a save starts: ids and a date, never a name. */
+const saveCursor = z.object({
+  receivedAt: z.string().max(40),
+  accountId,
+  messageId: z.string().min(1).max(200),
+  partId: z.string().min(1).max(200),
+});
 const year = z.string().regex(/^\d{4}$/);
 /** An encoded preview must fit the message limit (protocol.ts): base64 is four characters per three bytes. */
 const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
@@ -165,14 +172,15 @@ export const documentsMutations = {
       z.object({ status: z.literal("failed") }),
     ]),
   },
-  /** Main shows the folder dialog and the worker answers the folder; nothing is kept until `settings.update` stores it. `folder: null`: the person cancelled. */
+  /** Main shows the folder dialog and the worker keeps the folder chosen there for the kind (null: the default folder). Cancelling keeps what was there. */
   "documents.chooseFolder": {
-    input: z.undefined(),
-    output: z.object({ folder: z.string().nullable() }),
+    input: z.object({ kind: kind.nullable() }),
+    output: z.undefined(),
   },
   /**
    * Saves the documents that are not saved yet and match (nothing named: all of them), each into the folder of its
-   * kind, at most one batch per call: `more` says another call is needed. The same content is written once.
+   * kind, one go per call: call again with `after: next` until `next` is null, so each document is tried once. The
+   * same content is written once; `busy` while another save runs.
    */
   "documents.save": {
     input: z.object({
@@ -180,6 +188,7 @@ export const documentsMutations = {
       kind: kind.optional(),
       domain: documentFilter.domain,
       datePrefix: documentFilter.datePrefix,
+      after: saveCursor.optional(),
     }),
     output: z.discriminatedUnion("status", [
       z.object({
@@ -187,9 +196,10 @@ export const documentsMutations = {
         saved: count,
         alreadySaved: count,
         failed: count,
-        more: z.boolean(),
+        next: saveCursor.nullable(),
       }),
       z.object({ status: z.literal("no-folder") }),
+      z.object({ status: z.literal("busy") }),
       z.object({ status: z.literal("failed") }),
     ]),
   },

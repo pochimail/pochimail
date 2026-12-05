@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { withFolder } from "@pochimail/documents/model/folders";
 import { cleanup, configure, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -82,7 +84,7 @@ const setup = (options: Setup = {}) => {
   };
   const saves: InputOf<"documents.save">[] = [];
   const asked: InputOf<"documents.issuers">[] = [];
-  const updates: InputOf<"settings.update">[] = [];
+  const chosen: InputOf<"documents.chooseFolder">[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () =>
@@ -130,9 +132,12 @@ const setup = (options: Setup = {}) => {
           name: messageId.includes("harbor") ? "Harbor Energy" : "Atlas Water",
         })),
       }),
-      "documents.chooseFolder": () => ({ folder: "/Users/me/Documents" }),
-      "settings.update": (input) => {
-        updates.push(input);
+      "documents.chooseFolder": (input) => {
+        chosen.push(input);
+        current.kinds = {
+          ...current.kinds,
+          folders: withFolder(current.kinds.folders, input.kind, "/Users/me/Documents"),
+        };
       },
       "documents.save": (input) => {
         saves.push(input);
@@ -141,7 +146,7 @@ const setup = (options: Setup = {}) => {
           saved: 4,
           alreadySaved: 0,
           failed: 0,
-          more: false,
+          next: null,
         };
         if (answer.status === "done")
           current.kinds = {
@@ -169,7 +174,7 @@ const setup = (options: Setup = {}) => {
     { initialEntries: ["/documents"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { saves, asked, updates, router };
+  return { saves, asked, chosen, router };
 };
 
 /** The screen itself: the shell around it has its own small Pochi in the scan status line. */
@@ -254,7 +259,7 @@ describe("documents screen", () => {
   // Guards: a missing folder answered with a save that fails, and Change on one kind replacing the others.
   it("asks for a folder first, and changes one kind's folder without the others", async () => {
     const user = userEvent.setup();
-    const { updates } = setup({
+    const { chosen } = setup({
       kinds: library([kind("invoice", 3, 0), kind("ticket", 2, 0, shared("/docs"))], {
         fallback: null,
         folders: { default: null, kinds: { id: "/ids" } },
@@ -266,13 +271,9 @@ describe("documents screen", () => {
       ),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Choose folder" }));
-    expect(updates).toEqual([
-      { documentFolders: { default: "/Users/me/Documents", kinds: { id: "/ids" } } },
-    ]);
+    expect(chosen).toEqual([{ kind: null }]);
     await user.click(screen.getByRole("button", { name: "Change the folder for Tickets" }));
-    expect(updates[1]).toEqual({
-      documentFolders: { default: null, kinds: { id: "/ids", ticket: "/Users/me/Documents" } },
-    });
+    expect(chosen[1]).toEqual({ kind: "ticket" });
   });
 
   // Guards: the kind and year living in component state (a reload or a back step would lose them), or a year that does not reach the worker.

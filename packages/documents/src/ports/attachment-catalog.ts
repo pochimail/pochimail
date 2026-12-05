@@ -15,6 +15,14 @@ export interface CatalogFilter {
   readonly unsaved?: boolean;
 }
 
+/** A file in the catalog's order (newest first, then account, message and part): a page can start after it. */
+export interface FileCursor {
+  readonly receivedAt: string;
+  readonly accountId: AccountId;
+  readonly messageId: MessageId;
+  readonly partId: string;
+}
+
 export interface CatalogKind {
   readonly kind: DocumentKind;
   readonly count: number;
@@ -80,10 +88,11 @@ export interface AttachmentCatalog {
     partId: string,
     sha256: string,
   ): AsyncResult<void, StorageError>;
+  /** Newest first, then by account, message and part; `after` starts the page after that file. */
   files(
     ws: WorkspaceId,
     filter: CatalogFilter,
-    page: { readonly offset: number; readonly limit: number },
+    page: { readonly offset: number; readonly limit: number; readonly after?: FileCursor },
   ): AsyncResult<readonly CatalogFile[], StorageError>;
   /** Documents and how many are saved, per kind. A kind without documents is left out; documents not yet told apart are not counted. */
   kinds(

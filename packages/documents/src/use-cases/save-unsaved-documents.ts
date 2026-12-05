@@ -4,12 +4,12 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DocumentKind } from "../model/document-kind.ts";
 import { documentId } from "../model/saved-document.ts";
-import type { AttachmentCatalog, CatalogFilter } from "../ports/attachment-catalog.ts";
+import type { AttachmentCatalog, CatalogFilter, FileCursor } from "../ports/attachment-catalog.ts";
 import type { ResolveDestinations } from "./resolve-destinations.ts";
 import type { SaveDocuments, SaveOutcome } from "./save-documents.ts";
 
-/** The most documents saved in one go: a bigger selection is saved by calling again. */
-export const SAVE_LIMIT = 500;
+/** The most documents saved in one go, each downloaded in turn: small enough to answer well within the caller's wait. */
+export const SAVE_LIMIT = 50;
 
 /** What to save: every unsaved document that matches. Nothing named means everything. */
 export interface SaveSelection {
@@ -17,15 +17,26 @@ export interface SaveSelection {
   readonly kind?: DocumentKind | undefined;
   readonly domain?: string | undefined;
   readonly datePrefix?: string | undefined;
+  /** The `next` of the previous go: documents tried then, saved or failed, are not tried again. */
+  readonly after?: FileCursor | undefined;
 }
 
 export interface SaveBatch extends SaveOutcome {
-  /** More unsaved documents match than one go saves. */
-  readonly more: boolean;
+  /** Where the next go starts; null when no document is left to try. */
+  readonly next: FileCursor | null;
 }
 
-/** Saves the documents of a selection that are not saved yet, each into the folder of its kind. */
+/** Another save is still running: two at once could write the same content twice. */
+export class SaveInProgress extends InvalidStateError {
+  constructor() {
+    super("A save is already running");
+  }
+}
+
+/** Saves the documents of a selection that are not saved yet, each into the folder of its kind, one save at a time. */
 export class SaveUnsavedDocuments {
+  private running = false;
+
   constructor(
     private readonly deps: {
       readonly catalog: Pick<AttachmentCatalog, "files">;
@@ -39,6 +50,20 @@ export class SaveUnsavedDocuments {
     selection: SaveSelection,
     signal: CancelSignal,
   ): AsyncResult<SaveBatch, StorageError | Cancelled | InvalidStateError> {
+    if (this.running) return err(new SaveInProgress());
+    this.running = true;
+    try {
+      return await this.saveOneGo(ws, selection, signal);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async saveOneGo(
+    ws: WorkspaceId,
+    selection: SaveSelection,
+    signal: CancelSignal,
+  ): AsyncResult<SaveBatch, StorageError | Cancelled | InvalidStateError> {
     const filter: CatalogFilter = {
       accountIds: selection.accountIds,
       unsaved: true,
@@ -46,7 +71,11 @@ export class SaveUnsavedDocuments {
       ...(selection.domain === undefined ? {} : { domain: selection.domain }),
       ...(selection.datePrefix === undefined ? {} : { datePrefix: selection.datePrefix }),
     };
-    const found = await this.deps.catalog.files(ws, filter, { offset: 0, limit: SAVE_LIMIT + 1 });
+    const found = await this.deps.catalog.files(ws, filter, {
+      offset: 0,
+      limit: SAVE_LIMIT + 1,
+      ...(selection.after === undefined ? {} : { after: selection.after }),
+    });
     if (!found.ok) return found;
     const files = found.value.slice(0, SAVE_LIMIT);
     const destinations = await this.deps.destinations.execute(ws);
@@ -62,6 +91,16 @@ export class SaveUnsavedDocuments {
       signal,
     );
     if (!outcome.ok) return outcome;
-    return ok({ ...outcome.value, more: found.value.length > SAVE_LIMIT });
+    const last = files.at(-1);
+    const next =
+      found.value.length > SAVE_LIMIT && last !== undefined
+        ? {
+            receivedAt: last.receivedAt,
+            accountId: last.accountId,
+            messageId: last.messageId,
+            partId: last.partId,
+          }
+        : null;
+    return ok({ ...outcome.value, next });
   }
 }

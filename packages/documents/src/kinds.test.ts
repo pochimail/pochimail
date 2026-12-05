@@ -2,7 +2,7 @@
 
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type DocumentFolders, NO_DOCUMENT_FOLDERS, withFolder } from "./model/folders.ts";
 import { DEFAULT_DOCUMENT_LAYOUT } from "./model/layout.ts";
 import { destinationsOf } from "./policies/destination.ts";
@@ -17,7 +17,12 @@ import { ListDocumentKinds } from "./use-cases/list-document-kinds.ts";
 import { ReadSavedDocument } from "./use-cases/read-saved-document.ts";
 import { ResolveDestinations } from "./use-cases/resolve-destinations.ts";
 import { SaveDocuments } from "./use-cases/save-documents.ts";
-import { SAVE_LIMIT, SaveUnsavedDocuments } from "./use-cases/save-unsaved-documents.ts";
+import {
+  SAVE_LIMIT,
+  SaveInProgress,
+  type SaveSelection,
+  SaveUnsavedDocuments,
+} from "./use-cases/save-unsaved-documents.ts";
 
 const ws = "wsp_00000000-0000-4000-8000-0000000000a1" as WorkspaceId;
 const a1 = "acc_00000000-0000-4000-8000-0000000000b1" as AccountId;
@@ -196,7 +201,7 @@ describe("the Documents library", () => {
     const done = unwrap(
       await everything.execute(ws, { accountIds: [a1], kind: "invoice" }, live()),
     );
-    expect(done).toEqual({ saved: 1, alreadySaved: 0, failed: 0, more: false });
+    expect(done).toEqual({ saved: 1, alreadySaved: 0, failed: 0, next: null });
     expect([...writer.files().keys()]).toEqual([
       "/finance/harbor.example/2026/2026-01-10 Harbor invoice.pdf",
     ]);
@@ -204,28 +209,60 @@ describe("the Documents library", () => {
     const again = unwrap(
       await everything.execute(ws, { accountIds: [a1], kind: "invoice" }, live()),
     );
-    expect(again).toEqual({ saved: 0, alreadySaved: 0, failed: 0, more: false });
+    expect(again).toEqual({ saved: 0, alreadySaved: 0, failed: 0, next: null });
   });
 
-  it("saves one go at a time and says when more wait (guards a save that never ends)", async () => {
+  // Guards: a Save all that takes the same newest documents again and again, so older ones are never saved and failures are counted twice.
+  it("tries each document once over the goes, failures included", async () => {
+    const total = SAVE_LIMIT * 2 + 5;
     const names = Object.fromEntries(
-      Array.from({ length: SAVE_LIMIT + 1 }, (_, i) => [`m${i}`, "Invoice.pdf"]),
+      Array.from({ length: total }, (_, i) => [`m${i}`, "Invoice.pdf"]),
     );
     const { catalog, destinations } = await library(names);
-    const saved: number[] = [];
+    const tried: string[] = [];
     const everything = new SaveUnsavedDocuments({
       catalog,
       destinations,
       save: {
         execute: async (_ws, items) => {
-          saved.push(items.length);
-          return ok({ saved: items.length, alreadySaved: 0, failed: 0 });
+          tried.push(...items.map((item) => item.id));
+          return ok({ saved: 0, alreadySaved: 0, failed: items.length });
         },
       },
     });
-    const batch = unwrap(await everything.execute(ws, { accountIds: [a1] }, live()));
-    expect(saved).toEqual([SAVE_LIMIT]);
-    expect(batch.more).toBe(true);
+    let failed = 0;
+    let after: SaveSelection["after"];
+    for (let goes = 0; goes < 10; goes += 1) {
+      const batch = unwrap(await everything.execute(ws, { accountIds: [a1], after }, live()));
+      failed += batch.failed;
+      if (batch.next === null) break;
+      after = batch.next;
+    }
+    expect(tried).toHaveLength(total);
+    expect(new Set(tried).size).toBe(total);
+    expect(failed).toBe(total);
+  });
+
+  // Guards: a second Save all started while one runs, writing the same content twice.
+  it("refuses a second save while one runs", async () => {
+    const { catalog, destinations } = await library({ m1: "Invoice.pdf" });
+    let finish: (() => void) | undefined;
+    const everything = new SaveUnsavedDocuments({
+      catalog,
+      destinations,
+      save: {
+        execute: () =>
+          new Promise((resolve) => {
+            finish = () => resolve(ok({ saved: 1, alreadySaved: 0, failed: 0 }));
+          }),
+      },
+    });
+    const first = everything.execute(ws, { accountIds: [a1] }, live());
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    const second = await everything.execute(ws, { accountIds: [a1] }, live());
+    expect(second.ok ? null : second.error).toBeInstanceOf(SaveInProgress);
+    finish?.();
+    expect(unwrap(await first).saved).toBe(1);
   });
 });
 

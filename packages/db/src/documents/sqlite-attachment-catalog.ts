@@ -89,17 +89,31 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
           partId,
         );
       }),
-    files: (ws, filter, { offset, limit }) =>
+    files: (ws, filter, { offset, limit, after }) =>
       exclusive(() => {
         const w = where(ws, filter);
+        const start =
+          after === undefined
+            ? { sql: "", params: [] }
+            : {
+                sql: " AND (m.received_at < ? OR (m.received_at = ? AND (a.account_id, a.message_id, a.part_id) > (?, ?, ?)))",
+                params: [
+                  after.receivedAt,
+                  after.receivedAt,
+                  after.accountId,
+                  after.messageId,
+                  after.partId,
+                ],
+              };
         return all(
           `SELECT a.account_id, a.message_id, a.part_id, a.kind, a.document_kind, a.mime_type, a.size, a.extension, a.sha256,
              m.received_at, sd.domain AS domain,
              CASE WHEN a.sha256 IS NULL THEN 1 ELSE
                (SELECT count(*) FROM attachment b WHERE b.workspace_id = a.workspace_id AND b.sha256 = a.sha256) END AS copies
-           ${FROM} WHERE ${w.sql}
-           ORDER BY m.received_at DESC, a.message_id, a.part_id LIMIT ? OFFSET ?`,
+           ${FROM} WHERE ${w.sql}${start.sql}
+           ORDER BY m.received_at DESC, a.account_id, a.message_id, a.part_id LIMIT ? OFFSET ?`,
           ...w.params,
+          ...start.params,
           limit,
           offset,
         ).map((r): CatalogFile => {

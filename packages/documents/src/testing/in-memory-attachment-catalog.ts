@@ -9,6 +9,7 @@ import type {
   AttachmentCatalog,
   CatalogFilter,
   CatalogIssuer,
+  FileCursor,
 } from "../ports/attachment-catalog.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 import { createInMemorySavedDocumentStore } from "./in-memory-saved-document-store.ts";
@@ -49,8 +50,24 @@ const matches = (filter: CatalogFilter, { record, message, saved }: Row): boolea
   (filter.datePrefix === undefined || message.receivedAt.startsWith(filter.datePrefix)) &&
   !(filter.unsaved === true && saved);
 
-const newestFirst = (rows: Row[]) =>
-  rows.sort((a, b) => b.message.receivedAt.localeCompare(a.message.receivedAt));
+/** The catalog's order, compared by code unit like SQLite: newest first, then account, message and part. */
+const byCatalogOrder = (a: FileCursor, b: FileCursor): number => {
+  const keys: readonly [string, string][] = [
+    [b.receivedAt, a.receivedAt],
+    [a.accountId, b.accountId],
+    [a.messageId, b.messageId],
+    [a.partId, b.partId],
+  ];
+  for (const [x, y] of keys) if (x !== y) return x < y ? -1 : 1;
+  return 0;
+};
+
+const cursorOf = ({ record, message }: Row): FileCursor => ({
+  ...record,
+  receivedAt: message.receivedAt,
+});
+
+const newestFirst = (rows: Row[]) => rows.sort((a, b) => byCatalogOrder(cursorOf(a), cursorOf(b)));
 
 const issuerOf = (domain: string, rows: readonly [Row, ...Row[]]): CatalogIssuer => {
   const months = Array.from({ length: MONTHS }, (_, month) => {
@@ -151,8 +168,11 @@ export function createInMemoryAttachmentCatalog(
       if (found !== undefined) found.sha256 = sha256;
       return ok(undefined);
     },
-    async files(ws, filter, { offset, limit }) {
-      const found = newestFirst(await match(ws, filter)).map(({ record, message }) => ({
+    async files(ws, filter, { offset, limit, after }) {
+      const rows = newestFirst(await match(ws, filter)).filter(
+        (row) => after === undefined || byCatalogOrder(cursorOf(row), after) > 0,
+      );
+      const found = rows.map(({ record, message }) => ({
         ...record,
         receivedAt: message.receivedAt,
         domain: message.domain,

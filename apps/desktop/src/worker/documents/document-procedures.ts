@@ -1,5 +1,6 @@
+import { type DocumentFolders, withFolder } from "@pochimail/documents/model/folders";
 import { DEFAULT_DOCUMENT_LAYOUT } from "@pochimail/documents/model/layout";
-import type { AttachmentCatalog } from "@pochimail/documents/ports/attachment-catalog";
+import type { AttachmentCatalog, FileCursor } from "@pochimail/documents/ports/attachment-catalog";
 import type { AttachmentSource } from "@pochimail/documents/ports/attachment-source";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
@@ -11,18 +12,24 @@ import { ListDuplicates } from "@pochimail/documents/use-cases/list-duplicates";
 import { ReadSavedDocument } from "@pochimail/documents/use-cases/read-saved-document";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
-import { SaveUnsavedDocuments } from "@pochimail/documents/use-cases/save-unsaved-documents";
+import {
+  SaveInProgress,
+  SaveUnsavedDocuments,
+} from "@pochimail/documents/use-cases/save-unsaved-documents";
 import { TidyDocuments } from "@pochimail/documents/use-cases/tidy-documents";
 import { UntidyDocuments } from "@pochimail/documents/use-cases/untidy-documents";
 import type { Clock } from "@pochimail/kernel/clock";
+import type { InvalidIdError } from "@pochimail/kernel/errors";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
-import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { Handlers } from "#shared/ipc/server.ts";
-import type { AppSettings, SettingsStore } from "#shared/settings.ts";
+import type { AppSettings } from "#shared/settings.ts";
+import type { ManageSettings } from "../common/manage-settings.ts";
 import { recordTidy } from "../common/tidy-commands.ts";
 import { accountIdsOf } from "./account-ids.ts";
 import { createDocumentLibraryProcedures } from "./document-library-procedures.ts";
@@ -45,7 +52,23 @@ interface DocumentProcedureDeps {
   readonly preview: ReadSavedDocument;
   readonly save: SaveUnsavedDocuments;
   readonly chooseFolder: () => Promise<string | null>;
+  /** Stores the folders with one rule changed. */
+  readonly keepFolders: (change: (current: DocumentFolders) => DocumentFolders) => Promise<void>;
 }
+
+/** The cursor a previous save answered, with its ids checked again. */
+const cursorOf = (raw: {
+  receivedAt: string;
+  accountId: string;
+  messageId: string;
+  partId: string;
+}): Result<FileCursor, InvalidIdError> => {
+  const owner = AccountId(raw.accountId);
+  if (!owner.ok) return owner;
+  const message = MessageId(raw.messageId);
+  if (!message.ok) return message;
+  return ok({ ...raw, accountId: owner.value, messageId: message.value });
+};
 
 type LibraryProcedures = ReturnType<typeof createDocumentLibraryProcedures>;
 type Procedures = Pick<
@@ -98,14 +121,20 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
         base64: Buffer.from(read.value.bytes).toString("base64"),
       };
     },
-    "documents.chooseFolder": async () => ({ folder: await deps.chooseFolder() }),
-    "documents.save": async ({ accountIds, kind, domain, datePrefix }) => {
+    "documents.chooseFolder": async ({ kind }) => {
+      const folder = await deps.chooseFolder();
+      if (folder !== null) await deps.keepFolders((current) => withFolder(current, kind, folder));
+    },
+    "documents.save": async ({ accountIds, kind, domain, datePrefix, after }) => {
+      const start = after === undefined ? ok(undefined) : cursorOf(after);
+      if (!start.ok) return { status: "failed" as const };
       const outcome = await deps.save.execute(
         workspaceId,
-        { accountIds: accountIdsOf(accountIds), kind, domain, datePrefix },
+        { accountIds: accountIdsOf(accountIds), kind, domain, datePrefix, after: start.value },
         live(),
       );
       if (outcome.ok) return { status: "done" as const, ...outcome.value };
+      if (outcome.error instanceof SaveInProgress) return { status: "busy" as const };
       return outcome.error.code === "domain.invalid_state"
         ? { status: "no-folder" as const }
         : { status: "failed" as const };
@@ -117,9 +146,9 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
 export const composeDocumentProcedures = (deps: {
   readonly adapters: {
     readonly documents?: DocumentAdapters | undefined;
-    readonly settings: Pick<SettingsStore, "get">;
     readonly logger: Logger;
   };
+  readonly settings: Pick<ManageSettings, "get" | "update">;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
   readonly ids: IdGenerator;
@@ -133,7 +162,7 @@ export const composeDocumentProcedures = (deps: {
   if (documents === undefined) return undefined;
   const source = documents.attachments;
   const setting = async (): Promise<AppSettings> => {
-    const current = await deps.adapters.settings.get(workspaceId);
+    const current = await deps.settings.get(workspaceId);
     if (!current.ok) throw current.error;
     return current.value;
   };
@@ -168,6 +197,12 @@ export const composeDocumentProcedures = (deps: {
       preview: new ReadSavedDocument({ store: documents.store, writer: documents.writer }),
       save: new SaveUnsavedDocuments({ catalog: documents.catalog, destinations, save }),
       chooseFolder: documents.chooseFolder,
+      keepFolders: async (change) => {
+        const changed = await deps.settings.update(workspaceId, {
+          documentFolders: change((await setting()).documentFolders),
+        });
+        if (!changed.ok) throw changed.error;
+      },
     }),
     ...createDocumentLibraryProcedures({
       workspaceId,

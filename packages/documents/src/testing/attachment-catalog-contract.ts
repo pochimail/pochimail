@@ -140,6 +140,34 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
     },
   ),
   check(
+    "files after a cursor start past it, ties broken by message (guards a save that tries the same documents again)",
+    async (s) => {
+      const { ws, account } = s;
+      await seeded(s);
+      await s.addMessage({ messageId: "m0", receivedAt: day(11), domain: "harbor.example" });
+      unwrap(
+        await s.catalog.record(
+          ws,
+          account,
+          ["m0" as MessageId],
+          [record(account, "m0", "invoice")],
+        ),
+      );
+      const all = unwrap(await s.catalog.files(ws, { accountIds: [account], unsaved: true }, page));
+      expect(all.map((f) => f.messageId)).toEqual(["m0", "m3", "m2", "m5", "m4"]);
+      const [, second] = all;
+      if (second === undefined) throw new Error("seeded files missing");
+      const after = unwrap(
+        await s.catalog.files(
+          ws,
+          { accountIds: [account], unsaved: true },
+          { ...page, after: second },
+        ),
+      );
+      expect(after.map((f) => f.messageId)).toEqual(["m2", "m5", "m4"]);
+    },
+  ),
+  check(
     "unread messages are counted until they are recorded (guards a screen that never finishes reading)",
     async (s) => {
       const { ws, account } = s;
