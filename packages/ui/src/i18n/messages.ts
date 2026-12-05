@@ -14,6 +14,7 @@ import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { sectionMessages } from "./section-messages.ts";
+import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
@@ -47,6 +48,7 @@ export const messages = {
   ...scanMessages.en,
   ...reviewListMessages.en,
   ...sectionMessages.en,
+  ...sectionPlanMessages.en,
   ...reviewFilterMessages.en,
   ...activityMessages.en,
   ...documentsMessages.en,

@@ -18,9 +18,10 @@ export function WeeklyChart({ row, type, t }: { row: SectionRow; type: EmailType
         senderKey: row.senderKey,
       }),
   });
-  if (volume.data === undefined) return <div className="aspect-10/3 w-full max-w-xs" aria-hidden="true" />;
-  const weeks = volume.data.weeks;
-  return (
+  const weeks = volume.data?.weeks;
+  return weeks === undefined ? (
+    <div className="aspect-10/3 w-full max-w-xs" aria-hidden="true" />
+  ) : (
     <BarChart
       className="max-w-xs"
       data={weeks.map((value, index) => ({

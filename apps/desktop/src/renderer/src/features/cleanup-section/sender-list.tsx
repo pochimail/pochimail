@@ -42,7 +42,118 @@ function details(row: SectionRow, t: T, locale: string): string {
     .join(" · ");
 }
 
-/** One sender per row: its pick, its name (opens the sender panel) and its figures. A read-only list has no pick. */
+/** The pick of one row: pressed while the plan acts on the sender. */
+function PickButton({
+  picked,
+  label,
+  onPick,
+}: {
+  readonly picked: boolean;
+  readonly label: string;
+  readonly onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      aria-label={label}
+      onClick={onPick}
+      className={cn(
+        "flex size-5 shrink-0 items-center justify-center rounded-bar border border-ink-3",
+        picked && "border-pick bg-pick-soft text-pick-ink",
+      )}
+    >
+      {picked && <CheckIcon aria-hidden="true" className="size-3.5" />}
+    </button>
+  );
+}
+
+/** A protected sender's confirm line: picking it acts on all its mail (ADR 0012). */
+function ProtectedConfirm({
+  row,
+  controls,
+  t,
+}: {
+  readonly row: SectionRow;
+  readonly controls: RowControls;
+  readonly t: T;
+}) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 px-2 pb-3 pl-10">
+      <p className="m-0 min-w-0 flex-1 text-caption">
+        {t("section.protected.confirm", { count: row.emails })}
+      </p>
+      <Button size="sm" variant="secondary" onClick={() => controls.onConfirm(row)}>
+        {t("section.protected.pick")}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={controls.onCancel}>
+        {t("review.confirm.cancel")}
+      </Button>
+    </div>
+  );
+}
+
+/** One sender: its pick, its name (opens the sender panel), its figures and the plan's decision for it. */
+function SenderRow({
+  row,
+  name,
+  controls,
+  t,
+  locale,
+}: {
+  readonly row: SectionRow;
+  /** Undefined while the name is on its way. */
+  readonly name: string | undefined;
+  readonly controls: RowControls | undefined;
+  readonly t: T;
+  readonly locale: string;
+}) {
+  const key = rowKey(row);
+  const decision = controls?.decisionOf(row) ?? null;
+  return (
+    <li
+      data-row={key}
+      data-focused={controls?.focused === key ? "true" : undefined}
+      className="border-b data-[focused=true]:bg-accent"
+    >
+      <div className="flex min-w-0 items-center gap-3 px-2 py-3">
+        {controls && (
+          <PickButton
+            picked={decision !== null}
+            label={t("section.row.pick", { name: name ?? row.senderKey })}
+            onPick={() => controls.onPick(row)}
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {controls ? (
+            <button
+              type="button"
+              onClick={() => controls.onOpen(row)}
+              className="min-w-0 truncate text-left text-ui font-semibold hover:underline"
+            >
+              {name ?? <NameSkeleton />}
+            </button>
+          ) : (
+            <span className="min-w-0 truncate text-ui font-semibold">
+              {name ?? <NameSkeleton />}
+            </span>
+          )}
+          <span className="min-w-0 truncate text-caption text-muted-foreground">
+            {details(row, t, locale)}
+          </span>
+        </div>
+        {decision !== null && (
+          <span className="shrink-0 text-caption font-semibold text-pick-ink">
+            {t(`section.decision.${decision}`)}
+          </span>
+        )}
+      </div>
+      {controls?.confirming === key && <ProtectedConfirm row={row} controls={controls} t={t} />}
+    </li>
+  );
+}
+
+/** The senders of a group, one row each. A read-only list has no pick. */
 export function SenderRows({
   rows,
   controls,
@@ -56,70 +167,16 @@ export function SenderRows({
   const { nameOf, settled } = useRowNames(rows);
   return (
     <ul className="m-0 flex list-none flex-col border-t p-0">
-      {rows.map((row) => {
-        const key = rowKey(row);
-        const decision = controls?.decisionOf(row) ?? null;
-        const name = nameOf(row) ?? (settled ? t("review.row.unknownSender") : <NameSkeleton />);
-        return (
-          <li
-            key={key}
-            data-row={key}
-            data-focused={controls?.focused === key ? "true" : undefined}
-            className="border-b data-[focused=true]:bg-accent"
-          >
-            <div className="flex min-w-0 items-center gap-3 px-2 py-3">
-              {controls && (
-                <button
-                  type="button"
-                  aria-pressed={decision !== null}
-                  aria-label={t("section.row.pick", { name: nameOf(row) ?? row.senderKey })}
-                  onClick={() => controls.onPick(row)}
-                  className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-bar border border-ink-3",
-                    decision !== null && "border-pick bg-pick-soft text-pick-ink",
-                  )}
-                >
-                  {decision !== null && <CheckIcon aria-hidden="true" className="size-3.5" />}
-                </button>
-              )}
-              <div className="flex min-w-0 flex-1 flex-col">
-                {controls ? (
-                  <button
-                    type="button"
-                    onClick={() => controls.onOpen(row)}
-                    className="min-w-0 truncate text-left text-ui font-semibold hover:underline"
-                  >
-                    {name}
-                  </button>
-                ) : (
-                  <span className="min-w-0 truncate text-ui font-semibold">{name}</span>
-                )}
-                <span className="min-w-0 truncate text-caption text-muted-foreground">
-                  {details(row, t, locale)}
-                </span>
-              </div>
-              {decision !== null && (
-                <span className="shrink-0 text-caption font-semibold text-pick-ink">
-                  {t(`section.decision.${decision}`)}
-                </span>
-              )}
-            </div>
-            {controls?.confirming === key && (
-              <div role="alert" className="flex flex-wrap items-center gap-3 px-2 pb-3 pl-10">
-                <p className="m-0 min-w-0 flex-1 text-caption">
-                  {t("section.protected.confirm", { count: row.emails })}
-                </p>
-                <Button size="sm" variant="secondary" onClick={() => controls.onConfirm(row)}>
-                  {t("section.protected.pick")}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={controls.onCancel}>
-                  {t("review.confirm.cancel")}
-                </Button>
-              </div>
-            )}
-          </li>
-        );
-      })}
+      {rows.map((row) => (
+        <SenderRow
+          key={rowKey(row)}
+          row={row}
+          name={nameOf(row) ?? (settled ? t("review.row.unknownSender") : undefined)}
+          controls={controls}
+          t={t}
+          locale={locale}
+        />
+      ))}
     </ul>
   );
 }

@@ -21,9 +21,11 @@ function TypeSection({
   readonly accountIds: readonly string[];
   readonly review: ReviewFilter | undefined;
 }) {
-  if (isCleanupType(type))
-    return <CleanupSection key={`${type}:${accountIds.join(",")}`} type={type} />;
-  return <ReadOnlySection key={`${type}:${review ?? ""}`} type={type} review={review} />;
+  return isCleanupType(type) ? (
+    <CleanupSection key={`${type}:${accountIds.join(",")}`} type={type} />
+  ) : (
+    <ReadOnlySection key={`${type}:${review ?? ""}`} type={type} review={review} />
+  );
 }
 
 /** A type's page: a cleanup section for alerts, newsletters and promotions, a read-only list for the rest. */

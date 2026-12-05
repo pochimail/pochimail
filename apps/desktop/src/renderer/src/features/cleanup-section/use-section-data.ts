@@ -93,3 +93,31 @@ export function useSectionData(type: EmailType) {
     mapLoading: maps.some((map) => map.isPending),
   };
 }
+
+export type SenderPages = ReturnType<typeof useSenderPages>;
+/** One walk per confidence group of a section. */
+export type SectionGroupPages = Readonly<Record<SenderConfidence, SenderPages>>;
+/** The groups shown unfolded. */
+export type Unfolded = ReadonlySet<SenderConfidence>;
+
+/** The groups of a section, in the order Pochi's confidence falls: sure, the person's call, kept, protected. */
+export const GROUP_ORDER: readonly SenderConfidence[] = ["sure", "call", "kept", "protected"];
+
+/** Groups shown unfolded when a section opens: Kept and Protected wait to be asked for. */
+export const FIRST_UNFOLDED: Unfolded = new Set(["sure", "call"]);
+
+/** The walk of every confidence group of a section. */
+export function useGroupPages(type: EmailType, accountIds: readonly string[]): SectionGroupPages {
+  return {
+    sure: useSenderPages(type, accountIds, { confidence: "sure" }),
+    call: useSenderPages(type, accountIds, { confidence: "call" }),
+    kept: useSenderPages(type, accountIds, { confidence: "kept" }),
+    protected: useSenderPages(type, accountIds, { confidence: "protected" }),
+  };
+}
+
+/** The rows the keys walk: the unfolded groups' rows, in order. */
+export const walkedRows = (groups: SectionGroupPages, unfolded: Unfolded): SectionRow[] =>
+  GROUP_ORDER.filter((confidence) => unfolded.has(confidence)).flatMap(
+    (confidence) => groups[confidence].rows,
+  );

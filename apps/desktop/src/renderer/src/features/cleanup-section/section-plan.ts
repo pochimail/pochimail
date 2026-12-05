@@ -13,7 +13,7 @@ export type Decision = "archive" | "unsubscribe" | "trash" | "keep";
 export type CleanupType = "notification" | "newsletter" | "promotion";
 
 /** Pochi's pre-pick per section: alerts are archived, newsletters left, promotions moved to the Trash to free space. */
-export const SECTION_DECISION: Record<CleanupType, Decision> = {
+const SECTION_DECISION: Record<CleanupType, Decision> = {
   notification: "archive",
   newsletter: "unsubscribe",
   promotion: "trash",
@@ -82,7 +82,7 @@ export const toggle = (plan: SectionPlan, row: SectionRow, type: CleanupType): S
   decide(plan, row, decisionOf(plan, row, type) === null ? SECTION_DECISION[type] : null, type);
 
 /** What an action on this sender moves: all its mail once the person picked a protected sender, else only what it reaches without asking. */
-export const reachOf = (row: SectionRow): { emails: number; bytes: number | null } =>
+const reachOf = (row: SectionRow): { emails: number; bytes: number | null } =>
   row.confidence === "protected"
     ? { emails: row.emails, bytes: row.sizeBytes }
     : { emails: row.actionableEmails, bytes: row.actionableBytes };

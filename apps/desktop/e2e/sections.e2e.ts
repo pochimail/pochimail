@@ -57,8 +57,13 @@ test("Personal is a read-only list, and a sender Pochi is unsure of is never pre
 
     await openSection(page, "newsletter");
     await page.getByRole("tab", { name: copy("section.view.list") }).click();
-    const call = page.locator("section", { has: page.getByRole("heading", { name: copy("section.group.call") }) });
-    await expect(call.getByRole("button", { name: /^Pick / }).first()).toHaveAttribute("aria-pressed", "false");
+    const call = page.locator("section", {
+      has: page.getByRole("heading", { name: copy("section.group.call") }),
+    });
+    await expect(call.getByRole("button", { name: /^Pick / }).first()).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();
@@ -85,11 +90,16 @@ test("every view of a section fits the window, and the sidebar fits at 1024x768"
       await page.getByRole("button", { name: copy("section.plan.review") }).click();
       expect(await overflow(), `list and confirmation at ${size.width}`).toBe(0);
       await page.getByRole("button", { name: copy("review.confirm.cancel") }).click();
-      await page.getByRole("button", { name: copy("section.group.oneByOne") }).first().click();
+      await page
+        .getByRole("button", { name: copy("section.group.oneByOne") })
+        .first()
+        .click();
       expect(await overflow(), `stack at ${size.width}`).toBe(0);
       if (size.width === 1024) {
         const sidebar = page.locator('[data-slot="sidebar-content"]');
-        expect(await sidebar.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+        expect(await sidebar.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(
+          0,
+        );
       }
     }
     expect(running.problems).toEqual([]);

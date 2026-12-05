@@ -15,7 +15,7 @@ const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash
  * The sender open beside the map or the list: its figures, its weekly chart, what to do with it, and Open in Gmail.
  * A protected sender asks for an explicit confirm line before any decision (ADR 0012).
  */
-export function SenderPanel({
+function SenderPanel({
   row,
   name,
   type,

@@ -320,7 +320,7 @@ describe("Today", () => {
       await waitFor(() => expect(router.state.location.pathname).toBe(path));
       expect(router.state.location.search).toMatchObject({ review });
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email/iu);
-      await user.click(await screen.findByRole("button", { name: "Back to overview" }));
+      await router.navigate({ to: "/overview" });
       await screen.findAllByText(sentence);
     }
   });

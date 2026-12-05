@@ -45,16 +45,25 @@ for (const colorScheme of COLOR_SCHEMES) {
   for (const size of SIZES) {
     // Guards: an unintended change to a section's map, list or plan bar at this window size and colour scheme.
     test(`newsletters at ${size.width}x${size.height}, ${colorScheme}`, async () => {
-      const running = await connected({ colorScheme, size, scanPaceMs: FIRST_SCAN_PACE_MS, scanEnds: true });
+      const running = await connected({
+        colorScheme,
+        size,
+        scanPaceMs: FIRST_SCAN_PACE_MS,
+        scanEnds: true,
+      });
       const { page } = running;
       const line = page.locator('[data-slot="scan-status-line"]');
       try {
         for (const view of ["map", "list"] as const) {
           await page.getByRole("tab", { name: copy(`section.view.${view}`) }).click();
-          await expect(page.getByRole("region", { name: copy("section.plan.label") })).toBeVisible();
+          await expect(
+            page.getByRole("region", { name: copy("section.plan.label") }),
+          ).toBeVisible();
           await expect
             .soft(page)
-            .toHaveScreenshot(`section-${view}-${size.width}x${size.height}-${colorScheme}.png`, { mask: [line] });
+            .toHaveScreenshot(`section-${view}-${size.width}x${size.height}-${colorScheme}.png`, {
+              mask: [line],
+            });
         }
         expect(running.problems).toEqual([]);
       } finally {

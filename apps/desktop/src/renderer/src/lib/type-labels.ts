@@ -9,7 +9,3 @@ export const TYPE_LABELS: Readonly<Record<EmailType, MessageKey>> = {
   newsletter: "type.newsletter",
   promotion: "type.promotion",
 };
-
-/** Route params are opaque strings; an unknown id keeps its raw label. */
-export const typeLabelKey = (id: string): MessageKey | undefined =>
-  (TYPE_LABELS as Readonly<Partial<Record<string, MessageKey>>>)[id];

@@ -1,18 +1,17 @@
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
 import { Button } from "@pochimail/ui/components/button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { ReactNode } from "react";
-import type { SectionRow, SectionTotals } from "./section-plan.ts";
+import type { SectionTotals } from "./section-plan.ts";
 import { type RowControls, SenderGroup, SenderRows } from "./sender-list.tsx";
-import type { useSenderPages } from "./use-section-data.ts";
-
-type Pages = ReturnType<typeof useSenderPages>;
-
-/** The groups of a section, in the order Pochi's confidence falls: sure, the person's call, kept, protected. */
-export const GROUP_ORDER: readonly SenderConfidence[] = ["sure", "call", "kept", "protected"];
+import {
+  GROUP_ORDER,
+  type SectionGroupPages,
+  type SenderPages,
+  type Unfolded,
+} from "./use-section-data.ts";
 
 /** The walk's "Show more", while there is more. */
-function More({ pages, t }: { pages: Pages["pages"]; t: T }) {
+function More({ pages, t }: { pages: SenderPages["pages"]; t: T }) {
   if (!pages.hasNextPage) return null;
   return (
     <Button
@@ -41,14 +40,14 @@ export function SectionGroups({
   onUnfold,
   t,
 }: {
-  readonly groups: Readonly<Record<SenderConfidence, Pages>>;
+  readonly groups: SectionGroupPages;
   readonly totals: SectionTotals;
   readonly controls: RowControls;
   readonly allSure: boolean;
   readonly onPickSure: (sure: boolean) => void;
   readonly onDecideOneByOne: () => void;
-  readonly unfolded: ReadonlySet<SenderConfidence>;
-  readonly onUnfold: (next: ReadonlySet<SenderConfidence>) => void;
+  readonly unfolded: Unfolded;
+  readonly onUnfold: (next: Unfolded) => void;
   readonly t: T;
 }) {
   const fold = (confidence: SenderConfidence) => (
@@ -65,7 +64,7 @@ export function SectionGroups({
       {t(unfolded.has(confidence) ? "section.group.hide" : "section.group.show")}
     </Button>
   );
-  const action: Record<SenderConfidence, ReactNode> = {
+  const action = {
     sure: (
       <Button variant="ghost" size="sm" onClick={() => onPickSure(!allSure)}>
         {t(allSure ? "section.group.pickNone" : "section.group.pickAll")}
@@ -102,15 +101,3 @@ export function SectionGroups({
     </div>
   );
 }
-
-/** Groups shown unfolded when a section opens: Kept and Protected wait to be asked for. */
-export const FIRST_UNFOLDED: ReadonlySet<SenderConfidence> = new Set(["sure", "call"]);
-
-/** The rows the keys walk: the unfolded groups' rows, in order. */
-export const walkedRows = (
-  groups: Readonly<Record<SenderConfidence, Pages>>,
-  unfolded: ReadonlySet<SenderConfidence>,
-): SectionRow[] =>
-  GROUP_ORDER.filter((confidence) => unfolded.has(confidence)).flatMap(
-    (confidence) => groups[confidence].rows,
-  );
