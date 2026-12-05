@@ -40,7 +40,7 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "Gmail or Outlook didn’t answer, so nothing changed. Pick them again under Clean up to try once more.",
+      text: "This change wasn’t confirmed. Check your mail, then pick them again under Clean up if they are still there.",
       params: [],
     },
     "activity.partial.title": {
@@ -52,7 +52,7 @@ export const activityMessages = {
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {
-      text: "Undo didn’t go through, so nothing moved back. Try Undo again.",
+      text: "Undo didn’t finish: some emails may not have moved back. Try Undo again.",
       params: [],
     },
     "activity.refused.title": {
@@ -129,7 +129,7 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "Gmail ou Outlook n’a pas répondu, donc rien n’a changé. Choisissez-les de nouveau dans Nettoyer pour réessayer.",
+      text: "Ce changement n’a pas été confirmé. Vérifiez vos emails, puis choisissez-les de nouveau dans Nettoyer s’ils y sont encore.",
       params: [],
     },
     "activity.partial.title": {
@@ -141,7 +141,7 @@ export const activityMessages = {
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {
-      text: "L’annulation n’a pas abouti, rien n’est revenu. Réessayez Annuler.",
+      text: "L’annulation n’est pas allée au bout : certains emails ne sont peut-être pas revenus. Réessayez Annuler.",
       params: [],
     },
     "activity.refused.title": {
@@ -215,7 +215,7 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "GmailまたはOutlookから応答がなかったため、何も変更されていません。もう一度試すには、「整理する」でもう一度選んでください。",
+      text: "この変更は確認できませんでした。メールを確認し、まだ残っている場合は「整理する」でもう一度選んでください。",
       params: [],
     },
     "activity.partial.title": {
@@ -227,7 +227,7 @@ export const activityMessages = {
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {
-      text: "元に戻せなかったため、何も戻っていません。もう一度「元に戻す」をお試しください。",
+      text: "元に戻す処理が完了しませんでした。一部のメールが戻っていない可能性があります。もう一度「元に戻す」をお試しください。",
       params: [],
     },
     "activity.refused.title": {
