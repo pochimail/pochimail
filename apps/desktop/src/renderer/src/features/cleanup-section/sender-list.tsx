@@ -5,6 +5,7 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAppLocale } from "../../lib/locale.ts";
 import { sizeLabel } from "../../lib/size-label.ts";
+import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
@@ -28,8 +29,9 @@ const NameSkeleton = () => (
 );
 
 /** The flags that matter, then emails, opens and size: never a subject or a snippet (ADR 0014). */
-function details(row: SectionRow, t: T, locale: string): string {
+function details(row: SectionRow, t: T, locale: string, account: string | undefined): string {
   return [
+    account ?? "",
     row.suspicious ? t("review.row.suspicious") : "",
     row.kept ? t(row.senders > 1 ? "section.row.keptSome" : "review.row.kept") : "",
     row.confidence === "protected" ? t("review.row.protected") : "",
@@ -100,6 +102,7 @@ function SenderRow({
   controls,
   t,
   locale,
+  account,
 }: {
   readonly row: SectionRow;
   /** Undefined while the name is on its way. */
@@ -107,6 +110,8 @@ function SenderRow({
   readonly controls: RowControls | undefined;
   readonly t: T;
   readonly locale: string;
+  /** The account the row belongs to, named while several accounts are shown. */
+  readonly account: string | undefined;
 }) {
   const key = rowKey(row);
   const decision = controls?.decisionOf(row) ?? null;
@@ -139,7 +144,7 @@ function SenderRow({
             </span>
           )}
           <span className="min-w-0 truncate text-caption text-muted-foreground">
-            {details(row, t, locale)}
+            {details(row, t, locale, account)}
           </span>
         </div>
         {decision !== null && (
@@ -165,6 +170,9 @@ export function SenderRows({
 }) {
   const locale = useAppLocale();
   const { nameOf, settled } = useRowNames(rows);
+  const { list, accountIds } = useSelectedAccounts();
+  const accountOf = (row: SectionRow) =>
+    accountIds.length > 1 ? list.find((each) => each.id === row.accountId)?.displayName : undefined;
   return (
     <ul className="m-0 flex list-none flex-col border-t p-0">
       {rows.map((row) => (
@@ -175,6 +183,7 @@ export function SenderRows({
           controls={controls}
           t={t}
           locale={locale}
+          account={accountOf(row)}
         />
       ))}
     </ul>

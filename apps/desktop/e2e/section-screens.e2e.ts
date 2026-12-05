@@ -57,6 +57,8 @@ for (const colorScheme of COLOR_SCHEMES) {
           await expect(
             page.getByRole("region", { name: copy("section.plan.label") }),
           ).toBeVisible();
+          // A clicked tab keeps the keyboard focus ring; the picture is of the screen at rest.
+          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
           await expect
             .soft(page)
             .toHaveScreenshot(`section-${view}-${size.width}x${size.height}-${colorScheme}.png`, {
