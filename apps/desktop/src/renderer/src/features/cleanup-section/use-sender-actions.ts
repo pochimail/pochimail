@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { toast, undoToast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { holdSenderFill } from "../../lib/sender-fill.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
 
@@ -38,6 +39,8 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
       const was: Moved[] = [];
       let moved = 0;
       let failed = false;
+      // Each batch asks for the sender by key: no fill may change it until the move ends, even if the section closes.
+      const release = holdSenderFill(client, queryClient);
       try {
         for (;;) {
           const { messageIds, more } = await client.call("review.senderMessages", {
@@ -57,6 +60,8 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
         }
       } catch {
         failed = true;
+      } finally {
+        release();
       }
       return { row, moved, was, failed };
     },

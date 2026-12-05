@@ -645,6 +645,46 @@ describe("a cleanup section", () => {
     await waitFor(() => expect(indexCalls).toBe(1));
   });
 
+  // Guards: a fill re-keying a sender while a Move to… still walks it by key, once the section closed.
+  it("holds the fill until a Move to… ends, even once the section is closed", async () => {
+    const user = userEvent.setup();
+    let indexCalls = 0;
+    let typesCalls = 0;
+    let finish: (() => void) | undefined;
+    const { router, scanCompleted } = setup("/type/promotion", {
+      "mailbox.types": () => {
+        typesCalls += 1;
+        return { personal: 4, transactional: 0, notification: 0, newsletter: 0, promotion: 38 };
+      },
+      "review.indexSenders": () => {
+        indexCalls += 1;
+        return { indexed: 0 };
+      },
+      "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
+      "cleanup.retype": (input) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              moved: input.messageIds.length,
+              previous: [{ type: "promotion" as const, messageIds: input.messageIds }],
+            });
+        }),
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Move to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
+    await waitFor(() => expect(finish).toBeDefined());
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
+    // The event has landed once the counts it makes stale are read again.
+    const counted = typesCalls;
+    await scanCompleted();
+    await waitFor(() => expect(typesCalls).toBeGreaterThan(counted));
+    expect(indexCalls).toBe(0);
+    finish?.();
+    await waitFor(() => expect(indexCalls).toBe(1));
+  });
+
   // Guards: a fill batch that fails leaving the section locked for good.
   it("unlocks when the batch in flight fails", async () => {
     const user = userEvent.setup();
