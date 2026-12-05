@@ -6,6 +6,7 @@ import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
@@ -30,6 +31,7 @@ export const ja = {
   ...documentsMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
+  ...overviewMailboxMessages.ja,
 
   ...explainMessages.ja,
   ...modelsMessages.ja,

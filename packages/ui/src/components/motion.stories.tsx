@@ -11,7 +11,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@pochimail/ui/components/sheet";
-import { SignalRow } from "@pochimail/ui/components/signal-row";
 import { Toaster, undoToast } from "@pochimail/ui/components/sonner";
 import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
@@ -78,13 +77,13 @@ export const NumbersArrive: Story = {
     const [run, setRun] = useState(0);
     return (
       <div className="flex flex-col gap-2">
-        <ul className="m-0 list-none p-0" key={run}>
-          <SignalRow figure={<CountUp value={7} />} title="Sign-in alerts" reviewLabel="Review" />
-          <SignalRow
-            figure={<CountUp value={12940} format={(n) => n.toLocaleString("en")} />}
-            title="Old promotions"
-            reviewLabel="Review"
-          />
+        <ul className="m-0 flex list-none flex-col gap-2 p-0" key={run}>
+          <li className="font-display text-title-sm tabular-nums">
+            <CountUp value={7} />
+          </li>
+          <li className="font-display text-title-sm tabular-nums">
+            <CountUp value={12940} format={(n) => n.toLocaleString("en")} />
+          </li>
         </ul>
         <Button variant="secondary" size="sm" onClick={() => setRun((r) => r + 1)}>
           Replay

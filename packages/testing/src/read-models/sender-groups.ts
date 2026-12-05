@@ -154,14 +154,15 @@ export function senderGroupsOver(
           .sort((a, b) => SORTS[q.sort](a, b) || byText(a.key, b.key))
           .slice(q.offset, q.offset + Math.max(1, Math.floor(q.limit))),
       ),
-    emailsMatching: async (ws, accountIds, q) =>
-      ok(
-        accountIds
-          .flatMap((accountId) =>
-            groupsOf(data(), ws, accountId, { ...q, sort: "name", limit: 1, offset: 0 }),
-          )
-          .reduce((sum, g) => sum + g.count, 0),
-      ),
+    emailsMatching: async (ws, accountIds, q) => {
+      const groups = accountIds.flatMap((accountId) =>
+        groupsOf(data(), ws, accountId, { ...q, sort: "name", limit: 1, offset: 0 }),
+      );
+      return ok({
+        emails: groups.reduce((sum, g) => sum + g.count, 0),
+        size: groups.reduce((sum, g) => sum + (g.size ?? 0), 0),
+      });
+    },
     messageIdsOfSenders: async (ws, accountId, category, keys, limit, listed) => {
       const d = data();
       return ok(

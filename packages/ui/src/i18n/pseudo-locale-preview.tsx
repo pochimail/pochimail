@@ -28,10 +28,10 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
       </StatusStrip>
       <ul className="m-0 min-w-0 p-0">
         <RecommendationRow
-          sentence={t("overview.size.free", { size: 3100, total: 6400 }, options)}
+          sentence={t("overview.rec.promotions.sentence", { count: 92 }, options)}
           reason={t("overview.promise.device", { device }, options)}
           size="3.1 GB"
-          reviewLabel={t("overview.see.promotions", { count: 92 }, options)}
+          reviewLabel={t("overview.see.promotions", {}, options)}
         />
       </ul>
       <p className="m-0 min-w-0 text-ui break-words text-foreground-tertiary">

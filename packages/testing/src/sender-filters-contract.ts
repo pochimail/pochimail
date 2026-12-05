@@ -87,7 +87,7 @@ const totalOf = async (h: H, filter: ReviewFilter, category = "newsletter") =>
       protectingSignals: PROTECTING_SIGNALS,
       filter,
     }),
-  );
+  ).emails;
 
 const EXPECTED: Record<ReviewFilter, string[]> = {
   waiting: ["msg-1"],
@@ -180,6 +180,16 @@ const senderFilterChecks: readonly Check<H>[] = [
           [["msg-1", 1, 100]],
         ]);
         expect([filter, await totalOf(h, filter, "promotion")]).toEqual([filter, 1]);
+        // Guards: the can-go size counting mail the list leaves out.
+        expect(
+          unwrap(
+            await facts.emailsMatching(WS_A, [ACCOUNT_1], {
+              category: "promotion",
+              protectingSignals: PROTECTING_SIGNALS,
+              filter,
+            }),
+          ),
+        ).toEqual({ emails: 1, size: 100 });
         const keys = unwrap(
           await facts.senderGroups(WS_A, ACCOUNT_1, {
             category: "promotion",

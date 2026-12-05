@@ -33,7 +33,7 @@ const open = async (path: string) => {
       "overview.get": () => ({
         scanned: 40,
         toReview: 0,
-        waiting: 0,
+        waiting: 1,
         deadlines: 0,
         important: 0,
         oldestWaitingDays: 0,

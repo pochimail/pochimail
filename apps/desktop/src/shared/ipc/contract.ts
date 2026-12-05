@@ -1,6 +1,5 @@
 import { AUTONOMY_LEVELS } from "@pochimail/actions/policies/autonomy";
 import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
-import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
 import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
+import { cleanableSchema, overviewQueries } from "./overview-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
@@ -24,15 +24,6 @@ const autonomySchema = z.enum(AUTONOMY_LEVELS);
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
 const tidyCadenceSchema = z.enum(TIDY_CADENCES);
-/** The cleanable types, shared by the Overview and Review figures; counts only (ADR 0014). */
-const cleanableSchema = z
-  .array(
-    z.object({
-      category: z.enum(CLEANABLE_LABELS),
-      count,
-    }),
-  )
-  .max(CLEANABLE_LABELS.length);
 const capabilitiesSchema = z.object(
   Object.fromEntries(CAPABILITIES.map((name) => [name, z.boolean()])) as Record<
     (typeof CAPABILITIES)[number],
@@ -45,6 +36,7 @@ const queries = {
   ...reviewQueries,
   ...cleanupQueries,
   ...documentsQueries,
+  ...overviewQueries,
   "accounts.list": {
     input: z.undefined(),
     output: z
@@ -56,28 +48,6 @@ const queries = {
         }),
       )
       .max(100),
-  },
-  /** The Overview's figures, for every account or the one named; counts only, never content. */
-  "overview.get": {
-    input: z.object({ accountId: accountId.optional() }),
-    output: z.object({
-      scanned: z.number().int().nonnegative(),
-      toReview: z.number().int().nonnegative(),
-      waiting: z.number().int().nonnegative(),
-      deadlines: z.number().int().nonnegative(),
-      important: z.number().int().nonnegative(),
-      oldestWaitingDays: z.number().int().nonnegative(),
-      cleanable: cleanableSchema,
-      /** Action- and size-derived figures; sizes are bytes, counts only, never content. */
-      figures: z.object({
-        archived: count,
-        savedCount: count,
-        savedSize: z.number().int().nonnegative(),
-        deletableSize: z.number().int().nonnegative(),
-        unsubscribed: count,
-        totalSize: z.number().int().nonnegative(),
-      }),
-    }),
   },
   /** The Review screen's stored figures: counts only, never a subject, sender, snippet or URL. */
   "review.get": {

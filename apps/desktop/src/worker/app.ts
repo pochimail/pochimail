@@ -39,6 +39,7 @@ import { wireClassifier } from "./learning/wire-classifier.ts";
 import type { ModelsControl } from "./models/model-host-client.ts";
 import { wireModels } from "./models/wire-models.ts";
 import { wireNotifications } from "./notifications/wire-notifications.ts";
+import { createOverviewProcedures } from "./overview/overview-procedures.ts";
 import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
 import { wireSignals } from "./signals/wire-signals.ts";
@@ -187,6 +188,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       }),
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
+      ...createOverviewProcedures({ workspaceId, uow, clock }),
       ...createReviewProcedures({
         workspaceId,
         uow,

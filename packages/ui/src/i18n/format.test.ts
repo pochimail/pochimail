@@ -11,12 +11,6 @@ describe("t() (design › Writing, P13)", () => {
     expect(t("overview.email.count", { count: 1240 })).toBe("1,240 emails");
   });
 
-  it("groups numbers in the clean-up headline (guards raw 3100 leaking into copy)", () => {
-    expect(t("overview.size.free", { size: 3100, total: 6400 })).toBe(
-      "3,100 GB you can free, out of 6,400 GB",
-    );
-  });
-
   // Guards: the saved-attachments figure shipping a raw byte count or an English-only unit.
   it("formats the saved-attachments size in GB per locale and composes the figure label", () => {
     expect(t("overview.size.gb", { size: 1.2 })).toBe("1.2 GB");
@@ -24,10 +18,10 @@ describe("t() (design › Writing, P13)", () => {
     expect(t("overview.size.gb", { size: 1.2 }, { locale: "ja" })).toBe("1.2 GB");
     expect(
       t("storageBar.legendItem", {
-        label: t("overview.figure.saved"),
+        label: "Attachments",
         size: t("overview.size.gb", { size: 1.2 }),
       }),
-    ).toBe("attachments saved · 1.2 GB");
+    ).toBe("Attachments · 1.2 GB");
   });
 
   // Guards: a 12 MB figure rounding to 0 GB in any locale.
@@ -35,37 +29,12 @@ describe("t() (design › Writing, P13)", () => {
     expect(t("overview.size.mb", { size: 12 })).toBe("12 MB");
     expect(t("overview.size.mb", { size: 12 }, { locale: "fr" })).toBe("12 Mo");
     expect(t("overview.size.mb", { size: 12 }, { locale: "ja" })).toBe("12 MB");
-    expect(t("overview.size.freeMb", { size: 12, total: 40 })).toBe(
-      "12 MB you can free, out of 40 MB",
-    );
-    expect(t("overview.size.freeMb", { size: 12, total: 40 }, { locale: "fr" })).toBe(
-      "12 Mo à libérer, sur 40 Mo",
-    );
-    expect(t("overview.size.freeMb", { size: 12, total: 40 }, { locale: "ja" })).toBe(
-      "合計40 MBのうち、12 MBを空けられます。",
-    );
     expect(
       t("storageBar.legendItem", {
-        label: t("overview.figure.saved"),
+        label: "Attachments",
         size: t("overview.size.mb", { size: 2.4 }),
       }),
-    ).toBe("attachments saved · 2.4 MB");
-  });
-
-  // Guards: a small freed size beside a rounded GB total losing its unit in any locale.
-  it("formats mixed MB/GB free-space copy per locale", () => {
-    expect(t("overview.size.freeMixed", { size: 12, total: 1 })).toBe(
-      "12 MB you can free, out of 1 GB",
-    );
-    expect(t("overview.size.freeMixed", { size: 12, total: 1 }, { locale: "fr" })).toBe(
-      "12 Mo à libérer, sur 1 Go",
-    );
-    expect(t("overview.size.freeMixed", { size: 12, total: 1 }, { locale: "ja" })).toBe(
-      "合計1 GBのうち、12 MBを空けられます。",
-    );
-    expect(t("overview.size.freeUnderTenthMixed", { total: 1 })).toBe(
-      "< 0.1 MB you can free, out of 1 GB",
-    );
+    ).toBe("Attachments · 2.4 MB");
   });
 
   // Guards: locale keys for the rounded boundaries (1023/1024 bytes and 999.96e6/1e9 bytes).
@@ -73,15 +42,6 @@ describe("t() (design › Writing, P13)", () => {
     expect(t("overview.size.underTenthMb")).toBe("< 0.1 MB");
     expect(t("overview.size.underTenthMb", {}, { locale: "fr" })).toBe("< 0,1 Mo");
     expect(t("overview.size.underTenthMb", {}, { locale: "ja" })).toBe("0.1 MB未満");
-    expect(t("overview.size.freeUnderTenthMb", { total: 40 })).toBe(
-      "< 0.1 MB you can free, out of 40 MB",
-    );
-    expect(t("overview.size.freeUnderTenthMb", { total: 40 }, { locale: "fr" })).toBe(
-      "< 0,1 Mo à libérer, sur 40 Mo",
-    );
-    expect(t("overview.size.freeUnderTenthMb", { total: 40 }, { locale: "ja" })).toBe(
-      "合計40 MBのうち、0.1 MB未満を空けられます。",
-    );
     expect(t("overview.size.mb", { size: 0 })).toBe("0 MB");
     expect(t("overview.size.gb", { size: 1 })).toBe("1 GB");
   });
@@ -99,9 +59,6 @@ describe("t() (design › Writing, P13)", () => {
     expect(t("overview.email.count", { count: 0 }, { locale: "fr" })).toBe("Aucun email");
     expect(t("overview.email.count", { count: 1 }, { locale: "fr" })).toBe("1 email");
     expect(t("overview.email.count", { count: 1240 }, { locale: "fr" })).toBe("1\u202f240 emails");
-    expect(t("overview.size.free", { size: 3100, total: 6400 }, { locale: "fr" })).toBe(
-      "3\u202f100 Go à libérer, sur 6\u202f400 Go",
-    );
   });
 
   it("follows French 'one' for 0 and 1 (guards the English plural category being hard-coded)", () => {

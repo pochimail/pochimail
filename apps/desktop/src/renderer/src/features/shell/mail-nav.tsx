@@ -13,6 +13,7 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
 import { AtSignIcon, FileTextIcon, HashIcon, NewspaperIcon, TagIcon, UserIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import { carryAccount } from "../../lib/nav-search.ts";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
 
 const TYPE_NAV: Record<
@@ -78,7 +79,7 @@ export function TypeItems({
           <Link
             to="/type/$typeId"
             params={{ typeId: id }}
-            search={(prev) => ({ ...prev, review: undefined })}
+            search={carryAccount}
             aria-label={count === 0 ? t("nav.empty", { name: label }) : undefined}
           >
             <RowContent icon={TYPE_NAV[id].icon} label={label} count={count} />
@@ -126,7 +127,7 @@ export function TopicsGroup({
               <Link
                 to="/topic/$topicId"
                 params={{ topicId: id }}
-                search={(prev) => prev}
+                search={carryAccount}
                 aria-label={count === 0 ? t("nav.empty", { name }) : undefined}
               >
                 <RowContent icon={HashIcon} label={name} count={count} />
