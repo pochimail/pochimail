@@ -5,7 +5,7 @@ import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pil
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { monthLetters } from "./documents-copy.ts";
+import { monthNames } from "./documents-copy.ts";
 import type { IssuerRow as Issuer } from "./documents-view.ts";
 import { ISSUER_COLUMNS, IssuerRow } from "./issuer-row.tsx";
 
@@ -54,7 +54,8 @@ export function IssuerSection({
   readonly t: T;
 }) {
   const locale = useLocale();
-  const letters = monthLetters(locale);
+  const letters = monthNames(locale, "narrow");
+  const names = monthNames(locale, "long");
   return (
     <section aria-labelledby="issuers-title" className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
@@ -94,9 +95,14 @@ export function IssuerSection({
             aria-hidden="true"
             className={`grid gap-x-4 border-b border-border pb-1 ${ISSUER_COLUMNS}`}
           >
-            <MonthStrip className="col-start-3 @max-compact:hidden">
+            <span className="col-start-2 justify-self-end text-overline text-muted-foreground @max-compact:hidden">
+              {t("documents.months.header", { year: year ?? "" })}
+            </span>
+            <MonthStrip className="@max-compact:hidden">
               {letters.map((letter, month) => (
-                <MonthStripLabel key={month}>{letter}</MonthStripLabel>
+                <MonthStripLabel key={names[month]} title={names[month]}>
+                  {letter}
+                </MonthStripLabel>
               ))}
             </MonthStrip>
           </div>
@@ -107,6 +113,7 @@ export function IssuerSection({
                 issuer={issuer}
                 name={nameOf(issuer)}
                 kind={kind}
+                year={year ?? ""}
                 selected={selected?.domain === issuer.domain}
                 saving={saving}
                 onSelect={() => onSelect(issuer)}

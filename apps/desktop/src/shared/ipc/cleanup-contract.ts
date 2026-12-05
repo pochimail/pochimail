@@ -17,7 +17,7 @@ export const ACTIVITY_PAGE_SIZE = 50;
 const APPLY_KINDS = ["archive", "trash", "label", "unsubscribe"] as const;
 /** What Activity lists: the apply kinds plus the unsubscribe the Review sends on its own path (#135). */
 const ENTRY_KINDS = ["archive", "unarchive", "trash", "untrash", "unsubscribe", "other"] as const;
-const ENTRY_OUTCOMES = ["applied", "undone", "failed", "refused"] as const;
+const ENTRY_OUTCOMES = ["applied", "partial", "undone", "failed", "refused"] as const;
 const UNDO_STATES = ["available", "irreversible", "unavailable"] as const;
 
 export const cleanupQueries = {
@@ -51,9 +51,13 @@ export const cleanupQueries = {
             batchId: batchId.optional(),
             kind: z.enum(ENTRY_KINDS),
             messageCount: count,
+            /** How many of them the provider changed: all when applied, some when partial, none when failed. */
+            changedCount: count,
             /** Null once the account was removed: the entry stays as a record with no undo. */
             accountId: accountId.nullable(),
             outcome: z.enum(ENTRY_OUTCOMES),
+            /** The last undo did not go through: what changed is still changed, and Undo can be tried again. */
+            undoFailed: z.boolean(),
             at: z.iso.datetime(),
             undo: z.enum(UNDO_STATES),
           }),

@@ -23,7 +23,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "I’m not sure about anyone here. {count, plural, =0 {Nothing needs you.} one {# sender is your call.} other {# senders are your call.}}",
+      text: "I picked no one here: I can’t tell which of this mail you still want. {count, plural, =0 {Nothing needs you.} one {Decide what happens to # sender, one by one or in the list. Nothing moves until you confirm.} other {Decide what happens to these # senders, one by one or in the list. Nothing moves until you confirm.}}",
       params: ["count"],
     },
     "section.group.sure": { text: "I’m sure", params: [] },
@@ -99,7 +99,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "Je ne suis sûr de personne ici. {count, plural, =0 {Rien ne vous attend.} one {# expéditeur est à vous de décider.} other {# expéditeurs sont à vous de décider.}}",
+      text: "Je n’ai choisi personne ici : je ne sais pas quels emails vous voulez encore. {count, plural, =0 {Rien ne vous attend.} one {Décidez du sort de # expéditeur, un par un ou dans la liste. Rien ne bouge avant votre confirmation.} other {Décidez du sort de ces # expéditeurs, un par un ou dans la liste. Rien ne bouge avant votre confirmation.}}",
       params: ["count"],
     },
     "section.group.sure": { text: "J’en suis sûr", params: [] },
@@ -172,7 +172,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "ここに確信の持てる送信者はいません。{count, plural, =0 {対応は不要です。} other {#人の送信者はあなたが決めてください。}}",
+      text: "ここでは誰も選んでいません。どのメールがまだ必要か判断できないためです。{count, plural, =0 {対応は不要です。} other {#人の送信者をどうするか、1人ずつまたはリストで決めてください。確定するまで何も動きません。}}",
       params: ["count"],
     },
     "section.group.sure": { text: "確信あり", params: [] },

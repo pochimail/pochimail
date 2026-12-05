@@ -32,6 +32,7 @@ import {
 } from "./use-section-data.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
+import { readViewChoice, writeViewChoice } from "./view-choice-store.ts";
 
 type View = "map" | "list" | "decide";
 
@@ -64,12 +65,16 @@ const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
 
-/** Map | List in the page header; the one-by-one stack belongs to the list. */
+/** Map | List in the page header; the one-by-one stack belongs to the list. The choice is kept for every section. */
 function ViewSwitch({ view, onView, t }: { view: View; onView: (view: View) => void; t: T }) {
   return (
     <Tabs
       value={view === "map" ? "map" : "list"}
-      onValueChange={(value) => onView(value === "map" ? "map" : "list")}
+      onValueChange={(value) => {
+        const chosen = value === "map" ? "map" : "list";
+        writeViewChoice(chosen);
+        onView(chosen);
+      }}
     >
       <TabsList aria-label={t("section.view.label")}>
         <TabsTrigger value="map">{t("section.view.map")}</TabsTrigger>
@@ -139,7 +144,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
   const shaped = useSectionPlan(type, loaded);
   const actions = useSectionActions(type, data.accountIds);
-  const [chosenView, setView] = useState((): View | null => null);
+  const [chosenView, setView] = useState((): View | null => readViewChoice());
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);

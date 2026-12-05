@@ -188,7 +188,7 @@ describe("cleanup over the real IPC layer", () => {
     expect(answer).toMatchObject({ applied: 1, failed: pick.ids.length - 1 });
     await vi.waitFor(() => expect(events.map((e) => e.type)).toContain("ActionFailed"));
     const listed = await client.call("activity.list", { accountIds: [ACCOUNT] });
-    expect(listed.entries[0]).toMatchObject({ outcome: "failed", undo: "available" });
+    expect(listed.entries[0]).toMatchObject({ outcome: "partial", undo: "available" });
     expect(await client.call("cleanup.undo", { batchId: answer.batchId })).toMatchObject({
       undone: 1,
     });
