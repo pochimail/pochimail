@@ -1,0 +1,192 @@
+import { describe, expect, it } from "vitest";
+import {
+  decide,
+  decisionOf,
+  EMPTY_PLAN,
+  opensInList,
+  pickSure,
+  reconcile,
+  type SectionRow,
+  type SectionTotals,
+  stepsOf,
+  summarize,
+  toggle,
+} from "./section-plan.ts";
+
+const row = (key: string, over: Partial<SectionRow> = {}): SectionRow => ({
+  accountId: "a1",
+  senderKey: key,
+  domain: `${key}.example`,
+  senders: 1,
+  messageId: `msg-${key}`,
+  emails: 10,
+  firstAt: "2026-01-01T00:00:00.000Z",
+  lastAt: "2026-06-01T00:00:00.000Z",
+  sizeBytes: 1_000,
+  protectedMail: false,
+  hasProtected: false,
+  suspicious: false,
+  kept: false,
+  canUnsubscribe: true,
+  opened: 0,
+  confidence: "sure",
+  actionableEmails: 10,
+  actionableBytes: 1_000,
+  ...over,
+});
+
+const totals: SectionTotals = {
+  sure: { senders: 3, emails: 30, sizeBytes: 3_000, unsubscribable: 2 },
+  call: { senders: 1, emails: 10, sizeBytes: 1_000, unsubscribable: 1 },
+  kept: { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 },
+  protected: { senders: 1, emails: 8, sizeBytes: 800, unsubscribable: 0 },
+};
+
+describe("section plan", () => {
+  // Guards: a sure sender left out of Pochi's picks, or a sender Pochi is unsure of picked without the person.
+  it("picks every sure sender with the section's decision and nothing else until the person decides", () => {
+    expect(decisionOf(EMPTY_PLAN, row("s"), "promotion")).toBe("trash");
+    expect(decisionOf(EMPTY_PLAN, row("c", { confidence: "call" }), "promotion")).toBeNull();
+    expect(decisionOf(EMPTY_PLAN, row("p", { confidence: "protected" }), "promotion")).toBeNull();
+    const out = toggle(EMPTY_PLAN, row("s"), "promotion");
+    expect(decisionOf(out, row("s"), "promotion")).toBeNull();
+    expect(decisionOf(toggle(out, row("s"), "promotion"), row("s"), "promotion")).toBe("trash");
+  });
+
+  // Guards: an unsubscribe sent to a sender with no link or one the person keeps (ADR 0013).
+  it("archives a sender it cannot unsubscribe from", () => {
+    const noLink = row("n", { canUnsubscribe: false });
+    expect(decisionOf(EMPTY_PLAN, noLink, "newsletter")).toBe("archive");
+    const kept = row("k", { confidence: "kept", kept: true });
+    expect(
+      decisionOf(decide(EMPTY_PLAN, kept, "unsubscribe", "newsletter"), kept, "newsletter"),
+    ).toBe("archive");
+  });
+
+  // Guards: a bar or confirmation whose numbers differ from what the actions move, or a protected pick counted short.
+  it("sums the sure senders less the ones taken out, plus each sender decided by hand", () => {
+    let plan = toggle(EMPTY_PLAN, row("s1", { canUnsubscribe: false }), "newsletter");
+    plan = decide(
+      plan,
+      row("c", { confidence: "call", actionableEmails: 6, actionableBytes: 600 }),
+      "archive",
+      "newsletter",
+    );
+    plan = decide(
+      plan,
+      row("p", { confidence: "protected", emails: 8, sizeBytes: 800, actionableEmails: 2 }),
+      "trash",
+      "newsletter",
+    );
+    const summary = summarize(plan, totals, "newsletter");
+    expect(summary.unsubscribe.senders).toBe(2);
+    expect(summary.archive).toEqual({ senders: 1, emails: 26, bytes: 2_600 });
+    expect(summary.trash).toEqual({ senders: 1, emails: 8, bytes: 800 });
+    expect(summary.senders).toBe(4);
+  });
+
+  // Guards: "every sure sender" reaching a sure sender the person took out or decided otherwise.
+  it("leaves every changed sure sender out of the bulk call and acts on the decided ones alone", () => {
+    let plan = toggle(EMPTY_PLAN, row("s1"), "promotion");
+    plan = decide(plan, row("s2"), "archive", "promotion");
+    plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
+    const steps = stepsOf(plan, "promotion");
+    expect(steps.bulk).toBe("trash");
+    expect(steps.except.get("a1")).toEqual(["s1", "s2", "c"]);
+    expect(steps.single.map((s) => [s.row.senderKey, s.decision])).toEqual([
+      ["s2", "archive"],
+      ["c", "trash"],
+    ]);
+  });
+
+  // Guards: a flat mailbox (hundreds of equal senders) opening as a map of one grey tail box.
+  it("opens in List when the map's own boxes hold too little of the mail", () => {
+    expect(opensInList(900, 1_000)).toBe(false);
+    expect(opensInList(300, 1_000)).toBe(true);
+    expect(opensInList(0, 0)).toBe(false);
+  });
+  // Guards: "Pick none" leaving some sure senders in the bulk call, or dropping senders the person decided by hand.
+  it("picks no sure sender after Pick none, keeps hand decisions, and Pick all restores Pochi's picks", () => {
+    let plan = decide(EMPTY_PLAN, row("c", { confidence: "call" }), "archive", "promotion");
+    plan = pickSure(plan, false);
+    expect(decisionOf(plan, row("s"), "promotion")).toBeNull();
+    expect(stepsOf(plan, "promotion").bulk).toBeNull();
+    expect(summarize(plan, totals, "promotion").senders).toBe(1);
+    plan = toggle(plan, row("s"), "promotion");
+    expect(stepsOf(plan, "promotion").single).toHaveLength(2);
+    plan = pickSure(plan, true);
+    expect(stepsOf(plan, "promotion").single.map((s) => s.row.senderKey)).toEqual(["c"]);
+    expect(decisionOf(plan, row("s"), "promotion")).toBe("trash");
+  });
+  // Guards: a sender decided while it was sure or the person's call, now protected, moving all its mail with no confirm line (ADR 0012).
+  it("drops a decision whose sender has turned protected since, but keeps one the person confirmed as protected", () => {
+    let plan = decide(EMPTY_PLAN, row("c", { confidence: "call" }), "trash", "promotion");
+    plan = decide(plan, row("p", { confidence: "protected" }), "archive", "promotion");
+    const now = reconcile(plan, [
+      row("c", { confidence: "protected" }),
+      row("p", { confidence: "protected", emails: 12 }),
+    ]);
+    expect([...now.decided.keys()]).toEqual(["a1|p"]);
+    expect(now.decided.get("a1|p")?.row.emails).toBe(12);
+    expect(stepsOf(now, "promotion").single.map((s) => s.row.senderKey)).toEqual(["p"]);
+  });
+
+  // Guards: an unsubscribe sent to a sender that lost its link or that the person kept since (ADR 0013).
+  it("checks an unsubscribe again against today's link and Keep", () => {
+    let plan = decide(EMPTY_PLAN, row("l", { confidence: "call" }), "unsubscribe", "promotion");
+    plan = decide(plan, row("k", { confidence: "call" }), "unsubscribe", "promotion");
+    plan = decide(plan, row("s", { confidence: "call" }), "unsubscribe", "promotion");
+    const now = reconcile(plan, [
+      row("l", { confidence: "call", canUnsubscribe: false }),
+      row("k", { confidence: "call", kept: true }),
+      row("s", { confidence: "call" }),
+    ]);
+    expect([...now.decided.values()].map((d) => [d.row.senderKey, d.decision])).toEqual([
+      ["l", "archive"],
+      ["k", "archive"],
+      ["s", "unsubscribe"],
+    ]);
+  });
+
+  // Guards: the bar or the run using the counts a sender had when it was changed, or a sender no longer sure still left out of the bulk.
+  it("uses today's counts, and keeps every changed sender out of the bulk whatever its confidence today", () => {
+    let plan = toggle(EMPTY_PLAN, row("s1"), "promotion");
+    plan = toggle(plan, row("s2"), "promotion");
+    const now = reconcile(plan, [
+      row("s1", { emails: 4, sizeBytes: 400 }),
+      row("s2", { confidence: "call" }),
+    ]);
+    expect([...now.out.keys()]).toEqual(["a1|s1", "a1|s2"]);
+    expect(summarize(now, totals, "promotion").trash).toEqual({
+      senders: 2,
+      emails: 26,
+      bytes: 2_600,
+    });
+    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["s1", "s2"]);
+    expect(reconcile(plan, []).out.size).toBe(2);
+  });
+  // Guards: the bulk moving a sender the person unticked or chose Keep for, because it sits on a page not loaded now; or the bar taking it off the totals.
+  it("leaves every changed sender out of the bulk, loaded or not, and counts only the loaded ones", () => {
+    const gone = row("gone");
+    let plan = toggle(EMPTY_PLAN, gone, "promotion");
+    plan = decide(plan, row("kept"), "keep", "promotion");
+    plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
+    const now = reconcile(plan, [row("other")]);
+    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["gone", "kept", "c"]);
+    expect(stepsOf(now, "promotion").single).toEqual([]);
+    expect(summarize(now, totals, "promotion").trash).toEqual({
+      senders: 3,
+      emails: 30,
+      bytes: 3_000,
+    });
+    const back = reconcile(plan, [gone, row("kept")]);
+    expect(summarize(back, totals, "promotion").trash).toEqual({
+      senders: 1,
+      emails: 10,
+      bytes: 1_000,
+    });
+    expect(stepsOf(back, "promotion").single.map((s) => [s.row.senderKey, s.decision])).toEqual([
+      ["kept", "keep"],
+    ]);
+  });
+});

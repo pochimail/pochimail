@@ -12,3 +12,21 @@ export async function settledPages(page: Page): Promise<void> {
     last = now;
   }
 }
+
+/** Waits until a cleanup section is ready (senders sorted, Pochi's line shown) and every map box has its sender's name (names are read live). */
+export async function settledSection(page: Page): Promise<void> {
+  await page.locator('[data-slot="pochi-line"]').waitFor();
+  // While senders are sorted by company (or a plan runs) Pochi is thinking and nothing can be picked yet.
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-slot="pochi-line"] [data-slot="pochi-presence"]')
+        ?.getAttribute("data-state") !== "thinking",
+  );
+  await page.waitForFunction(
+    () =>
+      ![...document.querySelectorAll('[data-slot="sender-box"]')].some((box) =>
+        box.textContent?.startsWith("…"),
+      ),
+  );
+}

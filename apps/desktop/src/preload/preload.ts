@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import { type GmailSearch, gmailSearchSchema, gmailSearchUrl } from "../shared/gmail-search.ts";
 import {
   type NotificationScreen,
   notificationScreenSchema,
@@ -78,6 +79,8 @@ const api = {
   },
   openMailAppLink: (link: string): Promise<void> =>
     ipcRenderer.invoke(osChannels.openMailAppLink, mailAppLinkSchema.parse(link)),
+  openGmailSearch: (search: GmailSearch): Promise<void> =>
+    ipcRenderer.invoke(osChannels.openGmailSearch, gmailSearchUrl(gmailSearchSchema.parse(search))),
   showInFinder: (path: string): Promise<void> =>
     ipcRenderer.invoke(osChannels.showInFinder, folderPathSchema.parse(path)),
   chooseFolder: async (): Promise<string | null> =>

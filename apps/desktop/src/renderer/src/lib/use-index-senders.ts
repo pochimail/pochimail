@@ -1,4 +1,9 @@
-import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  type UseQueryResult,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
@@ -28,12 +33,16 @@ async function indexAll(
 /**
  * Asks the worker to learn the domain of senders that have none, then refreshes `refresh` so rows of one company
  * merge. Runs once per list shown; the lists answer from the store meanwhile (ADR 0014 addendum). A failure stays in
- * the query's state and the lists keep what they have.
+ * the query's state and the lists keep what they have. Its data is how many senders the last run learned a domain for:
+ * a run that learned any has re-keyed rows (`s:` becomes `d:`), and it settles only once `refresh` was read again.
  */
-export function useIndexSenders(accountIds: readonly string[], refresh: readonly unknown[]): void {
+export function useIndexSenders(
+  accountIds: readonly string[],
+  refresh: readonly unknown[],
+): UseQueryResult<number> {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  useQuery({
+  return useQuery({
     queryKey: ["senders", "index", accountIds],
     queryFn: ({ signal }) =>
       indexAll(client, queryClient, accountIds, refresh, () => signal.aborted),

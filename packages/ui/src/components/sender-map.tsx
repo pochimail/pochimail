@@ -8,6 +8,8 @@ import * as React from "react";
 type SenderBox = ChartPoint & {
   /** Pochi's pick: the box is striped. Say what a pick means in the map's caption and in `valueLabel`. */
   pick?: boolean;
+  /** The box whose sender is open beside the map: outlined, and pressed for assistive tech. */
+  selected?: boolean;
 };
 
 type SmallerSenders = ChartPoint & {
@@ -47,14 +49,17 @@ type MapBoxProps = {
   box: TreemapBox;
   hatchId: string;
   onSelect: (id: string) => void;
+  selected?: boolean | undefined;
   children?: React.ReactNode;
 };
 
 /** One box of the map: a button that reports its point's id. */
-function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) {
+function MapBox({ tone, point, box, hatchId, onSelect, selected, children }: MapBoxProps) {
   return (
     <button
       type="button"
+      title={point.label}
+      aria-pressed={selected === undefined ? undefined : selected}
       data-slot={tone === "smaller" ? "sender-smaller" : "sender-box"}
       data-pick={tone === "pick" ? "true" : undefined}
       onClick={() => onSelect(point.id)}
@@ -72,6 +77,7 @@ function MapBox({ tone, point, box, hatchId, onSelect, children }: MapBoxProps) 
           surface,
           "group-hover:border-ink-1 forced-colors:border-[CanvasText]",
           toneClass[tone],
+          selected && "border-2 border-foreground",
         )}
       >
         {tone === "pick" ? (
@@ -124,6 +130,7 @@ function SenderMap({ senders, smaller, onSelect, children, className, ...props }
                 box={box}
                 hatchId={hatchId}
                 onSelect={onSelect}
+                selected={sender.selected}
               />
             );
           if (!smaller) return null;
