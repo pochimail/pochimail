@@ -14,6 +14,7 @@ import { pochimailNotificationMessages } from "./pochimail-notification-messages
 import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
+import { sectionConfirmMessages } from "./section-confirm-messages.ts";
 import { sectionMessages } from "./section-messages.ts";
 import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
@@ -31,6 +32,7 @@ export const ja = {
   ...reviewListMessages.ja,
   ...sectionMessages.ja,
   ...sectionPlanMessages.ja,
+  ...sectionConfirmMessages.ja,
   ...reviewFilterMessages.ja,
   ...activityMessages.ja,
   ...documentsMessages.ja,

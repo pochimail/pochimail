@@ -3,6 +3,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { DocPreviewStack } from "@pochimail/ui/components/doc-preview";
 import { MonthStrip, MonthStripMark } from "@pochimail/ui/components/month-strip";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { ChevronRightIcon } from "lucide-react";
 import { Fragment } from "react";
 import { DocumentSheet } from "./document-sheet.tsx";
 import { monthsSummary } from "./documents-copy.ts";
@@ -15,7 +16,7 @@ const ROW_PAGE_WIDTH = 112;
 export const ISSUER_COLUMNS =
   "grid-cols-[3.5rem_minmax(0,1fr)_14rem_6rem] @max-desktop:grid-cols-[3.5rem_minmax(0,1fr)_11rem_6rem] @max-compact:grid-cols-[3.5rem_minmax(0,1fr)_auto]";
 
-/** One issuer's stack for the shown kind and year: its page, its name and how many, twelve months, and what is left to save. */
+/** One issuer's stack for the shown kind and year: its page, its name and how many with a chevron that opens it, twelve months, and what is left to save. */
 export function IssuerRow({
   issuer,
   name,
@@ -51,7 +52,7 @@ export function IssuerRow({
         aria-pressed={selected}
         aria-label={t("documents.issuer.pick", { issuer: name })}
         onClick={onSelect}
-        className="col-span-2 flex min-w-0 items-center gap-4 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
+        className="col-span-2 -mx-2 -my-1 flex min-w-0 items-center gap-4 rounded-lg px-2 py-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-pressed:bg-accent"
       >
         <Pile>
           <DocumentSheet
@@ -62,13 +63,14 @@ export function IssuerRow({
             className="w-14"
           />
         </Pile>
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-body font-medium">{name}</span>
           <span className="text-ui text-muted-foreground">
             {t("documents.issuer.meta", { count: issuer.count })}
             {missing > 0 && ` · ${t("documents.issuer.onlyInGmail", { count: missing })}`}
           </span>
         </span>
+        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </button>
       <MonthStrip
         className="@max-compact:hidden"

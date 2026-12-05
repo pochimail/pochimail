@@ -2,8 +2,10 @@ import { Button } from "@pochimail/ui/components/button";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { ChevronRightIcon, FolderIcon } from "lucide-react";
+import { Fragment } from "react";
 import { PageHeading } from "../../lib/screen-heading.tsx";
-import { saysText } from "./documents-copy.ts";
+import { folderTrail, saysText } from "./documents-copy.ts";
 import type { Action, Kinds, Pochi, summaryOf } from "./documents-view.ts";
 
 /** What the one action does, by name: the page decides, the header only places the button. */
@@ -14,7 +16,44 @@ const actionText = (t: T, action: Exclude<Action, "none">, unsaved: number) => {
   return t(action === "choose-folder" ? "documents.folder.choose" : "documents.retry");
 };
 
-/** The top of the screen: the title and what was found, the default folder with Change, and Pochi's one sentence with its one action. */
+/** Where files go: the folder's last two names as a path, the whole path on hover, and Choose folder…. */
+function FolderControl({
+  folder,
+  busy,
+  onChoose,
+  t,
+}: {
+  readonly folder: string | null;
+  readonly busy: boolean;
+  readonly onChoose: () => void;
+  readonly t: T;
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2 text-ui">
+      <span className="text-muted-foreground">
+        {folder === null ? t("documents.default.none") : t("documents.default.to")}
+      </span>
+      {folder !== null && (
+        <span title={folder} className="flex min-w-0 items-center gap-1.5">
+          <FolderIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          {folderTrail(folder).map((name, index) => (
+            <Fragment key={`${index}-${name}`}>
+              {index > 0 && (
+                <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
+              )}
+              <span className="max-w-40 truncate rounded-md bg-muted px-2 py-0.5">{name}</span>
+            </Fragment>
+          ))}
+        </span>
+      )}
+      <Button variant="secondary" size="sm" disabled={busy} onClick={onChoose}>
+        {t("documents.default.pick")}
+      </Button>
+    </div>
+  );
+}
+
+/** The top of the screen: the title and what was found, where files go, and Pochi's one sentence with its one action. */
 export function DocumentsHeader({
   found,
   summary,
@@ -47,20 +86,7 @@ export function DocumentsHeader({
         note={notes.length === 0 ? undefined : notes.join(" · ")}
         actions={
           found === undefined ? undefined : (
-            <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-ui text-muted-foreground">
-              {found.fallback === null
-                ? t("documents.default.none")
-                : t("documents.default.to", { folder: found.fallback })}
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto min-h-0 p-0"
-                disabled={busy}
-                onClick={onChangeDefault}
-              >
-                {t("documents.change")}
-              </Button>
-            </p>
+            <FolderControl folder={found.fallback} busy={busy} onChoose={onChangeDefault} t={t} />
           )
         }
       />

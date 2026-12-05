@@ -199,7 +199,20 @@ describe("documents screen", () => {
     expect(screen.getByText("Saving to /finance")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^IDs \d/u }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Change the folder for Tickets" })).toBeTruthy();
-    expect(screen.getByText("Everything else goes to /docs")).toBeTruthy();
+    expect(screen.getByText("Showing")).toBeTruthy();
+  });
+
+  // Guards: the folder shown as a raw sentence, a Windows path read as one name, or a folder control that changes nothing.
+  it("shows where files go as the folder's last two names, and Choose folder… changes the default", async () => {
+    const user = userEvent.setup();
+    const { chosen } = setup({
+      kinds: library([kind("invoice", 3, 1)], { fallback: "C:\\Users\\me\\Documents\\Pochimail" }),
+    });
+    const trail = (await screen.findByText("Files go to")).nextElementSibling;
+    expect(trail?.getAttribute("title")).toBe("C:\\Users\\me\\Documents\\Pochimail");
+    expect(trail?.textContent).toBe("DocumentsPochimail");
+    await user.click(screen.getByRole("button", { name: "Choose folder…" }));
+    expect(chosen).toEqual([{ kind: null }]);
   });
 
   // Guards: an issuer without its name, its months named in words, letters nobody reads as months, or a stack that hides how much is left.

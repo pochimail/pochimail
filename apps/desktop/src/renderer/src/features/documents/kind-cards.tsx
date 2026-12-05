@@ -17,7 +17,7 @@ function destinationText(t: T, destination: KindRow["destination"]): string {
   return t("documents.folder.default");
 }
 
-/** The six kinds as cards: count, how many are saved, where each goes and Change; the shown kind is pressed. */
+/** The six kinds as cards: count, how many are saved, where each goes and Change; the shown kind is pressed and says Showing. */
 export function KindCards({
   kinds,
   shown,
@@ -51,10 +51,15 @@ export function KindCards({
                 </span>
               </KindCardSelect>
               <KindCardBar value={row.saved} max={row.count} />
-              <p className="m-0 text-caption text-muted-foreground @max-compact:hidden">
-                {row.count === 0
-                  ? t("documents.kind.none")
-                  : t("documents.progress", { saved: row.saved, count: row.count })}
+              <p className="m-0 flex flex-wrap justify-between gap-x-2 text-caption text-muted-foreground @max-compact:hidden">
+                <span>
+                  {row.count === 0
+                    ? t("documents.kind.none")
+                    : t("documents.progress", { saved: row.saved, count: row.count })}
+                </span>
+                {shown === row.kind && (
+                  <span className="font-medium text-foreground">{t("documents.kind.showing")}</span>
+                )}
               </p>
               <KindCardDestination>
                 <span className="inline-flex min-w-0 items-start gap-1.5">

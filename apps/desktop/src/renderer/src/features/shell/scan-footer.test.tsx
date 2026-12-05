@@ -19,7 +19,7 @@ afterEach(() => {
 type Job = OutputOf<"scan.status">[number];
 const zero = { personal: 0, transactional: 0, notification: 0, newsletter: 0, promotion: 0 };
 
-const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
+const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = "/settings") => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -125,7 +125,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string) => {
   const client = createRpcClient(fromDomPort(port1));
   const router = createAppRouter(
     { getWorkerClient: () => Promise.resolve(client) },
-    { initialEntries: ["/settings"] },
+    { initialEntries: [path] },
   );
   state.digestAt = digestAt;
   render(<App workerClient={client} router={router} />);
@@ -177,6 +177,55 @@ describe("scan status line", () => {
     await user.click(screen.getByRole("button", { name: "Resume" }));
     expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
     expect(state.calls).toEqual(["pause:job-a1", "resume:job-a1"]);
+  });
+
+  // Guards: a scan of another account hidden from the only scan bar, or a Pause that does nothing to the scan shown.
+  it("shows a scan of an account the selection hides, and pauses that scan", async () => {
+    const user = userEvent.setup();
+    const state = setup(
+      [{ accountId: "a2", jobId: "job-a2", status: "running", processed: 10 }],
+      ["a1", "a2"],
+      undefined,
+      "/settings?account=a1",
+    );
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    expect(document.querySelectorAll('[data-slot="scan-progress"]')).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(state.calls).toEqual(["pause:job-a2"]));
+  });
+
+  // Guards: another account's scan blocking the selected one from starting.
+  it("starts the selected account from the shortcut while the line shows another account's scan", async () => {
+    const state = setup(
+      [{ accountId: "a2", jobId: "job-a2", status: "running", processed: 10 }],
+      ["a1", "a2"],
+      undefined,
+      "/settings?account=a1",
+    );
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    fireEvent.keyDown(window, { key: "r", ctrlKey: true });
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+  });
+
+  // Guards: a finished scan of an account neither selected nor live counted into the scan shown.
+  it("counts only the selected accounts and the live scans", async () => {
+    const state = setup(
+      [{ accountId: "a2", jobId: "job-a2", status: "running", processed: 0 }],
+      ["a1", "a2", "a3"],
+      undefined,
+      "/settings?account=a1",
+    );
+    await state.progress({ accountId: "a3", phase: "done", processed: 900, total: 900 });
+    await state.progress({ accountId: "a2", phase: "classifying", processed: 10, total: null });
+    expect(await inLine().findByText("10")).toBeTruthy();
+  });
+
+  // Guards: an icon-only Pause or Resume whose meaning shows only to assistive tech.
+  it("names the icon-only Pause in a tooltip", async () => {
+    const user = userEvent.setup();
+    setup([{ accountId: "a1", jobId: "job-a1", status: "running", processed: 10 }]);
+    await user.hover(await screen.findByRole("button", { name: "Pause" }));
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Pause");
   });
 
   it("shows Resume when the app opens while the worker's scan is paused (guards pause state kept only in the component)", async () => {

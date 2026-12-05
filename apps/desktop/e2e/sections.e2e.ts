@@ -30,9 +30,11 @@ test("a section confirms Pochi's picks in one inline step, says what it did, and
   try {
     await openSection(page, "promotion");
     const bar = page.getByRole("region", { name: copy("section.plan.label") });
-    await bar.getByRole("button", { name: copy("section.plan.review") }).click();
-    await expect(bar.getByText(/to the Trash\./u)).toBeVisible();
-    await bar.getByRole("button", { name: copy("section.plan.confirm") }).click();
+    const ask = bar.getByRole("button", { name: /^Move [\d,]+ emails? to the Trash…$/u });
+    const act = (await ask.innerText()).replace(/…$/u, "");
+    await ask.click();
+    await expect(bar.getByRole("heading", { name: /^Move [\d,]+ emails? from/u })).toBeVisible();
+    await bar.getByRole("button", { name: act, exact: true }).click();
     await expect(page.getByText(/^Done: \d+ emails? moved/u)).toBeVisible();
     await page.getByRole("button", { name: copy("section.undo") }).click();
     await expect(page.getByRole("button", { name: copy("section.undo") })).toBeHidden();
@@ -87,7 +89,10 @@ test("every view of a section fits the window, and the sidebar fits at 1024x768"
       await page.locator('[data-slot="sender-box"]').first().click();
       expect(await overflow(), `map and panel at ${size.width}`).toBe(0);
       await page.getByRole("tab", { name: copy("section.view.list") }).click();
-      await page.getByRole("button", { name: copy("section.plan.review") }).click();
+      await page
+        .getByRole("region", { name: copy("section.plan.label") })
+        .getByRole("button", { name: /…$/u })
+        .click();
       expect(await overflow(), `list and confirmation at ${size.width}`).toBe(0);
       await page.getByRole("button", { name: copy("review.confirm.cancel") }).click();
       await page

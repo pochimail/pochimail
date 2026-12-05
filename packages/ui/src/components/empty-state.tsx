@@ -9,7 +9,7 @@ type EmptyStateProps = Omit<React.ComponentProps<"section">, "title" | "children
   pose?: MascotPose;
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** The one primary action. Leave it out only when the screen already offers the way forward elsewhere (for example the sidebar's Scan now). */
+  /** The one primary action. Leave it out only when the screen already offers the way forward elsewhere (for example the sidebar's Check now). */
   action?: StateAction | undefined;
   /** Optional quiet alternative (ghost button); never a second primary. */
   secondaryAction?: StateAction;
