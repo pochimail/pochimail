@@ -25,21 +25,22 @@ const record = (
   messageId: string,
   documentKind: DocumentKind,
   partId = "1",
+  base: "pdf" | "image" = "pdf",
 ): AttachmentRecord => ({
   accountId: account,
   messageId: messageId as MessageId,
   partId,
-  kind: "pdf",
+  kind: base,
   documentKind,
-  mimeType: "application/pdf",
+  mimeType: base === "pdf" ? "application/pdf" : "image/png",
   sizeBytes: 100,
-  extension: "pdf",
+  extension: base === "pdf" ? "pdf" : "png",
 });
 
 const day = (month: number, date = 10) =>
   `2026-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}T10:00:00.000Z`;
 
-/** Three invoices from one company (two in March, one saved), one from nobody known in 2025, one payslip. */
+/** Three invoices from one company (two in March, one saved: a scan), one from nobody known in 2025, one payslip. */
 async function seeded(s: CatalogSetup) {
   const { ws, account } = s;
   const messages = [
@@ -55,7 +56,9 @@ async function seeded(s: CatalogSetup) {
       ws,
       account,
       messages.map((m) => m.messageId as MessageId),
-      messages.map((m) => record(account, m.messageId, m.kind)),
+      messages.map((m) =>
+        record(account, m.messageId, m.kind, "1", m.messageId === "m1" ? "image" : "pdf"),
+      ),
     ),
   );
   await s.markSaved("m1", "1");
@@ -84,14 +87,15 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
     expect(unwrap(await s.catalog.years(ws, [account], "contract"))).toEqual([]);
   }),
   check(
-    "an issuer's months count its documents and saved ones, with the newest to read a name from and a saved one to show (guards a wrong month strip)",
+    "an issuer's months count its documents and saved ones, with the newest to read a name from and a saved picture to show (guards a wrong month strip, or a PDF offered to draw)",
     async (s) => {
       const { ws, account } = s;
       await seeded(s);
+      await s.markSaved("m3", "1");
       const issuers = unwrap(
         await s.catalog.issuers(ws, { accountIds: [account], kind: "invoice", year: "2026" }, page),
       );
-      expect(issuers.map((i) => [i.domain, i.count, i.saved])).toEqual([["harbor.example", 3, 1]]);
+      expect(issuers.map((i) => [i.domain, i.count, i.saved])).toEqual([["harbor.example", 3, 2]]);
       const [harbor] = issuers;
       expect(harbor?.months.map((m) => m.count)).toEqual([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
       expect(harbor?.months[2]).toEqual({ count: 2, saved: 1 });

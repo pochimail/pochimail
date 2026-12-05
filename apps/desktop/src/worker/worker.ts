@@ -1,6 +1,12 @@
 import { createLogger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
-import { DEMO_PACED_PAGE_SIZE, demoFirstRun, demoScale, demoScanPaceMs } from "../shared/demo.ts";
+import {
+  DEMO_PACED_PAGE_SIZE,
+  demoDocuments,
+  demoFirstRun,
+  demoScale,
+  demoScanPaceMs,
+} from "../shared/demo.ts";
 import type { Handlers } from "../shared/ipc/server.ts";
 import { serveRpc } from "../shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
@@ -216,8 +222,11 @@ const realHandlers = async (): Promise<Handlers> => {
 
 const scale = demoScale(process.env.POCHIMAIL_DEMO);
 const pageDelayMs = demoScanPaceMs(process.env.POCHIMAIL_DEMO_SCAN_PACE_MS);
-const paceOptions =
-  pageDelayMs === undefined ? {} : { pageDelayMs, pageSize: DEMO_PACED_PAGE_SIZE };
+const documentCount = demoDocuments(process.env.POCHIMAIL_DEMO_DOCUMENTS);
+const paceOptions = {
+  ...(pageDelayMs === undefined ? {} : { pageDelayMs, pageSize: DEMO_PACED_PAGE_SIZE }),
+  ...(documentCount === undefined ? {} : { documents: documentCount }),
+};
 const handlers: Promise<Handlers> =
   scale === undefined
     ? realHandlers()

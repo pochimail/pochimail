@@ -107,7 +107,7 @@ export function createSqliteAttachmentLibrary(
                ${FROM}
                JOIN saved_document d ON d.workspace_id = a.workspace_id AND d.account_id = a.account_id
                  AND d.message_id = a.message_id AND d.part_id = a.part_id AND d.path IS NOT NULL
-               WHERE ${w.sql} AND a.kind IN ('pdf', 'image')
+               WHERE ${w.sql} AND a.kind = 'image'
                  AND COALESCE(sd.domain, '') IN (SELECT value FROM json_each(?))
              ) WHERE rn = 1`,
             ...w.params,

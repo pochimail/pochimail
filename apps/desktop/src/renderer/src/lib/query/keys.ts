@@ -24,6 +24,11 @@ export const queryKeys = {
   documents: () => ["documents"] as const,
   /** Reading attachments of mail not read yet: its own root, so refreshing the counts never restarts it. */
   documentsRead: (accountIds: readonly string[]) => ["document-reading", accountIds] as const,
+  documentIssuers: (accountIds: readonly string[], kind: string, year: string | undefined) =>
+    ["documents", "issuers", accountIds, kind, year ?? "newest"] as const,
+  /** A drawn first page: its own root, so refreshing the counts never draws it again. */
+  documentThumbnail: (accountId: string, id: string, width: number) =>
+    ["document-thumbnail", accountId, id, width] as const,
   documentKinds: (accountIds: readonly string[]) => ["documents", "kinds", accountIds] as const,
   settings: () => ["settings"] as const,
   modelsStatus: () => ["models", "status"] as const,

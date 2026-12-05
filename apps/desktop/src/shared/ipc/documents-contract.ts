@@ -113,7 +113,7 @@ export const documentsQueries = {
             saved: count,
             months: z.array(z.object({ count, saved: count })).length(12),
             newest: z.object({ accountId, messageId: z.string().min(1).max(200) }),
-            /** The newest document of this issuer saved on this device, to ask `documents.preview` for. */
+            /** The newest picture of this issuer saved on this device, to ask `documents.preview` for. */
             preview: z.object({ accountId, id: z.string().min(1).max(400) }).nullable(),
           }),
         )
@@ -121,15 +121,11 @@ export const documentsQueries = {
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
-  /** The bytes of a PDF or an image saved on this device, to draw its first page. `none`: nothing to show. */
+  /** The bytes of a picture saved on this device, to draw it. `none`: nothing to show, a PDF included (ADR 0022). */
   "documents.preview": {
     input: z.object({ accountId, id: z.string().min(1).max(400) }),
     output: z.discriminatedUnion("status", [
-      z.object({
-        status: z.literal("ok"),
-        format: z.enum(["pdf", "image"]),
-        base64: z.string().max(PREVIEW_MAX_CHARS),
-      }),
+      z.object({ status: z.literal("ok"), base64: z.string().max(PREVIEW_MAX_CHARS) }),
       z.object({ status: z.literal("none") }),
     ]),
   },

@@ -1,3 +1,4 @@
+import { Monogram } from "@pochimail/ui/components/monogram";
 import { cn } from "@pochimail/ui/lib/utils";
 import {
   FileIcon,
@@ -17,7 +18,7 @@ type DocGlyphProps = Omit<React.ComponentProps<"span">, "children"> & {
   issuer?: string | undefined;
 };
 
-const iconOf: Record<DocKind, React.ComponentType<{ className?: string }>> = {
+const iconOf: Record<DocKind, React.ComponentType<{ className?: string | undefined }>> = {
   invoice: ReceiptTextIcon,
   payslip: TableIcon,
   contract: FileSignatureIcon,
@@ -26,32 +27,14 @@ const iconOf: Record<DocKind, React.ComponentType<{ className?: string }>> = {
   other: FileIcon,
 };
 
-const tones = ["bg-ink-1", "bg-ink-2"] as const;
-
-const CJK = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
-
-/** Up to two letters: the first letters of the first two words, or the first two letters of a single word. One character in Chinese, Japanese and Korean, where a letter is a whole syllable or word. */
-function monogramOf(issuer: string): string {
-  const words = issuer.trim().split(/\s+/).filter(Boolean);
-  const first = Array.from(words[0] ?? "")[0] ?? "";
-  if (CJK.test(first)) return first;
-  const letters =
-    words.length > 1
-      ? words.slice(0, 2).map((word) => Array.from(word)[0] ?? "")
-      : Array.from(words[0] ?? "").slice(0, 2);
-  return letters.join("").toUpperCase();
-}
-
-/** The same issuer always gets the same tone, so a list of issuers is told apart without a second color. */
-function toneOf(issuer: string): (typeof tones)[number] {
-  const sum = Array.from(issuer).reduce((total, char) => total + (char.codePointAt(0) ?? 0), 0);
-  return tones[sum % tones.length] as (typeof tones)[number];
+/** The glyph of a kind, drawn on its own: the same one a document tile and a kind card use. */
+function KindIcon({ kind, className }: { kind: DocKind; className?: string | undefined }) {
+  const Icon = iconOf[kind];
+  return <Icon className={className} />;
 }
 
 /** What a document is when its first page is not on this device: a dashed tile with a glyph for its kind and the issuer's monogram. Decorative. */
 function DocGlyph({ kind, issuer = "", className, ...props }: DocGlyphProps) {
-  const Icon = iconOf[kind];
-  const monogram = monogramOf(issuer);
   return (
     <span
       data-slot="doc-glyph"
@@ -63,20 +46,10 @@ function DocGlyph({ kind, issuer = "", className, ...props }: DocGlyphProps) {
       )}
       {...props}
     >
-      <Icon className="size-5.5" />
-      {monogram ? (
-        <span
-          data-slot="doc-monogram"
-          className={cn(
-            "absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full border-2 border-card forced-colors:border-[CanvasText] text-overline font-semibold text-card",
-            toneOf(issuer),
-          )}
-        >
-          {monogram}
-        </span>
-      ) : null}
+      <KindIcon kind={kind} className="size-5.5" />
+      <Monogram issuer={issuer} className="absolute -right-2 -bottom-2" />
     </span>
   );
 }
 
-export { DocGlyph, type DocGlyphProps };
+export { DocGlyph, type DocGlyphProps, type DocKind, KindIcon };
