@@ -26,7 +26,7 @@ const groupOf = async (
 };
 
 describe("a cleanup section over the real IPC layer", () => {
-  // Guards: Pochi's line or the plan bar counting senders or mail the groups do not show.
+  // Guards: Pochi’s line or the plan bar counting senders or mail the groups do not show, or a confidence read from filtered mail.
   it("review.section adds up exactly what each confidence group lists", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
@@ -43,10 +43,18 @@ describe("a cleanup section over the real IPC layer", () => {
       ]);
     }
     expect(section.sure.senders).toBeGreaterThan(0);
+    await expect(
+      client.call("review.senders", {
+        accountIds: [ACCOUNT],
+        type: "newsletter",
+        confidence: "sure",
+        review: "archive",
+      }),
+    ).rejects.toThrow();
     close();
   });
 
-  // Guards: "act on all sure" reaching a sender the person took out, or moving a different number than it showed.
+  // Guards: "act on all sure" reaching a sender the person took out, failing past 1,000 left-out senders, or moving a different number than it showed.
   it("acting on every sure sender moves exactly the emails shown, and an excepted sender is left out", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
@@ -60,6 +68,8 @@ describe("a cleanup section over the real IPC layer", () => {
         except,
       });
     expect((await ofSure(rows.map((r) => r.senderKey))).messageIds).toEqual([]);
+    const many = Array.from({ length: 2_000 }, (_, i) => `s:none-${i}`);
+    expect((await ofSure(many)).messageIds).toHaveLength(shown);
     const found = await ofSure([]);
     expect([found.messageIds.length, found.more]).toEqual([shown, false]);
     expect(shown).toBeGreaterThan(0);

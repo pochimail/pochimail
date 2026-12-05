@@ -11,6 +11,8 @@ export const REVIEW_PAGE_SIZE = 50;
 export const SENDER_NAMES_MAX = 50;
 /** Most emails the actions on a sender's mail reach in one go (the apply, keep and move calls take as many). */
 export const SENDER_MESSAGES_MAX = 20_000;
+/** Most senders "every sure sender but these" may leave out: as many as a section can list. */
+export const SECTION_EXCEPT_MAX = 20_000;
 /** Weeks of a sender's volume chart. */
 export const SENDER_VOLUME_WEEKS = 26;
 
@@ -44,20 +46,25 @@ export const reviewQueries = {
    * never picked (ADR 0012). `messageId` is the sender's newest email, the one a name is read from.
    */
   "review.senders": {
-    input: z.object({
-      accountIds: z.array(accountId).max(100),
-      type: emailTypeSchema,
-      sort: z.enum(SENDER_GROUP_SORTS).default("impact"),
-      /** Fewer than a page, for the top senders of a type. */
-      limit: z.number().int().min(1).max(REVIEW_PAGE_SIZE).optional(),
-      /** Lists the senders of this one company instead of the companies. */
-      domain: z.string().min(1).max(255).optional(),
-      /** Only what a recommendation counted, by the Overview's rule; `total` is then that count. */
-      review: z.enum(REVIEW_FILTERS).optional(),
-      /** Only the senders of this confidence: one group of a cleanup section. */
-      confidence: confidence.optional(),
-      cursor: z.string().min(1).max(500).optional(),
-    }),
+    input: z
+      .object({
+        accountIds: z.array(accountId).max(100),
+        type: emailTypeSchema,
+        sort: z.enum(SENDER_GROUP_SORTS).default("impact"),
+        /** Fewer than a page, for the top senders of a type. */
+        limit: z.number().int().min(1).max(REVIEW_PAGE_SIZE).optional(),
+        /** Lists the senders of this one company instead of the companies. */
+        domain: z.string().min(1).max(255).optional(),
+        /** Only what a recommendation counted, by the Overview's rule; `total` is then that count. */
+        review: z.enum(REVIEW_FILTERS).optional(),
+        /**
+         * Only the senders of this confidence: one group of a cleanup section. Never with `review`: a filter narrows the
+         * mail a confidence is read from, so it would no longer be the sender's.
+         */
+        confidence: confidence.optional(),
+        cursor: z.string().min(1).max(500).optional(),
+      })
+      .refine((input) => input.confidence === undefined || input.review === undefined),
     output: z.object({
       total: count,
       items: z
@@ -139,7 +146,7 @@ export const reviewQueries = {
         accountId,
         type: emailTypeSchema,
         confidence: z.literal("sure"),
-        except: z.array(senderKey).max(REVIEW_PAGE_SIZE * 20),
+        except: z.array(senderKey).max(SECTION_EXCEPT_MAX),
       }),
     ]),
     output: z.object({

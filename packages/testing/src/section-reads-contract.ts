@@ -98,7 +98,7 @@ const sectionChecks: readonly Check<H>[] = [
         ["a", "sure", 0, 2, 2_000],
         ["b", "call", 1, 1, 1_000],
         ["c", "call", 0, 1, 1_000],
-        ["d", "kept", 0, 1, 1_000],
+        ["d", "kept", 0, 0, null],
         ["e", "protected", 0, 1, 1_000],
         ["f", "sure", 0, 1, 1_000],
       ]);
@@ -168,6 +168,46 @@ const sectionChecks: readonly Check<H>[] = [
     );
     expect(weeks).toEqual([0, 0, 2, 0]);
   }),
+  // Guards: a company with one kept sender pre-picked as sure, so "act on all sure" moves the kept sender's mail (ADR 0012, 0013).
+  check(
+    "a company with one kept sender is kept, and only its other senders' mail is actionable",
+    async (h) => {
+      await seed(h);
+      const facts = h.uow.reads.mailboxFacts;
+      const unindexed = unwrap(await facts.unindexedSenders(WS_A, ACCOUNT_1, 100));
+      await write(h, async (tx) => {
+        await tx.repositories.senderDomains.record(
+          WS_A,
+          ACCOUNT_1,
+          unindexed.map((u) => {
+            const from = FROM[Number(u.messageId.slice(4))];
+            return {
+              senderHash: u.senderHash,
+              domain: from === "a" || from === "d" ? "acme.test" : `${from}.test`,
+            };
+          }),
+        );
+      });
+      const acme = unwrap(await groupsOf(h)).find((g) => g.domain === "acme.test");
+      expect([acme?.confidence, acme?.count, acme?.actionable]).toEqual(["kept", 3, 2]);
+      const sure = unwrap(
+        await facts.messageIdsOfConfidence(WS_A, ACCOUNT_1, {
+          ...SECTION,
+          confidence: "sure",
+          except: [],
+          limit: 100,
+        }),
+      );
+      expect(sure).toEqual(["msg-9"]);
+      const picked = unwrap(
+        await facts.messageIdsOfSenders(WS_A, ACCOUNT_1, "newsletter", [acme?.key ?? ""], 100, {
+          protectingSignals: PROTECTING_SIGNALS,
+          actionableOnly: true,
+        }),
+      );
+      expect(picked).toEqual(["msg-2", "msg-1"]);
+    },
+  ),
 ];
 
 /** The cleanup sections' reads by confidence, shared by both stores. */

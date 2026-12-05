@@ -23,11 +23,12 @@ export const PROTECTING = `sum(EXISTS (SELECT 1 FROM signal s
   WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
     AND s.kind IN (SELECT value FROM json_each(?)))) AS protecting`;
 
-/** Per group: it is one sender the person marked Keep. */
-export const KEPT = `CASE WHEN count(DISTINCT m.sender_hash) = 1 AND m.sender_hash <> ''
-    AND EXISTS (SELECT 1 FROM keep_rule k WHERE k.workspace_id = m.workspace_id
-      AND k.account_id = m.account_id AND k.sender_hash = m.sender_hash)
-  THEN 1 ELSE 0 END AS kept`;
+/** Message `m`'s sender is one the person marked Keep (ADR 0013). */
+const KEPT_SENDER = `(m.sender_hash <> '' AND EXISTS (SELECT 1 FROM keep_rule k WHERE k.workspace_id = m.workspace_id
+  AND k.account_id = m.account_id AND k.sender_hash = m.sender_hash))`;
+
+/** Per group: some sender of it is marked Keep, so the whole group is never pre-picked. */
+export const KEPT = `max(${KEPT_SENDER}) AS kept`;
 
 /** Per group: how many emails the person opened, and how many Pochi is unsure of. */
 export const OPENED = "sum(m.opened) AS opened_n";
@@ -44,8 +45,11 @@ export const withCertainty = (groups: string) =>
 
 const CONFIDENT = `d.confidence >= ${UNSURE_BELOW}`;
 
-/** Message `m` is sure of its type and carries no protecting signal (named parameter `@protecting`: the kinds as JSON). */
-export const ACTIONABLE_MAIL = `${CONFIDENT} AND NOT EXISTS (SELECT 1 FROM signal s
+/**
+ * Message `m` is sure of its type, its sender is not kept, and it carries no protecting signal (named parameter
+ * `@protecting`: the kinds as JSON).
+ */
+export const ACTIONABLE_MAIL = `${CONFIDENT} AND NOT ${KEPT_SENDER} AND NOT EXISTS (SELECT 1 FROM signal s
   WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
     AND s.kind IN (SELECT value FROM json_each(@protecting)))`;
 

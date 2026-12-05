@@ -111,11 +111,11 @@ export interface SenderGroup {
   readonly canUnsubscribe: boolean;
   /** The sender hash when the group is one sender, else null: Keep rules are per sender. */
   readonly senderHash: string | null;
-  /** The group is one sender the person marked Keep (ADR 0013). */
+  /** Some sender of the group is one the person marked Keep (ADR 0013): the group is never pre-picked. */
   readonly kept: boolean;
   /** How many of its emails the person opened. */
   readonly opened: number;
-  /** Its emails an action reaches without asking: sure of their type, no protecting signal (ADR 0012). */
+  /** Its emails an action reaches without asking: sure of their type, sender not kept, no protecting signal (ADR 0012). */
   readonly actionable: number;
   /** Combined known size of the actionable emails; null when none is known. */
   readonly actionableSize: number | null;
@@ -141,7 +141,7 @@ export interface SenderGroupsQuery {
    * a protecting signal (ADR 0012), so what a row shows is what an action reaches.
    */
   readonly filter?: ReviewFilter;
-  /** Only the groups of this confidence. */
+  /** Only the groups of this confidence. Read it without `filter`: a filter narrows the mail a confidence is read from. */
   readonly confidence?: SenderConfidence;
 }
 
@@ -238,7 +238,7 @@ export interface MailboxFacts extends SectionReads {
     keys: readonly string[],
     limit: number,
     listed?: Pick<SenderGroupsQuery, "protectingSignals" | "filter"> & {
-      /** Only the mail an action reaches without asking: sure of its type, no protecting signal (ADR 0012). */
+      /** Only the mail an action reaches without asking: sure of its type, sender not kept, no protecting signal (ADR 0012). */
       readonly actionableOnly?: boolean;
     },
   ): AsyncResult<readonly MessageId[], StorageError>;

@@ -55,13 +55,20 @@ const isConfident = (d: Data, ws: string, m: Message): boolean =>
 const isGuarded = (d: Data, ws: string, m: Message, protecting: readonly string[]): boolean =>
   protecting.some((kind) => d.signals.has(key(ws, m.id, kind)));
 
-/** Sure of its type and no protecting signal: the SQL read model's `ACTIONABLE_MAIL`. */
+/** The person marked the sender of `m` Keep. */
+const isKeptSender = (d: Data, ws: string, m: Message): boolean =>
+  m.senderHash !== "" &&
+  [...d.keepRules.values()].some(
+    (r) => r.workspaceId === ws && r.accountId === m.accountId && r.senderHash === m.senderHash,
+  );
+
+/** Sure of its type, sender not kept, no protecting signal: the SQL read model's `ACTIONABLE_MAIL`. */
 export const isActionable = (
   d: Data,
   ws: string,
   m: Message,
   protecting: readonly string[],
-): boolean => isConfident(d, ws, m) && !isGuarded(d, ws, m, protecting);
+): boolean => isConfident(d, ws, m) && !isKeptSender(d, ws, m) && !isGuarded(d, ws, m, protecting);
 
 /** The messages a recommendation counted: the SQL read model's `where`. */
 function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefined): boolean {
@@ -139,13 +146,7 @@ export function groupsOf(
       const hashes = new Set(mail.map((m) => m.senderHash));
       const one = hashes.size === 1;
       const protecting = mail.some((m) => isGuarded(d, ws, m, q.protectingSignals));
-      const kept =
-        one &&
-        newest.senderHash !== "" &&
-        [...d.keepRules.values()].some(
-          (r) =>
-            r.workspaceId === ws && r.accountId === accountId && r.senderHash === newest.senderHash,
-        );
+      const kept = mail.some((m) => isKeptSender(d, ws, m));
       const opened = mail.filter((m) => m.opened).length;
       const actionable = mail.filter((m) => isActionable(d, ws, m, q.protectingSignals));
       return {
