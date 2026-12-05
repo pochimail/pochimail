@@ -200,6 +200,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       ...createReviewProcedures({
         workspaceId,
         uow,
+        clock,
         ...(adapters.displayFor === undefined ? {} : { displayFor: adapters.displayFor }),
       }),
     },

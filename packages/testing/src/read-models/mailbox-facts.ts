@@ -1,6 +1,6 @@
 import type { DerivedReader } from "@pochimail/classification/ports/derived-repository";
 import { EvaluateSignals } from "@pochimail/classification/use-cases/evaluate-signals";
-import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
+import type { MailboxFacts, SenderReads } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
 import { type SignalFactsReads, signalFactsOver } from "./signal-facts.ts";
 
@@ -10,10 +10,7 @@ type Reads = SignalFactsReads & {
   readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly attention: Pick<MailboxFacts, "attention">;
   readonly monthly: Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts">;
-  readonly senderGroups: Pick<
-    MailboxFacts,
-    "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
-  >;
+  readonly senderGroups: SenderReads;
 };
 
 /**

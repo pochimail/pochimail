@@ -2,12 +2,14 @@ import {
   type ReviewFilter,
   ATTENTION_SIGNALS_BY_FILTER as SIGNAL,
 } from "@pochimail/cleanup/policies/review-filters";
+import { confidenceOf } from "@pochimail/cleanup/policies/sender-confidence";
 import type {
-  MailboxFacts,
   SenderGroup,
   SenderGroupSort,
   SenderGroupsQuery,
+  SenderReads,
 } from "@pochimail/cleanup/ports/mailbox-facts";
+import type { SectionReads } from "@pochimail/cleanup/ports/section-reads";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
@@ -28,16 +30,17 @@ export function decided(d: Data, ws: string, accountId: string, category?: strin
   );
 }
 
-const domainOf = (d: Data, ws: string, m: Message): string | null =>
+export const domainOf = (d: Data, ws: string, m: Message): string | null =>
   d.senderDomains.get(key(ws, m.accountId, m.senderHash))?.domain ?? null;
 
-const groupKey = (domain: string | null, m: Message): string =>
+export const groupKey = (domain: string | null, m: Message): string =>
   domain === null ? `s:${m.senderHash}` : `d:${domain}`;
 
 const WEEK = 7 * 86_400_000;
 const weeksOf = (g: SenderGroup): number =>
   Math.max(1, (Date.parse(g.lastReceivedAt) - Date.parse(g.firstReceivedAt)) / WEEK);
 const SORTS: Record<SenderGroupSort, (a: SenderGroup, b: SenderGroup) => number> = {
+  volume: (a, b) => b.count - a.count,
   impact: (a, b) => b.count * (b.count / weeksOf(b)) - a.count * (a.count / weeksOf(a)),
   recent: (a, b) => byText(b.lastReceivedAt, a.lastReceivedAt),
   name: (a, b) => byText(a.domain ?? a.senderHash ?? "", b.domain ?? b.senderHash ?? ""),
@@ -45,6 +48,20 @@ const SORTS: Record<SenderGroupSort, (a: SenderGroup, b: SenderGroup) => number>
 
 export const isSure = (d: Data, ws: string, m: Message, kind: string): boolean =>
   (d.signals.get(key(ws, m.id, kind))?.confidence ?? 0) >= UNSURE_BELOW;
+
+const isConfident = (d: Data, ws: string, m: Message): boolean =>
+  (d.derived.get(key(ws, m.id))?.confidence ?? 0) >= UNSURE_BELOW;
+
+const isGuarded = (d: Data, ws: string, m: Message, protecting: readonly string[]): boolean =>
+  protecting.some((kind) => d.signals.has(key(ws, m.id, kind)));
+
+/** Sure of its type and no protecting signal: the SQL read model's `ACTIONABLE_MAIL`. */
+export const isActionable = (
+  d: Data,
+  ws: string,
+  m: Message,
+  protecting: readonly string[],
+): boolean => isConfident(d, ws, m) && !isGuarded(d, ws, m, protecting);
 
 /** The messages a recommendation counted: the SQL read model's `where`. */
 function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefined): boolean {
@@ -58,7 +75,7 @@ function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefin
     case "important":
       return isSure(d, ws, m, SIGNAL.important);
     default:
-      return (d.derived.get(key(ws, m.id))?.confidence ?? 0) >= UNSURE_BELOW;
+      return isConfident(d, ws, m);
   }
 }
 
@@ -80,7 +97,7 @@ function shown(
   const held = new Set(
     isCleanup(q.filter)
       ? all
-          .filter((m) => q.protectingSignals.some((kind) => d.signals.has(key(ws, m.id, kind))))
+          .filter((m) => isGuarded(d, ws, m, q.protectingSignals))
           .map((m) => groupKey(domainOf(d, ws, m), m))
       : [],
   );
@@ -90,12 +107,23 @@ function shown(
 }
 
 /** The groups that stay: the SQL read model's `having`. */
-function stays(filter: ReviewFilter | undefined, g: SenderGroup): boolean {
-  return filter === "unsubscribe" ? g.canUnsubscribe && !g.kept : true;
+function stays(q: Pick<SenderGroupsQuery, "filter" | "confidence">, g: SenderGroup): boolean {
+  if (q.confidence !== undefined && g.confidence !== q.confidence) return false;
+  return q.filter === "unsubscribe" ? g.canUnsubscribe && !g.kept : true;
 }
 
+const sizeOf = (mail: readonly Message[]): number | null => {
+  const sizes = mail.flatMap((m) => (m.size === undefined ? [] : [m.size]));
+  return sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0);
+};
+
 /** Every group of one account's type for the query, unsorted and unpaged. */
-function groupsOf(d: Data, ws: string, accountId: string, q: SenderGroupsQuery): SenderGroup[] {
+export function groupsOf(
+  d: Data,
+  ws: string,
+  accountId: string,
+  q: Omit<SenderGroupsQuery, "sort" | "limit" | "offset">,
+): SenderGroup[] {
   const byKey = new Map<string, Message[]>();
   for (const m of shown(d, ws, accountId, q.category, q)) {
     const domain = domainOf(d, ws, m);
@@ -108,9 +136,18 @@ function groupsOf(d: Data, ws: string, accountId: string, q: SenderGroupsQuery):
       const byNewest = [...mail].sort((a, b) => byText(b.receivedAt, a.receivedAt));
       const newest = byNewest[0] as Message;
       const oldest = byNewest.at(-1) as Message;
-      const sizes = mail.flatMap((m) => (m.size === undefined ? [] : [m.size]));
       const hashes = new Set(mail.map((m) => m.senderHash));
       const one = hashes.size === 1;
+      const protecting = mail.some((m) => isGuarded(d, ws, m, q.protectingSignals));
+      const kept =
+        one &&
+        newest.senderHash !== "" &&
+        [...d.keepRules.values()].some(
+          (r) =>
+            r.workspaceId === ws && r.accountId === accountId && r.senderHash === newest.senderHash,
+        );
+      const opened = mail.filter((m) => m.opened).length;
+      const actionable = mail.filter((m) => isActionable(d, ws, m, q.protectingSignals));
       return {
         key: k,
         domain: domainOf(d, ws, newest),
@@ -119,34 +156,28 @@ function groupsOf(d: Data, ws: string, accountId: string, q: SenderGroupsQuery):
         count: mail.length,
         firstReceivedAt: oldest.receivedAt,
         lastReceivedAt: newest.receivedAt,
-        size: sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0),
+        size: sizeOf(mail),
         suspicious: mail.some((m) => m.suspicious !== undefined),
-        protecting: mail.some((m) =>
-          q.protectingSignals.some((kind) => d.signals.has(key(ws, m.id, kind))),
-        ),
+        protecting,
         canUnsubscribe: mail.some((m) => m.hasListUnsubscribe),
         senderHash: one ? newest.senderHash : null,
-        kept:
-          one &&
-          newest.senderHash !== "" &&
-          [...d.keepRules.values()].some(
-            (r) =>
-              r.workspaceId === ws &&
-              r.accountId === accountId &&
-              r.senderHash === newest.senderHash,
-          ),
+        kept,
+        opened,
+        actionable: actionable.length,
+        actionableSize: sizeOf(actionable),
+        confidence: confidenceOf({
+          protecting,
+          kept,
+          opened,
+          unsure: mail.filter((m) => !isConfident(d, ws, m)).length,
+        }),
       };
     })
-    .filter((g) => stays(q.filter, g));
+    .filter((g) => stays(q, g));
 }
 
 /** The review lists' groups and summaries, built from the rows like the SQL aggregates do. */
-export function senderGroupsOver(
-  data: () => Data,
-): Pick<
-  MailboxFacts,
-  "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
-> {
+export function senderGroupsOver(data: () => Data): Omit<SenderReads, keyof SectionReads> {
   return {
     senderGroups: async (ws, accountId, q) =>
       ok(
@@ -155,9 +186,7 @@ export function senderGroupsOver(
           .slice(q.offset, q.offset + Math.max(1, Math.floor(q.limit))),
       ),
     emailsMatching: async (ws, accountIds, q) => {
-      const groups = accountIds.flatMap((accountId) =>
-        groupsOf(data(), ws, accountId, { ...q, sort: "name", limit: 1, offset: 0 }),
-      );
+      const groups = accountIds.flatMap((accountId) => groupsOf(data(), ws, accountId, q));
       return ok({
         emails: groups.reduce((sum, g) => sum + g.count, 0),
         size: groups.reduce((sum, g) => sum + (g.size ?? 0), 0),
@@ -172,7 +201,9 @@ export function senderGroupsOver(
         })
           .filter(
             (m) =>
-              keys.includes(groupKey(domainOf(d, ws, m), m)) || keys.includes(`s:${m.senderHash}`),
+              (keys.includes(groupKey(domainOf(d, ws, m), m)) ||
+                keys.includes(`s:${m.senderHash}`)) &&
+              (listed?.actionableOnly !== true || isActionable(d, ws, m, listed.protectingSignals)),
           )
           .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id))
           .slice(0, Math.max(0, Math.floor(limit)))

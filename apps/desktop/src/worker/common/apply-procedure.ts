@@ -93,11 +93,13 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     senderHash !== "" &&
     unwrapOrThrow(await uow.reads.keepRules.list(workspaceId, accountId, senderHash)).length > 0;
 
-  /** Keeps the messages of this account that no protection stops; the rest are counted as refused. */
+  /**
+   * Keeps the messages of this account that no protection stops; the rest are counted as refused. A protecting signal
+   * stops nothing the person confirmed by hand (`includeProtected`); people mail always stops, and Keep stops an unsubscribe.
+   */
   const vet = async (
     accountId: AccountId,
-    requested: readonly string[],
-    kind: InputOf<"cleanup.apply">["kind"],
+    { messageIds: requested, kind, includeProtected }: InputOf<"cleanup.apply">,
   ) => {
     const ids: MessageId[] = [];
     const categories = new Set<string>();
@@ -117,6 +119,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       ids.push(message.value.id);
       categories.add(message.value.category);
     }
+    if (includeProtected === true) return { allowed: ids, categories: [...categories], refused };
     const signals = unwrapOrThrow(
       await uow.reads.mailboxFacts.signals(workspaceId, accountId, ids, deps.clock.now()),
     );
@@ -138,7 +141,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
   return async (input: InputOf<"cleanup.apply">): Promise<OutputOf<"cleanup.apply">> => {
     const accountId = unwrapOrThrow(AccountId(input.accountId));
     const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
-    const { allowed, categories, refused } = await vet(accountId, input.messageIds, input.kind);
+    const { allowed, categories, refused } = await vet(accountId, input);
     const batchId = `batch_${crypto.randomUUID()}`;
     if (allowed.length === 0) return { batchId, applied: 0, queued: 0, refused, failed: 0 };
 

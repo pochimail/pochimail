@@ -2,7 +2,7 @@ import type { AccountReader } from "@pochimail/accounts/ports/account-repository
 import type { DerivedReader } from "@pochimail/classification/ports/derived-repository";
 import type { SignalFactsSource } from "@pochimail/classification/ports/message-source";
 import { EvaluateSignals } from "@pochimail/classification/use-cases/evaluate-signals";
-import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
+import type { MailboxFacts, SenderReads } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
 import type { MessageReader } from "@pochimail/mailbox/ports/message-repository";
 
@@ -15,10 +15,7 @@ type Reads = {
   readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly attention: Pick<MailboxFacts, "attention">;
   readonly monthly: Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts">;
-  readonly senderGroups: Pick<
-    MailboxFacts,
-    "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
-  >;
+  readonly senderGroups: SenderReads;
 };
 
 /**

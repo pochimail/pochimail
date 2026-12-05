@@ -10,6 +10,7 @@ import { handledOver } from "./handled.ts";
 import { mailboxFactsOver } from "./mailbox-facts.ts";
 import { monthlyCountsOver } from "./monthly-counts.ts";
 import { figuresOver } from "./overview-figures.ts";
+import { sectionReadsOver } from "./section-reads.ts";
 import { senderGroupsOver } from "./sender-groups.ts";
 import { signalFactsOver } from "./signal-facts.ts";
 
@@ -48,7 +49,7 @@ export function inMemoryReads(
         const failure = fail();
         return Promise.resolve(failure ? err(failure) : figures(ws, accountIds));
       },
-      senderGroups: senderGroupsOver(data),
+      senderGroups: { ...senderGroupsOver(data), ...sectionReadsOver(data) },
       handled: handledOver(data),
       attention: attentionOver(data),
       monthly: monthlyCountsOver(data),

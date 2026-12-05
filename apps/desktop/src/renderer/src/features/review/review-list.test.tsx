@@ -41,6 +41,10 @@ const row = (key: string, extra: Partial<List["items"][number]> = {}) => ({
   canUnsubscribe: true,
   suspicious: false,
   kept: false,
+  opened: 0,
+  confidence: "sure" as const,
+  actionableEmails: 2,
+  actionableBytes: 1_000_000 as number | null,
   ...extra,
 });
 const ok = (items: ReturnType<typeof row>[], total = items.length): List => ({
@@ -83,7 +87,10 @@ const setup = (
       "review.indexSenders": () => ({ indexed: 0 }),
       "review.senderMessages": (input) => {
         messaged.push(input);
-        return { messageIds: input.senderKeys.flatMap(emailsOf) };
+        return {
+          messageIds: "senderKeys" in input ? input.senderKeys.flatMap(emailsOf) : [],
+          more: false,
+        };
       },
       "review.senderNames": ({ messageIds }) =>
         options.names === "offline"
