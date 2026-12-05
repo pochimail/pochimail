@@ -194,6 +194,32 @@ describe("scan status line", () => {
     await waitFor(() => expect(state.calls).toEqual(["pause:job-a2"]));
   });
 
+  // Guards: another account's scan blocking the selected one from starting.
+  it("starts the selected account from the shortcut while the line shows another account's scan", async () => {
+    const state = setup(
+      [{ accountId: "a2", jobId: "job-a2", status: "running", processed: 10 }],
+      ["a1", "a2"],
+      undefined,
+      "/settings?account=a1",
+    );
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    fireEvent.keyDown(window, { key: "r", ctrlKey: true });
+    await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+  });
+
+  // Guards: a finished scan of an account neither selected nor live counted into the scan shown.
+  it("counts only the selected accounts and the live scans", async () => {
+    const state = setup(
+      [{ accountId: "a2", jobId: "job-a2", status: "running", processed: 0 }],
+      ["a1", "a2", "a3"],
+      undefined,
+      "/settings?account=a1",
+    );
+    await state.progress({ accountId: "a3", phase: "done", processed: 900, total: 900 });
+    await state.progress({ accountId: "a2", phase: "classifying", processed: 10, total: null });
+    expect(await inLine().findByText("10")).toBeTruthy();
+  });
+
   // Guards: an icon-only Pause or Resume whose meaning shows only to assistive tech.
   it("names the icon-only Pause in a tooltip", async () => {
     const user = userEvent.setup();

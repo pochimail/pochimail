@@ -14,7 +14,7 @@ export type PlanAct =
 
 export function actOf(summary: PlanSummary): PlanAct {
   const { archive, trash, unsubscribe, keep } = summary;
-  if (archive.emails > 0 && trash.emails > 0)
+  if (trash.emails > 0 && (archive.emails > 0 || unsubscribe.senders > 0))
     return {
       kind: "mixed",
       emails: archive.emails + trash.emails,

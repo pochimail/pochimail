@@ -17,4 +17,17 @@ describe("plan act", () => {
       }),
     ).toEqual({ kind: "mixed", emails: 28, senders: 3 });
   });
+
+  // Guards: a plan that unsubscribes and trashes named only "Move to the Trash", hiding a step that can't be undone.
+  it("names a plan that unsubscribes and trashes as a clean up, not as Trash alone", () => {
+    expect(
+      actOf({
+        archive: line(1, 0),
+        trash: line(1, 8),
+        unsubscribe: line(1, 0),
+        keep: NONE,
+        senders: 2,
+      }),
+    ).toEqual({ kind: "mixed", emails: 8, senders: 2 });
+  });
 });

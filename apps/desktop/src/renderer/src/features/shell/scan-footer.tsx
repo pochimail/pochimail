@@ -12,7 +12,7 @@ import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
 import { isMacDesktop } from "../../lib/platform.ts";
 import { clearScanFailure, useScanFailure } from "../../lib/scan-failure.ts";
 import { type ScanLineAction, scanLineView } from "../../lib/scan-line-view.ts";
-import { useScanStatus } from "../../lib/scan-status.tsx";
+import { useLiveScanAccountIds, useScanStatus } from "../../lib/scan-status.tsx";
 import { readWords, scanWords } from "../../lib/scan-words.ts";
 import { useNow } from "../../lib/use-now.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
@@ -74,23 +74,18 @@ function ScanAction({
 }
 
 /**
- * The sidebar's one scan control: what the scan is doing, and the one thing to do about it. A scan of any account
- * shows here, and Pause or Resume acts on that scan; Check now and ⌘R (Ctrl+R elsewhere) start the selected accounts.
+ * The sidebar's one scan control: what the scan is doing, and the one thing to do about it. It shows the selected
+ * accounts plus any account with a live scan, and Pause or Resume acts on what it shows. ⌘R (Ctrl+R elsewhere) starts
+ * the selected accounts whenever none of them is scanning, even while the line shows another account's scan.
  */
-export function ScanFooter({
-  accountIds,
-  allAccountIds,
-}: {
-  /** The selected accounts: the ones a new scan starts. */
-  accountIds: readonly string[];
-  /** Every account, so a scan the selection hides still shows. */
-  allAccountIds: readonly string[];
-}) {
+export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const t = useT();
   const locale = useLocale();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const scan = useScanStatus(allAccountIds);
+  const live = useLiveScanAccountIds();
+  const scan = useScanStatus([...new Set([...accountIds, ...live])]);
+  const selectedScanning = useScanStatus(accountIds).active;
   const failure = useScanFailure();
   const now = useNow();
   const hint = isMacDesktop() ? "⌘R" : "Ctrl+R";
@@ -116,7 +111,7 @@ export function ScanFooter({
   });
   const rail = useContext(SidebarLayoutContext) !== "full";
 
-  const canStart = accountIds.length > 0 && !start.isPending && !scan.active;
+  const canStart = accountIds.length > 0 && !start.isPending && !selectedScanning;
   const startScan = start.mutate;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

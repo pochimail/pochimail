@@ -143,7 +143,7 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.unsubscribe.title": {
-      text: "{senders, number}人の送信者の配信を停止して{count, number}件のメールをアーカイブ",
+      text: "配信を停止し、{senders, number}人の送信者の{count, number}件のメールをアーカイブ",
       params: ["count", "senders"],
     },
     "section.act.unsubscribeOnly": {

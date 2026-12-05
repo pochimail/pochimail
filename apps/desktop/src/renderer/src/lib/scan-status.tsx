@@ -133,6 +133,13 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   return <ScanStateContext.Provider value={value}>{children}</ScanStateContext.Provider>;
 }
 
+/** The accounts with a running or paused scan, whichever accounts are selected. */
+export function useLiveScanAccountIds(): readonly string[] {
+  const state = useContext(ScanStateContext);
+  if (state === undefined) throw new Error("useLiveScanAccountIds requires ScanStatusProvider");
+  return [...new Set(state.jobs.map((job) => job.accountId))];
+}
+
 /**
  * The live scan state of the given accounts, derived from the shell's single subscription set. Pause and resume
  * still act through the worker, on the live jobs of these accounts only.
