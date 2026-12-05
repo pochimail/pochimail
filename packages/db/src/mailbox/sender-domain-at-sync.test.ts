@@ -40,24 +40,22 @@ describe("a sync keeps the domain of a new sender", () => {
     expect(domainRows(h)).toHaveLength(2);
   });
 
-  // Guards: the domain write turning a first scan into a per-message search (about 15 s here, 40 s on CI under coverage).
+  // Guards: the domain write turning a first scan into a per-message search. One transaction, like the M2-03 insert,
+  // so the figure is the write and not the runner's commits (about 6 s here, 14 s for M2-03 on Windows).
   it("syncs 100,000 messages from 10,000 senders inside its budget", {
-    timeout: 300_000,
+    timeout: 120_000,
   }, async () => {
     const h = harness();
-    const batches = Array.from({ length: 100 }, (_, b) =>
-      Array.from({ length: 1_000 }, (_, i) => {
-        const n = b * 1_000 + i + 1;
-        return mail(n, { from: `sender@s${n % 10_000}.example` });
-      }),
+    const messages = Array.from({ length: 100_000 }, (_, i) =>
+      mail(i + 1, { from: `sender@s${(i + 1) % 10_000}.example` }),
     );
     const start = performance.now();
-    for (const batch of batches) await put(h, batch);
+    await put(h, messages);
     const ms = performance.now() - start;
     console.info(`sync of 100,000 messages: ${Math.round(ms)} ms`);
     expect(h.storage.reader.prepare("SELECT count(*) AS n FROM sender_domain").get()).toEqual({
       n: 10_000,
     });
-    expect(ms).toBeLessThan(120_000);
+    expect(ms).toBeLessThan(60_000);
   });
 });
