@@ -40,6 +40,7 @@ import { registerStorageCalls } from "./storage-calls.ts";
 import { createStorageGate, type StorageGate } from "./storage-gate.ts";
 import { createAppTray } from "./tray.ts";
 import { startUpdates } from "./updater/start-updates.ts";
+import { registerWindowChrome, windowChromeOptions } from "./window-chrome.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
 import { attachWorkerServices } from "./worker-services.ts";
 
@@ -168,9 +169,7 @@ const createWindow = (): BrowserWindow => {
     minHeight: 560,
     show: false,
     ...(devIconPath !== undefined && process.platform !== "darwin" ? { icon: devIconPath } : {}),
-    ...(process.platform === "darwin"
-      ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 16, y: 16 } }
-      : {}),
+    ...windowChromeOptions(process.platform, nativeTheme.shouldUseDarkColors ? "dark" : "light"),
     webPreferences: {
       ...webPreferences,
       preload: join(import.meta.dirname, "../preload/index.cjs"),
@@ -246,6 +245,7 @@ if (holdsLock)
       appDataDirs: () => [app.getPath("userData")],
     });
     registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), isAppUrl: appUrl });
+    registerWindowChrome({ ipc: ipcMain, isAppUrl: appUrl, platform: process.platform, windows });
     startUpdates({ app, ipc: ipcMain, openExternal, isAppUrl: appUrl, windows, logger });
     createWindow();
     const locale = localeFromLanguages(app.getPreferredSystemLanguages());

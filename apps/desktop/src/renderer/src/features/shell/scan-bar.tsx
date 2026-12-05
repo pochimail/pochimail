@@ -12,7 +12,7 @@ export function ScanBar({ accountIds }: { readonly accountIds: readonly string[]
   const { active, paused, total, percent } = useScanStatus(accountIds);
   if (!active) return null;
   const value = total === null ? undefined : percent;
-  const className = "pointer-events-none fixed inset-x-0 top-0 z-50";
+  const className = "pointer-events-none fixed inset-x-0 top-[env(titlebar-area-height,0px)] z-50";
   return paused ? (
     <ScanProgressPaused value={value} className={className}>
       {scanWords({ kind: "paused" }, now, locale, t)}

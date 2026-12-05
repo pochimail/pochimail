@@ -30,6 +30,7 @@ describe("preload surface", () => {
       "onOpenScreen",
       "openMailAppLink",
       "requestWorkerPort",
+      "setWindowTheme",
       "showInFinder",
       "storage",
       "updates",
@@ -75,6 +76,13 @@ describe("preload surface", () => {
     await import("./preload.ts");
     const api = exposed[0]?.[1] as { openMailAppLink: (link: string) => Promise<void> };
     expect(() => api.openMailAppLink("https://evil.example")).toThrow();
+  });
+
+  // Guards: the page sending main anything but a theme name (a colour, a size) for the window buttons.
+  it("passes only a theme name to the window-chrome call", async () => {
+    await import("./preload.ts");
+    const api = exposed[0]?.[1] as { setWindowTheme: (theme: string) => Promise<void> };
+    expect(() => api.setWindowTheme("#000000")).toThrow();
   });
 
   // Guards: an empty or NUL-laced path, or a non-string folder reply, reaching the page or main unchecked.

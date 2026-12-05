@@ -13,6 +13,7 @@ createRoot(root).render(
       workerClient={workerClient}
       storage={window.pochimail.storage}
       updates={window.pochimail.updates}
+      setWindowTheme={window.pochimail.setWindowTheme}
     />
   </StrictMode>,
 );

@@ -4,6 +4,7 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { type ReactNode, useMemo } from "react";
 import type { RpcClient } from "#shared/ipc/client.ts";
+import type { WindowTheme } from "#shared/window-chrome.ts";
 import { AppearanceProvider, useAppearance } from "../features/settings/appearance.tsx";
 import type { StorageApi } from "../features/storage/storage-api.ts";
 import { StoragePrompt } from "../features/storage/storage-prompt.tsx";
@@ -18,6 +19,7 @@ import { createAppQueryClient } from "../lib/query/client.ts";
 import { createOptimisticActionRegistry } from "../lib/query/optimistic.ts";
 import { useWorkerClient, WorkerClientProvider } from "../lib/worker-context.tsx";
 import { type AppRouter, createAppRouter } from "../router.tsx";
+import { TitleBar, WindowThemeSync } from "./title-bar.tsx";
 
 function AppShell({ router }: { router: AppRouter }) {
   const client = useWorkerClient();
@@ -45,6 +47,8 @@ export type AppProps = {
   storage?: StorageApi;
   /** The preload's update calls: when given, a newer release shows one toast and Settings gets an Updates row (#300). */
   updates?: UpdatesApi;
+  /** The preload's window-chrome call: when given, main learns the theme on screen for the title bar's buttons. */
+  setWindowTheme?: (theme: WindowTheme) => Promise<void>;
 };
 
 /**
@@ -68,27 +72,35 @@ export function App(props: AppProps = {}) {
   }, [props.router, workerClient]);
 
   return (
-    <div data-slot="app-viewport" className="h-dvh min-h-0 w-full">
-      <I18nProvider locale={osLocale}>
-        <AppErrorBoundary>
-          <QueryClientProvider client={queryClient}>
-            <OptimisticActionProvider registry={registry}>
-              <WorkerClientProvider client={workerClient}>
-                <AppearanceProvider>
-                  <AppearanceI18n>
-                    <UpdatesProvider api={props.updates}>
-                      <AppShell router={router} />
-                      <UpdateNotice />
-                    </UpdatesProvider>
-                    {props.storage === undefined ? null : <StoragePrompt storage={props.storage} />}
-                    <Toaster />
-                  </AppearanceI18n>
-                </AppearanceProvider>
-              </WorkerClientProvider>
-            </OptimisticActionProvider>
-          </QueryClientProvider>
-        </AppErrorBoundary>
-      </I18nProvider>
+    <div data-slot="app-viewport" className="flex h-dvh min-h-0 w-full flex-col">
+      <TitleBar />
+      <div data-slot="app-screen" className="relative min-h-0 flex-1 overflow-y-auto">
+        <I18nProvider locale={osLocale}>
+          <AppErrorBoundary>
+            <QueryClientProvider client={queryClient}>
+              <OptimisticActionProvider registry={registry}>
+                <WorkerClientProvider client={workerClient}>
+                  <AppearanceProvider>
+                    <AppearanceI18n>
+                      {props.setWindowTheme === undefined ? null : (
+                        <WindowThemeSync setWindowTheme={props.setWindowTheme} />
+                      )}
+                      <UpdatesProvider api={props.updates}>
+                        <AppShell router={router} />
+                        <UpdateNotice />
+                      </UpdatesProvider>
+                      {props.storage === undefined ? null : (
+                        <StoragePrompt storage={props.storage} />
+                      )}
+                      <Toaster />
+                    </AppearanceI18n>
+                  </AppearanceProvider>
+                </WorkerClientProvider>
+              </OptimisticActionProvider>
+            </QueryClientProvider>
+          </AppErrorBoundary>
+        </I18nProvider>
+      </div>
     </div>
   );
 }
