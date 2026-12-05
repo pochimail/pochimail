@@ -104,7 +104,9 @@ describe("activity screen (#138)", () => {
       }),
     ]);
     expect(await screen.findByText("Couldn’t change 4 emails")).toBeTruthy();
-    expect(screen.getByText(/wasn’t confirmed\. Check your mail, then pick them again/)).toBeTruthy();
+    expect(
+      screen.getByText(/wasn’t confirmed\. Check your mail, then pick them again/),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     cleanup();
 
@@ -123,7 +125,9 @@ describe("activity screen (#138)", () => {
       screen.getByText("The other 3 didn’t change. Undo puts back only the 1 that did."),
     ).toBeTruthy();
     expect(screen.getByText("Archived 2 emails")).toBeTruthy();
-    expect(screen.getByText(/Undo didn’t finish: some emails may not have moved back/)).toBeTruthy();
+    expect(
+      screen.getByText(/Undo didn’t finish: some emails may not have moved back/),
+    ).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(2);
   });
 
