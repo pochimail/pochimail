@@ -3,7 +3,7 @@ import { Cancelled, type StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { AttachmentRecord } from "../model/attachment-record.ts";
-import { baseKindOf, extensionOf } from "../policies/document-kind.ts";
+import { baseKindOf, extensionOf, kindOf } from "../policies/document-kind.ts";
 import { isRealDocument } from "../policies/real-document.ts";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
@@ -19,7 +19,7 @@ export interface IndexProgress {
 
 /**
  * Backfills the attachment metadata of mail already stored: one bounded batch of messages with a document is
- * read live from the provider and only the MIME type, size and extension are kept (ADR 0014 addendum). It
+ * read live from the provider and only the MIME type, size, extension and the kind told from the name are kept (ADR 0014 addendum). It
  * resumes where it stopped, since a read message is marked; a batch the provider failed on is left unmarked.
  */
 export class IndexAttachments {
@@ -46,11 +46,13 @@ export class IndexAttachments {
     }
     const records: AttachmentRecord[] = listed.value.filter(isRealDocument).map((info) => {
       const extension = extensionOf(info.name);
+      const kind = baseKindOf(info.mimeType, extension);
       return {
         accountId,
         messageId: info.messageId as AttachmentRecord["messageId"],
         partId: info.partId,
-        kind: baseKindOf(info.mimeType, extension),
+        kind,
+        documentKind: kindOf(kind, info.name),
         mimeType: info.mimeType.slice(0, 255),
         sizeBytes: info.sizeBytes,
         extension,

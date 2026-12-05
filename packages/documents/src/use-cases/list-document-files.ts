@@ -3,17 +3,14 @@ import { Cancelled, type StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { CatalogFile } from "../model/attachment-record.ts";
-import { BASE_KINDS, type DocumentKind } from "../model/document-kind.ts";
+import type { DocumentKind } from "../model/document-kind.ts";
 import { documentId } from "../model/saved-document.ts";
-import { canBeInvoice, kindOf } from "../policies/document-kind.ts";
 import { groupBy } from "../policies/group-by.ts";
 import { versionKey } from "../policies/version-key.ts";
 import type { AttachmentCatalog, CatalogFilter } from "../ports/attachment-catalog.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 
 export const FILE_PAGE_SIZE = 50;
-/** Stored rows read per request to fill one page of a kind that needs live names to tell, at most. */
-const MAX_SCANNED = 100;
 
 export interface DocumentFile {
   /** The `documentId` that saving takes. */
@@ -40,16 +37,16 @@ export interface DocumentFilePage {
 }
 
 export interface FileQuery {
-  readonly filter: Omit<CatalogFilter, "kinds">;
+  readonly filter: Omit<CatalogFilter, "documentKinds">;
   /** One kind to show; none shows every kind. */
   readonly kind?: DocumentKind;
   readonly offset: number;
 }
 
 /**
- * Stored attachments with their live names: the kind (invoice or receipt is told by name keywords), versions of one
- * document stacked into one row (same sender domain and the same name once dates, numbers and "v2" are taken out),
- * and duplicates (same SHA-256). Names are read from the provider for the page and kept in memory only.
+ * Stored attachments with their live names: versions of one document stacked into one row (same sender domain and the
+ * same name once dates, numbers and "v2" are taken out), and duplicates (same SHA-256). The kind is the stored one;
+ * names are read from the provider for the page and kept in memory only.
  */
 export class ListDocumentFiles {
   constructor(
@@ -64,32 +61,18 @@ export class ListDocumentFiles {
     query: FileQuery,
     signal: CancelSignal,
   ): AsyncResult<DocumentFilePage, StorageError | Cancelled> {
-    // An invoice is a PDF or an image; a PDF or an image not told apart by its name is not one.
-    const kinds = BASE_KINDS.filter(
-      (k) =>
-        query.kind === undefined ||
-        k === query.kind ||
-        (query.kind === "invoice" && canBeInvoice(k)),
+    const stored = await this.deps.catalog.files(
+      ws,
+      { ...query.filter, ...(query.kind === undefined ? {} : { documentKinds: [query.kind] }) },
+      { offset: query.offset, limit: FILE_PAGE_SIZE },
     );
-    const shown: DocumentFile[] = [];
-    let offset = query.offset;
-    while (offset - query.offset < MAX_SCANNED) {
-      if (signal.aborted) return err(new Cancelled());
-      const stored = await this.deps.catalog.files(
-        ws,
-        { ...query.filter, kinds },
-        { offset, limit: FILE_PAGE_SIZE },
-      );
-      if (!stored.ok) return stored;
-      const names = await this.names(stored.value, signal);
-      if (!names.ok) return names;
-      offset += stored.value.length;
-      shown.push(...rowsOf(stored.value, names.value, query.kind));
-      if (stored.value.length < FILE_PAGE_SIZE)
-        return ok({ files: stack(shown), nextOffset: null });
-      if (shown.length >= FILE_PAGE_SIZE) break;
-    }
-    return ok({ files: stack(shown), nextOffset: offset });
+    if (!stored.ok) return stored;
+    const names = await this.names(stored.value, signal);
+    if (!names.ok) return names;
+    return ok({
+      files: stack(stored.value.map((file) => rowOf(file, names.value))),
+      nextOffset: stored.value.length < FILE_PAGE_SIZE ? null : query.offset + stored.value.length,
+    });
   }
 
   private async names(
@@ -113,18 +96,18 @@ export class ListDocumentFiles {
   }
 }
 
-const rowOf = (file: CatalogFile, kind: DocumentKind, name: string | null): DocumentFile => {
+const rowOf = (file: CatalogFile, names: ReadonlyMap<string, string>): DocumentFile => {
   const id = documentId(file.messageId, file.partId);
   return {
     id,
     accountId: file.accountId,
-    kind,
+    kind: file.documentKind,
     domain: file.domain,
     receivedAt: file.receivedAt,
     sizeBytes: file.sizeBytes,
     mimeType: file.mimeType,
     extension: file.extension,
-    name,
+    name: names.get(id) ?? null,
     versions: [id],
     duplicates: file.copies - 1,
   };
@@ -148,17 +131,4 @@ function stack(files: readonly DocumentFile[]): DocumentFile[] {
     } else out[at] = { ...head, versions: [...head.versions, ...file.versions] };
   }
   return out;
-}
-
-/** The stored files as rows, kept when no kind is asked for or the live name makes it that kind. */
-function rowsOf(
-  files: readonly CatalogFile[],
-  names: ReadonlyMap<string, string>,
-  only: DocumentKind | undefined,
-): DocumentFile[] {
-  return files.flatMap((file) => {
-    const name = names.get(documentId(file.messageId, file.partId)) ?? null;
-    const kind = kindOf(file.kind, name);
-    return only === undefined || kind === only ? [rowOf(file, kind, name)] : [];
-  });
 }

@@ -9,9 +9,9 @@ import { groupBy } from "../policies/group-by.ts";
 import { placementOf } from "../policies/placement.ts";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 import type { FolderWriter } from "../ports/folder-writer.ts";
+import type { Organization } from "../ports/organization.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
-import type { FolderChoice } from "./folder-choice.ts";
-import type { Organization } from "./save-documents.ts";
+import type { ResolveDestinations } from "./resolve-destinations.ts";
 
 export interface TidyOutcome {
   readonly moved: number;
@@ -30,7 +30,7 @@ export class TidyDocuments {
       readonly store: SavedDocumentStore;
       readonly catalog: Pick<AttachmentCatalog, "factsOf">;
       readonly writer: FolderWriter;
-      readonly folder: FolderChoice;
+      readonly destinations: Pick<ResolveDestinations, "execute">;
       readonly organization: Organization;
     },
   ) {}
@@ -41,11 +41,12 @@ export class TidyDocuments {
     signal: CancelSignal,
   ): AsyncResult<TidyOutcome, StorageError | Cancelled | InvalidStateError> {
     const { store, writer, organization } = this.deps;
-    const folder = await this.deps.folder.current(ws);
-    if (!folder.ok) return folder;
-    if (folder.value === null) return err(new InvalidStateError("No folder chosen"));
-    const loose = await store.atRoot(ws, folder.value);
-    const names = await writer.list(folder.value);
+    const destinations = await this.deps.destinations.execute(ws);
+    if (!destinations.ok) return destinations;
+    const folder = destinations.value.fallback;
+    if (folder === null) return err(new InvalidStateError("No folder chosen"));
+    const loose = await store.atRoot(ws, folder);
+    const names = await writer.list(folder);
     if (!loose.ok) return loose;
     if (!names.ok) return names;
     const byHash = groupBy(loose.value, (d) => d.sha256);
@@ -54,10 +55,10 @@ export class TidyDocuments {
     let moved = 0;
     for (const name of names.value) {
       if (signal.aborted) return err(new Cancelled());
-      const hash = await writer.sha256Of(folder.value, name);
+      const hash = await writer.sha256Of(folder, name);
       const group = hash.ok ? byHash.get(hash.value) : undefined;
       if (group === undefined) continue;
-      const done = await this.moveGroup(ws, run, { folder: folder.value, name, layout }, group);
+      const done = await this.moveGroup(ws, run, { folder, name, layout }, group);
       if (!done.ok) return done;
       if (done.value) {
         moved += 1;

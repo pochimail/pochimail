@@ -40,6 +40,10 @@ export function createFakeFolderWriter(): FakeFolderWriter {
       written.set(path, bytes.slice());
       return ok(relative(folder, path));
     },
+    async read(folder, path, maxBytes) {
+      const bytes = path.split("/").includes("..") ? undefined : written.get(`${folder}/${path}`);
+      return ok(bytes === undefined || bytes.length > maxBytes ? null : bytes.slice());
+    },
     async list(folder) {
       return ok(
         [...written.keys()]

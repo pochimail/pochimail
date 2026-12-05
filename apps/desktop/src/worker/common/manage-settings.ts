@@ -76,6 +76,7 @@ export class ManageSettings {
       aiModel: patch.aiModel !== undefined ? patch.aiModel : current.aiModel,
       documentLayout:
         patch.documentLayout !== undefined ? patch.documentLayout : current.documentLayout,
+      documentFolders: patch.documentFolders ?? current.documentFolders,
     };
     const saved = await this.deps.store.save(workspaceId, next);
     return saved.ok ? ok(next) : saved;

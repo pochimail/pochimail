@@ -1,38 +1,141 @@
 import type { StorageError } from "@pochimail/kernel/errors";
-import type { AccountId } from "@pochimail/kernel/ids";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { AttachmentRecord } from "../model/attachment-record.ts";
-import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
+import type { DocumentKind } from "../model/document-kind.ts";
+import { documentId } from "../model/saved-document.ts";
+import type {
+  AttachmentCatalog,
+  CatalogFilter,
+  CatalogIssuer,
+  FileCursor,
+} from "../ports/attachment-catalog.ts";
+import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
+import { createInMemorySavedDocumentStore } from "./in-memory-saved-document-store.ts";
+
+export interface CatalogMessage {
+  readonly accountId: AccountId;
+  readonly messageId: string;
+  readonly receivedAt: string;
+  readonly domain: string | null;
+}
 
 export interface InMemoryAttachmentCatalog extends AttachmentCatalog {
   readonly faults: Faults<StorageError>;
+  /** A message with a document, as if the scan had found it: unread until it is recorded. */
+  addMessage(message: CatalogMessage): void;
 }
 
-/**
- * A catalog with the messages given up front: which have a document, when each arrived and from which domain.
- * Enough for the use cases; the SQL grouping and paging are checked on the real database.
- */
+const MONTHS = 12;
+
+type StoredRecord = AttachmentRecord & { sha256: string | null };
+
+interface Row {
+  readonly record: StoredRecord;
+  readonly message: CatalogMessage;
+  readonly saved: boolean;
+}
+
+const savedKey = (accountId: string, messageId: string, partId: string) =>
+  `${accountId}/${documentId(messageId, partId)}`;
+
+const matches = (filter: CatalogFilter, { record, message, saved }: Row): boolean =>
+  filter.accountIds.includes(record.accountId) &&
+  (filter.documentKinds?.includes(record.documentKind) ?? true) &&
+  (filter.domain === undefined || (message.domain ?? "") === filter.domain) &&
+  (filter.datePrefix === undefined || message.receivedAt.startsWith(filter.datePrefix)) &&
+  !(filter.unsaved === true && saved);
+
+/** The catalog's order, compared by code unit like SQLite: newest first, then account, message and part. */
+const byCatalogOrder = (a: FileCursor, b: FileCursor): number => {
+  const keys: readonly [string, string][] = [
+    [b.receivedAt, a.receivedAt],
+    [a.accountId, b.accountId],
+    [a.messageId, b.messageId],
+    [a.partId, b.partId],
+  ];
+  for (const [x, y] of keys) if (x !== y) return x < y ? -1 : 1;
+  return 0;
+};
+
+const cursorOf = ({ record, message }: Row): FileCursor => ({
+  ...record,
+  receivedAt: message.receivedAt,
+});
+
+const newestFirst = (rows: Row[]) => rows.sort((a, b) => byCatalogOrder(cursorOf(a), cursorOf(b)));
+
+const issuerOf = (domain: string, rows: readonly [Row, ...Row[]]): CatalogIssuer => {
+  const months = Array.from({ length: MONTHS }, (_, month) => {
+    const inMonth = rows.filter(
+      ({ message }) => Number(message.receivedAt.slice(5, 7)) === month + 1,
+    );
+    return { count: inMonth.length, saved: inMonth.filter((row) => row.saved).length };
+  });
+  const [newest] = rows;
+  const preview = rows.find((row) => row.saved);
+  return {
+    domain,
+    count: rows.length,
+    saved: months.reduce((total, month) => total + month.saved, 0),
+    months,
+    newest: { accountId: newest.record.accountId, messageId: newest.record.messageId },
+    preview:
+      preview === undefined
+        ? null
+        : {
+            accountId: preview.record.accountId,
+            id: documentId(preview.record.messageId, preview.record.partId),
+          },
+  };
+};
+
+/** Enough for the use cases and the contract suite; the SQL runs against the real database. What is saved is read from `saved`, as the database joins it. */
 export function createInMemoryAttachmentCatalog(
-  messages: readonly {
-    readonly accountId: AccountId;
-    readonly messageId: string;
-    readonly receivedAt: string;
-    readonly domain: string | null;
-  }[] = [],
+  initial: readonly CatalogMessage[] = [],
+  saved: Pick<SavedDocumentStore, "savedFrom"> = createInMemorySavedDocumentStore(),
 ): InMemoryAttachmentCatalog {
   const faults = createFaults<StorageError>();
-  const records: (AttachmentRecord & { sha256: string | null })[] = [];
+  const messages = [...initial];
+  const records: StoredRecord[] = [];
   const read = new Set<string>();
-  const factsOf = (accountId: string, messageId: string) =>
-    messages.find((m) => m.accountId === accountId && m.messageId === messageId);
-  const filed = (r: AttachmentRecord) => ({
-    ...r,
-    sha256:
-      records.find((s) => s.messageId === r.messageId && s.partId === r.partId)?.sha256 ?? null,
-  });
+
+  const savedKeys = async (ws: WorkspaceId): Promise<ReadonlySet<string>> => {
+    const keys = new Set<string>();
+    for (const accountId of new Set(records.map((r) => r.accountId))) {
+      const ids = records.filter((r) => r.accountId === accountId).map((r) => r.messageId);
+      const found = await saved.savedFrom(ws, accountId, ids);
+      if (found.ok) for (const id of found.value) keys.add(`${accountId}/${id}`);
+    }
+    return keys;
+  };
+  const match = async (ws: WorkspaceId, filter: CatalogFilter): Promise<Row[]> => {
+    const keys = await savedKeys(ws);
+    return records
+      .flatMap((record) => {
+        const message = messages.find(
+          (m) => m.accountId === record.accountId && m.messageId === record.messageId,
+        );
+        if (message === undefined) return [];
+        return [
+          {
+            record,
+            message,
+            saved: keys.has(savedKey(record.accountId, record.messageId, record.partId)),
+          },
+        ];
+      })
+      .filter((row) => matches(filter, row));
+  };
+  const unread = (accountIds: readonly AccountId[]) =>
+    messages.filter(
+      (m) => accountIds.includes(m.accountId) && !read.has(`${m.accountId}/${m.messageId}`),
+    );
+
   return {
     faults,
+    addMessage: (message) => void messages.push(message),
     async record(_ws, accountId, messageIds, added) {
       const failure = faults.take();
       if (failure) return err(failure);
@@ -40,18 +143,20 @@ export function createInMemoryAttachmentCatalog(
         const at = records.findIndex(
           (r) => r.messageId === record.messageId && r.partId === record.partId,
         );
-        records[at < 0 ? records.length : at] = filed(record);
+        records[at < 0 ? records.length : at] = { ...record, sha256: records[at]?.sha256 ?? null };
       }
       for (const id of messageIds) read.add(`${accountId}/${id}`);
       return ok(undefined);
     },
     async unread(_ws, accountId, limit) {
       return ok(
-        messages
-          .filter((m) => m.accountId === accountId && !read.has(`${accountId}/${m.messageId}`))
+        unread([accountId])
           .slice(0, limit)
           .map((m) => m.messageId as never),
       );
+    },
+    async unreadCount(_ws, accountIds) {
+      return ok(unread(accountIds).length);
     },
     async setHash(_ws, _accountId, messageId, partId, sha256) {
       const failure = faults.take();
@@ -60,43 +165,70 @@ export function createInMemoryAttachmentCatalog(
         if (r.messageId === messageId && r.partId === partId) r.sha256 = sha256;
       return ok(undefined);
     },
-    async files(_ws, filter, { offset, limit }) {
-      const found = records
-        .filter(
-          (r) =>
-            filter.accountIds.includes(r.accountId) && (filter.kinds?.includes(r.kind) ?? true),
-        )
-        .flatMap((r) => {
-          const facts = factsOf(r.accountId, r.messageId);
-          if (
-            facts === undefined ||
-            (filter.domain !== undefined && facts.domain !== filter.domain)
-          )
-            return [];
-          if (filter.datePrefix !== undefined && !facts.receivedAt.startsWith(filter.datePrefix))
-            return [];
-          const copies =
-            r.sha256 === null ? 1 : records.filter((o) => o.sha256 === r.sha256).length;
-          return [{ ...r, receivedAt: facts.receivedAt, domain: facts.domain, copies }];
-        })
-        .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+    async files(ws, filter, { offset, limit, after }) {
+      const rows = newestFirst(await match(ws, filter)).filter(
+        (row) => after === undefined || byCatalogOrder(cursorOf(row), after) > 0,
+      );
+      const found = rows.map(({ record, message }) => ({
+        ...record,
+        receivedAt: message.receivedAt,
+        domain: message.domain,
+        copies:
+          record.sha256 === null ? 1 : records.filter((o) => o.sha256 === record.sha256).length,
+      }));
       return ok(found.slice(offset, offset + limit));
     },
-    async groups(_ws, _by, _filter, _page) {
-      return ok([]);
+    async kinds(ws, accountIds) {
+      const counts = new Map<DocumentKind, { count: number; saved: number }>();
+      for (const { record, saved: isSaved } of await match(ws, { accountIds })) {
+        const entry = counts.get(record.documentKind) ?? { count: 0, saved: 0 };
+        counts.set(record.documentKind, {
+          count: entry.count + 1,
+          saved: entry.saved + (isSaved ? 1 : 0),
+        });
+      }
+      return ok([...counts].map(([kind, entry]) => ({ kind, ...entry })));
+    },
+    async years(ws, accountIds, kind) {
+      const counts = new Map<string, number>();
+      for (const { message } of await match(ws, { accountIds, documentKinds: [kind] })) {
+        const year = message.receivedAt.slice(0, 4);
+        counts.set(year, (counts.get(year) ?? 0) + 1);
+      }
+      return ok(
+        [...counts]
+          .map(([year, count]) => ({ year, count }))
+          .sort((a, b) => b.year.localeCompare(a.year)),
+      );
+    },
+    async issuers(ws, query, { offset, limit }) {
+      const byDomain = new Map<string, [Row, ...Row[]]>();
+      const rows = await match(ws, {
+        accountIds: query.accountIds,
+        documentKinds: [query.kind],
+        datePrefix: query.year,
+      });
+      for (const row of newestFirst(rows)) {
+        const domain = row.message.domain ?? "";
+        const same = byDomain.get(domain);
+        if (same === undefined) byDomain.set(domain, [row]);
+        else same.push(row);
+      }
+      const issuers = [...byDomain].map(([domain, same]) => issuerOf(domain, same));
+      return ok(issuers.slice(offset, offset + limit));
     },
     async duplicates() {
       return ok([]);
     },
     async factsOf(_ws, accountId, messageId, partId) {
-      const facts = factsOf(accountId, messageId);
+      const message = messages.find((m) => m.accountId === accountId && m.messageId === messageId);
       const record = records.find((r) => r.messageId === messageId && r.partId === partId);
       return ok(
-        facts === undefined
+        message === undefined
           ? null
           : {
-              domain: facts.domain,
-              receivedAt: facts.receivedAt,
+              domain: message.domain,
+              receivedAt: message.receivedAt,
               mimeType: record?.mimeType ?? null,
             },
       );

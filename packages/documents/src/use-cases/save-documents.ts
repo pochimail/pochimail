@@ -1,18 +1,21 @@
 import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import { Cancelled, InvalidStateError, type StorageError } from "@pochimail/kernel/errors";
+import { Cancelled, type StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
-import { err, ok, type Result } from "@pochimail/kernel/result";
+import { err, ok } from "@pochimail/kernel/result";
 import type { AttachmentInfo } from "../model/attachment-info.ts";
+import type { DocumentKind } from "../model/document-kind.ts";
 import type { DocumentLayout } from "../model/layout.ts";
 import { parseDocumentId } from "../model/saved-document.ts";
+import type { Destinations } from "../policies/destination.ts";
 import { baseKindOf, extensionOf, kindOf } from "../policies/document-kind.ts";
 import { placementOf } from "../policies/placement.ts";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 import type { FolderWriter } from "../ports/folder-writer.ts";
+import type { Organization } from "../ports/organization.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
-import type { FolderChoice } from "./folder-choice.ts";
+import type { ResolveDestinations } from "./resolve-destinations.ts";
 
 export interface SaveRequestItem {
   readonly accountId: AccountId;
@@ -25,17 +28,6 @@ export interface SaveOutcome {
   readonly failed: number;
 }
 
-/** Where files go: the layout the person chose, and a folder name for an account. */
-export interface Organization {
-  layout(ws: WorkspaceId): Promise<DocumentLayout>;
-  accountFolder(accountId: AccountId): Promise<string>;
-}
-
-interface Target {
-  readonly folder: string;
-  readonly layout: DocumentLayout;
-}
-
 type One = "saved" | "already-saved" | "failed";
 
 const hex = async (bytes: Uint8Array): Promise<string> =>
@@ -44,8 +36,9 @@ const hex = async (bytes: Uint8Array): Promise<string> =>
     .join("");
 
 /**
- * Writes the chosen attachments into the person's folder. The same content is written once, whichever message
- * or account it comes from; a file that cannot be written is counted as failed and recorded nowhere.
+ * Writes the chosen attachments into the folder of their kind (else the default folder). The same content is
+ * written once, whichever message or account it comes from; a file that cannot be written, or whose kind has no
+ * folder, is counted as failed and recorded nowhere.
  */
 export class SaveDocuments {
   constructor(
@@ -55,7 +48,7 @@ export class SaveDocuments {
       readonly catalog: Pick<AttachmentCatalog, "factsOf" | "setHash">;
       readonly organization: Organization;
       readonly writer: FolderWriter;
-      readonly folder: FolderChoice;
+      readonly destinations: Pick<ResolveDestinations, "execute">;
       readonly clock: Clock;
     },
   ) {}
@@ -64,11 +57,10 @@ export class SaveDocuments {
     ws: WorkspaceId,
     items: readonly SaveRequestItem[],
     signal: CancelSignal,
-  ): AsyncResult<SaveOutcome, StorageError | Cancelled | InvalidStateError> {
-    const folder = await this.deps.folder.current(ws);
-    if (!folder.ok) return folder;
-    if (folder.value === null) return err(new InvalidStateError("No folder chosen"));
-    const target = { folder: folder.value, layout: await this.deps.organization.layout(ws) };
+  ): AsyncResult<SaveOutcome, StorageError | Cancelled> {
+    const destinations = await this.deps.destinations.execute(ws);
+    if (!destinations.ok) return destinations;
+    const layout = await this.deps.organization.layout(ws);
     const counts: Record<One, number> = { saved: 0, "already-saved": 0, failed: 0 };
     const groups = byMessage(items);
     // An id that cannot be read is a failure too.
@@ -80,35 +72,19 @@ export class SaveDocuments {
       const found = attachments.ok ? attachments.value : [];
       for (const partId of partIds) {
         const info = found.find((a) => a.partId === partId);
-        counts[await this.saveFound(ws, accountId, info, target, signal)] += 1;
+        const outcome =
+          info === undefined
+            ? "failed"
+            : await this.saveOne(
+                ws,
+                accountId,
+                info,
+                { destinations: destinations.value, layout },
+                signal,
+              );
+        counts[outcome] += 1;
       }
     }
-    return this.outcome(counts, signal);
-  }
-
-  /** Saves attachments that were just listed, so the provider is not asked about them a second time. */
-  async saveListed(
-    ws: WorkspaceId,
-    accountId: AccountId,
-    attachments: readonly AttachmentInfo[],
-    signal: CancelSignal,
-  ): AsyncResult<SaveOutcome, StorageError | Cancelled | InvalidStateError> {
-    const folder = await this.deps.folder.current(ws);
-    if (!folder.ok) return folder;
-    if (folder.value === null) return err(new InvalidStateError("No folder chosen"));
-    const target = { folder: folder.value, layout: await this.deps.organization.layout(ws) };
-    const counts: Record<One, number> = { saved: 0, "already-saved": 0, failed: 0 };
-    for (const info of attachments) {
-      if (signal.aborted) return err(new Cancelled());
-      counts[await this.saveOne(ws, accountId, info, target, signal)] += 1;
-    }
-    return this.outcome(counts, signal);
-  }
-
-  private outcome(
-    counts: Record<One, number>,
-    signal: CancelSignal,
-  ): Result<SaveOutcome, Cancelled> {
     if (signal.aborted) return err(new Cancelled());
     return ok({
       saved: counts.saved,
@@ -117,24 +93,18 @@ export class SaveDocuments {
     });
   }
 
-  private async saveFound(
-    ws: WorkspaceId,
-    accountId: AccountId,
-    info: AttachmentInfo | undefined,
-    target: Target,
-    signal: CancelSignal,
-  ): Promise<One> {
-    return info === undefined ? "failed" : this.saveOne(ws, accountId, info, target, signal);
-  }
-
   private async saveOne(
     ws: WorkspaceId,
     accountId: AccountId,
     info: AttachmentInfo,
-    target: Target,
+    rules: { readonly destinations: Destinations; readonly layout: DocumentLayout },
     signal: CancelSignal,
   ): Promise<One> {
     const { source, store, writer, catalog, clock } = this.deps;
+    const extension = extensionOf(info.name);
+    const kind = kindOf(baseKindOf(info.mimeType, extension), info.name);
+    const destination = rules.destinations.of[kind];
+    if (destination === null) return "failed";
     const bytes = await source.download(accountId, info.messageId, info.partId, signal);
     if (!bytes.ok) return "failed";
     const sha256 = await hex(bytes.value);
@@ -142,12 +112,14 @@ export class SaveDocuments {
     if (!hashed.ok) return "failed";
     const existing = await store.findByHash(ws, sha256);
     if (!existing.ok) return "failed";
-    const destination = existing.value?.destination ?? target.folder;
     let path = existing.value?.path ?? null;
     if (existing.value === null) {
+      const layout = destination.own ? { ...rules.layout, byKind: false } : rules.layout;
+      const placed = await this.placement(ws, accountId, info, { kind, extension, layout });
       const written = await writer.write(
-        target.folder,
-        ...(await this.placement(ws, accountId, info, target.layout)),
+        destination.folder,
+        placed.segments,
+        placed.fileName,
         bytes.value,
       );
       if (!written.ok) return "failed";
@@ -160,7 +132,7 @@ export class SaveDocuments {
       messageId: info.messageId as MessageId,
       partId: info.partId,
       sha256,
-      destination,
+      destination: existing.value?.destination ?? destination.folder,
       path,
       tidyRun: null,
       savedAt: clock.now().toISOString(),
@@ -169,25 +141,27 @@ export class SaveDocuments {
     return existing.value === null ? "saved" : "already-saved";
   }
 
-  /** The folders and the generated name of one attachment, from what is stored about it and its live name. */
+  /** The folders and the generated name of one attachment, from what is stored about it. */
   private async placement(
     ws: WorkspaceId,
     accountId: AccountId,
     info: AttachmentInfo,
-    layout: DocumentLayout,
-  ): Promise<[segments: string[], fileName: string]> {
+    how: {
+      readonly kind: DocumentKind;
+      readonly extension: string;
+      readonly layout: DocumentLayout;
+    },
+  ) {
     const facts = await this.deps.catalog.factsOf(ws, accountId, info.messageId, info.partId);
-    const extension = extensionOf(info.name);
     const known = facts.ok ? facts.value : null;
-    const placed = placementOf({
-      layout,
-      kind: kindOf(baseKindOf(info.mimeType, extension), info.name),
+    return placementOf({
+      layout: how.layout,
+      kind: how.kind,
       domain: known?.domain ?? null,
       receivedAt: known?.receivedAt ?? this.deps.clock.now().toISOString(),
-      extension,
+      extension: how.extension,
       accountFolder: await this.deps.organization.accountFolder(accountId),
     });
-    return [placed.segments, placed.fileName];
   }
 }
 

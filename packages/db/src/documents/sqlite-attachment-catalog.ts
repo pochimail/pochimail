@@ -1,19 +1,19 @@
 import type { CatalogFile } from "@pochimail/documents/model/attachment-record";
-import { BASE_KINDS } from "@pochimail/documents/model/document-kind";
-import type {
-  AttachmentCatalog,
-  CatalogFilter,
-} from "@pochimail/documents/ports/attachment-catalog";
+import { BASE_KINDS, DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
+import type { AttachmentCatalog } from "@pochimail/documents/ports/attachment-catalog";
 import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 import { exclusiveResult, type Storage } from "../shared/storage.ts";
+import { FROM, where } from "./attachment-sql.ts";
+import { createSqliteAttachmentLibrary } from "./sqlite-attachment-library.ts";
 
 const fileRow = z.object({
   account_id: accountIdSchema,
   message_id: messageIdSchema,
   part_id: z.string(),
   kind: z.enum(BASE_KINDS),
+  document_kind: z.enum(DOCUMENT_KINDS),
   mime_type: z.string(),
   size: z.number(),
   extension: z.string(),
@@ -22,12 +22,6 @@ const fileRow = z.object({
   domain: z.string().nullable(),
   copies: z.number(),
 });
-const groupRow = z.object({
-  key: z.string(),
-  n: z.number(),
-  bytes: z.number(),
-  latest: z.string(),
-});
 const duplicateRow = z.object({ sha256: z.string(), n: z.number(), bytes: z.number() });
 const factsRow = z.object({
   domain: z.string().nullable(),
@@ -35,56 +29,28 @@ const factsRow = z.object({
   mime_type: z.string(),
 });
 
-const FROM = `FROM attachment a
-  JOIN message m ON m.workspace_id = a.workspace_id AND m.account_id = a.account_id AND m.id = a.message_id
-  LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
-    AND sd.sender_hash = m.sender_hash`;
-
-/** The WHERE clause of a filter and its parameters; only fixed fragments are concatenated. */
-function where(ws: string, filter: CatalogFilter): { sql: string; params: unknown[] } {
-  const parts = ["a.workspace_id = ?", "a.account_id IN (SELECT value FROM json_each(?))"];
-  const params: unknown[] = [ws, JSON.stringify(filter.accountIds)];
-  if (filter.kinds !== undefined) {
-    parts.push("a.kind IN (SELECT value FROM json_each(?))");
-    params.push(JSON.stringify(filter.kinds));
-  }
-  if (filter.domain !== undefined) {
-    parts.push(filter.domain === "" ? "sd.domain IS NULL" : "sd.domain = ?");
-    if (filter.domain !== "") params.push(filter.domain);
-  }
-  if (filter.datePrefix !== undefined) {
-    parts.push("substr(m.received_at, 1, length(?)) = ?");
-    params.push(filter.datePrefix, filter.datePrefix);
-  }
-  return { sql: parts.join(" AND "), params };
-}
-
-const GROUP_KEY = {
-  kind: "a.kind",
-  sender: "COALESCE(sd.domain, '')",
-  "date-year": "substr(m.received_at, 1, 4)",
-  "date-month": "substr(m.received_at, 1, 7)",
-} as const;
-
 /** Attachment metadata on the writer connection, one statement at a time (ADR 0014 addendum). */
 export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatalog {
   const { all, one, run, atomic } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));
   return {
+    ...createSqliteAttachmentLibrary(storage),
     record: (ws, accountId, messageIds, records) =>
       exclusive(
         atomic(() => {
           for (const r of records)
             run(
-              `INSERT INTO attachment (workspace_id, account_id, message_id, part_id, kind, mime_type, size, extension)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              `INSERT INTO attachment (workspace_id, account_id, message_id, part_id, kind, document_kind, mime_type, size, extension)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT (workspace_id, account_id, message_id, part_id) DO UPDATE SET
-                 kind = excluded.kind, mime_type = excluded.mime_type, size = excluded.size, extension = excluded.extension`,
+                 kind = excluded.kind, document_kind = excluded.document_kind, mime_type = excluded.mime_type,
+                 size = excluded.size, extension = excluded.extension`,
               ws,
               accountId,
               r.messageId,
               r.partId,
               r.kind,
+              r.documentKind,
               r.mimeType,
               r.sizeBytes,
               r.extension,
@@ -123,17 +89,31 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
           partId,
         );
       }),
-    files: (ws, filter, { offset, limit }) =>
+    files: (ws, filter, { offset, limit, after }) =>
       exclusive(() => {
         const w = where(ws, filter);
+        const start =
+          after === undefined
+            ? { sql: "", params: [] }
+            : {
+                sql: " AND (m.received_at < ? OR (m.received_at = ? AND (a.account_id, a.message_id, a.part_id) > (?, ?, ?)))",
+                params: [
+                  after.receivedAt,
+                  after.receivedAt,
+                  after.accountId,
+                  after.messageId,
+                  after.partId,
+                ],
+              };
         return all(
-          `SELECT a.account_id, a.message_id, a.part_id, a.kind, a.mime_type, a.size, a.extension, a.sha256,
+          `SELECT a.account_id, a.message_id, a.part_id, a.kind, a.document_kind, a.mime_type, a.size, a.extension, a.sha256,
              m.received_at, sd.domain AS domain,
              CASE WHEN a.sha256 IS NULL THEN 1 ELSE
                (SELECT count(*) FROM attachment b WHERE b.workspace_id = a.workspace_id AND b.sha256 = a.sha256) END AS copies
-           ${FROM} WHERE ${w.sql}
-           ORDER BY m.received_at DESC, a.message_id, a.part_id LIMIT ? OFFSET ?`,
+           ${FROM} WHERE ${w.sql}${start.sql}
+           ORDER BY m.received_at DESC, a.account_id, a.message_id, a.part_id LIMIT ? OFFSET ?`,
           ...w.params,
+          ...start.params,
           limit,
           offset,
         ).map((r): CatalogFile => {
@@ -143,6 +123,7 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
             messageId: row.message_id,
             partId: row.part_id,
             kind: row.kind,
+            documentKind: row.document_kind,
             mimeType: row.mime_type,
             sizeBytes: row.size,
             extension: row.extension,
@@ -151,20 +132,6 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
             domain: row.domain,
             copies: row.copies,
           };
-        });
-      }),
-    groups: (ws, by, filter, { offset, limit }) =>
-      exclusive(() => {
-        const w = where(ws, filter);
-        return all(
-          `SELECT ${GROUP_KEY[by]} AS key, count(*) AS n, sum(a.size) AS bytes, max(m.received_at) AS latest
-           ${FROM} WHERE ${w.sql} GROUP BY key ORDER BY latest DESC, key LIMIT ? OFFSET ?`,
-          ...w.params,
-          limit,
-          offset,
-        ).map((r) => {
-          const row = groupRow.parse(r);
-          return { key: row.key, count: row.n, sizeBytes: row.bytes, latestAt: row.latest };
         });
       }),
     duplicates: (ws, accountIds, { offset, limit }) =>

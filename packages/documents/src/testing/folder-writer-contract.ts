@@ -39,6 +39,22 @@ export const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
     },
   ),
   check(
+    "a file is read back from its path, and a missing or oversized one reads as nothing (guards a preview of a file that is gone)",
+    async (s) => {
+      const path = unwrap(await s.writer.write(s.folder, ["Invoices"], "a.pdf", bytes(1, 2, 3)));
+      expect(unwrap(await s.writer.read(s.folder, path, 10))).toEqual(bytes(1, 2, 3));
+      expect(unwrap(await s.writer.read(s.folder, path, 2))).toBeNull();
+      expect(unwrap(await s.writer.read(s.folder, "Invoices/missing.pdf", 10))).toBeNull();
+    },
+  ),
+  check(
+    "a path outside the folder is never read (guards reading the person's other files)",
+    async (s) => {
+      unwrap(await s.writer.write(s.folder, [], "a.pdf", bytes(1)));
+      expect(unwrap(await s.writer.read(s.folder, "../a.pdf", 10))).toBeNull();
+    },
+  ),
+  check(
     "a file's hash and the files at the top are readable (guards missing a saved file)",
     async (s) => {
       const path = unwrap(await s.writer.write(s.folder, [], "a.pdf", bytes(1)));

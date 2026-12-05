@@ -10,6 +10,11 @@ export interface SavedDocumentStore {
     accountId: AccountId,
     messageIds: readonly MessageId[],
   ): AsyncResult<ReadonlySet<string>, StorageError>;
+  /** One saved attachment, or null. */
+  get(
+    ws: WorkspaceId,
+    key: { readonly accountId: AccountId; readonly messageId: string; readonly partId: string },
+  ): AsyncResult<SavedDocument | null, StorageError>;
   /** Any saved document with this content, whichever message or account it came from. */
   findByHash(ws: WorkspaceId, sha256: string): AsyncResult<SavedDocument | null, StorageError>;
   /** Records one saved attachment; recording the same one again changes nothing. */
