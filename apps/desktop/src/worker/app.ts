@@ -169,7 +169,15 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
   announce = base.emitAppEvent;
   const ids = { next: (prefix: string) => `${prefix}_${crypto.randomUUID()}` };
-  const documents = composeDocumentProcedures({ adapters, workspaceId, clock, ids, uow, bus });
+  const documents = composeDocumentProcedures({
+    adapters,
+    settings,
+    workspaceId,
+    clock,
+    ids,
+    uow,
+    bus,
+  });
   const handlers: Handlers = {
     procedures: {
       ...base.procedures,

@@ -7,7 +7,7 @@ function glyph(kind: Parameters<typeof DocGlyph>[0]["kind"], issuer?: string) {
   const root = container.querySelector('[data-slot="doc-glyph"]');
   return {
     icon: root?.querySelector("svg")?.getAttribute("class") ?? "",
-    monogram: container.querySelector('[data-slot="doc-monogram"]'),
+    monogram: container.querySelector('[data-slot="monogram"]'),
   };
 }
 

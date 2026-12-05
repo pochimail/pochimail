@@ -1,12 +1,13 @@
 import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
-import { GROUPINGS } from "@pochimail/documents/ports/attachment-catalog";
+import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { FILE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-files";
-import { GROUP_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-groups";
-import { DOCUMENT_PAGE_SIZE } from "@pochimail/documents/use-cases/list-documents";
+import { ISSUER_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-issuers";
+import { DUPLICATE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-duplicates";
+import { PREVIEW_MAX_BYTES } from "@pochimail/documents/use-cases/read-saved-document";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
-/** The Documents screen's reads (#272). Split from contract.ts to keep both files short. */
+/** The Documents screen's reads. Split from contract.ts to keep both files short. */
 const documentFilter = {
   accountIds: z.array(accountId).max(100),
   /** The sender's registrable domain; empty for senders whose domain is not known yet. */
@@ -18,16 +19,27 @@ const documentFilter = {
     .optional(),
 };
 
+const kind = z.enum(DOCUMENT_KINDS);
+/** Where the next go of a save starts: ids and a date, never a name. */
+const saveCursor = z.object({
+  receivedAt: z.string().max(40),
+  accountId,
+  messageId: z.string().min(1).max(200),
+  partId: z.string().min(1).max(200),
+});
+const year = z.string().regex(/^\d{4}$/);
+/** An encoded preview must fit the message limit (protocol.ts): base64 is four characters per three bytes. */
+const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
+
 export const documentsQueries = {
   /**
-   * One page of stored attachments (#365): kind, sender domain, date, size and the live name, with versions stacked
-   * into one row and duplicates counted. `kind` shows one kind (an invoice is told by its name, read live and
-   * never stored); `nextOffset` continues the same query.
+   * One page of stored attachments: kind, sender domain, date, size and the live name, with versions stacked into
+   * one row and duplicates counted. `kind` shows one kind; `nextOffset` continues the same query.
    */
   "documents.files": {
     input: z.object({
       ...documentFilter,
-      kind: z.enum(DOCUMENT_KINDS).optional(),
+      kind: kind.optional(),
       offset: z.number().int().nonnegative().optional(),
     }),
     output: z.object({
@@ -36,7 +48,7 @@ export const documentsQueries = {
           z.object({
             id: z.string().min(1).max(400),
             accountId,
-            kind: z.enum(DOCUMENT_KINDS),
+            kind,
             domain: z.string().max(255).nullable(),
             receivedAt: z.string().max(40),
             sizeBytes: z.number().int().nonnegative(),
@@ -54,27 +66,68 @@ export const documentsQueries = {
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
-  /** Counts by kind, sender domain or date (year or month), from the store alone, one page at a time. */
-  "documents.groups": {
+  /**
+   * The six kinds with how many documents each holds and how many are saved, the folder each is saved to and how
+   * many emails with a document are still to be read (their documents are not counted yet). From the store alone.
+   */
+  "documents.kinds": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.object({
+      kinds: z
+        .array(
+          z.object({
+            kind,
+            count,
+            saved: count,
+            destination: z.object({ folder: z.string().max(1000), own: z.boolean() }).nullable(),
+          }),
+        )
+        .max(DOCUMENT_KINDS.length),
+      /** The folder of every kind without one of its own; null until one is chosen. */
+      fallback: z.string().max(1000).nullable(),
+      /** The rules as the person set them: what `settings.update` changes. */
+      folders: documentFoldersSchema,
+      unread: count,
+    }),
+  },
+  /**
+   * The issuers (sender domains) of one kind in one year, newest first, with their twelve months. Without `year`
+   * the newest year with documents is answered, and `years` lists them all. `domain` is empty when not known yet;
+   * `newest` is the message a display name is read from (`review.senderNames`).
+   */
+  "documents.issuers": {
     input: z.object({
-      ...documentFilter,
-      by: z.enum(GROUPINGS),
+      accountIds: z.array(accountId).max(100),
+      kind,
+      year: year.optional(),
       offset: z.number().int().nonnegative().optional(),
     }),
     output: z.object({
-      groups: z
+      years: z.array(z.object({ year, count })).max(200),
+      year: year.nullable(),
+      issuers: z
         .array(
           z.object({
-            key: z.string().max(255),
+            domain: z.string().max(255),
             count,
-            sizeBytes: z.number().int().nonnegative(),
-            latestAt: z.string().max(40),
+            saved: count,
+            months: z.array(z.object({ count, saved: count })).length(12),
+            newest: z.object({ accountId, messageId: z.string().min(1).max(200) }),
+            /** The newest picture of this issuer saved on this device, to ask `documents.preview` for. */
+            preview: z.object({ accountId, id: z.string().min(1).max(400) }).nullable(),
           }),
         )
-        .max(GROUP_PAGE_SIZE),
-      /** Where the next page starts, or null at the end. */
+        .max(ISSUER_PAGE_SIZE),
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
+  },
+  /** The bytes of a picture saved on this device, to draw it. `none`: nothing to show, a PDF included (ADR 0022). */
+  "documents.preview": {
+    input: z.object({ accountId, id: z.string().min(1).max(400) }),
+    output: z.discriminatedUnion("status", [
+      z.object({ status: z.literal("ok"), base64: z.string().max(PREVIEW_MAX_CHARS) }),
+      z.object({ status: z.literal("none") }),
+    ]),
   },
   /** Contents stored more than once (same SHA-256), the biggest first. */
   "documents.duplicates": {
@@ -91,50 +144,15 @@ export const documentsQueries = {
             sizeBytes: z.number().int().nonnegative(),
           }),
         )
-        .max(DOCUMENT_PAGE_SIZE),
+        .max(DUPLICATE_PAGE_SIZE),
     }),
-  },
-  /**
-   * One page of the senders whose mail carries documents, newest first, over the given accounts (#272), read from the
-   * store alone so it answers at once. `messageId` is the sender's newest email with a document, the one a name is
-   * read from (`review.senderNames`). Counts and dates only: no file name leaves the provider (ADR 0014).
-   */
-  "documents.list": {
-    input: z.object({
-      accountIds: z.array(accountId).max(100),
-      offset: z.number().int().nonnegative().optional(),
-    }),
-    output: z.discriminatedUnion("status", [
-      z.object({
-        status: z.literal("ok"),
-        items: z
-          .array(
-            z.object({
-              accountId,
-              senderKey: z.string().max(300),
-              domain: z.string().max(255).nullable(),
-              messageId: z.string().min(1).max(200),
-              emails: count,
-              lastAt: z.string().max(40),
-              /** Every one of the sender's documents has been saved. */
-              saved: z.boolean(),
-            }),
-          )
-          .max(DOCUMENT_PAGE_SIZE),
-        /** Where the next page starts; null at the end. */
-        nextOffset: z.number().int().nonnegative().nullable(),
-        /** The folder saves go to, or null until one is chosen. */
-        folder: z.string().nullable(),
-      }),
-      z.object({ status: z.literal("failed") }),
-    ]),
   },
 } as const;
 
 export const documentsMutations = {
   /**
-   * Reads the attachment metadata of one account's mail already stored (#365), one bounded batch per call; call again
-   * while `more`. Only the MIME type, size and extension are kept.
+   * Reads the attachment metadata of one account's mail already stored, one bounded batch per call; call again
+   * while `more`. Only the MIME type, size, extension and the kind told from the name are kept.
    */
   "documents.index": {
     input: z.object({ accountId }),
@@ -150,22 +168,34 @@ export const documentsMutations = {
       z.object({ status: z.literal("failed") }),
     ]),
   },
-  /** Main shows the folder dialog; the worker keeps the choice as the place saves go to. `folder: null`: the person cancelled. */
+  /** Main shows the folder dialog and the worker keeps the folder chosen there for the kind (null: the default folder). Cancelling keeps what was there. */
   "documents.chooseFolder": {
-    input: z.undefined(),
-    output: z.object({ folder: z.string().nullable() }),
+    input: z.object({ kind: kind.nullable() }),
+    output: z.undefined(),
   },
-  /** Writes every document of the chosen senders into the chosen folder; the same content is written once. */
+  /**
+   * Saves the documents that are not saved yet and match (nothing named: all of them), each into the folder of its
+   * kind, one go per call: call again with `after: next` until `next` is null, so each document is tried once. The
+   * same content is written once; `busy` while another save runs.
+   */
   "documents.save": {
     input: z.object({
-      senders: z
-        .array(z.object({ accountId, senderKey: z.string().max(300) }))
-        .min(1)
-        .max(DOCUMENT_PAGE_SIZE),
+      accountIds: z.array(accountId).max(100),
+      kind: kind.optional(),
+      domain: documentFilter.domain,
+      datePrefix: documentFilter.datePrefix,
+      after: saveCursor.optional(),
     }),
     output: z.discriminatedUnion("status", [
-      z.object({ status: z.literal("done"), saved: count, alreadySaved: count, failed: count }),
+      z.object({
+        status: z.literal("done"),
+        saved: count,
+        alreadySaved: count,
+        failed: count,
+        next: saveCursor.nullable(),
+      }),
       z.object({ status: z.literal("no-folder") }),
+      z.object({ status: z.literal("busy") }),
       z.object({ status: z.literal("failed") }),
     ]),
   },

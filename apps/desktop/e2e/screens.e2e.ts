@@ -3,6 +3,7 @@ import { launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
+import { settledPages } from "./settled-pages.ts";
 
 skipUnlessBaselineOs();
 
@@ -63,6 +64,7 @@ for (const colorScheme of COLOR_SCHEMES) {
       for (const [name, title] of screens) {
         await page.getByRole("link", { name: title }).click();
         await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+        if (name === "documents") await settledPages(page);
         // After the first minute the line says when it last checked: its words would change the picture.
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }

@@ -1,6 +1,13 @@
 // Guards: the real folder writer corrupting a file, replacing one the person already has, or failing quietly.
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { folderWriterContract } from "@pochimail/documents/testing/folder-writer-contract";
@@ -46,4 +53,12 @@ it("hashes a file bigger than one read, without loading it whole", async () => {
   writeFileSync(join(folder, "big.pdf"), big);
   const hash = await createNodeFolderWriter().sha256Of(folder, "big.pdf");
   expect(unwrap(hash)).toBe(createHash("sha256").update(big).digest("hex"));
+});
+
+it("never reads through a link that leads out of the folder (guards a preview of the person's other files)", async () => {
+  const folder = fresh();
+  const outside = fresh();
+  writeFileSync(join(outside, "secret.pdf"), "private");
+  symlinkSync(join(outside, "secret.pdf"), join(folder, "linked.pdf"));
+  expect(unwrap(await createNodeFolderWriter().read(folder, "linked.pdf", 1000))).toBeNull();
 });

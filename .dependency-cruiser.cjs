@@ -12,7 +12,7 @@ const NOT_SHIPPED = "\\.(test|stories|bench|arch\\.test|e2e)\\.tsx?$|/test-suppo
  * builds at build time. Adding a path here needs a reason in the PR; the list should shrink, not grow.
  */
 const DEV_ONLY_ENTRIES = [
-  "^apps/desktop/src/worker/fixture-adapters\\.ts$",
+  "^apps/desktop/src/worker/(fixture-adapters|demo-documents)\\.ts$",
   "^apps/desktop/src/model-host/fixture-engine\\.ts$",
   "^apps/cli/src/", // the CLI is dev-only and never shipped (ADR 0001)
 ].join("|");

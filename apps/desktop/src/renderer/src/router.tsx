@@ -1,3 +1,4 @@
+import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { MascotPose } from "@pochimail/ui/components/mascot";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
@@ -9,7 +10,6 @@ import {
   lazyRouteComponent,
   Outlet,
   redirect,
-  useRouterState,
 } from "@tanstack/react-router";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { ActivityPage } from "./features/activity/activity-page.tsx";
@@ -41,18 +41,17 @@ function useIdlePose(): MascotPose {
   return resolvedTheme === "dark" ? "night" : "default";
 }
 
-function useShellPose(): MascotPose {
-  const idle = useIdlePose();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  return pathname === "/documents" ? "reading" : idle;
-}
-
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
   // The account selection (switcher) and the Review list live in the URL, so neither is kept in component state.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { account?: string; review?: ReviewFilter | undefined } => ({
+  ): {
+    account?: string;
+    review?: ReviewFilter | undefined;
+    kind?: DocumentKind | undefined;
+    year?: string | undefined;
+  } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
@@ -60,6 +59,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
       typeof search.review === "string" && isReviewFilter(search.review)
         ? search.review
         : undefined,
+    kind: DOCUMENT_KINDS.find((kind) => kind === search.kind),
+    year: typeof search.year === "string" && /^\d{4}$/.test(search.year) ? search.year : undefined,
   }),
 });
 
@@ -70,7 +71,7 @@ const shellRoute = createRoute({
   component: function ShellRoute() {
     return (
       <ScanStatusProvider>
-        <AppFrame pose={useShellPose()} />
+        <AppFrame pose={useIdlePose()} />
       </ScanStatusProvider>
     );
   },

@@ -1,5 +1,5 @@
 import type { AccountId, MessageId } from "@pochimail/kernel/ids";
-import type { BaseKind } from "./document-kind.ts";
+import type { BaseKind, DocumentKind } from "./document-kind.ts";
 
 /** What is stored about one attachment (ADR 0014 addendum): never its name. */
 export interface AttachmentRecord {
@@ -7,6 +7,8 @@ export interface AttachmentRecord {
   readonly messageId: MessageId;
   readonly partId: string;
   readonly kind: BaseKind;
+  /** What a person sees it as, told from the name when it was indexed. */
+  readonly documentKind: DocumentKind;
   readonly mimeType: string;
   readonly sizeBytes: number;
   readonly extension: string;

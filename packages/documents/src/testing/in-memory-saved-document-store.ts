@@ -16,17 +16,28 @@ export function createInMemorySavedDocumentStore(): InMemorySavedDocumentStore {
     async savedFrom(ws, accountId, messageIds) {
       const failure = faults.take();
       if (failure) return err(failure);
+      const wanted = new Set<string>(messageIds);
       return ok(
         new Set(
           rows
             .filter(
-              (r) =>
-                r.workspaceId === ws &&
-                r.accountId === accountId &&
-                messageIds.includes(r.messageId),
+              (r) => r.workspaceId === ws && r.accountId === accountId && wanted.has(r.messageId),
             )
             .map((r) => documentId(r.messageId, r.partId)),
         ),
+      );
+    },
+    async get(ws, key) {
+      const failure = faults.take();
+      if (failure) return err(failure);
+      return ok(
+        rows.find(
+          (r) =>
+            r.workspaceId === ws &&
+            r.accountId === key.accountId &&
+            r.messageId === key.messageId &&
+            r.partId === key.partId,
+        ) ?? null,
       );
     },
     async findByHash(ws, sha256) {

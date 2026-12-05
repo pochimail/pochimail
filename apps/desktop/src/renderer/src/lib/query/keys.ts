@@ -20,7 +20,16 @@ export const queryKeys = {
   /** Without an account this is the prefix that invalidates every account's digest cache. */
   digest: (accountId?: string) =>
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),
-  documents: (accountIds: readonly string[]) => ["documents", accountIds] as const,
+  /** Every Documents read: the prefix that refreshes them after a save. */
+  documents: () => ["documents"] as const,
+  /** Reading attachments of mail not read yet: its own root, so refreshing the counts never restarts it. */
+  documentsRead: (accountIds: readonly string[]) => ["document-reading", accountIds] as const,
+  documentIssuers: (accountIds: readonly string[], kind: string, year: string | undefined) =>
+    ["documents", "issuers", accountIds, kind, year ?? "newest"] as const,
+  /** A drawn first page: its own root, so refreshing the counts never draws it again. */
+  documentThumbnail: (accountId: string, id: string, width: number) =>
+    ["document-thumbnail", accountId, id, width] as const,
+  documentKinds: (accountIds: readonly string[]) => ["documents", "kinds", accountIds] as const,
   settings: () => ["settings"] as const,
   modelsStatus: () => ["models", "status"] as const,
   deviceName: () => ["device", "name"] as const,

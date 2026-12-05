@@ -1,68 +1,80 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { DocumentKind } from "@pochimail/documents/model/document-kind";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
 import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
-import { type DocumentItem, itemKey } from "./document-rows.tsx";
+import type { SaveAnswer } from "./documents-view.ts";
+import { type Selection, saveBatches } from "./save-batches.ts";
 
-export type SaveAnswer = OutputOf<"documents.save">;
+/** Reads the attachments of mail that has documents, a batch at a time until none is left, refreshing the counts as it goes. */
+async function readDocuments(
+  client: RpcClient,
+  accountIds: readonly string[],
+  refresh: () => Promise<void>,
+  stopped: () => boolean,
+) {
+  let indexed = 0;
+  for (const accountId of accountIds)
+    for (let more = true; more && !stopped(); ) {
+      const batch = await client.call("documents.index", { accountId });
+      indexed += batch.indexed;
+      more = batch.more;
+      if (batch.indexed > 0 && !stopped()) await refresh();
+    }
+  return indexed;
+}
 
-/** The Documents screen's data: the paged senders, the folder choice, the selection and the save. Names stay in this cache only (ADR 0014). */
+/**
+ * The Documents screen's data: the counts per kind with their folders, the folder choice, the save, and the reading of
+ * emails not read yet. The last save's answer is told only while the counts are the ones it left: once they change, it is old news.
+ */
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const { accountIds, loaded } = useSelectedAccounts();
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [answer, setAnswer] = useState<SaveAnswer | undefined>();
-  const key = queryKeys.documents(accountIds);
+  const key = queryKeys.documentKinds(accountIds);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() });
 
-  const documents = useInfiniteQuery({
+  const kinds = useQuery({
     queryKey: key,
     enabled: loaded && accountIds.length > 0,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => client.call("documents.list", { accountIds, offset: pageParam }),
-    getNextPageParam: (last) => (last.status === "ok" ? (last.nextOffset ?? undefined) : undefined),
+    queryFn: () => client.call("documents.kinds", { accountIds }),
   });
   const chooseFolder = useMutation({
-    mutationFn: () => client.call("documents.chooseFolder"),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+    mutationFn: (kind: DocumentKind | null) => client.call("documents.chooseFolder", { kind }),
+    onSettled: refresh,
   });
+  const [countsAfterSave, setCountsAfterSave] = useState<number>();
   const save = useMutation({
-    mutationFn: (items: readonly DocumentItem[]) =>
-      client.call("documents.save", {
-        senders: items.map(({ accountId, senderKey }) => ({ accountId, senderKey })),
-      }),
-    onSuccess: async (result) => {
-      setAnswer(result);
-      setSelected(new Set());
-      await queryClient.invalidateQueries({ queryKey: key });
+    mutationFn: (selection: Omit<Selection, "accountIds"> = {}) =>
+      saveBatches(client, { accountIds, ...selection }),
+    onSettled: async () => {
+      await refresh();
+      setCountsAfterSave(queryClient.getQueryState(key)?.dataUpdatedAt);
     },
   });
+  const answered = countsAfterSave === kinds.dataUpdatedAt && !save.isIdle && !save.isPending;
+  const answer: SaveAnswer | undefined = save.isError ? { status: "failed" } : save.data;
+  const lastSave = answered ? answer : undefined;
 
   useIndexSenders(accountIds, key);
-  const first = documents.data?.pages[0];
-  const items =
-    documents.data?.pages.flatMap((page) => (page.status === "ok" ? page.items : [])) ?? [];
-  const toggle = (item: DocumentItem, checked: boolean) =>
-    setSelected((current) => {
-      const next = new Set(current);
-      if (checked) next.add(itemKey(item));
-      else next.delete(itemKey(item));
-      return next;
-    });
+  useQuery({
+    queryKey: queryKeys.documentsRead(accountIds),
+    enabled: accountIds.length > 0,
+    staleTime: 0,
+    queryFn: ({ signal }) => readDocuments(client, accountIds, refresh, () => signal.aborted),
+  });
+
   return {
-    documents,
-    first,
-    items,
-    folder: first?.status === "ok" ? first.folder : null,
-    selected,
-    toggle,
-    chosen: items.filter((item) => selected.has(itemKey(item)) && !item.saved),
+    accountIds,
+    kinds,
     chooseFolder,
     save,
-    answer,
+    lastSave,
+    retrySave: () => save.mutate(save.variables ?? {}),
     noAccount: loaded && accountIds.length === 0,
   };
 }

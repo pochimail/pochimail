@@ -28,6 +28,7 @@ Resizable, minimum 720×560. One markup, restyled by width.
 - 760–960px: sidebar becomes an icon rail.
 - Below 760px: frame goes edge to edge; the ledger drops its proportional bar.
 - Below 560px (phone, companion): top bar, bottom tab bar, single column.
+- Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 
 ## Components
 shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar, sender map), scan status line, scan progress, Pochi presence, document glyph. Only these exist; screen pieces live in the app.

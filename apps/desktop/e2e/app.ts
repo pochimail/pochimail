@@ -17,10 +17,14 @@ export interface AppOptions {
   readonly firstRun?: boolean;
   /** Each provider page takes this many ms, so a scan stays in progress long enough to watch. Default: no delay. */
   readonly scanPaceMs?: number;
+  /** How many documents the demo library holds; none for 0. Default: a few. */
+  readonly documents?: number;
   readonly colorScheme?: ColorScheme;
   /** The language the OS reports (`--lang`); the app follows it until a language is chosen. Default: English. */
   readonly locale?: "en-US" | "fr" | "ja";
-  /** Wait until the page is exactly `WINDOW` big. Needed for pictures; a small CI display (macOS, Windows) may not allow it. */
+  /** The content size of the window; default `WINDOW`. */
+  readonly size?: { readonly width: number; readonly height: number };
+  /** Wait until the page is exactly `WINDOW` (or `size`) big. Needed for pictures; a small CI display (macOS, Windows) may not allow it. */
   readonly exactSize?: boolean;
   /**
    * Real mode: no demo worker. The real worker, database, key and sign-in run, with the OAuth and Gmail clients pointed at
@@ -78,6 +82,7 @@ const environment = (options: AppOptions): Record<string, string> => {
   if (options.firstRun === true) env.POCHIMAIL_DEMO_FIRST_RUN = "1";
   if (options.scanPaceMs !== undefined)
     env.POCHIMAIL_DEMO_SCAN_PACE_MS = String(options.scanPaceMs);
+  if (options.documents !== undefined) env.POCHIMAIL_DEMO_DOCUMENTS = String(options.documents);
   return env;
 };
 
@@ -118,6 +123,7 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
   watch(page);
   for (const problem of await loggedProblems(page)) report(problem);
   // The window shows on ready-to-show; its size and the colour scheme are then fixed before anything is read from it.
+  const size = options.size ?? WINDOW;
   await app.evaluate(
     ({ BrowserWindow }, size) =>
       new Promise<void>((done) => {
@@ -127,12 +133,12 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
         if (window.isVisible()) done();
         else window.once("show", () => done());
       }),
-    WINDOW,
+    size,
   );
   if (options.exactSize === true)
     await page.waitForFunction(
-      (size) => innerWidth === size.width && innerHeight === size.height,
-      WINDOW,
+      (want) => innerWidth === want.width && innerHeight === want.height,
+      size,
     );
   await page.emulateMedia({ colorScheme: options.colorScheme ?? "light", reducedMotion: "reduce" });
   const base = page.url().split("#")[0] ?? page.url();

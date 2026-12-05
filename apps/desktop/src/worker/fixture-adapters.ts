@@ -2,14 +2,9 @@ import type { Account } from "@pochimail/accounts/model/account";
 import { type ActionLog, actionLogSchema, inverseOf } from "@pochimail/actions/model/action";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in-memory-learned-rules";
-import type { DocumentIndex } from "@pochimail/documents/ports/document-index";
-import { createFakeAttachmentSource } from "@pochimail/documents/testing/fake-attachment-source";
-import { createFakeFolderWriter } from "@pochimail/documents/testing/fake-folder-writer";
-import { createInMemoryAttachmentCatalog } from "@pochimail/documents/testing/in-memory-attachment-catalog";
-import { createInMemorySavedDocumentStore } from "@pochimail/documents/testing/in-memory-saved-document-store";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
-import { ok, unwrap } from "@pochimail/kernel/result";
+import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createFakeDisplayFieldsReader } from "@pochimail/testing/fake-display-fields-reader";
@@ -29,9 +24,15 @@ import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
 import type { DeviceName } from "../shared/platform-port.ts";
+import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
-import { DEMO_DOCUMENT_SENDERS, demoMessageId, FILES } from "./demo-document-data.ts";
-import type { DocumentAdapters } from "./documents/document-procedures.ts";
+import {
+  createDemoDocuments,
+  DEMO_DOCUMENT_COUNT,
+  DEMO_DOCUMENT_FOLDERS,
+  demoDisplayFields,
+  demoDocumentList,
+} from "./demo-documents.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
 
@@ -46,56 +47,13 @@ export interface FixtureAdapterOptions {
   /** Messages per provider page (default 100), and how long each takes to arrive so a scan stays in progress (E2E; default none). */
   readonly pageSize?: number;
   readonly pageDelayMs?: number;
+  /** How many documents the demo library holds (default: a few for `small`, a few thousand for `full`). */
+  readonly documents?: number;
 }
 
 const hostOf = (from: string) => from.split("@").at(-1) ?? "";
 
-/** The demo's Documents: invented senders and files on the first selected account, saved to a folder that exists only in memory. */
-const createDemoDocuments = (): DocumentAdapters => {
-  const source = createFakeAttachmentSource();
-  FILES.forEach((file, index) => {
-    source.attach(
-      { messageId: demoMessageId(index), partId: "1", inline: false, ...file },
-      new Uint8Array([index + 1]),
-    );
-  });
-  const store = createInMemorySavedDocumentStore();
-  const index: DocumentIndex = {
-    async senders(ws, accountIds, { offset, limit }) {
-      const [accountId] = accountIds;
-      if (accountId === undefined) return ok([]);
-      const all = await Promise.all(
-        DEMO_DOCUMENT_SENDERS.map(async (sender) => ({
-          accountId,
-          senderKey: sender.key,
-          domain: sender.name,
-          latestMessageId: demoMessageId(sender.files[0]),
-          count: sender.files.length,
-          lastReceivedAt: new Date(FIXTURE_NOW - 86_400_000).toISOString(),
-          saved:
-            unwrap(await store.savedFrom(ws, accountId, sender.files.map(demoMessageId))).size ===
-            sender.files.length,
-        })),
-      );
-      return ok(all.slice(offset, offset + limit));
-    },
-    async messageIdsOfSender(_ws, _accountId, senderKey, limit) {
-      const files = DEMO_DOCUMENT_SENDERS.find((s) => s.key === senderKey)?.files ?? [];
-      return ok(files.map(demoMessageId).slice(0, limit));
-    },
-  };
-  const writer = createFakeFolderWriter();
-  return {
-    index,
-    store,
-    catalog: createInMemoryAttachmentCatalog(),
-    attachments: source,
-    writer,
-    chooseFolder: async () => "/Demo/Documents",
-  };
-};
-
-/** How many of the fixture's own clean-up candidates the demo history already carried out (#114). */
+/** How many of the fixture's own clean-up candidates the demo history already carried out. */
 export const DEMO_HISTORY_CAPS = { archived: 120, trashed: 40, unsubscribed: 30 } as const;
 
 interface DemoPick {
@@ -225,6 +183,11 @@ export async function createFixtureAdapters(
   });
   if (!seeded.ok) throw seeded.error;
 
+  const settings = createInMemorySettingsStore();
+  await settings.save(workspaceId, {
+    ...DEFAULT_APP_SETTINGS,
+    documentFolders: DEMO_DOCUMENT_FOLDERS,
+  });
   const providers = new Map(
     mailbox.accounts.map((account) => {
       const provider = createFixtureMailProvider({
@@ -245,6 +208,8 @@ export async function createFixtureAdapters(
       return [account.id, paced] as const;
     }),
   );
+  const demoDocuments = demoDocumentList(options.documents ?? DEMO_DOCUMENT_COUNT[options.scale]);
+  const demoDocs = demoDisplayFields(demoDocuments);
   const readers = new Map(
     mailbox.accounts.map((account) => [
       account.id,
@@ -257,13 +222,7 @@ export async function createFixtureAdapters(
           sender: hostOf(from),
           domain: hostOf(from),
         })),
-        ...DEMO_DOCUMENT_SENDERS.flatMap((sender) =>
-          sender.files.map((file) => ({
-            id: demoMessageId(file),
-            sender: sender.name,
-            domain: sender.name,
-          })),
-        ),
+        ...demoDocs,
       ]),
     ]),
   );
@@ -277,7 +236,7 @@ export async function createFixtureAdapters(
     uow: store.uow,
     outboxStore: store.outboxStore,
     queue: createInMemoryJobQueue(clock),
-    settings: createInMemorySettingsStore(),
+    settings,
     classifier: options.classifier,
     learnedRules: createInMemoryLearnedRules(),
     providerFor: (account) => {
@@ -288,6 +247,10 @@ export async function createFixtureAdapters(
     displayFor: (account) => readers.get(account.id) ?? createFakeDisplayFieldsReader(),
     deviceName: options.deviceName,
     activity: ALWAYS_VISIBLE,
-    documents: createDemoDocuments(),
+    documents: await createDemoDocuments({
+      workspaceId,
+      accountId: accounts[0]?.id,
+      documents: demoDocuments,
+    }),
   };
 }
