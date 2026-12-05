@@ -128,9 +128,6 @@ export function loadStatus(input: { readonly noAccount: boolean; readonly failed
   return input.failed ? "error" : "ready";
 }
 
-export const countMonths = (months: readonly Month[], state: MonthState) =>
-  months.filter((each) => each.state === state).length;
-
 export interface SaveGroup {
   /** The folder's own kind, or null for the default folder shared by the kinds that have none. */
   readonly kind: DocumentKind | null;

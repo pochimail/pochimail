@@ -80,7 +80,7 @@ describe("section plan", () => {
     );
     const summary = summarize(plan, totals, "newsletter");
     expect(summary.unsubscribe.senders).toBe(2);
-    expect(summary.archive).toEqual({ senders: 1, emails: 26, bytes: 2_600 });
+    expect(summary.archive).toEqual({ senders: 3, emails: 26, bytes: 2_600 });
     expect(summary.trash).toEqual({ senders: 1, emails: 8, bytes: 800 });
     expect(summary.senders).toBe(4);
   });

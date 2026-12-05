@@ -141,7 +141,7 @@ const add = (line: Line, senders: number, emails: number, bytes: number | null):
   bytes: line.bytes + (bytes ?? 0),
 });
 
-/** What the plan does, per decision; an unsubscribed sender's mail is counted in `archive` too. */
+/** What the plan does, per decision; an unsubscribed sender and its mail are counted in `archive` too. */
 export interface PlanSummary {
   readonly archive: Line;
   readonly trash: Line;
@@ -193,13 +193,13 @@ export function summarize(
   const decision = SECTION_DECISION[type];
   if (decision === "unsubscribe") {
     lines.unsubscribe = add(NONE, bulk.unsubscribable, 0, null);
-    lines.archive = add(NONE, bulk.senders - bulk.unsubscribable, bulk.emails, bulk.bytes);
+    lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
   } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
   for (const { row, decision: own } of loadedDecisions(plan)) {
     const { emails, bytes } = reachOf(row);
     if (own === "unsubscribe") {
       lines.unsubscribe = add(lines.unsubscribe, 1, 0, null);
-      lines.archive = add(lines.archive, 0, emails, bytes);
+      lines.archive = add(lines.archive, 1, emails, bytes);
     } else if (own === "keep") lines.keep = add(lines.keep, 1, 0, null);
     else lines[own] = add(lines[own], 1, emails, bytes);
   }

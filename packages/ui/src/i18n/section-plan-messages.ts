@@ -29,16 +29,16 @@ export const sectionPlanMessages = {
     "section.plan.review": { text: "Review and confirm", params: [] },
     "section.plan.confirm": { text: "Confirm", params: [] },
     "section.confirm.unsubscribe": {
-      text: "Unsubscribe from {count, plural, one {# sender} other {# senders}} and archive their emails.",
+      text: "Unsubscribe from {count, plural, one {# sender} other {# senders}}.",
       params: ["count"],
     },
     "section.confirm.archive": {
-      text: "Archive {count, plural, one {# email} other {# emails}}.",
-      params: ["count"],
+      text: "Archive {count, plural, one {# email} other {# emails}} from {senders, plural, one {# sender} other {# senders}}: they leave your inbox and stay in your Archive.",
+      params: ["count", "senders"],
     },
     "section.confirm.trash": {
-      text: "Move {count, plural, one {# email} other {# emails}} to the Trash.",
-      params: ["count"],
+      text: "Move {count, plural, one {# email} other {# emails}} from {senders, plural, one {# sender} other {# senders}} to the Trash.",
+      params: ["count", "senders"],
     },
     "section.confirm.frees": { text: "This frees {size}.", params: ["size"] },
     "section.confirm.keep": {
@@ -103,16 +103,16 @@ export const sectionPlanMessages = {
     "section.plan.review": { text: "Vérifier et confirmer", params: [] },
     "section.plan.confirm": { text: "Confirmer", params: [] },
     "section.confirm.unsubscribe": {
-      text: "Se désabonner de {count, plural, one {# expéditeur} other {# expéditeurs}} et archiver leurs emails.",
+      text: "Se désabonner de {count, plural, one {# expéditeur} other {# expéditeurs}}.",
       params: ["count"],
     },
     "section.confirm.archive": {
-      text: "Archiver {count, plural, one {# email} other {# emails}}.",
-      params: ["count"],
+      text: "Archiver {count, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}} : ils quittent votre boîte de réception et restent dans vos archives.",
+      params: ["count", "senders"],
     },
     "section.confirm.trash": {
-      text: "Mettre {count, plural, one {# email} other {# emails}} à la corbeille.",
-      params: ["count"],
+      text: "Mettre à la corbeille {count, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}.",
+      params: ["count", "senders"],
     },
     "section.confirm.frees": { text: "Cela libère {size}.", params: ["size"] },
     "section.confirm.keep": {
@@ -174,16 +174,16 @@ export const sectionPlanMessages = {
     "section.plan.review": { text: "確認して実行", params: [] },
     "section.plan.confirm": { text: "実行", params: [] },
     "section.confirm.unsubscribe": {
-      text: "{count, number}人の送信者の配信を停止し、そのメールをアーカイブします。",
+      text: "{count, number}人の送信者の配信を停止します。",
       params: ["count"],
     },
     "section.confirm.archive": {
-      text: "{count, number}件のメールをアーカイブします。",
-      params: ["count"],
+      text: "{senders, number}人の送信者の{count, number}件のメールをアーカイブします。受信トレイからはなくなり、アーカイブに残ります。",
+      params: ["count", "senders"],
     },
     "section.confirm.trash": {
-      text: "{count, number}件のメールをゴミ箱へ移します。",
-      params: ["count"],
+      text: "{senders, number}人の送信者の{count, number}件のメールをゴミ箱へ移します。",
+      params: ["count", "senders"],
     },
     "section.confirm.frees": { text: "{size}の空きができます。", params: ["size"] },
     "section.confirm.keep": {

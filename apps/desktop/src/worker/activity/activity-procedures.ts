@@ -19,6 +19,7 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
 interface Settled {
   readonly applied: readonly ActionLog[];
   readonly reversed: boolean;
+  /** The provider refused part or all of the action itself, not of an undo of it. */
   readonly failed: boolean;
 }
 
@@ -28,7 +29,7 @@ function outcomeOf(
 ): Entry["outcome"] {
   if (applied.length > 0) {
     if (reversed) return "undone";
-    return failed ? "failed" : "applied";
+    return failed ? "partial" : "applied";
   }
   return failed || !rows.some((row) => row.outcome === "refused") ? "failed" : "refused";
 }
@@ -42,7 +43,8 @@ function undoOf({ applied, reversed }: Settled): Entry["undo"] {
 
 /**
  * One action's rows (a `pending` row, then its final ones) as one entry. An action that only has its
- * `pending` row is still running or waits for crash recovery (#249): it is not an entry yet.
+ * `pending` row is still running or waits for crash recovery (#249): it is not an entry yet. A failed undo
+ * logs its inverse command as `failed` under the same action: it says the undo failed, not the action.
  */
 function collapse(rows: readonly ActionLog[]): Omit<Entry, "accountId"> | undefined {
   const first = rows[0];
@@ -51,17 +53,20 @@ function collapse(rows: readonly ActionLog[]): Omit<Entry, "accountId"> | undefi
   if (first === undefined || last === undefined || settled.length === 0) return undefined;
   const applied = settled.filter((row) => row.outcome === "applied");
   const undone = settled.filter((row) => row.outcome === "undone").length;
+  const failures = settled.filter((row) => row.outcome === "failed");
   const state: Settled = {
     applied,
     reversed: applied.length > 0 && undone >= applied.length,
-    failed: settled.some((row) => row.outcome === "failed"),
+    failed: failures.some((row) => row.command.kind === first.command.kind),
   };
   return {
     actionId: first.actionId,
     ...(first.batchId === undefined ? {} : { batchId: first.batchId }),
     kind: KINDS.find((k) => k === first.command.kind) ?? "other",
     messageCount: first.command.messageIds.length,
+    changedCount: applied.reduce((sum, row) => sum + row.command.messageIds.length, 0),
     outcome: outcomeOf(state, rows),
+    undoFailed: !state.reversed && failures.some((row) => row.command.kind !== first.command.kind),
     at: last.at,
     undo: undoOf(state),
   };

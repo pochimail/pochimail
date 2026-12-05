@@ -40,7 +40,19 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "The provider did not answer. Nothing was lost.",
+      text: "Gmail or Outlook didn’t answer, so nothing changed. Pick them again under Clean up to try once more.",
+      params: [],
+    },
+    "activity.partial.title": {
+      text: "Changed {changed} of {count, plural, one {# email} other {# emails}}",
+      params: ["changed", "count"],
+    },
+    "activity.partial.detail": {
+      text: "The other {rest} didn’t change. Undo puts back only the {changed} that did.",
+      params: ["rest", "changed"],
+    },
+    "activity.undoFailed.detail": {
+      text: "Undo didn’t go through, so nothing moved back. Try Undo again.",
       params: [],
     },
     "activity.refused.title": {
@@ -117,7 +129,19 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "Le fournisseur n’a pas répondu. Rien n’a été perdu.",
+      text: "Gmail ou Outlook n’a pas répondu, donc rien n’a changé. Choisissez-les de nouveau dans Nettoyer pour réessayer.",
+      params: [],
+    },
+    "activity.partial.title": {
+      text: "{changed} sur {count, plural, one {# email modifié} other {# emails modifiés}}",
+      params: ["changed", "count"],
+    },
+    "activity.partial.detail": {
+      text: "Les {rest} autres n’ont pas changé. Annuler ne remet en place que les {changed} modifiés.",
+      params: ["rest", "changed"],
+    },
+    "activity.undoFailed.detail": {
+      text: "L’annulation n’a pas abouti, rien n’est revenu. Réessayez Annuler.",
       params: [],
     },
     "activity.refused.title": {
@@ -191,7 +215,19 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "プロバイダーから応答がありませんでした。何も失われていません。",
+      text: "GmailまたはOutlookから応答がなかったため、何も変更されていません。もう一度試すには、「整理する」でもう一度選んでください。",
+      params: [],
+    },
+    "activity.partial.title": {
+      text: "{count, plural, other {#件中{changed}件のメールを変更しました}}",
+      params: ["changed", "count"],
+    },
+    "activity.partial.detail": {
+      text: "残りの{rest}件は変更されていません。元に戻すと、変更した{changed}件だけが戻ります。",
+      params: ["rest", "changed"],
+    },
+    "activity.undoFailed.detail": {
+      text: "元に戻せなかったため、何も戻っていません。もう一度「元に戻す」をお試しください。",
       params: [],
     },
     "activity.refused.title": {
