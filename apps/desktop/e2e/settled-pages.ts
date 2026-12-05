@@ -12,3 +12,14 @@ export async function settledPages(page: Page): Promise<void> {
     last = now;
   }
 }
+
+/** Waits until a cleanup section shows Pochi's line and every map box has its sender's name (names are read live). */
+export async function settledSection(page: Page): Promise<void> {
+  await page.locator('[data-slot="pochi-line"]').waitFor();
+  await page.waitForFunction(
+    () =>
+      ![...document.querySelectorAll('[data-slot="sender-box"]')].some((box) =>
+        box.textContent?.startsWith("…"),
+      ),
+  );
+}

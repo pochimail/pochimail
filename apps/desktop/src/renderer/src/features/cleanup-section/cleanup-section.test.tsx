@@ -343,4 +343,48 @@ describe("a cleanup section", () => {
       expect.stringContaining("two@example.test"),
     ]);
   });
+  // Guards: moving a sender's mail to another type lost with the old list (#287), or a move that cannot be taken back.
+  it("moves an open sender's mail to another type at once, and Undo moves it back", async () => {
+    const user = userEvent.setup();
+    const retyped: InputOf<"cleanup.retype">[] = [];
+    setup("/type/promotion", {
+      "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
+      "cleanup.retype": (input) => {
+        retyped.push(input);
+        return {
+          moved: input.messageIds.length,
+          previous: [{ type: "promotion" as const, messageIds: input.messageIds }],
+        };
+      },
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Move to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
+    expect(await screen.findByText(/Moved 2 emails/u)).toBeTruthy();
+    expect(retyped[0]).toEqual({ accountId: "a1", type: "personal", messageIds: ["m1", "m2"] });
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(retyped[1]).toMatchObject({ type: "promotion" }));
+  });
+
+  // Guards: adding a sender's mail to a topic lost with the old list.
+  it("adds an open sender's mail to a topic at once", async () => {
+    const user = userEvent.setup();
+    const { applied } = setup("/type/promotion", {
+      "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
+      "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Add to a topic" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Travel" }));
+    await waitFor(() =>
+      expect(applied[0]).toMatchObject({
+        kind: "label",
+        label: "Travel",
+        messageIds: ["m1", "m2"],
+      }),
+    );
+    expect(await screen.findByText(/Added 2 emails to the topic/u)).toBeTruthy();
+  });
 });

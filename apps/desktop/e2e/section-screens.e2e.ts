@@ -3,6 +3,7 @@ import { type ColorScheme, launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, walkToSetup } from "./onboarding.ts";
+import { settledSection } from "./settled-pages.ts";
 
 skipUnlessBaselineOs();
 
@@ -57,6 +58,7 @@ for (const colorScheme of COLOR_SCHEMES) {
           await expect(
             page.getByRole("region", { name: copy("section.plan.label") }),
           ).toBeVisible();
+          await settledSection(page);
           // A clicked tab keeps the keyboard focus ring; the picture is of the screen at rest.
           await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
           await expect

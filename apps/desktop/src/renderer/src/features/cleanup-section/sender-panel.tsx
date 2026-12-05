@@ -6,13 +6,15 @@ import { ExternalLinkIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { sizeLabel } from "../../lib/size-label.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+import { SenderMore } from "./sender-more.tsx";
 import { useRowNames } from "./sender-names.ts";
 import { WeeklyChart } from "./weekly-chart.tsx";
 
 const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash"];
 
 /**
- * The sender open beside the map or the list: its figures, its weekly chart, what to do with it, and Open in Gmail.
+ * The sender open beside the map or the list: its figures, its weekly chart, what the plan does with it, Open in Gmail,
+ * and the quiet actions that act at once (move to another type, add to a topic).
  * A protected sender asks for an explicit confirm line before any decision (ADR 0012).
  */
 function SenderPanel({
@@ -104,6 +106,7 @@ function SenderPanel({
           <ExternalLinkIcon aria-hidden="true" />
         </Button>
       )}
+      <SenderMore row={row} type={type} t={t} />
     </section>
   );
 }

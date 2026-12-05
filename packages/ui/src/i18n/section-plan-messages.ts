@@ -65,6 +65,10 @@ export const sectionPlanMessages = {
       text: "E archive · U unsubscribe · # Trash · J skip · K back · Z undo · nothing moves until you confirm",
       params: [],
     },
+    "section.sender.none": {
+      text: "I left this sender’s emails alone: they are protected.",
+      params: [],
+    },
   },
   fr: {
     "section.panel.close": { text: "Fermer", params: [] },
@@ -131,6 +135,10 @@ export const sectionPlanMessages = {
       text: "E archiver · U se désabonner · # corbeille · J passer · K revenir · Z annuler · rien ne bouge avant votre confirmation",
       params: [],
     },
+    "section.sender.none": {
+      text: "J’ai laissé les emails de cet expéditeur tels quels : ils sont protégés.",
+      params: [],
+    },
   },
   ja: {
     "section.panel.close": { text: "閉じる", params: [] },
@@ -192,6 +200,10 @@ export const sectionPlanMessages = {
     "section.stack.empty": { text: "決める送信者は残っていません。", params: [] },
     "section.stack.keys": {
       text: "E アーカイブ · U 配信停止 · # ゴミ箱 · J スキップ · K 戻る · Z 元に戻す · 実行するまで何も動きません",
+      params: [],
+    },
+    "section.sender.none": {
+      text: "この送信者のメールは保護されているため、そのままにしました。",
       params: [],
     },
   },

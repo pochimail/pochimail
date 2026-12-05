@@ -127,7 +127,8 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
-  const totals = data.totals.data;
+  // The section waits for its map read too: choosing Map or List before it lands would flip the view once it does.
+  const totals = data.mapLoading ? undefined : data.totals.data;
   const busy = actions.apply.isPending;
   const emails = emailsOf(totals);
   const view = chosenView ?? firstView(data.biggest, emails);
