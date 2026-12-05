@@ -1,7 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
-import { withFolder } from "@pochimail/documents/model/folders";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
+import type { InputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
 import { useIndexSenders } from "../../lib/use-index-senders.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
@@ -14,26 +14,31 @@ export type SaveAnswer =
       readonly alreadySaved: number;
       readonly failed: number;
     }
-  | { readonly status: "no-folder" | "failed" };
+  | { readonly status: "no-folder" | "failed" | "busy" };
 
-/** Saves batch after batch while more wait and the last one made progress: a batch that only fails would repeat forever. */
+/** Saves go after go, each starting after the documents the last one tried, so each document is tried once. */
 async function saveEverything(
   client: RpcClient,
   accountIds: readonly string[],
 ): Promise<SaveAnswer> {
   const total = { saved: 0, alreadySaved: 0, failed: 0 };
+  let after: InputOf<"documents.save">["after"];
   for (;;) {
-    const batch = await client.call("documents.save", { accountIds: [...accountIds] });
+    const batch = await client.call("documents.save", { accountIds: [...accountIds], after });
     if (batch.status !== "done")
       return total.saved + total.alreadySaved > 0 ? { status: "done", ...total } : batch;
     total.saved += batch.saved;
     total.alreadySaved += batch.alreadySaved;
     total.failed += batch.failed;
-    if (!batch.more || batch.saved + batch.alreadySaved === 0) return { status: "done", ...total };
+    if (batch.next === null) return { status: "done", ...total };
+    after = batch.next;
   }
 }
 
-/** Reads the attachments of mail that has documents, a batch at a time until none is left, then refreshes the counts. */
+/** Batches of reading between two refreshes of the counts, so kinds appear while a large mailbox is read. */
+const REFRESH_EVERY = 5;
+
+/** Reads the attachments of mail that has documents, a batch at a time until none is left, refreshing the counts as it goes. */
 async function readDocuments(
   client: RpcClient,
   accountIds: readonly string[],
@@ -41,11 +46,14 @@ async function readDocuments(
   stopped: () => boolean,
 ) {
   let indexed = 0;
+  let batches = 0;
   for (const accountId of accountIds)
     for (let more = true; more && !stopped(); ) {
       const batch = await client.call("documents.index", { accountId });
       indexed += batch.indexed;
       more = batch.more;
+      batches += 1;
+      if (more && batches % REFRESH_EVERY === 0) await refresh();
     }
   if (!stopped() && indexed > 0) await refresh();
   return indexed;
@@ -65,12 +73,7 @@ export function useDocuments() {
     queryFn: () => client.call("documents.kinds", { accountIds }),
   });
   const chooseFolder = useMutation({
-    mutationFn: async (kind: DocumentKind | null) => {
-      const { folder } = await client.call("documents.chooseFolder");
-      const current = kinds.data?.folders;
-      if (folder === null || current === undefined) return;
-      await client.call("settings.update", { documentFolders: withFolder(current, kind, folder) });
-    },
+    mutationFn: (kind: DocumentKind | null) => client.call("documents.chooseFolder", { kind }),
     onSettled: refresh,
   });
   const save = useMutation({

@@ -14,6 +14,7 @@ function resultText(t: T, answer: SaveAnswer): string {
       already: answer.alreadySaved,
       failed: answer.failed,
     });
+  if (answer.status === "busy") return t("documents.result.busy");
   return t(answer.status === "no-folder" ? "documents.result.noFolder" : "documents.result.failed");
 }
 
@@ -23,7 +24,8 @@ export function DocumentsPage() {
   const navigate = useNavigate();
   const d = useDocuments();
   const found = d.kinds.data;
-  const empty = d.noAccount || (found !== undefined && !hasDocuments(found.kinds));
+  const empty =
+    d.noAccount || (found !== undefined && !hasDocuments(found.kinds) && found.unread === 0);
   return (
     <main className={PAGE_MAIN_CLASS}>
       <PageHeading title={t("documents.title")} />
@@ -81,6 +83,16 @@ export function DocumentsPage() {
           {d.save.data !== undefined && (
             <p role="status" aria-live="polite" className="m-0 text-ui text-muted-foreground">
               {resultText(t, d.save.data)}
+            </p>
+          )}
+          {d.save.isError && (
+            <p role="alert" className="m-0 text-ui text-destructive">
+              {t("documents.result.failed")}
+            </p>
+          )}
+          {d.chooseFolder.isError && (
+            <p role="alert" className="m-0 text-ui text-destructive">
+              {t("documents.folder.failed")}
             </p>
           )}
           <ul className="m-0 flex list-none flex-col gap-3 p-0">

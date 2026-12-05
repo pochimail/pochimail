@@ -19,6 +19,11 @@ export const documentsMessages = {
     },
     "documents.result.noFolder": { text: "Choose a folder first.", params: [] },
     "documents.result.failed": { text: "I could not save these documents.", params: [] },
+    "documents.result.busy": {
+      text: "I am still saving your documents. Try again in a moment.",
+      params: [],
+    },
+    "documents.folder.failed": { text: "I could not keep this folder. Try again.", params: [] },
     "documents.kind.invoice": { text: "Invoices", params: [] },
     "documents.kind.payslip": { text: "Payslips", params: [] },
     "documents.kind.id": { text: "IDs", params: [] },
@@ -56,6 +61,11 @@ export const documentsMessages = {
     },
     "documents.result.noFolder": { text: "Choisissez d’abord un dossier.", params: [] },
     "documents.result.failed": { text: "Je n’ai pas pu enregistrer ces documents.", params: [] },
+    "documents.result.busy": {
+      text: "J’enregistre encore vos documents. Réessayez dans un instant.",
+      params: [],
+    },
+    "documents.folder.failed": { text: "Je n’ai pas pu garder ce dossier. Réessayez.", params: [] },
     "documents.kind.invoice": { text: "Factures", params: [] },
     "documents.kind.payslip": { text: "Bulletins de paie", params: [] },
     "documents.kind.id": { text: "Pièces d’identité", params: [] },
@@ -90,6 +100,14 @@ export const documentsMessages = {
     },
     "documents.result.noFolder": { text: "先にフォルダを選んでください。", params: [] },
     "documents.result.failed": { text: "ドキュメントを保存できませんでした。", params: [] },
+    "documents.result.busy": {
+      text: "まだドキュメントを保存しています。少ししてからもう一度お試しください。",
+      params: [],
+    },
+    "documents.folder.failed": {
+      text: "このフォルダを保存できませんでした。もう一度お試しください。",
+      params: [],
+    },
     "documents.kind.invoice": { text: "請求書", params: [] },
     "documents.kind.payslip": { text: "給与明細", params: [] },
     "documents.kind.id": { text: "身分証", params: [] },

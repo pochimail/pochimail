@@ -188,7 +188,6 @@ const mutations = {
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
-      documentFolders: documentFoldersSchema.optional(),
     }),
     output: z.undefined(),
   },

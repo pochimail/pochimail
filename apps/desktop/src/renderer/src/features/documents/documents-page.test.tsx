@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+
+import { withFolder } from "@pochimail/documents/model/folders";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -33,9 +35,12 @@ const library = (kinds: Kind[], over: Partial<Kinds> = {}): Kinds => ({
 
 interface Setup {
   readonly kinds?: Kinds;
+  /** The worker's answer to the n-th save; throwing rejects the call. */
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly failing?: boolean;
   readonly accounts?: boolean;
+  /** How many reads of emails answer that more wait. */
+  readonly unreadBatches?: number;
 }
 
 const setup = (options: Setup = {}) => {
@@ -44,7 +49,8 @@ const setup = (options: Setup = {}) => {
   port2.start();
   let current = options.kinds ?? library([kind("invoice", 3, 1), kind("other", 2, 0)]);
   const saves: InputOf<"documents.save">[] = [];
-  const updates: InputOf<"settings.update">[] = [];
+  const chosen: InputOf<"documents.chooseFolder">[] = [];
+  const reads = { kinds: 0, index: 0 };
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () =>
@@ -60,26 +66,27 @@ const setup = (options: Setup = {}) => {
       }),
       "scan.status": () => [],
       "documents.kinds": () => {
+        reads.kinds += 1;
         if (options.failing) throw new Error("failed");
         return current;
       },
-      "documents.index": () => ({ indexed: 0, more: false }),
+      "documents.index": () => {
+        reads.index += 1;
+        return { indexed: 1, more: reads.index <= (options.unreadBatches ?? 0) };
+      },
       "review.indexSenders": () => ({ indexed: 0 }),
-      "documents.chooseFolder": () => ({ folder: "/Users/me/Documents" }),
-      "settings.update": (input) => {
-        updates.push(input);
-        const folders = input.documentFolders;
-        if (folders !== undefined)
-          current = {
-            ...current,
-            folders,
-            fallback: folders.default,
-            kinds: current.kinds.map((k) => ({
-              ...k,
-              destination:
-                folders.default === null ? null : { folder: folders.default, own: false },
-            })),
-          };
+      "documents.chooseFolder": (input) => {
+        chosen.push(input);
+        const folders = withFolder(current.folders, input.kind, "/Users/me/Documents");
+        current = {
+          ...current,
+          folders,
+          fallback: folders.default,
+          kinds: current.kinds.map((k) => ({
+            ...k,
+            destination: folders.default === null ? null : { folder: folders.default, own: false },
+          })),
+        };
       },
       "documents.save": (input) => {
         saves.push(input);
@@ -88,7 +95,7 @@ const setup = (options: Setup = {}) => {
           saved: 4,
           alreadySaved: 0,
           failed: 0,
-          more: false,
+          next: null,
         };
         if (answer.status === "done")
           current = {
@@ -116,14 +123,14 @@ const setup = (options: Setup = {}) => {
     { initialEntries: ["/documents"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { saves, updates };
+  return { saves, chosen, reads };
 };
 
 describe("documents screen", () => {
   // Guards: counts that do not come from the worker, a folder choice that does not reach the settings, or a save that leaves the counts stale.
   it("shows each kind with its saved count, takes the default folder and saves everything", async () => {
     const user = userEvent.setup();
-    const { saves, updates } = setup();
+    const { saves, chosen } = setup();
     expect(await screen.findByText("1 of 3 saved")).toBeTruthy();
     expect(screen.getByText("0 of 2 saved")).toBeTruthy();
     expect(screen.getByText("Invoices")).toBeTruthy();
@@ -132,7 +139,7 @@ describe("documents screen", () => {
 
     await user.click(screen.getByRole("button", { name: "Choose folder" }));
     expect(await screen.findAllByText("Saving to /Users/me/Documents")).toHaveLength(3);
-    expect(updates).toEqual([{ documentFolders: { default: "/Users/me/Documents", kinds: {} } }]);
+    expect(chosen).toEqual([{ kind: null }]);
 
     await user.click(screen.getByRole("button", { name: "Save all 4" }));
     expect(saves).toEqual([{ accountIds: ["a1"] }]);
@@ -146,7 +153,7 @@ describe("documents screen", () => {
   // Guards: Change on one kind replacing the default folder or another kind's folder.
   it("changes the folder of one kind and keeps the other rules", async () => {
     const user = userEvent.setup();
-    const { updates } = setup({
+    const { chosen } = setup({
       kinds: library([kind("invoice", 3, 1, "/docs"), kind("other", 2, 0, "/docs")], {
         fallback: "/docs",
         folders: { default: "/docs", kinds: { id: "/ids" } },
@@ -154,28 +161,52 @@ describe("documents screen", () => {
     });
     await screen.findByText("Invoices");
     await user.click(screen.getAllByRole("button", { name: "Change folder" })[2] as HTMLElement);
-    expect(updates).toEqual([
-      {
-        documentFolders: { default: "/docs", kinds: { id: "/ids", other: "/Users/me/Documents" } },
-      },
-    ]);
+    expect(chosen).toEqual([{ kind: "other" }]);
   });
 
-  // Guards: a big selection saved only in part, or a batch that only fails repeating for ever.
-  it("saves batch after batch while more wait and stops when one makes no progress", async () => {
+  // Guards: a big selection saved only in part, or each go taking the same documents again.
+  it("saves go after go, each starting where the last one stopped, until none is left", async () => {
     const user = userEvent.setup();
+    const cursor = (messageId: string) => ({
+      receivedAt: "2026-01-02T10:00:00.000Z",
+      accountId: "a1",
+      messageId,
+      partId: "1",
+    });
     const { saves } = setup({
       kinds: library([kind("invoice", 3, 1, "/docs")], { fallback: "/docs" }),
-      save: (calls) =>
-        calls < 3
-          ? { status: "done", saved: 2, alreadySaved: 0, failed: 1, more: true }
-          : { status: "done", saved: 0, alreadySaved: 0, failed: 2, more: true },
+      save: (calls) => ({
+        status: "done",
+        saved: 2,
+        alreadySaved: 0,
+        failed: 1,
+        next: calls < 3 ? cursor(`m${calls}`) : null,
+      }),
     });
     await user.click(await screen.findByRole("button", { name: "Save all 2" }));
     expect(
-      await screen.findByText("4 saved · 0 already saved · 4 could not be saved"),
+      await screen.findByText("6 saved · 0 already saved · 3 could not be saved"),
     ).toBeTruthy();
-    expect(saves).toHaveLength(3);
+    expect(saves.map((save) => save.after)).toEqual([undefined, cursor("m1"), cursor("m2")]);
+  });
+
+  // Guards: a save the window stopped waiting for, or one refused while another runs, looking like nothing happened.
+  it("says so when a save fails or another one is still running", async () => {
+    const user = userEvent.setup();
+    setup({
+      save: (calls) => {
+        if (calls === 1) throw new Error("worker did not answer");
+        return { status: "busy" };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Save all 4" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "I could not save these documents.",
+    );
+    await user.click(screen.getByRole("button", { name: "Save all 4" }));
+    expect(
+      await screen.findByText("I am still saving your documents. Try again in a moment."),
+    ).toBeTruthy();
   });
 
   // Guards: saving with no folder looking like success.
@@ -190,6 +221,20 @@ describe("documents screen", () => {
   it("says how many emails with a document are still being read", async () => {
     setup({ kinds: library([kind("other", 1, 0)], { unread: 12 }) });
     expect(await screen.findByText("Still reading 12 emails with a document.")).toBeTruthy();
+  });
+
+  // Guards: an upgraded library, whose kinds are not told yet, shown as empty while its emails are read.
+  it("is not empty while emails with a document are still being read", async () => {
+    setup({ kinds: library([], { unread: 40 }) });
+    expect(await screen.findByText("Still reading 40 emails with a document.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "No documents found" })).toBeNull();
+  });
+
+  // Guards: counts that stay at their first value until every email of every account is read.
+  it("refreshes the counts while it reads, not only at the end", async () => {
+    const { reads } = setup({ unreadBatches: 10 });
+    await waitFor(() => expect(reads.index).toBe(11));
+    await waitFor(() => expect(reads.kinds).toBeGreaterThanOrEqual(4));
   });
 
   // Guards: a failed read shown as an empty library.
