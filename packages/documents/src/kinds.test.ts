@@ -290,24 +290,23 @@ describe("reading a saved document back", () => {
     return new ReadSavedDocument({ store, writer });
   }
 
-  it("answers a PDF or an image of the device and nothing else (guards reading a file that is not a picture)", async () => {
-    expect(unwrap(await (await saved("a.pdf")).execute(ws, key))).toEqual({
-      format: "pdf",
-      bytes: new Uint8Array([1, 2, 3]),
-    });
-    expect(unwrap(await (await saved("a.JPG")).execute(ws, key))?.format).toBe("image");
+  it("answers an image of the device and nothing else (guards a PDF from an email reaching the window to be parsed)", async () => {
+    expect(unwrap(await (await saved("a.JPG")).execute(ws, key))).toEqual(
+      new Uint8Array([1, 2, 3]),
+    );
+    expect(unwrap(await (await saved("a.pdf")).execute(ws, key))).toBeNull();
     expect(unwrap(await (await saved("a.xlsx")).execute(ws, key))).toBeNull();
   });
 
   it("answers nothing for a file never placed, gone, too big, not saved or an unreadable id (guards a broken thumbnail)", async () => {
     expect(unwrap(await (await saved(null)).execute(ws, key))).toBeNull();
     expect(
-      unwrap(await (await saved("a.pdf", new Uint8Array(700_001))).execute(ws, key)),
+      unwrap(await (await saved("a.png", new Uint8Array(700_001))).execute(ws, key)),
     ).toBeNull();
-    const reader = await saved("a.pdf");
+    const reader = await saved("a.png");
     expect(unwrap(await reader.execute(ws, { accountId: a1, id: "m9/1" }))).toBeNull();
     expect(unwrap(await reader.execute(ws, { accountId: a1, id: "nonsense" }))).toBeNull();
-    const gone = await saved("a.pdf");
+    const gone = await saved("a.png");
     expect(unwrap(await gone.execute(ws, { accountId: a1, id: "m1/2" }))).toBeNull();
   });
 });

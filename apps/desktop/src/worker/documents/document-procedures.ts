@@ -115,11 +115,7 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
       const read = await deps.preview.execute(workspaceId, { accountId: owner.value, id });
       if (!read.ok) throw read.error;
       if (read.value === null) return { status: "none" as const };
-      return {
-        status: "ok" as const,
-        format: read.value.format,
-        base64: Buffer.from(read.value.bytes).toString("base64"),
-      };
+      return { status: "ok" as const, base64: Buffer.from(read.value).toString("base64") };
     },
     "documents.chooseFolder": async ({ kind }) => {
       const folder = await deps.chooseFolder();

@@ -9,7 +9,7 @@ import { createInMemorySavedDocumentStore } from "@pochimail/documents/testing/i
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { FIXTURE_NOW } from "@pochimail/testing/fixture-mailbox/generator";
 import { DEMO_SEED } from "#shared/demo.ts";
-import { demoDocumentPdf } from "#shared/demo-document-pdf.ts";
+import { demoScanPng } from "./demo-scan-png.ts";
 import type { DocumentAdapters } from "./documents/document-procedures.ts";
 
 /** What the demo's Documents hold when nothing else is asked: a handful, and a library with many issuers and three years. */
@@ -54,7 +54,7 @@ const SECOND = [
   "Air",
 ] as const;
 
-/** How many of each hundred documents are of a kind, and the file name the kind's keyword goes in. */
+/** How many of each hundred documents are of a kind, and the file name the kind's keyword goes in: IDs are scans, the rest PDFs. */
 const MIX: readonly {
   kind: DocumentKind;
   share: number;
@@ -64,7 +64,7 @@ const MIX: readonly {
   { kind: "payslip", share: 12, file: (_n, month) => `Payslip-${month}.pdf` },
   { kind: "ticket", share: 12, file: (n) => `Boarding-pass-${n}.pdf` },
   { kind: "contract", share: 7, file: (n) => `Service-contract-${n}.pdf` },
-  { kind: "id", share: 3, file: (n) => `Passport-scan-${n}.pdf` },
+  { kind: "id", share: 3, file: (n) => `Passport-scan-${n}.png` },
   { kind: "other", share: 8, file: (n) => `Brochure-${n}.pdf` },
 ];
 
@@ -77,6 +77,22 @@ interface DemoDocument {
   readonly kind: DocumentKind;
   readonly layout: number;
 }
+
+/** What the demo's provider and folder hold for a file: a scan is a picture, a PDF only needs to be a file. */
+const fileOf = (each: DemoDocument) =>
+  each.name.endsWith(".png")
+    ? {
+        base: "image" as const,
+        mimeType: "image/png",
+        extension: "png",
+        bytes: demoScanPng(each.layout),
+      }
+    : {
+        base: "pdf" as const,
+        mimeType: "application/pdf",
+        extension: "pdf",
+        bytes: new TextEncoder().encode(`%PDF-1.4\n% demo ${each.layout}\n`),
+      };
 
 /** The kind whose share of a hundred covers `roll`. */
 function mixAt(roll: number) {
@@ -140,10 +156,7 @@ const hex = (n: number) => n.toString(16).padStart(64, "0");
 export const demoDisplayFields = (documents: readonly DemoDocument[]) =>
   documents.map((each) => ({ id: each.messageId, sender: each.issuer, domain: each.domain }));
 
-const pdfOf = (pdfs: readonly Uint8Array[], each: DemoDocument) =>
-  pdfs[each.layout] ?? new Uint8Array();
-
-/** Marks a third of the first few thousand documents as saved: their files are in the folder, so their pages can be drawn. */
+/** Marks a third of the first few thousand documents as saved: their files are in the folder, so a scan can be drawn. */
 async function saveSome(
   deps: {
     readonly workspaceId: WorkspaceId;
@@ -152,7 +165,6 @@ async function saveSome(
     readonly writer: ReturnType<typeof createFakeFolderWriter>;
   },
   documents: readonly DemoDocument[],
-  pdfs: readonly Uint8Array[],
 ) {
   for (const [at, each] of documents.slice(0, 3_000).entries()) {
     if (at % 3 !== 0) continue;
@@ -161,13 +173,13 @@ async function saveSome(
       kind: each.kind,
       domain: each.domain,
       receivedAt: each.receivedAt,
-      extension: "pdf",
+      extension: fileOf(each).extension,
       accountFolder: "",
     });
     const destination =
       DEMO_DOCUMENT_FOLDERS.kinds[each.kind] ?? DEMO_DOCUMENT_FOLDERS.default ?? "";
     const path = [...placed.segments, placed.fileName].join("/");
-    deps.writer.seed(`${destination}/${path}`, pdfOf(pdfs, each));
+    deps.writer.seed(`${destination}/${path}`, fileOf(each).bytes);
     await deps.store.add({
       schemaVersion: 1,
       workspaceId: deps.workspaceId,
@@ -185,7 +197,7 @@ async function saveSome(
 
 /**
  * The demo's Documents on the first account: read already (their kinds are the ones their names tell: a test checks), a third of the first few thousand saved with their
- * pages on the device, the rest only in the demo's mail. Files are written to a folder that exists only in memory.
+ * files on the device, the rest only in the demo's mail. Files are written to a folder that exists only in memory.
  */
 export async function createDemoDocuments(options: {
   readonly workspaceId: WorkspaceId;
@@ -198,19 +210,18 @@ export async function createDemoDocuments(options: {
   const writer = createFakeFolderWriter();
   const catalog = createInMemoryAttachmentCatalog([], store);
   if (accountId !== undefined) {
-    const pdfs = Array.from({ length: 5 }, (_, layout) => demoDocumentPdf(layout));
     for (const each of documents) {
-      const bytes = pdfOf(pdfs, each);
+      const file = fileOf(each);
       source.attach(
         {
           messageId: each.messageId,
           partId: "1",
           name: each.name,
-          mimeType: "application/pdf",
-          sizeBytes: bytes.length,
+          mimeType: file.mimeType,
+          sizeBytes: file.bytes.length,
           inline: false,
         },
-        bytes,
+        file.bytes,
       );
       catalog.addMessage({
         accountId,
@@ -225,19 +236,22 @@ export async function createDemoDocuments(options: {
         workspaceId,
         accountId,
         chunk.map((each) => each.messageId),
-        chunk.map((each) => ({
-          accountId,
-          messageId: each.messageId,
-          partId: "1",
-          kind: "pdf" as const,
-          documentKind: each.kind,
-          mimeType: "application/pdf",
-          sizeBytes: pdfOf(pdfs, each).length,
-          extension: "pdf",
-        })),
+        chunk.map((each) => {
+          const file = fileOf(each);
+          return {
+            accountId,
+            messageId: each.messageId,
+            partId: "1",
+            kind: file.base,
+            documentKind: each.kind,
+            mimeType: file.mimeType,
+            sizeBytes: file.bytes.length,
+            extension: file.extension,
+          };
+        }),
       );
     }
-    await saveSome({ workspaceId, accountId, store, writer }, documents, pdfs);
+    await saveSome({ workspaceId, accountId, store, writer }, documents);
   }
   return {
     store,

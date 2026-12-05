@@ -8,7 +8,7 @@ const THUMBNAIL_KEEP_MS = 10 * 60_000;
 const bytesOf = (base64: string): Uint8Array =>
   Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
-/** The first page of a document saved on this device as an image `width` pixels wide, or null while it is drawn, when there is none to draw, or when it could not be drawn. */
+/** A picture saved on this device, drawn `width` pixels wide, or null while it is drawn, when there is none (a PDF is never drawn, ADR 0022), or when it could not be drawn. */
 export function useThumbnail(
   preview: { readonly accountId: string; readonly id: string } | null,
   width: number,
@@ -23,7 +23,7 @@ export function useThumbnail(
       if (preview === null) return null;
       const read = await client.call("documents.preview", preview);
       if (read.status === "none") return null;
-      return renderThumbnail(read.format, bytesOf(read.base64), width);
+      return renderThumbnail(bytesOf(read.base64), width);
     },
   });
   return query.data ?? null;

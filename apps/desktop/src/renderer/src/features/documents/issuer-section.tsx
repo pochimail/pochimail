@@ -96,7 +96,6 @@ export function IssuerSection({
           >
             <MonthStrip className="col-start-3 @max-compact:hidden">
               {letters.map((letter, month) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: twelve fixed months; their letters repeat
                 <MonthStripLabel key={month}>{letter}</MonthStripLabel>
               ))}
             </MonthStrip>

@@ -118,11 +118,7 @@ const setup = (options: Setup = {}) => {
           }
         );
       },
-      "documents.preview": () => ({
-        status: "ok" as const,
-        format: "pdf" as const,
-        base64: "AAAA",
-      }),
+      "documents.preview": () => ({ status: "ok" as const, base64: "AAAA" }),
       "documents.index": () => ({ indexed: 0, more: false }),
       "review.indexSenders": () => ({ indexed: 0 }),
       "review.senderNames": ({ messageIds }) => ({

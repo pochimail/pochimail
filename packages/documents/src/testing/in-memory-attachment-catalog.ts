@@ -77,7 +77,7 @@ const issuerOf = (domain: string, rows: readonly [Row, ...Row[]]): CatalogIssuer
     return { count: inMonth.length, saved: inMonth.filter((row) => row.saved).length };
   });
   const [newest] = rows;
-  const preview = rows.find((row) => row.saved);
+  const preview = rows.find((row) => row.saved && row.record.kind === "image");
   return {
     domain,
     count: rows.length,

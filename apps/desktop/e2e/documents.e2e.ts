@@ -29,16 +29,18 @@ test("Documents shows the kinds, confirms by destination, saves and says they ar
   }
 });
 
-// Guards: a first page that is never drawn under the strict CSP (no worker, no wasm), or drawn for a file that is not on the device.
-test("Documents draws the first page of a saved PDF on this device", async () => {
+// Guards: a saved scan never drawn under the strict CSP, or a PDF drawn at all.
+test("Documents draws a saved scan on this device and shows a PDF's glyph", async () => {
   const running = await launchApp();
   const { page } = running;
   try {
-    await running.open("/documents");
+    await running.open("/documents?kind=id");
     const drawn = page.locator('[data-slot="doc-preview"] img').first();
     await expect(drawn).toBeVisible({ timeout: 15_000 });
     expect(await drawn.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await page.getByRole("button", { name: /^Invoices \d/u }).click();
     await expect(page.locator('[data-slot="doc-glyph"]').first()).toBeVisible();
+    await expect(page.locator('[data-slot="doc-preview"] img')).toHaveCount(0);
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();

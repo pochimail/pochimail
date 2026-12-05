@@ -224,8 +224,8 @@ describe("documents over the real worker", () => {
     expect((await countOf(h, ["not-an-account"], "other"))?.count).toBe(0);
   });
 
-  // Guards: a thumbnail of a file that is not on this device, or of a different file than the issuer's newest saved one.
-  it("lists the issuer's months and shows the first bytes of a saved file only", async () => {
+  // Guards: a thumbnail of a file that is not on this device, of a PDF, or of a different file than the issuer's newest saved picture.
+  it("lists the issuer's months and answers the bytes of a saved picture only", async () => {
     const { h, accountId } = await scannedMailbox();
     const page = await h.client.call("documents.issuers", {
       accountIds: [accountId],
@@ -247,8 +247,7 @@ describe("documents over the real worker", () => {
     expect(preview).not.toBeNull();
     expect(await h.client.call("documents.preview", { accountId, id: preview?.id ?? "" })).toEqual({
       status: "ok",
-      format: "pdf",
-      base64: Buffer.from(pdf(1)).toString("base64"),
+      base64: Buffer.from(new Uint8Array(50_000)).toString("base64"),
     });
     expect(await h.client.call("documents.preview", { accountId, id: "m1/99" })).toEqual({
       status: "none",

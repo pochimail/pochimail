@@ -11,7 +11,10 @@ const accountId = unwrap(AccountId("acc_00000000-0000-4000-8000-000000000002"));
 it("tells every demo file as the kind it was made for, the same way every run", () => {
   const documents = demoDocumentList(600);
   expect(documents).toEqual(demoDocumentList(600));
-  for (const each of documents) expect(kindOf("pdf", each.name), each.name).toBe(each.kind);
+  for (const each of documents)
+    expect(kindOf(each.name.endsWith(".png") ? "image" : "pdf", each.name), each.name).toBe(
+      each.kind,
+    );
   expect(new Set(documents.map((each) => each.kind)).size).toBe(6);
   expect(new Set(documents.map((each) => each.receivedAt.slice(0, 4))).size).toBe(3);
 });
