@@ -1,4 +1,5 @@
 import { RefreshSignals } from "@pochimail/classification/use-cases/refresh-signals";
+import { GetMailboxProfile } from "@pochimail/cleanup/use-cases/get-mailbox-profile";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { makeAccount, WS_A } from "@pochimail/testing/fixtures";
@@ -85,6 +86,42 @@ describe("a mailbox of 100k messages", () => {
 
     expect(figures.scanned).toBe(MESSAGES);
     expect(figures.waiting + figures.important).toBeGreaterThan(0);
+    expect(ms).toBeLessThan(CI_LIMIT_MS);
+  }, 300_000);
+
+  // Guards: a dashboard read that scans the mailbox once per type or per month, or walks every message.
+  it("loads the mailbox over time in about a second, from one aggregate", async () => {
+    const h = await seedMailbox();
+    const { writer } = h.storage;
+    writer
+      .prepare(
+        `UPDATE message SET received_at = strftime('%Y-%m-%dT%H:%M:%fZ', ?, '-' || (rowid % 1000) || ' days'),
+           archived = CASE WHEN rowid % 7 = 0 THEN 1 END, trashed = CASE WHEN rowid % 11 = 0 THEN 1 END
+         WHERE workspace_id = ?`,
+      )
+      .run(NOW.toISOString(), WS_A);
+    const profile = new GetMailboxProfile({ uow: h.uow, clock: { now: () => NOW } });
+    const samples: number[] = [];
+    let result = unwrap(await profile.execute(WS_A));
+    for (let i = 0; i < 3; i++) {
+      samples.push(await milliseconds(async () => (result = unwrap(await profile.execute(WS_A)))));
+    }
+    const ms = samples.sort((a, b) => a - b)[1] as number;
+    process.stderr.write(`[mailbox profile, ${MESSAGES} messages] load ${ms.toFixed(0)} ms\n`);
+    const plan = writer
+      .prepare(
+        `EXPLAIN QUERY PLAN SELECT m.category AS category, substr(m.received_at, 1, 7) AS month, count(*) AS emails,
+             coalesce(sum(CASE WHEN (m.archived IS 1 OR m.trashed IS 1) THEN 1 ELSE 0 END), 0) AS handled
+           FROM message m JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
+           WHERE m.workspace_id = ? AND m.account_id IN (?) GROUP BY m.category, month`,
+      )
+      .all(WS_A, makeAccount().id) as { detail: string }[];
+    process.stderr.write(`[mailbox profile plan] ${plan.map((row) => row.detail).join(" | ")}\n`);
+
+    expect(result.categories.reduce((sum, row) => sum + row.emails, 0)).toBe(MESSAGES);
+    expect(result.categories.every((row) => row.monthly.length === result.months.length)).toBe(
+      true,
+    );
     expect(ms).toBeLessThan(CI_LIMIT_MS);
   }, 300_000);
 

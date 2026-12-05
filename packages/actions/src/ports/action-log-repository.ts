@@ -35,6 +35,8 @@ export interface ActionLogReader {
    * after `MAX_REPLAY_AGE_MS` is closed `failed` with `action.replay_expired`.
    */
   listPending(ws: WorkspaceId, bootSeq: number): AsyncResult<readonly ActionLog[], StorageError>;
+  /** Whether any action was applied (the log is append-only, so an undone one still counts), over these accounts of the workspace, or all when none are named. One read that stops at the first entry. */
+  hasApplied(ws: WorkspaceId, accountIds?: readonly string[]): AsyncResult<boolean, StorageError>;
   /** Every row in write order: one action yields its `pending` row and its final row. */
   list(ws: WorkspaceId, page: PageRequest): AsyncResult<Page<ActionLog>, StorageError>;
 }

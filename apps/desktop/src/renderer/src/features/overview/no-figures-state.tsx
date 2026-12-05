@@ -1,6 +1,6 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { OverviewView } from "./overview-figures.ts";
+import type { OverviewView } from "./overview-state.ts";
 
 /** What replaces the figures: a failed read, no account to read, or an account whose mail has not arrived yet (the sidebar's status line is where a scan starts). */
 export function NoFiguresState({

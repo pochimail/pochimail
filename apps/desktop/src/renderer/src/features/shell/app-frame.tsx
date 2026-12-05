@@ -43,6 +43,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { carryAccount } from "../../lib/nav-search.ts";
 import { isMacDesktop } from "../../lib/platform.ts";
 import { ProviderIcon } from "../../lib/provider-icon.tsx";
 import { queryKeys } from "../../lib/query/keys.ts";
@@ -75,7 +76,7 @@ function NavItem({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active === to} tooltip={label}>
-        <Link to={to} search={(prev) => prev}>
+        <Link to={to} search={carryAccount}>
           <Icon />
           <SidebarMenuLabel>{label}</SidebarMenuLabel>
         </Link>

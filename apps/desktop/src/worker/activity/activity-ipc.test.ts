@@ -130,4 +130,25 @@ describe("activity over the real IPC layer", () => {
     expect(spy.calls).toEqual([]);
     second.close();
   });
+
+  // Guards: the first-time view reading another account's actions, or failing the reply for a scope with none.
+  it("activity.started answers for the whole log and for one account", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    expect(await client.call("activity.started", {})).toEqual({ started: true });
+    expect(await client.call("activity.started", { accountIds: [ACCOUNT] })).toEqual({
+      started: true,
+    });
+    expect(await client.call("activity.started", { accountIds: ["no-such-account"] })).toEqual({
+      started: false,
+    });
+    close();
+  });
 });
