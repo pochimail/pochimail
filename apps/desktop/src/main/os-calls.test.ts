@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { gmailSearchUrl } from "../shared/gmail-search.ts";
 import { osChannels } from "../shared/os-calls.ts";
 import { type OsCallDeps, registerOsCalls } from "./os-calls.ts";
 
@@ -37,6 +38,18 @@ describe("main-process OS calls", () => {
       "nope",
       42,
     ])
+      expect(() => open?.(app, bad)).toThrow();
+    expect(deps.openExternal).toHaveBeenCalledTimes(1);
+  });
+
+  // Guards: Open in Gmail launching any other web page, or a link the page assembled itself.
+  it("opens only a Gmail search link built by gmailSearchUrl", async () => {
+    const { handlers, deps, app } = setup();
+    const open = handlers.get(osChannels.openGmailSearch);
+    const url = gmailSearchUrl({ account: "owner@example.test", domain: "news.example" });
+    await open?.(app, url);
+    expect(deps.openExternal).toHaveBeenCalledWith(url);
+    for (const bad of ["https://evil.example/x", `${url}&x`, "mailto:a@b.c", 42])
       expect(() => open?.(app, bad)).toThrow();
     expect(deps.openExternal).toHaveBeenCalledTimes(1);
   });

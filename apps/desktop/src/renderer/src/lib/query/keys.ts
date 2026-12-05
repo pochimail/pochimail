@@ -12,8 +12,16 @@ export const queryKeys = {
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   /** Whether Pochi has applied anything yet, under the activity root so every action refreshes it. */
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
-  reviewList: (type: string, accountIds: readonly string[], review?: string) =>
-    ["review", "list", type, accountIds, review ?? "all"] as const,
+  /** One page walk of a type's senders: by confidence for a section group, or by an attention filter for a read-only list. */
+  senderPages: (type: string, accountIds: readonly string[], scope: string) =>
+    ["review", "senders", type, accountIds, scope] as const,
+  /** A section's totals per confidence. */
+  section: (type: string, accountIds: readonly string[]) =>
+    ["review", "section", type, accountIds] as const,
+  /** The biggest senders of one account's type, for the map. */
+  sectionMap: (type: string, accountId: string) => ["review", "map", type, accountId] as const,
+  senderVolume: (accountId: string, type: string, senderKey: string) =>
+    ["review", "volume", accountId, type, senderKey] as const,
   /** Live sender names: its own root, so refreshing the lists after an action never re-asks the provider. */
   senderNames: (accountId: string, messageIds: readonly string[]) =>
     ["sender-names", accountId, messageIds] as const,

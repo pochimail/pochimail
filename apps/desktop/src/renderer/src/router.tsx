@@ -13,11 +13,11 @@ import {
 } from "@tanstack/react-router";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { ActivityPage } from "./features/activity/activity-page.tsx";
+import { SectionPage } from "./features/cleanup-section/section-page.tsx";
 import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
-import { TypePage } from "./features/review/type-page.tsx";
 import { useAppearance } from "./features/settings/appearance.tsx";
 import { AppearanceControls } from "./features/settings/appearance-controls.tsx";
 import { SettingsPage } from "./features/settings/settings-page.tsx";
@@ -137,7 +137,7 @@ const overviewRoute = createRoute({
 const typeRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/type/$typeId",
-  component: TypePage,
+  component: SectionPage,
 });
 
 const topicRoute = createRoute({

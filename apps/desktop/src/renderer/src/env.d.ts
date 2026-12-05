@@ -9,6 +9,8 @@ interface Window {
       listener: (screen: import("#shared/notifications.ts").NotificationScreen) => void,
     ) => () => void;
     openMailAppLink: (link: string) => Promise<void>;
+    /** Opens one Gmail search for a sender's domain in the system browser (src/shared/gmail-search.ts). */
+    openGmailSearch: (search: import("#shared/gmail-search.ts").GmailSearch) => Promise<void>;
     showInFinder: (path: string) => Promise<void>;
     chooseFolder: () => Promise<string | null>;
     /** Tells main which theme is on screen, so the Windows and Linux window buttons match it (src/shared/window-chrome.ts). */

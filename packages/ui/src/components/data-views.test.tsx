@@ -162,6 +162,20 @@ it("SenderMap boxes are named buttons that select their sender from the keyboard
 });
 
 // Guards: the grouped box being a label nobody can open, or its picks and emails lost from the box and the table.
+// Guards: a truncated box name with no way to read it in full, or the open sender not marked on the map.
+it("SenderMap boxes carry their full name as a title and mark the selected sender as pressed", () => {
+  render(
+    <SenderMap senders={senders.map((s, i) => ({ ...s, selected: i === 0 }))} onSelect={() => {}}>
+      Emails by sender
+    </SenderMap>,
+  );
+  const boxes = within(
+    document.querySelector('[data-slot="sender-map"]') as HTMLElement,
+  ).getAllByRole("button");
+  expect(boxes.map((b) => b.getAttribute("title"))).toEqual(senders.map((s) => s.label));
+  expect(boxes.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+});
+
 it("SenderMap's tail box is a button with its own words, its picks and a row in the table", async () => {
   const onSelect = vi.fn();
   const user = userEvent.setup();

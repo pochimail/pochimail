@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve } from "node:path";
+import { isGmailSearchUrl } from "../shared/gmail-search.ts";
 import {
   chosenFolderSchema,
   folderPathSchema,
@@ -34,6 +35,14 @@ export const registerOsCalls = (deps: OsCallDeps): void => {
   deps.ipc.handle(
     osChannels.openMailAppLink,
     guarded((link) => deps.openExternal(mailAppLinkSchema.parse(link))),
+  );
+  deps.ipc.handle(
+    osChannels.openGmailSearch,
+    guarded((url) => {
+      if (typeof url !== "string" || !isGmailSearchUrl(url))
+        throw new Error("os call refused: not a Gmail search link");
+      return deps.openExternal(url);
+    }),
   );
   deps.ipc.handle(
     osChannels.showInFinder,

@@ -28,6 +28,7 @@ describe("preload surface", () => {
     expect(Object.keys(api).sort()).toEqual([
       "chooseFolder",
       "onOpenScreen",
+      "openGmailSearch",
       "openMailAppLink",
       "requestWorkerPort",
       "setWindowTheme",
