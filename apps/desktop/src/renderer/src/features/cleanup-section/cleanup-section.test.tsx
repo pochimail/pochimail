@@ -604,6 +604,47 @@ describe("a cleanup section", () => {
     await waitFor(() => expect(calls).toHaveLength(2));
   });
 
+  // Guards: a confirmed plan still running after the section closes while a fill re-keys its senders, so the bulk unsubscribes a sender the person unticked.
+  it("holds the fill until a confirmed plan ends, even once the section is closed", async () => {
+    const user = userEvent.setup();
+    let indexCalls = 0;
+    let typesCalls = 0;
+    let finish: (() => void) | undefined;
+    const { router, scanCompleted } = setup("/type/promotion", {
+      "mailbox.types": () => {
+        typesCalls += 1;
+        return { personal: 4, transactional: 0, notification: 0, newsletter: 0, promotion: 38 };
+      },
+      "review.indexSenders": () => {
+        indexCalls += 1;
+        return { indexed: 0 };
+      },
+      "cleanup.apply": (input) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              batchId: "b1",
+              applied: input.messageIds.length,
+              queued: 0,
+              refused: 0,
+              failed: 0,
+            });
+        }),
+    });
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+    await user.click(within(bar).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(finish).toBeDefined());
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
+    // The event has landed once the counts it makes stale are read again.
+    const counted = typesCalls;
+    await scanCompleted();
+    await waitFor(() => expect(typesCalls).toBeGreaterThan(counted));
+    expect(indexCalls).toBe(0);
+    finish?.();
+    await waitFor(() => expect(indexCalls).toBe(1));
+  });
+
   // Guards: a fill batch that fails leaving the section locked for good.
   it("unlocks when the batch in flight fails", async () => {
     const user = userEvent.setup();
