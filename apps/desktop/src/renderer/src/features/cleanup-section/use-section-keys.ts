@@ -3,6 +3,8 @@ import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 
 /** What the keys change in the plan; nothing moves before the confirmation. */
 interface PlanKeys {
+  readonly decisionOf: (row: SectionRow) => Decision | null;
+  /** Picks the sender; an unpicked protected one gets its confirm line first (ADR 0012). */
   readonly pick: (row: SectionRow) => void;
   readonly decide: (row: SectionRow, decision: Decision) => void;
   readonly undo: () => void;
@@ -41,6 +43,9 @@ function keyAction(
   if (key === "z") return plan.undo;
   if (current === undefined) return undefined;
   const decision = DECISION_KEYS[key];
+  // A protected sender is decided only once its confirm line was accepted: until then the key opens that line.
+  const needsConfirm = current.confidence === "protected" && plan.decisionOf(current) === null;
+  if (decision !== undefined && needsConfirm) return () => plan.pick(current);
   if (decision !== undefined) return () => plan.decide(current, decision);
   if (key === "x" || (key === "h" && current.confidence === "protected"))
     return () => plan.pick(current);
@@ -60,7 +65,7 @@ export function useSectionKeys({
   plan,
   enabled,
 }: {
-  /** The senders the list shows, in order. */
+  /** The senders the list shows, in order; none while the map is on screen, so a row key never acts on a sender out of sight. */
   readonly rows: readonly SectionRow[];
   /** The one-by-one stack's senders, while it is open. */
   readonly stack: readonly SectionRow[];

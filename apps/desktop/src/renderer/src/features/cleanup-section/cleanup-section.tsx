@@ -28,6 +28,23 @@ import { useSectionPlan } from "./use-section-plan.ts";
 
 type View = "map" | "list" | "decide";
 
+const emailsOf = (totals: SectionTotals | undefined): number =>
+  totals === undefined
+    ? 0
+    : (["sure", "call", "kept", "protected"] as const).reduce(
+        (all, confidence) => all + totals[confidence].emails,
+        0,
+      );
+
+/** A section opens on its map, or on its list when the map's own boxes would hold too little of its mail. */
+const firstView = (biggest: readonly SectionRow[], emails: number): View =>
+  opensInList(
+    mapBoxesOf(biggest).reduce((all, box) => all + box.value, 0),
+    emails,
+  )
+    ? "list"
+    : "map";
+
 const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
@@ -47,15 +64,39 @@ function ViewSwitch({ view, onView, t }: { view: View; onView: (view: View) => v
   );
 }
 
-/** The section's title over its loading skeleton, or over the empty state once it holds no mail. */
-function NothingYet({ title, loading, t }: { title: string; loading: boolean; t: T }) {
+type Nothing = "loading" | "failed" | "empty";
+
+/** Why there is nothing to show yet: the read is on its way, it failed, or the section holds no mail. */
+const nothingState = (failed: boolean, totals: SectionTotals | undefined): Nothing => {
+  if (failed) return "failed";
+  return totals === undefined ? "loading" : "empty";
+};
+
+/** The section's title over its loading skeleton, its read error with Retry, or the empty state once it holds no mail. */
+function NothingYet({
+  title,
+  state,
+  onRetry,
+  t,
+}: {
+  title: string;
+  state: Nothing;
+  onRetry: () => void;
+  t: T;
+}) {
   const navigate = useNavigate();
   return (
     <>
       <PageHeading title={title} />
-      {loading ? (
-        <Skeleton className="h-40" />
-      ) : (
+      {state === "loading" && <Skeleton className="h-40" />}
+      {state === "failed" && (
+        <EmptyState
+          role="alert"
+          title={t("section.error")}
+          action={{ label: t("overview.retry"), onClick: onRetry }}
+        />
+      )}
+      {state === "empty" && (
         <EmptyState
           role="status"
           pose="happy"
@@ -88,29 +129,47 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
   const totals = data.totals.data;
   const busy = actions.apply.isPending;
+  const emails = emailsOf(totals);
+  const view = chosenView ?? firstView(data.biggest, emails);
   const keys = useSectionKeys({
-    rows: walkedRows(groups, unfolded),
+    rows: view === "list" ? walkedRows(groups, unfolded) : [],
     stack: groups.call.rows,
-    stacking: chosenView === "decide",
-    plan: { pick: shaped.pick, decide: shaped.decide, undo: shaped.undo },
+    stacking: view === "decide",
+    plan: {
+      decisionOf: shaped.decisionOf,
+      pick: shaped.pick,
+      decide: shaped.decide,
+      undo: shaped.undo,
+    },
     enabled: !busy && totals !== undefined,
   });
 
   const title = t(TYPE_LABELS[type]);
-  const emails = totals === undefined ? 0 : sumOf(totals, (each) => each.emails);
   if (totals === undefined || (emails === 0 && outcome === null))
-    return <NothingYet title={title} loading={totals === undefined} t={t} />;
+    return (
+      <NothingYet
+        title={title}
+        state={nothingState(data.totals.isError, totals)}
+        onRetry={() => void data.totals.refetch()}
+        t={t}
+      />
+    );
   const senders = sumOf(totals, (each) => each.senders);
-  const mapEmails = mapBoxesOf(data.biggest).reduce((all, entry) => all + entry.value, 0);
-  const view: View = chosenView ?? (opensInList(mapEmails, emails) ? "list" : "map");
-  const confirm = () =>
-    actions.apply.mutate(shaped.plan, {
-      onSuccess: (done) => {
-        setOutcome(done);
-        shaped.reset();
-        setOpened(null);
+  const summary = summarize(shaped.plan, totals, type);
+  const confirm = () => {
+    // A new plan gets its own Undo, whatever happened to the last one's.
+    actions.undo.reset();
+    actions.apply.mutate(
+      { plan: shaped.plan, planned: summary.archive.emails + summary.trash.emails },
+      {
+        onSuccess: (done) => {
+          setOutcome(done);
+          shaped.reset();
+          setOpened(null);
+        },
       },
-    });
+    );
+  };
 
   return (
     <>
@@ -195,13 +254,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
           />
         )}
       </div>
-      <PlanBar
-        summary={summarize(shaped.plan, totals, type)}
-        busy={busy}
-        moved={actions.moved}
-        onConfirm={confirm}
-        t={t}
-      />
+      <PlanBar summary={summary} busy={busy} moved={actions.moved} onConfirm={confirm} t={t} />
     </>
   );
 }

@@ -67,6 +67,7 @@ export const sectionMessages = {
       text: "Who writes here, biggest first. Nothing to clean: I only show them.",
       params: [],
     },
+    "section.error": { text: "I couldn’t read this section.", params: [] },
   },
   fr: {
     "section.note": {
@@ -138,6 +139,7 @@ export const sectionMessages = {
       text: "Qui vous écrit, les plus gros d’abord. Rien à nettoyer : je les montre seulement.",
       params: [],
     },
+    "section.error": { text: "Je n’ai pas pu lire cette section.", params: [] },
   },
   ja: {
     "section.note": {
@@ -200,5 +202,6 @@ export const sectionMessages = {
       text: "送信者を多い順に表示します。整理するものはありません。表示するだけです。",
       params: [],
     },
+    "section.error": { text: "このセクションを読み込めませんでした。", params: [] },
   },
 } as const;

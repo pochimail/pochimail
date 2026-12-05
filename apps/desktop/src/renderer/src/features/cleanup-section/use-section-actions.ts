@@ -20,6 +20,8 @@ export interface PlanOutcome {
   readonly left: number;
   /** The batches Undo takes back; an unsubscribe has none (ADR 0013). */
   readonly batchIds: readonly string[];
+  /** A call failed part way: what was done stays done and undoable, the rest was not tried. */
+  readonly failed: boolean;
 }
 
 type Kind = Exclude<Decision, "keep">;
@@ -29,11 +31,20 @@ type Tally = {
   kept: number;
   left: number;
   batchIds: string[];
+  /** The provider was unreachable: the rest waits in the queue and is not asked for again. */
+  stopped: boolean;
 };
 
 /** The calls of one plan over the worker; `onMoved` reports each batch as it lands. */
 function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: number) => void) {
-  const tally: Tally = { moved: 0, unsubscribed: 0, kept: 0, left: 0, batchIds: [] };
+  const tally: Tally = {
+    moved: 0,
+    unsubscribed: 0,
+    kept: 0,
+    left: 0,
+    batchIds: [],
+    stopped: false,
+  };
   const apply = async (
     accountId: string,
     kind: Kind,
@@ -54,9 +65,12 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
       onMoved(answer.applied + answer.queued);
       if (answer.applied > 0) tally.batchIds.push(answer.batchId);
     }
-    return answer.applied + answer.queued;
+    return answer;
   };
-  /** Moves every batch the worker hands out until none is left; a batch that moves nothing ends it, so a refusal never loops. */
+  /**
+   * Moves every batch the worker hands out until none is left. A batch that moves nothing ends it, so a refusal never
+   * loops; so does a queued one (offline): queued mail is not handled yet, so the next batch would hand it out again.
+   */
   const drain = async (
     accountId: string,
     kind: "archive" | "trash",
@@ -66,8 +80,9 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
     for (;;) {
       const { messageIds, more } = await next();
       if (messageIds.length === 0) return;
-      const moved = await apply(accountId, kind, messageIds, includeProtected);
-      if (!more || moved === 0) return;
+      const answer = await apply(accountId, kind, messageIds, includeProtected);
+      if (answer.queued > 0) tally.stopped = true;
+      if (!more || tally.stopped || answer.applied === 0) return;
     }
   };
   /** One unsubscribe per sender, through its newest email (the request is read from that email's own headers). */
@@ -141,19 +156,35 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
       void queryClient.invalidateQueries({ queryKey: [root] });
   };
 
+  /** Runs the plan; a failure part way keeps what was done, so its Undo is still offered. `planned` is the emails the plan said it moves. */
   const apply = useMutation({
-    mutationFn: async (plan: SectionPlan): Promise<PlanOutcome> => {
+    mutationFn: async ({
+      plan,
+      planned,
+    }: {
+      plan: SectionPlan;
+      planned: number;
+    }): Promise<PlanOutcome> => {
       setMoved(0);
       const runner = planRunner(client, type, (emails) => setMoved((done) => done + emails));
       const steps = stepsOf(plan, type);
       const { bulk } = steps;
-      if (bulk !== null)
-        for (const accountId of accountIds)
-          await runner.bulk(accountId, bulk, steps.except.get(accountId) ?? []);
-      for (const { row, decision } of steps.single) await runner.single(row, decision);
-      return runner.tally;
+      let failed = false;
+      try {
+        if (bulk !== null)
+          for (const accountId of accountIds)
+            await runner.bulk(accountId, bulk, steps.except.get(accountId) ?? []);
+        for (const { row, decision } of steps.single) await runner.single(row, decision);
+      } catch {
+        failed = true;
+      }
+      const { tally } = runner;
+      const rest = Math.max(0, planned - tally.moved - tally.left);
+      return { ...tally, left: tally.left + (tally.stopped || failed ? rest : 0), failed };
     },
-    onError: () => toast.error(t("review.failed")),
+    onSuccess: (outcome) => {
+      if (outcome.failed) toast.error(t("review.failed"));
+    },
     onSettled: refresh,
   });
 

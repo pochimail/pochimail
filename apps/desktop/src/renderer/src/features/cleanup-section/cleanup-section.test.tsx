@@ -59,7 +59,9 @@ const totalsOf = (rows: Row[]) => ({
   unsubscribable: rows.filter((r) => r.canUnsubscribe && !r.kept).length,
 });
 
-const setup = (path: string) => {
+type Procedures = Parameters<typeof serveRpc>[1]["procedures"];
+
+const setup = (path: string, over: Partial<Procedures> = {}) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -120,6 +122,7 @@ const setup = (path: string) => {
         notApplied: 0,
         failed: 0,
       }),
+      ...over,
     },
     subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
   });
@@ -191,5 +194,153 @@ describe("a cleanup section", () => {
     expect(await screen.findByText("Sender sure1")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Pick / })).toBeNull();
     expect(screen.queryByRole("region", { name: "Your plan" })).toBeNull();
+  });
+  // Guards: e, # or u deciding a protected sender with no confirm line, or a row key acting on a sender out of sight on the map (ADR 0012).
+  it("sends e on a protected sender to its confirm line, and row keys do nothing on the map", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion");
+    await screen.findByText(/I’d move the mail/u);
+    await user.keyboard("jx");
+    expect(screen.getByText(/2 senders · 20 emails/u)).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Show" }));
+    await user.keyboard("jjjje");
+    expect(await screen.findByRole("button", { name: "Pick it anyway" })).toBeTruthy();
+    expect(
+      (await screen.findByRole("button", { name: "Pick Sender prot" })).getAttribute(
+        "aria-pressed",
+      ),
+    ).toBe("false");
+  });
+
+  // Guards: j/k moving the focus to a row the person cannot see.
+  it("scrolls the focused sender into view as j moves", async () => {
+    const user = userEvent.setup();
+    const scrolled: Element[] = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      setup("/type/promotion");
+      await user.click(await screen.findByRole("tab", { name: "List" }));
+      await screen.findByRole("button", { name: "Pick Sender sure2" });
+      await user.keyboard("jj");
+      await waitFor(() =>
+        expect(scrolled.at(-1)?.getAttribute("data-row")).toBe("a1|d:sure2.example"),
+      );
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
+  });
+
+  // Guards: an offline plan over 20,000 emails that never ends: queued mail is not handled yet and comes back in every batch.
+  it("stops at the first queued batch and counts the rest as left", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    setup("/type/promotion", {
+      "review.senderMessages": () => {
+        asked += 1;
+        return { messageIds: ["m1", "m2"], more: true };
+      },
+      "cleanup.apply": (input) => ({
+        batchId: "b1",
+        applied: 0,
+        queued: input.messageIds.length,
+        refused: 0,
+        failed: 0,
+      }),
+    });
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+    await user.click(within(bar).getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText(/Done: 2 emails moved\. 18 emails left alone/u)).toBeTruthy();
+    expect(asked).toBe(1);
+  });
+
+  // Guards: a failure part way that hides the Undo of what was already moved.
+  it("keeps the Undo of what moved when a later call fails", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    setup("/type/promotion", {
+      "review.senderMessages": () => {
+        asked += 1;
+        if (asked > 1) throw new Error("worker gone");
+        return { messageIds: ["m1", "m2"], more: true };
+      },
+    });
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+    await user.click(within(bar).getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText(/Done: 2 emails moved/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
+  // Guards: the second plan of a visit offering no Undo because the first one was undone.
+  it("offers Undo again for a second plan after the first was undone", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion", {
+      "review.senderMessages": (input) => ({
+        messageIds: "except" in input ? [`m-${Math.random()}`] : [],
+        more: false,
+      }),
+    });
+    const confirm = async () => {
+      const bar = await screen.findByRole("region", { name: "Your plan" });
+      await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+      await user.click(within(bar).getByRole("button", { name: "Confirm" }));
+      return screen.findByRole("button", { name: "Undo" });
+    };
+    await user.click(await confirm());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
+    expect(await confirm()).toBeTruthy();
+  });
+
+  // Guards: a section whose read failed waiting on a skeleton forever.
+  it("says when the section could not be read, and Retry reads it again", async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    setup("/type/promotion", {
+      "review.section": () => {
+        reads += 1;
+        if (reads === 1) throw new Error("storage busy");
+        return {
+          sure: totalsOf(GROUPS.sure),
+          call: totalsOf(GROUPS.call),
+          kept: totalsOf(GROUPS.kept),
+          protected: totalsOf(GROUPS.protected),
+        };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(/I’d move the mail/u)).toBeTruthy();
+  });
+
+  // Guards: one map box summing a company over two accounts while acting on one of them (shown ≠ acted).
+  it("draws one box per account for a company in two accounts, each naming its account", async () => {
+    setup("/type/promotion", {
+      "accounts.list": () => [
+        { id: "a1", provider: "google" as const, displayName: "one@example.test" },
+        { id: "a2", provider: "google" as const, displayName: "two@example.test" },
+      ],
+      "review.section": () => ({
+        sure: { senders: 2, emails: 20, sizeBytes: 2_000_000, unsubscribable: 2 },
+        call: totalsOf([]),
+        kept: totalsOf([]),
+        protected: totalsOf([]),
+      }),
+      "review.senders": (input) => {
+        const items =
+          input.confidence === undefined && input.accountIds.length === 1
+            ? [row("same", { accountId: input.accountIds[0] ?? "" })]
+            : [];
+        return { total: 10, items, nextCursor: null };
+      },
+    });
+    const boxes = await screen.findAllByRole("button", { name: /Sender same/u });
+    expect(boxes.map((box) => box.textContent)).toEqual([
+      expect.stringContaining("one@example.test"),
+      expect.stringContaining("two@example.test"),
+    ]);
   });
 });

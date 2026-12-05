@@ -2,37 +2,21 @@ import { SenderMap } from "@pochimail/ui/components/sender-map";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { formatCount } from "@pochimail/ui/lib/format-number";
 import { splitTail } from "@pochimail/ui/lib/split-tail";
+import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
 const SMALLER = "smaller";
 
-/** One box per company across accounts: the same company in two accounts is one box of their emails added up. */
-interface MapEntry {
-  readonly key: string;
-  /** The biggest of its rows: the one the box names and opens. */
-  readonly first: SectionRow;
-  readonly rows: readonly SectionRow[];
+/** One box per sender group of one account: what a box shows is exactly what acting on it reaches. */
+interface MapBox {
+  readonly row: SectionRow;
   readonly value: number;
 }
 
-const entriesOf = (rows: readonly SectionRow[]): MapEntry[] => {
-  const byKey = new Map<string, MapEntry>();
-  for (const row of rows) {
-    const known = byKey.get(row.senderKey);
-    byKey.set(row.senderKey, {
-      key: row.senderKey,
-      first: known?.first ?? row,
-      rows: [...(known?.rows ?? []), row],
-      value: (known?.value ?? 0) + row.emails,
-    });
-  }
-  return [...byKey.values()];
-};
-
 /** The boxes the map draws on their own, biggest first: the rest of the section shares the tail box. */
-export const mapBoxesOf = (rows: readonly SectionRow[]): MapEntry[] =>
-  splitTail(entriesOf(rows)).shown;
+export const mapBoxesOf = (rows: readonly SectionRow[]): MapBox[] =>
+  splitTail(rows.map((row) => ({ row, value: row.emails }))).shown;
 
 /**
  * The section as a treemap: area is emails, striped when Pochi would act on the sender. Every sender of the section
@@ -61,21 +45,30 @@ export function SenderMapView({
   readonly locale: string;
 }) {
   const shown = mapBoxesOf(rows);
-  const { nameOf } = useRowNames(shown.flatMap((entry) => entry.rows));
-  const byKey = new Map(shown.map((entry) => [entry.key, entry]));
-  const tailSenders = senders - shown.reduce((sum, entry) => sum + entry.rows.length, 0);
-  const tailEmails = emails - shown.reduce((sum, entry) => sum + entry.value, 0);
+  const { nameOf } = useRowNames(shown.map((box) => box.row));
+  const { list, accountIds } = useSelectedAccounts();
+  /** With several accounts the same company can have a box in each: the box names its account. */
+  const accountOf = (row: SectionRow) =>
+    accountIds.length > 1 ? list.find((each) => each.id === row.accountId)?.displayName : undefined;
+  const byKey = new Map(shown.map((box) => [rowKey(box.row), box.row]));
+  const tailSenders = senders - shown.length;
+  const tailEmails = emails - shown.reduce((sum, box) => sum + box.value, 0);
   return (
     <SenderMap
-      senders={shown.map((entry) => {
-        const pick = entry.rows.some(isPicked);
+      senders={shown.map(({ row, value }) => {
+        const pick = isPicked(row);
+        const account = accountOf(row);
         return {
-          id: entry.key,
-          label: nameOf(entry.first) ?? "…",
-          value: entry.value,
-          valueLabel: `${formatCount(entry.value, locale)}${pick ? ` · ${t("section.map.pick")}` : ""}`,
+          id: rowKey(row),
+          label: nameOf(row) ?? "…",
+          value,
+          valueLabel: [
+            formatCount(value, locale),
+            ...(account === undefined ? [] : [account]),
+            ...(pick ? [t("section.map.pick")] : []),
+          ].join(" · "),
           pick,
-          selected: entry.rows.some((row) => rowKey(row) === selected),
+          selected: rowKey(row) === selected,
         };
       })}
       smaller={
@@ -89,9 +82,9 @@ export function SenderMapView({
           : undefined
       }
       onSelect={(id) => {
-        const first = byKey.get(id)?.first;
-        if (first === undefined) onTail();
-        else onOpen(first);
+        const row = byKey.get(id);
+        if (row === undefined) onTail();
+        else onOpen(row);
       }}
     >
       {t("section.map.caption")}

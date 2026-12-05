@@ -2,7 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useAppLocale } from "../../lib/locale.ts";
 import { sizeLabel } from "../../lib/size-label.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
@@ -115,10 +115,17 @@ function SenderRow({
 }) {
   const key = rowKey(row);
   const decision = controls?.decisionOf(row) ?? null;
+  const focused = controls?.focused === key;
+  const item = useRef<HTMLLIElement>(null);
+  // j/k move the focus: the focused sender scrolls into view, as little as needed.
+  useEffect(() => {
+    if (focused) item.current?.scrollIntoView({ block: "nearest" });
+  }, [focused]);
   return (
     <li
+      ref={item}
       data-row={key}
-      data-focused={controls?.focused === key ? "true" : undefined}
+      data-focused={focused ? "true" : undefined}
       className="border-b data-[focused=true]:bg-accent"
     >
       <div className="flex min-w-0 items-center gap-3 px-2 py-3">
