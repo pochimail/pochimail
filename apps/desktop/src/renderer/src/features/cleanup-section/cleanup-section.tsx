@@ -27,12 +27,17 @@ import {
   GROUP_ORDER,
   useGroupPages,
   useSectionData,
+  useSendersReady,
   walkedRows,
 } from "./use-section-data.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
 
 type View = "map" | "list" | "decide";
+
+/** Opens the one-by-one stack while senders are the person's call and it is not open yet. */
+const oneByOne = (totals: SectionTotals, view: View, open: () => void) =>
+  totals.call.senders > 0 && view !== "decide" ? open : undefined;
 
 /** The open sender as loaded now, so its panel says today's figures. */
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
@@ -138,9 +143,15 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
+  const senders = useSendersReady(data.index, () => {
+    shaped.reset();
+    setOpened(null);
+  });
   // The section waits for its map read too: choosing Map or List before it lands would flip the view once it does.
   const totals = data.mapLoading ? undefined : data.totals.data;
   const busy = actions.apply.isPending;
+  // Nothing is picked or confirmed while senders are prepared or a plan runs: rows may change keys under the person.
+  const locked = busy || senders.preparing;
   const emails = emailsOf(totals);
   const view = chosenView ?? firstView(data.biggest, emails);
   const keys = useSectionKeys({
@@ -153,7 +164,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       decide: shaped.decide,
       undo: shaped.undo,
     },
-    enabled: !busy && totals !== undefined,
+    enabled: !locked && totals !== undefined,
   });
 
   const title = t(TYPE_LABELS[type]);
@@ -166,7 +177,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
         t={t}
       />
     );
-  const senders = sumOf(totals, (each) => each.senders);
+  const senderCount = sumOf(totals, (each) => each.senders);
   const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
   const summary = summarize(plan, totals, type);
@@ -189,90 +200,91 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
     <>
       <PageHeading
         title={title}
-        note={t("section.note", { emails, senders })}
+        note={t("section.note", { emails, senders: senderCount })}
         actions={<ViewSwitch view={view} onView={setView} t={t} />}
       />
       <SectionVoice
         type={type}
         totals={totals}
         busy={busy}
+        senders={senders}
         outcome={outcome}
         undone={actions.undo.isSuccess}
         onUndo={actions.undo.mutate}
-        onOneByOne={
-          totals.call.senders > 0 && view !== "decide" ? () => setView("decide") : undefined
-        }
+        onOneByOne={oneByOne(totals, view, () => setView("decide"))}
         t={t}
       />
-      <div
-        className={cn(
-          "grid min-w-0 gap-6",
-          opened !== null && view !== "decide" && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
-        )}
-      >
-        {view === "map" && (
-          <SenderMapView
-            rows={data.biggest}
-            senders={senders}
-            emails={emails}
-            isPicked={(row) => shaped.decisionOf(row) !== null}
-            selected={opened === null ? null : rowKey(opened)}
-            onOpen={setOpened}
-            onTail={() => setView("list")}
-            t={t}
-            locale={locale}
-          />
-        )}
-        {view === "list" && (
-          <SectionGroups
-            groups={groups}
-            totals={totals}
-            controls={{
-              decisionOf: shaped.decisionOf,
-              onPick: shaped.pick,
-              onOpen: setOpened,
-              focused: keys.focused,
-              confirming: shaped.confirming,
-              onConfirm: shaped.confirmProtected,
-              onCancel: shaped.cancelProtected,
-            }}
-            allSure={shaped.plan.sure}
-            onPickSure={shaped.pickSure}
-            onDecideOneByOne={() => setView("decide")}
-            unfolded={unfolded}
-            onUnfold={setUnfolded}
-            t={t}
-          />
-        )}
-        {view === "decide" && (
-          <DecideStack
-            type={type}
-            rows={groups.call.rows}
-            index={keys.stackAt}
-            decisionOf={shaped.decisionOf}
-            onDecide={shaped.decide}
-            onMove={keys.moveStack}
-            onClose={() => setView("list")}
-            t={t}
-          />
-        )}
-        {view !== "decide" && (
-          <OpenedSender
-            row={openedNow}
-            accounts={data.accounts}
-            type={type}
-            decisionOf={shaped.decisionOf}
-            onDecide={shaped.decide}
-            onClose={() => setOpened(null)}
-            onLeft={(row) => {
-              shaped.forget(rowKey(row));
-              setOpened(null);
-            }}
-            t={t}
-          />
-        )}
-      </div>
-      <PlanBar summary={summary} busy={busy} moved={actions.moved} onConfirm={confirm} t={t} />
+      <fieldset disabled={locked} className="contents">
+        <div
+          className={cn(
+            "grid min-w-0 gap-6",
+            opened !== null && view !== "decide" && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
+          )}
+        >
+          {view === "map" && (
+            <SenderMapView
+              rows={data.biggest}
+              senders={senderCount}
+              emails={emails}
+              isPicked={(row) => shaped.decisionOf(row) !== null}
+              selected={opened === null ? null : rowKey(opened)}
+              onOpen={setOpened}
+              onTail={() => setView("list")}
+              t={t}
+              locale={locale}
+            />
+          )}
+          {view === "list" && (
+            <SectionGroups
+              groups={groups}
+              totals={totals}
+              controls={{
+                decisionOf: shaped.decisionOf,
+                onPick: shaped.pick,
+                onOpen: setOpened,
+                focused: keys.focused,
+                confirming: shaped.confirming,
+                onConfirm: shaped.confirmProtected,
+                onCancel: shaped.cancelProtected,
+              }}
+              allSure={shaped.plan.sure}
+              onPickSure={shaped.pickSure}
+              onDecideOneByOne={() => setView("decide")}
+              unfolded={unfolded}
+              onUnfold={setUnfolded}
+              t={t}
+            />
+          )}
+          {view === "decide" && (
+            <DecideStack
+              type={type}
+              rows={groups.call.rows}
+              index={keys.stackAt}
+              decisionOf={shaped.decisionOf}
+              onDecide={shaped.decide}
+              onMove={keys.moveStack}
+              onClose={() => setView("list")}
+              t={t}
+            />
+          )}
+          {view !== "decide" && (
+            <OpenedSender
+              row={openedNow}
+              accounts={data.accounts}
+              type={type}
+              decisionOf={shaped.decisionOf}
+              onDecide={shaped.decide}
+              onClose={() => setOpened(null)}
+              onLeft={(row) => {
+                shaped.forget(rowKey(row));
+                setOpened(null);
+              }}
+              t={t}
+            />
+          )}
+        </div>
+        <PlanBar summary={summary} busy={busy} moved={actions.moved} onConfirm={confirm} t={t} />
+      </fieldset>
     </>
   );
 }

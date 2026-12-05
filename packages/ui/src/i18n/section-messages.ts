@@ -68,6 +68,14 @@ export const sectionMessages = {
       params: [],
     },
     "section.error": { text: "I couldn’t read this section.", params: [] },
+    "section.pochi.preparing": {
+      text: "I’m still sorting your senders by company. One moment.",
+      params: [],
+    },
+    "section.pochi.indexFailed": {
+      text: "I couldn’t sort every sender by company yet.",
+      params: [],
+    },
   },
   fr: {
     "section.note": {
@@ -140,6 +148,14 @@ export const sectionMessages = {
       params: [],
     },
     "section.error": { text: "Je n’ai pas pu lire cette section.", params: [] },
+    "section.pochi.preparing": {
+      text: "Je range encore vos expéditeurs par entreprise. Un instant.",
+      params: [],
+    },
+    "section.pochi.indexFailed": {
+      text: "Je n’ai pas encore pu ranger chaque expéditeur par entreprise.",
+      params: [],
+    },
   },
   ja: {
     "section.note": {
@@ -203,5 +219,13 @@ export const sectionMessages = {
       params: [],
     },
     "section.error": { text: "このセクションを読み込めませんでした。", params: [] },
+    "section.pochi.preparing": {
+      text: "送信者を会社ごとに整理しています。少々お待ちください。",
+      params: [],
+    },
+    "section.pochi.indexFailed": {
+      text: "まだすべての送信者を会社ごとに整理できていません。",
+      params: [],
+    },
   },
 } as const;

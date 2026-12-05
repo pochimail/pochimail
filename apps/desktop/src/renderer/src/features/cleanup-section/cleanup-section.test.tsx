@@ -549,4 +549,62 @@ describe("a cleanup section", () => {
     expect(await within(panel).findByRole("button", { name: "Pick it anyway" })).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "Archive" })).toBeNull();
   });
+  // Guards: picks made while domains are learned keyed s:<hash>, so the re-keyed d:<domain> row shows picked again and the bulk unsubscribes a sender the person had unticked.
+  it("locks picking and confirming while senders are sorted by company, then picks on the new keys", async () => {
+    const user = userEvent.setup();
+    let release: (indexed: number) => void = () => {};
+    let indexedOnce = false;
+    const keyed = (each: Row): Row =>
+      indexedOnce ? each : { ...each, senderKey: `s:${each.senderKey.slice(2)}`, domain: null };
+    setup("/type/promotion", {
+      "review.indexSenders": () => {
+        if (indexedOnce) return { indexed: 0 };
+        return new Promise<{ indexed: number }>((resolve) => {
+          release = (indexed) => {
+            indexedOnce = true;
+            resolve({ indexed });
+          };
+        });
+      },
+      "review.senders": (input) => {
+        const items =
+          input.confidence === undefined ? Object.values(GROUPS).flat() : GROUPS[input.confidence];
+        return { total: 0, items: items.map(keyed), nextCursor: null };
+      },
+    });
+    expect(
+      await screen.findByText("I’m still sorting your senders by company. One moment."),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "List" }));
+    const before = await screen.findByRole("button", { name: "Pick Sender sure1" });
+    expect(before.closest("fieldset")?.disabled).toBe(true);
+    await user.keyboard("jx");
+    release(3);
+    expect(await screen.findByText(/I’d move the mail of the 2 senders/u)).toBeTruthy();
+    const after = await screen.findByRole("button", { name: "Pick Sender sure1" });
+    expect(after.closest("fieldset")?.disabled).toBe(false);
+    expect(after.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      within(screen.getByRole("region", { name: "Your plan" })).getByText(/^2 senders/u),
+    ).toBeTruthy();
+  });
+
+  // Guards: a sort that fails leaving the section locked for good.
+  it("unlocks when sorting senders fails and offers to try again", async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    setup("/type/promotion", {
+      "review.indexSenders": () => {
+        if (fail) throw new Error("provider offline");
+        return { indexed: 0 };
+      },
+    });
+    expect(await screen.findByText(/I couldn’t sort every sender by company yet/u)).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "List" }));
+    const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
+    expect(pick.closest("fieldset")?.disabled).toBe(false);
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByText(/I couldn’t sort every sender/u)).toBeNull());
+  });
 });

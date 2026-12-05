@@ -1,6 +1,7 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
 import type { ReviewFilter } from "../../lib/review-filter.ts";
@@ -79,7 +80,7 @@ export function useSectionData(type: EmailType) {
         }),
     })),
   });
-  useIndexSenders(accountIds, ["review"]);
+  const index = useIndexSenders(accountIds, ["review"]);
   const biggest = maps
     .flatMap((map) => map.data?.items ?? [])
     .sort((a, b) => b.emails - a.emails)
@@ -91,6 +92,8 @@ export function useSectionData(type: EmailType) {
     totals,
     biggest,
     mapLoading: maps.some((map) => map.isPending),
+    /** Learning the senders' domains: while it runs, rows may change keys. */
+    index,
   };
 }
 
@@ -121,3 +124,27 @@ export const walkedRows = (groups: SectionGroupPages, unfolded: Unfolded): Secti
   GROUP_ORDER.filter((confidence) => unfolded.has(confidence)).flatMap(
     (confidence) => groups[confidence].rows,
   );
+
+/**
+ * Whether the senders are still being prepared: while a domain run is in flight, rows can change keys (`s:` becomes
+ * `d:`), so nothing may be picked or confirmed. A run that learned any domain has re-keyed rows: `onRekeyed` then
+ * clears what the person picked under the old keys. A failed run never blocks; it offers to try again.
+ */
+export function useSendersReady(
+  index: Pick<
+    UseQueryResult<number>,
+    "data" | "dataUpdatedAt" | "isFetching" | "isError" | "refetch"
+  >,
+  onRekeyed: () => void,
+) {
+  const [seen, setSeen] = useState(index.dataUpdatedAt);
+  if (index.dataUpdatedAt !== seen) {
+    setSeen(index.dataUpdatedAt);
+    if ((index.data ?? 0) > 0) onRekeyed();
+  }
+  return {
+    preparing: index.isFetching,
+    failed: index.isError && !index.isFetching,
+    retry: () => void index.refetch(),
+  };
+}

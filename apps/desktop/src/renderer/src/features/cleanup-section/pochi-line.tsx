@@ -108,6 +108,7 @@ export function SectionVoice({
   type,
   totals,
   busy,
+  senders,
   outcome,
   undone,
   onUndo,
@@ -117,6 +118,12 @@ export function SectionVoice({
   readonly type: CleanupType;
   readonly totals: SectionTotals;
   readonly busy: boolean;
+  /** The senders' domains being learned, or the last run failed with a way to try again. */
+  readonly senders: {
+    readonly preparing: boolean;
+    readonly failed: boolean;
+    readonly retry: () => void;
+  };
   readonly outcome: PlanOutcome | null;
   /** The plan was taken back: Undo is gone. */
   readonly undone: boolean;
@@ -125,10 +132,23 @@ export function SectionVoice({
   readonly onOneByOne: (() => void) | undefined;
   readonly t: T;
 }) {
-  if (busy)
+  if (busy || senders.preparing)
     return (
       <PochiLine state="thinking" action={null}>
-        {t("section.pochi.working")}
+        {t(busy ? "section.pochi.working" : "section.pochi.preparing")}
+      </PochiLine>
+    );
+  if (senders.failed && outcome === null)
+    return (
+      <PochiLine
+        state="idle"
+        action={
+          <Button variant="ghost" onClick={senders.retry}>
+            {t("overview.retry")}
+          </Button>
+        }
+      >
+        {`${pickSentence(type, totals, t)} ${t("section.pochi.indexFailed")}`}
       </PochiLine>
     );
   return (
