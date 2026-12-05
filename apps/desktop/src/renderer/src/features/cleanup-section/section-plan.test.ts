@@ -163,6 +163,21 @@ describe("section plan", () => {
       bytes: 2_600,
     });
     expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["s1"]);
-    expect(reconcile(plan, []).out.size).toBe(2);
+    expect(reconcile(plan, []).out.size).toBe(0);
+  });
+  // Guards: a bar that shows fewer emails than the run moves, because a sender no longer on any loaded list is still taken off the sure totals.
+  it("counts nothing for a changed sender that is on no loaded list, and finds it again when it is", () => {
+    const gone = row("gone");
+    let plan = toggle(EMPTY_PLAN, gone, "promotion");
+    plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
+    const now = reconcile(plan, [row("other")]);
+    expect(summarize(now, totals, "promotion").trash).toEqual({
+      senders: 3,
+      emails: 30,
+      bytes: 3_000,
+    });
+    expect(stepsOf(now, "promotion").except.size).toBe(0);
+    expect(stepsOf(now, "promotion").single).toEqual([]);
+    expect([...reconcile(plan, [gone]).out.keys()]).toEqual(["a1|gone"]);
   });
 });

@@ -522,4 +522,31 @@ describe("a cleanup section", () => {
       ),
     ).toBe("false");
   });
+  // Guards: a sender that turns protected while its panel is open keeping its decision buttons, so the run moves all its mail with no confirm line (ADR 0012).
+  it("asks for the confirm line again when an open sender turns protected", async () => {
+    const user = userEvent.setup();
+    let nowProtected = false;
+    const asCall = row("call", { confidence: "call", opened: 3, actionableEmails: 6 });
+    const asProtected = { ...asCall, confidence: "protected" as const };
+    const group = (confidence: Row["confidence"] | undefined): Row[] => {
+      if (confidence === undefined) return [...GROUPS.sure, nowProtected ? asProtected : asCall];
+      if (confidence === "call") return nowProtected ? [] : [asCall];
+      if (confidence === "protected") return nowProtected ? [asProtected] : [];
+      return GROUPS[confidence];
+    };
+    setup("/type/promotion", {
+      "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
+      "review.senderMessages": () => ({ messageIds: ["m1"], more: false }),
+      "review.senders": (input) => ({ total: 0, items: group(input.confidence), nextCursor: null }),
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    const panel = await screen.findByRole("region", { name: "Sender call" });
+    expect(within(panel).getByRole("button", { name: "Archive" })).toBeTruthy();
+    nowProtected = true;
+    await user.click(within(panel).getByRole("button", { name: "Add to a topic" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Travel" }));
+    expect(await within(panel).findByRole("button", { name: "Pick it anyway" })).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "Archive" })).toBeNull();
+  });
 });

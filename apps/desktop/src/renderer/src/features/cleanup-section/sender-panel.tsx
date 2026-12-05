@@ -40,7 +40,9 @@ function SenderPanel({
   readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {
-  const [confirmed, setConfirmed] = useState(row.confidence !== "protected");
+  // Read from the row as it is now, never fixed at mount: a sender that turns protected while open asks again.
+  const [accepted, setAccepted] = useState(false);
+  const confirmed = row.confidence !== "protected" || accepted || decision !== null;
   const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
   const domain = row.domain;
   return (
@@ -90,7 +92,7 @@ function SenderPanel({
           <p className="m-0 min-w-0 flex-1 text-caption">
             {t("section.protected.confirm", { count: row.emails })}
           </p>
-          <Button size="sm" variant="secondary" onClick={() => setConfirmed(true)}>
+          <Button size="sm" variant="secondary" onClick={() => setAccepted(true)}>
             {t("section.protected.pick")}
           </Button>
         </div>
