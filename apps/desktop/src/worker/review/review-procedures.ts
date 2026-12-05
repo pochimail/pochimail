@@ -2,8 +2,13 @@ import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/ema
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
 import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
 import type { TypeSummary } from "@pochimail/cleanup/ports/mailbox-facts";
+import type { ConfidenceTotals } from "@pochimail/cleanup/ports/section-reads";
 import { AccountId, type AccountId as AccountIdType } from "@pochimail/kernel/ids";
-import { REVIEW_PAGE_SIZE, SENDER_MESSAGES_MAX } from "#shared/ipc/review-contract.ts";
+import {
+  REVIEW_PAGE_SIZE,
+  SENDER_MESSAGES_MAX,
+  SENDER_VOLUME_WEEKS,
+} from "#shared/ipc/review-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { PROTECTED_CATEGORIES } from "../common/apply-procedure.ts";
 import type { ReviewProcedureDeps } from "./review-deps.ts";
@@ -92,6 +97,8 @@ export function createReviewProcedures(
   Handlers["procedures"],
   | "review.senders"
   | "review.senderMessages"
+  | "review.section"
+  | "review.senderVolume"
   | "review.senderNames"
   | "review.summary"
   | "review.indexSenders"
@@ -99,7 +106,16 @@ export function createReviewProcedures(
   const { uow, workspaceId } = deps;
   return {
     ...createReviewIndexProcedure(deps),
-    "review.senders": async ({ accountIds, type, sort, limit, domain, cursor, review }) => {
+    "review.senders": async ({
+      accountIds,
+      type,
+      sort,
+      limit,
+      domain,
+      cursor,
+      review,
+      confidence,
+    }) => {
       const pageSize = limit ?? REVIEW_PAGE_SIZE;
       const ids = accountIdsOf(accountIds);
       // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
@@ -118,6 +134,7 @@ export function createReviewProcedures(
           offset,
           ...(domain === undefined ? {} : { domain }),
           ...(review === undefined ? {} : { filter: review }),
+          ...(confidence === undefined ? {} : { confidence }),
         }),
       );
       const groups = found.slice(0, pageSize);
@@ -144,6 +161,10 @@ export function createReviewProcedures(
           suspicious: g.suspicious,
           kept: g.kept,
           canUnsubscribe: g.canUnsubscribe,
+          opened: g.opened,
+          confidence: g.confidence,
+          actionableEmails: g.actionable,
+          actionableBytes: g.actionableSize,
         })),
       };
     },
@@ -155,23 +176,71 @@ export function createReviewProcedures(
         );
       return { types: totalsByType(rows) };
     },
-    "review.senderMessages": async ({ accountId, type, senderKeys, review }) => ({
-      messageIds: [
+    "review.section": async ({ accountIds, type }) => {
+      const totals = unwrapOrThrow(
+        await uow.reads.mailboxFacts.confidenceTotals(workspaceId, accountIdsOf(accountIds), {
+          category: type,
+          protectingSignals: PROTECTING_SIGNALS,
+        }),
+      );
+      const wire = ({ senders, emails, size, unsubscribable }: ConfidenceTotals) => ({
+        senders,
+        emails,
+        sizeBytes: size,
+        unsubscribable,
+      });
+      return {
+        sure: wire(totals.sure),
+        call: wire(totals.call),
+        kept: wire(totals.kept),
+        protected: wire(totals.protected),
+      };
+    },
+    "review.senderVolume": async ({ accountId, type, senderKey }) => ({
+      weeks: [
         ...unwrapOrThrow(
-          await uow.reads.mailboxFacts.messageIdsOfSenders(
+          await uow.reads.mailboxFacts.weeklyVolume(
             workspaceId,
             unwrapOrThrow(AccountId(accountId)),
-            type,
-            senderKeys,
-            SENDER_MESSAGES_MAX,
             {
-              protectingSignals: PROTECTING_SIGNALS,
-              ...(review === undefined ? {} : { filter: review }),
+              category: type,
+              key: senderKey,
+              weeks: SENDER_VOLUME_WEEKS,
+              now: deps.clock.now(),
             },
           ),
         ),
       ],
     }),
+    "review.senderMessages": async (input) => {
+      const account = unwrapOrThrow(AccountId(input.accountId));
+      const found = unwrapOrThrow(
+        "confidence" in input
+          ? await uow.reads.mailboxFacts.messageIdsOfConfidence(workspaceId, account, {
+              category: input.type,
+              protectingSignals: PROTECTING_SIGNALS,
+              confidence: input.confidence,
+              except: input.except,
+              limit: SENDER_MESSAGES_MAX + 1,
+            })
+          : await uow.reads.mailboxFacts.messageIdsOfSenders(
+              workspaceId,
+              account,
+              input.type,
+              input.senderKeys,
+              SENDER_MESSAGES_MAX + 1,
+              {
+                protectingSignals: PROTECTING_SIGNALS,
+                ...(input.review === undefined ? {} : { filter: input.review }),
+                ...(input.actionableOnly === undefined ? {} : { actionableOnly: true }),
+              },
+            ),
+      );
+      return {
+        messageIds: found.slice(0, SENDER_MESSAGES_MAX),
+        more: found.length > SENDER_MESSAGES_MAX,
+      };
+    },
     "review.senderNames": async ({ accountId, messageIds }) => {
       const account = unwrapOrThrow(
         await uow.reads.accounts.get(workspaceId, unwrapOrThrow(AccountId(accountId))),

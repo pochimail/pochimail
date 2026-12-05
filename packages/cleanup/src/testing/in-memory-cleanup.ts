@@ -118,6 +118,12 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     senderGroups: async () => ok([]),
     emailsMatching: async () => ok({ emails: 0, size: 0 }),
     messageIdsOfSenders: async () => ok([]),
+    messageIdsOfConfidence: async () => ok([]),
+    weeklyVolume: async (_ws, _accountId, q) => ok(Array.from({ length: q.weeks }, () => 0)),
+    confidenceTotals: async () => {
+      const none = { senders: 0, emails: 0, size: null, unsubscribable: 0 };
+      return ok({ sure: none, call: none, kept: none, protected: none });
+    },
     typeSummary: async () => ok([]),
     unindexedSenders: async () => ok([]),
     handledAmong: async () => ok([]),

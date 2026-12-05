@@ -2,6 +2,8 @@ import type { AsyncResult, Page } from "@pochimail/kernel/common";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { ReviewFilter } from "../policies/review-filters.ts";
+import type { SenderConfidence } from "../policies/sender-confidence.ts";
+import type { SectionReads } from "./section-reads.ts";
 
 /** One stored message as plain data: the label is an opaque string owned by classification. */
 export interface MessageFact {
@@ -109,18 +111,26 @@ export interface SenderGroup {
   readonly canUnsubscribe: boolean;
   /** The sender hash when the group is one sender, else null: Keep rules are per sender. */
   readonly senderHash: string | null;
-  /** The group is one sender the person marked Keep (ADR 0013). */
+  /** Some sender of the group is one the person marked Keep (ADR 0013): the group is never pre-picked. */
   readonly kept: boolean;
+  /** How many of its emails the person opened. */
+  readonly opened: number;
+  /** Its emails an action reaches without asking: sure of their type, sender not kept, no protecting signal (ADR 0012). */
+  readonly actionable: number;
+  /** Combined known size of the actionable emails; null when none is known. */
+  readonly actionableSize: number | null;
+  /** How sure Pochi is about the group (`confidenceOf`): only a sure group is ever pre-picked. */
+  readonly confidence: SenderConfidence;
 }
 
-export const SENDER_GROUP_SORTS = ["impact", "recent", "name"] as const;
+export const SENDER_GROUP_SORTS = ["impact", "volume", "recent", "name"] as const;
 export type SenderGroupSort = (typeof SENDER_GROUP_SORTS)[number];
 
 export interface SenderGroupsQuery {
   readonly category: string;
   /** The signal kinds that protect an email; passed in because cleanup owns that list. */
   readonly protectingSignals: readonly string[];
-  /** `impact` is volume times frequency; `name` is the domain, else the sender hash. */
+  /** `impact` is volume times frequency, `volume` the number of emails; `name` is the domain, else the sender hash. */
   readonly sort: SenderGroupSort;
   readonly limit: number;
   readonly offset: number;
@@ -131,6 +141,8 @@ export interface SenderGroupsQuery {
    * a protecting signal (ADR 0012), so what a row shows is what an action reaches.
    */
   readonly filter?: ReviewFilter;
+  /** Only the groups of this confidence. Read it without `filter`: a filter narrows the mail a confidence is read from. */
+  readonly confidence?: SenderConfidence;
 }
 
 /** The emails a list counts and their combined size in bytes; 0 when the provider reported none. */
@@ -156,6 +168,17 @@ export interface TypeSummary {
   readonly canUnsubscribe: number;
 }
 
+/** The sender reads: groups, their sections, the ids of their mail. */
+export type SenderReads = Pick<
+  MailboxFacts,
+  | keyof SectionReads
+  | "senderGroups"
+  | "emailsMatching"
+  | "messageIdsOfSenders"
+  | "typeSummary"
+  | "unindexedSenders"
+>;
+
 /** A sender whose domain is not known yet, with the message its domain is read from. */
 export interface UnindexedSender {
   readonly senderHash: string;
@@ -163,7 +186,7 @@ export interface UnindexedSender {
 }
 
 /** What cleanup reads about mail, as plain data. The adapter maps it from the other domains' rows. */
-export interface MailboxFacts {
+export interface MailboxFacts extends SectionReads {
   accountIds(ws: WorkspaceId): AsyncResult<readonly AccountId[], StorageError>;
   /** Newest first, like the mailbox listing. */
   query(ws: WorkspaceId, q: MessageFactsQuery): AsyncResult<Page<MessageFact>, StorageError>;
@@ -214,7 +237,10 @@ export interface MailboxFacts {
     category: string,
     keys: readonly string[],
     limit: number,
-    listed?: Pick<SenderGroupsQuery, "protectingSignals" | "filter">,
+    listed?: Pick<SenderGroupsQuery, "protectingSignals" | "filter"> & {
+      /** Only the mail an action reaches without asking: sure of its type, sender not kept, no protecting signal (ADR 0012). */
+      readonly actionableOnly?: boolean;
+    },
   ): AsyncResult<readonly MessageId[], StorageError>;
   /** Of these messages, the ones the person already archived or moved to Trash; an undone action leaves the list. */
   handledAmong(

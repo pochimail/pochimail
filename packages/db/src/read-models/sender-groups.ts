@@ -1,10 +1,27 @@
-import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
+import { SENDER_CONFIDENCES } from "@pochimail/cleanup/policies/sender-confidence";
+import type {
+  SenderGroup,
+  SenderGroupsQuery,
+  SenderReads,
+} from "@pochimail/cleanup/ports/mailbox-facts";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
-import { FROM_DECIDED, filterSql, GROUP_KEY, KEPT, PROTECTING } from "./sender-group-sql.ts";
+import { sectionReadsOver } from "./section-reads.ts";
+import {
+  ACTIONABLE,
+  ACTIONABLE_MAIL,
+  FROM_DECIDED,
+  filterSql,
+  GROUP_KEY,
+  KEPT,
+  OPENED,
+  PROTECTING,
+  UNSURE,
+  withCertainty,
+} from "./sender-group-sql.ts";
 
 const groupRow = z.object({
   gkey: z.string(),
@@ -20,6 +37,10 @@ const groupRow = z.object({
   unsub: z.number(),
   one_sender: z.string().nullable(),
   kept: z.number(),
+  opened_n: z.number(),
+  actionable: z.number(),
+  actionable_size: z.number().nullable(),
+  certainty: z.enum(SENDER_CONFIDENCES),
 });
 
 const summaryRow = z.object({
@@ -36,70 +57,92 @@ const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSch
 /** Days between the first and last message, at least one week, as weeks: the divisor of the frequency. */
 const WEEKS = "max(1.0, (julianday(max(m.received_at)) - julianday(min(m.received_at))) / 7.0)";
 const ORDER = {
-  impact: `count(*) * (count(*) / ${WEEKS}) DESC, gkey`,
+  volume: "n DESC, gkey",
+  impact: "n * (n / weeks) DESC, gkey",
   recent: "last_at DESC, gkey",
   name: "coalesce(domain, one_sender), gkey",
 } as const;
+
+/** The stored row of one group as the port's `SenderGroup`. */
+const groupOf = (r: unknown): SenderGroup => {
+  const g = groupRow.parse(r);
+  return {
+    key: g.gkey,
+    domain: g.domain,
+    senders: g.senders,
+    latestMessageId: g.latest_id,
+    count: g.n,
+    firstReceivedAt: g.first_at,
+    lastReceivedAt: g.last_at,
+    size: g.size,
+    suspicious: g.suspicious > 0,
+    protecting: g.protecting > 0,
+    canUnsubscribe: g.unsub > 0,
+    senderHash: g.one_sender,
+    kept: g.kept === 1,
+    opened: g.opened_n,
+    actionable: g.actionable,
+    actionableSize: g.actionable_size,
+    confidence: g.certainty,
+  };
+};
+
+/** One page of one account's groups for the query: the SQL and what it binds, in order. */
+function groupPageSql(
+  ws: string,
+  accountId: string,
+  q: SenderGroupsQuery,
+): { sql: string; params: unknown[] } {
+  const { where, params, having } = filterSql(q.filter, {
+    ws,
+    accountIds: [accountId],
+    category: q.category,
+    protectingSignals: q.protectingSignals,
+  });
+  const byCompany = q.domain === undefined;
+  const sql = `${withCertainty(`SELECT ${byCompany ? GROUP_KEY : "'s:' || m.sender_hash"} AS gkey, sd.domain AS domain, count(DISTINCT m.sender_hash) AS senders,
+       m.id AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
+       sum(m.size) AS size, sum(m.suspicious_reason_code IS NOT NULL) AS suspicious,
+       ${PROTECTING}, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}, ${OPENED}, ${UNSURE}, ${ACTIONABLE},
+       CASE WHEN count(DISTINCT m.sender_hash) = 1 THEN m.sender_hash END AS one_sender,
+       ${WEEKS} AS weeks
+     ${FROM_DECIDED}
+     WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
+       ${byCompany ? "" : "AND sd.domain = ?"} AND ${NOT_HANDLED} AND ${where}
+     GROUP BY ${byCompany ? "gkey" : "m.sender_hash"}
+     HAVING ${having}`)}
+     ${q.confidence === undefined ? "" : "WHERE certainty = ?"}
+     ORDER BY ${ORDER[q.sort]} LIMIT ? OFFSET ?`;
+  return {
+    sql,
+    params: [
+      JSON.stringify(q.protectingSignals),
+      ws,
+      accountId,
+      q.category,
+      ...(q.domain === undefined ? [] : [q.domain]),
+      ...params,
+      ...(q.confidence === undefined ? [] : [q.confidence]),
+      Math.max(1, Math.floor(q.limit)),
+      Math.max(0, Math.floor(q.offset)),
+      { protecting: JSON.stringify(q.protectingSignals) },
+    ],
+  };
+}
 
 /**
  * The review lists' groups and summaries, aggregated in SQL: counts, dates and flags from the stored rows, never a
  * message at a time. Only mail with a decision counts, like the sidebar, and archived or trashed mail does not. The one `max()` makes SQLite hand back the
  * id of the newest message beside it.
  */
-export function senderGroupsOver(
-  db: Database,
-): Pick<
-  MailboxFacts,
-  "senderGroups" | "emailsMatching" | "messageIdsOfSenders" | "typeSummary" | "unindexedSenders"
-> {
+export function senderGroupsOver(db: Database): SenderReads {
   const { all, one } = sqlHelpers(db);
   return {
+    ...sectionReadsOver(db),
     senderGroups: async (ws, accountId, q) =>
       guard(() => {
-        const { where, params, having } = filterSql(q.filter, {
-          ws,
-          accountIds: [accountId],
-          category: q.category,
-          protectingSignals: q.protectingSignals,
-        });
-        return all(
-          `SELECT ${q.domain === undefined ? GROUP_KEY : "'s:' || m.sender_hash"} AS gkey, sd.domain AS domain, count(DISTINCT m.sender_hash) AS senders,
-             m.id AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
-             sum(m.size) AS size, sum(m.suspicious_reason_code IS NOT NULL) AS suspicious,
-             ${PROTECTING}, sum(m.has_list_unsubscribe) AS unsub, ${KEPT},
-             CASE WHEN count(DISTINCT m.sender_hash) = 1 THEN m.sender_hash END AS one_sender
-           ${FROM_DECIDED}
-           WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
-             ${q.domain === undefined ? "" : "AND sd.domain = ?"} AND ${NOT_HANDLED} AND ${where}
-           GROUP BY ${q.domain === undefined ? "gkey" : "m.sender_hash"}
-           HAVING ${having}
-           ORDER BY ${ORDER[q.sort]} LIMIT ? OFFSET ?`,
-          JSON.stringify(q.protectingSignals),
-          ws,
-          accountId,
-          q.category,
-          ...(q.domain === undefined ? [] : [q.domain]),
-          ...params,
-          Math.max(1, Math.floor(q.limit)),
-          Math.max(0, Math.floor(q.offset)),
-        ).map((r) => {
-          const g = groupRow.parse(r);
-          return {
-            key: g.gkey,
-            domain: g.domain,
-            senders: g.senders,
-            latestMessageId: g.latest_id,
-            count: g.n,
-            firstReceivedAt: g.first_at,
-            lastReceivedAt: g.last_at,
-            size: g.size,
-            suspicious: g.suspicious > 0,
-            protecting: g.protecting > 0,
-            canUnsubscribe: g.unsub > 0,
-            senderHash: g.one_sender,
-            kept: g.kept === 1,
-          };
-        });
+        const page = groupPageSql(ws, accountId, q);
+        return all(page.sql, ...page.params).map(groupOf);
       }),
     emailsMatching: async (ws, accountIds, q) =>
       guard(() => {
@@ -135,7 +178,7 @@ export function senderGroupsOver(
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
              AND (${GROUP_KEY} IN (SELECT value FROM json_each(?))
                OR 's:' || m.sender_hash IN (SELECT value FROM json_each(?)))
-             AND ${NOT_HANDLED} AND ${where}
+             AND ${NOT_HANDLED} AND ${where}${listed?.actionableOnly === true ? ` AND ${ACTIONABLE_MAIL}` : ""}
            ORDER BY m.received_at DESC, m.id LIMIT ?`,
           ws,
           accountId,
@@ -144,6 +187,9 @@ export function senderGroupsOver(
           JSON.stringify(keys),
           ...params,
           Math.max(0, Math.floor(limit)),
+          ...(listed?.actionableOnly === true
+            ? [{ protecting: JSON.stringify(listed.protectingSignals) }]
+            : []),
         ).map((r) => messageIdSchema.parse(r.id));
       }),
     typeSummary: async (ws, accountId) =>

@@ -23,13 +23,39 @@ export const PROTECTING = `sum(EXISTS (SELECT 1 FROM signal s
   WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
     AND s.kind IN (SELECT value FROM json_each(?)))) AS protecting`;
 
-/** Per group: it is one sender the person marked Keep. */
-export const KEPT = `CASE WHEN count(DISTINCT m.sender_hash) = 1 AND m.sender_hash <> ''
-    AND EXISTS (SELECT 1 FROM keep_rule k WHERE k.workspace_id = m.workspace_id
-      AND k.account_id = m.account_id AND k.sender_hash = m.sender_hash)
-  THEN 1 ELSE 0 END AS kept`;
+/** Message `m`'s sender is one the person marked Keep (ADR 0013). */
+const KEPT_SENDER = `(m.sender_hash <> '' AND EXISTS (SELECT 1 FROM keep_rule k WHERE k.workspace_id = m.workspace_id
+  AND k.account_id = m.account_id AND k.sender_hash = m.sender_hash))`;
+
+/** Per group: some sender of it is marked Keep, so the whole group is never pre-picked. */
+export const KEPT = `max(${KEPT_SENDER}) AS kept`;
+
+/** Per group: how many emails the person opened, and how many Pochi is unsure of. */
+export const OPENED = "sum(m.opened) AS opened_n";
+export const UNSURE = `sum(d.confidence < ${UNSURE_BELOW}) AS unsure`;
+
+/**
+ * The groups of `groups` with the SQL of `confidenceOf` (cleanup policy) as `certainty`: `groups` is a group query
+ * that selects `protecting`, `kept`, `unsure` and `opened_n` (`confidence` is a column of `d`, hence the alias).
+ */
+export const withCertainty = (groups: string) =>
+  `SELECT g.*, CASE WHEN g.protecting > 0 THEN 'protected' WHEN g.kept = 1 THEN 'kept'
+     WHEN g.unsure = 0 AND g.opened_n = 0 THEN 'sure' ELSE 'call' END AS certainty
+   FROM (${groups}) g`;
 
 const CONFIDENT = `d.confidence >= ${UNSURE_BELOW}`;
+
+/**
+ * Message `m` is sure of its type, its sender is not kept, and it carries no protecting signal (named parameter
+ * `@protecting`: the kinds as JSON).
+ */
+export const ACTIONABLE_MAIL = `${CONFIDENT} AND NOT ${KEPT_SENDER} AND NOT EXISTS (SELECT 1 FROM signal s
+  WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
+    AND s.kind IN (SELECT value FROM json_each(@protecting)))`;
+
+/** Per group: the emails an action reaches without asking, and their known size. */
+export const ACTIONABLE = `sum(${ACTIONABLE_MAIL}) AS actionable,
+  sum(CASE WHEN ${ACTIONABLE_MAIL} THEN m.size END) AS actionable_size`;
 
 export interface FilterScope {
   readonly ws: string;

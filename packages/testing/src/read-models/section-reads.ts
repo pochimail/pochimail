@@ -1,0 +1,67 @@
+import { SENDER_CONFIDENCES } from "@pochimail/cleanup/policies/sender-confidence";
+import type { ConfidenceTotals, SectionReads } from "@pochimail/cleanup/ports/section-reads";
+import type { MessageId } from "@pochimail/kernel/ids";
+import { ok } from "@pochimail/kernel/result";
+import { byText, type Data } from "../in-memory-store-data.ts";
+import { decided, domainOf, groupKey, groupsOf, isActionable } from "./sender-groups.ts";
+
+const WEEK = 7 * 86_400_000;
+
+/** A cleanup section's reads, built from the rows like the SQL aggregates do. */
+export function sectionReadsOver(data: () => Data): SectionReads {
+  return {
+    confidenceTotals: async (ws, accountIds, q) => {
+      const groups = accountIds.flatMap((accountId) => groupsOf(data(), ws, accountId, q));
+      const totalsOf = (confidence: string): ConfidenceTotals => {
+        const of = groups.filter((g) => g.confidence === confidence);
+        const sizes = of.flatMap((g) => (g.size === null ? [] : [g.size]));
+        return {
+          senders: of.length,
+          emails: of.reduce((sum, g) => sum + g.count, 0),
+          size: sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0),
+          unsubscribable: of.filter((g) => g.canUnsubscribe && !g.kept).length,
+        };
+      };
+      return ok(
+        Object.fromEntries(SENDER_CONFIDENCES.map((c) => [c, totalsOf(c)])) as Record<
+          (typeof SENDER_CONFIDENCES)[number],
+          ConfidenceTotals
+        >,
+      );
+    },
+    messageIdsOfConfidence: async (ws, accountId, q) => {
+      const d = data();
+      const keys = new Set(
+        groupsOf(d, ws, accountId, q)
+          .filter((g) => g.confidence === q.confidence)
+          .map((g) => g.key),
+      );
+      return ok(
+        decided(d, ws, accountId, q.category)
+          .filter((m) => {
+            const k = groupKey(domainOf(d, ws, m), m);
+            return (
+              keys.has(k) &&
+              !q.except.includes(k) &&
+              !q.except.includes(`s:${m.senderHash}`) &&
+              isActionable(d, ws, m, q.protectingSignals)
+            );
+          })
+          .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id))
+          .slice(0, Math.max(0, Math.floor(q.limit)))
+          .map((m): MessageId => m.id),
+      );
+    },
+    weeklyVolume: async (ws, accountId, q) => {
+      const d = data();
+      const weeks = Math.max(1, Math.floor(q.weeks));
+      const counts = Array.from({ length: weeks }, () => 0);
+      for (const m of decided(d, ws, accountId, q.category)) {
+        if (groupKey(domainOf(d, ws, m), m) !== q.key) continue;
+        const ago = Math.floor((q.now.getTime() - Date.parse(m.receivedAt)) / WEEK);
+        if (ago >= 0 && ago < weeks) counts[weeks - 1 - ago] = (counts[weeks - 1 - ago] ?? 0) + 1;
+      }
+      return ok(counts);
+    },
+  };
+}

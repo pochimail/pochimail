@@ -84,6 +84,8 @@ export const cleanupMutations = {
         /** The provider label to apply (#137); only for `label`, which needs it. */
         label: z.string().min(1).max(100).optional(),
         confirmed: z.literal(true),
+        /** The person picked a protected sender by hand and confirmed it: its protected emails are acted on too (ADR 0012, 0021). */
+        includeProtected: z.literal(true).optional(),
       })
       .refine((input) => (input.kind === "label") === (input.label !== undefined)),
     /** `queued`: approved while the provider was unreachable; it applies by itself when the connection is back. */
