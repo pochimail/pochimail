@@ -80,7 +80,7 @@ describe("activity over the real IPC layer", () => {
       outcome: "applied",
       undo: "irreversible",
     });
-    expect(reply.entries[0]).toMatchObject({ kind: "trash", outcome: "failed" });
+    expect(reply.entries[0]).toMatchObject({ kind: "trash", outcome: "partial", changedCount: 1 });
     expect(reply.entries[1]).toMatchObject({
       kind: "archive",
       outcome: "refused",
@@ -89,6 +89,37 @@ describe("activity over the real IPC layer", () => {
     const serialized = JSON.stringify(reply);
     expect(serialized).not.toContain("@");
     for (const account of mailbox.accounts) expect(serialized).not.toContain(account.address);
+    close();
+  });
+
+  // Guards: "Couldn't change" with an Undo when nothing changed, or a failed undo shown as a failed action.
+  it("a failed action offers no undo, and a failed undo keeps the action applied with its Undo", async () => {
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const apply = () =>
+      client.call("cleanup.apply", {
+        accountId: ACCOUNT,
+        kind: "archive",
+        messageIds: pick.ids,
+        confirmed: true,
+      });
+    spy.refuseNext = true;
+    await apply();
+    const failed = (await client.call("activity.list", { limit: 200 })).entries[0];
+    expect(failed).toMatchObject({ outcome: "failed", changedCount: 0, undo: "unavailable" });
+
+    const applied = await apply();
+    spy.refuseNext = true;
+    await client.call("cleanup.undo", { batchId: applied.batchId });
+    const after = (await client.call("activity.list", { limit: 200 })).entries[0];
+    expect(after).toMatchObject({
+      kind: "archive",
+      outcome: "applied",
+      changedCount: pick.ids.length,
+      undoFailed: true,
+      undo: "available",
+    });
     close();
   });
 

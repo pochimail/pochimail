@@ -25,6 +25,8 @@ export interface Spy {
   calls: string[];
   /** Makes the next provider call fail after applying the first message of its command. */
   failNext: boolean;
+  /** Makes the next provider call fail before it changes anything. */
+  refuseNext: boolean;
   /** While set, every provider call fails as if there were no connection. */
   offline: boolean;
 }
@@ -45,7 +47,7 @@ export const makeAdapters = async (): Promise<{
     classifier: createGroundTruthClassifier(labels),
     newJobId: () => `job-${++jobs}`,
   });
-  const spy: Spy = { calls: [], failNext: false, offline: false };
+  const spy: Spy = { calls: [], failNext: false, refuseNext: false, offline: false };
   const adapters: WorkerAdapters = {
     ...base,
     providerFor: (account) => {
@@ -56,6 +58,10 @@ export const makeAdapters = async (): Promise<{
           spy.calls.push(...commands.map((c) => c.kind));
           const first = commands[0];
           if (spy.offline) return { ok: false, error: new Offline() };
+          if (spy.refuseNext) {
+            spy.refuseNext = false;
+            return { ok: false, error: new ProviderFailed("boom") };
+          }
           if (spy.failNext && first !== undefined) {
             spy.failNext = false;
             const done = await provider.applyCommands(

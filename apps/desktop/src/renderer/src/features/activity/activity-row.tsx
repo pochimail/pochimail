@@ -18,13 +18,21 @@ const titleOf = (entry: ActivityEntry, t: T): string => {
   const params = { count: entry.messageCount };
   if (entry.outcome === "failed") return t("activity.failed.title", params);
   if (entry.outcome === "refused") return t("activity.refused.title", params);
+  if (entry.outcome === "partial")
+    return t("activity.partial.title", { ...params, changed: entry.changedCount });
   return t(`${KEY[entry.kind]}.title`, params);
 };
 
 const detailOf = (entry: ActivityEntry, t: T): string => {
+  if (entry.undoFailed) return t("activity.undoFailed.detail");
   if (entry.outcome === "failed") return t("activity.failed.detail");
   if (entry.outcome === "refused") return t("activity.refused.detail");
   if (entry.outcome === "undone") return t("activity.undone.detail");
+  if (entry.outcome === "partial")
+    return t("activity.partial.detail", {
+      rest: entry.messageCount - entry.changedCount,
+      changed: entry.changedCount,
+    });
   return entry.kind === "archive" || entry.kind === "trash" || entry.kind === "unsubscribe"
     ? t(`${KEY[entry.kind]}.detail`)
     : t("activity.restored.detail");

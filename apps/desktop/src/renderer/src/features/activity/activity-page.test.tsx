@@ -15,8 +15,10 @@ type Entry = OutputOf<"activity.list">["entries"][number];
 const now = new Date().toISOString();
 const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry => ({
   messageCount: 3,
+  changedCount: over.messageCount ?? 3,
   accountId: "a1",
   outcome: "applied",
+  undoFailed: false,
   at: now,
   undo: "available",
   ...over,
@@ -87,6 +89,46 @@ describe("activity screen (#138)", () => {
     await waitFor(() => expect(undone).toEqual([{ batchId: "b1" }]));
     await userEvent.click(screen.getAllByRole("button", { name: "Undo" })[0] as HTMLElement);
     await waitFor(() => expect(undone.at(-1)).toEqual({ actionId: "act-1" }));
+  });
+
+  // Guards: an Undo offered when nothing changed, a partial failure counted as all failed, or a failed undo read as a failed action.
+  it("says what failed and offers Undo only for what changed", async () => {
+    setup([
+      entry({
+        actionId: "act-1",
+        kind: "archive",
+        messageCount: 4,
+        changedCount: 0,
+        outcome: "failed",
+        undo: "unavailable",
+      }),
+    ]);
+    expect(await screen.findByText("Couldn’t change 4 emails")).toBeTruthy();
+    expect(
+      screen.getByText(/wasn’t confirmed\. Check your mail, then pick them again/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    cleanup();
+
+    setup([
+      entry({
+        actionId: "act-2",
+        kind: "trash",
+        messageCount: 4,
+        changedCount: 1,
+        outcome: "partial",
+      }),
+      entry({ actionId: "act-3", kind: "archive", messageCount: 2, undoFailed: true }),
+    ]);
+    expect(await screen.findByText("Changed 1 of 4 emails")).toBeTruthy();
+    expect(
+      screen.getByText("The other 3 didn’t change. Undo puts back only the 1 that did."),
+    ).toBeTruthy();
+    expect(screen.getByText("Archived 2 emails")).toBeTruthy();
+    expect(
+      screen.getByText(/Undo didn’t finish: some emails may not have moved back/),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(2);
   });
 
   it("shows the empty state when nothing was done yet", async () => {

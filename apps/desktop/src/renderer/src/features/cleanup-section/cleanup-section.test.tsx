@@ -21,6 +21,7 @@ configure({ asyncUtilTimeout: 5000 });
 afterEach(() => {
   toast.dismiss();
   cleanup();
+  window.localStorage.clear();
 });
 
 type Row = OutputOf<"review.senders">["items"][number];
@@ -162,7 +163,9 @@ describe("a cleanup section", () => {
     expect(within(bar).getByText(/2 senders · 20 emails · frees 2 MB/u)).toBeTruthy();
 
     await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
-    expect(within(bar).getByText(/Move 20 emails to the Trash. This frees 2 MB./u)).toBeTruthy();
+    expect(
+      within(bar).getByText(/Move 20 emails from 2 senders to the Trash. This frees 2 MB./u),
+    ).toBeTruthy();
     await user.click(within(bar).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(applied).toHaveLength(1));
     expect(messaged[0]).toEqual({
@@ -706,5 +709,48 @@ describe("a cleanup section", () => {
     await user.click(screen.getByRole("tab", { name: "List" }));
     const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(pick.closest("fieldset")?.disabled).toBe(false);
+  });
+
+  // Guards: Map or List forgotten when another section opens or the app restarts.
+  it("keeps the Map or List choice for every section and the next launch", async () => {
+    const user = userEvent.setup();
+    const { router } = setup("/type/promotion");
+    const selected = async (name: string) =>
+      (await screen.findByRole("tab", { name })).getAttribute("aria-selected");
+    expect(await selected("Map")).toBe("true");
+    await user.click(screen.getByRole("tab", { name: "List" }));
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "newsletter" } });
+    await waitFor(async () => expect(await selected("List")).toBe("true"));
+    cleanup();
+
+    setup("/type/notification");
+    expect(await selected("List")).toBe("true");
+  });
+
+  // Guards: a line that leaves the person guessing what "your call" means, or a confirmation that says neither how many nor where.
+  it("says plainly why nothing is picked and what the confirmation will do", async () => {
+    const user = userEvent.setup();
+    setup("/type/notification", {
+      "review.section": () => ({
+        sure: totalsOf([]),
+        call: totalsOf(GROUPS.call),
+        kept: totalsOf([]),
+        protected: totalsOf([]),
+      }),
+    });
+    expect(
+      await screen.findByText(
+        "I picked no one here: I can’t tell which of this mail you still want. Decide what happens to 1 sender, one by one or in the list. Nothing moves until you confirm.",
+      ),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Pick Sender call" }));
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+    expect(
+      within(bar).getByText(
+        "Archive 6 emails from 1 sender: they leave your inbox and stay in your Archive.",
+      ),
+    ).toBeTruthy();
   });
 });

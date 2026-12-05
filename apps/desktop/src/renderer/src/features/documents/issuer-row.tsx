@@ -2,10 +2,11 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import { DocPreviewStack } from "@pochimail/ui/components/doc-preview";
 import { MonthStrip, MonthStripMark } from "@pochimail/ui/components/month-strip";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Fragment } from "react";
 import { DocumentSheet } from "./document-sheet.tsx";
-import { countMonths, type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
+import { monthsSummary } from "./documents-copy.ts";
+import { type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
 
 /** Pixels the first page is drawn at in a row: twice the 56 it is shown at, for sharp screens. */
 const ROW_PAGE_WIDTH = 112;
@@ -19,6 +20,7 @@ export function IssuerRow({
   issuer,
   name,
   kind,
+  year,
   selected,
   onSelect,
   onSave,
@@ -28,12 +30,14 @@ export function IssuerRow({
   readonly issuer: Issuer;
   readonly name: string;
   readonly kind: DocumentKind;
+  readonly year: string;
   readonly selected: boolean;
   readonly onSelect: () => void;
   readonly onSave: () => void;
   readonly saving: boolean;
   readonly t: T;
 }) {
+  const locale = useLocale();
   const months = monthsOf(issuer.months);
   const missing = issuer.count - issuer.saved;
   // An issuer with more than one document shows its page on a pile of them.
@@ -68,10 +72,7 @@ export function IssuerRow({
       </button>
       <MonthStrip
         className="@max-compact:hidden"
-        aria-label={t("documents.months.summary", {
-          saved: countMonths(months, "saved"),
-          missing: countMonths(months, "missing"),
-        })}
+        aria-label={monthsSummary(months, year, locale, t)}
       >
         {months.map(({ month, state }) => (
           <MonthStripMark key={month} state={state} />

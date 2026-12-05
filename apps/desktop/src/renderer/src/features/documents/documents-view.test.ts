@@ -1,7 +1,6 @@
 // Guards: Pochi telling the wrong number or the wrong reason, a "Save all" that counts saved documents or has nowhere to go, a month shown saved that is not, and a confirmation that mixes destinations.
 import { describe, expect, it } from "vitest";
 import {
-  countMonths,
   firstKind,
   type KindRow,
   type Kinds,
@@ -140,8 +139,8 @@ describe("the months of an issuer", () => {
       "none",
     ]);
     expect(months.map((each) => each.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(countMonths(months, "saved")).toBe(1);
-    expect(countMonths(months, "missing")).toBe(2);
+    expect(months.filter((each) => each.state === "saved")).toHaveLength(1);
+    expect(months.filter((each) => each.state === "missing")).toHaveLength(2);
   });
 });
 

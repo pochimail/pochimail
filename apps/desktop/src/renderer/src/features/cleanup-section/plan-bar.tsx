@@ -30,11 +30,19 @@ function Confirmation({ summary, t }: { summary: PlanSummary; t: T }) {
         </li>
       )}
       {summary.archive.emails > 0 && (
-        <li>{t("section.confirm.archive", { count: summary.archive.emails })}</li>
+        <li>
+          {t("section.confirm.archive", {
+            count: summary.archive.emails,
+            senders: summary.archive.senders,
+          })}
+        </li>
       )}
       {summary.trash.emails > 0 && (
         <li>
-          {t("section.confirm.trash", { count: summary.trash.emails })}{" "}
+          {t("section.confirm.trash", {
+            count: summary.trash.emails,
+            senders: summary.trash.senders,
+          })}{" "}
           {summary.trash.bytes > 0 &&
             t("section.confirm.frees", { size: sizeLabel(summary.trash.bytes, t) })}{" "}
           {t("review.confirm.trash.undoNote")}

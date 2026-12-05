@@ -202,7 +202,7 @@ describe("documents screen", () => {
     expect(screen.getByText("Everything else goes to /docs")).toBeTruthy();
   });
 
-  // Guards: an issuer without its name, its months in words, or a stack that hides how much is left.
+  // Guards: an issuer without its name, its months named in words, letters nobody reads as months, or a stack that hides how much is left.
   it("lists the issuers with their live names, months and what is left to save", async () => {
     setup();
     const harbor = await screen.findByRole("button", {
@@ -210,11 +210,15 @@ describe("documents screen", () => {
     });
     expect(within(harbor).getByText("3 documents · 2 only in Gmail")).toBeTruthy();
     expect(
-      screen.getAllByRole("img", { name: "Months saved: 0. Months only in Gmail: 2." }).length,
+      screen.getAllByRole("img", {
+        name: /^\d{4} by month\. Saved: no month\. Only in Gmail: [A-Z][a-z]+ and [A-Z][a-z]+\.$/u,
+      }).length,
     ).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Save 2 from Harbor Energy" })).toBeTruthy();
     expect(screen.getByText("All saved")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
+    expect(screen.getByText(/^\d{4} by month$/u)).toBeTruthy();
+    expect(screen.getByTitle("January").textContent).toBe("J");
   });
 
   // Guards: Save all writing before the person has seen where each kind goes, or two destinations shown as one.
