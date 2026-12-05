@@ -5,6 +5,7 @@ import {
   decide,
   decisionOf,
   EMPTY_PLAN,
+  forget,
   pickSure,
   rowKey,
   type SectionPlan,
@@ -44,6 +45,12 @@ export function useSectionPlan(type: CleanupType) {
       if (last === undefined) return;
       setHistory(history.slice(0, -1));
       setPlan(last);
+    },
+    /** The sender left the section: out of the plan, and out of every step z could bring back. */
+    forget: (key: string) => {
+      setPlan((now) => forget(now, key));
+      setHistory((past) => past.map((each) => forget(each, key)));
+      setConfirming((now) => (now === key ? null : now));
     },
     reset: () => {
       setHistory([]);

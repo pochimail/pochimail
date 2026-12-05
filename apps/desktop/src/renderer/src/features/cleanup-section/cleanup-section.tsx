@@ -18,15 +18,26 @@ import {
   type SectionRow,
   type SectionTotals,
   summarize,
+  withFreshRows,
 } from "./section-plan.ts";
 import { mapBoxesOf, SenderMapView } from "./sender-map-view.tsx";
 import { OpenedSender } from "./sender-panel.tsx";
 import { type PlanOutcome, useSectionActions } from "./use-section-actions.ts";
-import { FIRST_UNFOLDED, useGroupPages, useSectionData, walkedRows } from "./use-section-data.ts";
+import {
+  FIRST_UNFOLDED,
+  GROUP_ORDER,
+  useGroupPages,
+  useSectionData,
+  walkedRows,
+} from "./use-section-data.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
 
 type View = "map" | "list" | "decide";
+
+/** The open sender as loaded now, so its panel says today's figures. */
+const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
+  row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);
 
 const emailsOf = (totals: SectionTotals | undefined): number =>
   totals === undefined
@@ -156,12 +167,16 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       />
     );
   const senders = sumOf(totals, (each) => each.senders);
-  const summary = summarize(shaped.plan, totals, type);
+  // The rows as loaded now: a sender the person changed earlier is counted, and acted on, with today's figures.
+  const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
+  const plan = withFreshRows(shaped.plan, loaded);
+  const openedNow = latestOf(loaded, opened);
+  const summary = summarize(plan, totals, type);
   const confirm = () => {
     // A new plan gets its own Undo, whatever happened to the last one's.
     actions.undo.reset();
     actions.apply.mutate(
-      { plan: shaped.plan, planned: summary.archive.emails + summary.trash.emails },
+      { plan, planned: summary.archive.emails + summary.trash.emails },
       {
         onSuccess: (done) => {
           setOutcome(done);
@@ -245,12 +260,16 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
         )}
         {view !== "decide" && (
           <OpenedSender
-            row={opened}
+            row={openedNow}
             accounts={data.accounts}
             type={type}
             decisionOf={shaped.decisionOf}
             onDecide={shaped.decide}
             onClose={() => setOpened(null)}
+            onLeft={(row) => {
+              shaped.forget(rowKey(row));
+              setOpened(null);
+            }}
             t={t}
           />
         )}

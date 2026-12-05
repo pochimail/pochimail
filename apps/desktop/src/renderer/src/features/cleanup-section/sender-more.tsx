@@ -17,15 +17,18 @@ import { useSenderActions } from "./use-sender-actions.ts";
 export function SenderMore({
   row,
   type,
+  onLeft,
   t,
 }: {
   readonly row: SectionRow;
   readonly type: EmailType;
+  /** The sender's mail moved out of the section, or came back. */
+  readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {
   const { accountIds } = useSelectedAccounts();
   const topics = useTopics(accountIds, accountIds.length > 0).data ?? [];
-  const { move, label } = useSenderActions(type);
+  const { move, label } = useSenderActions(type, onLeft);
   const busy = move.isPending || label.isPending;
   return (
     <div className="flex flex-wrap gap-1">

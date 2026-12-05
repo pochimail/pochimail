@@ -25,6 +25,7 @@ function SenderPanel({
   gmailAccount,
   onDecide,
   onClose,
+  onLeft,
   t,
 }: {
   readonly row: SectionRow;
@@ -35,6 +36,8 @@ function SenderPanel({
   readonly gmailAccount: string | undefined;
   readonly onDecide: (decision: Decision | null) => void;
   readonly onClose: () => void;
+  /** The sender's mail moved out of the section, or came back. */
+  readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {
   const [confirmed, setConfirmed] = useState(row.confidence !== "protected");
@@ -106,7 +109,7 @@ function SenderPanel({
           <ExternalLinkIcon aria-hidden="true" />
         </Button>
       )}
-      <SenderMore row={row} type={type} t={t} />
+      <SenderMore row={row} type={type} onLeft={onLeft} t={t} />
     </section>
   );
 }
@@ -119,6 +122,7 @@ export function OpenedSender({
   decisionOf,
   onDecide,
   onClose,
+  onLeft,
   t,
 }: {
   readonly row: SectionRow | null;
@@ -127,6 +131,8 @@ export function OpenedSender({
   readonly decisionOf: (row: SectionRow) => Decision | null;
   readonly onDecide: (row: SectionRow, decision: Decision | null) => void;
   readonly onClose: () => void;
+  /** The sender's mail moved out of the section, or came back. */
+  readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {
   const { nameOf } = useRowNames(row === null ? [] : [row]);
@@ -142,6 +148,7 @@ export function OpenedSender({
       gmailAccount={account?.provider === "google" ? account.displayName : undefined}
       onDecide={(decision) => onDecide(row, decision)}
       onClose={onClose}
+      onLeft={onLeft}
       t={t}
     />
   );

@@ -70,6 +70,28 @@ export function decide(
   return { sure: plan.sure, out, decided };
 }
 
+/** The plan without this sender: it left the section (moved to another type), so nothing may count or act on it. */
+export const forget = (plan: SectionPlan, key: string): SectionPlan => ({
+  sure: plan.sure,
+  out: new Map([...plan.out].filter(([each]) => each !== key)),
+  decided: new Map([...plan.decided].filter(([each]) => each !== key)),
+});
+
+/**
+ * The plan with each sender's latest figures where the lists have them: a row the person changed keeps the counts
+ * it had when they changed it, but what the bar says and what the actions reach are today's.
+ */
+export function withFreshRows(plan: SectionPlan, rows: readonly SectionRow[]): SectionPlan {
+  const fresh = new Map(rows.map((row) => [rowKey(row), row]));
+  return {
+    sure: plan.sure,
+    out: new Map([...plan.out].map(([key, row]) => [key, fresh.get(key) ?? row])),
+    decided: new Map(
+      [...plan.decided].map(([key, each]) => [key, { ...each, row: fresh.get(key) ?? each.row }]),
+    ),
+  };
+}
+
 /** Picks every sure sender again, or none of them; senders decided by hand keep their decision. */
 export const pickSure = (plan: SectionPlan, sure: boolean): SectionPlan => ({
   sure,

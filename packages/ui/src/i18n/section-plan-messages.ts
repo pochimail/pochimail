@@ -69,6 +69,10 @@ export const sectionPlanMessages = {
       text: "I left this sender’s emails alone: they are protected.",
       params: [],
     },
+    "section.sender.queued": {
+      text: "I’ll add {count, plural, one {# email} other {# emails}} to the topic when the connection is back.",
+      params: ["count"],
+    },
   },
   fr: {
     "section.panel.close": { text: "Fermer", params: [] },
@@ -139,6 +143,10 @@ export const sectionPlanMessages = {
       text: "J’ai laissé les emails de cet expéditeur tels quels : ils sont protégés.",
       params: [],
     },
+    "section.sender.queued": {
+      text: "J’ajouterai {count, plural, one {# email} other {# emails}} au sujet dès que la connexion reviendra.",
+      params: ["count"],
+    },
   },
   ja: {
     "section.panel.close": { text: "閉じる", params: [] },
@@ -205,6 +213,10 @@ export const sectionPlanMessages = {
     "section.sender.none": {
       text: "この送信者のメールは保護されているため、そのままにしました。",
       params: [],
+    },
+    "section.sender.queued": {
+      text: "接続が戻ったら{count, number}件のメールをトピックに追加します。",
+      params: ["count"],
     },
   },
 } as const;

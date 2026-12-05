@@ -387,4 +387,110 @@ describe("a cleanup section", () => {
     );
     expect(await screen.findByText(/Added 2 emails to the topic/u)).toBeTruthy();
   });
+  // Guards: a sender moved out of the section still counted in the plan, so the bar says 10 emails while 20 move (shown ≠ acted), or z bringing it back.
+  it("forgets a moved sender in the plan and its undo steps, so the bar says what the plan moves", async () => {
+    const user = userEvent.setup();
+    let movedOut = false;
+    const sure = () => (movedOut ? GROUPS.sure.slice(1) : GROUPS.sure);
+    const messaged: InputOf<"review.senderMessages">[] = [];
+    setup("/type/promotion", {
+      "review.section": () => ({
+        sure: totalsOf(sure()),
+        call: totalsOf(GROUPS.call),
+        kept: totalsOf(GROUPS.kept),
+        protected: totalsOf(GROUPS.protected),
+      }),
+      "review.senders": (input) => {
+        const of = (confidence: Row["confidence"]) =>
+          confidence === "sure" ? sure() : GROUPS[confidence];
+        const items =
+          input.confidence === undefined
+            ? [...sure(), ...GROUPS.call, ...GROUPS.protected]
+            : of(input.confidence);
+        return { total: 0, items, nextCursor: null };
+      },
+      "review.senderMessages": (input) => {
+        messaged.push(input);
+        return { messageIds: "senderKeys" in input ? ["a1", "a2"] : ["b1"], more: false };
+      },
+      "cleanup.retype": (input) => {
+        movedOut = true;
+        return {
+          moved: input.messageIds.length,
+          previous: [{ type: "promotion" as const, messageIds: input.messageIds }],
+        };
+      },
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Pick Sender sure1" }));
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Sender sure1" }));
+    await user.click(await screen.findByRole("button", { name: "Move to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Pick Sender sure1" })).toBeNull(),
+    );
+    expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
+    await user.keyboard("z");
+    expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
+
+    await user.click(within(bar).getByRole("button", { name: "Review and confirm" }));
+    await user.click(within(bar).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(messaged.at(-1)).toEqual({
+        accountId: "a1",
+        type: "promotion",
+        confidence: "sure",
+        except: [],
+      }),
+    );
+  });
+
+  // Guards: an offline label reported as "protected" while it applies later, with no word of it.
+  it("says a label waits for the connection when it is queued", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion", {
+      "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
+      "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
+      "cleanup.apply": () => ({ batchId: "b1", applied: 0, queued: 2, refused: 0, failed: 0 }),
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Add to a topic" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Travel" }));
+    expect(
+      await screen.findByText("I’ll add 2 emails to the topic when the connection is back."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  // Guards: a move that fails part way losing the Undo of the mail it already moved.
+  it("keeps the Undo of a move that failed part way", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const retyped: InputOf<"cleanup.retype">[] = [];
+    setup("/type/promotion", {
+      "review.senderMessages": () => ({ messageIds: [`m${calls}`], more: true }),
+      "cleanup.retype": (input) => {
+        calls += 1;
+        if (calls > 1 && input.type === "personal") throw new Error("worker gone");
+        retyped.push(input);
+        return {
+          moved: 1,
+          previous: [{ type: "promotion" as const, messageIds: input.messageIds }],
+        };
+      },
+    });
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Move to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
+    expect(await screen.findByText(/Moved 1 email.*I couldn’t do that/u)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() =>
+      expect(retyped.at(-1)).toMatchObject({ type: "promotion", messageIds: ["m0"] }),
+    );
+  });
 });
