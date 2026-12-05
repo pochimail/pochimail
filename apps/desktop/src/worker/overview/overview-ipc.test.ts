@@ -51,6 +51,24 @@ describe("overview over the real IPC layer", () => {
     close();
   });
 
+  // Guards: This week counting an action that was undone, or missing one that applied.
+  it("counts this week's archive once it applies, and not after the undo", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const before = await client.call("overview.week", {});
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const applied = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    expect((await client.call("overview.week", {})).archived).toBeGreaterThan(before.archived);
+    await client.call("cleanup.undo", { batchId: applied.batchId });
+    expect(await client.call("overview.week", {})).toEqual(before);
+    close();
+  });
+
   // Guards: an account switch that leaves the other accounts' mail in the dashboard.
   it("answers for the selected account only", async () => {
     const { adapters } = await makeAdapters();

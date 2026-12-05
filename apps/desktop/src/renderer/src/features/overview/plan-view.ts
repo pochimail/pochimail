@@ -34,13 +34,13 @@ export type PlanItem =
       readonly review: ReviewTarget;
     };
 
-export type AttentionItem = Extract<PlanItem, { kind: "attention" }>;
+type AttentionItem = Extract<PlanItem, { kind: "attention" }>;
 
-/** Pochi's one sentence, with the number and the reason it speaks. */
+/** Pochi's one sentence: what it is about, and the number she speaks. */
 export type PochiLine =
   | { readonly kind: "first"; readonly emails: number }
-  | { readonly kind: "attention"; readonly lead: AttentionItem }
-  | { readonly kind: "cleanup"; readonly emails: number }
+  /** The row she leads with: her sentence is that row's, and the row leaves the plan. */
+  | { readonly kind: "lead"; readonly item: PlanItem }
   /** Mail is stored that the classifier has not typed yet: no verdict, quiet or otherwise, is true until it has. */
   | { readonly kind: "sorting"; readonly emails: number }
   | { readonly kind: "checking" }
@@ -48,9 +48,9 @@ export type PochiLine =
 
 export type Today = {
   readonly line: PochiLine;
-  /** The first-time view's one "Start here"; absent once Pochi has done something. */
-  readonly start: PlanItem | undefined;
-  /** The ranked rows after `start`. Empty on a quiet day. */
+  /** The one action under Pochi's line: the row she points to. Absent while sorting, reading, or on a quiet day. */
+  readonly lead: PlanItem | undefined;
+  /** The plan: every other row, so none repeats the line. */
   readonly items: readonly PlanItem[];
 };
 
@@ -102,45 +102,36 @@ export const planItems = (data: OverviewData): PlanItem[] => {
 };
 
 /**
- * Today: Pochi's line and the plan. Before Pochi has done anything the first clean-up (undoable, one minute) is
- * the one "Start here" and the rest wait; later the whole ranking is the list. With nothing to do, the line says so.
- * Whenever mail is still being sorted the line says she is still sorting: no verdict or count is final until then.
- * Her number is the lead row's count, or the emails sorted so far, never a count of rows.
+ * Pochi's line and the plan. Before Pochi has done anything she points to the first clean-up (undoable, one minute);
+ * later to the first row that needs the person, else the first clean-up. That row is her one action and leaves the
+ * plan. While mail is still being sorted she says so and points to nothing: no verdict is final until then. With
+ * nothing to do, the line says so.
  */
 export const todayPlan = (
   data: OverviewData,
   context: {
     readonly returning: boolean;
     readonly scanning: boolean;
-    /** Emails the classifier has typed, the count every figure of the screen uses. */
-    readonly classified: number;
+    /** Emails with no type yet: the sidebar's count. */
+    readonly unsorted: number;
+    /** Emails in the mailbox by type: the sum of the sidebar's counts. */
+    readonly sorted: number;
   },
 ): Today => {
   const all = planItems(data);
-  const unsorted = Math.max(0, data.scanned - context.classified);
-  const sorting: PochiLine = { kind: "sorting", emails: unsorted };
-  if (all.length === 0) {
-    const line: PochiLine =
-      unsorted > 0 ? sorting : { kind: context.scanning ? "checking" : "quiet" };
-    return { line, start: undefined, items: [] };
-  }
-  if (!context.returning) {
-    const start = all.find((item) => item.kind === "cleanup") ?? all[0];
-    return {
-      line: unsorted > 0 ? sorting : { kind: "first", emails: context.classified },
-      start,
-      items: all.filter((item) => item !== start),
-    };
-  }
-  if (unsorted > 0) return { line: sorting, start: undefined, items: all };
-  const lead = all.find((item): item is AttentionItem => item.kind === "attention");
+  if (context.unsorted > 0)
+    return { line: { kind: "sorting", emails: context.unsorted }, lead: undefined, items: all };
+  const lead = context.returning
+    ? (all.find((item) => item.kind === "attention") ?? all[0])
+    : (all.find((item) => item.kind === "cleanup") ?? all[0]);
+  if (lead === undefined)
+    return { line: { kind: context.scanning ? "checking" : "quiet" }, lead, items: [] };
   return {
-    line:
-      lead === undefined
-        ? { kind: "cleanup", emails: data.cleanable.reduce((sum, item) => sum + item.count, 0) }
-        : { kind: "attention", lead },
-    start: undefined,
-    items: all,
+    line: context.returning
+      ? { kind: "lead", item: lead }
+      : { kind: "first", emails: context.sorted },
+    lead,
+    items: all.filter((item) => item !== lead),
   };
 };
 

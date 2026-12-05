@@ -30,6 +30,7 @@ const open = async (path: string) => {
         promotion: 0,
       }),
       "scan.status": () => [],
+      "overview.week": () => ({ received: 0, archived: 0, trashed: 0, unsubscribed: 0 }),
       "overview.get": () => ({
         scanned: 40,
         toReview: 0,
@@ -104,7 +105,7 @@ describe("screen titles", () => {
   });
 
   it.each([
-    ["/overview", "Pochi’s plan"],
+    ["/overview", "This week"],
     ["/settings", "Appearance"],
   ])("uses the token section title on %s", async (path, section) => {
     await open(path);

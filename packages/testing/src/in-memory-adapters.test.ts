@@ -20,6 +20,7 @@ import { mailProviderContract } from "./mail-provider-contract.ts";
 import { monthlyCountsContract } from "./monthly-counts-contract.ts";
 import { notifierContract } from "./notifier-contract.ts";
 import { powerMonitorContract } from "./power-monitor-contract.ts";
+import { recentCountsContract } from "./recent-counts-contract.ts";
 import { repositoriesContract } from "./repositories-contract.ts";
 import { schedulerContract } from "./scheduler-contract.ts";
 import { sectionReadsContract } from "./section-reads-contract.ts";
@@ -40,6 +41,7 @@ sectionReadsContract(createInMemoryUnitOfWork);
 attentionContract(createInMemoryUnitOfWork);
 actionAppliedContract(createInMemoryUnitOfWork);
 monthlyCountsContract(createInMemoryUnitOfWork);
+recentCountsContract(createInMemoryUnitOfWork);
 secretStoreContract(createInMemorySecretStore);
 jobQueueContract(() => {
   const clock = createFakeClock();

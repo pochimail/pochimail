@@ -128,9 +128,6 @@ const gateRoute = createRoute({
 const overviewRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/overview",
-  // The tab belongs to this screen alone: no other route knows it, and links from here do not carry it.
-  validateSearch: (search: Record<string, unknown>): { tab?: "mailbox" } =>
-    search.tab === "mailbox" ? { tab: "mailbox" } : {},
   component: OverviewPage,
 });
 

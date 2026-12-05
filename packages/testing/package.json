@@ -67,6 +67,7 @@
     "./action-applied-contract": "./src/action-applied-contract.ts",
     "./attention-contract": "./src/attention-contract.ts",
     "./monthly-counts-contract": "./src/monthly-counts-contract.ts",
+    "./recent-counts-contract": "./src/recent-counts-contract.ts",
     "./section-reads-contract": "./src/section-reads-contract.ts",
     "./sender-filters-contract": "./src/sender-filters-contract.ts",
     "./sender-groups-contract": "./src/sender-groups-contract.ts",

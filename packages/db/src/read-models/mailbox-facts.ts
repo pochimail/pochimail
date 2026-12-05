@@ -15,6 +15,7 @@ type Reads = {
   readonly handled: Pick<MailboxFacts, "handledAmong">;
   readonly attention: Pick<MailboxFacts, "attention">;
   readonly monthly: Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts">;
+  readonly recent: Pick<MailboxFacts, "recentCounts">;
   readonly senderGroups: SenderReads;
 };
 
@@ -56,6 +57,7 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     ...reads.handled,
     ...reads.attention,
     ...reads.monthly,
+    ...reads.recent,
     async decisions(ws, ids) {
       const found = await reads.derived.listForMessages(ws, ids);
       return found.ok

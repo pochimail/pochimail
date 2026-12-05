@@ -26,6 +26,7 @@
     "./use-cases/get-digest-status": "./src/use-cases/get-digest-status.ts",
     "./use-cases/get-mailbox-profile": "./src/use-cases/get-mailbox-profile.ts",
     "./use-cases/get-overview": "./src/use-cases/get-overview.ts",
+    "./use-cases/get-week": "./src/use-cases/get-week.ts",
     "./use-cases/keep-sender": "./src/use-cases/keep-sender.ts",
     "./use-cases/propose-suggestions": "./src/use-cases/propose-suggestions.ts",
     "./use-cases/record-digest-ready": "./src/use-cases/record-digest-ready.ts",

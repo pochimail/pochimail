@@ -3,7 +3,7 @@ import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 import type { PochiMood } from "./plan-view.ts";
 
-/** Pochi in the page header, with the one thing he says as its children: `PochiVoiceFrom`, `PochiVoiceTitle`, `PochiVoiceDetail`. */
+/** Pochi in the page header, with the one thing he says as its children: `PochiVoiceTitle`, `PochiVoiceDetail`, then any action. */
 export function PochiVoice({
   state,
   children,
@@ -16,18 +16,6 @@ export function PochiVoice({
       <PochiPresence state={state} size="sm" className="mt-1 shrink-0 @tablet:w-20" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
     </div>
-  );
-}
-
-export function PochiVoiceFrom({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      className={cn(
-        "m-0 text-overline font-semibold tracking-overline text-muted-foreground uppercase",
-        className,
-      )}
-      {...props}
-    />
   );
 }
 

@@ -9,6 +9,7 @@ export const queryKeys = {
   topicCounts: (accountIds: readonly string[]) => ["mailbox", "topics", accountIds] as const,
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   overviewMailbox: (accountId?: string) => ["overview", "mailbox", accountId ?? "all"] as const,
+  overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   /** Whether Pochi has applied anything yet, under the activity root so every action refreshes it. */
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,

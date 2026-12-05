@@ -41,6 +41,14 @@ export const overviewQueries = {
     }),
   },
   /**
+   * The last seven days, for every account or the one named: emails received (by their stored date), and emails
+   * archived or moved to Trash and senders left by actions that applied and were not undone. Counts only.
+   */
+  "overview.week": {
+    input: z.object({ accountId: accountId.optional() }),
+    output: z.object({ received: count, archived: count, trashed: count, unsubscribed: count }),
+  },
+  /**
    * The mailbox over time for the Your mailbox dashboard, for every account or the one named. `months` is the last
    * window, oldest first, ending with the current month; each type's `monthly` has one count per month of it.
    * `emails` and `handled` cover all the type's decided mail, whatever its age, so what arrived before the window is

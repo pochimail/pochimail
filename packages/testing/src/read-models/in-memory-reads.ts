@@ -10,6 +10,7 @@ import { handledOver } from "./handled.ts";
 import { mailboxFactsOver } from "./mailbox-facts.ts";
 import { monthlyCountsOver } from "./monthly-counts.ts";
 import { figuresOver } from "./overview-figures.ts";
+import { recentCountsOver } from "./recent-counts.ts";
 import { sectionReadsOver } from "./section-reads.ts";
 import { senderGroupsOver } from "./sender-groups.ts";
 import { signalFactsOver } from "./signal-facts.ts";
@@ -53,6 +54,7 @@ export function inMemoryReads(
       handled: handledOver(data),
       attention: attentionOver(data),
       monthly: monthlyCountsOver(data),
+      recent: recentCountsOver(data),
     }),
   };
 }

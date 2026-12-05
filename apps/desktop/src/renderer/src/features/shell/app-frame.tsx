@@ -31,7 +31,6 @@ import {
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDownIcon,
@@ -45,10 +44,9 @@ import {
 import type { ComponentType } from "react";
 import { carryAccount } from "../../lib/nav-search.ts";
 import { ProviderIcon } from "../../lib/provider-icon.tsx";
-import { queryKeys } from "../../lib/query/keys.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useTopics } from "../../lib/use-topics.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { useTypeCounts, useUnclassified } from "../../lib/use-type-counts.ts";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
@@ -86,21 +84,12 @@ function NavItem({
 /** The signed-in shell: sidebar/tabs, account switcher (`?account=`) and counts. */
 export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const t = useT();
-  const client = useWorkerClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { list: accountList, selected, accountIds, loaded } = useSelectedAccounts();
 
-  const counts = useQuery({
-    queryKey: queryKeys.typeCounts(accountIds),
-    queryFn: () => client.call("mailbox.types", { accountIds }),
-    enabled: loaded,
-  });
-  const unclassified = useQuery({
-    queryKey: queryKeys.unclassified(accountIds),
-    queryFn: () => client.call("mailbox.unclassified", { accountIds }),
-    enabled: loaded,
-  });
+  const counts = useTypeCounts(accountIds, loaded);
+  const unclassified = useUnclassified(accountIds, loaded);
   const topics = useTopics(accountIds, loaded).data ?? [];
   const current = accountList.find((a) => a.id === selected);
   const currentLabel = current?.displayName ?? t("switcher.all");

@@ -16,7 +16,6 @@ type Overview = OutputOf<"overview.get">;
 type Mailbox = OutputOf<"overview.mailbox">;
 const NOW = new Date("2026-12-04T12:00:00Z");
 const MONTHS = monthsEnding(NOW, 24);
-const zeros = () => MONTHS.map(() => 0);
 
 const empty: Overview = {
   scanned: 0,
@@ -83,9 +82,18 @@ const sortedMailbox = mailboxOf(
   },
 );
 
+type Counts = OutputOf<"mailbox.types">;
+type Week = OutputOf<"overview.week">;
+const countsOf = (mailbox: Mailbox): Counts =>
+  Object.fromEntries(mailbox.types.map((row) => [row.type, row.emails - row.handled])) as Counts;
+
 type Fixtures = {
   overviews: Record<string, Overview>;
   mailboxes?: Record<string, Mailbox>;
+  /** The sidebar's counts per account selection; by default the mailbox's emails not handled. */
+  counts?: Record<string, Counts>;
+  unclassified?: number;
+  week?: Week;
   /** The dashboard cannot be read until a test lets it. */
   failMailbox?: boolean;
 };
@@ -104,6 +112,10 @@ const setup = (
     mailboxes: structuredClone(initial.mailboxes ?? {}),
     asked: [] as (string | undefined)[],
     mailboxAsked: 0,
+    counts: structuredClone(initial.counts ?? {}),
+    unclassified: initial.unclassified ?? 0,
+    week: initial.week ?? { received: 214, archived: 30, trashed: 12, unsubscribed: 3 },
+    weekAsked: 0,
     /** Whether the log holds an entry: Pochi has acted before. */
     history: true,
     failActivity: false,
@@ -129,13 +141,22 @@ const setup = (
               { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
               { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
             ],
-      "mailbox.types": () => ({
-        personal: 0,
-        transactional: 0,
-        notification: 0,
-        newsletter: 0,
-        promotion: 0,
-      }),
+      "mailbox.types": ({ accountIds }) => {
+        const scope = accountIds.length === 1 ? (accountIds[0] ?? "all") : "all";
+        return (
+          state.counts[scope] ??
+          countsOf(
+            state.mailboxes[scope] ??
+              mailboxOf({ notification: (state.overviews[scope] ?? empty).scanned }),
+          )
+        );
+      },
+      "mailbox.unclassified": () => state.unclassified,
+      "mailbox.topics": () => [],
+      "overview.week": () => {
+        state.weekAsked++;
+        return state.week;
+      },
       "scan.status": ({ accountIds }) => state.jobs.filter((j) => accountIds.includes(j.accountId)),
       "overview.get": ({ accountId }) => {
         state.asked.push(accountId);
@@ -185,7 +206,24 @@ const setup = (
   return Object.assign(state, { router });
 };
 
-const LEAD = "Start with the people waiting on you. The oldest has waited 9 days.";
+const WAITING = "7 people are waiting on you";
+
+const main = () => within(screen.getByRole("main"));
+const voice = () => within(document.querySelector('[data-slot="pochi-voice"]') as HTMLElement);
+const plan = () =>
+  within(screen.getByRole("heading", { name: "Pochi’s plan" }).closest("section") as HTMLElement);
+const ledger = () =>
+  within(screen.getByRole("heading", { name: "Your mailbox" }).closest("section") as HTMLElement);
+const ledgerReady = async () => {
+  await screen.findByRole("heading", { name: "Your mailbox" });
+  return ledger();
+};
+const ledgerCounts = () =>
+  ledger()
+    .getAllByRole("listitem")
+    .map((row) =>
+      Number(row.querySelector('[data-slot="ledger-count"]')?.textContent?.replaceAll(",", "")),
+    );
 
 const rowButton = (sentence: string | RegExp) => {
   const row = screen
@@ -196,103 +234,125 @@ const rowButton = (sentence: string | RegExp) => {
   return within(row).getByRole("button");
 };
 
-describe("Today", () => {
-  // Guards: three overlapping blocks (plan, attention, clean up) coming back instead of one ranked list.
-  it("shows Pochi's line and one ranked plan list: people first, then clean-ups, each with its reason and action", async () => {
-    setup({ overviews: { all: sorted } });
+describe("one screen", () => {
+  // Guards: the Today / Your mailbox tabs coming back, or the plan and the ledger not on the same screen.
+  it("shows Pochi's sentence and one action, the plan and Your mailbox together, with no tabs", async () => {
+    setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
-    expect(await screen.findByText(LEAD)).toBeTruthy();
-    // Pochi speaks the lead row's own count, not a count of rows.
-    expect(screen.getAllByText("7 people are waiting on you")).toHaveLength(2);
+    expect(await screen.findByRole("heading", { name: "Your mailbox" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(voice().getAllByRole("button")).toHaveLength(1);
+  });
 
-    const main = within(screen.getByRole("main"));
-    expect(main.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Pochi’s plan",
-    ]);
-    const rows = main.getAllByRole("listitem").map((row) => row.textContent ?? "");
-    expect(rows).toHaveLength(5);
-    expect(rows[0]).toContain("7 people are waiting on you");
-    expect(rows[0]).toContain("The oldest has waited 9 days");
-    expect(rows[1]).toContain("1 email mentions a deadline");
-    expect(rows[2]).toContain("2 emails are from people you often reply to");
-    expect(rows[3]).toContain("Archive 120 alert emails");
-    expect(rows[3]).toContain("3 MB");
-    expect(rows[4]).toContain("Unsubscribe from 300 newsletters");
-    expect(main.getByRole("button", { name: "Review newsletters" })).toBeTruthy();
+  // Guards: the headline repeating the first plan row ("22 people are waiting on you" twice).
+  it("leads with the row that needs you, its reason and its action, and leaves that row out of the plan", async () => {
+    setup({ overviews: { all: sorted } });
+    expect(await screen.findByText(WAITING)).toBeTruthy();
+    expect(screen.getAllByText(WAITING)).toHaveLength(1);
+    expect(voice().getByText(WAITING)).toBeTruthy();
+    expect(voice().getByText("The oldest has waited 9 days")).toBeTruthy();
+    expect(voice().getByRole("button", { name: "See who" })).toBeTruthy();
+    const rows = plan()
+      .getAllByRole("listitem")
+      .map((row) => row.textContent ?? "");
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toContain("1 email mentions a deadline");
+    expect(rows[1]).toContain("2 emails are from people you often reply to");
+    expect(rows[2]).toContain("Archive 120 alert emails");
+    expect(rows[2]).toContain("3 MB");
+    expect(rows[3]).toContain("Unsubscribe from 300 newsletters");
   });
 
   // Guards: the old "What I've done" ledger staying on Overview, now that Activity owns history.
   it("no longer shows what Pochi has done", async () => {
     setup({ overviews: { all: sorted } });
-    await screen.findByText(LEAD);
+    await screen.findByText(WAITING);
     expect(screen.queryByText("What I’ve done")).toBeNull();
     expect(screen.queryByText("emails archived")).toBeNull();
   });
 
-  // Guards: a first view with a list of equal rows and no single place to begin.
-  it("before Pochi has acted, shows one Start here and the rest after it", async () => {
-    const state = setup({ overviews: { all: sorted } });
+  // Guards: a first view with no single place to begin, or a Start here card repeating a row.
+  it("before Pochi has acted, points to the first clean-up from the headline, and the plan holds the rest", async () => {
+    const state = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     state.history = false;
-    expect(
-      await screen.findByText("I read all 1,000 emails. Nothing has changed yet."),
-    ).toBeTruthy();
-    const start = screen.getByRole("heading", { name: "Start here" }).closest("section");
-    expect(start?.textContent).toContain("Archive 120 alert emails");
-    expect(
-      within(start as HTMLElement).getByRole("button", { name: "Review alerts" }),
-    ).toBeTruthy();
-    expect(screen.getAllByRole("heading", { name: "Start here" })).toHaveLength(1);
-    const then = screen
-      .getByRole("heading", { name: "Then, when you’re ready" })
-      .closest("section");
-    expect(within(then as HTMLElement).getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
+    expect(await screen.findByText("I read all 900 emails. Nothing has changed yet.")).toBeTruthy();
+    expect(voice().getByRole("button", { name: "Review alerts" })).toBeTruthy();
+    expect(voice().getByText("Archive 120 alert emails · 3 MB")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Start here" })).toBeNull();
+    const rows = plan().getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    expect(rows.map((row) => row.textContent).join()).not.toContain("alert emails");
   });
 
-  // Guards: "Nothing needs you today" or a lead while stored mail has no type yet, and a headline that counts the stored mail.
-  it("says it is still sorting, never quiet, while classified mail is behind the stored mail", async () => {
-    setup({
-      overviews: { all: quiet },
-      mailboxes: { all: mailboxOf({ notification: 25 }) },
-    });
+  // Guards: "Nothing needs you today" or a lead while mail has no type, or a sorting count other than the sidebar's.
+  it("says it is still sorting, with the sidebar's count and no action, and keeps the whole plan", async () => {
+    setup({ overviews: { all: quiet }, unclassified: 15 });
     expect(await screen.findByText("I’m still sorting 15 emails.")).toBeTruthy();
+    expect(screen.getByText("15 emails are not classified yet.")).toBeTruthy();
     expect(screen.queryByText("Nothing needs you today.")).toBeNull();
     cleanup();
 
-    const state = setup({
-      overviews: { all: sorted },
-      mailboxes: { all: mailboxOf({ notification: 640 }) },
-    });
+    const state = setup({ overviews: { all: sorted }, unclassified: 360 });
     state.history = false;
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
     expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
-    expect(screen.getByRole("heading", { name: "Start here" })).toBeTruthy();
-    cleanup();
+    expect(voice().queryByRole("button")).toBeNull();
+    expect(plan().getAllByRole("listitem")).toHaveLength(5);
+  });
 
-    setup({ overviews: { all: sorted }, mailboxes: { all: mailboxOf({ notification: 640 }) } });
+  // Guards: a stale "still sorting" number while the sidebar has moved on.
+  it("moves the sorting count with the sidebar's as the scan goes", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 360 });
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
-    expect(screen.queryByText(LEAD)).toBeNull();
-    expect(within(screen.getByRole("main")).getAllByRole("listitem")).toHaveLength(5);
+    state.unclassified = 40;
+    await state.progress({ accountId: "a1", phase: "classifying", processed: 960, total: 1000 });
+    await waitFor(() => expect(screen.getByText("I’m still sorting 40 emails.")).toBeTruthy(), {
+      timeout: 4000,
+    });
+    expect(screen.getByText("40 emails are not classified yet.")).toBeTruthy();
+    expect(screen.queryByText(/360/)).toBeNull();
   });
 
   // Guards: a failed read of the log claiming "nothing has changed yet".
-  it("falls back to the plan, not the first-time line, when the log cannot be read", async () => {
+  it("falls back to the returning view, not the first-time line, when the log cannot be read", async () => {
     const state = setup({ overviews: { all: sorted } });
     state.failActivity = true;
-    expect(await screen.findByText(LEAD, {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(WAITING, {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
   });
 
-  // Guards: an empty plan list under Pochi on a quiet day, and no dashboard where the design puts it.
-  it("on a quiet day, says so once and puts the dashboard right under Pochi's line", async () => {
+  // Guards: an empty plan on a quiet day, an awake Pochi, or This week missing.
+  it("on a quiet day, Pochi sleeps and This week replaces the plan", async () => {
     setup({
       overviews: { all: quiet },
       mailboxes: { all: mailboxOf({ notification: 30, promotion: 10 }) },
     });
     expect(await screen.findByText("Nothing needs you today.")).toBeTruthy();
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
+    expect(
+      document
+        .querySelector('[data-slot="pochi-voice"] [data-slot="pochi-presence"]')
+        ?.getAttribute("data-state"),
+    ).toBe("sleepy");
+    const week = within(
+      (await screen.findByRole("heading", { name: "This week" })).closest("section") as HTMLElement,
+    );
+    expect(week.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Emails in214",
+      "Archived30",
+      "Moved to Trash12",
+      "Senders you left3",
+    ]);
+    expect(week.getByRole("link", { name: "See it in Activity" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^(See|Review)/ })).toBeNull();
+    expect(voice().queryByRole("button")).toBeNull();
+  });
+
+  // Guards: This week read on every Overview, though only a quiet day shows it.
+  it("reads This week only when it is shown", async () => {
+    const state = setup({ overviews: { all: sorted } });
+    await screen.findByText(WAITING);
+    expect(state.weekAsked).toBe(0);
   });
 
   // Guards: "Nothing needs you" while a scan is still running and has found no rows yet.
@@ -303,40 +363,33 @@ describe("Today", () => {
     expect(screen.queryByText("Nothing needs you today.")).toBeNull();
   });
 
-  // Guards: a Review button that opens another row's list (and a target that could pre-select an email).
-  it("opens its own list for each row, with no email in the target", async () => {
+  // Guards: a button that opens another row's list (and a target that could pre-select an email).
+  it("opens its own list from the headline and from each row, with no email in the target", async () => {
     const user = userEvent.setup();
     const { router } = setup({ overviews: { all: sorted } });
-    await screen.findByText(LEAD);
-    const cases: readonly (readonly [string, string, string])[] = [
-      ["7 people are waiting on you", "/type/personal", "waiting"],
-      ["1 email mentions a deadline", "/type/personal", "deadlines"],
-      ["2 emails are from people you often reply to", "/type/personal", "important"],
-      ["Archive 120 alert emails", "/type/notification", "archive"],
-      ["Unsubscribe from 300 newsletters", "/type/newsletter", "unsubscribe"],
+    await screen.findByText(WAITING);
+    const cases: readonly (readonly [() => HTMLElement, string, string])[] = [
+      [() => voice().getByRole("button", { name: "See who" }), "/type/personal", "waiting"],
+      [() => rowButton("1 email mentions a deadline"), "/type/personal", "deadlines"],
+      [
+        () => rowButton("2 emails are from people you often reply to"),
+        "/type/personal",
+        "important",
+      ],
+      [() => rowButton("Archive 120 alert emails"), "/type/notification", "archive"],
+      [() => rowButton("Unsubscribe from 300 newsletters"), "/type/newsletter", "unsubscribe"],
     ];
-    for (const [sentence, path, review] of cases) {
-      await user.click(rowButton(sentence));
+    for (const [button, path, review] of cases) {
+      await user.click(button());
       await waitFor(() => expect(router.state.location.pathname).toBe(path));
       expect(router.state.location.search).toMatchObject({ review });
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email/iu);
       await router.navigate({ to: "/overview" });
-      await screen.findAllByText(sentence);
+      await screen.findByText(WAITING);
     }
   });
 
-  // Guards: Start here opening a different list than its own button says.
-  it("opens the same list from Start here", async () => {
-    const user = userEvent.setup();
-    const state = setup({ overviews: { all: sorted } });
-    state.history = false;
-    await screen.findByRole("heading", { name: "Start here" });
-    await user.click(screen.getByRole("button", { name: "Review alerts" }));
-    await waitFor(() => expect(state.router.state.location.pathname).toBe("/type/notification"));
-    expect(state.router.state.location.search).toMatchObject({ review: "archive" });
-  });
-
-  it("asks for the selected account only and answers with its numbers (guards an Overview that ignores the account switcher)", async () => {
+  it("asks for the selected account only and says whose numbers they are (guards an Overview that ignores the account switcher)", async () => {
     const state = setup(
       {
         overviews: {
@@ -346,10 +399,13 @@ describe("Today", () => {
       },
       "/overview?account=a2",
     );
-    await screen.findAllByText("2 people are waiting on you");
+    await screen.findByText("2 people are waiting on you");
     expect(state.asked).toEqual(["a2"]);
     expect(screen.queryByText(/Unsubscribe from/)).toBeNull();
-    expect(within(document.body).getByText("1 account")).toBeTruthy();
+    expect(await (await ledgerReady()).findByText("ann@work.example.test")).toBeTruthy();
+    cleanup();
+    setup({ overviews: { all: sorted } });
+    expect(await (await ledgerReady()).findByText("2 accounts")).toBeTruthy();
   });
 
   it("changes figures in place when a progress event arrives, without going back to a loading state (guards flicker and stale numbers)", async () => {
@@ -358,7 +414,7 @@ describe("Today", () => {
       { accountId: "a1", jobId: "j1", status: "running", processed: 500 },
       { accountId: "a2", jobId: "j2", status: "running", processed: 0 },
     ];
-    await screen.findAllByText("7 people are waiting on you");
+    await screen.findByText(WAITING);
     state.overviews.all = { ...sorted, waiting: 8, toReview: 11 };
     await state.progress({ accountId: "a1", phase: "classifying", processed: 500, total: 1000 });
     await state.progress({ accountId: "a2", phase: "classifying", processed: 0, total: 1000 });
@@ -370,7 +426,7 @@ describe("Today", () => {
 
   it("refetches the figures at most once per second however many events arrive (guards a refetch per event)", async () => {
     const state = setup({ overviews: { all: sorted } });
-    await screen.findAllByText("7 people are waiting on you");
+    await screen.findByText(WAITING);
     const before = state.asked.length;
     for (let i = 1; i <= 20; i++)
       await state.progress({ accountId: "a1", phase: "classifying", processed: i, total: 100 });
@@ -381,7 +437,7 @@ describe("Today", () => {
 
   it("stops listening when the screen is left (guards leaked subscriptions after navigating away)", async () => {
     const state = setup({ overviews: { all: sorted } });
-    await screen.findAllByText("7 people are waiting on you");
+    await screen.findByText(WAITING);
     await waitFor(() => expect(state.emitters.get("a1")?.length).toBeGreaterThan(0));
     cleanup();
     await waitFor(() => expect(state.stopped).toBeGreaterThan(0));
@@ -402,7 +458,7 @@ describe("states without a plan", () => {
     ).toBeTruthy();
     state.failOverview = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findAllByText("7 people are waiting on you")).toBeTruthy();
+    expect(await screen.findByText(WAITING)).toBeTruthy();
   });
 
   it("asks to connect only when no account exists (guards the connect prompt on a connected account)", async () => {
@@ -410,170 +466,75 @@ describe("states without a plan", () => {
     expect(await screen.findByRole("heading", { name: "No emails yet" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect an account" })).toBeTruthy();
     expect(state.noAccounts).toBe(true);
-    expect(screen.queryByRole("tablist")).toBeNull();
   });
 
   it("says it is syncing, with no button of its own, for a connected account with no mail (guards 'Connect an account' after a connect, and a second Scan button)", async () => {
     setup({ overviews: { all: empty } });
     expect(await screen.findByRole("heading", { name: "Syncing your first emails" })).toBeTruthy();
-    expect(within(screen.getByRole("main")).queryByRole("button")).toBeNull();
+    expect(main().queryByRole("button")).toBeNull();
   });
 });
 
 describe("Your mailbox", () => {
-  // Guards: the dashboard being unreachable, or Pochi's line disappearing with the tab.
-  it("opens from the header tab, keeps Pochi's line and puts the choice in the address", async () => {
-    const user = userEvent.setup();
-    const { router } = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
-    await screen.findByText(LEAD);
-    expect(screen.queryByRole("heading", { name: "Growth" })).toBeNull();
-    await user.click(screen.getByRole("tab", { name: "Your mailbox" }));
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    expect(screen.getByText(LEAD)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
-    expect(router.state.location.search).toMatchObject({ tab: "mailbox" });
-    await user.click(screen.getByRole("tab", { name: "Today" }));
-    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
-    expect(router.state.location.search).not.toHaveProperty("tab");
+  // Guards: the ledger and the sidebar giving a type two different counts (2,431 vs 2,276), or a header that is not its rows' sum.
+  it("counts each type as the sidebar does, and its emails figure is the rows' sum", async () => {
+    setup({ overviews: { all: { ...sorted, scanned: 1500 } }, mailboxes: { all: sortedMailbox } });
+    await (await ledgerReady()).findByText("Newsletters");
+    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+    for (const [name, count] of [
+      ["Alert emails", "400"],
+      ["Newsletters", "300"],
+      ["Promotions", "100"],
+      ["Personal", "100"],
+    ] as const) {
+      expect(nav.getByRole("link", { name: new RegExp(name) }).textContent).toContain(count);
+      expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
+    }
+    expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
+    expect(
+      ledger()
+        .getAllByRole("definition")
+        .map((node) => node.textContent),
+    ).toEqual(["900", "640 MB"]);
+    expect(screen.queryByText("1,500")).toBeNull();
   });
 
-  // Guards: a headline that counts the stored mail while the rows and the line count the classified mail.
-  it("counts one thing everywhere: the classified emails", async () => {
-    setup(
-      {
-        overviews: { all: { ...sorted, scanned: 1500 } },
-        mailboxes: { all: sortedMailbox },
-      },
-      "/overview?tab=mailbox",
-    );
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    const figures = screen.getAllByRole("definition").map((node) => node.textContent);
-    expect(figures).toContain("1,000");
-    expect(figures).not.toContain("1,500");
-    const types = within(
-      screen.getByRole("heading", { name: "By type" }).closest("section") as HTMLElement,
-    );
-    const counted = types
-      .getAllByRole("listitem")
-      .map((row) =>
-        Number((row.textContent ?? "").match(/(\d[\d,]*)/)?.[1]?.replaceAll(",", "") ?? 0),
-      );
-    expect(counted.reduce((a, b) => a + b, 0)).toBe(1000);
-  });
-
-  // Guards: figures, growth, space and the per-type rows missing from the dashboard.
-  it("shows the figures, growth, space and one row per type with its shares", async () => {
-    setup(
-      { overviews: { all: sorted }, mailboxes: { all: sortedMailbox } },
-      "/overview?tab=mailbox",
-    );
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    expect(screen.getByText("About 40 emails a month")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Space" })).toBeTruthy();
-    expect(screen.getByText("can go · 55 MB")).toBeTruthy();
-    expect(screen.getByText("640 MB")).toBeTruthy();
-    const types = within(
-      screen.getByRole("heading", { name: "By type" }).closest("section") as HTMLElement,
-    );
-    const rows = types.getAllByRole("listitem").map((row) => row.textContent ?? "");
-    expect(rows).toHaveLength(5);
-    expect(rows[0]).toContain("Alert emails");
-    expect(rows[0]).toContain("400");
-    expect(rows.find((row) => row.includes("Newsletters"))).toContain("75%");
-    expect(rows.find((row) => row.includes("Newsletters"))).toContain("25%");
-    expect(rows.find((row) => row.includes("Personal"))).toContain("Not a cleanup list");
+  // Guards: space and its stays / can-go split missing from the ledger.
+  it("shows the mailbox size and how much of it can go", async () => {
+    setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
+    await (await ledgerReady()).findByText("Newsletters");
+    expect(ledger().getByText("Can go 55 MB")).toBeTruthy();
+    expect(ledger().getByText("Stays 585 MB")).toBeTruthy();
   });
 
   // Guards: a type row that cannot open its section.
   it("opens a type's section from its row", async () => {
     const user = userEvent.setup();
-    const { router } = setup(
-      { overviews: { all: sorted }, mailboxes: { all: sortedMailbox } },
-      "/overview?tab=mailbox",
-    );
-    await user.click(await screen.findByRole("link", { name: "Newsletters" }));
+    const { router } = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
+    await user.click(await (await ledgerReady()).findByRole("link", { name: "Newsletters" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/type/newsletter"));
   });
 
-  // Guards: the chart's numbers reaching assistive technology only as a picture.
-  it("gives each chart its numbers as a table", async () => {
-    setup(
-      { overviews: { all: sorted }, mailboxes: { all: sortedMailbox } },
-      "/overview?tab=mailbox",
-    );
-    await screen.findByRole("heading", { name: "Growth" });
+  // Guards: a trend's numbers reaching assistive technology only as a picture.
+  it("gives each trend its numbers as a table", async () => {
+    setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     expect(
-      screen.getByRole("table", { name: "Emails in your mailbox, month by month" }),
+      await screen.findByRole("table", { name: "Newsletters: emails per month" }),
     ).toBeTruthy();
   });
 
-  // Guards: an account breakdown on a single account, or a missing one under All accounts.
-  it("lists each account's space only under All accounts", async () => {
-    const two: Mailbox = {
-      ...sortedMailbox,
-      accounts: [
-        { accountId: "a1", emails: 700, size: 500_000_000 },
-        { accountId: "a2", emails: 300, size: 140_000_000 },
-      ],
-    };
-    setup({ overviews: { all: sorted }, mailboxes: { all: two } }, "/overview?tab=mailbox");
-    expect(await screen.findByText("ann@work.example.test")).toBeTruthy();
-    const accounts = within(
-      screen.getByRole("heading", { name: "Space" }).closest("section") as HTMLElement,
-    ).getByRole("list");
-    expect(accounts.textContent).toContain("300 emails · 140 MB");
-    cleanup();
-    setup(
-      {
-        overviews: { all: sorted, a1: sorted },
-        mailboxes: {
-          a1: { ...two, accounts: [two.accounts[0] ?? { accountId: "a1", emails: 0, size: 0 }] },
-        },
-      },
-      "/overview?tab=mailbox&account=a1",
-    );
-    const space = (await screen.findByRole("heading", { name: "Space" })).closest("section");
-    expect(within(space as HTMLElement).queryByRole("list")).toBeNull();
-  });
-
-  it("offers a retry when the dashboard cannot be read and recovers (guards skeletons forever)", async () => {
+  it("offers a retry when the ledger cannot be read and recovers (guards skeletons forever)", async () => {
     const user = userEvent.setup();
     const state = setup({
       overviews: { all: sorted },
       mailboxes: { all: sortedMailbox },
       failMailbox: true,
     });
-    await user.click(await screen.findByRole("tab", { name: "Your mailbox" }));
     const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 });
+    expect(voice().getByText(WAITING)).toBeTruthy();
     state.failMailbox = false;
     await user.click(retry);
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-  });
-});
-
-describe("the tab", () => {
-  // Guards: the tab following the person to other screens, or Overview from the sidebar reopening Your mailbox.
-  it("is dropped from the sidebar links, and Overview from the sidebar opens Today", async () => {
-    const user = userEvent.setup();
-    const { router } = setup(
-      { overviews: { all: sorted }, mailboxes: { all: sortedMailbox } },
-      "/overview?tab=mailbox",
-    );
-    await screen.findByRole("heading", { name: "Growth" });
-    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
-    for (const link of nav.getAllByRole("link"))
-      expect(link.getAttribute("href")).not.toContain("tab=");
-    await user.click(nav.getByRole("link", { name: "Overview" }));
-    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Today" }).getAttribute("aria-selected")).toBe("true");
-    expect(router.state.location.search).not.toHaveProperty("tab");
-  });
-
-  // Guards: an unknown tab in the address opening an empty panel instead of Today.
-  it("opens Today for any value but mailbox", async () => {
-    setup({ overviews: { all: sorted } }, "/overview?tab=nonsense");
-    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Today" }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("heading", { name: "Your mailbox" })).toBeTruthy();
   });
 });
 
@@ -585,25 +546,22 @@ describe("any size of mailbox", () => {
     ["100,000", 100_000],
   ];
 
-  // Guards: a count that does not fit, loses its grouping or breaks a chart at a size the design promises.
-  it.each(sizes)("draws the dashboard and the plan for %s emails", async (formatted, total) => {
+  // Guards: a count that does not fit or loses its grouping at a size the design promises.
+  it.each(sizes)("draws the plan and the ledger for %s emails", async (formatted, total) => {
     const overview: Overview = {
       ...sorted,
       scanned: total,
       cleanable: [{ category: "promotion", count: Math.floor(total / 4), size: total * 1000 }],
       figures: { ...empty.figures, totalSize: total * 10_000 },
     };
-    setup(
-      { overviews: { all: overview }, mailboxes: { all: mailboxOf({ promotion: total }) } },
-      "/overview?tab=mailbox",
-    );
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    expect(screen.getAllByText(formatted).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(5);
+    setup({ overviews: { all: overview }, mailboxes: { all: mailboxOf({ promotion: total }) } });
+    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
+    expect((await ledgerReady()).getAllByText(formatted).length).toBeGreaterThan(0);
+    expect(ledgerCounts()).toHaveLength(5);
   });
 
-  // Guards: a new account with one month of mail drawing a broken or empty chart.
-  it("draws a single month of mail", async () => {
+  // Guards: a new account with one month of mail drawing a broken trend.
+  it("draws a single month of mail without a trend", async () => {
     const monthly = MONTHS.map((_, index) => (index === MONTHS.length - 1 ? 15 : 0));
     const mailbox: Mailbox = {
       ...mailboxOf({ promotion: 15 }),
@@ -611,58 +569,32 @@ describe("any size of mailbox", () => {
         row.type === "promotion" ? { ...row, monthly } : row,
       ),
     };
-    setup(
-      { overviews: { all: { ...sorted, scanned: 15 } }, mailboxes: { all: mailbox } },
-      "/overview?tab=mailbox",
-    );
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    expect(
-      screen.getByText("Your mailbox is new here. The line appears as more email arrives."),
-    ).toBeTruthy();
-    expect(screen.queryByText(/emails a month/)).toBeNull();
-    expect(
-      screen.queryByRole("table", { name: "Emails in your mailbox, month by month" }),
-    ).toBeNull();
+    setup({ overviews: { all: { ...sorted, scanned: 15 } }, mailboxes: { all: mailbox } });
+    expect(await (await ledgerReady()).findByText("Promotions")).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "Promotions: emails per month" })).toBeNull();
   });
 
-  // Guards: two years with no arrivals failing instead of drawing a flat line.
-  it("draws a mailbox with 24 months of zeros", async () => {
-    const mailbox: Mailbox = {
-      ...mailboxOf({}),
-      types: mailboxOf({}).types.map((row) =>
-        row.type === "newsletter" ? { ...row, emails: 500, monthly: zeros() } : row,
-      ),
-    };
-    setup({ overviews: { all: sorted }, mailboxes: { all: mailbox } }, "/overview?tab=mailbox");
-    expect(await screen.findByRole("heading", { name: "Growth" })).toBeTruthy();
-    expect(screen.getByText("No new email in the last two years.")).toBeTruthy();
-    expect(screen.queryByText(/emails a month/)).toBeNull();
-    expect(screen.getAllByText("500").length).toBeGreaterThan(0);
-  });
-
-  // Guards: an empty mailbox showing zeros as figures, or a chart with nothing to draw failing.
-  it("draws a dashboard with no mail yet", async () => {
-    setup(
-      { overviews: { all: { ...empty, scanned: 1 } }, mailboxes: { all: mailboxOf({}) } },
-      "/overview?tab=mailbox",
-    );
-    expect(await screen.findByRole("heading", { name: "By type" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Space" })).toBeNull();
+  // Guards: an empty mailbox showing a space bar with nothing in it.
+  it("draws a ledger with no mail yet", async () => {
+    setup({ overviews: { all: { ...empty, scanned: 1 } }, mailboxes: { all: mailboxOf({}) } });
+    expect(await screen.findByRole("heading", { name: "Your mailbox" })).toBeTruthy();
+    expect(ledgerCounts()).toEqual([0, 0, 0, 0, 0]);
+    expect(screen.queryByText(/^Stays/)).toBeNull();
   });
 });
 
 describe("languages", () => {
-  // Guards: English-only copy or sizes on the new screen.
+  // Guards: English-only copy on the new screen.
   it("speaks French", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "fr");
     expect(await screen.findAllByText("7 personnes vous attendent")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Le plan de Pochi" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Votre boîte mail" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Votre boîte mail" })).toBeTruthy();
   });
 
   it("speaks Japanese", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "ja");
     expect(await screen.findAllByText("7人があなたの返信を待っています")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "メールボックス" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "メールボックス" })).toBeTruthy();
   });
 });

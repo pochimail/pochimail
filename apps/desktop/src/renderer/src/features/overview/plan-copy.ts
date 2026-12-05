@@ -1,5 +1,6 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { AttentionItem, PlanItem, PochiLine } from "./plan-view.ts";
+import { sizeLabel } from "../../lib/size-label.ts";
+import type { PlanItem, PochiLine, ReviewTarget, Today } from "./plan-view.ts";
 
 export type RowCopy = {
   readonly sentence: string;
@@ -49,21 +50,28 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
   }
 };
 
-/** Pochi's one sentence and the reason under it. */
-export const pochiCopy = (line: PochiLine, t: T): { title: string; detail: string } => {
+/** What a row says it frees: a clean-up with a known size. */
+export const sizeOf = (item: PlanItem, t: T): string | undefined =>
+  item.kind === "cleanup" && item.size > 0 ? sizeLabel(item.size, t) : undefined;
+
+export type HeadlineCopy = {
+  readonly title: string;
+  readonly detail: string | undefined;
+  /** The one button and the words beside it; absent when Pochi points to nothing. */
+  readonly action:
+    | { readonly label: string; readonly note: string; readonly target: ReviewTarget }
+    | undefined;
+};
+
+const titleOf = (line: PochiLine, t: T): { title: string; detail?: string } => {
   switch (line.kind) {
     case "first":
       return {
         title: t("overview.pochi.first.title", { count: line.emails }),
         detail: t("overview.pochi.first.detail"),
       };
-    case "attention":
-      return { title: rowCopy(line.lead, t).sentence, detail: attentionDetail(line.lead, t) };
-    case "cleanup":
-      return {
-        title: t("overview.pochi.cleanup.title", { count: line.emails }),
-        detail: t("overview.pochi.cleanup.detail"),
-      };
+    case "lead":
+      return { title: rowCopy(line.item, t).sentence };
     case "sorting":
       return {
         title: t("overview.pochi.sorting.title", { count: line.emails }),
@@ -79,10 +87,23 @@ export const pochiCopy = (line: PochiLine, t: T): { title: string; detail: strin
   }
 };
 
-const attentionDetail = (lead: AttentionItem, t: T): string => {
-  if (lead.id === "waiting")
-    return t("overview.pochi.attention.waiting", { days: lead.oldestDays });
-  return lead.id === "deadlines"
-    ? t("overview.pochi.attention.deadlines")
-    : t("overview.pochi.attention.important");
+/**
+ * Pochi's sentence and her one action. Leading with a row, her sentence is the row's and the note its reason; on the
+ * first visit the note names the row her button opens.
+ */
+export const headlineCopy = ({ line, lead }: Today, t: T): HeadlineCopy => {
+  const { title, detail } = titleOf(line, t);
+  if (lead === undefined) return { title, detail, action: undefined };
+  const copy = rowCopy(lead, t);
+  const size = sizeOf(lead, t);
+  const said = line.kind === "first" ? copy.sentence : copy.reason;
+  return {
+    title,
+    detail,
+    action: {
+      label: copy.action,
+      target: lead.review,
+      note: size === undefined ? said : t("overview.lead.note", { reason: said, size }),
+    },
+  };
 };

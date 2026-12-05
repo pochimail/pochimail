@@ -22,6 +22,16 @@ export function useMailboxQuery(accountId: string | undefined) {
   });
 }
 
+/** The last seven days, read only when the screen shows This week. */
+export function useWeekQuery(accountId: string | undefined, enabled: boolean) {
+  const client = useWorkerClient();
+  return useQuery({
+    queryKey: queryKeys.overviewWeek(accountId),
+    queryFn: () => client.call("overview.week", scopeInput(accountId)),
+    enabled,
+  });
+}
+
 /** Whether Pochi has applied anything yet; the first-time view ends with the first action. */
 export function useStartedQuery(accountId: string | undefined) {
   const client = useWorkerClient();
