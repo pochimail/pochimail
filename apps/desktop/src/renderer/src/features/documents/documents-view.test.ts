@@ -96,10 +96,18 @@ describe("what Pochi says", () => {
     expect(after({ status: "done", saved: 3, alreadySaved: 0, failed: 2 })).toMatchObject({
       says: { kind: "saved-some", saved: 3, failed: 2 },
       state: "idle",
-      action: "retry",
+      action: "retry-save",
     });
     expect(after({ status: "no-folder" })).toMatchObject({ action: "choose-folder" });
-    expect(after({ status: "failed" })).toMatchObject({ says: { kind: "save-failed" } });
+    expect(after({ status: "failed" })).toMatchObject({
+      says: { kind: "save-failed" },
+      action: "retry-save",
+    });
+    expect(after({ status: "busy" })).toMatchObject({ says: { kind: "save-busy" } });
+    expect(pochiSays({ status: "ready", found, folderFailed: true })).toMatchObject({
+      says: { kind: "folder-failed" },
+      action: "choose-folder",
+    });
   });
 });
 

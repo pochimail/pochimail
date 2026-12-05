@@ -30,10 +30,13 @@ export function DocumentsPage() {
   const pochi = pochiSays({
     status: loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError }),
     found,
-    answer: d.save.data,
+    answer: d.lastSave,
+    folderFailed: d.chooseFolder.isError,
   });
-  const scope = (next: { kind?: DocumentKind; year?: string }) =>
+  const scope = (next: { kind?: DocumentKind; year?: string }) => {
+    d.save.reset();
     void navigate({ to: ".", search: (previous) => ({ ...previous, year: undefined, ...next }) });
+  };
 
   return (
     <main className={cn(PAGE_MAIN_CLASS, "@container")}>
@@ -46,6 +49,7 @@ export function DocumentsPage() {
           save: () => setConfirming(true),
           "choose-folder": () => d.chooseFolder.mutate(null),
           retry: () => void d.kinds.refetch(),
+          "retry-save": d.retrySave,
         }}
         onChangeDefault={() => d.chooseFolder.mutate(null)}
         t={t}
@@ -70,7 +74,7 @@ export function DocumentsPage() {
           count={summary.unsaved}
           device={device}
           saving={d.save.isPending}
-          onSave={() => d.save.mutate({}, { onSuccess: () => setConfirming(false) })}
+          onSave={() => d.save.mutate({}, { onSettled: () => setConfirming(false) })}
           onChange={(kind) => d.chooseFolder.mutate(kind)}
           onCancel={() => setConfirming(false)}
           t={t}

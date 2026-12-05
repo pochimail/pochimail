@@ -61,3 +61,31 @@ test("Documents with nothing in it lets Pochi sleep instead of showing empty car
     await running.close();
   }
 });
+
+// Guards: a 720 window where the cards, strips or issuer rows push the page sideways.
+test("Documents fits a 720 window without scrolling sideways, down to the issuers", async () => {
+  const running = await launchApp({
+    documents: 1000,
+    size: { width: 720, height: 560 },
+    exactSize: true,
+  });
+  const { page } = running;
+  try {
+    await running.open("/documents");
+    const issuers = page.getByRole("heading", { name: copy("documents.issuers.title") });
+    await issuers.scrollIntoViewIfNeeded();
+    await expect(issuers).toBeInViewport();
+    const past = await page.evaluate(() =>
+      [...document.querySelectorAll("main *")]
+        .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 0.5)
+        .map((element) => element.getAttribute("data-slot") ?? element.tagName),
+    );
+    expect(past).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});

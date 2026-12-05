@@ -64,7 +64,9 @@ const shared = (folder: string) => ({ folder, own: false });
 interface Setup {
   readonly kinds?: Kinds;
   readonly issuers?: Issuers;
+  /** The worker's answer to the n-th save; throwing rejects the call. */
   readonly save?: (calls: number) => OutputOf<"documents.save">;
+  readonly folderFails?: boolean;
   readonly failing?: boolean;
   readonly accounts?: boolean;
 }
@@ -130,6 +132,7 @@ const setup = (options: Setup = {}) => {
       }),
       "documents.chooseFolder": (input) => {
         chosen.push(input);
+        if (options.folderFails) throw new Error("not kept");
         current.kinds = {
           ...current.kinds,
           folders: withFolder(current.kinds.folders, input.kind, "/Users/me/Documents"),
@@ -349,6 +352,48 @@ describe("documents screen", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Save all 4" }),
     );
     expect(await screen.findByText("I could not save these documents.")).toBeTruthy();
+  });
+
+  // Guards: a save the window stopped waiting for showing nothing, or Try again only reading the counts.
+  it("says so when a save is rejected, and Try again runs the same save again", async () => {
+    const user = userEvent.setup();
+    const { saves } = setup({
+      save: (calls) => {
+        if (calls === 1) throw new Error("worker did not answer");
+        return { status: "done", saved: 4, alreadySaved: 0, failed: 0, next: null };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Save all 4" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Save all 4" }),
+    );
+    expect(await screen.findByText("I could not save these documents.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("I saved 4 documents. They are copies: nothing changed in Gmail."),
+    ).toBeTruthy();
+    expect(saves.map((save) => save.accountIds)).toEqual([["a1"], ["a1"]]);
+  });
+
+  // Guards: the last save's answer staying on screen after the person moved on, hiding the next Save.
+  it("lets the last answer go once the shown kind changes", async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(await screen.findByRole("button", { name: "Save 2 from Harbor Energy" }));
+    const saved = "I saved 4 documents. They are copies: nothing changed in Gmail.";
+    expect(await screen.findByText(saved)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Tickets \d/u }));
+    await vi.waitFor(() => expect(screen.queryByText(saved)).toBeNull());
+  });
+
+  // Guards: a folder the worker could not keep looking chosen.
+  it("says so when the chosen folder could not be kept", async () => {
+    const user = userEvent.setup();
+    setup({ folderFails: true });
+    await user.click(await screen.findByRole("button", { name: "Change the folder for Tickets" }));
+    expect(await screen.findByText("I could not keep that folder. Choose it again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
   });
 
   // Guards: the screen asking the worker for documents of no account.

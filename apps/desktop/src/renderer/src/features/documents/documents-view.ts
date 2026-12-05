@@ -42,9 +42,10 @@ export type Says =
   | { readonly kind: "unsaved" | "choose-folder" | "all-saved"; readonly count: number }
   | { readonly kind: "saved"; readonly count: number }
   | { readonly kind: "saved-some"; readonly saved: number; readonly failed: number }
-  | { readonly kind: "no-folder" | "save-failed" | "save-busy" };
+  | { readonly kind: "no-folder" | "save-failed" | "save-busy" | "folder-failed" };
 
-export type Action = "save" | "choose-folder" | "retry" | "none";
+/** `retry` reads the counts again; `retry-save` runs the save that failed again. */
+export type Action = "save" | "choose-folder" | "retry" | "retry-save" | "none";
 
 export interface Pochi {
   readonly says: Says;
@@ -61,11 +62,11 @@ const pochi = (says: Says, state: Pose, action: Action = "none"): Pochi => ({
 /** What Pochi tells about the answer to a save. */
 function afterSave(answer: SaveAnswer): Pochi {
   if (answer.status === "no-folder") return pochi({ kind: "no-folder" }, "idle", "choose-folder");
-  if (answer.status === "failed") return pochi({ kind: "save-failed" }, "idle", "retry");
+  if (answer.status === "failed") return pochi({ kind: "save-failed" }, "idle", "retry-save");
   if (answer.status === "busy") return pochi({ kind: "save-busy" }, "thinking");
   const saved = answer.saved + answer.alreadySaved;
   if (answer.failed > 0)
-    return pochi({ kind: "saved-some", saved, failed: answer.failed }, "idle", "retry");
+    return pochi({ kind: "saved-some", saved, failed: answer.failed }, "idle", "retry-save");
   return pochi({ kind: "saved", count: saved }, "celebrate");
 }
 
@@ -77,10 +78,13 @@ export function pochiSays(input: {
   readonly status: "loading" | "error" | "no-account" | "ready";
   readonly found?: Kinds | undefined;
   readonly answer?: SaveAnswer | undefined;
+  /** The folder dialog's choice could not be kept. */
+  readonly folderFailed?: boolean;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
   if (input.status === "no-account") return pochi({ kind: "no-account" }, "sleepy");
   if (input.found === undefined) return pochi({ kind: "loading" }, "thinking");
+  if (input.folderFailed === true) return pochi({ kind: "folder-failed" }, "idle", "choose-folder");
   if (input.answer !== undefined) return afterSave(input.answer);
   const { count, unsaved, unread, needsFolder } = summaryOf(input.found);
   if (count === 0 && unread > 0) return pochi({ kind: "reading", unread }, "thinking");

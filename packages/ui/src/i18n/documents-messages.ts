@@ -73,6 +73,10 @@ export const documentsMessages = {
       text: "I am still saving your documents. Try again in a moment.",
       params: [],
     },
+    "documents.says.folderFailed": {
+      text: "I could not keep that folder. Choose it again.",
+      params: [],
+    },
     "documents.retry": { text: "Try again", params: [] },
   },
   fr: {
@@ -148,6 +152,10 @@ export const documentsMessages = {
       text: "J’enregistre encore vos documents. Réessayez dans un instant.",
       params: [],
     },
+    "documents.says.folderFailed": {
+      text: "Je n’ai pas pu garder ce dossier. Choisissez-le à nouveau.",
+      params: [],
+    },
     "documents.retry": { text: "Réessayer", params: [] },
   },
   ja: {
@@ -218,6 +226,10 @@ export const documentsMessages = {
     "documents.says.failed": { text: "ドキュメントを保存できませんでした。", params: [] },
     "documents.says.busy": {
       text: "まだドキュメントを保存しています。少ししてからもう一度お試しください。",
+      params: [],
+    },
+    "documents.says.folderFailed": {
+      text: "このフォルダを保存できませんでした。もう一度選んでください。",
       params: [],
     },
     "documents.retry": { text: "もう一度試す", params: [] },

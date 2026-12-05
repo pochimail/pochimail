@@ -30,6 +30,8 @@ export function saysText(t: T, says: Says): string {
       return t("documents.says.failed");
     case "save-busy":
       return t("documents.says.busy");
+    case "folder-failed":
+      return t("documents.says.folderFailed");
   }
 }
 
