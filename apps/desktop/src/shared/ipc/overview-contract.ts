@@ -37,6 +37,8 @@ export const overviewQueries = {
         deletableSize: count,
         unsubscribed: count,
         totalSize: count,
+        /** Size of the mail still in the mailbox: neither archived nor in the Trash. */
+        mailboxSize: count,
       }),
     }),
   },

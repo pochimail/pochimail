@@ -65,6 +65,7 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
           deletableSize: 0,
           unsubscribed: 0,
           totalSize: 0,
+          mailboxSize: 0,
         },
       }),
       "settings.get": () => ({

@@ -105,6 +105,7 @@ const emptyHandlers: Handlers = {
         deletableSize: 0,
         unsubscribed: 0,
         totalSize: 0,
+        mailboxSize: 0,
       },
     }),
     // Without storage there is no account, so Review has counts only and no session to apply a choice.

@@ -30,7 +30,7 @@ const open = async (path: string) => {
         promotion: 0,
       }),
       "scan.status": () => [],
-      "overview.week": () => ({ received: 0, archived: 0, trashed: 0, unsubscribed: 0 }),
+      "overview.mailbox": () => ({ months: [], types: [], accounts: [] }),
       "overview.get": () => ({
         scanned: 40,
         toReview: 0,
@@ -46,6 +46,7 @@ const open = async (path: string) => {
           deletableSize: 0,
           unsubscribed: 0,
           totalSize: 0,
+          mailboxSize: 0,
         },
       }),
       "settings.get": () => ({
@@ -105,7 +106,7 @@ describe("screen titles", () => {
   });
 
   it.each([
-    ["/overview", "This week"],
+    ["/overview", "Your mailbox"],
     ["/settings", "Appearance"],
   ])("uses the token section title on %s", async (path, section) => {
     await open(path);

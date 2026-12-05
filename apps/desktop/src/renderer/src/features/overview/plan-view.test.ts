@@ -17,6 +17,7 @@ const base: OverviewData = {
     deletableSize: 0,
     unsubscribed: 0,
     totalSize: 0,
+    mailboxSize: 0,
   },
 };
 const busy: OverviewData = {

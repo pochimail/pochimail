@@ -5,6 +5,7 @@ import type { Result } from "@pochimail/kernel/result";
 import { accountIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
+import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 
 const figuresRow = z.object({
@@ -16,12 +17,13 @@ const figuresRow = z.object({
   deletable_size: z.number(),
   unsubscribed: z.number(),
   total_size: z.number(),
+  mailbox_size: z.number(),
 });
 
 /**
  * The Overview figures per account (#114), aggregated in SQL with GROUP BY: no per-message reads.
  * Unknown facts stay out of the sums: NULL sizes and attachment counts add nothing, and only an
- * archived marker of 1 counts. Deletable size is the size of the messages marked trashed, and one
+ * archived marker of 1 counts. The mailbox size leaves out archived and trashed mail, like the sidebar's counts. Deletable size is the size of the messages marked trashed, and one
  * applied unsubscribe entry is one sender.
  */
 export function overviewFiguresOver(db: Database) {
@@ -40,8 +42,9 @@ export function overviewFiguresOver(db: Database) {
              sum(CASE WHEN archived = 1 THEN 1 ELSE 0 END) AS archived,
              coalesce(sum(saved_count), 0) AS saved_count,
              coalesce(sum(saved_size), 0) AS saved_size,
-             coalesce(sum(size), 0) AS total_size
-           FROM message WHERE workspace_id = ? AND account_id IN (${marks})
+             coalesce(sum(size), 0) AS total_size,
+             coalesce(sum(CASE WHEN ${NOT_HANDLED} THEN size END), 0) AS mailbox_size
+           FROM message m WHERE workspace_id = ? AND account_id IN (${marks})
            GROUP BY account_id
          ),
          deletable AS (
@@ -55,7 +58,7 @@ export function overviewFiguresOver(db: Database) {
              AND account_id IN (${marks})
            GROUP BY account_id
          )
-         SELECT s.account_id, s.emails, s.archived, s.saved_count, s.saved_size, s.total_size,
+         SELECT s.account_id, s.emails, s.archived, s.saved_count, s.saved_size, s.total_size, s.mailbox_size,
            coalesce(d.deletable_size, 0) AS deletable_size,
            coalesce(u.unsubscribed, 0) AS unsubscribed
          FROM stored s
@@ -79,6 +82,7 @@ export function overviewFiguresOver(db: Database) {
           deletableSize: f.deletable_size,
           unsubscribed: f.unsubscribed,
           totalSize: f.total_size,
+          mailboxSize: f.mailbox_size,
         };
       });
     });

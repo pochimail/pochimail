@@ -113,6 +113,7 @@ describe("migrator", () => {
         deletableSize: 0,
         unsubscribed: 0,
         totalSize: 1234,
+        mailboxSize: 1234,
       },
     ]);
   });

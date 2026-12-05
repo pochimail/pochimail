@@ -14,8 +14,8 @@ import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
 import { WeekLedger } from "./week-ledger.tsx";
 
 /**
- * Pochi's sentence and her one action, then the plan (or This week when nothing is left) beside the Your mailbox
- * ledger; the two stack when the screen is narrow.
+ * Pochi's sentence and her one action, then the plan (or This week on a quiet day) beside the Your mailbox ledger,
+ * which keeps its column when there is neither; the two stack when the screen is narrow.
  */
 export function OverviewContent({
   today,
@@ -39,7 +39,8 @@ export function OverviewContent({
   const navigate = useNavigate();
   const mailbox = useMailboxQuery(account);
   const counts = useTypeCounts(accountIds, loaded);
-  const week = useWeekQuery(account, today.items.length === 0);
+  const quiet = today.line.kind === "quiet";
+  const week = useWeekQuery(account, quiet);
   const copy = headlineCopy(today, t);
   const { action } = copy;
   const rows =
@@ -66,9 +67,8 @@ export function OverviewContent({
         )}
       </PochiVoice>
       <div className="grid items-start gap-x-11 gap-y-10 @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)]">
-        {today.items.length > 0 ? (
-          <PlanList items={today.items} t={t} onReview={review} />
-        ) : (
+        {today.items.length > 0 && <PlanList items={today.items} t={t} onReview={review} />}
+        {quiet && (
           <ReadSlot
             ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}
             failed={week.isError}
@@ -76,25 +76,27 @@ export function OverviewContent({
             t={t}
           />
         )}
-        <ReadSlot
-          ready={
-            rows && (
-              <MailboxLedger
-                figures={ledgerFigures(data, rows)}
-                rows={rows}
-                scope={scope}
-                t={t}
-                locale={locale}
-              />
-            )
-          }
-          failed={mailbox.isError || counts.isError}
-          retry={() => {
-            void mailbox.refetch();
-            void counts.refetch();
-          }}
-          t={t}
-        />
+        <div className="min-w-0 @tablet:col-start-2">
+          <ReadSlot
+            ready={
+              rows && (
+                <MailboxLedger
+                  figures={ledgerFigures(data, rows)}
+                  rows={rows}
+                  scope={scope}
+                  t={t}
+                  locale={locale}
+                />
+              )
+            }
+            failed={mailbox.isError || counts.isError}
+            retry={() => {
+              void mailbox.refetch();
+              void counts.refetch();
+            }}
+            t={t}
+          />
+        </div>
       </div>
     </>
   );

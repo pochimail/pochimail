@@ -123,6 +123,7 @@ describe("GetOverview", () => {
       deletableSize: 0,
       unsubscribed: 0,
       totalSize: 3_000_000_000,
+      mailboxSize: 3_000_000_000,
     });
   });
 });

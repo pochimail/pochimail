@@ -107,6 +107,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
       }
       const row: AccountFigures = {
         accountId: ACCOUNT_1,
+        mailboxSize: totals.totalSize,
         archived: 0,
         deletableSize: 0,
         unsubscribed: 0,

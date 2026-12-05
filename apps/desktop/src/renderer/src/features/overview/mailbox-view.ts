@@ -21,7 +21,7 @@ export type LedgerRow = {
 export type LedgerFigures = {
   /** The sum of the rows. */
   readonly emails: number;
-  /** Bytes; 0 when the provider reported no sizes. */
+  /** Bytes of the mail still in the mailbox, like the rows; 0 when the provider reported no sizes. */
   readonly size: number;
   /** Bytes the clean-ups Pochi recommends would free, never more than `size`. */
   readonly canGoSize: number;
@@ -60,15 +60,15 @@ export const ledgerRows = (mailbox: MailboxData, counts: TypeCounts): LedgerRow[
   );
 };
 
-/** The ledger's figures: the emails are the rows' sum, what can go is the clean-ups Pochi recommends. */
+/** The ledger's figures: the emails are the rows' sum, the size leaves out archived and trashed mail like the rows, and what can go is the clean-ups Pochi recommends. */
 export const ledgerFigures = (
   overview: OverviewData,
   rows: readonly LedgerRow[],
 ): LedgerFigures => ({
   emails: rows.reduce((sum, row) => sum + row.emails, 0),
-  size: overview.figures.totalSize,
+  size: overview.figures.mailboxSize,
   canGoSize: Math.min(
-    overview.figures.totalSize,
+    overview.figures.mailboxSize,
     overview.cleanable.reduce((sum, item) => sum + item.size, 0),
   ),
 });

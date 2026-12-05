@@ -38,6 +38,7 @@ const overview: OverviewData = {
     deletableSize: 0,
     unsubscribed: 0,
     totalSize: 0,
+    mailboxSize: 0,
   },
 };
 
@@ -84,8 +85,8 @@ describe("ledgerRows", () => {
 });
 
 describe("ledgerFigures", () => {
-  // Guards: a headline that disagrees with its rows, or can-go space past the whole mailbox.
-  it("sums the rows and caps what can go at the mailbox size", () => {
+  // Guards: a headline that disagrees with its rows, archived or trashed space counted as staying, or can-go space past the mailbox.
+  it("sums the rows, sizes only the mail still in the mailbox, and caps what can go at it", () => {
     const figures = ledgerFigures(
       {
         ...overview,
@@ -94,7 +95,7 @@ describe("ledgerFigures", () => {
           { category: "newsletter", count: 300, size: 700 },
           { category: "promotion", count: 100, size: 600 },
         ],
-        figures: { ...overview.figures, totalSize: 1000 },
+        figures: { ...overview.figures, totalSize: 1500, mailboxSize: 1000 },
       },
       ledgerRows(mailbox({}), counts),
     );

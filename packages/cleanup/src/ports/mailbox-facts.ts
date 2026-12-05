@@ -83,6 +83,8 @@ export interface AccountFigures {
   readonly unsubscribed: number;
   /** Combined size of the stored messages, for "out of Y GB". */
   readonly totalSize: number;
+  /** Combined size of the stored messages still in the mailbox (neither archived nor in the Trash), like the sidebar's counts. */
+  readonly mailboxSize: number;
 }
 
 /**

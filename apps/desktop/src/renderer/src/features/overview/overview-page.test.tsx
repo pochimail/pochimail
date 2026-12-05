@@ -32,6 +32,7 @@ const empty: Overview = {
     deletableSize: 0,
     unsubscribed: 0,
     totalSize: 0,
+    mailboxSize: 0,
   },
 };
 const sorted: Overview = {
@@ -45,12 +46,12 @@ const sorted: Overview = {
     { category: "newsletter", count: 300, size: 52_000_000 },
     { category: "notification", count: 120, size: 3_000_000 },
   ],
-  figures: { ...empty.figures, totalSize: 640_000_000 },
+  figures: { ...empty.figures, totalSize: 900_000_000, mailboxSize: 640_000_000 },
 };
 const quiet: Overview = {
   ...empty,
   scanned: 40,
-  figures: { ...empty.figures, totalSize: 9_000_000 },
+  figures: { ...empty.figures, totalSize: 9_000_000, mailboxSize: 9_000_000 },
 };
 
 /** A mailbox where each type arrives evenly over the window, so the dashboard has something to draw. */
@@ -355,6 +356,18 @@ describe("one screen", () => {
     expect(state.weekAsked).toBe(0);
   });
 
+  // Guards: This week under Pochi's lead when her one row was the whole plan, which is not a quiet day.
+  it("shows neither a plan nor This week when the lead was the only row", async () => {
+    const state = setup({
+      overviews: { all: { ...quiet, waiting: 2, toReview: 2, oldestWaitingDays: 1 } },
+    });
+    expect(await screen.findByText("2 people are waiting on you")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Your mailbox" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "This week" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
+    expect(state.weekAsked).toBe(0);
+  });
+
   // Guards: "Nothing needs you" while a scan is still running and has found no rows yet.
   it("says it is still reading while a scan runs with nothing found", async () => {
     const state = setup({ overviews: { all: quiet } });
@@ -499,8 +512,8 @@ describe("Your mailbox", () => {
     expect(screen.queryByText("1,500")).toBeNull();
   });
 
-  // Guards: space and its stays / can-go split missing from the ledger.
-  it("shows the mailbox size and how much of it can go", async () => {
+  // Guards: archived or trashed mail shown as space that stays (900 MB stored, 640 MB still in the mailbox).
+  it("sizes only the mail still in the mailbox, and shows how much of it can go", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
     expect(ledger().getByText("Can go 55 MB")).toBeTruthy();
@@ -552,7 +565,7 @@ describe("any size of mailbox", () => {
       ...sorted,
       scanned: total,
       cleanable: [{ category: "promotion", count: Math.floor(total / 4), size: total * 1000 }],
-      figures: { ...empty.figures, totalSize: total * 10_000 },
+      figures: { ...empty.figures, totalSize: total * 10_000, mailboxSize: total * 10_000 },
     };
     setup({ overviews: { all: overview }, mailboxes: { all: mailboxOf({ promotion: total }) } });
     expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
