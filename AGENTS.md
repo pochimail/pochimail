@@ -3,7 +3,7 @@
 Rules for every change, by people or any coding agent. Some packages add their own `AGENTS.md`; the nearest one to the file you edit applies on top of this one. Reasons live in [docs/adr/](docs/adr/); the map is [ARCHITECTURE.md](ARCHITECTURE.md). An accepted ADR wins over any rule.
 
 ## Work
-1. Work only from a GitHub issue. Read only what the issue lists, plus the README of each package you touch.
+1. Work only from a GitHub issue, written as in CONTRIBUTING.md "Writing an issue". Read only what the issue lists, plus the README of each package you touch.
 2. Before code, post a plan of at most 6 lines: files, each new file's single responsibility, reuse, deletions. Wait for approval.
 3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function first and name it in the plan; choose the smallest change that meets the acceptance criteria. A new abstraction, shared helper or piece of state needs two real uses, and a plan with more than 5 new files beyond the package layout (ADR 0003, 0015) is split.
 4. Ask before: a new dependency, package, pattern, scope or network host; changing an ADR; deviating from a design; anything irreversible.
