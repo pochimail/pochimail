@@ -13,14 +13,15 @@ allowBuilds:
   # @swc/core: the platform binary comes from optional dependencies; its postinstall only prints a notice.
   "@swc/core": false
 # osv-scanner: storybook's docgen plugin pulls glob 13.0.7 / minimatch 10.2.6 (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249); fixed in glob 14.0.2 / minimatch 11.0.1. Dev-only; drop once the plugin updates.
-# electron-builder: the global glob/minimatch overrides above break packaging, because the consumers below use the old callback/default-export APIs. @electron/asar promisifies glob 7's callback API (glob >= 10 returns promises: asar hangs), and glob 7 and dir-compare call minimatch 3 as a function (minimatch 11 has named exports only: the universal macOS merge writes an empty app.asar). Pin those consumers to their own majors, none flagged by the advisories above; drop each once its consumer moves off the old API.
-# M0-12: once the app has asarUnpack, the universal merge re-packs app.asar with @electron/asar's `unpack` option, which calls minimatch 3 as a function (same cause as above).
+# electron-builder 26 pins @electron/asar 3 and @electron/universal 2, which need glob 7 (GHSA-c6wh-w8c3-cv3g) and minimatch 3. The 4.x/3.x majors are ESM-only with the same API, which app-builder-lib already loads through dynamic import; drop once electron-builder 27 ships them.
+# tar 8 fixes GHSA-9239-v992-p74f; app-builder-lib, node-gyp and cmake-js still ask for tar 7. node-gyp and cmake-js piped Node streams into tar 7, so each carries a patch based on its open upstream tar 8 pull request (nodejs/node-gyp#3396, cmake-js/cmake-js#364). The node-gyp patch differs from #3396: tar 8 stops at the end marker and would tear down the download before the checksum step ends (AbortError on a late tail), so it reads through a non-destroying iterator and then drains the rest. Drop the override and the patches once they release.
 overrides:
-  "@electron/asar>minimatch": 3.1.5
-  "@electron/asar>glob": 7.2.3
-  "dir-compare>minimatch": 3.1.5
-  "glob@7.2.3>minimatch": 3.1.5
+  "@electron/asar": 4.3.4
+  "@electron/universal": 3.0.6
   glob: 14.0.7
   minimatch: 11.0.10
+  tar: 8.1.2
 patchedDependencies:
+  cmake-js@8.0.0: patches/cmake-js@8.0.0.patch
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   node-llama-cpp@3.22.3: patches/node-llama-cpp@3.22.3.patch
