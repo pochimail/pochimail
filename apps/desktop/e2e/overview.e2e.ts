@@ -58,13 +58,17 @@ test("Waiting on you opens a sheet of who waits, oldest first, that fits a 1024x
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setContentSize(1024, 768);
     });
-    await page.waitForFunction(() => innerWidth === 1024 && innerHeight === 768);
+    // A screen no taller than 768 (macOS runners) keeps the window shorter: the sheet must fit whatever height it gets.
+    await page.waitForFunction(() => innerWidth === 1024);
+    const height = await page.evaluate(() => innerHeight);
     await page.getByRole("button", { name: copy("overview.see.waiting") }).click();
     const sheet = page.getByRole("dialog", { name: copy("waiting.title.waiting") });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("listitem").first()).toBeVisible();
     const box = await sheet.boundingBox();
-    expect(box && box.y >= 0 && box.y + box.height <= 768 && box.x + box.width <= 1024).toBe(true);
+    expect(box && box.y >= 0 && box.y + box.height <= height && box.x + box.width <= 1024).toBe(
+      true,
+    );
     expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
