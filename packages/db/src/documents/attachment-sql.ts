@@ -10,12 +10,13 @@ export const FROM = `FROM attachment a
 export const IS_SAVED = `EXISTS (SELECT 1 FROM saved_document d WHERE d.workspace_id = a.workspace_id
   AND d.account_id = a.account_id AND d.message_id = a.message_id AND d.part_id = a.part_id)`;
 
-/** The WHERE clause of a filter and its parameters; only fixed fragments are concatenated. Documents not yet told apart are left out. */
+/** The WHERE clause of a filter and its parameters; only fixed fragments are concatenated. Documents not yet told apart, and hidden ones, are left out. */
 export function where(ws: string, filter: CatalogFilter): { sql: string; params: unknown[] } {
   const parts = [
     "a.workspace_id = ?",
     "a.account_id IN (SELECT value FROM json_each(?))",
     "a.document_kind IS NOT NULL",
+    "a.hidden_at IS NULL",
   ];
   const params: unknown[] = [ws, JSON.stringify(filter.accountIds)];
   if (filter.documentKinds !== undefined) {

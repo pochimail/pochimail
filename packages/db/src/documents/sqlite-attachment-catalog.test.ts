@@ -70,6 +70,7 @@ describe("sqlite attachment catalog", () => {
       "account_id",
       "document_kind",
       "extension",
+      "hidden_at",
       "kind",
       "message_id",
       "mime_type",

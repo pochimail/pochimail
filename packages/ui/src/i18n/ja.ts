@@ -3,6 +3,7 @@ import { aiModelMessages } from "./ai-model-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
+import { documentsOtherMessages } from "./documents-other-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
@@ -38,6 +39,7 @@ export const ja = {
   ...activityMessages.ja,
   ...documentsMessages.ja,
   ...documentsIssuerMessages.ja,
+  ...documentsOtherMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
   ...whatsNewMessages.ja,

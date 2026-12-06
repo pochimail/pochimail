@@ -54,7 +54,7 @@ const SECOND = [
   "Air",
 ] as const;
 
-/** How many of each hundred documents are of a kind, and the file name the kind's keyword goes in: IDs are scans, the rest PDFs. */
+/** How many of each hundred documents are of a kind, and the file name the kind's keyword goes in: IDs are scans, Other mixes types, the rest PDFs. */
 const MIX: readonly {
   kind: DocumentKind;
   share: number;
@@ -65,7 +65,10 @@ const MIX: readonly {
   { kind: "ticket", share: 12, file: (n) => `Boarding-pass-${n}.pdf` },
   { kind: "contract", share: 7, file: (n) => `Service-contract-${n}.pdf` },
   { kind: "id", share: 3, file: (n) => `Passport-scan-${n}.png` },
-  { kind: "other", share: 8, file: (n) => `Brochure-${n}.pdf` },
+  { kind: "other", share: 4, file: (n) => `Brochure-${n}.pdf` },
+  { kind: "other", share: 2, file: (n) => `Logo-${n}.png` },
+  { kind: "other", share: 1, file: (n) => `Price-list-${n}.xlsx` },
+  { kind: "other", share: 1, file: (n) => `Photos-${n}.zip` },
 ];
 
 interface DemoDocument {
@@ -78,21 +81,27 @@ interface DemoDocument {
   readonly layout: number;
 }
 
-/** What the demo's provider and folder hold for a file: a scan is a picture, a PDF only needs to be a file. */
-const fileOf = (each: DemoDocument) =>
-  each.name.endsWith(".png")
-    ? {
-        base: "image" as const,
-        mimeType: "image/png",
-        extension: "png",
-        bytes: demoScanPng(each.layout),
-      }
-    : {
-        base: "pdf" as const,
-        mimeType: "application/pdf",
-        extension: "pdf",
-        bytes: new TextEncoder().encode(`%PDF-1.4\n% demo ${each.layout}\n`),
-      };
+/** The demo's files other than scans and PDFs: only their type and a few bytes matter. */
+const OTHER_FILES = {
+  xlsx: { base: "spreadsheet" as const, mimeType: "application/vnd.ms-excel" },
+  zip: { base: "archive" as const, mimeType: "application/zip" },
+};
+
+/** What the demo's provider and folder hold for a file: a scan or a logo is a picture, the rest only need to be files. */
+const fileOf = (each: DemoDocument) => {
+  const extension = each.name.slice(each.name.lastIndexOf(".") + 1);
+  if (extension === "png")
+    return {
+      base: "image" as const,
+      mimeType: "image/png",
+      extension,
+      bytes: demoScanPng(each.layout),
+    };
+  const bytes = new TextEncoder().encode(`%PDF-1.4\n% demo ${each.layout}\n`);
+  if (extension === "xlsx" || extension === "zip")
+    return { ...OTHER_FILES[extension], extension, bytes };
+  return { base: "pdf" as const, mimeType: "application/pdf", extension, bytes };
+};
 
 /** The kind whose share of a hundred covers `roll`. */
 function mixAt(roll: number) {

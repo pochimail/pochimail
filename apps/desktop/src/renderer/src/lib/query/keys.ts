@@ -45,6 +45,8 @@ export const queryKeys = {
   documentThumbnail: (accountId: string, id: string, width: number) =>
     ["document-thumbnail", accountId, id, width] as const,
   documentKinds: (accountIds: readonly string[]) => ["documents", "kinds", accountIds] as const,
+  documentOtherTypes: (accountIds: readonly string[]) =>
+    ["documents", "other-types", accountIds] as const,
   settings: () => ["settings"] as const,
   modelsStatus: () => ["models", "status"] as const,
   deviceName: () => ["device", "name"] as const,

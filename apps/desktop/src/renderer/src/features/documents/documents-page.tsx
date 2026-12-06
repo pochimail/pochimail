@@ -1,10 +1,13 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { otherTypesQuery } from "#renderer/lib/query/document-queries.ts";
 import { PAGE_MAIN_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { DocumentsHeader } from "./documents-header.tsx";
 import { loadStatus, pochiSays, saveGroups, shownKind, summaryOf } from "./documents-view.ts";
 import { Library } from "./library.tsx";
@@ -22,7 +25,9 @@ export function DocumentsPage() {
   const device = useDeviceLabel();
   const search = useSearch({ strict: false });
   const d = useDocuments();
+  const client = useWorkerClient();
   const [confirming, setConfirming] = useState(false);
+  const hidden = useQuery(otherTypesQuery(client, d.accountIds)).data?.hidden ?? 0;
 
   const found = d.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
@@ -72,6 +77,7 @@ export function DocumentsPage() {
         <SaveDialog
           groups={saveGroups(found.kinds)}
           count={summary.unsaved}
+          hidden={hidden}
           device={device}
           saving={d.save.isPending}
           onSave={() => d.save.mutate({}, { onSettled: () => setConfirming(false) })}
