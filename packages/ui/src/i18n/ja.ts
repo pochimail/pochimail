@@ -51,25 +51,21 @@ export const ja = {
   "tray.open": entry("Pochimailを開く", []),
   "tray.quit": entry("Pochimailを終了", []),
 
-  "welcome.headline": entry("メールを整理して、大切なものを残しましょう。", []),
+  "welcome.headline": entry("こんにちは、Pochiです。", []),
   "welcome.description": entry(
-    "Pochimailは、今お使いのメールアカウントのためのプライベートなアシスタントです。対応が必要なメールを見つけ、不要なメールを片付け、書類を保存します。メールがこの{device}の外に出ることはありません。",
+    "今お使いのメールアカウントを、この{device}の中で整理します。まずは1つ接続してください。あとからいつでも追加できます。",
     ["device"],
   ),
-  "welcome.cta": entry("始める", []),
-  "welcome.openSource": entry("無料のオープンソース", []),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
 
   ...connectMessages.ja,
   ...storageMessages.ja,
   "setup.title": entry("設定", []),
-  "setup.description": entry("Pochiにどのように手伝ってほしいか選んでください。", []),
-  "setup.bubble": entry(
-    "こんにちは、Pochiです。手伝ってほしいことと、どこまで任せるかを教えてください。設定でいつでも変更できます。",
+  "setup.connected": entry("接続しました：{address}", ["address"]),
+  "setup.capabilities.heading": entry(
+    "何をお手伝いしましょうか？複数選べます。あとから設定で変更できます。",
     [],
   ),
-  "setup.capabilities.heading": entry("何をお手伝いしましょうか？", []),
-  "setup.capabilities.hint": entry("複数選べます", []),
   "setup.capability.catch-what-matters.title": entry("大事なメールを見つける", []),
   "setup.capability.catch-what-matters.description": entry(
     "返信を待っている人、期限、重要な送信者をお知らせします。",
@@ -90,26 +86,15 @@ export const ja = {
     "大切な添付ファイルを見つけて、フォルダーに保存します。",
     [],
   ),
-  "setup.autonomy.heading": entry("どこまで任せますか？", []),
-  "setup.autonomy.recommended": entry("おすすめ", []),
-  "setup.autonomy.just-look.title": entry("見るだけ", []),
-  "setup.autonomy.just-look.description": entry("内容をお見せしますが、何も変更しません。", []),
-  "setup.autonomy.suggest.title": entry("提案する", []),
-  "setup.autonomy.suggest.description": entry("私が準備し、各ステップはあなたが承認します。", []),
-  "setup.autonomy.autopilot.title": entry("オートパイロット", []),
-  "setup.autonomy.autopilot.description": entry("明らかなものは私が処理し、あとで報告します。", []),
-  "setup.autonomy.autopilot.reminder": entry(
-    "オートパイロットでは、{percent}％以上確実なときだけアーカイブや配信停止を行い、個人からのメールには一切触れません。すべて記録し、あとで報告します。配信停止を除き、元に戻せます。",
-    ["percent"],
-  ),
-  "setup.invariants": entry(
-    "どのモードでも、個人からのメールは確認なしに操作しません。すべての操作を記録し、配信停止を除いて元に戻せます。",
+  "setup.capabilities.none": entry("お手伝いすることを1つ以上選んでください。", []),
+  "setup.rules": entry(
+    "いま自動操縦を選ぶ必要はありません。パターンに気づいたらルールを提案します。使うかどうかはあなたが決めます。",
     [],
   ),
-  "setup.capabilities.none": entry("お手伝いすることを1つ以上選んでください。", []),
+  "setup.estimate": entry("読み込み中もアプリを使えます。", []),
   "setup.settingsError": entry("選択内容を読み込めませんでした。", []),
   "setup.retry": entry("もう一度試す", []),
-  "setup.start": entry("メールの確認を始める", []),
+  "setup.start": entry("メールボックスを読む", []),
   "setup.error": entry("メールの確認を開始できませんでした。もう一度お試しください。", []),
 
   "documents.title": entry("ドキュメント", []),

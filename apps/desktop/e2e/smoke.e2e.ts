@@ -7,13 +7,13 @@ import { startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 const SCAN_PACE_MS = 200;
 
 // Guards: a screen of the first-run path that throws, a scan bar that is not app-wide, a second scan bar, a Pause/Resume that does not reach the scan, or a done line with no way to check again.
-test("a new user gets from Welcome to the first finished scan, and can pause and resume it", async () => {
+test("a new user gets from the first step to the first finished scan, and can pause and resume it", async () => {
   const running = await launchApp({ firstRun: true, scanPaceMs: SCAN_PACE_MS });
   const { page } = running;
   const line = page.locator('[data-slot="scan-status-line"]');
   const bar = page.getByRole("progressbar", { name: copy("scan.line.reading") });
   try {
-    await test.step("Welcome", async () => {
+    await test.step("First step", async () => {
       await expect(
         page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
       ).toBeVisible();
@@ -83,7 +83,7 @@ test("pressing elsewhere on Setup does not move the Start button", async () => {
   try {
     await walkToSetup(page);
     const start = page.getByRole("button", { name: copy("setup.start") });
-    const heading = page.getByRole("heading", { level: 1, name: copy("setup.title") });
+    const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeFocused();
     const before = await start.boundingBox();
     await page.mouse.click(4, 4);
@@ -111,6 +111,38 @@ test("toast styles apply under the strict CSP", async () => {
         ).length,
     );
     expect(toastRules).toBeGreaterThan(0);
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});
+
+// Guards: the first step or Setup needing a scroll, or scrolling sideways, in a short 1024×768 window.
+test("the first step and Setup fit a 1024×768 window without scrolling", async () => {
+  const running = await launchApp({ firstRun: true, size: { width: 1024, height: 768 } });
+  const { page } = running;
+  const scrolls = () =>
+    page.evaluate(() => {
+      const root = document.querySelector("#root") ?? document.documentElement;
+      const scroller = document.scrollingElement ?? document.documentElement;
+      return {
+        down: Math.max(
+          root.scrollHeight - root.clientHeight,
+          scroller.scrollHeight - scroller.clientHeight,
+        ),
+        sideways: scroller.scrollWidth - scroller.clientWidth,
+      };
+    });
+  try {
+    await expect(
+      page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
+    ).toBeVisible();
+    expect(await scrolls()).toEqual({ down: 0, sideways: 0 });
+    await walkToSetup(page);
+    await expect(page.getByRole("button", { name: copy("setup.start") })).toBeInViewport({
+      ratio: 1,
+    });
+    expect(await scrolls()).toEqual({ down: 0, sideways: 0 });
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();

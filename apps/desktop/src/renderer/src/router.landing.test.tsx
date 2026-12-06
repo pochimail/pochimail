@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -70,13 +70,11 @@ const createFakeAppClient = (hasConnectedAccount: boolean) => {
 };
 
 describe("first-run redirect from app.state", () => {
-  it("lands on Welcome on first launch when no account is connected", async () => {
+  it("lands on the first step on first launch when no account is connected", async () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
     await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { name: "Clean up your email. Keep what matters." }),
-      ).toBeTruthy(),
+      expect(screen.getByRole("heading", { name: "Hi, I’m Pochi." })).toBeTruthy(),
     );
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
     fake.close();
@@ -86,56 +84,33 @@ describe("first-run redirect from app.state", () => {
     const fake = createFakeAppClient(true);
     render(<App workerClient={fake.client} />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
-    expect(
-      screen.queryByRole("heading", { name: "Clean up your email. Keep what matters." }),
-    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Hi, I’m Pochi." })).toBeNull();
     fake.close();
   });
 
-  // Guards: a Get started button that does not lead to Connect, or a stepper that does not advance.
-  it("Get started leads to Connect and moves the stepper to step 2", async () => {
+  // Guards: a first step that does not say where the person is in the first run.
+  it("the first step reads Step 1 of 3", async () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
-    await waitFor(() => expect(screen.getByRole("list", { name: "Step 1 of 3" })).toBeTruthy());
-    fireEvent.click(screen.getByRole("link", { name: "Get started" }));
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Connect an email account" })).toBeTruthy(),
-    );
-    expect(screen.getByRole("list", { name: "Step 2 of 3" })).toBeTruthy();
+    expect(await screen.findByText("Step 1 of 3")).toBeTruthy();
     fake.close();
   });
 
-  // Guards: the privacy promise ignoring the OS name (showing "device" or a raw placeholder).
-  it("Welcome names the OS in the privacy promise", async () => {
+  // Guards: focus dropping to <body> after the redirect (keyboard users lose their place).
+  it("moves focus to the first step's heading", async () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
-    await waitFor(() =>
-      expect(screen.getByText(/Your email never leaves this Mac\./)).toBeTruthy(),
-    );
-    expect(document.body.textContent).not.toMatch(/[{}[\]]/);
-    fake.close();
-  });
-
-  // Guards: focus dropping to <body> when Get started unmounts (keyboard users lose their place).
-  it("moves focus to the Connect heading after Get started", async () => {
-    const fake = createFakeAppClient(false);
-    render(<App workerClient={fake.client} />);
-    fireEvent.click(await screen.findByRole("link", { name: "Get started" }));
-    const heading = await screen.findByRole("heading", { name: "Connect an email account" });
+    const heading = await screen.findByRole("heading", { name: "Hi, I’m Pochi." });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     fake.close();
   });
 
-  // Guards: the compact pickers vanishing from sidebar-less screens when the sidebar is cleaned up.
-  it("keeps one compact theme and language control on Welcome and Connect", async () => {
+  // Guards: the dark/light switch and the language switch vanishing from the first step.
+  it("keeps one compact theme and language control on the first step", async () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy());
-    expect(screen.getByRole("button", { name: /^Language/ })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("link", { name: "Get started" }));
-    await screen.findByRole("heading", { name: "Connect an email account" });
-    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(screen.getAllByRole("radiogroup", { name: "Theme" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: /^Language/ })).toBeTruthy();
     fake.close();
   });

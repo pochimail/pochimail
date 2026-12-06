@@ -32,7 +32,7 @@ for (const locale of ["fr", "ja"] as const) {
           BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height),
         MINIMUM,
       );
-      await welcome.open("/welcome");
+      await welcome.open("/connect");
       await expect(
         welcome.page.getByRole("heading", {
           level: 1,

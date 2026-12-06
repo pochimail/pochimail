@@ -26,7 +26,7 @@ async function connected(options: {
     size: options.size,
     scanPaceMs: options.scanPaceMs,
   });
-  await running.open("/welcome");
+  await running.open("/connect");
   await walkToSetup(running.page);
   await startChecking(running.page);
   if (options.scanEnds)

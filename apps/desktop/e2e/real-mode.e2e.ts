@@ -73,8 +73,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
     let counts = "";
     try {
       const { page } = first;
-      await first.open("/welcome");
-      await page.getByRole("link", { name: copy("welcome.cta") }).click();
+      await first.open("/connect");
       await page.getByRole("button", { name: copy("connect.gmail") }).click();
       await expect(page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
       // The download starts by itself after sign-in and shows plain progress: no model choice, no model name.

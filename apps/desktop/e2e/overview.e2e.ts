@@ -18,7 +18,7 @@ test("the Overview fits the window width at every size, with the plan and Your m
     scanPaceMs: FIRST_SCAN_PACE_MS,
   });
   try {
-    await open("/welcome");
+    await open("/connect");
     await walkToSetup(page);
     await startChecking(page);
     await waitForScan(page);
@@ -51,7 +51,7 @@ test("Waiting on you opens a sheet of who waits, oldest first, that fits a 1024x
     scanPaceMs: FIRST_SCAN_PACE_MS,
   });
   try {
-    await open("/welcome");
+    await open("/connect");
     await walkToSetup(page);
     await startChecking(page);
     await waitForScan(page);
@@ -85,7 +85,7 @@ test("after a check with new mail: a toast elsewhere, sage badges until opened, 
     scanPaceMs: FIRST_SCAN_PACE_MS,
   });
   try {
-    await open("/welcome");
+    await open("/connect");
     await walkToSetup(page);
     await startChecking(page);
     await waitForScan(page);

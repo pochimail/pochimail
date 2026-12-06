@@ -11,7 +11,7 @@ const SIZES = [
 
 async function scanned() {
   const running = await launchApp({ firstRun: true, scanPaceMs: FIRST_SCAN_PACE_MS });
-  await running.open("/welcome");
+  await running.open("/connect");
   await walkToSetup(running.page);
   await startChecking(running.page);
   await waitForScan(running.page);
