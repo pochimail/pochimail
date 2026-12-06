@@ -16,7 +16,8 @@ const now = new Date().toISOString();
 const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry => ({
   messageCount: 3,
   changedCount: over.messageCount ?? 3,
-  accountId: "a1",
+  unsubscribed: 0,
+  accounts: 1,
   outcome: "applied",
   undoFailed: false,
   at: now,
@@ -25,6 +26,7 @@ const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry =
 });
 
 const setup = (entries: Entry[]) => {
+  const shown: InputOf<"activity.list">[] = [];
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -40,7 +42,20 @@ const setup = (entries: Entry[]) => {
         promotion: 0,
       }),
       "scan.status": () => [],
-      "activity.list": () => ({ entries, nextCursor: null }),
+      "activity.list": (input) => {
+        shown.push(input);
+        return {
+          entries: input.show === undefined ? entries : entries.filter((e) => e.undoFailed),
+          nextCursor: null,
+          counts: { undo: 2, look: 1 },
+        };
+      },
+      "activity.days": () => ({
+        days: Array.from({ length: 30 }, (_, i) => ({
+          date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+          emails: i,
+        })),
+      }),
       "cleanup.undo": (input) => {
         undone.push(input);
         return { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
@@ -64,31 +79,51 @@ const setup = (entries: Entry[]) => {
     { initialEntries: ["/activity"] },
   );
   render(<App workerClient={client} router={router} />);
-  return undone;
+  return { undone, shown };
 };
 
 describe("activity screen (#138)", () => {
-  // Guards: an Undo that bypasses cleanup.undo, an unsubscribe with an Undo button, or a batch that cannot be undone as one.
-  it("undoes one action or a whole batch through cleanup.undo and offers no undo for an unsubscribe", async () => {
-    const undone = setup([
-      entry({ actionId: "act-1", batchId: "b1", kind: "trash", messageCount: 212 }),
-      entry({ actionId: "act-2", batchId: "b1", kind: "archive", messageCount: 5 }),
+  // Guards: a confirmation on two accounts shown as two rows, an Undo that bypasses cleanup.undo, or an unsubscribe with an Undo button.
+  it("shows one confirmation as one row, undoes it as one batch, and offers no undo for an unsubscribe", async () => {
+    const { undone } = setup([
+      entry({
+        actionId: "act-1",
+        batchId: "b1",
+        kind: "archive",
+        messageCount: 28,
+        unsubscribed: 3,
+        accounts: 2,
+      }),
       entry({ actionId: "act-3", kind: "unsubscribe", messageCount: 5, undo: "irreversible" }),
       entry({ actionId: "act-4", kind: "archive", outcome: "undone", undo: "unavailable" }),
       entry({ actionId: "act-5", kind: "trash", undo: "unavailable" }),
     ]);
-    expect(await screen.findByText("Moved 212 emails to the Trash")).toBeTruthy();
+    expect(await screen.findByText("Left 3 senders and archived 28 emails")).toBeTruthy();
+    expect(screen.getByText(/^2 accounts · /)).toBeTruthy();
+    expect(screen.getByText("Unsubscribe is final")).toBeTruthy();
     expect(screen.getByText("Unsubscribed from 5 senders")).toBeTruthy();
     expect(screen.getByText("Can’t be undone")).toBeTruthy();
     expect(screen.getByText("Undone")).toBeTruthy();
     expect(screen.getByText("Undo unavailable")).toBeTruthy();
-    // Two single undos (act-1, act-2) and one for the batch; none for the unsubscribe or the settled ones.
-    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    expect(screen.getByRole("table", { name: /changed in 30 days/ })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Undo all" }));
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(undone).toEqual([{ batchId: "b1" }]));
-    await userEvent.click(screen.getAllByRole("button", { name: "Undo" })[0] as HTMLElement);
-    await waitFor(() => expect(undone.at(-1)).toEqual({ actionId: "act-1" }));
+  });
+
+  // Guards: a filter that never reaches the worker, or filters without their counts.
+  it("filters by Can undo and Needs a look", async () => {
+    const { shown } = setup([
+      entry({ actionId: "act-1", kind: "archive", messageCount: 2 }),
+      entry({ actionId: "act-2", kind: "trash", messageCount: 7, undoFailed: true }),
+    ]);
+    expect(await screen.findByText("Archived 2 emails")).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Needs a look 1" }));
+    await waitFor(() => expect(screen.queryByText("Archived 2 emails")).toBeNull());
+    expect(screen.getByText("Moved 7 emails to the Trash")).toBeTruthy();
+    expect(shown.at(-1)).toMatchObject({ show: "look" });
+    expect(screen.getByRole("radio", { name: "Can undo 2" })).toBeTruthy();
   });
 
   // Guards: an Undo offered when nothing changed, a partial failure counted as all failed, or a failed undo read as a failed action.
@@ -128,7 +163,8 @@ describe("activity screen (#138)", () => {
     expect(
       screen.getByText(/Undo didn’t finish: some emails may not have moved back/),
     ).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Undo 1" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
   });
 
   it("shows the empty state when nothing was done yet", async () => {

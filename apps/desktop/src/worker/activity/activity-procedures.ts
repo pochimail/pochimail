@@ -1,13 +1,12 @@
 import type { ActionLog } from "@pochimail/actions/model/action";
+import type { Clock } from "@pochimail/kernel/clock";
 import { InvalidStateError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ACTIVITY_PAGE_SIZE } from "#shared/ipc/cleanup-contract.ts";
-import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
-
-type Entry = OutputOf<"activity.list">["entries"][number];
+import { type ActionEntry, type Entry, FILTERS, groupByConfirmation } from "./activity-batches.ts";
 
 const KINDS: readonly Entry["kind"][] = ["archive", "unarchive", "trash", "untrash", "unsubscribe"];
 
@@ -46,7 +45,7 @@ function undoOf({ applied, reversed }: Settled): Entry["undo"] {
  * `pending` row is still running or waits for crash recovery (#249): it is not an entry yet. A failed undo
  * logs its inverse command as `failed` under the same action: it says the undo failed, not the action.
  */
-function collapse(rows: readonly ActionLog[]): Omit<Entry, "accountId"> | undefined {
+function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | undefined {
   const first = rows[0];
   const last = rows.at(-1);
   const settled = rows.filter((row) => row.outcome !== "pending");
@@ -97,23 +96,57 @@ const newestFirst = (a: Entry, b: Entry): number => {
   return a.at < b.at ? 1 : -1;
 };
 
-/** Every action as an entry of its account (or none once the account was removed, so with no undo). */
-async function allEntries(uow: Uow, workspaceId: WorkspaceId): Promise<Entry[]> {
-  const entries: Entry[] = [];
+/** Every action in write order, with its account (none once the account was removed, so with no undo). */
+async function allActions(
+  uow: Uow,
+  workspaceId: WorkspaceId,
+  accountIds: readonly string[] | undefined,
+): Promise<ActionEntry[]> {
+  const actions: ActionEntry[] = [];
   for (const rows of await rowsByAction(uow, workspaceId)) {
     const entry = collapse(rows);
     const first = rows[0];
     if (entry === undefined || first === undefined) continue;
     const account = await accountOfEntry(uow, workspaceId, first);
-    entries.push({
+    if (accountIds !== undefined && (account === undefined || !accountIds.includes(account.id)))
+      continue;
+    actions.push({
       ...entry,
       accountId: account?.id ?? null,
       undo: account === undefined ? "unavailable" : entry.undo,
     });
   }
-  entries.reverse(); // newest write first among equal times
-  return entries.sort(newestFirst);
+  return actions;
 }
+
+/** The local calendar day of a moment, as `YYYY-MM-DD`. */
+const dayOf = (date: Date): string =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+
+const DAYS = 30;
+
+/** `activity.days`: emails each action changed and kept changed, per local day, the last 30 days. */
+const days =
+  (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow; readonly clock: Clock }) =>
+  async ({ accountIds }: { accountIds?: string[] | undefined }) => {
+    const now = deps.clock.now();
+    const emails = new Map<string, number>();
+    for (const action of await allActions(deps.uow, deps.workspaceId, accountIds)) {
+      if (action.outcome === "undone") continue;
+      const day = dayOf(new Date(action.at));
+      emails.set(day, (emails.get(day) ?? 0) + action.changedCount);
+    }
+    return {
+      days: Array.from({ length: DAYS }, (_, index) => {
+        const date = dayOf(
+          new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1 - index)),
+        );
+        return { date, emails: emails.get(date) ?? 0 };
+      }),
+    };
+  };
 
 /** `activity.started`: one read that stops at the first applied action. */
 const started =
@@ -122,24 +155,28 @@ const started =
     started: unwrapOrThrow(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
   });
 
-/** `activity.list` (#138): the action log read through the actions repository, newest first, paged by offset. */
+/** `activity.list` (#138): one entry per confirmation, newest first, filtered and paged by offset. */
 export function createActivityProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: Uow;
+  readonly clock: Clock;
 }): Handlers["procedures"] {
   const { uow, workspaceId } = deps;
   return {
     "activity.started": started(deps),
-    "activity.list": async ({ accountIds, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
-      const entries = (await allEntries(uow, workspaceId)).filter(
-        (entry) => accountIds === undefined || accountIds.includes(entry.accountId ?? ""),
-      );
+    "activity.days": days(deps),
+    "activity.list": async ({ accountIds, show, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
+      const all = groupByConfirmation(await allActions(uow, workspaceId, accountIds));
+      all.reverse(); // newest write first among equal times
+      all.sort(newestFirst);
+      const entries = show === undefined ? all : all.filter(FILTERS[show]);
       const start = cursor === undefined ? 0 : Number.parseInt(cursor, 10);
       if (!Number.isInteger(start) || start < 0) throw new InvalidStateError("Bad cursor");
       const end = start + limit;
       return {
         entries: entries.slice(start, end),
         nextCursor: end < entries.length ? String(end) : null,
+        counts: { undo: all.filter(FILTERS.undo).length, look: all.filter(FILTERS.look).length },
       };
     },
   };

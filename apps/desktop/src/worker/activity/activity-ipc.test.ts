@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACCOUNT,
   archiveSuggestion,
+  idsOf,
   mailbox,
   makeAdapters,
   open,
@@ -31,7 +32,7 @@ describe("activity over the real IPC layer", () => {
       batchId: applied.batchId,
       kind: "archive",
       messageCount: pick.ids.length,
-      accountId: ACCOUNT,
+      accounts: 1,
       outcome: "applied",
       undo: "available",
     });
@@ -151,7 +152,7 @@ describe("activity over the real IPC layer", () => {
     expect(after.entries.slice(1)).toEqual(before.entries);
     expect(after.entries[0]).toMatchObject({
       messageCount: 2,
-      accountId: null,
+      accounts: 0,
       outcome: "applied",
       undo: "unavailable",
     });
@@ -160,6 +161,72 @@ describe("activity over the real IPC layer", () => {
     ).toMatchObject({ undone: 0, failed: 1 });
     expect(spy.calls).toEqual([]);
     second.close();
+  });
+
+  it("one confirmation on two accounts is one entry, counts a partial failure, and undoes on each account only what changed", async () => {
+    // Guards: a confirmation listed once per account, an undo sent through the wrong account, or Undo counting what failed.
+    const { adapters, spy } = await makeAdapters();
+    const { app, client, close } = await scanned(adapters);
+    const other = mailbox.accounts[1]?.id ?? "";
+    await client.call("scan.start", { accountId: other });
+    await app.idle();
+    const suggestions = await client.call("cleanup.suggestions", {});
+    const archiveOf = async (accountId: string) => {
+      const found = suggestions.find((s) => s.kind === "archive" && s.accountId === accountId);
+      if (found === undefined) throw new Error("the fixture proposes no archive here");
+      return idsOf(adapters, found.id);
+    };
+    const [first, second] = [await archiveOf(ACCOUNT), await archiveOf(other)];
+    const batchId = "batch_one-confirmation";
+    await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: first,
+      batchId,
+      confirmed: true,
+    });
+    spy.failNext = true;
+    await client.call("cleanup.apply", {
+      accountId: other,
+      kind: "archive",
+      messageIds: second,
+      batchId,
+      confirmed: true,
+    });
+
+    const listed = await client.call("activity.list", { limit: 200 });
+    expect(listed.entries.filter((e) => e.batchId === batchId)).toHaveLength(1);
+    expect(listed.entries[0]).toMatchObject({
+      batchId,
+      accounts: 2,
+      messageCount: first.length + second.length,
+      changedCount: first.length + 1,
+      outcome: "partial",
+      undo: "available",
+    });
+    const look = await client.call("activity.list", { show: "look" });
+    expect(look.entries[0]?.batchId).toBe(batchId);
+    expect(look.counts.look).toBeGreaterThanOrEqual(1);
+    const days = (await client.call("activity.days", {})).days;
+    expect(days).toHaveLength(30);
+    expect(days.at(-1)?.emails).toBeGreaterThanOrEqual(first.length + 1);
+
+    // Scoped to one account, Undo reaches only that account's part.
+    spy.calls.length = 0;
+    expect(await client.call("cleanup.undo", { batchId, accountIds: [other] })).toMatchObject({
+      undone: 1,
+    });
+    expect(spy.calls).toEqual(["unarchive"]);
+    const mine = await client.call("activity.list", { accountIds: [ACCOUNT] });
+    expect(mine.entries[0]).toMatchObject({ batchId, accounts: 1, outcome: "applied" });
+
+    expect(await client.call("cleanup.undo", { batchId })).toMatchObject({
+      undone: 1,
+      alreadyUndone: 1,
+    });
+    const after = await client.call("activity.list", { limit: 200 });
+    expect(after.entries[0]).toMatchObject({ batchId, outcome: "undone", undo: "unavailable" });
+    close();
   });
 
   // Guards: the first-time view reading another account's actions, or failing the reply for a scope with none.

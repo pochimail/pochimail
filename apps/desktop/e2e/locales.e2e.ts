@@ -24,7 +24,7 @@ async function overflows(page: Page): Promise<string[]> {
 
 for (const locale of ["fr", "ja"] as const) {
   // Guards: a French or Japanese label wider than its container, clipped or pushing the page sideways at the smallest window.
-  test(`Welcome, Overview and Settings fit the minimum window in ${locale}`, async () => {
+  test(`Welcome, Overview, Activity and Settings fit the minimum window in ${locale}`, async () => {
     const welcome = await launchApp({ firstRun: true, locale });
     try {
       await welcome.app.evaluate(
@@ -54,6 +54,7 @@ for (const locale of ["fr", "ja"] as const) {
       );
       for (const [route, key] of [
         ["/overview", "overview.title"],
+        ["/activity", "activity.title"],
         ["/settings", "settings.title"],
       ] as const) {
         await running.open(route);

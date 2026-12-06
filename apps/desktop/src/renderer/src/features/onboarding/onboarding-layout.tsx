@@ -1,7 +1,7 @@
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Outlet, useRouter, useRouterState } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 
 /** First-run steps in order: connect, choose, then the first read on the Overview. */
 const STEPS = ["/connect", "/setup", "/overview"] as const;
@@ -18,6 +18,7 @@ export function OnboardingLayout({ controls }: { controls?: ReactNode }) {
   const current = Math.max((STEPS as readonly string[]).indexOf(pathname), 0) + 1;
   const router = useRouter();
   const content = useRef<HTMLDivElement>(null);
+  const progressId = useId();
 
   // The previous screen's focused control unmounts on navigation: once the new screen has rendered,
   // move focus to its title.
@@ -42,10 +43,11 @@ export function OnboardingLayout({ controls }: { controls?: ReactNode }) {
         )}
         {adding ? null : (
           <div className="flex items-center gap-2">
-            <ol aria-hidden="true" className="m-0 flex list-none items-center gap-2 p-0">
+            <ol aria-labelledby={progressId} className="m-0 flex list-none items-center gap-2 p-0">
               {STEPS.map((path, position) => (
                 <li
                   key={path}
+                  aria-current={position + 1 === current ? "step" : undefined}
                   className={cn(
                     "h-1 w-6 rounded-full transition-colors duration-(--duration-panel) ease-(--ease-out) motion-reduce:transition-none",
                     position < current ? "bg-foreground" : "bg-border",
@@ -53,7 +55,7 @@ export function OnboardingLayout({ controls }: { controls?: ReactNode }) {
                 />
               ))}
             </ol>
-            <p className="text-ui text-muted-foreground">
+            <p id={progressId} className="text-ui text-muted-foreground">
               {t("onboarding.progress", { current, total: STEPS.length })}
             </p>
           </div>

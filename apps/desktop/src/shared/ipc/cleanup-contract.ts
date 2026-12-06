@@ -36,10 +36,12 @@ export const cleanupQueries = {
       )
       .max(10_000),
   },
-  /** One entry per action (the log's pending and final rows collapsed), newest first. */
+  /** One entry per confirmation (a batch, across accounts), or per action logged without one; newest first. */
   "activity.list": {
     input: z.object({
       accountIds: z.array(accountId).max(100).optional(),
+      /** Only what can still be undone, or only what did not fully go through. */
+      show: z.enum(["undo", "look"]).optional(),
       limit: z.number().int().min(1).max(200).optional(),
       cursor: z.string().min(1).max(200).optional(),
     }),
@@ -49,12 +51,15 @@ export const cleanupQueries = {
           z.object({
             actionId,
             batchId: batchId.optional(),
+            /** The emails' move; `unsubscribe` only when the confirmation did nothing else. */
             kind: z.enum(ENTRY_KINDS),
             messageCount: count,
             /** How many of them the provider changed: all when applied, some when partial, none when failed. */
             changedCount: count,
-            /** Null once the account was removed: the entry stays as a record with no undo. */
-            accountId: accountId.nullable(),
+            /** Senders left alongside the move, when the confirmation did both. */
+            unsubscribed: count,
+            /** Accounts the entry reached; 0 once they were removed: the entry stays as a record with no undo. */
+            accounts: count,
             outcome: z.enum(ENTRY_OUTCOMES),
             /** The last undo did not go through: what changed is still changed, and Undo can be tried again. */
             undoFailed: z.boolean(),
@@ -64,6 +69,15 @@ export const cleanupQueries = {
         )
         .max(200),
       nextCursor: z.string().nullable(),
+      /** Entries per filter over the whole scope, for the filter labels. */
+      counts: z.object({ undo: count, look: count }),
+    }),
+  },
+  /** Emails changed per day over the last 30 days, oldest first, the last one today. */
+  "activity.days": {
+    input: z.object({ accountIds: z.array(accountId).max(100).optional() }),
+    output: z.object({
+      days: z.array(z.object({ date: z.iso.date(), emails: count })).length(30),
     }),
   },
   /** Whether Pochi has applied anything yet, over the given accounts or all: the first-time view ends with the first action. */
@@ -85,6 +99,8 @@ export const cleanupMutations = {
         kind: z.enum(APPLY_KINDS),
         messageIds: z.array(z.string().min(1).max(200)).min(1).max(20_000),
         suggestionId: z.string().min(1).max(400).optional(),
+        /** One confirmation's batch: every call it makes, on every account, shares it, so it is undone and listed as one. */
+        batchId: batchId.optional(),
         /** The provider label to apply (#137); only for `label`, which needs it. */
         label: z.string().min(1).max(100).optional(),
         confirmed: z.literal(true),
@@ -121,7 +137,11 @@ export const cleanupMutations = {
     }),
   },
   "cleanup.undo": {
-    input: z.union([z.object({ batchId }).strict(), z.object({ actionId }).strict()]),
+    input: z.union([
+      /** `accountIds` keeps the undo to the part of the batch the screen shows. */
+      z.object({ batchId, accountIds: z.array(accountId).max(100).optional() }).strict(),
+      z.object({ actionId }).strict(),
+    ]),
     output: z.object({
       undone: count,
       alreadyUndone: count,
