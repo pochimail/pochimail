@@ -54,6 +54,10 @@ for (const colorScheme of COLOR_SCHEMES) {
       await walkToSetup(page);
       await startChecking(page);
       await waitForScan(page);
+      // Onboarding drew Pochi's art at other sizes, and Linux's software raster scales the sidebar Pochi from whatever
+      // that left decoded. A reload starts the pictures from a fresh decode, like any later launch.
+      await open("/overview");
+      await waitForScan(page);
       const line = page.locator('[data-slot="scan-status-line"]');
       await expect.soft(page).toHaveScreenshot(`overview-${colorScheme}.png`);
       const screens: readonly [name: string, title: string][] = [
