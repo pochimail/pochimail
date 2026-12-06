@@ -5,7 +5,7 @@ Rules for every change, by people or any coding agent. Some packages add their o
 ## Work
 1. Work only from a GitHub issue. Read only what the issue lists, plus the README of each package you touch.
 2. Before code, post a plan of at most 6 lines: files, each new file's single responsibility, reuse, deletions. Wait for approval.
-3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function before writing a new one; the plan says what it reuses. Choose the smallest change that meets the acceptance criteria: no new file, abstraction or state without two real uses. If a plan needs more than about 5 new files, split it or simplify first.
+3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function first and name it in the plan; choose the smallest change that meets the acceptance criteria. A new abstraction, shared helper or piece of state needs two real uses, and a plan with more than 5 new files beyond the package layout (ADR 0003, 0015) is split.
 4. Ask before: a new dependency, package, pattern, scope or network host; changing an ADR; deviating from a design; anything irreversible.
 5. One issue, one branch (`<type>/<issue>-<slug>`), one PR with the template. Conventional Commits.
 
