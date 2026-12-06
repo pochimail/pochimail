@@ -6,7 +6,7 @@ import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { BlockedHostError, createHttpClient } from "@pochimail/net/egress/http-client";
 import type { WebContents } from "electron";
 import { describe, expect, it } from "vitest";
-import { buildCsp } from "../shared/csp.ts";
+import { buildCsp } from "#shared/csp.ts";
 import { fuses } from "./fuses.ts";
 import {
   allowedHosts,

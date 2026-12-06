@@ -5,7 +5,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { errorName } from "../common/error-name.ts";
+import { errorName } from "#worker/common/error-name.ts";
 
 /** Returns the use case so the Review procedures share it. Review is not empty after the first scan: a completed scan proposes. A failure is logged, never fatal. */
 export function proposeAfterScan(options: {

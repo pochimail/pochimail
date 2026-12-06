@@ -6,8 +6,8 @@ import { createLogger } from "@pochimail/logger/logger";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { makeActionLog } from "@pochimail/testing/fixtures";
 import { expect, it } from "vitest";
-import { createWorkerApp } from "../app.ts";
-import { createFixtureAdapters } from "../fixture-adapters.ts";
+import { createWorkerApp } from "#worker/app.ts";
+import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
 
 const start = async () => {
   const adapters = await createFixtureAdapters({

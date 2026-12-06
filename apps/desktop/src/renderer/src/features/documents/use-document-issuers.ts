@@ -1,7 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { IssuerRow } from "./documents-view.ts";
 
 /** The issuers of one kind in one year (the newest year without one), a page at a time. */

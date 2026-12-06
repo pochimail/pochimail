@@ -5,7 +5,7 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import { ACTIVITY_PAGE_SIZE } from "#shared/ipc/cleanup-contract.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { accountOfEntry } from "../common/account-of-entry.ts";
+import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 
 type Entry = OutputOf<"activity.list">["entries"][number];
 

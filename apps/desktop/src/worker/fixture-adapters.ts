@@ -22,9 +22,9 @@ import {
 import { createInMemoryJobQueue } from "@pochimail/testing/in-memory-job-queue";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
-import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
-import type { DeviceName } from "../shared/platform-port.ts";
-import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
+import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
+import type { DeviceName } from "#shared/platform-port.ts";
+import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
 import {
   createDemoDocuments,

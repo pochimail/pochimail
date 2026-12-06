@@ -3,9 +3,9 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { useAppLocale } from "../../lib/locale.ts";
-import { sizeLabel } from "../../lib/size-label.ts";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
+import { useAppLocale } from "#renderer/lib/locale.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 

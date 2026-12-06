@@ -1,11 +1,11 @@
 import { isAbsolute, relative, resolve } from "node:path";
-import { isGmailSearchUrl } from "../shared/gmail-search.ts";
+import { isGmailSearchUrl } from "#shared/gmail-search.ts";
 import {
   chosenFolderSchema,
   folderPathSchema,
   mailAppLinkSchema,
   osChannels,
-} from "../shared/os-calls.ts";
+} from "#shared/os-calls.ts";
 import { type IpcHandle, onlyFromAppPage } from "./ipc-guard.ts";
 
 export type OsCallDeps = {

@@ -1,7 +1,7 @@
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
-import { PAGE_MAIN_CLASS, PageHeading } from "../../lib/screen-heading.tsx";
-import { SETTINGS_ROW } from "../../lib/settings-row.ts";
+import { PAGE_MAIN_CLASS, PageHeading } from "#renderer/lib/screen-heading.tsx";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { AccountsSection } from "./accounts-section.tsx";
 import { AiModelSection } from "./ai-model-section.tsx";
 import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";

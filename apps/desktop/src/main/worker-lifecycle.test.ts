@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { err } from "@pochimail/kernel/result";
 import { createLogger, type LogRecord } from "@pochimail/logger/logger";
 import { describe, expect, it, vi } from "vitest";
-import { basicTextVault, fakeVault } from "../test-support/fake-key-vault.ts";
+import { basicTextVault, fakeVault } from "#test-support/fake-key-vault.ts";
 import { createStorageGate } from "./storage-gate.ts";
 import { DatabaseKeyError } from "./storage-key.ts";
 import { createWorkerLifecycle } from "./worker-lifecycle.ts";

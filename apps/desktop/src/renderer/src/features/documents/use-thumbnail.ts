@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { renderThumbnail } from "./render-thumbnail.ts";
 
 const THUMBNAIL_KEEP_MS = 10 * 60_000;

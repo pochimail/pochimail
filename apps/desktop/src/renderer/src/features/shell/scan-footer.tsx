@@ -8,14 +8,14 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRoundIcon, PauseIcon, PlayIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react";
 import { type ComponentType, useContext, useEffect } from "react";
-import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
-import { isMacDesktop } from "../../lib/platform.ts";
-import { clearScanFailure, useScanFailure } from "../../lib/scan-failure.ts";
-import { type ScanLineAction, scanLineView } from "../../lib/scan-line-view.ts";
-import { useLiveScanAccountIds, useScanStatus } from "../../lib/scan-status.tsx";
-import { readWords, scanWords } from "../../lib/scan-words.ts";
-import { useNow } from "../../lib/use-now.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
+import { isMacDesktop } from "#renderer/lib/platform.ts";
+import { clearScanFailure, useScanFailure } from "#renderer/lib/scan-failure.ts";
+import { type ScanLineAction, scanLineView } from "#renderer/lib/scan-line-view.ts";
+import { useLiveScanAccountIds, useScanStatus } from "#renderer/lib/scan-status.tsx";
+import { readWords, scanWords } from "#renderer/lib/scan-words.ts";
+import { useNow } from "#renderer/lib/use-now.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 /** `hinted` actions start a scan, so they show its shortcut; `inline` ones sit beside the words as a glyph, the others take the row below. */
 const ACTIONS: Record<

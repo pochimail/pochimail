@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openStorage } from "@pochimail/db/open-storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRpcClient } from "../shared/ipc/client.ts";
-import { fromDomPort } from "../shared/ipc/transport.ts";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
 
 type WorkerPort = {
   postMessage: (message: unknown) => void;

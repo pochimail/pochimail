@@ -2,7 +2,7 @@ import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { MessageChannelMain, WebContents } from "electron";
-import { databaseClosedSchema } from "../shared/worker-shutdown.ts";
+import { databaseClosedSchema } from "#shared/worker-shutdown.ts";
 import { type HostProcess, superviseModelHost } from "./model-host-supervisor.ts";
 import type { SecretVault } from "./secret-vault.ts";
 import type { DatabaseKeyError } from "./storage-key.ts";

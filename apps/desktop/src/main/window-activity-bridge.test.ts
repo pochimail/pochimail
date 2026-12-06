@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import type { WindowActivityMessage } from "../shared/window-activity-message.ts";
+import type { WindowActivityMessage } from "#shared/window-activity-message.ts";
 import { bridgeWindowActivityToWorker, windowActivityOf } from "./window-activity-bridge.ts";
 
 /** A stubbed BrowserWindow: the test sets what it is doing and emits the Electron event that follows. */

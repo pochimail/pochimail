@@ -1,7 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
-import { useSenderNames } from "../../lib/use-sender-names.ts";
+import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import type { IssuerRow, Kinds } from "./documents-view.ts";
 import { IssuerSection } from "./issuer-section.tsx";
 import { KindCards } from "./kind-cards.tsx";

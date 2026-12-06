@@ -3,7 +3,12 @@ import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT, makeAdapters, type Spy, scanned } from "../test-support/cleanup-ipc-harness.ts";
+import {
+  ACCOUNT,
+  makeAdapters,
+  type Spy,
+  scanned,
+} from "#worker/test-support/cleanup-ipc-harness.ts";
 
 type Client = Awaited<ReturnType<typeof scanned>>["client"];
 

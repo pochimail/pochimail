@@ -2,7 +2,7 @@ import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { type AppSettings, DEFAULT_APP_SETTINGS, type SettingsStore } from "../shared/settings.ts";
+import { type AppSettings, DEFAULT_APP_SETTINGS, type SettingsStore } from "#shared/settings.ts";
 
 const WS_1 = "ws-1" as WorkspaceId;
 const WS_2 = "ws-2" as WorkspaceId;

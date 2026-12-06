@@ -237,6 +237,26 @@
       }
     },
     {
+      "includes": ["apps/desktop/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Use the package's subpath import (#renderer/…, #shared/…); ./ only for the same folder (AGENTS.md rule 10a)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/desktop/src/renderer/**"],
       "linter": {
         "rules": {
@@ -249,7 +269,13 @@
                     "importNames": ["t", "getLocale"],
                     "message": "Renderer code reads the language through useT() and useLocale() (I18nProvider); the global t() is for non-React code."
                   }
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Use the package's subpath import (#renderer/…, #shared/…); ./ only for the same folder (AGENTS.md rule 10a)."
+                  }
+                ]
               }
             }
           }
@@ -265,7 +291,17 @@
       "linter": {
         "rules": {
           "style": {
-            "noRestrictedImports": "off"
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Use the package's subpath import (#renderer/…, #shared/…); ./ only for the same folder (AGENTS.md rule 10a)."
+                  }
+                ]
+              }
+            }
           }
         }
       }

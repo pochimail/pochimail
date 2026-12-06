@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
-import type { NotifyMessage } from "../shared/notifications.ts";
+import type { NotifyMessage } from "#shared/notifications.ts";
 import {
   COALESCE_WINDOW_MS,
   DAILY_CAP,

@@ -9,7 +9,7 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { sizeLabel } from "../../lib/size-label.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import type { PlanSummary } from "./section-plan.ts";
 

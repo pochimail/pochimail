@@ -12,7 +12,7 @@ import {
   makeAdapters,
   open,
   scanned,
-} from "../test-support/cleanup-ipc-harness.ts";
+} from "#worker/test-support/cleanup-ipc-harness.ts";
 
 describe("cleanup over the real IPC layer", () => {
   it("propose after a scan never offers protected mail and its reply carries no address or name (guards a leak or a People email proposed)", async () => {

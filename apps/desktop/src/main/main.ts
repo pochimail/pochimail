@@ -19,8 +19,8 @@ import {
   Tray,
   utilityProcess,
 } from "electron";
-import { demoScale } from "../shared/demo.ts";
-import { type NotificationScreen, openScreenChannel } from "../shared/notifications.ts";
+import { demoScale } from "#shared/demo.ts";
+import { type NotificationScreen, openScreenChannel } from "#shared/notifications.ts";
 import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
 import { hostEnvironments } from "./host-env.ts";

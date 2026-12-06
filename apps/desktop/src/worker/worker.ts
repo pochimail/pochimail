@@ -6,13 +6,13 @@ import {
   demoFirstRun,
   demoScale,
   demoScanPaceMs,
-} from "../shared/demo.ts";
-import type { Handlers } from "../shared/ipc/server.ts";
-import { serveRpc } from "../shared/ipc/server.ts";
-import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
-import { createPlatformAdapter } from "../shared/platform.ts";
-import { DEFAULT_APP_SETTINGS } from "../shared/settings.ts";
-import { DATABASE_CLOSED } from "../shared/worker-shutdown.ts";
+} from "#shared/demo.ts";
+import type { Handlers } from "#shared/ipc/server.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
+import { createPlatformAdapter } from "#shared/platform.ts";
+import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
+import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
 import { createWorkerApp } from "./app.ts";
 import { createMainPowerMonitor } from "./environment/power-adapter.ts";
 import { createWindowActivity } from "./environment/window-activity-adapter.ts";

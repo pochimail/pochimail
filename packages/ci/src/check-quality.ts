@@ -20,6 +20,8 @@ const SKIP_DIR = new Set(["node_modules", "dist", "out", "build", "coverage", "s
 // Not shipped, so not held to production rules.
 const SKIP_FILE =
   /\.(test|stories|bench)\.tsx?$|\/(test-support|bench|fixtures|recorded)\/|\.d\.ts$/;
+// Tests still break when a folder moves, so they are held to the import rule.
+const TEST_FILE = /\.test\.tsx?$|\/test-support\//;
 
 function walk(dir: string, out: string[]): void {
   for (const name of readdirSync(dir)) {
@@ -32,12 +34,12 @@ function walk(dir: string, out: string[]): void {
 
 const paths: string[] = [];
 for (const top of SCAN) walk(join(ROOT, top), paths);
-const files: SourceFile[] = paths
-  .map((p) => relative(ROOT, p).split(sep).join("/"))
-  .filter((p) => !SKIP_FILE.test(p))
-  .map((p) => ({ path: p, text: readFileSync(join(ROOT, p), "utf8") }));
+const read = (p: string): SourceFile => ({ path: p, text: readFileSync(join(ROOT, p), "utf8") });
+const relPaths = paths.map((p) => relative(ROOT, p).split(sep).join("/"));
+const files = relPaths.filter((p) => !SKIP_FILE.test(p)).map(read);
+const tests = relPaths.filter((p) => TEST_FILE.test(p)).map(read);
 
-const findings = findingsFor(files);
+const findings = [...findingsFor(files), ...findingsFor(tests, ["deep-relative-import"])];
 
 if (process.argv.includes("--update-baseline")) {
   const next: Record<string, number> = {};

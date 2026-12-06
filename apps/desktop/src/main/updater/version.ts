@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { versionSchema } from "../../shared/update-calls.ts";
+import { versionSchema } from "#shared/update-calls.ts";
 
 const latestFileSchema = z.object({ version: versionSchema });
 

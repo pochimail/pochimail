@@ -4,7 +4,7 @@ import { MonthStrip, MonthStripLabel, MonthStripMark } from "@pochimail/ui/compo
 import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { monthNames } from "./documents-copy.ts";
 import type { IssuerRow as Issuer } from "./documents-view.ts";
 import { ISSUER_COLUMNS, IssuerRow } from "./issuer-row.tsx";

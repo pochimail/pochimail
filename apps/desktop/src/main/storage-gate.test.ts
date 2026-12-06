@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger, type LogRecord } from "@pochimail/logger/logger";
 import { describe, expect, it, vi } from "vitest";
-import { basicTextVault, fakeVault } from "../test-support/fake-key-vault.ts";
-import { openEncrypted } from "../worker/storage-proof.ts";
+import { basicTextVault, fakeVault } from "#test-support/fake-key-vault.ts";
+import { openEncrypted } from "#worker/storage-proof.ts";
 import { createStorageGate } from "./storage-gate.ts";
 import type { KeyVault } from "./storage-key.ts";
 

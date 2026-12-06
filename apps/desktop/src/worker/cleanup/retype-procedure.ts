@@ -10,7 +10,7 @@ import {
 } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
-import { PROTECTED_CATEGORIES } from "../common/apply-procedure.ts";
+import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
 
 const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
   if (!result.ok) throw result.error;

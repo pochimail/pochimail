@@ -1,7 +1,7 @@
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { MessageChannelMain, MessagePortMain } from "electron";
-import { hostPongSchema } from "../shared/model-host-protocol.ts";
+import { hostPongSchema } from "#shared/model-host-protocol.ts";
 
 /** The slice of a `utilityProcess` the supervisor drives. */
 export interface HostProcess {

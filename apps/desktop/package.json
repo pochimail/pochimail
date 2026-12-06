@@ -5,7 +5,13 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "imports": {
-    "#shared/*": "./src/shared/*"
+    "#electron-vite-config": "./electron.vite.config.ts",
+    "#main/*": "./src/main/*",
+    "#model-host/*": "./src/model-host/*",
+    "#renderer/*": "./src/renderer/src/*",
+    "#shared/*": "./src/shared/*",
+    "#test-support/*": "./src/test-support/*",
+    "#worker/*": "./src/worker/*"
   },
   "exports": {
     "./shared/i18n/screen-copy": "./src/shared/i18n/screen-copy.ts",

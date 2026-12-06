@@ -16,7 +16,7 @@ import {
   eventually,
   type RuntimeHarness,
   startRuntimeHarness,
-} from "../../test-support/accounts-runtime-harness.ts";
+} from "#test-support/accounts-runtime-harness.ts";
 
 afterEach(closeHarnesses);
 

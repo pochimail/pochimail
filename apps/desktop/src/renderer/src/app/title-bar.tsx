@@ -1,6 +1,6 @@
 import { useEffect } from "react";
+import { useAppearance } from "#renderer/features/settings/appearance.tsx";
 import type { WindowTheme } from "#shared/window-chrome.ts";
-import { useAppearance } from "../features/settings/appearance.tsx";
 
 /**
  * The window's title bar: a strip across the top that drags the window, with the system buttons drawn over it (macOS

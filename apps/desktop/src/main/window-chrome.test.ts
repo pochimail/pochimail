@@ -1,7 +1,7 @@
 import tokens from "@pochimail/ui/tokens.json" with { type: "json" };
 import type { TitleBarOverlayOptions } from "electron";
 import { describe, expect, it, vi } from "vitest";
-import { windowChromeChannels } from "../shared/window-chrome.ts";
+import { windowChromeChannels } from "#shared/window-chrome.ts";
 import type { IpcSender } from "./ipc-guard.ts";
 import {
   registerWindowChrome,

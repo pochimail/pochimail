@@ -2,7 +2,7 @@ import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import { cn } from "@pochimail/ui/lib/utils";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 
 const PROMISES = ["local", "control", "delete"] as const;
 

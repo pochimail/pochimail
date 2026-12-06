@@ -1,6 +1,6 @@
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { rowCopy, sizeOf } from "./plan-copy.ts";
 import type { PlanItem } from "./plan-view.ts";
 

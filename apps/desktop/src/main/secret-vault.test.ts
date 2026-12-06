@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { secretStoreContract } from "@pochimail/accounts/testing/secret-store-contract";
 import { createLogger, type LogRecord } from "@pochimail/logger/logger";
 import { describe, expect, it } from "vitest";
-import { createSecretsClient, serveSecrets } from "../shared/ipc/secrets.ts";
-import { SecretStoreError } from "../shared/secret-error.ts";
+import { createSecretsClient, serveSecrets } from "#shared/ipc/secrets.ts";
+import { SecretStoreError } from "#shared/secret-error.ts";
 import { createSecretVault } from "./secret-vault.ts";
 import type { KeyVault } from "./storage-key.ts";
 

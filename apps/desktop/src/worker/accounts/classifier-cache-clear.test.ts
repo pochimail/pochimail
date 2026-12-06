@@ -7,8 +7,8 @@ import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
 import { describe, expect, it, vi } from "vitest";
 import { DEMO_SEED } from "#shared/demo.ts";
-import { createWorkerApp } from "../app.ts";
-import { createFixtureAdapters } from "../fixture-adapters.ts";
+import { createWorkerApp } from "#worker/app.ts";
+import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
 
 const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });
 const labels = new Map(mailbox.labels.messages.map((l) => [l.messageId, l.category] as const));

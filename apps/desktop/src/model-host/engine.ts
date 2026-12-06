@@ -1,5 +1,5 @@
 import { createCachingClassifier } from "@pochimail/ai/cache";
-import { demoScale } from "../shared/demo.ts";
+import { demoScale } from "#shared/demo.ts";
 import type { ModelHostEngine } from "./serve.ts";
 
 const UNLOAD_RETRY_MS = 1_000;

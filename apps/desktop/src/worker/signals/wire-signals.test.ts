@@ -4,7 +4,7 @@ import { unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import type { DomainEventOf } from "@pochimail/workflows/events";
 import { describe, expect, it, vi } from "vitest";
-import { ACCOUNT, makeAdapters, scanned } from "../test-support/cleanup-ipc-harness.ts";
+import { ACCOUNT, makeAdapters, scanned } from "#worker/test-support/cleanup-ipc-harness.ts";
 import { wireSignals } from "./wire-signals.ts";
 
 const DAY = 86_400_000;

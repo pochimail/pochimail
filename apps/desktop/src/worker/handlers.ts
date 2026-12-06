@@ -11,9 +11,9 @@ import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
-import type { EventOf, OutputOf } from "../shared/ipc/contract.ts";
-import type { Handlers } from "../shared/ipc/server.ts";
-import type { DeviceName } from "../shared/platform-port.ts";
+import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { Handlers } from "#shared/ipc/server.ts";
+import type { DeviceName } from "#shared/platform-port.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
 
 /**

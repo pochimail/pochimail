@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { createAppRouter } from "#renderer/router.tsx";
 import type { NotificationScreen } from "#shared/notifications.ts";
-import { createAppRouter } from "../router.tsx";
 import { NotificationBridge } from "./notification-bridge.tsx";
 
 afterEach(() => {

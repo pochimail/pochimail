@@ -1,8 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
 import type { ModelInfo } from "#shared/models-status.ts";
-import { sizeLabel } from "../../lib/size-label.ts";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";
 import { useModelActions } from "./use-model-actions.ts";
 

@@ -1,5 +1,5 @@
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ErrorScreen } from "../../lib/error-screen.tsx";
+import { ErrorScreen } from "#renderer/lib/error-screen.tsx";
 
 /** Nothing the person can type fixes this: say so in plain words, offer to try again, keep the cause behind a toggle. */
 export function BlockedStep({ onRetry }: { onRetry: () => void }) {

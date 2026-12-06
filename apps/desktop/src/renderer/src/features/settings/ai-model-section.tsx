@@ -1,10 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useModelsStatus } from "#renderer/lib/use-models-status.ts";
 import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
-import { SETTINGS_ROW } from "../../lib/settings-row.ts";
-import { sizeLabel } from "../../lib/size-label.ts";
-import { useModelsStatus } from "../../lib/use-models-status.ts";
 import { AdvancedModels } from "./advanced-models.tsx";
 import { AiModelSummary } from "./ai-model-summary.tsx";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";

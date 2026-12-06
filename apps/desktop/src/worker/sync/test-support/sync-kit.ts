@@ -24,7 +24,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-import { createAccountsRuntime } from "../../runtime/accounts-runtime.ts";
+import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 
 /** A new message for the fake Gmail; the number only makes ids and dates unique. */
 export const mail = (

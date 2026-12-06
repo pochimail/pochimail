@@ -40,6 +40,7 @@ it("flags relative imports that climb three levels or more", () => {
   const climb = (levels: number) => `import { x } from "${"../".repeat(levels)}shared/x.ts";`;
   expect(rules("a.ts", climb(3))).toContain("deep-relative-import");
   expect(rules("a.ts", climb(1))).toEqual([]);
+  expect(rules("a.ts", `vi.mock("${"../".repeat(3)}x.ts");`)).toContain("deep-relative-import");
 });
 
 // Guards: ownerless TODOs.

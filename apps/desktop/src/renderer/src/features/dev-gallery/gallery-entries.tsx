@@ -19,7 +19,7 @@ import { Sparkline } from "@pochimail/ui/components/sparkline";
 import * as sparklineStories from "@pochimail/ui/components/sparkline.stories";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type ComponentType, createElement, type ReactElement } from "react";
-import * as stateStories from "../states/required-states.stories.tsx";
+import * as stateStories from "#renderer/features/states/required-states.stories.tsx";
 
 export type GalleryEntry = { id: string; name: string; render: () => ReactElement };
 

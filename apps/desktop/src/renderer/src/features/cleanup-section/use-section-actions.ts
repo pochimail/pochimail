@@ -2,10 +2,10 @@ import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import type { CleanupType } from "../../lib/cleanup-types.ts";
-import { holdSenderFill } from "../../lib/sender-fill.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { type Decision, type SectionPlan, type SectionRow, stepsOf } from "./section-plan.ts";
 
 /** What a confirmed plan did: shown in Pochi's sentence, with its Undo. */

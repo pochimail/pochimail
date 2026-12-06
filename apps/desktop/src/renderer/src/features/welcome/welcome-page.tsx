@@ -4,8 +4,8 @@ import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 export function WelcomePage() {
   const t = useT();

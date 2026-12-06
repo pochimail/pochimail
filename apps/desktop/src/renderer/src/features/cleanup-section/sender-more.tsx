@@ -7,9 +7,9 @@ import {
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { TYPE_LABELS } from "../../lib/type-labels.ts";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
-import { useTopics } from "../../lib/use-topics.ts";
+import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { useTopics } from "#renderer/lib/use-topics.ts";
 import type { SectionRow } from "./section-plan.ts";
 import { useSenderActions } from "./use-sender-actions.ts";
 

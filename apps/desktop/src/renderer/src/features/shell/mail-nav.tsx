@@ -14,9 +14,9 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
 import { AtSignIcon, HashIcon, NewspaperIcon, TagIcon } from "lucide-react";
 import type { ComponentType } from "react";
-import { CLEANUP_TYPES, type CleanupType } from "../../lib/cleanup-types.ts";
-import { carryAccount } from "../../lib/nav-search.ts";
-import { TYPE_LABELS } from "../../lib/type-labels.ts";
+import { CLEANUP_TYPES, type CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 
 const TYPE_NAV: Record<
   CleanupType,

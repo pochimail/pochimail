@@ -41,12 +41,12 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
-import { carryAccount } from "../../lib/nav-search.ts";
-import { ProviderIcon } from "../../lib/provider-icon.tsx";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
-import { useTopics } from "../../lib/use-topics.ts";
-import { useTypeCounts, useUnclassified } from "../../lib/use-type-counts.ts";
-import { useWhatsNew } from "../../lib/whats-new-context.tsx";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { useTopics } from "#renderer/lib/use-topics.ts";
+import { useTypeCounts, useUnclassified } from "#renderer/lib/use-type-counts.ts";
+import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";

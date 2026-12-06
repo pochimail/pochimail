@@ -1,9 +1,9 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { isCleanupType } from "../../lib/cleanup-types.ts";
-import { PAGE_MAIN_CLASS } from "../../lib/screen-heading.tsx";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
+import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
+import { PAGE_MAIN_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 
 /** A cleanup section: alerts, newsletters or promotions. Any other type has no list (ADR 0021). */

@@ -9,7 +9,7 @@ import {
   makeAdapters,
   open,
   scanned,
-} from "../test-support/cleanup-ipc-harness.ts";
+} from "#worker/test-support/cleanup-ipc-harness.ts";
 
 describe("activity over the real IPC layer", () => {
   it("a batch appears as one entry per action, newest first and paged, and undo turns it undone (guards a log that shows rows instead of actions)", async () => {

@@ -4,7 +4,7 @@ import {
   type NotificationScreen,
   type NotifyMessage,
   notifyMessageSchema,
-} from "../shared/notifications.ts";
+} from "#shared/notifications.ts";
 
 /** One notification per kind per window (ADR 0008), and no more than a day's cap in any 24 hours. */
 export const COALESCE_WINDOW_MS = 15 * 60_000;

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { versionSchema } from "../../shared/update-calls.ts";
-import { writeFileAtomic } from "../atomic-write.ts";
+import { writeFileAtomic } from "#main/atomic-write.ts";
+import { versionSchema } from "#shared/update-calls.ts";
 
 export type UpdatePrefs = {
   readonly autoCheck: boolean;

@@ -11,10 +11,10 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
-import { createWorkerApp } from "../app.ts";
-import { ManageSettings } from "../common/manage-settings.ts";
-import { createFixtureAdapters } from "../fixture-adapters.ts";
-import { createInMemorySettingsStore } from "../settings/in-memory-settings-store.ts";
+import { createWorkerApp } from "#worker/app.ts";
+import { ManageSettings } from "#worker/common/manage-settings.ts";
+import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
+import { createInMemorySettingsStore } from "#worker/settings/in-memory-settings-store.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 
 const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });

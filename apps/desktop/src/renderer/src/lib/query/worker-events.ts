@@ -1,6 +1,6 @@
+import type { ScanFailureReason } from "#renderer/lib/scan-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
-import type { ScanFailureReason } from "../scan-failure.ts";
 import type { OptimisticActionRegistry } from "./optimistic.ts";
 
 const INITIAL_BACKOFF_MS = 250;

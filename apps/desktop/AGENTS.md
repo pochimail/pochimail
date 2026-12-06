@@ -5,7 +5,6 @@
 - Secrets only through the keychain. Never render remote content, follow links in email or open attachments.
 - Platform code sits behind a port with one adapter per OS.
 - `@pochimail/testing` only through the listed dev-only entries.
-- Import shared code through `#shared/*`, never `../../` paths.
 - A worker read is a `queryOptions` factory in `lib/query/`, keyed by `queryKeys`; components and hooks call `useQuery` with it, never an inline `queryKey`/`queryFn` or a literal key.
 - A hook does one job: read, command, or view state. Loops, pagination and tallies are plain functions next to it, tested with a fake client.
 - Effects only subscribe to or write an outside system (worker events, storage, DOM, window). No fetch in an effect, no state derived in an effect, no `useQuery` for a write.

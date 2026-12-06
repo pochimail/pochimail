@@ -13,10 +13,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { LockIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, CAPABILITIES, type Capability } from "#shared/settings.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { ModelsProgress } from "./models-progress.tsx";
 
 type Choice = Pick<AppSettings, "autonomy" | "capabilities">;

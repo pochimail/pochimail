@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 /** The route's account scopes every read; no account means All accounts. */
 const scopeInput = (accountId: string | undefined): { accountId?: string } =>

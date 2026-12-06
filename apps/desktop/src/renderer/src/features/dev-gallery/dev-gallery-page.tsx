@@ -2,12 +2,12 @@ import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { useAppearance } from "#renderer/features/settings/appearance.tsx";
 import {
   PAGE_MAIN_CLASS,
   PAGE_TITLE_CLASS,
   SECTION_TITLE_CLASS,
-} from "../../lib/screen-heading.tsx";
-import { useAppearance } from "../settings/appearance.tsx";
+} from "#renderer/lib/screen-heading.tsx";
 import { dataEntries, type GalleryEntry, motionEntries, stateEntries } from "./gallery-entries.tsx";
 
 function Section({

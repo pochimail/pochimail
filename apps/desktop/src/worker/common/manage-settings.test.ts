@@ -11,8 +11,8 @@ import {
   SETTINGS_LOCALES,
   type SettingsStore,
 } from "#shared/settings.ts";
-import { settingsStoreContract } from "../../test-support/settings-store-contract.ts";
-import { createInMemorySettingsStore } from "../settings/in-memory-settings-store.ts";
+import { settingsStoreContract } from "#test-support/settings-store-contract.ts";
+import { createInMemorySettingsStore } from "#worker/settings/in-memory-settings-store.ts";
 import { ManageSettings } from "./manage-settings.ts";
 
 settingsStoreContract(createInMemorySettingsStore);

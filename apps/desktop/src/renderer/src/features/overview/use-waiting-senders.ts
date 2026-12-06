@@ -1,8 +1,8 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { AttentionFilter } from "./plan-view.ts";
 import { type FetchWaiting, firstStreams, mergeSenders, nextWaitingPage } from "./waiting-pages.ts";
 

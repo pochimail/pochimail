@@ -11,7 +11,7 @@ import {
 } from "@pochimail/testing/fixture-mailbox/generator";
 import { readMailbox } from "@pochimail/testing/fixture-mailbox/mailbox-reader";
 import { describe, expect, it } from "vitest";
-import { DEMO_SEED } from "../shared/demo.ts";
+import { DEMO_SEED } from "#shared/demo.ts";
 import { createWorkerApp } from "./app.ts";
 import { createFixtureAdapters, DEMO_HISTORY_CAPS } from "./fixture-adapters.ts";
 

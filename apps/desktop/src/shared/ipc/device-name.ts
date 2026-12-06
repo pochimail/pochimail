@@ -1,4 +1,4 @@
-import type { DeviceName } from "../platform-port.ts";
+import type { DeviceName } from "#shared/platform-port.ts";
 
 const DEVICE_BY_OS: Readonly<Record<string, DeviceName>> = {
   darwin: "Mac",

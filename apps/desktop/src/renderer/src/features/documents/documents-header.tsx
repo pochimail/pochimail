@@ -4,7 +4,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ChevronRightIcon, FolderIcon } from "lucide-react";
 import { Fragment } from "react";
-import { PageHeading } from "../../lib/screen-heading.tsx";
+import { PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { folderTrail, saysText } from "./documents-copy.ts";
 import type { Action, Kinds, Pochi, summaryOf } from "./documents-view.ts";
 

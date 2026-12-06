@@ -10,7 +10,7 @@ import {
   SENDER_VOLUME_WEEKS,
 } from "#shared/ipc/review-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { PROTECTED_CATEGORIES } from "../common/apply-procedure.ts";
+import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
 import type { ReviewProcedureDeps } from "./review-deps.ts";
 import { createReviewIndexProcedure } from "./review-index-procedure.ts";
 

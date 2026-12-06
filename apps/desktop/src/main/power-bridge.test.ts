@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import type { PowerMessage } from "../shared/power-message.ts";
+import type { PowerMessage } from "#shared/power-message.ts";
 import { bridgePowerToWorker, type PowerSource } from "./power-bridge.ts";
 
 /** A stub of Electron's `powerMonitor`: an emitter with the two readings the bridge asks for. */

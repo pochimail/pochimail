@@ -11,7 +11,7 @@ import {
 import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ExternalLinkIcon } from "lucide-react";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useWaitingSenders } from "./use-waiting-senders.ts";

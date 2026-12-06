@@ -12,9 +12,9 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { dropAccountQueries } from "../../lib/query/account-queries.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 /**
  * Says what removing does before it happens: access revoked at the provider, Pochimail's data for the account

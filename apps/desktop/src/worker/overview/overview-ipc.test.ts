@@ -4,7 +4,7 @@ import {
   archiveSuggestion,
   makeAdapters,
   scanned,
-} from "../test-support/cleanup-ipc-harness.ts";
+} from "#worker/test-support/cleanup-ipc-harness.ts";
 
 describe("overview over the real IPC layer", () => {
   // Guards: a dashboard whose total or window disagrees with the Overview's own figures.

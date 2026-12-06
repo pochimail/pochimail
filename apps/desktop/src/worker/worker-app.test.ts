@@ -16,11 +16,11 @@ import { ACCOUNT_1, makeAccount, makeIncomingMessage, WS_A } from "@pochimail/te
 import { createInMemoryJobQueue } from "@pochimail/testing/in-memory-job-queue";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import { describe, expect, it, vi } from "vitest";
-import { DEMO_SEED } from "../shared/demo.ts";
-import { createRpcClient } from "../shared/ipc/client.ts";
-import type { EventOf } from "../shared/ipc/contract.ts";
-import { serveRpc } from "../shared/ipc/server.ts";
-import { fromDomPort } from "../shared/ipc/transport.ts";
+import { DEMO_SEED } from "#shared/demo.ts";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import type { EventOf } from "#shared/ipc/contract.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
 import { createWorkerApp, type WorkerAdapters } from "./app.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createFixtureAdapters } from "./fixture-adapters.ts";

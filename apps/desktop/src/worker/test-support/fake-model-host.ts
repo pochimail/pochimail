@@ -4,9 +4,9 @@ import {
   createFakeLlmProvider,
 } from "@pochimail/classification/testing/fake-ai";
 import type { MessagePortMain } from "electron";
-import type { HostProcess } from "../../main/model-host-supervisor.ts";
-import { type ModelHostEngine, serveModelHost } from "../../model-host/serve.ts";
-import { fromDomPort } from "../../shared/ipc/transport.ts";
+import type { HostProcess } from "#main/model-host-supervisor.ts";
+import { type ModelHostEngine, serveModelHost } from "#model-host/serve.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
 
 /** A model host process in memory: serves its engine on the port it is given, answers pings unless muted, dies on `kill`. */
 export const createFakeHostFactory = (
