@@ -5,6 +5,7 @@ import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import type { CleanupType } from "../../lib/cleanup-types.ts";
 import { PageHeading } from "../../lib/screen-heading.tsx";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
 import { DecideStack } from "./decide-stack.tsx";
@@ -12,7 +13,6 @@ import { PlanBar } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
 import {
-  type CleanupType,
   opensInList,
   rowKey,
   type SectionRow,

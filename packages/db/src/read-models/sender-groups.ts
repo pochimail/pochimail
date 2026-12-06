@@ -60,6 +60,7 @@ const ORDER = {
   volume: "n DESC, gkey",
   impact: "n * (n / weeks) DESC, gkey",
   recent: "last_at DESC, gkey",
+  oldest: "first_at ASC, gkey",
   name: "coalesce(domain, one_sender), gkey",
 } as const;
 

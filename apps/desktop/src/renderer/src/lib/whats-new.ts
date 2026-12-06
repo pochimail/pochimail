@@ -1,5 +1,6 @@
 import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { CLEANUP_TYPES, type CleanupType } from "./cleanup-types.ts";
 import type { LastChecks } from "./whats-new-store.ts";
 
 type Arrivals = OutputOf<"mailbox.arrivals">;
@@ -16,9 +17,9 @@ export type NewSince = {
   readonly total: number;
 };
 
-/** The one next step: the type with the most new mail, the first in sidebar order on a tie. */
-export const busiestType = (news: NewSince): EmailType | undefined =>
-  EMAIL_TYPES.reduce<EmailType | undefined>(
+/** The one next step: the section with the most new mail, the first in sidebar order on a tie. */
+export const busiestType = (news: NewSince): CleanupType | undefined =>
+  CLEANUP_TYPES.reduce<CleanupType | undefined>(
     (best, type) =>
       (news.types[type] ?? 0) > (best === undefined ? 0 : (news.types[best] ?? 0)) ? type : best,
     undefined,

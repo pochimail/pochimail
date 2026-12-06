@@ -2,14 +2,14 @@ import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { rowCopy, sizeOf } from "./plan-copy.ts";
-import type { PlanItem, ReviewTarget } from "./plan-view.ts";
+import type { PlanItem } from "./plan-view.ts";
 
 type PlanProps = {
   readonly t: T;
-  readonly onReview: (target: ReviewTarget) => void;
+  readonly onOpen: (item: PlanItem) => void;
 };
 
-function PlanRows({ items, t, onReview }: PlanProps & { readonly items: readonly PlanItem[] }) {
+function PlanRows({ items, t, onOpen }: PlanProps & { readonly items: readonly PlanItem[] }) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y p-0">
       {items.map((item) => {
@@ -22,7 +22,7 @@ function PlanRows({ items, t, onReview }: PlanProps & { readonly items: readonly
             reason={copy.reason}
             {...(size === undefined ? {} : { size })}
             reviewLabel={copy.action}
-            onReview={() => onReview(item.review)}
+            onReview={() => onOpen(item)}
           />
         );
       })}
@@ -34,7 +34,7 @@ function PlanRows({ items, t, onReview }: PlanProps & { readonly items: readonly
 export function PlanList({
   items,
   t,
-  onReview,
+  onOpen,
 }: PlanProps & { readonly items: readonly PlanItem[] }) {
   return (
     <section aria-labelledby="plan-title" data-slot="pochi-plan" className="flex flex-col gap-2">
@@ -44,7 +44,7 @@ export function PlanList({
         </h2>
         <p className="m-0 text-caption text-muted-foreground">{t("overview.clean.never")}</p>
       </div>
-      <PlanRows items={items} t={t} onReview={onReview} />
+      <PlanRows items={items} t={t} onOpen={onOpen} />
     </section>
   );
 }

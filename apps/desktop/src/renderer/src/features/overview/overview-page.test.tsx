@@ -2,7 +2,7 @@
 import { monthsEnding } from "@pochimail/cleanup/policies/mailbox-months";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -10,7 +10,10 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 import { App } from "../../app/app.tsx";
 import { createAppRouter } from "../../router.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 type Overview = OutputOf<"overview.get">;
 type Mailbox = OutputOf<"overview.mailbox">;
@@ -88,8 +91,37 @@ type Week = OutputOf<"overview.week">;
 const countsOf = (mailbox: Mailbox): Counts =>
   Object.fromEntries(mailbox.types.map((row) => [row.type, row.emails - row.handled])) as Counts;
 
+type SenderRow = OutputOf<"review.senders">["items"][number];
+const HOUR = 3_600_000;
+/** A sender the store counts for a filter: only a domain and dates, never a name or an address. */
+const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 1): SenderRow => {
+  const at = new Date(Date.now() - hoursAgo * HOUR).toISOString();
+  return {
+    accountId,
+    senderKey: `d:${domain}`,
+    domain,
+    senders: 1,
+    messageId: `m-${domain}`,
+    emails,
+    firstAt: at,
+    lastAt: at,
+    sizeBytes: null,
+    protectedMail: true,
+    hasProtected: false,
+    suspicious: false,
+    kept: false,
+    canUnsubscribe: false,
+    opened: 0,
+    confidence: "protected",
+    actionableEmails: 0,
+    actionableBytes: null,
+  };
+};
+
 type Fixtures = {
   overviews: Record<string, Overview>;
+  /** What `review.senders` lists, by `<account>:<type>:<filter>`, oldest first. */
+  senders?: Record<string, readonly SenderRow[]>;
   mailboxes?: Record<string, Mailbox>;
   /** The sidebar's counts per account selection; by default the mailbox's emails not handled. */
   counts?: Record<string, Counts>;
@@ -112,6 +144,7 @@ const setup = (
     overviews: structuredClone(initial.overviews),
     mailboxes: structuredClone(initial.mailboxes ?? {}),
     asked: [] as (string | undefined)[],
+    sendersAsked: [] as string[],
     mailboxAsked: 0,
     counts: structuredClone(initial.counts ?? {}),
     unclassified: initial.unclassified ?? 0,
@@ -133,7 +166,18 @@ const setup = (
   };
   serveRpc(fromDomPort(port2), {
     procedures: {
-      "review.senders": () => ({ total: 0, items: [], nextCursor: null }),
+      "review.senders": ({ accountIds, type, review, sort, cursor }) => {
+        state.sendersAsked.push(`${accountIds.join(",")}:${type}:${review}:${sort}`);
+        const all = initial.senders?.[`${accountIds[0]}:${type}:${review}`] ?? [];
+        const offset = Number(cursor?.split("|")[1] ?? 0);
+        const end = offset + 50;
+        return {
+          total: all.reduce((sum, row) => sum + row.emails, 0),
+          items: all.slice(offset, end),
+          nextCursor: end < all.length ? `0|${end}` : null,
+          asOf: new Date().toISOString(),
+        };
+      },
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () =>
         state.noAccounts
@@ -376,27 +420,30 @@ describe("one screen", () => {
     expect(screen.queryByText("Nothing needs you today.")).toBeNull();
   });
 
-  // Guards: a button that opens another row's list (and a target that could pre-select an email).
-  it("opens its own list from the headline and from each row, with no email in the target", async () => {
+  // Guards: a row that opens another row's sheet or section, or a cleanup link that carries an email in its target.
+  it("opens the sheet of each row that needs you and the section of each clean-up", async () => {
     const user = userEvent.setup();
     const { router } = setup({ overviews: { all: sorted } });
     await screen.findByText(WAITING);
-    const cases: readonly (readonly [() => HTMLElement, string, string])[] = [
-      [() => voice().getByRole("button", { name: "See who" }), "/type/personal", "waiting"],
-      [() => rowButton("1 email mentions a deadline"), "/type/personal", "deadlines"],
-      [
-        () => rowButton("2 emails are from people you often reply to"),
-        "/type/personal",
-        "important",
-      ],
-      [() => rowButton("Archive 120 alert emails"), "/type/notification", "archive"],
-      [() => rowButton("Unsubscribe from 300 newsletters"), "/type/newsletter", "unsubscribe"],
+    const sheets: readonly (readonly [() => HTMLElement, string])[] = [
+      [() => voice().getByRole("button", { name: "See who" }), "Waiting on you"],
+      [() => rowButton("1 email mentions a deadline"), "Deadlines"],
+      [() => rowButton("2 emails are from people you often reply to"), "Important people"],
     ];
-    for (const [button, path, review] of cases) {
+    for (const [button, title] of sheets) {
       await user.click(button());
+      const sheet = await screen.findByRole("dialog", { name: title });
+      await user.click(within(sheet).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(router.state.location.pathname).toBe("/overview");
+    }
+    for (const [sentence, path] of [
+      ["Archive 120 alert emails", "/type/notification"],
+      ["Unsubscribe from 300 newsletters", "/type/newsletter"],
+    ] as const) {
+      await user.click(rowButton(sentence));
       await waitFor(() => expect(router.state.location.pathname).toBe(path));
-      expect(router.state.location.search).toMatchObject({ review });
-      expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email/iu);
+      expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email|review/iu);
       await router.navigate({ to: "/overview" });
       await screen.findByText(WAITING);
     }
@@ -498,7 +545,6 @@ describe("Your mailbox", () => {
       ["Alert emails", "400"],
       ["Newsletters", "300"],
       ["Promotions", "100"],
-      ["Personal", "100"],
     ] as const) {
       expect(nav.getByRole("link", { name: new RegExp(name) }).textContent).toContain(count);
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
@@ -520,11 +566,19 @@ describe("Your mailbox", () => {
     expect(ledger().getByText("Stays 585 MB")).toBeTruthy();
   });
 
-  // Guards: a type row that cannot open its section.
-  it("opens a type's section from its row", async () => {
+  // Guards: a cleanup row that cannot open its section, or Personal and Transactional still offering a list (ADR 0021).
+  it("opens a cleanup type's section from its row, and counts Personal and Transactional with no link", async () => {
     const user = userEvent.setup();
     const { router } = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
-    await user.click(await (await ledgerReady()).findByRole("link", { name: "Newsletters" }));
+    const rows = await ledgerReady();
+    await rows.findByRole("link", { name: "Newsletters" });
+    expect(rows.getByText("Personal").closest("li")?.textContent).toContain("100");
+    expect(rows.getByText("Transactional").closest("li")?.textContent).toContain("0");
+    expect(rows.queryByRole("link", { name: /Personal|Transactional/ })).toBeNull();
+    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+    expect(nav.queryByRole("link", { name: /Personal|Transactional/ })).toBeNull();
+    expect(nav.queryByText("Catch up")).toBeNull();
+    await user.click(rows.getByRole("link", { name: "Newsletters" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/type/newsletter"));
   });
 
@@ -609,5 +663,79 @@ describe("languages", () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "ja");
     expect(await screen.findAllByText("7人があなたの返信を待っています")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "メールボックス" })).toBeTruthy();
+  });
+});
+
+describe("Waiting on you", () => {
+  const openSheet = async () => {
+    const user = userEvent.setup();
+    await screen.findByText(WAITING);
+    await user.click(voice().getByRole("button", { name: "See who" }));
+    return { user, sheet: within(await screen.findByRole("dialog", { name: "Waiting on you" })) };
+  };
+
+  // Guards: the people waiting longest buried under newer ones, a sender counted in two types listed twice, one account left out, or an Open in Gmail on an account Gmail cannot open.
+  it("lists who waits across accounts and types, oldest first, and opens a Google sender in Gmail", async () => {
+    const state = setup({
+      overviews: { all: sorted },
+      senders: {
+        "a1:personal:waiting": [
+          senderOf("a1", "newer.example", 50),
+          senderOf("a1", "today.example", 3),
+        ],
+        "a1:transactional:waiting": [senderOf("a1", "newer.example", 49)],
+        "a2:personal:waiting": [senderOf("a2", "older.example", 9 * 24, 2)],
+      },
+    });
+    const { user, sheet } = await openSheet();
+    await sheet.findByText("older.example");
+    expect(sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "More than a week",
+      "This week",
+      "Today",
+    ]);
+    const rows = sheet.getAllByRole("listitem").map((row) => row.textContent ?? "");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatch(/older\.example · ann@work\.example\.test · 2 emails9 days/u);
+    expect(rows[1]).toMatch(/newer\.example · ann@example\.test · 2 emails2 days/u);
+    expect(rows[2]).toMatch(/today\.example.*3 h/u);
+    expect(sheet.queryByRole("button", { name: "Open older.example in Gmail" })).toBeNull();
+    const openGmailSearch = vi.fn(async () => undefined);
+    vi.stubGlobal("pochimail", { ...window.pochimail, openGmailSearch });
+    await user.click(sheet.getByRole("button", { name: "Open newer.example in Gmail" }));
+    expect(openGmailSearch).toHaveBeenCalledWith({
+      account: "ann@example.test",
+      domain: "newer.example",
+    });
+    for (const account of ["a1", "a2"])
+      for (const type of ["personal", "transactional", "notification", "newsletter", "promotion"])
+        expect(state.sendersAsked).toContain(`${account}:${type}:waiting:oldest`);
+  });
+
+  // Guards: hundreds of senders loaded and drawn at once, or a list that stops at its first page.
+  it("shows a page of senders at a time until every one is listed", async () => {
+    setup({
+      overviews: { all: sorted },
+      senders: {
+        "a1:personal:waiting": Array.from({ length: 120 }, (_, n) =>
+          senderOf("a1", `s${n}.example`, 400 - n),
+        ),
+      },
+    });
+    const { user, sheet } = await openSheet();
+    await sheet.findByText("s0.example");
+    expect(sheet.getAllByRole("listitem")).toHaveLength(50);
+    await user.click(sheet.getByRole("button", { name: "Show more" }));
+    await waitFor(() => expect(sheet.getAllByRole("listitem")).toHaveLength(100));
+    await user.click(sheet.getByRole("button", { name: "Show more" }));
+    await waitFor(() => expect(sheet.getAllByRole("listitem")).toHaveLength(120));
+    expect(sheet.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  // Guards: an empty sheet that reads as broken when nobody waits any more.
+  it("says calmly that nobody needs you when the list is empty", async () => {
+    setup({ overviews: { all: sorted } });
+    const { sheet } = await openSheet();
+    expect(await sheet.findByRole("heading", { name: "Nobody here needs you now." })).toBeTruthy();
   });
 });

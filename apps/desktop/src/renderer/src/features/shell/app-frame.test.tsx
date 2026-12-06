@@ -29,8 +29,8 @@ const topicsByAccount: Record<string, Record<string, number>> = {
   a2: { "Job search": 6 },
 };
 const mailboxes: Record<string, Counts> = {
-  a1: { ...zero, personal: 10, newsletter: 5 },
-  a2: { ...zero, personal: 2, transactional: 3 },
+  a1: { ...zero, notification: 10, newsletter: 5 },
+  a2: { ...zero, notification: 2, transactional: 3 },
 };
 
 const setWindowTheme = vi.fn(async (_theme: "light" | "dark") => undefined);
@@ -211,7 +211,7 @@ describe("app frame", () => {
     },
   );
 
-  const TYPE_NAMES = ["Personal", "Transactional", "Alert emails", "Newsletters", "Promotions"];
+  const TYPE_NAMES = ["Alert emails", "Newsletters", "Promotions"];
   const DIMMED = /(^|\s)opacity-60(\s|$)/;
   /** Muted means only the decorative icon is dimmed; the label, the 0 and the link keep full contrast. */
   const dimmed = (row: HTMLElement) => {
@@ -227,7 +227,7 @@ describe("app frame", () => {
     nav.getByRole("link", { name: new RegExp(`^${name}(, empty)?[\\d,]*$`) });
 
   // Guards: a sidebar that looks empty or broken when a new account has no mail, or a 0 dimmed below readable contrast.
-  it("lists all five types for an account with no mail, each muted and named empty", async () => {
+  it("lists the three cleanup types for an account with no mail, each muted and named empty", async () => {
     const state = setup();
     state.mailboxes.a1 = { ...zero };
     state.mailboxes.a2 = { ...zero };
@@ -249,19 +249,19 @@ describe("app frame", () => {
   it("shows every type at all times and un-mutes one as soon as it gets mail, without a reload", async () => {
     const state = setup();
     const nav = await sidebar();
-    await waitFor(() => expect(link(nav, "Personal").textContent).toContain("12"));
+    await waitFor(() => expect(link(nav, "Alert emails").textContent).toContain("12"));
     const promotions = link(nav, "Promotions");
     expect(promotions.getAttribute("aria-label")).toBe("Promotions, empty");
     expect(dimmed(promotions)).toEqual({ icon: true, label: false, badge: false, row: false });
-    expect(link(nav, "Personal").getAttribute("aria-label")).toBeNull();
-    expect(dimmed(link(nav, "Personal"))).toEqual({
+    expect(link(nav, "Alert emails").getAttribute("aria-label")).toBeNull();
+    expect(dimmed(link(nav, "Alert emails"))).toEqual({
       icon: false,
       label: false,
       badge: false,
       row: false,
     });
 
-    state.mailboxes.a1 = { ...zero, personal: 10, newsletter: 5, promotion: 4 };
+    state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
     state.emit({ type: "ScanCompleted", accountId: "a1", processed: 4 });
     await waitFor(() => expect(link(nav, "Promotions").getAttribute("aria-label")).toBeNull());
     expect(link(nav, "Promotions").textContent).toContain("4");
@@ -272,7 +272,7 @@ describe("app frame", () => {
     const nav = await sidebar();
     const main = await screen.findByRole("main");
     await waitFor(() =>
-      expect(nav.getByRole("link", { name: /Personal/ }).textContent).toContain("12"),
+      expect(nav.getByRole("link", { name: /Alert emails/ }).textContent).toContain("12"),
     );
 
     await userEvent.click(screen.getByRole("button", { name: /Account: All accounts/ }));
@@ -281,12 +281,11 @@ describe("app frame", () => {
     );
 
     await waitFor(() =>
-      expect(nav.getByRole("link", { name: /Personal/ }).textContent).toContain("2"),
+      expect(nav.getByRole("link", { name: /Alert emails/ }).textContent).toContain("2"),
     );
     // One account lists the same sections as All accounts: the empty ones stay, muted.
     for (const name of TYPE_NAMES) expect(link(nav, name)).toBeTruthy();
     expect(link(nav, "Newsletters").getAttribute("aria-label")).toBe("Newsletters, empty");
-    expect(link(nav, "Transactional").textContent).toContain("3");
     expect(screen.getByRole("main")).toBe(main);
   });
 
@@ -393,9 +392,9 @@ describe("app frame", () => {
   it("counts a type as soon as scan progress brings mail, before the scan completes (guards waiting for ScanCompleted)", async () => {
     const state = setup();
     const nav = await sidebar();
-    await waitFor(() => expect(nav.getByRole("link", { name: /Personal/ })).toBeTruthy());
+    await waitFor(() => expect(nav.getByRole("link", { name: /Alert emails/ })).toBeTruthy());
     await waitFor(() => expect(state.emitters.length).toBeGreaterThan(0));
-    state.mailboxes.a1 = { ...zero, personal: 10, newsletter: 5, promotion: 4 };
+    state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
     state.progress({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
     await waitFor(() => expect(link(nav, "Promotions").textContent).toContain("4"));
   });
@@ -413,7 +412,7 @@ describe("app frame", () => {
   it("tabs through the switcher, then Overview and the types in order (guards a rail or tab bar that reorders focus)", async () => {
     setup();
     const nav = await sidebar();
-    await waitFor(() => expect(nav.getByRole("link", { name: /Personal/ })).toBeTruthy());
+    await waitFor(() => expect(nav.getByRole("link", { name: /Alert emails/ })).toBeTruthy());
     const focused: string[] = [];
     for (let i = 0; i < 4; i++) {
       await userEvent.tab();
@@ -425,8 +424,8 @@ describe("app frame", () => {
     }
     expect(focused[0]).toMatch(/^Account:/);
     expect(focused[1]).toBe("Overview");
-    expect(focused[2]).toMatch(/^Personal/);
-    expect(focused[3]).toMatch(/^Transactional/);
+    expect(focused[2]).toMatch(/^Alert emails/);
+    expect(focused[3]).toMatch(/^Newsletters/);
   });
 
   it("keeps theme and language out of the sidebar, with the only controls on Settings (guards pickers in the frame)", async () => {

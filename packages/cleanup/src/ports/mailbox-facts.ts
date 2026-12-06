@@ -125,14 +125,14 @@ export interface SenderGroup {
   readonly confidence: SenderConfidence;
 }
 
-export const SENDER_GROUP_SORTS = ["impact", "volume", "recent", "name"] as const;
+export const SENDER_GROUP_SORTS = ["impact", "volume", "recent", "oldest", "name"] as const;
 export type SenderGroupSort = (typeof SENDER_GROUP_SORTS)[number];
 
 export interface SenderGroupsQuery {
   readonly category: string;
   /** The signal kinds that protect an email; passed in because cleanup owns that list. */
   readonly protectingSignals: readonly string[];
-  /** `impact` is volume times frequency, `volume` the number of emails; `name` is the domain, else the sender hash. */
+  /** `impact` is volume times frequency, `volume` the number of emails, `oldest` the earliest email first; `name` is the domain, else the sender hash. */
   readonly sort: SenderGroupSort;
   readonly limit: number;
   readonly offset: number;

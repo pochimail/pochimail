@@ -134,11 +134,17 @@ const senderGroupChecks: readonly Check<H>[] = [
       expect(one).toEqual(["msg-7"]);
     },
   ),
-  check("senderGroups sorts by impact and by name, and pages by offset", async (h) => {
+  // Guards: the people waiting longest listed last, or a sort that reads the newest email instead of the earliest.
+  check("senderGroups sorts by impact, oldest and name, and pages by offset", async (h) => {
     await seed(h);
     const facts = h.uow.reads.mailboxFacts;
     const impact = unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, sort: "impact" }));
     expect(impact.map((g) => g.count)).toEqual([3, 1]);
+    const oldest = unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, sort: "oldest" }));
+    expect(oldest.map((g) => [g.key, g.firstReceivedAt])).toEqual([
+      ["d:a.test", makeIncomingMessage(1).receivedAt],
+      ["d:b.test", makeIncomingMessage(4).receivedAt],
+    ]);
     const second = unwrap(
       await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, limit: 1, offset: 1 }),
     );

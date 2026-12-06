@@ -1,15 +1,11 @@
-import type { EmailType } from "@pochimail/classification/model/email-type";
 import { CLEANING_FILTER, type CleanableLabel } from "@pochimail/cleanup/policies/labels";
-import type { ReviewFilter } from "../../lib/review-filter.ts";
+import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
 import type { OverviewData } from "./overview-state.ts";
 
-/** The list a plan row opens. A target holds no email id, so no message is pre-selected. */
-export type ReviewTarget = {
-  readonly category: EmailType;
-  readonly review: ReviewFilter;
-};
-
-/** One row of Pochi's plan: mail that needs the person, or a clean-up Pochi recommends. */
+/**
+ * One row of Pochi's plan: mail that needs the person, which opens the Waiting on you sheet with its filter, or a
+ * clean-up Pochi recommends, which opens its section.
+ */
 export type PlanItem =
   | {
       readonly kind: "attention";
@@ -17,13 +13,11 @@ export type PlanItem =
       readonly count: number;
       /** Age in days of the oldest email still waiting for a reply; 0 when unknown. */
       readonly oldestDays: number;
-      readonly review: ReviewTarget;
     }
   | {
       readonly kind: "attention";
       readonly id: "deadlines" | "important";
       readonly count: number;
-      readonly review: ReviewTarget;
     }
   | {
       readonly kind: "cleanup";
@@ -31,10 +25,11 @@ export type PlanItem =
       readonly count: number;
       /** Bytes the counted emails take; 0 when the provider reported none. */
       readonly size: number;
-      readonly review: ReviewTarget;
     };
 
 type AttentionItem = Extract<PlanItem, { kind: "attention" }>;
+/** What a sheet of people waiting lists: one attention filter. */
+export type AttentionFilter = AttentionItem["id"];
 
 /** Pochi's one sentence: what it is about, and the number she speaks. */
 export type PochiLine =
@@ -55,14 +50,8 @@ export type Today = {
 };
 
 /** Cleanups in the order their action frees most: delete, then archive, then unsubscribe. */
-const CLEANUP_ORDER: Record<ReviewFilter, number> = {
-  delete: 0,
-  archive: 1,
-  unsubscribe: 2,
-  waiting: 3,
-  deadlines: 4,
-  important: 5,
-};
+const CLEANUP_ORDER: readonly ReviewFilter[] = ["delete", "archive", "unsubscribe"];
+const orderOf = (id: CleanableLabel): number => CLEANUP_ORDER.indexOf(CLEANING_FILTER[id]);
 
 /** Mail that needs the person first, then the clean-ups Pochi recommends. The one ranking of the screen. */
 export const planItems = (data: OverviewData): PlanItem[] => {
@@ -73,31 +62,23 @@ export const planItems = (data: OverviewData): PlanItem[] => {
       id: "waiting",
       count: data.waiting,
       oldestDays: data.oldestWaitingDays,
-      review: { category: "personal", review: "waiting" },
     });
   for (const [id, count] of [
     ["deadlines", data.deadlines],
     ["important", data.important],
   ] as const)
-    if (count > 0)
-      attention.push({
-        kind: "attention",
-        id,
-        count,
-        review: { category: "personal", review: id },
-      });
+    if (count > 0) attention.push({ kind: "attention", id, count });
   const cleanups = data.cleanable
     .filter((item) => item.count > 0)
     .map(
-      (item): PlanItem => ({
+      (item): Extract<PlanItem, { kind: "cleanup" }> => ({
         kind: "cleanup",
         id: item.category,
         count: item.count,
         size: item.size,
-        review: { category: item.category, review: CLEANING_FILTER[item.category] },
       }),
     )
-    .sort((a, b) => CLEANUP_ORDER[a.review.review] - CLEANUP_ORDER[b.review.review]);
+    .sort((a, b) => orderOf(a.id) - orderOf(b.id));
   return [...attention, ...cleanups];
 };
 

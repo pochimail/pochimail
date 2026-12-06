@@ -11,7 +11,6 @@ import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
-import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { sectionConfirmMessages } from "./section-confirm-messages.ts";
@@ -20,6 +19,7 @@ import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
+import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
 /**
@@ -34,7 +34,7 @@ export const fr = {
   ...sectionMessages.fr,
   ...sectionPlanMessages.fr,
   ...sectionConfirmMessages.fr,
-  ...reviewFilterMessages.fr,
+  ...waitingSheetMessages.fr,
   ...activityMessages.fr,
   ...documentsMessages.fr,
   ...documentsIssuerMessages.fr,
@@ -132,7 +132,6 @@ export const fr = {
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Navigation principale", []),
-  "nav.catchUp": entry("Rattraper", []),
   "nav.cleanUp": entry("Nettoyer", []),
   "nav.tools": entry("Outils", []),
   "switcher.menu": entry("Compte", []),

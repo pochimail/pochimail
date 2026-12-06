@@ -1,6 +1,6 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { sizeLabel } from "../../lib/size-label.ts";
-import type { PlanItem, PochiLine, ReviewTarget, Today } from "./plan-view.ts";
+import type { PlanItem, PochiLine, Today } from "./plan-view.ts";
 
 export type RowCopy = {
   readonly sentence: string;
@@ -59,7 +59,7 @@ export type HeadlineCopy = {
   readonly detail: string | undefined;
   /** The one button and the words beside it; absent when Pochi points to nothing. */
   readonly action:
-    | { readonly label: string; readonly note: string; readonly target: ReviewTarget }
+    | { readonly label: string; readonly note: string; readonly target: PlanItem }
     | undefined;
 };
 
@@ -102,7 +102,7 @@ export const headlineCopy = ({ line, lead }: Today, t: T): HeadlineCopy => {
     detail,
     action: {
       label: copy.action,
-      target: lead.review,
+      target: lead,
       note: size === undefined ? said : t("overview.lead.note", { reason: said, size }),
     },
   };

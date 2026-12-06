@@ -100,6 +100,8 @@ export const reviewQueries = {
         )
         .max(REVIEW_PAGE_SIZE),
       nextCursor: z.string().nullable(),
+      /** The worker's clock when it answered (ISO): how long a sender has waited is read against it, as the Overview's figures are. */
+      asOf: z.string().max(40),
     }),
   },
   /** Senders, emails and unsubscribable senders per type: the header strip, the tabs and the All bands. */

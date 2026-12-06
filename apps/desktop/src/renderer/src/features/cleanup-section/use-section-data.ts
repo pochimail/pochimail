@@ -10,38 +10,27 @@ import {
 import { useEffect, useState } from "react";
 import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
 import { queryKeys } from "../../lib/query/keys.ts";
-import type { ReviewFilter } from "../../lib/review-filter.ts";
 import { holdSenderFill, SENDER_FILL } from "../../lib/sender-fill.ts";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
 
-/** Which senders one walk lists: one confidence of a section, or what an attention filter counted. */
-export type SenderScope =
-  | { readonly confidence: SenderConfidence }
-  | { readonly review: ReviewFilter | undefined };
-
-const scopeKey = (scope: SenderScope): string =>
-  "confidence" in scope ? scope.confidence : `review:${scope.review ?? "all"}`;
-
-/** The `review.senders` input of a scope. */
-function scopeInput(scope: SenderScope) {
-  if ("confidence" in scope) return { confidence: scope.confidence };
-  return scope.review === undefined ? {} : { review: scope.review };
-}
-
-/** One type's senders for a scope, biggest first, a page at a time over the selected accounts. */
-export function useSenderPages(type: EmailType, accountIds: readonly string[], scope: SenderScope) {
+/** One type's senders of one confidence, biggest first, a page at a time over the selected accounts. */
+function useSenderPages(
+  type: EmailType,
+  accountIds: readonly string[],
+  confidence: SenderConfidence,
+) {
   const client = useWorkerClient();
   const inputAt = (cursor: string | undefined) => ({
     accountIds: [...accountIds],
     type,
     sort: "volume" as const,
-    ...scopeInput(scope),
+    confidence,
     ...(cursor === undefined ? {} : { cursor }),
   });
   const pages = useInfiniteQuery({
-    queryKey: queryKeys.senderPages(type, accountIds, scopeKey(scope)),
+    queryKey: queryKeys.senderPages(type, accountIds, confidence),
     enabled: accountIds.length > 0,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
@@ -112,10 +101,10 @@ export const FIRST_UNFOLDED: Unfolded = new Set(["sure", "call"]);
 /** The walk of every confidence group of a section. */
 export function useGroupPages(type: EmailType, accountIds: readonly string[]): SectionGroupPages {
   return {
-    sure: useSenderPages(type, accountIds, { confidence: "sure" }),
-    call: useSenderPages(type, accountIds, { confidence: "call" }),
-    kept: useSenderPages(type, accountIds, { confidence: "kept" }),
-    protected: useSenderPages(type, accountIds, { confidence: "protected" }),
+    sure: useSenderPages(type, accountIds, "sure"),
+    call: useSenderPages(type, accountIds, "call"),
+    kept: useSenderPages(type, accountIds, "kept"),
+    protected: useSenderPages(type, accountIds, "protected"),
   };
 }
 

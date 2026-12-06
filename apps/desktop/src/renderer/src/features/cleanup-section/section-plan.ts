@@ -1,5 +1,5 @@
-import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { CleanupType } from "../../lib/cleanup-types.ts";
 
 /** One sender group of a section, as the worker lists it. */
 export type SectionRow = OutputOf<"review.senders">["items"][number];
@@ -9,8 +9,7 @@ export type SectionTotals = OutputOf<"review.section">;
 /** What can be decided for a sender: archive, unsubscribe (and archive, ADR 0013), Trash (ADR 0012) or Keep. */
 export type Decision = "archive" | "unsubscribe" | "trash" | "keep";
 
-/** The types the person cleans; Personal and Transactional are read-only lists. */
-export type CleanupType = "notification" | "newsletter" | "promotion";
+export type { CleanupType };
 
 /** Pochi's pre-pick per section: alerts are archived, newsletters left, promotions moved to the Trash to free space. */
 const SECTION_DECISION: Record<CleanupType, Decision> = {
@@ -18,8 +17,6 @@ const SECTION_DECISION: Record<CleanupType, Decision> = {
   newsletter: "unsubscribe",
   promotion: "trash",
 };
-
-export const isCleanupType = (type: EmailType): type is CleanupType => type in SECTION_DECISION;
 
 /** One key per sender across accounts: a sender key is only unique inside an account. */
 export const rowKey = (row: Pick<SectionRow, "accountId" | "senderKey">): string =>

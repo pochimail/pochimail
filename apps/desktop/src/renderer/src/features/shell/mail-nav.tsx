@@ -12,17 +12,16 @@ import { SidebarMenuNew } from "@pochimail/ui/components/sidebar-menu-new";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
-import { AtSignIcon, FileTextIcon, HashIcon, NewspaperIcon, TagIcon, UserIcon } from "lucide-react";
+import { AtSignIcon, HashIcon, NewspaperIcon, TagIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import { CLEANUP_TYPES, type CleanupType } from "../../lib/cleanup-types.ts";
 import { carryAccount } from "../../lib/nav-search.ts";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
 
 const TYPE_NAV: Record<
-  EmailType,
+  CleanupType,
   { label: MessageKey; icon: ComponentType<{ className?: string }> }
 > = {
-  personal: { label: TYPE_LABELS.personal, icon: UserIcon },
-  transactional: { label: TYPE_LABELS.transactional, icon: FileTextIcon },
   notification: { label: TYPE_LABELS.notification, icon: AtSignIcon },
   newsletter: { label: TYPE_LABELS.newsletter, icon: NewspaperIcon },
   promotion: { label: TYPE_LABELS.promotion, icon: TagIcon },
@@ -56,15 +55,13 @@ function RowContent({
   );
 }
 
-/** The types of one sidebar group, each with its count (0 when it has no email), in the fixed order of ADR 0016. */
+/** The cleanup types, each with its count (0 when it has no email), in the fixed order of ADR 0016. */
 export function TypeItems({
-  types,
   counts,
   pathname,
   fresh,
   unclassified = 0,
 }: {
-  types: readonly EmailType[];
   counts: Readonly<Partial<Record<EmailType, number>>> | undefined;
   pathname: string;
   /** New since the last check and not opened yet, per type. */
@@ -73,7 +70,7 @@ export function TypeItems({
   unclassified?: number;
 }) {
   const t = useT();
-  const rows = types.map((id) => {
+  const rows = CLEANUP_TYPES.map((id) => {
     const count = counts?.[id] ?? 0;
     const label = t(TYPE_NAV[id].label);
     return (
