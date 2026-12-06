@@ -34,5 +34,5 @@ export function useToday(
     sorted === undefined
       ? undefined
       : todayPlan(data, { returning, scanning: scan.active, unsorted, sorted });
-  return { overview, view, today };
+  return { overview, view, today, unsorted: unsorted ?? 0 };
 }

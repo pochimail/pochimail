@@ -47,9 +47,11 @@ import { ProviderIcon } from "../../lib/provider-icon.tsx";
 import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
 import { useTopics } from "../../lib/use-topics.ts";
 import { useTypeCounts, useUnclassified } from "../../lib/use-type-counts.ts";
+import { useWhatsNew } from "../../lib/whats-new-context.tsx";
 import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
+import { WhatsNewToast } from "./whats-new-toast.tsx";
 
 /** What the user does with each type (ADR 0016 order): catch up on people and records, clean up the automated rest. */
 const CATCH_UP_TYPES: readonly EmailType[] = ["personal", "transactional"];
@@ -91,6 +93,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const counts = useTypeCounts(accountIds, loaded);
   const unclassified = useUnclassified(accountIds, loaded);
   const topics = useTopics(accountIds, loaded).data ?? [];
+  const fresh = useWhatsNew().news?.types;
   const current = accountList.find((a) => a.id === selected);
   const currentLabel = current?.displayName ?? t("switcher.all");
   const selectAccount = (next: string) =>
@@ -156,7 +159,12 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
             <SidebarGroup>
               <SidebarGroupLabel>{t("nav.catchUp")}</SidebarGroupLabel>
               <SidebarMenu>
-                <TypeItems types={CATCH_UP_TYPES} counts={counts.data} pathname={pathname} />
+                <TypeItems
+                  types={CATCH_UP_TYPES}
+                  counts={counts.data}
+                  pathname={pathname}
+                  fresh={fresh}
+                />
               </SidebarMenu>
             </SidebarGroup>
             <SidebarGroup>
@@ -166,6 +174,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   types={CLEAN_UP_TYPES}
                   counts={counts.data}
                   pathname={pathname}
+                  fresh={fresh}
                   unclassified={unclassified.data ?? 0}
                 />
               </SidebarMenu>
@@ -203,6 +212,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
           <Outlet />
         </SidebarInset>
       </SidebarLayout>
+      <WhatsNewToast />
     </SidebarProvider>
   );
 }

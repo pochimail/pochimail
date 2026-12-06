@@ -14,7 +14,7 @@ export function OverviewPage() {
   const navigate = useNavigate();
   const { account } = useSearch({ strict: false });
   const { list, selected, accountIds, loaded } = useSelectedAccounts();
-  const { overview, view, today } = useToday(account, accountIds, loaded);
+  const { overview, view, today, unsorted } = useToday(account, accountIds, loaded);
   const scope =
     list.find((item) => item.id === selected)?.displayName ??
     t("overview.accounts", { count: accountIds.length });
@@ -42,6 +42,7 @@ export function OverviewPage() {
           account={account}
           accountIds={accountIds}
           loaded={loaded}
+          unsorted={unsorted}
           scope={scope}
         />
       )}

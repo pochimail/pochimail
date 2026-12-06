@@ -8,6 +8,7 @@ import {
   SidebarMenuItem,
   SidebarMenuLabel,
 } from "@pochimail/ui/components/sidebar";
+import { SidebarMenuNew } from "@pochimail/ui/components/sidebar-menu-new";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
@@ -30,22 +31,26 @@ const TYPE_NAV: Record<
 /** An empty section stays listed and clickable; only its decorative icon is dimmed, so its label and its 0 keep full contrast, and its name says it is empty. */
 const DIMMED = "opacity-60";
 
-/** The inside of a sidebar link: icon, label and email count. */
+/** The inside of a sidebar link: icon, label, what is new since the last check (when any) and email count. */
 function RowContent({
   icon: Icon,
   label,
   count,
+  fresh = 0,
 }: {
   icon: ComponentType<{ className?: string }>;
   label: string;
   count: number;
+  fresh?: number | undefined;
 }) {
+  const t = useT();
   const locale = useLocale();
   const dim = count === 0 ? DIMMED : "";
   return (
     <>
       <Icon className={dim} />
       <SidebarMenuLabel>{label}</SidebarMenuLabel>
+      {fresh > 0 ? <SidebarMenuNew>{t("new.badge", { count: fresh })}</SidebarMenuNew> : null}
       <SidebarMenuBadge>{count.toLocaleString(locale)}</SidebarMenuBadge>
     </>
   );
@@ -56,11 +61,14 @@ export function TypeItems({
   types,
   counts,
   pathname,
+  fresh,
   unclassified = 0,
 }: {
   types: readonly EmailType[];
   counts: Readonly<Partial<Record<EmailType, number>>> | undefined;
   pathname: string;
+  /** New since the last check and not opened yet, per type. */
+  fresh: Readonly<Partial<Record<EmailType, number>>> | undefined;
   /** Emails with no type yet: said plainly under the types, never counted as one of them. */
   unclassified?: number;
 }) {
@@ -82,7 +90,7 @@ export function TypeItems({
             search={carryAccount}
             aria-label={count === 0 ? t("nav.empty", { name: label }) : undefined}
           >
-            <RowContent icon={TYPE_NAV[id].icon} label={label} count={count} />
+            <RowContent icon={TYPE_NAV[id].icon} label={label} count={count} fresh={fresh?.[id]} />
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

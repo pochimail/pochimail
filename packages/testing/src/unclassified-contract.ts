@@ -51,6 +51,19 @@ export const unclassifiedChecks: readonly Check<H>[] = [
       expect(none.unclassified).toBe(0);
     },
   ),
+  check(
+    "countByType with receivedSince counts only mail received from that instant, sorted or not (guards new mail missed or old mail counted as new)",
+    async (h) => {
+      await write(h, (tx) =>
+        tx.repositories.messages.upsertMany([1, 2, 3].map((n) => makeIncomingMessage(n))),
+      );
+      await write(h, (tx) => tx.repositories.derived.save(makeDerived(2)));
+      const since = makeIncomingMessage(2).receivedAt;
+      const counted = unwrap(await h.uow.reads.messages.countByType(WS_A, [ACCOUNT_1], since));
+      expect(Object.values(counted.classified).reduce((a, b) => a + b, 0)).toBe(1);
+      expect(counted.unclassified).toBe(1);
+    },
+  ),
 ];
 
 /** The read that finds stored mail with no classification yet, for any unit of work: in-memory and SQLite alike. */

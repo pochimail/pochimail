@@ -22,13 +22,14 @@ export const categoryReads = (
     guarded(() =>
       ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),
     ) as never,
-  countByType: (ws, accountIds) =>
+  countByType: (ws, accountIds, receivedSince = "") =>
     guarded(() => {
       const classified: Record<string, number> = {};
       let unclassified = 0;
       const handled = handledTest(data(), ws);
       for (const m of data().messages.values()) {
         if (m.workspaceId !== ws || !accountIds.includes(m.accountId)) continue;
+        if (m.receivedAt < receivedSince) continue;
         if (!data().derived.has(key(ws, m.id))) unclassified += 1;
         else if (!handled(m)) classified[m.category] = (classified[m.category] ?? 0) + 1;
       }

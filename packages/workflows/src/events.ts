@@ -5,7 +5,7 @@ import { cleanupEvents } from "@pochimail/cleanup/events";
 import { documentEvents } from "@pochimail/documents/events";
 import { ERROR_CODES } from "@pochimail/kernel/errors";
 import { defineEvent } from "@pochimail/kernel/event-schema";
-import { accountIdSchema } from "@pochimail/kernel/schemas";
+import { accountIdSchema, timestampSchema } from "@pochimail/kernel/schemas";
 import { mailboxEvents } from "@pochimail/mailbox/events";
 import { z } from "zod";
 
@@ -22,7 +22,15 @@ export const scanEvents = [
     "ScanProgressed",
     z.object({ accountId: accountIdSchema, processed: count, total: count.optional() }),
   ),
-  defineEvent("ScanCompleted", z.object({ accountId: accountIdSchema, processed: count })),
+  defineEvent(
+    "ScanCompleted",
+    z.object({
+      accountId: accountIdSchema,
+      processed: count,
+      /** When the job began, before any pause; absent on events stored before it was recorded. */
+      startedAt: timestampSchema.optional(),
+    }),
+  ),
   /** A sync after the first scan stored or classified mail; sent only when something changed, never as scan progress. */
   defineEvent(
     "SyncCompleted",

@@ -124,6 +124,7 @@ const emptyHandlers: Handlers = {
       newsletter: 0,
       promotion: 0,
     }),
+    "mailbox.arrivals": () => [],
     "mailbox.topics": () => [],
     "mailbox.unclassified": () => 0,
     "scan.status": () => [],

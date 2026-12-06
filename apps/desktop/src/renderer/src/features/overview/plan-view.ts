@@ -135,7 +135,8 @@ export const todayPlan = (
   };
 };
 
-export type PochiMood = "idle" | "thinking" | "sleepy";
+/** `celebrate` is one hop, when a check brought something new. */
+export type PochiMood = "idle" | "thinking" | "sleepy" | "celebrate";
 
 /** Pochi sleeps on a quiet day and reads while a scan runs. */
 export const pochiState = (line: PochiLine): PochiMood => {

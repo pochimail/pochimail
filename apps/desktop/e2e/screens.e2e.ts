@@ -4,6 +4,7 @@ import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 import { settledPages, settledSection } from "./settled-pages.ts";
+import { checkWithNewMail } from "./test-support/whats-new.ts";
 
 skipUnlessBaselineOs();
 
@@ -72,6 +73,31 @@ for (const colorScheme of COLOR_SCHEMES) {
         // After the first minute the line says when it last checked: its words would change the picture.
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }
+      expect(problems).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+
+  // Guards: an unintended change to what Overview and the sidebar say after a check that brought new mail.
+  test(`what is new after a check, ${colorScheme}`, async () => {
+    const { page, open, close, problems } = await launchApp({
+      firstRun: true,
+      scanPaceMs: FIRST_SCAN_PACE_MS,
+      colorScheme,
+      exactSize: true,
+    });
+    try {
+      await open("/welcome");
+      await walkToSetup(page);
+      await startChecking(page);
+      await waitForScan(page);
+      await checkWithNewMail(page, open, "/overview");
+      await expect(page.getByRole("region", { name: copy("new.ledger") })).toBeVisible({
+        timeout: 30_000,
+      });
+      const line = page.locator('[data-slot="scan-status-line"]');
+      await expect.soft(page).toHaveScreenshot(`overview-new-${colorScheme}.png`, { mask: [line] });
       expect(problems).toEqual([]);
     } finally {
       await close();

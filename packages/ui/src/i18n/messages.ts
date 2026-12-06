@@ -19,6 +19,7 @@ import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
+import { whatsNewMessages } from "./whats-new-messages.ts";
 
 /** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
 export const USER_LOCALES = ["en", "fr", "ja"] as const;
@@ -57,6 +58,7 @@ export const messages = {
   ...documentsIssuerMessages.en,
   ...overviewMessages.en,
   ...overviewPlanMessages.en,
+  ...whatsNewMessages.en,
   ...overviewMailboxMessages.en,
   ...explainMessages.en,
   ...modelsMessages.en,

@@ -203,6 +203,8 @@ const subscriptions = {
       processed: z.number().int().nonnegative(),
       /** `null` while the provider cannot say how many emails there are. */
       total: z.number().int().nonnegative().nullable(),
+      /** On `done`: when the scan began (epoch ms), before any pause; absent from an older worker. */
+      startedAt: z.number().int().nonnegative().optional(),
     }),
     coalesceKey: (event: { accountId: string }) => event.accountId,
   },

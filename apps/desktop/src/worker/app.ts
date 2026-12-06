@@ -36,6 +36,7 @@ import {
 import { ALWAYS_PLUGGED } from "./environment/static-environment.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { wireClassifier } from "./learning/wire-classifier.ts";
+import { createArrivalsProcedures } from "./mailbox/arrivals-procedures.ts";
 import type { ModelsControl } from "./models/model-host-client.ts";
 import { wireModels } from "./models/wire-models.ts";
 import { wireNotifications } from "./notifications/wire-notifications.ts";
@@ -197,6 +198,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),
+      ...createArrivalsProcedures({ workspaceId, uow }),
       ...createReviewProcedures({
         workspaceId,
         uow,
