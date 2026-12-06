@@ -2,7 +2,7 @@ import { BarChart } from "@pochimail/ui/components/bar-chart";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
-type Day = OutputOf<"activity.days">["days"][number];
+type Day = OutputOf<"activity.list">["days"][number];
 
 /** The emails changed each day over the last 30 days, as bars, with the total above and the span below. */
 export function ActivityDays({ days }: { readonly days: readonly Day[] }) {

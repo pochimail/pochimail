@@ -27,7 +27,15 @@ const setup = (path: string) => {
         promotion: 0,
       }),
       "scan.status": () => [],
-      "activity.list": () => ({ entries: [], nextCursor: null, counts: { undo: 0, look: 0 } }),
+      "activity.list": () => ({
+        entries: [],
+        nextCursor: null,
+        counts: { undo: 0, look: 0 },
+        days: Array.from({ length: 30 }, (_, i) => ({
+          date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+          emails: 0,
+        })),
+      }),
       "overview.get": () => ({
         scanned: 0,
         toReview: 0,

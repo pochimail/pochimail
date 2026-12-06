@@ -69,7 +69,9 @@ function TodayVoice({
       {copy.detail === undefined ? null : <PochiVoiceDetail>{copy.detail}</PochiVoiceDetail>}
       {action === undefined ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button onClick={() => onOpen(action.target)}>{action.label}</Button>
+          <Button size="sm" onClick={() => onOpen(action.target)}>
+            {action.label}
+          </Button>
           <p className="m-0 text-ui text-muted-foreground">{action.note}</p>
         </div>
       )}

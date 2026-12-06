@@ -31,7 +31,11 @@ function undoOf(parts: readonly ActionEntry[], main: readonly ActionEntry[]): En
 function mergeConfirmation(parts: readonly [ActionEntry, ...ActionEntry[]]): Entry {
   const moves = parts.filter((part) => part.kind !== "unsubscribe");
   const unsubscribes = parts.filter((part) => part.kind === "unsubscribe");
-  const main = moves.length > 0 ? moves : unsubscribes;
+  const kind = moves.length > 0 ? moves : unsubscribes;
+  // Once part of it was undone (on one account), the rest is what the row counts and Undo still reaches.
+  const main = kind.some((part) => part.outcome !== "undone")
+    ? kind.filter((part) => part.outcome !== "undone")
+    : kind;
   const changedCount = sum(main, (part) => part.changedCount);
   const first = parts[0];
   return {
@@ -41,8 +45,11 @@ function mergeConfirmation(parts: readonly [ActionEntry, ...ActionEntry[]]): Ent
     messageCount: sum(main, (part) => part.messageCount),
     changedCount,
     unsubscribed: moves.length > 0 ? sum(unsubscribes, (part) => part.changedCount) : 0,
-    accounts: new Set(parts.flatMap((part) => (part.accountId === null ? [] : [part.accountId])))
-      .size,
+    accounts: new Set(
+      [...main, ...(moves.length > 0 ? unsubscribes : [])].flatMap((part) =>
+        part.accountId === null ? [] : [part.accountId],
+      ),
+    ).size,
     outcome: outcomeOf(main, changedCount),
     undoFailed: parts.some((part) => part.undoFailed),
     at: parts.reduce((newest, part) => (part.at > newest ? part.at : newest), first.at),
