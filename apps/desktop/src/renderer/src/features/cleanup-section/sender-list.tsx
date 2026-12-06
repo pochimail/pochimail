@@ -15,6 +15,8 @@ export interface RowControls {
   readonly onPick: (row: SectionRow) => void;
   readonly onOpen: (row: SectionRow) => void;
   readonly focused: string | null;
+  /** The sender open in the panel. */
+  readonly opened: string | null;
   /** The protected sender waiting for its confirm line. */
   readonly confirming: string | null;
   readonly onConfirm: (row: SectionRow) => void;
@@ -140,8 +142,9 @@ function SenderRow({
           {controls ? (
             <button
               type="button"
+              aria-current={controls.opened === key ? "true" : undefined}
               onClick={() => controls.onOpen(row)}
-              className="min-w-0 truncate text-left text-ui font-semibold hover:underline"
+              className="min-w-0 truncate text-left text-ui font-semibold hover:underline aria-current:underline"
             >
               {name ?? <NameSkeleton />}
             </button>

@@ -1,4 +1,4 @@
-/** Cleanup section copy per locale: the sender panel, the one-by-one stack, the plan, its confirmation and what it did. Plain objects, so the catalogs can spread it in. */
+/** Cleanup section copy per locale: the sender panel, the plan, its confirmation and what it did. Plain objects, so the catalogs can spread it in. */
 export const sectionPlanMessages = {
   en: {
     "section.panel.close": { text: "Close", params: [] },
@@ -35,17 +35,6 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.undo": { text: "Undo", params: [] },
-    "section.stack.label": { text: "One sender at a time", params: [] },
-    "section.stack.progress": {
-      text: "{decided, number} of {count, number} decided",
-      params: ["decided", "count"],
-    },
-    "section.stack.done": { text: "Back to the list", params: [] },
-    "section.stack.empty": { text: "No sender left to decide.", params: [] },
-    "section.stack.keys": {
-      text: "E archive · U unsubscribe · # Trash · J skip · K back · Z undo · nothing moves until you confirm",
-      params: [],
-    },
     "section.sender.none": {
       text: "I left this sender’s emails alone: they are protected.",
       params: [],
@@ -90,17 +79,6 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.undo": { text: "Annuler", params: [] },
-    "section.stack.label": { text: "Un expéditeur à la fois", params: [] },
-    "section.stack.progress": {
-      text: "{decided, number} sur {count, number} décidés",
-      params: ["decided", "count"],
-    },
-    "section.stack.done": { text: "Retour à la liste", params: [] },
-    "section.stack.empty": { text: "Plus aucun expéditeur à décider.", params: [] },
-    "section.stack.keys": {
-      text: "E archiver · U se désabonner · # corbeille · J passer · K revenir · Z annuler · rien ne bouge avant votre confirmation",
-      params: [],
-    },
     "section.sender.none": {
       text: "J’ai laissé les emails de cet expéditeur tels quels : ils sont protégés.",
       params: [],
@@ -142,17 +120,6 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.undo": { text: "元に戻す", params: [] },
-    "section.stack.label": { text: "1人ずつ", params: [] },
-    "section.stack.progress": {
-      text: "{count, number}人中{decided, number}人を決定",
-      params: ["decided", "count"],
-    },
-    "section.stack.done": { text: "リストに戻る", params: [] },
-    "section.stack.empty": { text: "決める送信者は残っていません。", params: [] },
-    "section.stack.keys": {
-      text: "E アーカイブ · U 配信停止 · # ゴミ箱 · J スキップ · K 戻る · Z 元に戻す · 実行するまで何も動きません",
-      params: [],
-    },
     "section.sender.none": {
       text: "この送信者のメールは保護されているため、そのままにしました。",
       params: [],

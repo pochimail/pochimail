@@ -26,8 +26,8 @@ function More({ pages, t }: { pages: SenderPages["pages"]; t: T }) {
 }
 
 /**
- * The list view: one group per confidence, each with one action. I'm sure picks all or none; Your call opens the
- * one-by-one stack; Kept and Protected start folded and only unfold.
+ * The list view: one group per confidence. I'm sure picks all or none; Your call has no group action, each sender is
+ * picked or opened on its own; Kept and Protected start folded and only unfold.
  */
 export function SectionGroups({
   groups,
@@ -35,7 +35,6 @@ export function SectionGroups({
   controls,
   allSure,
   onPickSure,
-  onDecideOneByOne,
   unfolded,
   onUnfold,
   t,
@@ -45,7 +44,6 @@ export function SectionGroups({
   readonly controls: RowControls;
   readonly allSure: boolean;
   readonly onPickSure: (sure: boolean) => void;
-  readonly onDecideOneByOne: () => void;
   readonly unfolded: Unfolded;
   readonly onUnfold: (next: Unfolded) => void;
   readonly t: T;
@@ -70,11 +68,7 @@ export function SectionGroups({
         {t(allSure ? "section.group.pickNone" : "section.group.pickAll")}
       </Button>
     ),
-    call: (
-      <Button variant="ghost" size="sm" onClick={onDecideOneByOne}>
-        {t("section.group.oneByOne")}
-      </Button>
-    ),
+    call: null,
     kept: fold("kept"),
     protected: fold("protected"),
   };
