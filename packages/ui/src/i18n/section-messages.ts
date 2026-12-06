@@ -38,7 +38,6 @@ export const sectionMessages = {
     "section.group.hide": { text: "Hide", params: [] },
     "section.group.pickAll": { text: "Pick all", params: [] },
     "section.group.pickNone": { text: "Pick none", params: [] },
-    "section.group.oneByOne": { text: "One by one", params: [] },
     "section.row.opened": {
       text: "{count, plural, one {opened once} other {opened # times}}",
       params: ["count"],
@@ -63,6 +62,7 @@ export const sectionMessages = {
       text: "{count, plural, one {# smaller sender} other {# smaller senders}}",
       params: ["count"],
     },
+    "section.map.inList": { text: "In the List view", params: [] },
     "section.error": { text: "I couldn’t read this section.", params: [] },
     "section.pochi.preparing": {
       text: "I’m still sorting your senders by company. One moment.",
@@ -110,7 +110,6 @@ export const sectionMessages = {
     "section.group.hide": { text: "Masquer", params: [] },
     "section.group.pickAll": { text: "Tout choisir", params: [] },
     "section.group.pickNone": { text: "Ne rien choisir", params: [] },
-    "section.group.oneByOne": { text: "Un par un", params: [] },
     "section.row.opened": {
       text: "{count, plural, one {ouvert une fois} other {ouvert # fois}}",
       params: ["count"],
@@ -135,6 +134,7 @@ export const sectionMessages = {
       text: "{count, plural, one {# petit expéditeur} other {# petits expéditeurs}}",
       params: ["count"],
     },
+    "section.map.inList": { text: "Dans la vue Liste", params: [] },
     "section.error": { text: "Je n’ai pas pu lire cette section.", params: [] },
     "section.pochi.preparing": {
       text: "Je range encore vos expéditeurs par entreprise. Un instant.",
@@ -179,7 +179,6 @@ export const sectionMessages = {
     "section.group.hide": { text: "隠す", params: [] },
     "section.group.pickAll": { text: "すべて選ぶ", params: [] },
     "section.group.pickNone": { text: "選ばない", params: [] },
-    "section.group.oneByOne": { text: "1人ずつ", params: [] },
     "section.row.opened": { text: "{count, number}回開封", params: ["count"] },
     "section.row.neverOpened": { text: "未開封", params: [] },
     "section.row.keptSome": { text: "残す送信者あり", params: [] },
@@ -198,6 +197,7 @@ export const sectionMessages = {
     },
     "section.map.pick": { text: "対応します", params: [] },
     "section.map.smaller": { text: "ほか{count, number}人の送信者", params: ["count"] },
+    "section.map.inList": { text: "リスト表示にあります", params: [] },
     "section.error": { text: "このセクションを読み込めませんでした。", params: [] },
     "section.pochi.preparing": {
       text: "送信者を会社ごとに整理しています。少々お待ちください。",

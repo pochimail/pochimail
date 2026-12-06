@@ -74,7 +74,7 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
   }
 });
 
-// Guards: a section, its sender panel or its stack wider than the window (sideways scrolling), or a sidebar that needs its own scrollbar at 1024x768.
+// Guards: a section or its sender panel wider than the window (sideways scrolling), or a sidebar that needs its own scrollbar at 1024x768.
 test("every view of a section fits the window, and the sidebar fits at 1024x768", async () => {
   const running = await scanned();
   const { app, page } = running;
@@ -97,11 +97,6 @@ test("every view of a section fits the window, and the sidebar fits at 1024x768"
         .click();
       expect(await overflow(), `list and confirmation at ${size.width}`).toBe(0);
       await page.getByRole("button", { name: copy("review.confirm.cancel") }).click();
-      await page
-        .getByRole("button", { name: copy("section.group.oneByOne") })
-        .first()
-        .click();
-      expect(await overflow(), `stack at ${size.width}`).toBe(0);
       if (size.width === 1024) {
         const sidebar = page.locator('[data-slot="sidebar-content"]');
         expect(await sidebar.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(
