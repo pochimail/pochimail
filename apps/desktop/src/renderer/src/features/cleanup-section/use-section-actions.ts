@@ -31,8 +31,9 @@ type Tally = {
   stopped: boolean;
 };
 
-/** The calls of one plan over the worker; `onMoved` reports each batch as it lands. */
+/** The calls of one plan over the worker, as one batch on every account; `onMoved` reports each call as it lands. */
 function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: number) => void) {
+  const batchId = `batch_${crypto.randomUUID()}`;
   const tally: Tally = {
     moved: 0,
     unsubscribed: 0,
@@ -51,6 +52,7 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
       accountId,
       kind,
       messageIds,
+      batchId,
       confirmed: true,
       ...(includeProtected ? { includeProtected: true as const } : {}),
     });
@@ -59,7 +61,8 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
     else {
       tally.moved += answer.applied + answer.queued;
       onMoved(answer.applied + answer.queued);
-      if (answer.applied > 0) tally.batchIds.push(answer.batchId);
+      if (answer.applied > 0 && !tally.batchIds.includes(answer.batchId))
+        tally.batchIds.push(answer.batchId);
     }
     return answer;
   };

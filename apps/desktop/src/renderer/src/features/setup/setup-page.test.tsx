@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { bundledManifest } from "@pochimail/ai/manifest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -161,6 +161,14 @@ describe("Setup screen", () => {
     expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
     expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
     expect(screen.getByText("You can use the app while I read.")).toBeTruthy();
+  });
+
+  // Guards: step dots hidden from screen readers, so the step list has no label or current step.
+  it("reads the steps as a list labelled Step 2 of 3 with the current step marked", async () => {
+    harness();
+    const steps = await screen.findByRole("list", { name: "Step 2 of 3" });
+    const items = within(steps).getAllByRole("listitem");
+    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step", null]);
   });
 
   it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {

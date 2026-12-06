@@ -142,7 +142,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     const accountId = unwrapOrThrow(AccountId(input.accountId));
     const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
     const { allowed, categories, refused } = await vet(accountId, input);
-    const batchId = `batch_${crypto.randomUUID()}`;
+    const batchId = input.batchId ?? `batch_${crypto.randomUUID()}`;
     if (allowed.length === 0) return { batchId, applied: 0, queued: 0, refused, failed: 0 };
 
     const decisions = unwrapOrThrow(await uow.reads.mailboxFacts.decisions(workspaceId, allowed));

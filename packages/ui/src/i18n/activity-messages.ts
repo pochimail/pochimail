@@ -1,6 +1,33 @@
 /** Activity screen copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const activityMessages = {
   en: {
+    "activity.leftAndArchived.title": {
+      text: "Left {senders, plural, one {# sender} other {# senders}} and archived {count, plural, one {# email} other {# emails}}",
+      params: ["senders", "count"],
+    },
+    "activity.leftAndTrashed.title": {
+      text: "Left {senders, plural, one {# sender} other {# senders}} and moved {count, plural, one {# email} other {# emails}} to the Trash",
+      params: ["senders", "count"],
+    },
+    "activity.accounts": {
+      text: "{count, plural, one {# account} other {# accounts}}",
+      params: ["count"],
+    },
+    "activity.unsubscribeFinal": { text: "Unsubscribe is final", params: [] },
+    "activity.undoCount": { text: "Undo {count}", params: ["count"] },
+    "activity.filter.label": { text: "Show", params: [] },
+    "activity.filter.all": { text: "All", params: [] },
+    "activity.filter.undo": { text: "Can undo {count}", params: ["count"] },
+    "activity.filter.look": { text: "Needs a look {count}", params: ["count"] },
+    "activity.filter.empty": { text: "Nothing here right now.", params: [] },
+    "activity.days.caption": {
+      text: "{count, plural, one {# email} other {# emails}} changed in 30 days",
+      params: ["count"],
+    },
+    "activity.days.day": {
+      text: "{count, plural, one {# email} other {# emails}}",
+      params: ["count"],
+    },
     "activity.subtitle": { text: "Everything I did, and what you can undo", params: [] },
     "activity.intro": {
       text: "Deleted emails stay in the Trash until Gmail or Outlook clears it, about 30 days. Undo brings them back while they are still there.",
@@ -64,7 +91,6 @@ export const activityMessages = {
       params: [],
     },
     "activity.undone.detail": { text: "Undone. They are back where they were.", params: [] },
-    "activity.undoAll": { text: "Undo all", params: [] },
     "activity.undone": { text: "Undone", params: [] },
     "activity.cantUndo": { text: "Can’t be undone", params: [] },
     "activity.undoUnavailable": { text: "Undo unavailable", params: [] },
@@ -72,21 +98,35 @@ export const activityMessages = {
     "activity.loading": { text: "Loading your activity", params: [] },
     "activity.error.title": { text: "I could not load your activity.", params: [] },
     "activity.more": { text: "Show more", params: [] },
-    "activity.unknown.trash": {
-      text: "This may or may not have been deleted. Check your Trash, then try again if it is still in your inbox.",
-      params: [],
-    },
-    "activity.unknown.archive": {
-      text: "This may or may not have been archived. Check your Archive, then try again if it is still in your inbox.",
-      params: [],
-    },
-    "activity.unknown.label": {
-      text: "This label change may or may not have happened. Check the label on the email, then try again.",
-      params: [],
-    },
-    "activity.unknown.retry": { text: "Try again", params: [] },
   },
   fr: {
+    "activity.leftAndArchived.title": {
+      text: "Désabonnement de {senders, plural, one {# expéditeur} other {# expéditeurs}} et {count, plural, one {# email archivé} other {# emails archivés}}",
+      params: ["senders", "count"],
+    },
+    "activity.leftAndTrashed.title": {
+      text: "Désabonnement de {senders, plural, one {# expéditeur} other {# expéditeurs}} et {count, plural, one {# email déplacé} other {# emails déplacés}} dans la corbeille",
+      params: ["senders", "count"],
+    },
+    "activity.accounts": {
+      text: "{count, plural, one {# compte} other {# comptes}}",
+      params: ["count"],
+    },
+    "activity.unsubscribeFinal": { text: "Le désabonnement est définitif", params: [] },
+    "activity.undoCount": { text: "Annuler {count}", params: ["count"] },
+    "activity.filter.label": { text: "Afficher", params: [] },
+    "activity.filter.all": { text: "Tout", params: [] },
+    "activity.filter.undo": { text: "Annulables {count}", params: ["count"] },
+    "activity.filter.look": { text: "À vérifier {count}", params: ["count"] },
+    "activity.filter.empty": { text: "Rien ici pour l’instant.", params: [] },
+    "activity.days.caption": {
+      text: "{count, plural, one {# email modifié} other {# emails modifiés}} en 30 jours",
+      params: ["count"],
+    },
+    "activity.days.day": {
+      text: "{count, plural, one {# email} other {# emails}}",
+      params: ["count"],
+    },
     "activity.subtitle": {
       text: "Tout ce que j’ai fait, et ce que vous pouvez annuler",
       params: [],
@@ -153,7 +193,6 @@ export const activityMessages = {
       params: [],
     },
     "activity.undone.detail": { text: "Annulé. Ils sont revenus où ils étaient.", params: [] },
-    "activity.undoAll": { text: "Tout annuler", params: [] },
     "activity.undone": { text: "Annulé", params: [] },
     "activity.cantUndo": { text: "Impossible à annuler", params: [] },
     "activity.undoUnavailable": { text: "Annulation indisponible", params: [] },
@@ -161,21 +200,29 @@ export const activityMessages = {
     "activity.loading": { text: "Chargement de votre activité", params: [] },
     "activity.error.title": { text: "Je n’ai pas pu charger votre activité.", params: [] },
     "activity.more": { text: "Afficher plus", params: [] },
-    "activity.unknown.trash": {
-      text: "Cet email a peut-être été supprimé, peut-être pas. Vérifiez votre corbeille, puis réessayez s’il est toujours dans votre boîte de réception.",
-      params: [],
-    },
-    "activity.unknown.archive": {
-      text: "Cet email a peut-être été archivé, peut-être pas. Vérifiez vos archives, puis réessayez s’il est toujours dans votre boîte de réception.",
-      params: [],
-    },
-    "activity.unknown.label": {
-      text: "Ce changement d’étiquette a peut-être eu lieu, peut-être pas. Vérifiez l’étiquette de l’email, puis réessayez.",
-      params: [],
-    },
-    "activity.unknown.retry": { text: "Réessayer", params: [] },
   },
   ja: {
+    "activity.leftAndArchived.title": {
+      text: "{senders, plural, other {#件の送信元}}の配信を停止し、{count, plural, other {#件のメール}}をアーカイブしました",
+      params: ["senders", "count"],
+    },
+    "activity.leftAndTrashed.title": {
+      text: "{senders, plural, other {#件の送信元}}の配信を停止し、{count, plural, other {#件のメール}}をゴミ箱に移動しました",
+      params: ["senders", "count"],
+    },
+    "activity.accounts": { text: "{count, plural, other {#アカウント}}", params: ["count"] },
+    "activity.unsubscribeFinal": { text: "配信停止は取り消せません", params: [] },
+    "activity.undoCount": { text: "{count}件を元に戻す", params: ["count"] },
+    "activity.filter.label": { text: "表示", params: [] },
+    "activity.filter.all": { text: "すべて", params: [] },
+    "activity.filter.undo": { text: "元に戻せる {count}", params: ["count"] },
+    "activity.filter.look": { text: "確認が必要 {count}", params: ["count"] },
+    "activity.filter.empty": { text: "今は何もありません。", params: [] },
+    "activity.days.caption": {
+      text: "30日間で{count, plural, other {#件のメール}}を変更しました",
+      params: ["count"],
+    },
+    "activity.days.day": { text: "{count, plural, other {#件}}", params: ["count"] },
     "activity.subtitle": { text: "実行した内容と、元に戻せるもの", params: [] },
     "activity.intro": {
       text: "削除したメールは、GmailやOutlookが空にするまで（約30日間）ゴミ箱に残ります。残っている間は元に戻せます。",
@@ -236,7 +283,6 @@ export const activityMessages = {
     },
     "activity.refused.detail": { text: "承認が必要か、保護されています。", params: [] },
     "activity.undone.detail": { text: "元に戻しました。元の場所にあります。", params: [] },
-    "activity.undoAll": { text: "すべて元に戻す", params: [] },
     "activity.undone": { text: "元に戻しました", params: [] },
     "activity.cantUndo": { text: "元に戻せません", params: [] },
     "activity.undoUnavailable": { text: "元に戻せなくなりました", params: [] },
@@ -247,18 +293,5 @@ export const activityMessages = {
     "activity.loading": { text: "アクティビティを読み込み中", params: [] },
     "activity.error.title": { text: "アクティビティを読み込めませんでした。", params: [] },
     "activity.more": { text: "もっと見る", params: [] },
-    "activity.unknown.trash": {
-      text: "削除されたかどうか確認できていません。ゴミ箱を確認し、まだ受信トレイにある場合はもう一度お試しください。",
-      params: [],
-    },
-    "activity.unknown.archive": {
-      text: "アーカイブされたかどうか確認できていません。アーカイブを確認し、まだ受信トレイにある場合はもう一度お試しください。",
-      params: [],
-    },
-    "activity.unknown.label": {
-      text: "ラベルの変更が行われたかどうか確認できていません。メールのラベルを確認し、もう一度お試しください。",
-      params: [],
-    },
-    "activity.unknown.retry": { text: "もう一度試す", params: [] },
   },
 } as const;

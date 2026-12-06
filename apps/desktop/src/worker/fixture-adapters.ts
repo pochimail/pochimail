@@ -95,7 +95,7 @@ function pickDemoHistory(mailbox: GeneratedMailbox, account: FixtureAccount): De
   return picked;
 }
 
-/** One batch entry per reversible kind, one per unsubscribe sender (the figure counts entries). */
+/** One batch entry per reversible kind, one per unsubscribe sender in one shared batch (the figure counts entries). */
 function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): ActionLog[] {
   // One fixed moment before "today" inside the fixture: the history is past, and deterministic.
   const at = new Date(FIXTURE_NOW - 86_400_000).toISOString();
@@ -132,6 +132,7 @@ function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): A
         workspaceId,
         actionId: `act-demo-unsubscribe-${n}`,
         idempotencyKey: `demo-unsubscribe-${n}`,
+        batchId: "demo-unsubscribe",
         outcome: "applied",
         command: { kind: "unsubscribe", messageIds: [p.message.id] },
         inverse: null,

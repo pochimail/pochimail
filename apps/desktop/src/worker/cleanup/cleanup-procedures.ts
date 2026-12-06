@@ -60,6 +60,28 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
 export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures {
   const { uow, workspaceId } = deps;
   const apply = createApplyProcedure(deps);
+  const undoerFor = (account: Account) =>
+    new UndoAction({
+      uow,
+      provider:
+        deps.untidy === undefined
+          ? deps.providerFor(account)
+          : withTidyUndo(deps.providerFor(account), deps.untidy),
+      clock: deps.clock,
+      ids: deps.ids,
+    });
+  /** One action undone through its account; one of a removed account has no message to reach the provider with. */
+  const undoOne = async (
+    actionId: ActionId,
+    account: Account | undefined,
+  ): Promise<UndoOutcome["status"][]> => {
+    if (account === undefined) return ["failed"];
+    const done = await undoerFor(account).execute(
+      { workspaceId, actionId },
+      new AbortController().signal,
+    );
+    return unwrapOrThrow(done).outcomes.map((outcome) => outcome.status);
+  };
   return {
     "cleanup.suggestions": async ({ accountIds }) => {
       const out: OutputOf<"cleanup.suggestions"> = [];
@@ -128,14 +150,13 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       return retype({ workspaceId, clock: deps.clock, uow, move: deps.move })(input);
     },
     "cleanup.undo": async (input) => {
-      const target =
-        "batchId" in input
-          ? { workspaceId, batchId: input.batchId }
-          : { workspaceId, actionId: unwrapOrThrow(ActionId(input.actionId)) };
       const logs = unwrapOrThrow(
-        "batchId" in target
-          ? await uow.reads.actionLog.listForBatch(workspaceId, target.batchId)
-          : await uow.reads.actionLog.listForAction(workspaceId, target.actionId),
+        "batchId" in input
+          ? await uow.reads.actionLog.listForBatch(workspaceId, input.batchId)
+          : await uow.reads.actionLog.listForAction(
+              workspaceId,
+              unwrapOrThrow(ActionId(input.actionId)),
+            ),
       );
       const counts: Undo = {
         undone: 0,
@@ -144,27 +165,15 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
         notApplied: 0,
         failed: 0,
       };
-      const first = logs[0];
-      if (first === undefined) return counts;
-      // An entry of a removed account has no message to reach the provider with: nothing is undone.
-      const account = await accountOfEntry(uow, workspaceId, first);
-      if (account === undefined) {
-        counts.failed = new Set(logs.map((entry) => entry.actionId)).size;
-        return counts;
+      const scope = "accountIds" in input ? input.accountIds : undefined;
+      const firstOfAction = new Map(logs.map((entry) => [entry.actionId, entry] as const));
+      // Newest action first; a batch may span accounts, so each action is undone through its own account.
+      for (const entry of [...firstOfAction.values()].reverse()) {
+        const account = await accountOfEntry(uow, workspaceId, entry);
+        if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;
+        for (const status of await undoOne(entry.actionId, account)) counts[COUNT_KEY[status]] += 1;
       }
-      const undo = new UndoAction({
-        uow,
-        provider:
-          deps.untidy === undefined
-            ? deps.providerFor(account)
-            : withTidyUndo(deps.providerFor(account), deps.untidy),
-        clock: deps.clock,
-        ids: deps.ids,
-      });
-      const done = await undo.execute(target, new AbortController().signal);
       await deps.flush();
-      const report = unwrapOrThrow(done);
-      for (const outcome of report.outcomes) counts[COUNT_KEY[outcome.status]] += 1;
       return counts;
     },
   };
