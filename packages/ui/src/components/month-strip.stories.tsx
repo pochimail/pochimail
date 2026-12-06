@@ -3,30 +3,39 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator, lightDecorator } from "./story-utils";
 
 const months = [
-  { n: 1, letter: "J", state: "saved" },
-  { n: 2, letter: "F", state: "saved" },
-  { n: 3, letter: "M", state: "saved" },
-  { n: 4, letter: "A", state: "missing" },
-  { n: 5, letter: "M", state: "missing" },
-  { n: 6, letter: "J", state: "none" },
-  { n: 7, letter: "J", state: "none" },
-  { n: 8, letter: "A", state: "saved" },
-  { n: 9, letter: "S", state: "none" },
-  { n: 10, letter: "O", state: "none" },
-  { n: 11, letter: "N", state: "none" },
-  { n: 12, letter: "D", state: "none" },
+  { n: 1, name: "January", state: "saved" },
+  { n: 2, name: "February", state: "saved" },
+  { n: 3, name: "March", state: "saved" },
+  { n: 4, name: "April", state: "missing" },
+  { n: 5, name: "May", state: "missing" },
+  { n: 6, name: "June", state: "none" },
+  { n: 7, name: "July", state: "none" },
+  { n: 8, name: "August", state: "saved" },
+  { n: 9, name: "September", state: "none" },
+  { n: 10, name: "October", state: "none" },
+  { n: 11, name: "November", state: "none" },
+  { n: 12, name: "December", state: "none" },
 ] as const;
 
 const strip = () => (
   <div className="flex w-80 flex-col gap-1">
     <MonthStrip className="w-full">
-      {months.map((month) => (
-        <MonthStripLabel key={month.n}>{month.letter}</MonthStripLabel>
-      ))}
+      {months
+        .filter((month) => month.n % 3 === 1)
+        .map((month) => (
+          <MonthStripLabel key={month.n} className="col-span-3 text-left">
+            {month.name.slice(0, 3)}
+          </MonthStripLabel>
+        ))}
     </MonthStrip>
-    <MonthStrip aria-label="Saved in 4 months, 2 only in Gmail" className="w-full">
+    <MonthStrip role="group" aria-label="2026 by month" className="w-full">
       {months.map((month) => (
-        <MonthStripMark key={month.n} state={month.state} />
+        <MonthStripMark
+          key={month.n}
+          state={month.state}
+          aria-label={`${month.name} 2026 · ${month.state}`}
+          title={`${month.name} 2026 · ${month.state}`}
+        />
       ))}
     </MonthStrip>
   </div>

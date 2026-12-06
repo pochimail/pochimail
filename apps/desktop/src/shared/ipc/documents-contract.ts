@@ -111,6 +111,8 @@ export const documentsQueries = {
             domain: z.string().max(255),
             count,
             saved: count,
+            /** The size of these documents together, in bytes. */
+            bytes: z.number().int().nonnegative(),
             months: z.array(z.object({ count, saved: count })).length(12),
             newest: z.object({ accountId, messageId: z.string().min(1).max(200) }),
             /** The newest picture of this issuer saved on this device, to ask `documents.preview` for. */

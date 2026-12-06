@@ -2,7 +2,7 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
-/** Twelve marks, one per month. Read as one picture: the parent writes what it says in `aria-label`. */
+/** Twelve marks, one per month. Read as one picture with an `aria-label`, or as a `group` whose marks are named. */
 function MonthStrip({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -28,20 +28,22 @@ const markVariants = cva("block h-2.5 min-w-1.5 rounded-bar", {
 type MonthStripMarkProps = React.ComponentProps<"span"> &
   Required<VariantProps<typeof markVariants>>;
 
-/** One month: saved, only in Gmail, or nothing that month. */
+/** One month: saved, only in Gmail, or nothing that month. Named when given an `aria-label`, else hidden. */
 function MonthStripMark({ state, className, ...props }: MonthStripMarkProps) {
+  const named = props["aria-label"] !== undefined;
   return (
     <span
       data-slot="month-strip-mark"
       data-state={state}
-      aria-hidden="true"
+      role={named ? "img" : undefined}
+      aria-hidden={named ? undefined : true}
       className={cn(markVariants({ state }), className)}
       {...props}
     />
   );
 }
 
-/** A month's initial above its mark, for a header row that lines up with the strips below it. */
+/** A month's name above its mark, for a header row that lines up with the strips below it. */
 function MonthStripLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span

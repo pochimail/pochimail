@@ -5,7 +5,7 @@ import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pil
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
-import { monthNames } from "./documents-copy.ts";
+import { shortMonthNames } from "./documents-copy.ts";
 import type { IssuerRow as Issuer } from "./documents-view.ts";
 import { ISSUER_COLUMNS, IssuerRow } from "./issuer-row.tsx";
 
@@ -14,6 +14,9 @@ const LEGEND = [
   ["missing", "documents.legend.missing"],
   ["none", "documents.legend.none"],
 ] as const;
+
+/** The months named above the strips, each over its own mark: Jan, Apr, Jul and Oct; twelve names do not fit. */
+const QUARTERS = [0, 3, 6, 9] as const;
 
 /** The issuers of the shown kind and year, a stack each, with the months above them and what the marks mean below. */
 export function IssuerSection({
@@ -54,8 +57,7 @@ export function IssuerSection({
   readonly t: T;
 }) {
   const locale = useLocale();
-  const letters = monthNames(locale, "narrow");
-  const names = monthNames(locale, "long");
+  const names = shortMonthNames(locale);
   return (
     <section aria-labelledby="issuers-title" className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
@@ -99,9 +101,9 @@ export function IssuerSection({
               {t("documents.months.header", { year: year ?? "" })}
             </span>
             <MonthStrip className="@max-compact:hidden">
-              {letters.map((letter, month) => (
-                <MonthStripLabel key={names[month]} title={names[month]}>
-                  {letter}
+              {QUARTERS.map((month) => (
+                <MonthStripLabel key={month} className="col-span-3 text-left">
+                  {names[month]}
                 </MonthStripLabel>
               ))}
             </MonthStrip>

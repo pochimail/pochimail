@@ -13,8 +13,8 @@ import { useDocuments } from "./use-documents.ts";
 
 /**
  * The Documents library: Pochi's one line and its one action, the six kinds with where each is saved, the issuers of
- * the shown kind by month, and a preview. Counts, months and folders come from the store; a first page is drawn here
- * from a file saved on this device, else the kind's glyph stands in (ADR 0022). The kind and the year are in the URL.
+ * the shown kind by month, and the details of one. Counts, months and folders come from the store; a picture saved on
+ * this device is drawn here, else the kind's glyph stands in (ADR 0022). The kind and the year are in the URL.
  */
 export function DocumentsPage() {
   const t = useT();
@@ -61,7 +61,6 @@ export function DocumentsPage() {
           accountIds={d.accountIds}
           shown={shown}
           year={search.kind === shown ? search.year : undefined}
-          device={device}
           saving={d.save.isPending}
           onScope={scope}
           onSave={(selection) => d.save.mutate(selection)}

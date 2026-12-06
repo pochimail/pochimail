@@ -82,6 +82,7 @@ const issuerOf = (domain: string, rows: readonly [Row, ...Row[]]): CatalogIssuer
     domain,
     count: rows.length,
     saved: months.reduce((total, month) => total + month.saved, 0),
+    bytes: rows.reduce((total, row) => total + row.record.sizeBytes, 0),
     months,
     newest: { accountId: newest.record.accountId, messageId: newest.record.messageId },
     preview:

@@ -9,13 +9,8 @@ import {
 } from "@pochimail/ui/components/kind-card";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { FolderIcon } from "lucide-react";
+import { destinationText } from "./documents-copy.ts";
 import type { KindRow } from "./documents-view.ts";
-
-function destinationText(t: T, destination: KindRow["destination"]): string {
-  if (destination === null) return t("documents.default.none");
-  if (destination.own) return t("documents.folder.current", { folder: destination.folder });
-  return t("documents.folder.default");
-}
 
 /** The six kinds as cards: count, how many are saved, where each goes and Change; the shown kind is pressed and says Showing. */
 export function KindCards({

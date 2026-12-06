@@ -99,6 +99,7 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
       const [harbor] = issuers;
       expect(harbor?.months.map((m) => m.count)).toEqual([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
       expect(harbor?.months[2]).toEqual({ count: 2, saved: 1 });
+      expect(harbor?.bytes).toBe(300);
       expect(harbor?.newest).toEqual({ accountId: account, messageId: "m3" });
       expect(harbor?.preview).toEqual({ accountId: account, id: "m1/1" });
       const older = unwrap(
