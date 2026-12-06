@@ -84,16 +84,11 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       models.release();
       await expect(brain).toBeHidden();
       await startChecking(page);
-      const nav = page.getByRole("navigation", { name: "Main navigation" });
-      await expect(nav).toContainText(copy("overview.title"));
-      // The scan has stored and typed every message when the five type counts add up to what Gmail holds.
+      // The scan has stored and typed every message when Your mailbox, the sum of the five type counts, holds what Gmail holds.
+      const mailbox = page.getByRole("region", { name: copy("overview.mailbox.title") });
       await expect(async () => {
-        counts = (await nav.innerText()).replace(/\s+/g, " ");
-        const total = [...counts.matchAll(/ (\d[\d,]*)(?= |$)/g)].reduce(
-          (sum, m) => sum + Number((m[1] ?? "0").replace(/,/g, "")),
-          0,
-        );
-        expect(total).toBe(MAILS);
+        counts = (await mailbox.innerText()).replace(/\s+/g, " ");
+        expect(await mailbox.getByRole("definition").first().innerText()).toBe(String(MAILS));
       }).toPass();
       expect(first.problems).toEqual([]);
     } finally {
@@ -107,9 +102,9 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await expect(
         page.getByRole("heading", { level: 1, name: copy("overview.title") }),
       ).toBeVisible();
-      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      const mailbox = page.getByRole("region", { name: copy("overview.mailbox.title") });
       await expect(async () =>
-        expect((await nav.innerText()).replace(/\s+/g, " ")).toBe(counts),
+        expect((await mailbox.innerText()).replace(/\s+/g, " ")).toBe(counts),
       ).toPass();
       await second.open("/settings");
       await expect(page.getByRole("region", { name: "Accounts" }).getByText(ADDRESS)).toBeVisible();
