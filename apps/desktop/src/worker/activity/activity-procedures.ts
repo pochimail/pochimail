@@ -127,26 +127,21 @@ const dayOf = (date: Date): string =>
 
 const DAYS = 30;
 
-/** `activity.days`: emails each action changed and kept changed, per local day, the last 30 days. */
-const days =
-  (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow; readonly clock: Clock }) =>
-  async ({ accountIds }: { accountIds?: string[] | undefined }) => {
-    const now = deps.clock.now();
-    const emails = new Map<string, number>();
-    for (const action of await allActions(deps.uow, deps.workspaceId, accountIds)) {
-      if (action.outcome === "undone") continue;
-      const day = dayOf(new Date(action.at));
-      emails.set(day, (emails.get(day) ?? 0) + action.changedCount);
-    }
-    return {
-      days: Array.from({ length: DAYS }, (_, index) => {
-        const date = dayOf(
-          new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1 - index)),
-        );
-        return { date, emails: emails.get(date) ?? 0 };
-      }),
-    };
-  };
+/** Emails each action changed and kept changed, per local day, the last 30 days; an unsubscribe moves no email. */
+function daysOf(actions: readonly ActionEntry[], now: Date) {
+  const emails = new Map<string, number>();
+  for (const action of actions) {
+    if (action.outcome === "undone" || action.kind === "unsubscribe") continue;
+    const day = dayOf(new Date(action.at));
+    emails.set(day, (emails.get(day) ?? 0) + action.changedCount);
+  }
+  return Array.from({ length: DAYS }, (_, index) => {
+    const date = dayOf(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1 - index)),
+    );
+    return { date, emails: emails.get(date) ?? 0 };
+  });
+}
 
 /** `activity.started`: one read that stops at the first applied action. */
 const started =
@@ -155,7 +150,7 @@ const started =
     started: unwrapOrThrow(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
   });
 
-/** `activity.list` (#138): one entry per confirmation, newest first, filtered and paged by offset. */
+/** `activity.list` (#138): one entry per confirmation, newest first, filtered and paged by offset, with the 30 days from the same read. */
 export function createActivityProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: Uow;
@@ -164,9 +159,9 @@ export function createActivityProcedures(deps: {
   const { uow, workspaceId } = deps;
   return {
     "activity.started": started(deps),
-    "activity.days": days(deps),
     "activity.list": async ({ accountIds, show, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
-      const all = groupByConfirmation(await allActions(uow, workspaceId, accountIds));
+      const actions = await allActions(uow, workspaceId, accountIds);
+      const all = groupByConfirmation(actions);
       all.reverse(); // newest write first among equal times
       all.sort(newestFirst);
       const entries = show === undefined ? all : all.filter(FILTERS[show]);
@@ -177,6 +172,7 @@ export function createActivityProcedures(deps: {
         entries: entries.slice(start, end),
         nextCursor: end < entries.length ? String(end) : null,
         counts: { undo: all.filter(FILTERS.undo).length, look: all.filter(FILTERS.look).length },
+        days: daysOf(actions, deps.clock.now()),
       };
     },
   };
