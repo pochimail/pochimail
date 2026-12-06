@@ -9,7 +9,7 @@ import { createTimerScheduler } from "@pochimail/pipeline/timer-scheduler";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
-import { errorName } from "../common/error-name.ts";
+import { errorName } from "#worker/common/error-name.ts";
 
 const DAY_MS = 86_400_000;
 const yieldToEventLoop = () => new Promise<void>((resolve) => setImmediate(resolve));

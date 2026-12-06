@@ -3,13 +3,13 @@ import type { Classifier, Embedder } from "@pochimail/classification/ports/class
 import type { JsonLlmProvider } from "@pochimail/classification/ports/json-llm";
 import { type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
 import type { Result } from "@pochimail/kernel/result";
-import type { Transport } from "../shared/ipc/transport.ts";
+import type { Transport } from "#shared/ipc/transport.ts";
 import {
   type HostRequest,
   type HostResponse,
   hostRequestSchema,
-} from "../shared/model-host-protocol.ts";
-import { UNAVAILABLE_STATUS } from "../shared/models-status.ts";
+} from "#shared/model-host-protocol.ts";
+import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
 import type { ModelProvisioner } from "./provisioner.ts";
 
 /** What the model host runs: the local models (ADR 0006), or stubs from the fake adapters (dev/E2E). */

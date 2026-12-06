@@ -1,7 +1,7 @@
 import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
-import type { CheckResult, UpdateState } from "../../shared/update-calls.ts";
+import type { CheckResult, UpdateState } from "#shared/update-calls.ts";
 import type { UpdatePreferences } from "./update-preferences.ts";
 import { isNewer, parseLatestVersion } from "./version.ts";
 

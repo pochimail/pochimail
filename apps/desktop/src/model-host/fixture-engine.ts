@@ -5,7 +5,7 @@ import {
 } from "@pochimail/classification/testing/fake-ai";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
-import { DEMO_SEED, type DemoScale } from "../shared/demo.ts";
+import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
 import type { ModelHostEngine } from "./serve.ts";
 
 /** The fixture's ground-truth labels as the "model": same dataset in the worker and the host, no real model (M3). */

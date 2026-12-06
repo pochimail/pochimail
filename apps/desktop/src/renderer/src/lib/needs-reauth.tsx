@@ -2,11 +2,11 @@ import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import type { RpcClient } from "#shared/ipc/client.ts";
 import {
   noRequiredStates,
   reduceRequiredStates,
-} from "../features/states/required-state-reducer.ts";
+} from "#renderer/features/states/required-state-reducer.ts";
+import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys } from "./query/keys.ts";
 import type { AccountEvent } from "./query/worker-events.ts";
 import { useWorkerClient } from "./worker-context.tsx";

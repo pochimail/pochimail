@@ -1,6 +1,6 @@
 import type { WindowActivityState } from "@pochimail/pipeline/window-activity";
 import type { BrowserWindow } from "electron";
-import type { WindowActivityMessage } from "../shared/window-activity-message.ts";
+import type { WindowActivityMessage } from "#shared/window-activity-message.ts";
 
 type WindowLike = Pick<BrowserWindow, "isFocused" | "isVisible" | "isMinimized" | "on" | "off">;
 

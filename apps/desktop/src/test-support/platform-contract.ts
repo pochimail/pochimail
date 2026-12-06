@@ -1,6 +1,6 @@
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { DEVICE_NAMES, OPERATING_SYSTEMS, type Platform } from "../shared/platform-port.ts";
+import { DEVICE_NAMES, OPERATING_SYSTEMS, type Platform } from "#shared/platform-port.ts";
 
 const platformChecks: readonly Check<Platform>[] = [
   check(

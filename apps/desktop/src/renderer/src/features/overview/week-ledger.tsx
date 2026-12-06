@@ -2,9 +2,9 @@ import { LedgerRow } from "@pochimail/ui/components/ledger-row";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { carryAccount } from "../../lib/nav-search.ts";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 
 type Week = OutputOf<"overview.week">;
 

@@ -1,5 +1,5 @@
-import { createFakePlatform } from "../test-support/fake-platform.ts";
-import { platformContract } from "../test-support/platform-contract.ts";
+import { createFakePlatform } from "#test-support/fake-platform.ts";
+import { platformContract } from "#test-support/platform-contract.ts";
 import { createPlatformAdapter } from "./platform.ts";
 
 platformContract(() => createPlatformAdapter("darwin", "/fake/pochimail-data"));

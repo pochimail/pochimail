@@ -1,10 +1,10 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { SaveAnswer } from "./documents-view.ts";
 import { type Selection, saveBatches } from "./save-batches.ts";
 

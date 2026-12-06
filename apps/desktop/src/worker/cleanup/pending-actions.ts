@@ -8,8 +8,8 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { accountOfEntry } from "../common/account-of-entry.ts";
-import { errorName } from "../common/error-name.ts";
+import { accountOfEntry } from "#worker/common/account-of-entry.ts";
+import { errorName } from "#worker/common/error-name.ts";
 
 /** The slice of the worker's adapters recovery needs. */
 export interface PendingActionsDeps {

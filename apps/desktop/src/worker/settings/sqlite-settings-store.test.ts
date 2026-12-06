@@ -10,8 +10,8 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { afterEach, expect, it, vi } from "vitest";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
-import { settingsStoreContract } from "../../test-support/settings-store-contract.ts";
-import { ManageSettings } from "../common/manage-settings.ts";
+import { settingsStoreContract } from "#test-support/settings-store-contract.ts";
+import { ManageSettings } from "#worker/common/manage-settings.ts";
 import { createSqliteSettingsStore } from "./sqlite-settings-store.ts";
 
 const dirs: string[] = [];

@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRpcClient } from "../shared/ipc/client.ts";
-import { serveRpc } from "../shared/ipc/server.ts";
-import { fromDomPort } from "../shared/ipc/transport.ts";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
 import { acceptPorts } from "./ports.ts";
 
 const live = new Set<unknown>();

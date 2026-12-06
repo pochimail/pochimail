@@ -8,11 +8,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { holdSenderFill, SENDER_FILL } from "#renderer/lib/sender-fill.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { holdSenderFill, SENDER_FILL } from "../../lib/sender-fill.ts";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
 
 /** One type's senders of one confidence, biggest first, a page at a time over the selected accounts. */

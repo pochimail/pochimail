@@ -1,6 +1,6 @@
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { DEVICE_NAMES, type DeviceName } from "../shared/platform-port.ts";
+import { DEVICE_NAMES, type DeviceName } from "#shared/platform-port.ts";
 
 export type DeviceNameFor = (os: unknown) => DeviceName;
 

@@ -1,9 +1,9 @@
 import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MessageChannelMain, MessagePortMain } from "electron";
-import { serveFolderPicker } from "../shared/ipc/folder-picker.ts";
-import { serveOpenBrowser } from "../shared/ipc/open-browser.ts";
-import { serveSecrets } from "../shared/ipc/secrets.ts";
+import { serveFolderPicker } from "#shared/ipc/folder-picker.ts";
+import { serveOpenBrowser } from "#shared/ipc/open-browser.ts";
+import { serveSecrets } from "#shared/ipc/secrets.ts";
 import type { SecretVault } from "./secret-vault.ts";
 import type { DatabaseKeyError } from "./storage-key.ts";
 

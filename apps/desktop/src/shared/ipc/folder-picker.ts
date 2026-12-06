@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { folderPathSchema } from "../os-calls.ts";
+import { folderPathSchema } from "#shared/os-calls.ts";
 import type { Transport } from "./transport.ts";
 
 type PickerTransport = Pick<Transport, "post" | "onMessage">;

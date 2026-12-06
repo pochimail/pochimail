@@ -1,7 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { DocumentSheet } from "./document-sheet.tsx";
 import type { IssuerRow, KindRow } from "./documents-view.ts";
 

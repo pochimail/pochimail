@@ -4,10 +4,10 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { PAGE_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { PAGE_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { ConnectPromises } from "./connect-promises.tsx";
 import gmailLogo from "./gmail.svg";
 

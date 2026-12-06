@@ -1,5 +1,5 @@
-import { useScanStatus } from "../../lib/scan-status.tsx";
-import { useTypeCounts, useUnclassified } from "../../lib/use-type-counts.ts";
+import { useScanStatus } from "#renderer/lib/scan-status.tsx";
+import { useTypeCounts, useUnclassified } from "#renderer/lib/use-type-counts.ts";
 import { overviewView } from "./overview-state.ts";
 import { todayPlan } from "./plan-view.ts";
 import { useOverviewQuery, useStartedQuery } from "./use-overview-queries.ts";

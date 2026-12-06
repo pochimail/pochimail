@@ -13,12 +13,12 @@ import { createFakeGmailServer, type FakeGmailServer } from "@pochimail/testing/
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { vi } from "vitest";
-import { createRpcClient, type RpcClient } from "../shared/ipc/client.ts";
-import type { EventOf } from "../shared/ipc/contract.ts";
-import { serveRpc } from "../shared/ipc/server.ts";
-import { fromDomPort } from "../shared/ipc/transport.ts";
-import { ALWAYS_VISIBLE } from "../worker/environment/static-environment.ts";
-import { createAccountsRuntime } from "../worker/runtime/accounts-runtime.ts";
+import { createRpcClient, type RpcClient } from "#shared/ipc/client.ts";
+import type { EventOf } from "#shared/ipc/contract.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
+import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
+import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 import { createHold, type Hold } from "./hold.ts";
 
 type AppEvent = EventOf<"app.events">;

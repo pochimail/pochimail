@@ -3,10 +3,10 @@ import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { CleanupType } from "../../lib/cleanup-types.ts";
-import { carryAccount } from "../../lib/nav-search.ts";
-import { sizeLabel } from "../../lib/size-label.ts";
-import { TYPE_LABELS } from "../../lib/type-labels.ts";
+import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import type { SectionTotals } from "./section-plan.ts";
 import type { PlanOutcome } from "./use-section-actions.ts";
 

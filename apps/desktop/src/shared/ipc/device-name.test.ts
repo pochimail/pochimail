@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deviceNameContract } from "../../test-support/device-name-contract.ts";
-import { createPlatformAdapter } from "../platform.ts";
+import { createPlatformAdapter } from "#shared/platform.ts";
+import { deviceNameContract } from "#test-support/device-name-contract.ts";
 import { createRpcClient } from "./client.ts";
 import { serveRpc } from "./server.ts";
 import { fromDomPort, type Transport } from "./transport.ts";

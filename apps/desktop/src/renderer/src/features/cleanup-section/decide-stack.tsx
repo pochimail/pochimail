@@ -1,7 +1,7 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { sizeLabel } from "../../lib/size-label.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 import { WeeklyChart } from "./weekly-chart.tsx";

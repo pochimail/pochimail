@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
-import { SecretStoreError } from "../shared/secret-error.ts";
+import { SecretStoreError } from "#shared/secret-error.ts";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { isSealed, seal, unseal } from "./secret-seal.ts";
 import { type KeyProtection, type KeyVault, keyProtection } from "./storage-key.ts";

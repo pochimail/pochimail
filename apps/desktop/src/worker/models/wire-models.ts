@@ -9,7 +9,7 @@ import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ReclassifyUnsure } from "@pochimail/workflows/use-cases/reclassify-unsure";
 import type { EventOf } from "#shared/ipc/contract.ts";
-import type { ManageSettings } from "../common/manage-settings.ts";
+import type { ManageSettings } from "#worker/common/manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 import { modelsProcedures } from "./models-procedures.ts";
 import { createModelsWatch } from "./models-watch.ts";

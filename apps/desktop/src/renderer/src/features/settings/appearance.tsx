@@ -11,17 +11,17 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { type AppSettings, DEFAULT_APP_SETTINGS, type Theme } from "#shared/settings.ts";
-import { useAppLocale } from "../../lib/locale.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
+import { useAppLocale } from "#renderer/lib/locale.ts";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
 import {
   applyTheme,
   followSystemTheme,
   prefersDark,
   resolveTheme,
   subscribeSystemDark,
-} from "../../lib/theme.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+} from "#renderer/lib/theme.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import { type AppSettings, DEFAULT_APP_SETTINGS, type Theme } from "#shared/settings.ts";
 
 // Named aliases keep this .tsx free of type-only generics; the copy guard scans raw source as JSX.
 type Persist = Promise<void>;

@@ -1,10 +1,10 @@
+import { type IpcHandle, onlyFromAppPage } from "#main/ipc-guard.ts";
 import {
   autoCheckSchema,
   RELEASES_URL,
   updateChannels,
   versionSchema,
-} from "../../shared/update-calls.ts";
-import { type IpcHandle, onlyFromAppPage } from "../ipc-guard.ts";
+} from "#shared/update-calls.ts";
 import type { UpdateService } from "./update-service.ts";
 
 export type UpdateCallDeps = {

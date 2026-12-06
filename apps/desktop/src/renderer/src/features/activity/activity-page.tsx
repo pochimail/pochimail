@@ -5,10 +5,14 @@ import { toast } from "@pochimail/ui/components/sonner";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import {
+  PAGE_MAIN_CLASS,
+  PageHeading,
+  SECTION_TITLE_CLASS,
+} from "#renderer/lib/screen-heading.tsx";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { InputOf } from "#shared/ipc/contract.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { PAGE_MAIN_CLASS, PageHeading, SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { type ActivityEntry, ActivityRow } from "./activity-row.tsx";
 
 const dayKey = (iso: string) => new Date(iso).toDateString();

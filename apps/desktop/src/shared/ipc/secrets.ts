@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { z } from "zod";
-import { SECRET_FAILURES, SecretStoreError } from "../secret-error.ts";
+import { SECRET_FAILURES, SecretStoreError } from "#shared/secret-error.ts";
 import type { Transport } from "./transport.ts";
 
 /** The secret channel needs only two methods; RPC teardown hooks are not part of it. */

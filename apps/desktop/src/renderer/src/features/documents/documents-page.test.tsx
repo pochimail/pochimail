@@ -4,12 +4,12 @@ import { withFolder } from "@pochimail/documents/model/folders";
 import { cleanup, configure, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "#renderer/app/app.tsx";
+import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-import { App } from "../../app/app.tsx";
-import { createAppRouter } from "../../router.tsx";
 
 vi.mock("./render-thumbnail.ts", () => ({
   renderThumbnail: async () => "data:image/png;base64,AAAA",

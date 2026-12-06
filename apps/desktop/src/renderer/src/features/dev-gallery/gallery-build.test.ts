@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { build } from "vite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import electronViteConfig from "../../../../../electron.vite.config.ts";
-import { galleryDefine } from "../../../../shared/gallery-build.ts";
+import electronViteConfig from "#electron-vite-config";
+import { galleryDefine } from "#shared/gallery-build.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 

@@ -3,9 +3,9 @@ import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useEffect, useState } from "react";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import type { CheckResult, UpdateState } from "#shared/update-calls.ts";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { SETTINGS_ROW } from "../../lib/settings-row.ts";
 import { useUpdates } from "./updates-context.tsx";
 
 type Shown = CheckResult | { status: "checking" } | { status: "none" };

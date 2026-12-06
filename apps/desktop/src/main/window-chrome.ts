@@ -4,7 +4,7 @@ import {
   type WindowTheme,
   windowChromeChannels,
   windowThemeSchema,
-} from "../shared/window-chrome.ts";
+} from "#shared/window-chrome.ts";
 import { type IpcHandle, onlyFromAppPage } from "./ipc-guard.ts";
 
 /** The title bar's height in px. The page reads it back as env(titlebar-area-height), so this is its only source. */

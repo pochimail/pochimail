@@ -8,14 +8,14 @@ import { createFakePowerMonitor } from "@pochimail/testing/fake-power-monitor";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
 import { describe, expect, it } from "vitest";
+import { bridgePowerToWorker, type PowerSource } from "#main/power-bridge.ts";
 import { DEMO_SEED } from "#shared/demo.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-import { bridgePowerToWorker, type PowerSource } from "../../main/power-bridge.ts";
-import { createWorkerApp } from "../app.ts";
-import { createMainPowerMonitor } from "../environment/power-adapter.ts";
-import { createFixtureAdapters } from "../fixture-adapters.ts";
+import { createWorkerApp } from "#worker/app.ts";
+import { createMainPowerMonitor } from "#worker/environment/power-adapter.ts";
+import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
 
 const silent = createLogger({ sink: { write: () => {} } });
 const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });

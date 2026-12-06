@@ -2,9 +2,9 @@ import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { LedgerRow } from "@pochimail/ui/components/ledger-row";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { TYPE_LABELS } from "../../lib/type-labels.ts";
-import type { NewSince } from "../../lib/whats-new.ts";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import type { NewSince } from "#renderer/lib/whats-new.ts";
 import type { TypeCounts } from "./mailbox-view.ts";
 
 const Fresh = ({ text }: { readonly text: string }) => (

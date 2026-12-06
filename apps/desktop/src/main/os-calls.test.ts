@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { gmailSearchUrl } from "../shared/gmail-search.ts";
-import { osChannels } from "../shared/os-calls.ts";
+import { gmailSearchUrl } from "#shared/gmail-search.ts";
+import { osChannels } from "#shared/os-calls.ts";
 import { type OsCallDeps, registerOsCalls } from "./os-calls.ts";
 
 const setup = () => {

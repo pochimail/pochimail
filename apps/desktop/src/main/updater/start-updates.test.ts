@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { createLogger } from "@pochimail/logger/logger";
 import type { StreamFetch } from "@pochimail/net/egress/model-download";
 import { describe, expect, it, vi } from "vitest";
-import { RELEASES_URL, updateChannels, VERSION_FILE_URL } from "../../shared/update-calls.ts";
-import type { IpcSender } from "../ipc-guard.ts";
+import type { IpcSender } from "#main/ipc-guard.ts";
+import { RELEASES_URL, updateChannels, VERSION_FILE_URL } from "#shared/update-calls.ts";
 import { startUpdates } from "./start-updates.ts";
 
 const logger = createLogger({ sink: { write: () => undefined } });

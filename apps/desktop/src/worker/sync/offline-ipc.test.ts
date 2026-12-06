@@ -4,7 +4,7 @@ import {
   archiveSuggestion,
   makeAdapters,
   scanned,
-} from "../test-support/cleanup-ipc-harness.ts";
+} from "#worker/test-support/cleanup-ipc-harness.ts";
 
 const RETRY = 30_000;
 
@@ -76,7 +76,7 @@ describe("an approved action while the provider cannot be reached", () => {
 
     spy.offline = false;
     spy.calls.length = 0;
-    const { open } = await import("../test-support/cleanup-ipc-harness.ts");
+    const { open } = await import("#worker/test-support/cleanup-ipc-harness.ts");
     const second = open(adapters);
     await second.app.idle();
     expect(spy.calls).toEqual(["archive"]);

@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fakeVault } from "../test-support/fake-key-vault.ts";
+import { fakeVault } from "#test-support/fake-key-vault.ts";
 import {
   DatabaseKeyError,
   type KeyVault,

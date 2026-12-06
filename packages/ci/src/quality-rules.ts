@@ -18,7 +18,7 @@ export interface Finding {
   readonly count: number;
 }
 
-/** A source file that ships (tests, stories, benches and fixtures are excluded by the caller). */
+/** A source file to check; the caller decides which files each rule sees. */
 export interface SourceFile {
   readonly path: string;
   readonly text: string;
@@ -55,16 +55,20 @@ const RULES: Record<RuleId, (file: SourceFile) => number> = {
       ? 0
       : count(text, /["'`]#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|rgba?\(\s*\d/g),
   // `../../../` couples a file to the folder layout. Use the package's subpath imports (`#shared/*`).
-  "deep-relative-import": ({ text }) => count(text, /from\s+["'](?:\.\.\/){3,}/g),
+  "deep-relative-import": ({ text }) =>
+    count(text, /(?:from\s+|import\(\s*|mock\(\s*)["'](?:\.\.\/){3,}/g),
   // A to-do marker without an issue is a promise nobody owns: add the GitHub issue number in
   // parentheses right after the marker, e.g. "(#123)", or delete it.
   "todo-without-ticket": ({ text }) => count(text, /\b(?:T[O]DO|F[I]XME|H[A]CK)\b(?!\(#\d+\))/g),
 };
 
-export function findingsFor(files: readonly SourceFile[]): Finding[] {
+export function findingsFor(
+  files: readonly SourceFile[],
+  rules: readonly RuleId[] = Object.keys(RULES) as RuleId[],
+): Finding[] {
   const findings: Finding[] = [];
   for (const file of files) {
-    for (const rule of Object.keys(RULES) as RuleId[]) {
+    for (const rule of rules) {
       const n = RULES[rule](file);
       if (n > 0) findings.push({ rule, file: file.path, count: n });
     }

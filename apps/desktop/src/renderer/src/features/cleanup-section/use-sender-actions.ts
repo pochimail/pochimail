@@ -2,8 +2,8 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { toast, undoToast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { holdSenderFill } from "../../lib/sender-fill.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
 
 type Moved = { accountId: string; type: EmailType; messageIds: string[] };

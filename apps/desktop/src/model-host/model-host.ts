@@ -1,4 +1,4 @@
-import { hostControlSchema } from "../shared/model-host-protocol.ts";
+import { hostControlSchema } from "#shared/model-host-protocol.ts";
 import { loadEngine } from "./engine.ts";
 import { serveModelHost } from "./serve.ts";
 

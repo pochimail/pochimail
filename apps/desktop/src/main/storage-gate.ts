@@ -7,7 +7,7 @@ import {
   type StorageOutcome,
   type StorageStatus,
   unlockPassphraseSchema,
-} from "../shared/storage-calls.ts";
+} from "#shared/storage-calls.ts";
 import {
   createUnprotectedKey,
   readStorageChoice,

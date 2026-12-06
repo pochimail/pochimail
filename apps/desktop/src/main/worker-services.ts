@@ -1,5 +1,5 @@
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
-import type { NotificationScreen } from "../shared/notifications.ts";
+import type { NotificationScreen } from "#shared/notifications.ts";
 import { bridgePowerToWorker, type PowerSource } from "./power-bridge.ts";
 import { bridgeWindowActivityToWorker } from "./window-activity-bridge.ts";
 import { type ShownNotification, showWorkerNotifications } from "./worker-notifications.ts";

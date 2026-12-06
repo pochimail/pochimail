@@ -8,8 +8,8 @@ import {
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
 import type { ModelInfo } from "#shared/models-status.ts";
-import { sizeLabel } from "../../lib/size-label.ts";
 
 /** Says what deleting a model frees and what happens next, before it happens (#314). */
 export function DeleteModelDialog({

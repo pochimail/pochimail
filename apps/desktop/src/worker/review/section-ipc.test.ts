@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SENDER_VOLUME_WEEKS } from "#shared/ipc/review-contract.ts";
-import { ACCOUNT, makeAdapters, scanned } from "../test-support/cleanup-ipc-harness.ts";
+import { ACCOUNT, makeAdapters, scanned } from "#worker/test-support/cleanup-ipc-harness.ts";
 
 type Client = Awaited<ReturnType<typeof scanned>>["client"];
 type Confidence = "sure" | "call" | "kept" | "protected";

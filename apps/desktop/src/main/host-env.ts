@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { type DemoScale, demoSwitches } from "../shared/demo.ts";
-import { e2eSeamEnv } from "../shared/e2e-seam.ts";
+import { type DemoScale, demoSwitches } from "#shared/demo.ts";
+import { e2eSeamEnv } from "#shared/e2e-seam.ts";
 
 // Hosts get no copy of the parent environment: only what a process needs to start, plus the demo switch.
 const SYSTEM_ENV = [

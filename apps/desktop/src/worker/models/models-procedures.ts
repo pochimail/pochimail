@@ -1,6 +1,6 @@
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
-import type { ManageSettings } from "../common/manage-settings.ts";
+import type { ManageSettings } from "#worker/common/manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 
 /** The models' procedures; `models` is absent outside a user install (demo, tests), where the status reads `unavailable`. */

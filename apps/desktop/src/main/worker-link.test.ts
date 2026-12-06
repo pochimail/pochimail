@@ -1,9 +1,9 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { createRpcClient } from "../shared/ipc/client.ts";
-import { serveRpc } from "../shared/ipc/server.ts";
-import { fromDomPort } from "../shared/ipc/transport.ts";
-import { acceptPorts } from "../worker/ports.ts";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
+import { acceptPorts } from "#worker/ports.ts";
 import { linkWorkerOnEveryLoad } from "./worker-link.ts";
 
 // Guards: after a renderer reload (Cmd+R) the page must get a working worker port again, not stay stuck on "Starting…".

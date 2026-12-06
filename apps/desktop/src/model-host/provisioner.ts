@@ -2,7 +2,7 @@ import type { DownloadFailure } from "@pochimail/ai/downloader";
 import { generativeChoices, type ModelManifest, modelsToUse } from "@pochimail/ai/manifest";
 import type { ModelStore } from "@pochimail/ai/model-store";
 import type { Tier } from "@pochimail/ai/tiers";
-import type { ModelInfo, ModelsProgress } from "../shared/models-status.ts";
+import type { ModelInfo, ModelsProgress } from "#shared/models-status.ts";
 
 export interface ModelProvisioner {
   status(): ModelsProgress;

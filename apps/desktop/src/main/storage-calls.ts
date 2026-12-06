@@ -1,4 +1,4 @@
-import { storageChannels } from "../shared/storage-calls.ts";
+import { storageChannels } from "#shared/storage-calls.ts";
 import { type IpcHandle, onlyFromAppPage } from "./ipc-guard.ts";
 import type { StorageGate } from "./storage-gate.ts";
 

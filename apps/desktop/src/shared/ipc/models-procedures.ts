@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { modelId, modelsStatusSchema } from "../models-status.ts";
+import { modelId, modelsStatusSchema } from "#shared/models-status.ts";
 
 /** The local models' download state: enums and counts only, never a model, file or path name. `ModelsStatusChanged` (an app event) says to ask again. */
 export const modelsQueries = {

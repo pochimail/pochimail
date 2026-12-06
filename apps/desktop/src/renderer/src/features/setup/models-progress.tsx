@@ -1,10 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useModelsStatus } from "#renderer/lib/use-models-status.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { ModelsStatus } from "#shared/models-status.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useModelsStatus } from "../../lib/use-models-status.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;

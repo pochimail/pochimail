@@ -1,4 +1,4 @@
-import type { KeyVault } from "../main/storage-key.ts";
+import type { KeyVault } from "#main/storage-key.ts";
 
 /** Reversible stand-in for the OS keychain: the "ciphertext" visibly differs from the plaintext. */
 export const fakeVault = (overrides: Partial<KeyVault> = {}): KeyVault => ({

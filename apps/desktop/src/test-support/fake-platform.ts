@@ -1,4 +1,4 @@
-import type { DeviceName, OperatingSystem, Platform } from "../shared/platform-port.ts";
+import type { DeviceName, OperatingSystem, Platform } from "#shared/platform-port.ts";
 
 const DEVICE: Record<OperatingSystem, DeviceName> = {
   macos: "Mac",

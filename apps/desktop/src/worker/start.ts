@@ -1,9 +1,9 @@
 import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
 import { z } from "zod";
-import { createFolderPicker } from "../shared/ipc/folder-picker.ts";
-import { createBrowserOpener } from "../shared/ipc/open-browser.ts";
-import { createSecretsClient, type ProtectionState } from "../shared/ipc/secrets.ts";
-import type { Transport } from "../shared/ipc/transport.ts";
+import { createFolderPicker } from "#shared/ipc/folder-picker.ts";
+import { createBrowserOpener } from "#shared/ipc/open-browser.ts";
+import { createSecretsClient, type ProtectionState } from "#shared/ipc/secrets.ts";
+import type { Transport } from "#shared/ipc/transport.ts";
 
 const startSchema = z.object({
   type: z.literal("start"),

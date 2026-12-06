@@ -5,11 +5,11 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellIcon } from "lucide-react";
 import { useRef } from "react";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
-import { SETTINGS_ROW } from "../../lib/settings-row.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 
 /** Settings › Notifications: the one switch for Pochimail's own notifications (ADR 0008). The bell is reserved for this section. */
 export function NotificationsSection() {

@@ -1,5 +1,5 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { sizeLabel } from "../../lib/size-label.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
 import type { PlanItem, PochiLine, Today } from "./plan-view.ts";
 
 export type RowCopy = {

@@ -12,8 +12,8 @@ import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { ModelsStatus } from "#shared/models-status.ts";
-import { createWorkerApp } from "../app.ts";
-import { createFixtureAdapters } from "../fixture-adapters.ts";
+import { createWorkerApp } from "#worker/app.ts";
+import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 
 const silent = createLogger({ sink: { write: () => {} } });

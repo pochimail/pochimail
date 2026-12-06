@@ -1,5 +1,5 @@
 import type { PowerMonitor } from "electron";
-import type { PowerMessage } from "../shared/power-message.ts";
+import type { PowerMessage } from "#shared/power-message.ts";
 
 const EVENTS = ["on-ac", "on-battery", "suspend", "resume", "thermal-state-change"] as const;
 

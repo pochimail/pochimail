@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const REFRESH_EVERY_MS = 2000;
 

@@ -1,6 +1,6 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
-import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 
 /** One titled card of rows, as every Settings section in the reference. */
 export function SettingsSection({

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "@pochimail/logger/logger";
 import { describe, expect, it, vi } from "vitest";
-import { basicTextVault } from "../test-support/fake-key-vault.ts";
+import { basicTextVault } from "#test-support/fake-key-vault.ts";
 import { createSecretVault } from "./secret-vault.ts";
 import { createStorageGate } from "./storage-gate.ts";
 

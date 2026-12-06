@@ -11,9 +11,6 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@/components",
-    "hooks": "@/hooks",
-    "lib": "@/lib",
     "utils": "@pochimail/ui/lib/utils",
     "ui": "@pochimail/ui/components"
   }

@@ -1,23 +1,23 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { type GmailSearch, gmailSearchSchema, gmailSearchUrl } from "../shared/gmail-search.ts";
+import { type GmailSearch, gmailSearchSchema, gmailSearchUrl } from "#shared/gmail-search.ts";
 import {
   type NotificationScreen,
   notificationScreenSchema,
   openScreenChannel,
-} from "../shared/notifications.ts";
+} from "#shared/notifications.ts";
 import {
   chosenFolderSchema,
   folderPathSchema,
   mailAppLinkSchema,
   osChannels,
-} from "../shared/os-calls.ts";
+} from "#shared/os-calls.ts";
 import {
   passphraseSchema,
   storageChannels,
   storageOutcomeSchema,
   storageStatusSchema,
   unlockPassphraseSchema,
-} from "../shared/storage-calls.ts";
+} from "#shared/storage-calls.ts";
 import {
   announcementSchema,
   autoCheckSchema,
@@ -25,12 +25,12 @@ import {
   updateChannels,
   updateStateSchema,
   versionSchema,
-} from "../shared/update-calls.ts";
+} from "#shared/update-calls.ts";
 import {
   type WindowTheme,
   windowChromeChannels,
   windowThemeSchema,
-} from "../shared/window-chrome.ts";
+} from "#shared/window-chrome.ts";
 
 /**
  * Narrow bridge (ADR 0002). Main sends one MessagePort connected to the worker; the page asks for it and the preload

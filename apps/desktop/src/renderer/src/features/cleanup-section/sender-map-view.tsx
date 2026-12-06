@@ -2,7 +2,7 @@ import { SenderMap } from "@pochimail/ui/components/sender-map";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { formatCount } from "@pochimail/ui/lib/format-number";
 import { splitTail } from "@pochimail/ui/lib/split-tail";
-import { useSelectedAccounts } from "../../lib/use-selected-accounts.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 

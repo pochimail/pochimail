@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useNavigate, useSearch } from "@tanstack/react-router";
-import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
+import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { NeedsReconnectState } from "./required-states.tsx";
 
 /**

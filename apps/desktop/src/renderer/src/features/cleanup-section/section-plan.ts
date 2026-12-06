@@ -1,5 +1,5 @@
+import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import type { CleanupType } from "../../lib/cleanup-types.ts";
 
 /** One sender group of a section, as the worker lists it. */
 export type SectionRow = OutputOf<"review.senders">["items"][number];

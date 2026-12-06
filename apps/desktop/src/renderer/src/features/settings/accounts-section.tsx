@@ -3,12 +3,12 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
+import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { useNeedsReauth, useReconnect } from "../../lib/needs-reauth.tsx";
-import { ProviderIcon } from "../../lib/provider-icon.tsx";
-import { queryKeys } from "../../lib/query/keys.ts";
-import { SETTINGS_ROW } from "../../lib/settings-row.ts";
-import { useWorkerClient } from "../../lib/worker-context.tsx";
 import { RemoveAccountDialog } from "./remove-account-dialog.tsx";
 import { SettingsSection } from "./settings-section.tsx";
 
