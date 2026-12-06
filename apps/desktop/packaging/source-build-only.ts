@@ -2,11 +2,6 @@
 export const sourceBuildOnly = [
   "cmake-js",
   "tar",
-  "@isaacs/fs-minipass",
-  "chownr",
-  "minipass",
-  "minizlib",
-  "yallist",
   "rc",
   "deep-extend",
   "ini",

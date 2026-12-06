@@ -180,7 +180,7 @@ overrides:
 
 patchedDependencies:
   cmake-js@8.0.0: f14613e2b55439edc765ac3182a57b3d00cc576b9099887fe730f886756f09e9
-  node-gyp@12.4.0: e52d8804db1e9759e4f07af757e58e949175f296dd9eb19e76ed8f8da47979de
+  node-gyp@12.4.0: 93604d1e2be553b2b3726d49b99023f0d1c2d0cec2789de6bafa2443c98a01df
   node-llama-cpp@3.22.3: dbe6b789ce02a466aa57ffdde9750a66828589d313e371392d2893b0478eb8f7
 
 importers:
@@ -6159,7 +6159,7 @@ snapshots:
       debug: 4.4.3(supports-color@7.2.0)
       node-abi: 4.40.0
       node-api-version: 0.2.1
-      node-gyp: 12.4.0(patch_hash=e52d8804db1e9759e4f07af757e58e949175f296dd9eb19e76ed8f8da47979de)
+      node-gyp: 12.4.0(patch_hash=93604d1e2be553b2b3726d49b99023f0d1c2d0cec2789de6bafa2443c98a01df)
       read-binary-file-arch: 1.0.6(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
@@ -9496,7 +9496,7 @@ snapshots:
     dependencies:
       semver: 7.7.4
 
-  node-gyp@12.4.0(patch_hash=e52d8804db1e9759e4f07af757e58e949175f296dd9eb19e76ed8f8da47979de):
+  node-gyp@12.4.0(patch_hash=93604d1e2be553b2b3726d49b99023f0d1c2d0cec2789de6bafa2443c98a01df):
     dependencies:
       env-paths: 2.2.1
       exponential-backoff: 3.1.3
