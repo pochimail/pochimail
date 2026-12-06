@@ -6,7 +6,7 @@ import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ChevronRightIcon } from "lucide-react";
 import { Fragment } from "react";
 import { DocumentSheet } from "./document-sheet.tsx";
-import { monthsSummary } from "./documents-copy.ts";
+import { markText } from "./documents-copy.ts";
 import { type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
 
 /** Pixels the first page is drawn at in a row: twice the 56 it is shown at, for sharp screens. */
@@ -73,12 +73,16 @@ export function IssuerRow({
         <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </button>
       <MonthStrip
+        role="group"
         className="@max-compact:hidden"
-        aria-label={monthsSummary(months, year, locale, t)}
+        aria-label={t("documents.months.header", { year })}
       >
-        {months.map(({ month, state }) => (
-          <MonthStripMark key={month} state={state} />
-        ))}
+        {months.map((month) => {
+          const text = markText(t, locale, year, month);
+          return (
+            <MonthStripMark key={month.month} state={month.state} aria-label={text} title={text} />
+          );
+        })}
       </MonthStrip>
       {missing > 0 ? (
         <Button

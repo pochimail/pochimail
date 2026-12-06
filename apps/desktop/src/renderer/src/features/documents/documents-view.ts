@@ -105,12 +105,14 @@ export function shownKind(kinds: readonly KindRow[], asked: DocumentKind | undef
   return kinds.some((kind) => kind.kind === asked && kind.count > 0) ? asked : firstKind(kinds);
 }
 
-export type MonthState = "saved" | "missing" | "none";
+type MonthState = "saved" | "missing" | "none";
 
 export interface Month {
   /** 1 for January to 12 for December. */
   readonly month: number;
   readonly state: MonthState;
+  readonly count: number;
+  readonly saved: number;
 }
 
 /** Saved when all of a month's documents are saved, only in Gmail when one is not, none when the month is empty. */
@@ -119,7 +121,7 @@ export function monthsOf(months: IssuerRow["months"]): Month[] {
     if (each.count === 0) return "none";
     return each.saved === each.count ? "saved" : "missing";
   };
-  return months.map((each, at) => ({ month: at + 1, state: stateOf(each) }));
+  return months.map((each, at) => ({ ...each, month: at + 1, state: stateOf(each) }));
 }
 
 /** What the screen is waiting on or showing, before the data says more. */

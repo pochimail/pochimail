@@ -31,6 +31,7 @@ const issuerRow = z
     domain: z.string(),
     n: z.number(),
     saved_n: z.number(),
+    bytes: z.number(),
     account_id: accountIdSchema,
     message_id: messageIdSchema,
   })
@@ -89,9 +90,10 @@ export function createSqliteAttachmentLibrary(
         const found = all(
           `WITH base AS (
              SELECT a.account_id AS account_id, a.message_id AS message_id, m.received_at AS received_at,
+               a.size AS size,
                COALESCE(sd.domain, '') AS domain, substr(m.received_at, 6, 2) AS month, ${IS_SAVED} AS is_saved
              ${FROM} WHERE ${w.sql})
-           SELECT domain, count(*) AS n, sum(is_saved) AS saved_n, max(received_at) AS latest, account_id, message_id,
+           SELECT domain, count(*) AS n, sum(is_saved) AS saved_n, sum(size) AS bytes, max(received_at) AS latest, account_id, message_id,
              ${MONTH_SUMS}
            FROM base GROUP BY domain ORDER BY latest DESC, domain LIMIT ? OFFSET ?`,
           ...w.params,
@@ -125,6 +127,7 @@ export function createSqliteAttachmentLibrary(
             domain: row.domain,
             count: row.n,
             saved: row.saved_n,
+            bytes: row.bytes,
             months: MONTH_KEYS.map((month) => ({
               count: Number(row[`c${month}`] ?? 0),
               saved: Number(row[`s${month}`] ?? 0),

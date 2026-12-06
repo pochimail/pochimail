@@ -2,20 +2,19 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
+import { DetailsPane } from "./details-pane.tsx";
 import type { IssuerRow, Kinds } from "./documents-view.ts";
 import { IssuerSection } from "./issuer-section.tsx";
 import { KindCards } from "./kind-cards.tsx";
-import { PreviewPane } from "./preview-pane.tsx";
 import type { Selection } from "./save-batches.ts";
 import { useDocumentIssuers } from "./use-document-issuers.ts";
 
-/** The kinds, the issuers of the shown kind and the preview of the shown issuer. Which issuer is shown is the one picked, else the newest. */
+/** The kinds, the issuers of the shown kind and the details of the shown issuer. Which issuer is shown is the one picked, else the newest. */
 export function Library({
   found,
   accountIds,
   shown,
   year,
-  device,
   saving,
   onScope,
   onSave,
@@ -26,7 +25,6 @@ export function Library({
   readonly accountIds: readonly string[];
   readonly shown: DocumentKind | undefined;
   readonly year: string | undefined;
-  readonly device: string;
   readonly saving: boolean;
   readonly onScope: (scope: { kind?: DocumentKind; year?: string }) => void;
   readonly onSave: (selection: Omit<Selection, "accountIds">) => void;
@@ -72,19 +70,19 @@ export function Library({
             hasMore={issuers.query.hasNextPage}
             loadingMore={issuers.query.isFetchingNextPage}
             saving={saving}
-            onYear={(next) => onScope({ year: next })}
+            onYear={(next) => onScope({ kind: shown, year: next })}
             onSelect={(issuer) => setPicked(issuer.domain)}
             onSave={(issuer) => onSave(selectionOf(issuer))}
             onMore={() => void issuers.query.fetchNextPage()}
             onRetry={() => void issuers.query.refetch()}
             t={t}
           />
-          <PreviewPane
+          <DetailsPane
             issuer={current}
             name={current === undefined ? "" : nameOf(current)}
             kind={shown}
+            year={issuers.year ?? ""}
             destination={kindRow?.destination ?? null}
-            device={device}
             saving={saving}
             onSave={() => (current === undefined ? undefined : onSave(selectionOf(current)))}
             t={t}

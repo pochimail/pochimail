@@ -52,6 +52,7 @@ const issuer = (domain: string, over: Partial<Issuer> = {}): Issuer => ({
   domain,
   count: 3,
   saved: 1,
+  bytes: 2_400_000,
   months: months({ 2: [2, 1], 10: [1, 0] }),
   newest: { accountId: "a1", messageId: `msg-${domain}` },
   preview: null,
@@ -215,23 +216,25 @@ describe("documents screen", () => {
     expect(chosen).toEqual([{ kind: null }]);
   });
 
-  // Guards: an issuer without its name, its months named in words, letters nobody reads as months, or a stack that hides how much is left.
+  // Guards: an issuer without its name, a mark without its month in words, letters nobody reads as months, or a stack that hides how much is left.
   it("lists the issuers with their live names, months and what is left to save", async () => {
     setup();
     const harbor = await screen.findByRole("button", {
-      name: "Show the latest page of Harbor Energy",
+      name: "Show the details of Harbor Energy",
     });
     expect(within(harbor).getByText("3 documents · 2 only in Gmail")).toBeTruthy();
-    expect(
-      screen.getAllByRole("img", {
-        name: /^\d{4} by month\. Saved: no month\. Only in Gmail: [A-Z][a-z]+ and [A-Z][a-z]+\.$/u,
-      }).length,
-    ).toBeGreaterThan(0);
+    const strip = screen.getAllByRole("group", { name: "2026 by month" })[0];
+    expect(strip).toBeDefined();
+    const marks = within(strip as HTMLElement).getAllByRole("img");
+    expect(marks).toHaveLength(12);
+    expect(marks[2]?.getAttribute("aria-label")).toBe("March 2026 · 2 documents · 1 only in Gmail");
+    expect(marks[2]?.getAttribute("title")).toBe("March 2026 · 2 documents · 1 only in Gmail");
+    expect(marks[0]?.getAttribute("aria-label")).toBe("January 2026 · nothing");
     expect(screen.getByRole("button", { name: "Save 2 from Harbor Energy" })).toBeTruthy();
     expect(screen.getByText("All saved")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
-    expect(screen.getByText(/^\d{4} by month$/u)).toBeTruthy();
-    expect(screen.getByTitle("January").textContent).toBe("J");
+    expect(screen.getByText("2026 by month")).toBeTruthy();
+    for (const month of ["Jan", "Apr", "Jul", "Oct"]) expect(screen.getByText(month)).toBeTruthy();
   });
 
   // Guards: Save all writing before the person has seen where each kind goes, or two destinations shown as one.
@@ -304,8 +307,20 @@ describe("documents screen", () => {
     expect(asked.at(-1)).toMatchObject({ kind: "ticket", year: "2025" });
   });
 
-  // Guards: a page drawn on this device never reaching the screen, or one drawn for an issuer with nothing saved.
-  it("shows the saved page in the preview and the kind's glyph where nothing is saved", async () => {
+  // Guards: a click on a year dropped on a first visit, when the kind shown is the default one and not in the address.
+  it("shows the year clicked before any kind is picked", async () => {
+    const user = userEvent.setup();
+    const { asked } = setup();
+    await user.click(await screen.findByRole("radio", { name: "2025" }));
+    await vi.waitFor(() => expect(asked.at(-1)).toMatchObject({ kind: "invoice", year: "2025" }));
+    expect((await screen.findByRole("radio", { name: "2025" })).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+  });
+
+  // Guards: a "preview" that never comes for a PDF, facts missing from Details, or a saved picture that never reaches it.
+  it("shows what is known about an issuer in Details, and a saved picture only when there is one", async () => {
+    const user = userEvent.setup();
     setup({
       issuers: {
         years: [{ year: "2026", count: 4 }],
@@ -318,14 +333,27 @@ describe("documents screen", () => {
       },
     });
     const harbor = await screen.findByRole("button", {
-      name: "Show the latest page of Harbor Energy",
+      name: "Show the details of Harbor Energy",
     });
     await vi.waitFor(() => expect(harbor.querySelector("img")).not.toBeNull());
     expect(harbor.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
-    expect(screen.getByText("Pages are previews made on this Mac")).toBeTruthy();
-    const atlas = screen.getByRole("button", { name: "Show the latest page of Atlas Water" });
+    const details = screen.getByRole("complementary", { name: "Details" });
+    expect(details.querySelector("img")).not.toBeNull();
+    const fact = (label: string) =>
+      within(details).getByText(label).nextElementSibling?.textContent;
+    expect(fact("Kind")).toBe("Invoices");
+    expect(fact("Newest")).toBe("November 2026");
+    expect(fact("Size")).toBe("2.4 MB");
+    expect(fact("Saved")).toBe("1 of 3 saved · 2 only in Gmail");
+    expect(fact("Folder")).toBe("Saving to /finance");
+    expect(screen.queryByText(/preview/iu)).toBeNull();
+    const atlas = screen.getByRole("button", { name: "Show the details of Atlas Water" });
     expect(atlas.querySelector("img")).toBeNull();
     expect(atlas.querySelector('[data-slot="doc-glyph"]')).not.toBeNull();
+    await user.click(atlas);
+    expect(within(details).queryByRole("img")).toBeNull();
+    expect(details.querySelector('[data-slot="doc-glyph"]')).toBeNull();
+    expect(fact("Saved")).toBe("0 of 1 saved · 1 only in Gmail");
   });
 
   // Guards: a mailbox still being read looking empty, or zero announced as news.

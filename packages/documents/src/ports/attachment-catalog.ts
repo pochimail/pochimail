@@ -45,6 +45,8 @@ export interface CatalogIssuer {
   readonly domain: string;
   readonly count: number;
   readonly saved: number;
+  /** The size of these documents together, in bytes. */
+  readonly bytes: number;
   /** January to December. */
   readonly months: readonly CatalogMonth[];
   /** The newest message with such a document: the one a display name is read from. */
