@@ -23,11 +23,6 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
     }
   });
   // Guards: the pre-ADR-0012 "nothing is deleted" reassurance creeping back into the copy.
-  it("drops the 'nothing is deleted' reassurance from the setup copy", () => {
-    expect(messages["setup.invariants"].text).not.toMatch(/never delete/i);
-    expect(fr["setup.invariants"].text).not.toMatch(/ne supprime jamais rien/i);
-    expect(ja["setup.invariants"].text).not.toContain("何も削除せず");
-  });
   it("uses {device} for the host instead of a literal Mac (guards copy that breaks on Windows)", () => {
     for (const catalog of catalogs)
       expect(catalog["overview.promise.device"].params).toContain("device");
@@ -54,12 +49,14 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
 
   it("promises local processing, not storage, in the Connect privacy promise", () => {
     expect(messages["connect.promise.local.title"].text).toBe(
-      "Your email is only processed on this {device}",
+      "Your email is only processed on this {device}.",
     );
     expect(fr["connect.promise.local.title"].text).toBe(
-      "Vos emails sont traités uniquement sur votre {device}",
+      "Vos emails sont traités uniquement sur votre {device}.",
     );
-    expect(ja["connect.promise.local.title"].text).toBe("メールはこの{device}の中だけで処理します");
+    expect(ja["connect.promise.local.title"].text).toBe(
+      "メールはこの{device}の中だけで処理します。",
+    );
     for (const catalog of catalogs)
       expect(catalog["connect.promise.local.title"].params).toContain("device");
   });
@@ -70,19 +67,16 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
       for (const message of Object.values(catalog)) expect(message.text).not.toMatch(/\[[A-Z]\]/u);
   });
 
-  // Guards: the connect promise reverting to permission phrasing or dropping the approval guarantee.
-  it("frames the delete promise as user control in every catalog", () => {
-    expect(messages["connect.promise.delete.title"].text).toBe("You keep the control");
-    expect(fr["connect.promise.delete.title"].text).toBe("Vous gardez le contrôle");
-    expect(ja["connect.promise.delete.title"].text).toBe("主導権はあなたにあります");
-    expect(messages["connect.promise.delete.body"].text).toBe(
-      "Nothing is deleted without your approval. Deleted emails go to the Trash, and you can undo.",
+  // Guards: the first step dropping the promise to ask before any change (ADR 0012, 0021).
+  it("promises to start read-only and ask before the first change in every catalog", () => {
+    expect(messages["connect.promise.readOnly.body"].text).toBe(
+      "I ask before my first change, and you can undo it.",
     );
-    expect(fr["connect.promise.delete.body"].text).toBe(
-      "Rien n’est supprimé sans votre accord. Les emails supprimés vont dans la corbeille, et vous pouvez annuler.",
+    expect(fr["connect.promise.readOnly.body"].text).toBe(
+      "Je demande avant mon premier changement, et vous pouvez l’annuler.",
     );
-    expect(ja["connect.promise.delete.body"].text).toBe(
-      "ご承認なしに削除はしません。削除したメールはゴミ箱に入り、元に戻せます。",
+    expect(ja["connect.promise.readOnly.body"].text).toBe(
+      "最初の変更の前に確認します。変更は元に戻せます。",
     );
   });
 });

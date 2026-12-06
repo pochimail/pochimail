@@ -61,7 +61,7 @@ export function RemoveAccountDialog({
       queryFn: () => client.call("accounts.list"),
       staleTime: 0,
     });
-    if (remaining.length === 0) await navigate({ to: "/welcome" });
+    if (remaining.length === 0) await navigate({ to: "/connect" });
   };
 
   return (

@@ -51,25 +51,21 @@ export const fr = {
   "tray.open": entry("Ouvrir Pochimail", []),
   "tray.quit": entry("Quitter Pochimail", []),
 
-  "welcome.headline": entry("Nettoyez vos emails. Gardez l’essentiel.", []),
+  "welcome.headline": entry("Bonjour, je suis Pochi.", []),
   "welcome.description": entry(
-    "Pochimail est un assistant privé pour les comptes email que vous avez déjà. Il repère ce qui a besoin de vous, désencombre votre boîte et enregistre vos documents. Vos emails ne quittent jamais votre {device}.",
+    "Je range les comptes email que vous avez déjà, ici même sur votre {device}. Connectez-en un pour commencer ; ajoutez-en d’autres quand vous voulez.",
     ["device"],
   ),
-  "welcome.cta": entry("Commencer", []),
-  "welcome.openSource": entry("Gratuit et open source", []),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
 
   ...connectMessages.fr,
   ...storageMessages.fr,
   "setup.title": entry("Configuration", []),
-  "setup.description": entry("Choisissez comment Pochi peut vous aider.", []),
-  "setup.bubble": entry(
-    "Bonjour, je suis Pochi. Dites-moi ce que je peux faire pour vous et jusqu'où je peux aller. Vous pourrez changer cela à tout moment dans les réglages.",
+  "setup.connected": entry("Connecté : {address}", ["address"]),
+  "setup.capabilities.heading": entry(
+    "Que dois-je faire pour vous ? Plusieurs choix possibles ; modifiable plus tard dans les réglages.",
     [],
   ),
-  "setup.capabilities.heading": entry("Que dois-je faire pour vous ?", []),
-  "setup.capabilities.hint": entry("Plusieurs choix possibles", []),
   "setup.capability.catch-what-matters.title": entry("Repérer l'essentiel", []),
   "setup.capability.catch-what-matters.description": entry(
     "Signaler les personnes qui vous attendent, les échéances et les expéditeurs importants.",
@@ -90,35 +86,18 @@ export const fr = {
     "Repérer les pièces jointes importantes et les ranger dans un dossier.",
     [],
   ),
-  "setup.autonomy.heading": entry("Jusqu'où puis-je aller ?", []),
-  "setup.autonomy.recommended": entry("Recommandé", []),
-  "setup.autonomy.just-look.title": entry("Observer", []),
-  "setup.autonomy.just-look.description": entry(
-    "Je vous montre, mais je ne change jamais rien.",
-    [],
-  ),
-  "setup.autonomy.suggest.title": entry("Proposer", []),
-  "setup.autonomy.suggest.description": entry("Je prépare, vous validez chaque étape.", []),
-  "setup.autonomy.autopilot.title": entry("Pilote automatique", []),
-  "setup.autonomy.autopilot.description": entry(
-    "Je m'occupe de l'évident, puis je vous le dis.",
-    [],
-  ),
-  "setup.autonomy.autopilot.reminder": entry(
-    "Avec le pilote automatique, je n'archive ou ne désabonne que si j'en suis sûr à au moins {percent} %, et je ne touche jamais aux emails de vraies personnes. Je consigne tout et je vous en rends compte ensuite. Vous pouvez l'annuler, sauf un désabonnement.",
-    ["percent"],
-  ),
-  "setup.invariants": entry(
-    "Quel que soit le mode, je n'agis jamais sur les emails de vraies personnes sans vous demander. Je consigne chaque action, et vous pouvez toutes les annuler, sauf un désabonnement.",
-    [],
-  ),
   "setup.capabilities.none": entry(
     "Choisissez au moins une chose pour laquelle je peux vous aider.",
     [],
   ),
+  "setup.rules": entry(
+    "Pas de pilote automatique à choisir maintenant. Quand je repère une habitude, je vous propose une règle ; vous l’acceptez ou non.",
+    [],
+  ),
+  "setup.estimate": entry("Vous pouvez utiliser l’app pendant que je lis.", []),
   "setup.settingsError": entry("Je n'ai pas pu charger vos choix.", []),
   "setup.retry": entry("Réessayer", []),
-  "setup.start": entry("Vérifier mes emails", []),
+  "setup.start": entry("Lire ma boîte mail", []),
   "setup.error": entry("Je n'ai pas pu lancer la vérification. Veuillez réessayer.", []),
 
   "documents.title": entry("Documents", []),

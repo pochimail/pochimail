@@ -61,7 +61,7 @@ export async function loggedProblems(page: Page): Promise<string[]> {
 }
 
 /** The window content size every test (and every baseline) is taken at. */
-export const WINDOW = { width: 1100, height: 760 } as const;
+const WINDOW = { width: 1100, height: 760 } as const;
 
 export const appRoot = resolve(import.meta.dirname, "..");
 const mainEntry = join(appRoot, E2E_OUT_DIR, "main", "index.js");

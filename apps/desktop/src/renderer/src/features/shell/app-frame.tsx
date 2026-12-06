@@ -133,7 +133,9 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   ))}
                 </AccountSwitcherGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => void navigate({ to: "/connect" })}>
+                <DropdownMenuItem
+                  onSelect={() => void navigate({ to: "/connect", search: { add: true } })}
+                >
                   <PlusIcon aria-hidden="true" />
                   {t("switcher.add")}
                 </DropdownMenuItem>

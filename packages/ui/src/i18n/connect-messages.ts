@@ -1,12 +1,12 @@
 import { accountsMessages } from "./accounts-messages.ts";
 
-/** Connect screen copy per locale, with the account-management copy (reconnect, remove). Plain objects, so this file needs nothing from the catalogs that spread it in. */
+/** Connect screen copy per locale (the first step and Add account), with the account-management copy (reconnect, remove). Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const connectMessages = {
   en: {
     ...accountsMessages.en,
-    "connect.title": { text: "Connect an email account", params: [] },
+    "connect.title": { text: "Add an account", params: [] },
     "connect.description": {
-      text: "Sign in with your provider. Pochimail never sees your password, and you can add more accounts later.",
+      text: "Your other accounts keep working while I read this one.",
       params: [],
     },
     "connect.gmail": { text: "Continue with Gmail", params: [] },
@@ -31,29 +31,29 @@ export const connectMessages = {
     "connect.back": { text: "Back", params: [] },
     "connect.promises.heading": { text: "My promises", params: [] },
     "connect.promise.local.title": {
-      text: "Your email is only processed on this {device}",
+      text: "Your email is only processed on this {device}.",
       params: ["device"],
     },
     "connect.promise.local.body": {
-      text: "Everything is analyzed locally. No server, no cloud AI.",
+      text: "No Pochimail server, no cloud AI.",
       params: [],
     },
-    "connect.promise.control.title": { text: "You decide what I can do", params: [] },
-    "connect.promise.control.body": {
-      text: "Next, you choose whether I only look, suggest, or act on my own.",
+    "connect.promise.readOnly.title": { text: "I start read-only.", params: [] },
+    "connect.promise.readOnly.body": {
+      text: "I ask before my first change, and you can undo it.",
       params: [],
     },
-    "connect.promise.delete.title": { text: "You keep the control", params: [] },
-    "connect.promise.delete.body": {
-      text: "Nothing is deleted without your approval. Deleted emails go to the Trash, and you can undo.",
+    "connect.promise.password.title": { text: "I never see your password.", params: [] },
+    "connect.promise.password.body": {
+      text: "You sign in with Google.",
       params: [],
     },
   },
   fr: {
     ...accountsMessages.fr,
-    "connect.title": { text: "Connecter un compte email", params: [] },
+    "connect.title": { text: "Ajouter un compte", params: [] },
     "connect.description": {
-      text: "Connectez-vous auprès de votre fournisseur. Pochimail ne voit jamais votre mot de passe, et vous pourrez ajouter d’autres comptes plus tard.",
+      text: "Vos autres comptes continuent de fonctionner pendant que je lis celui-ci.",
       params: [],
     },
     "connect.gmail": { text: "Continuer avec Gmail", params: [] },
@@ -90,29 +90,29 @@ export const connectMessages = {
     "connect.back": { text: "Retour", params: [] },
     "connect.promises.heading": { text: "Mes promesses", params: [] },
     "connect.promise.local.title": {
-      text: "Vos emails sont traités uniquement sur votre {device}",
+      text: "Vos emails sont traités uniquement sur votre {device}.",
       params: ["device"],
     },
     "connect.promise.local.body": {
-      text: "Tout est analysé en local. Aucun serveur, aucune IA dans le cloud.",
+      text: "Aucun serveur Pochimail, aucune IA dans le cloud.",
       params: [],
     },
-    "connect.promise.control.title": { text: "Vous décidez de ce que je peux faire", params: [] },
-    "connect.promise.control.body": {
-      text: "Ensuite, vous choisissez si je regarde seulement, si je propose ou si j’agis seul.",
+    "connect.promise.readOnly.title": { text: "Je commence en lecture seule.", params: [] },
+    "connect.promise.readOnly.body": {
+      text: "Je demande avant mon premier changement, et vous pouvez l’annuler.",
       params: [],
     },
-    "connect.promise.delete.title": { text: "Vous gardez le contrôle", params: [] },
-    "connect.promise.delete.body": {
-      text: "Rien n’est supprimé sans votre accord. Les emails supprimés vont dans la corbeille, et vous pouvez annuler.",
+    "connect.promise.password.title": { text: "Je ne vois jamais votre mot de passe.", params: [] },
+    "connect.promise.password.body": {
+      text: "Vous vous connectez avec Google.",
       params: [],
     },
   },
   ja: {
     ...accountsMessages.ja,
-    "connect.title": { text: "メールアカウントを接続", params: [] },
+    "connect.title": { text: "アカウントを追加", params: [] },
     "connect.description": {
-      text: "ご利用のプロバイダでサインインしてください。Pochimailがパスワードを見ることはなく、アカウントは後から追加できます。",
+      text: "このアカウントを読み込む間も、ほかのアカウントはそのまま使えます。",
       params: [],
     },
     "connect.gmail": { text: "Gmailで続行", params: [] },
@@ -146,21 +146,21 @@ export const connectMessages = {
     "connect.back": { text: "戻る", params: [] },
     "connect.promises.heading": { text: "お約束", params: [] },
     "connect.promise.local.title": {
-      text: "メールはこの{device}の中だけで処理します",
+      text: "メールはこの{device}の中だけで処理します。",
       params: ["device"],
     },
     "connect.promise.local.body": {
-      text: "すべてこの端末内で分析します。サーバーもクラウドAIも使いません。",
+      text: "Pochimailのサーバーも、クラウドAIも使いません。",
       params: [],
     },
-    "connect.promise.control.title": { text: "できることはあなたが決めます", params: [] },
-    "connect.promise.control.body": {
-      text: "次に、見るだけか、提案するか、自分で動くかを選びます。",
+    "connect.promise.readOnly.title": { text: "最初は読み取りのみです。", params: [] },
+    "connect.promise.readOnly.body": {
+      text: "最初の変更の前に確認します。変更は元に戻せます。",
       params: [],
     },
-    "connect.promise.delete.title": { text: "主導権はあなたにあります", params: [] },
-    "connect.promise.delete.body": {
-      text: "ご承認なしに削除はしません。削除したメールはゴミ箱に入り、元に戻せます。",
+    "connect.promise.password.title": { text: "パスワードを見ることはありません。", params: [] },
+    "connect.promise.password.body": {
+      text: "サインインはGoogleで行います。",
       params: [],
     },
   },

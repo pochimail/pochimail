@@ -1,28 +1,18 @@
-import {
-  AUTONOMY_LEVELS,
-  AUTOPILOT_CONFIDENCE_THRESHOLD,
-} from "@pochimail/actions/policies/autonomy";
 import { Button } from "@pochimail/ui/components/button";
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
-import type { MascotPose } from "@pochimail/ui/components/mascot";
-import { RadioCard } from "@pochimail/ui/components/radio-card";
-import { RadioGroup } from "@pochimail/ui/components/radio-group";
-import { SpeechBubble } from "@pochimail/ui/components/speech-bubble";
+import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { LockIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, CAPABILITIES, type Capability } from "#shared/settings.ts";
 import { ModelsProgress } from "./models-progress.tsx";
 
-type Choice = Pick<AppSettings, "autonomy" | "capabilities">;
 type Phase = "saving" | "reading";
 
-/** Setup: two plain questions and one button (brief §2, §7 item 3). The answers are saved, then the first scan starts. */
+/** Setup: one question and one button (ADR 0021). The answer is saved, then the first scan starts. */
 export function SetupPage({ pose }: { pose: MascotPose }) {
   const t = useT();
   const client = useWorkerClient();
@@ -30,12 +20,27 @@ export function SetupPage({ pose }: { pose: MascotPose }) {
     queryKey: queryKeys.settings(),
     queryFn: () => client.call("settings.get"),
   });
+  const accounts = useQuery({
+    queryKey: queryKeys.accounts(),
+    queryFn: () => client.call("accounts.list"),
+  });
+  const address = accounts.data?.[0]?.displayName;
+  const [phase, setPhase] = useState(null as Phase | null);
   // The form starts from the saved answers, so it waits for them; the title stays put so focus is not lost.
   return (
-    <div className="relative flex w-full flex-col gap-8">
-      {/* Read by screen readers and focused after the route change; never drawn: the step dots and Pochi's bubble say where you are. */}
-      <h1 className="sr-only">{t("setup.title")}</h1>
-      {settings.data ? <SetupForm initial={settings.data} idlePose={pose} /> : null}
+    <div className="flex w-full flex-col gap-6 text-left">
+      <header className="flex items-center gap-4">
+        <Mascot size="sm" pose={phase ?? (accounts.isSuccess ? "happy" : pose)} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-title-sm leading-heading break-words">
+            {address === undefined ? t("setup.title") : t("setup.connected", { address })}
+          </h1>
+          <p id="setup-capabilities" className="text-body text-muted-foreground">
+            {t("setup.capabilities.heading")}
+          </p>
+        </div>
+      </header>
+      {settings.data ? <SetupForm initial={settings.data.capabilities} onPhase={setPhase} /> : null}
       {settings.isError ? (
         <div className="flex flex-col items-center gap-3">
           <p role="alert" className="text-ui text-destructive">
@@ -50,14 +55,18 @@ export function SetupPage({ pose }: { pose: MascotPose }) {
   );
 }
 
-function SetupForm({ initial, idlePose }: { initial: Choice; idlePose: MascotPose }) {
+function SetupForm({
+  initial,
+  onPhase: setPhase,
+}: {
+  initial: AppSettings["capabilities"];
+  onPhase: (phase: Phase | null) => void;
+}) {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [capabilities, setCapabilities] = useState(initial.capabilities);
-  const [autonomy, setAutonomy] = useState(initial.autonomy);
-  const [phase, setPhase] = useState(null as Phase | null);
+  const [capabilities, setCapabilities] = useState(initial);
 
   // Accounts whose scan already runs: a retry after a partial failure must not start them twice.
   const started = useRef(new Set<string>());
@@ -68,7 +77,7 @@ function SetupForm({ initial, idlePose }: { initial: Choice; idlePose: MascotPos
   const start = useMutation({
     mutationFn: async () => {
       setPhase("saving");
-      await client.call("settings.update", { autonomy, capabilities });
+      await client.call("settings.update", { capabilities });
       const accounts = await client.call("accounts.list");
       setPhase("reading");
       // The scans run in the background; progress arrives on the Overview.
@@ -96,7 +105,7 @@ function SetupForm({ initial, idlePose }: { initial: Choice; idlePose: MascotPos
 
   return (
     <form
-      className="flex w-full flex-col gap-8 text-left"
+      className="flex w-full flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (inFlight.current || noneChosen) return;
@@ -104,77 +113,36 @@ function SetupForm({ initial, idlePose }: { initial: Choice; idlePose: MascotPos
         start.mutate();
       }}
     >
-      <SpeechBubble pose={phase ?? idlePose}>{t("setup.bubble")}</SpeechBubble>
       <ModelsProgress />
-
-      <section aria-labelledby="setup-capabilities" className="flex flex-col gap-3">
-        <h2 id="setup-capabilities" className={SECTION_TITLE_CLASS}>
-          {t("setup.capabilities.heading")}{" "}
-          <span className="font-sans text-ui font-normal text-muted-foreground">
-            {t("setup.capabilities.hint")}
-          </span>
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {CAPABILITIES.map((capability) => (
-            <CheckboxCard
-              key={capability}
-              checked={capabilities[capability]}
-              onCheckedChange={(checked) => toggle(capability, checked === true)}
-              title={t(`setup.capability.${capability}.title`)}
-              description={t(`setup.capability.${capability}.description`)}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="setup-autonomy" className="flex flex-col gap-3">
-        <h2 id="setup-autonomy" className={SECTION_TITLE_CLASS}>
-          {t("setup.autonomy.heading")}
-        </h2>
-        <RadioGroup
-          value={autonomy}
-          onValueChange={(value) => setAutonomy(value as Choice["autonomy"])}
-          aria-labelledby="setup-autonomy"
-          className="grid-cols-1 md:grid-cols-3"
-        >
-          {AUTONOMY_LEVELS.map((level) => (
-            <RadioCard
-              key={level}
-              value={level}
-              title={t(`setup.autonomy.${level}.title`)}
-              description={t(`setup.autonomy.${level}.description`)}
-              badge={level === "suggest" ? t("setup.autonomy.recommended") : undefined}
-            />
-          ))}
-        </RadioGroup>
-        {autonomy === "autopilot" ? (
-          <p className="text-ui leading-snug text-foreground">
-            {t("setup.autonomy.autopilot.reminder", {
-              percent: Math.round(AUTOPILOT_CONFIDENCE_THRESHOLD * 100),
-            })}
-          </p>
-        ) : null}
-        <p className="flex items-start gap-2 text-ui text-muted-foreground">
-          <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {t("setup.invariants")}
-        </p>
-      </section>
+      <fieldset
+        aria-labelledby="setup-capabilities"
+        className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0"
+      >
+        {CAPABILITIES.map((capability) => (
+          <CheckboxCard
+            key={capability}
+            checked={capabilities[capability]}
+            onCheckedChange={(checked) => toggle(capability, checked === true)}
+            title={t(`setup.capability.${capability}.title`)}
+            description={t(`setup.capability.${capability}.description`)}
+          />
+        ))}
+      </fieldset>
+      <p className="text-ui text-muted-foreground">{t("setup.rules")}</p>
 
       <div className="flex flex-col items-center gap-3">
         <Button
           type="submit"
           size="lg"
-          className="w-full max-w-104"
+          className="w-full"
           disabled={start.isPending || noneChosen}
-          aria-describedby={noneChosen ? "setup-none" : undefined}
+          aria-describedby="setup-estimate"
         >
           {t("setup.start")}
         </Button>
-        {noneChosen ? (
-          <p id="setup-none" className="text-ui text-muted-foreground">
-            {t("setup.capabilities.none")}
-          </p>
-        ) : null}
+        <p id="setup-estimate" className="text-ui text-muted-foreground">
+          {noneChosen ? t("setup.capabilities.none") : t("setup.estimate")}
+        </p>
         {start.isError ? (
           <p role="alert" className="text-ui text-destructive">
             {t("setup.error")}

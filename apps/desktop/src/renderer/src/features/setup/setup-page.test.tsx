@@ -47,6 +47,7 @@ const harness = (opts: Options = {}) => {
       })
     : Promise.resolve();
   const calls: string[] = [];
+  const patches: object[] = [];
   let saved: Saved = {
     autonomy: "suggest",
     capabilities: {
@@ -108,6 +109,7 @@ const harness = (opts: Options = {}) => {
         await saveGate;
         if (opts.failSave) throw new Error("disk full");
         calls.push("settings.update");
+        patches.push(patch);
         saved = {
           autonomy: patch.autonomy ?? saved.autonomy,
           capabilities: patch.capabilities ?? saved.capabilities,
@@ -131,6 +133,7 @@ const harness = (opts: Options = {}) => {
   render(<App workerClient={client} router={router} />);
   return {
     calls,
+    patches,
     saved: () => saved,
     releaseSave: () => releaseSave(),
     releaseScan: () => releaseScan(),
@@ -145,32 +148,35 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("Setup screen", () => {
-  it("starts with every capability on and Suggest selected (guards shipping a riskier default than the brief)", async () => {
+  // Guards: Setup asking for an autonomy mode again (ADR 0021), or losing the address, the rules line or the reading note.
+  it("asks one question with every capability on, names the account and says the app stays usable", async () => {
     harness();
     const boxes = await screen.findAllByRole("checkbox");
     expect(boxes).toHaveLength(4);
     for (const box of boxes) expect(box.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Suggest" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    expect(screen.getByText("Recommended")).toBeTruthy();
+    expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Connected: a@example.test" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
+    expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
+    expect(screen.getByText("You can use the app while I read.")).toBeTruthy();
   });
 
-  it("Check my email saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
+  it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
     const h = harness();
     fireEvent.click(await screen.findByRole("checkbox", { name: "Declutter" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Just look" }));
-    fireEvent.click(screen.getByRole("button", { name: "Check my email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my mailbox" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
     expect(h.calls).toEqual(["settings.update", "scan.start:acc-1", "scan.start:acc-2"]);
-    expect(h.saved().autonomy).toBe("just-look");
     expect(h.saved().capabilities.declutter).toBe(false);
+    expect(h.patches).toEqual([{ capabilities: h.saved().capabilities }]);
   });
 
   it("shows saving, then reading while the real save and scan-start calls run (guards unused poses)", async () => {
     const h = harness({ holdSave: true, holdScan: true });
     const pose = () => document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose");
-    fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
     await waitFor(() => expect(pose()).toBe("saving"));
     h.releaseSave();
     await waitFor(() => expect(pose()).toBe("reading"));
@@ -178,9 +184,9 @@ describe("Setup screen", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
   });
 
-  it("a double click on Check my email starts each scan once (guards duplicate scans)", async () => {
+  it("a double click on Read my mailbox starts each scan once (guards duplicate scans)", async () => {
     const h = harness();
-    const button = await screen.findByRole("button", { name: "Check my email" });
+    const button = await screen.findByRole("button", { name: "Read my mailbox" });
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
@@ -190,27 +196,9 @@ describe("Setup screen", () => {
     ]);
   });
 
-  it("shows the Autopilot reminder only while Autopilot is selected (guards choosing it without the unsubscribe and People wording)", async () => {
-    harness();
-    await screen.findByRole("radio", { name: "Suggest" });
-    expect(screen.queryByText(/at least 90% sure/)).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Autopilot" }));
-    expect(screen.getByText(/at least 90% sure/)).toBeTruthy();
-    expect(screen.getByText(/You can undo it, except an unsubscribe/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Suggest" }));
-    expect(screen.queryByText(/at least 90% sure/)).toBeNull();
-  });
-
-  it("the invariants line names the unsubscribe exception like the Autopilot reminder (guards contradictory undo promises)", async () => {
-    harness();
-    expect((await screen.findByText(/In every mode, I never act/)).textContent).toMatch(
-      /except an unsubscribe/,
-    );
-  });
-
   it("stays on Setup with an alert when saving fails (guards moving on with a scan nobody configured)", async () => {
     const h = harness({ failSave: true });
-    fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't start checking/);
     expect(h.calls).toEqual([]);
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
@@ -218,19 +206,19 @@ describe("Setup screen", () => {
 
   it("a retry after one account's scan failed starts only that account (guards a duplicate scan on the account that already runs)", async () => {
     const h = harness({ failScanOnce: ["acc-2"] });
-    fireEvent.click(await screen.findByRole("button", { name: "Check my email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
     await screen.findByRole("alert");
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Check my email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my mailbox" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
     expect(h.calls.filter((call) => call === "scan.start:acc-1")).toHaveLength(1);
     expect(h.calls.filter((call) => call === "scan.start:acc-2")).toHaveLength(2);
   });
 
-  it("disables Check my email when no capability is checked (guards a scan with nothing enabled)", async () => {
+  it("disables Read my mailbox when no capability is checked (guards a scan with nothing enabled)", async () => {
     const h = harness();
     for (const box of await screen.findAllByRole("checkbox")) fireEvent.click(box);
-    const button = screen.getByRole("button", { name: "Check my email" }) as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "Read my mailbox" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.getByText("Choose at least one thing for me to help with.")).toBeTruthy();
     fireEvent.click(button);
@@ -243,7 +231,7 @@ describe("Setup screen", () => {
     harness({ settingsFailures: 1 });
     expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't load your choices/);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: "Check my email" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Read my mailbox" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

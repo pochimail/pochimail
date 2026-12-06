@@ -1,33 +1,22 @@
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 
-/** Onboarding screens in order; the step indicator shows on these only. */
-const ONBOARDING_PATHS = ["/welcome", "/connect", "/setup"] as const;
+/** First-run steps in order: connect, choose, then the first read on the Overview. */
+const STEPS = ["/connect", "/setup", "/overview"] as const;
 
 /**
- * Shared frame for the onboarding screens. It stays mounted while the route changes, so Pochi and the
- * step indicator keep their place and only the content below slides in (docs/design.md, Screen to screen).
+ * Shared frame for the onboarding screens. It stays mounted while the route changes, so the step indicator
+ * keeps its place and only the content below slides in (docs/design.md, Screen to screen).
  */
-export function OnboardingLayout({
-  controls,
-  pose,
-}: {
-  controls?: ReactNode;
-  /** Pochi's theme-derived resting pose, supplied by the route. */
-  pose: MascotPose;
-}) {
+export function OnboardingLayout({ controls }: { controls?: ReactNode }) {
   const t = useT();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const index = (ONBOARDING_PATHS as readonly string[]).indexOf(pathname);
-  const current = Math.max(index, 0) + 1;
-  const total = ONBOARDING_PATHS.length;
+  // Add account reuses the first step's screen, but it is not a step of a first run.
+  const adding = useRouterState({ select: (state) => state.location.search.add === true });
+  const current = Math.max((STEPS as readonly string[]).indexOf(pathname), 0) + 1;
   const router = useRouter();
-  // Setup shows Pochi inside its speech bubble and needs room for the card rows; Connect is two columns with no Pochi.
-  const isSetup = pathname === "/setup";
-  const isConnect = pathname === "/connect";
   const content = useRef<HTMLDivElement>(null);
 
   // The previous screen's focused control unmounts on navigation: once the new screen has rendered,
@@ -51,31 +40,26 @@ export function OnboardingLayout({
         {controls === undefined ? null : (
           <div className="absolute right-4 top-1/2 -translate-y-1/2">{controls}</div>
         )}
-        <ol
-          aria-label={t("onboarding.progress", { current, total })}
-          className="m-0 flex list-none items-center gap-1.5 p-0"
-        >
-          {ONBOARDING_PATHS.map((path, position) => (
-            <li
-              key={path}
-              aria-current={position + 1 === current ? "step" : undefined}
-              className={cn(
-                "h-1.5 rounded-full transition-[width,background-color] duration-(--duration-panel) ease-(--ease-out) motion-reduce:transition-none",
-                position + 1 === current ? "w-5 bg-foreground" : "w-1.5 bg-border",
-              )}
-            />
-          ))}
-        </ol>
-      </header>
-      <main
-        className={cn(
-          "mx-auto flex w-full flex-1 flex-col items-center justify-center gap-4.5 px-4 pb-12 pt-4 @phone:px-8 @max-phone:pb-6 @max-phone:pt-2",
-          isSetup && "max-w-5xl",
-          isConnect && "max-w-4xl",
-          !isSetup && !isConnect && "max-w-xl",
+        {adding ? null : (
+          <div className="flex items-center gap-2">
+            <ol aria-hidden="true" className="m-0 flex list-none items-center gap-2 p-0">
+              {STEPS.map((path, position) => (
+                <li
+                  key={path}
+                  className={cn(
+                    "h-1 w-6 rounded-full transition-colors duration-(--duration-panel) ease-(--ease-out) motion-reduce:transition-none",
+                    position < current ? "bg-foreground" : "bg-border",
+                  )}
+                />
+              ))}
+            </ol>
+            <p className="text-ui text-muted-foreground">
+              {t("onboarding.progress", { current, total: STEPS.length })}
+            </p>
+          </div>
         )}
-      >
-        {isSetup || isConnect ? null : <Mascot size="lg" pose={pose} />}
+      </header>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 pb-12 pt-4 @phone:px-8 @max-phone:pb-6 @max-phone:pt-2">
         <div
           key={pathname}
           ref={content}

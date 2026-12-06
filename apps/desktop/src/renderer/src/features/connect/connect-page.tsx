@@ -1,11 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
-import type { MascotPose } from "@pochimail/ui/components/mascot";
-import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
+import { cn } from "@pochimail/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { PAGE_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { ConnectPromises } from "./connect-promises.tsx";
@@ -51,7 +52,7 @@ const SignInState = ({ onStart }: { onStart: () => void }) => {
 const WaitingState = ({ onCancel, disabled }: { onCancel: () => void; disabled: boolean }) => {
   const t = useT();
   return (
-    <div className="flex min-h-13 flex-col items-start gap-3">
+    <div className="flex min-h-13 flex-col items-center gap-3">
       <p role="status" aria-live="polite" className="text-body text-muted-foreground">
         {t("connect.waiting")}
       </p>
@@ -74,7 +75,7 @@ const ProblemState = ({
 }) => {
   const t = useT();
   return (
-    <div className="flex flex-col items-start gap-4">
+    <div className="flex flex-col items-center gap-4">
       <p
         role={problem === "connect.cancelled" ? "status" : "alert"}
         aria-live="polite"
@@ -82,7 +83,7 @@ const ProblemState = ({
       >
         {t(problem)}
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <Button size="lg" onClick={onRetry}>
           {t("connect.retry")}
         </Button>
@@ -94,9 +95,13 @@ const ProblemState = ({
   );
 };
 
-/** Connect: sign in with Google in the system browser. Only the outcome crosses IPC, never a token. */
-export function ConnectPage({ pose }: { pose: MascotPose }) {
+/**
+ * The first step and Add account share this screen: Pochi, one sign-in and the promises. Only the intro differs.
+ * Sign in with Google happens in the system browser; only the outcome crosses IPC, never a token.
+ */
+export function ConnectPage({ pose, adding }: { pose: MascotPose; adding: boolean }) {
   const t = useT();
+  const locale = useLocale();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -105,12 +110,7 @@ export function ConnectPage({ pose }: { pose: MascotPose }) {
     queryKey: queryKeys.deviceName(),
     queryFn: () => client.call("device.name"),
   });
-  const accounts = useQuery({
-    queryKey: queryKeys.accounts(),
-    queryFn: () => client.call("accounts.list"),
-  });
-  // Only an account being added to an existing setup needs a way out: first-run Connect keeps its reference layout.
-  const addingAccount = (accounts.data?.length ?? 0) > 0;
+  const device = deviceLabel(deviceName.data ?? "device", locale);
 
   const connect = useMutation({
     mutationFn: async () => {
@@ -158,18 +158,27 @@ export function ConnectPage({ pose }: { pose: MascotPose }) {
     else void navigate({ to: "/settings" });
   };
   return (
-    <div className="flex w-full flex-wrap items-center justify-center gap-16">
-      <div className="flex flex-1 basis-85 flex-col gap-4 text-left">
-        {addingAccount && !waiting && key === undefined ? (
-          <Button variant="ghost" size="sm" className="self-start" onClick={leave}>
-            <ArrowLeftIcon aria-hidden="true" />
-            {t("connect.back")}
-          </Button>
-        ) : null}
-        <h1 className={PAGE_TITLE_CLASS}>{t("connect.title")}</h1>
-        <p className="text-body leading-relaxed text-muted-foreground">
-          {t("connect.description")}
-        </p>
+    <div className="flex w-full flex-col items-center gap-4">
+      {adding && !waiting && key === undefined ? (
+        <Button variant="ghost" size="sm" className="self-start" onClick={leave}>
+          <ArrowLeftIcon aria-hidden="true" />
+          {t("connect.back")}
+        </Button>
+      ) : null}
+      <Mascot size="md" pose={mascotPose} />
+      <h1 className="text-balance text-display leading-heading">
+        {t(adding ? "connect.title" : "welcome.headline")}
+      </h1>
+      {/* Held invisible until the device name resolves, so the copy never flips from "device" to "Mac". */}
+      <p
+        className={cn(
+          "max-w-narrow text-pretty text-base leading-copy text-muted-foreground",
+          !adding && deviceName.isPending && "invisible",
+        )}
+      >
+        {adding ? t("connect.description") : t("welcome.description", { device })}
+      </p>
+      <div className="mt-2 flex w-full flex-col gap-6">
         {waiting && (
           <WaitingState
             onCancel={() => cancel.mutate()}
@@ -178,8 +187,8 @@ export function ConnectPage({ pose }: { pose: MascotPose }) {
         )}
         {key !== undefined && <ProblemState problem={key} onRetry={retry} onBack={back} />}
         {!waiting && key === undefined && <SignInState onStart={retry} />}
+        <ConnectPromises device={device} />
       </div>
-      <ConnectPromises device={deviceName.data ?? "device"} pose={mascotPose} />
     </div>
   );
 }

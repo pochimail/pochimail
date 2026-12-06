@@ -26,7 +26,6 @@ import { AppFrame } from "./features/shell/app-frame.tsx";
 import { ReconnectGate } from "./features/states/reconnect-gate.tsx";
 import { TopicPage } from "./features/topic/topic-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
-import { WelcomePage } from "./features/welcome/welcome-page.tsx";
 import { isCleanupType } from "./lib/cleanup-types.ts";
 import { ErrorScreen } from "./lib/error-screen.tsx";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
@@ -81,7 +80,7 @@ const indexRoute = createRoute({
   beforeLoad: async ({ context }) => {
     const client = await context.getWorkerClient();
     const state = await client.call("app.state");
-    throw redirect({ to: state.hasConnectedAccount ? "/overview" : "/welcome" });
+    throw redirect({ to: state.hasConnectedAccount ? "/overview" : "/connect" });
   },
   component: () => null,
 });
@@ -90,21 +89,18 @@ const onboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "onboarding",
   component: function OnboardingRoute() {
-    return <OnboardingLayout controls={<AppearanceControls />} pose={useIdlePose()} />;
+    return <OnboardingLayout controls={<AppearanceControls />} />;
   },
 });
 
-const welcomeRoute = createRoute({
-  getParentRoute: () => onboardingRoute,
-  path: "/welcome",
-  component: WelcomePage,
-});
-
+// The first step and Add account are one screen; `add` (from the account switcher) swaps the welcome for the short intro.
 const connectRoute = createRoute({
   getParentRoute: () => onboardingRoute,
   path: "/connect",
+  validateSearch: (search: Record<string, unknown>): { add?: true } =>
+    search.add === true ? { add: true } : {},
   component: function ConnectRoute() {
-    return <ConnectPage pose={useIdlePose()} />;
+    return <ConnectPage pose={useIdlePose()} adding={connectRoute.useSearch().add === true} />;
   },
 });
 
@@ -187,7 +183,7 @@ const galleryRoutes = __POCHIMAIL_GALLERY__
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  onboardingRoute.addChildren([welcomeRoute, connectRoute, setupRoute]),
+  onboardingRoute.addChildren([connectRoute, setupRoute]),
   shellRoute.addChildren([
     gateRoute.addChildren([overviewRoute, typeRoute, topicRoute, documentsRoute, activityRoute]),
     settingsRoute,

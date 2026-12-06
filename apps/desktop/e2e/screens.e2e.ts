@@ -19,13 +19,13 @@ for (const colorScheme of COLOR_SCHEMES) {
     try {
       const screens: readonly [name: string, route: string, ready: Locator][] = [
         [
-          "welcome",
-          "/welcome",
+          "connect",
+          "/connect",
           page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
         ],
         [
-          "connect",
-          "/connect",
+          "add-account",
+          "/connect?add=true",
           page.getByRole("heading", { level: 1, name: copy("connect.title") }),
         ],
         ["setup", "/setup", page.getByRole("button", { name: copy("setup.start") })],
@@ -50,7 +50,7 @@ for (const colorScheme of COLOR_SCHEMES) {
       exactSize: true,
     });
     try {
-      await open("/welcome");
+      await open("/connect");
       await walkToSetup(page);
       await startChecking(page);
       await waitForScan(page);
@@ -88,7 +88,7 @@ for (const colorScheme of COLOR_SCHEMES) {
       exactSize: true,
     });
     try {
-      await open("/welcome");
+      await open("/connect");
       await walkToSetup(page);
       await startChecking(page);
       await waitForScan(page);
