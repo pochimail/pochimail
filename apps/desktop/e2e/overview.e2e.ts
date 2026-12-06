@@ -44,6 +44,36 @@ test("the Overview fits the window width at every size, with the plan and Your m
   }
 });
 
+// Guards: a Waiting on you sheet wider or taller than a 1024x768 window, or one that lists nobody though the row counts people.
+test("Waiting on you opens a sheet of who waits, oldest first, that fits a 1024x768 window", async () => {
+  const { app, page, open, close, problems } = await launchApp({
+    firstRun: true,
+    scanPaceMs: FIRST_SCAN_PACE_MS,
+  });
+  try {
+    await open("/welcome");
+    await walkToSetup(page);
+    await startChecking(page);
+    await waitForScan(page);
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.setContentSize(1024, 768);
+    });
+    await page.waitForFunction(() => innerWidth === 1024 && innerHeight === 768);
+    await page.getByRole("button", { name: copy("overview.see.waiting") }).click();
+    const sheet = page.getByRole("dialog", { name: copy("waiting.title.waiting") });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("listitem").first()).toBeVisible();
+    const box = await sheet.boundingBox();
+    expect(box && box.y >= 0 && box.y + box.height <= 768 && box.x + box.width <= 1024).toBe(true);
+    expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    expect(problems).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
 // Guards: a check that ends without saying what came in, a toast on Overview itself, badges that never clear, or a second scan bar.
 test("after a check with new mail: a toast elsewhere, sage badges until opened, and Overview says what came in", async () => {
   const { app, page, open, close, problems } = await launchApp({

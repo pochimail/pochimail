@@ -1,6 +1,6 @@
 import { useState } from "react";
+import type { CleanupType } from "../../lib/cleanup-types.ts";
 import {
-  type CleanupType,
   type Decision,
   decide,
   decisionOf,

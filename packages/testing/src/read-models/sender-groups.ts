@@ -43,6 +43,7 @@ const SORTS: Record<SenderGroupSort, (a: SenderGroup, b: SenderGroup) => number>
   volume: (a, b) => b.count - a.count,
   impact: (a, b) => b.count * (b.count / weeksOf(b)) - a.count * (a.count / weeksOf(a)),
   recent: (a, b) => byText(b.lastReceivedAt, a.lastReceivedAt),
+  oldest: (a, b) => byText(a.firstReceivedAt, b.firstReceivedAt),
   name: (a, b) => byText(a.domain ?? a.senderHash ?? "", b.domain ?? b.senderHash ?? ""),
 };
 

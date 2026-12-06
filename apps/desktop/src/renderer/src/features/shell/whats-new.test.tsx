@@ -160,6 +160,29 @@ describe("what is new after a check", () => {
     expect(nav.getByText("+2")).toBeTruthy();
   });
 
+  // Guards: new people mail pointed out forever because it has no section to open, or a next step to a list that is gone (ADR 0021).
+  it("points to the busiest section, never Personal, and stops pointing out people mail once the Overview is left", async () => {
+    seedPreviousCheck();
+    const state = setup("/overview", [
+      { accountId: "a1", types: { ...zero, personal: 5, newsletter: 1 }, unclassified: 0 },
+    ]);
+    await state.progress({
+      accountId: "a1",
+      phase: "done",
+      processed: 6,
+      total: 6,
+      startedAt: 5_000,
+    });
+    expect(await screen.findByText("5 are from people.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "See the 1 new in Newsletters" })).toBeTruthy();
+
+    const nav = await sidebar();
+    await userEvent.click(nav.getByRole("link", { name: "Activity" }));
+    await userEvent.click(nav.getByRole("link", { name: "Overview" }));
+    expect(await screen.findByText("Done. 1 email came in since your last check.")).toBeTruthy();
+    expect(screen.queryByText(/from people/u)).toBeNull();
+  });
+
   // Guards: a first scan, or a check with nothing new, announcing "Done. 0 emails" or a toast.
   it("says nothing after a first scan or when nothing came in", async () => {
     seedPreviousCheck();

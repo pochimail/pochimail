@@ -81,7 +81,7 @@ const cases = [
   },
   {
     name: "category",
-    path: "/type/personal",
+    path: "/type/newsletter",
     title: "Nothing to clean here",
     body: "This category is already tidy. I’ll let you know when that changes.",
     pose: "happy",

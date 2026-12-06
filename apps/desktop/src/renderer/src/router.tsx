@@ -27,8 +27,8 @@ import { ReconnectGate } from "./features/states/reconnect-gate.tsx";
 import { TopicPage } from "./features/topic/topic-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
 import { WelcomePage } from "./features/welcome/welcome-page.tsx";
+import { isCleanupType } from "./lib/cleanup-types.ts";
 import { ErrorScreen } from "./lib/error-screen.tsx";
-import { isReviewFilter, type ReviewFilter } from "./lib/review-filter.ts";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
 import { WhatsNewProvider } from "./lib/whats-new-context.tsx";
 
@@ -44,22 +44,17 @@ function useIdlePose(): MascotPose {
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
-  // The account selection (switcher) and the Review list live in the URL, so neither is kept in component state.
+  // The account selection (switcher) and the Documents kind and year live in the URL, not in component state.
   validateSearch: (
     search: Record<string, unknown>,
   ): {
     account?: string;
-    review?: ReviewFilter | undefined;
     kind?: DocumentKind | undefined;
     year?: string | undefined;
   } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
-    review:
-      typeof search.review === "string" && isReviewFilter(search.review)
-        ? search.review
-        : undefined,
     kind: DOCUMENT_KINDS.find((kind) => kind === search.kind),
     year: typeof search.year === "string" && /^\d{4}$/.test(search.year) ? search.year : undefined,
   }),
@@ -137,6 +132,14 @@ const overviewRoute = createRoute({
 const typeRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/type/$typeId",
+  // Personal and Transactional have no list any more (ADR 0021): a link to one lands on the Overview, where they are counted.
+  beforeLoad: ({ params, search }) => {
+    if (!isCleanupType(params.typeId))
+      throw redirect({
+        to: "/overview",
+        search: search.account === undefined ? {} : { account: search.account },
+      });
+  },
   component: SectionPage,
 });
 

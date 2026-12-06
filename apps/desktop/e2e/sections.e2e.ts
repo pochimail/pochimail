@@ -18,7 +18,7 @@ async function scanned() {
   return running;
 }
 
-const openSection = async (page: Page, type: "newsletter" | "promotion" | "personal") => {
+const openSection = async (page: Page, type: "newsletter" | "promotion") => {
   await page
     .getByRole("navigation", { name: copy("nav.label") })
     .getByRole("link", { name: copy(`type.${type}`) })
@@ -50,15 +50,14 @@ test("a section confirms Pochi's picks in one inline step, says what it did, and
   }
 });
 
-// Guards: people mail offered for cleanup, or a decision taken without the person (ADR 0012).
-test("Personal is a read-only list, and a sender Pochi is unsure of is never pre-picked", async () => {
+// Guards: people mail offered as a list to clean (ADR 0021), or a decision taken without the person (ADR 0012).
+test("Personal has no list, and a sender Pochi is unsure of is never pre-picked", async () => {
   const running = await scanned();
   const { page } = running;
   try {
-    await openSection(page, "personal");
-    await expect(page.getByText(copy("section.readOnly"))).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Pick / })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: copy("section.plan.label") })).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: copy("nav.label") });
+    await expect(nav.getByRole("link", { name: copy("type.newsletter") })).toBeVisible();
+    await expect(nav.getByRole("link", { name: copy("type.personal") })).toHaveCount(0);
 
     await openSection(page, "newsletter");
     await page.getByRole("tab", { name: copy("section.view.list") }).click();

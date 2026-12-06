@@ -97,7 +97,7 @@ describe("screen titles", () => {
   });
 
   it.each([
-    ["/type/transactional", "Transactional"],
+    ["/type/notification", "Alert emails"],
     ["/type/newsletter", "Newsletters"],
   ])("titles %s with the translated sidebar label", async (path, title) => {
     await open(path);

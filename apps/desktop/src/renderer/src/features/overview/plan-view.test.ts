@@ -53,15 +53,6 @@ describe("planItems", () => {
     ).toEqual([]);
   });
 
-  // Guards: a Review link that opens the wrong list.
-  it("points each row at the section and filter that holds its emails", () => {
-    const targets = Object.fromEntries(planItems(busy).map((item) => [item.id, item.review]));
-    expect(targets.waiting).toEqual({ category: "personal", review: "waiting" });
-    expect(targets.promotion).toEqual({ category: "promotion", review: "delete" });
-    expect(targets.notification).toEqual({ category: "notification", review: "archive" });
-    expect(targets.newsletter).toEqual({ category: "newsletter", review: "unsubscribe" });
-  });
-
   // Guards: the oldest wait being lost, so Pochi cannot give the reason.
   it("carries the oldest wait on the waiting row", () => {
     expect(planItems(busy)[0]).toMatchObject({ id: "waiting", count: 3, oldestDays: 9 });

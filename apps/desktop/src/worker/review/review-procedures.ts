@@ -120,9 +120,10 @@ export function createReviewProcedures(
       const ids = accountIdsOf(accountIds);
       // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
       const total = await totalOf(deps, ids, type, review);
+      const asOf = deps.clock.now().toISOString();
       const { index, inner } = splitCursor(cursor);
       const accountId = ids[index];
-      if (accountId === undefined) return { total, items: [], nextCursor: null };
+      if (accountId === undefined) return { total, items: [], nextCursor: null, asOf };
 
       const offset = offsetOf(inner);
       const found = unwrapOrThrow(
@@ -146,6 +147,7 @@ export function createReviewProcedures(
       return {
         total,
         nextCursor,
+        asOf,
         items: groups.map((g) => ({
           accountId,
           senderKey: g.key,

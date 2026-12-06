@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
 import { useTypeCounts } from "../../lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "../../lib/whats-new.ts";
@@ -10,12 +11,19 @@ import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { ledgerFigures, ledgerRows } from "./mailbox-view.ts";
 import { NewLedger } from "./new-ledger.tsx";
 import type { OverviewData } from "./overview-state.ts";
-import { headlineCopy } from "./plan-copy.ts";
+import { headlineCopy, rowCopy } from "./plan-copy.ts";
 import { PlanList } from "./plan-list.tsx";
-import { pochiState, type ReviewTarget, type Today } from "./plan-view.ts";
+import {
+  type AttentionFilter,
+  type PlanItem,
+  planItems,
+  pochiState,
+  type Today,
+} from "./plan-view.ts";
 import { PochiVoice, PochiVoiceDetail, PochiVoiceTitle } from "./pochi-voice.tsx";
 import { ReadSlot } from "./read-slot.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
+import { WaitingSheet } from "./waiting-sheet.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
 /** After a check that brought mail not looked at yet: how much, how much is from people, and the section with the most. */
@@ -47,10 +55,10 @@ function NewVoice({
 /** Pochi's sentence for today and her one action, with the words beside it. */
 function TodayVoice({
   today,
-  onReview,
+  onOpen,
 }: {
   readonly today: Today;
-  readonly onReview: (target: ReviewTarget) => void;
+  readonly onOpen: (item: PlanItem) => void;
 }) {
   const t = useT();
   const copy = headlineCopy(today, t);
@@ -61,7 +69,7 @@ function TodayVoice({
       {copy.detail === undefined ? null : <PochiVoiceDetail>{copy.detail}</PochiVoiceDetail>}
       {action === undefined ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button onClick={() => onReview(action.target)}>{action.label}</Button>
+          <Button onClick={() => onOpen(action.target)}>{action.label}</Button>
           <p className="m-0 text-ui text-muted-foreground">{action.note}</p>
         </div>
       )}
@@ -109,17 +117,14 @@ export function OverviewContent({
   const accountSearch = account === undefined ? {} : { account };
   const see = (type: EmailType) =>
     void navigate({ to: "/type/$typeId", params: { typeId: type }, search: accountSearch });
-  const review = ({ category, review }: ReviewTarget) =>
-    void navigate({
-      to: "/type/$typeId",
-      params: { typeId: category },
-      search: { ...accountSearch, review },
-    });
+  const [sheet, setSheet] = useState<AttentionFilter | null>(null);
+  const open = (item: PlanItem) => (item.kind === "attention" ? setSheet(item.id) : see(item.id));
+  const sheetItem = planItems(data).find((item) => item.id === sheet);
 
   return (
     <>
       {news === null ? (
-        <TodayVoice today={today} onReview={review} />
+        <TodayVoice today={today} onOpen={open} />
       ) : (
         <NewVoice news={news} onSee={see} />
       )}
@@ -128,7 +133,7 @@ export function OverviewContent({
           <NewLedger news={news} counts={counts.data} unsorted={unsorted} t={t} locale={locale} />
         )}
         {news === null && today.items.length > 0 && (
-          <PlanList items={today.items} t={t} onReview={review} />
+          <PlanList items={today.items} t={t} onOpen={open} />
         )}
         {quiet && (
           <ReadSlot
@@ -160,6 +165,11 @@ export function OverviewContent({
           />
         </div>
       </div>
+      <WaitingSheet
+        filter={sheet}
+        description={sheetItem && rowCopy(sheetItem, t).sentence}
+        onClose={() => setSheet(null)}
+      />
     </>
   );
 }

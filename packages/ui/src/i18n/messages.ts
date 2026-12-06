@@ -10,7 +10,6 @@ import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
-import { reviewFilterMessages } from "./review-filter-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { sectionConfirmMessages } from "./section-confirm-messages.ts";
@@ -19,6 +18,7 @@ import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
+import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
 /** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
@@ -52,7 +52,7 @@ export const messages = {
   ...sectionMessages.en,
   ...sectionPlanMessages.en,
   ...sectionConfirmMessages.en,
-  ...reviewFilterMessages.en,
+  ...waitingSheetMessages.en,
   ...activityMessages.en,
   ...documentsMessages.en,
   ...documentsIssuerMessages.en,
@@ -133,7 +133,6 @@ export const messages = {
   ...pochimailNotificationMessages.en,
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Main navigation", []),
-  "nav.catchUp": entry("Catch up", []),
   "nav.cleanUp": entry("Clean up", []),
   "nav.tools": entry("Tools", []),
   "switcher.menu": entry("Account", []),

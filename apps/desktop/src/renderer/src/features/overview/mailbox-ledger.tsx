@@ -4,6 +4,7 @@ import { Sparkline } from "@pochimail/ui/components/sparkline";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
+import { isCleanupType } from "../../lib/cleanup-types.ts";
 import { carryAccount } from "../../lib/nav-search.ts";
 import { SECTION_TITLE_CLASS } from "../../lib/screen-heading.tsx";
 import { sizeLabel } from "../../lib/size-label.ts";
@@ -39,7 +40,7 @@ function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t
 
 /**
  * Your mailbox, compact: the emails and their size, how much stays and can go, and one row per type with its
- * sidebar count and monthly trend. A row opens its type's section. `scope` says whose numbers they are.
+ * sidebar count and monthly trend. A cleanup row opens its section; Personal and Transactional are counts only (ADR 0021). `scope` says whose numbers they are.
  */
 export function MailboxLedger({
   figures,
@@ -81,18 +82,26 @@ export function MailboxLedger({
           return (
             <LedgerRow
               key={row.type}
-              className="relative rounded-sm focus-within:ring-2 focus-within:ring-ring hover:bg-accent"
+              className={
+                isCleanupType(row.type)
+                  ? "relative rounded-sm focus-within:ring-2 focus-within:ring-ring hover:bg-accent"
+                  : undefined
+              }
               locale={locale}
               count={row.emails}
               label={
-                <Link
-                  to="/type/$typeId"
-                  params={{ typeId: row.type }}
-                  search={carryAccount}
-                  className="font-normal outline-none after:absolute after:inset-0 after:content-['']"
-                >
-                  {name}
-                </Link>
+                isCleanupType(row.type) ? (
+                  <Link
+                    to="/type/$typeId"
+                    params={{ typeId: row.type }}
+                    search={carryAccount}
+                    className="font-normal outline-none after:absolute after:inset-0 after:content-['']"
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  <span className="font-normal">{name}</span>
+                )
               }
               trend={
                 row.trend.length > 1 ? (

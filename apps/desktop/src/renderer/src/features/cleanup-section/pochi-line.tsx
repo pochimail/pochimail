@@ -3,10 +3,11 @@ import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import type { CleanupType } from "../../lib/cleanup-types.ts";
 import { carryAccount } from "../../lib/nav-search.ts";
 import { sizeLabel } from "../../lib/size-label.ts";
 import { TYPE_LABELS } from "../../lib/type-labels.ts";
-import type { CleanupType, SectionTotals } from "./section-plan.ts";
+import type { SectionTotals } from "./section-plan.ts";
 import type { PlanOutcome } from "./use-section-actions.ts";
 
 /** The section after this one, once its plan is done: alerts, newsletters, promotions, then none. */

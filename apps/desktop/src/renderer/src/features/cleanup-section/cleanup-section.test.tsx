@@ -18,6 +18,8 @@ Element.prototype.scrollIntoView ??= () => undefined;
 
 configure({ asyncUtilTimeout: 5000 });
 
+const NOW_ISO = new Date().toISOString();
+
 afterEach(() => {
   toast.dismiss();
   cleanup();
@@ -95,7 +97,12 @@ const setup = (path: string, over: Partial<Procedures> = {}) => {
         listed.push(input);
         const items =
           input.confidence === undefined ? Object.values(GROUPS).flat() : GROUPS[input.confidence];
-        return { total: items.reduce((sum, r) => sum + r.emails, 0), items, nextCursor: null };
+        return {
+          total: items.reduce((sum, r) => sum + r.emails, 0),
+          items,
+          nextCursor: null,
+          asOf: NOW_ISO,
+        };
       },
       "review.senderMessages": (input) => {
         messaged.push(input);
@@ -210,13 +217,6 @@ describe("a cleanup section", () => {
     expect(applied[0]).toMatchObject({ kind: "trash", includeProtected: true });
   });
 
-  // Guards: people mail offered for cleanup: Personal must stay a list to read, with nothing to pick.
-  it("shows Personal as a read-only list of senders", async () => {
-    setup("/type/personal");
-    expect(await screen.findByText("Sender sure1")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Pick / })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Your plan" })).toBeNull();
-  });
   // Guards: e, # or u deciding a protected sender with no confirm line, or a row key acting on a sender out of sight on the map (ADR 0012).
   it("sends e on a protected sender to its confirm line, and row keys do nothing on the map", async () => {
     const user = userEvent.setup();
@@ -353,7 +353,7 @@ describe("a cleanup section", () => {
           input.confidence === undefined && input.accountIds.length === 1
             ? [row("same", { accountId: input.accountIds[0] ?? "" })]
             : [];
-        return { total: 10, items, nextCursor: null };
+        return { total: 10, items, nextCursor: null, asOf: NOW_ISO };
       },
     });
     const boxes = await screen.findAllByRole("button", { name: /Sender same/u });
@@ -426,7 +426,7 @@ describe("a cleanup section", () => {
           input.confidence === undefined
             ? [...sure(), ...GROUPS.call, ...GROUPS.protected]
             : of(input.confidence);
-        return { total: 0, items, nextCursor: null };
+        return { total: 0, items, nextCursor: null, asOf: NOW_ISO };
       },
       "review.senderMessages": (input) => {
         messaged.push(input);
@@ -555,7 +555,12 @@ describe("a cleanup section", () => {
     setup("/type/promotion", {
       "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
       "review.senderMessages": () => ({ messageIds: ["m1"], more: false }),
-      "review.senders": (input) => ({ total: 0, items: group(input.confidence), nextCursor: null }),
+      "review.senders": (input) => ({
+        total: 0,
+        items: group(input.confidence),
+        nextCursor: null,
+        asOf: NOW_ISO,
+      }),
     });
     await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
@@ -585,7 +590,7 @@ describe("a cleanup section", () => {
       "review.senders": (input) => {
         const items =
           input.confidence === undefined ? Object.values(GROUPS).flat() : GROUPS[input.confidence];
-        return { total: 0, items: items.map(keyed), nextCursor: null };
+        return { total: 0, items: items.map(keyed), nextCursor: null, asOf: NOW_ISO };
       },
     });
     await scanCompleted();

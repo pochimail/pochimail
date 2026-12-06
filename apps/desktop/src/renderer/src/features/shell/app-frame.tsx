@@ -1,4 +1,3 @@
-import type { EmailType } from "@pochimail/classification/model/email-type";
 import {
   AccountSwitcher,
   AccountSwitcherContent,
@@ -52,10 +51,6 @@ import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
-
-/** What the user does with each type (ADR 0016 order): catch up on people and records, clean up the automated rest. */
-const CATCH_UP_TYPES: readonly EmailType[] = ["personal", "transactional"];
-const CLEAN_UP_TYPES: readonly EmailType[] = ["notification", "newsletter", "promotion"];
 
 type NavTarget = "/overview" | "/documents" | "/activity" | "/settings";
 
@@ -157,21 +152,9 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
               </SidebarMenu>
             </SidebarGroup>
             <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.catchUp")}</SidebarGroupLabel>
-              <SidebarMenu>
-                <TypeItems
-                  types={CATCH_UP_TYPES}
-                  counts={counts.data}
-                  pathname={pathname}
-                  fresh={fresh}
-                />
-              </SidebarMenu>
-            </SidebarGroup>
-            <SidebarGroup>
               <SidebarGroupLabel>{t("nav.cleanUp")}</SidebarGroupLabel>
               <SidebarMenu>
                 <TypeItems
-                  types={CLEAN_UP_TYPES}
                   counts={counts.data}
                   pathname={pathname}
                   fresh={fresh}

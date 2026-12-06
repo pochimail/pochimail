@@ -15,9 +15,12 @@ export const queryKeys = {
   activity: (accountId?: string) => ["activity", accountId ?? "all"] as const,
   /** Whether Pochi has applied anything yet, under the activity root so every action refreshes it. */
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
-  /** One page walk of a type's senders: by confidence for a section group, or by an attention filter for a read-only list. */
-  senderPages: (type: string, accountIds: readonly string[], scope: string) =>
-    ["review", "senders", type, accountIds, scope] as const,
+  /** One page walk of a section group's senders, by confidence. */
+  senderPages: (type: string, accountIds: readonly string[], confidence: string) =>
+    ["review", "senders", type, accountIds, confidence] as const,
+  /** The senders an attention filter counts over every type, oldest first, for the Waiting on you sheet. */
+  waiting: (filter: string, accountIds: readonly string[]) =>
+    ["review", "waiting", filter, accountIds] as const,
   /** A section's totals per confidence. */
   section: (type: string, accountIds: readonly string[]) =>
     ["review", "section", type, accountIds] as const,
