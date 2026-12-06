@@ -11,7 +11,7 @@ import {
   markOpened,
   type NewSince,
   newSince,
-  recordFinish,
+  recordFinishes,
 } from "./whats-new.ts";
 import { readLastChecks, writeLastChecks } from "./whats-new-store.ts";
 import { useWorkerClient } from "./worker-context.tsx";
@@ -43,22 +43,12 @@ export function WhatsNewProvider({ children }: { readonly children: ReactNode })
   const [checks, setChecks] = useState(readLastChecks);
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
 
-  let next = checks;
-  let finished = finishedAt;
-  for (const [accountId, seen] of Object.entries(progress)) {
-    const { event } = seen;
-    if (event.phase !== "done" || event.startedAt === undefined) continue;
-    const recorded = recordFinish(next, accountId, event.startedAt);
-    // A first scan has nothing to compare with, so it never says "new".
-    if (recorded !== next && recorded[accountId]?.since != null)
-      finished = Math.max(finished ?? 0, seen.at);
-    next = recorded;
-  }
-  if (loaded)
-    next = keepAccounts(
-      next,
-      list.map((account) => account.id),
-    );
+  const known = loaded ? list.map((account) => account.id) : undefined;
+  const recorded = recordFinishes(checks, progress, known);
+  let next = recorded.checks;
+  const finished =
+    recorded.finishedAt === null ? finishedAt : Math.max(finishedAt ?? 0, recorded.finishedAt);
+  if (known !== undefined) next = keepAccounts(next, known);
   const opened = typeOfPath(pathname);
   if (opened !== undefined) next = markOpened(next, accountIds, opened);
   if (next !== checks) setChecks(next);

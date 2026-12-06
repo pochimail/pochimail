@@ -31,6 +31,35 @@ export function recordFinish(checks: LastChecks, accountId: string, startedAt: n
   return { ...checks, [accountId]: { since: previous?.startedAt ?? null, startedAt, opened: [] } };
 }
 
+/** One account's last scan event seen in this session, and when it arrived. */
+type SeenEvent = {
+  readonly event: { readonly phase: string; readonly startedAt?: number | undefined };
+  readonly at: number;
+};
+
+/**
+ * Records every check seen finishing in this session, except for accounts no longer `known` (a removed account keeps
+ * its last event, and recording it again would bring back what was dropped). `finishedAt` is when the newest of those
+ * that compare with a previous check ended; a first scan never says "new".
+ */
+export function recordFinishes(
+  checks: LastChecks,
+  seen: Readonly<Record<string, SeenEvent>>,
+  known: readonly string[] | undefined,
+): { readonly checks: LastChecks; readonly finishedAt: number | null } {
+  let next = checks;
+  let finishedAt: number | null = null;
+  for (const [accountId, { event, at }] of Object.entries(seen)) {
+    if (event.phase !== "done" || event.startedAt === undefined) continue;
+    if (known !== undefined && !known.includes(accountId)) continue;
+    const recorded = recordFinish(next, accountId, event.startedAt);
+    if (recorded !== next && recorded[accountId]?.since != null)
+      finishedAt = Math.max(finishedAt ?? 0, at);
+    next = recorded;
+  }
+  return { checks: next, finishedAt };
+}
+
 /** The section was opened over these accounts: its new mail is no longer pointed out for them. */
 export function markOpened(
   checks: LastChecks,

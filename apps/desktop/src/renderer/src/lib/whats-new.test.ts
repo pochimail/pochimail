@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { arrivalWindows, keepAccounts, markOpened, newSince, recordFinish } from "./whats-new.ts";
+import {
+  arrivalWindows,
+  keepAccounts,
+  markOpened,
+  newSince,
+  recordFinish,
+  recordFinishes,
+} from "./whats-new.ts";
 
 const none = { personal: 0, transactional: 0, notification: 0, newsletter: 0, promotion: 0 };
 
@@ -41,5 +48,20 @@ describe("what is new since the last check", () => {
     expect(newSince(checks, [{ accountId: "a", types: none, unclassified: 3 }])).toBeNull();
     expect(keepAccounts(checks, ["b"])).toEqual({});
     expect(keepAccounts(checks, ["a"])).toBe(checks);
+  });
+
+  // Guards: a removed account's last done event recorded again on every render, undoing keepAccounts in a loop.
+  it("records finished checks only for accounts still known, and settles on a second pass", () => {
+    const checks = { a: { since: null, startedAt: 1_000, opened: [] } };
+    const seen = {
+      a: { event: { phase: "done", startedAt: 5_000 }, at: 6_000 },
+      gone: { event: { phase: "done", startedAt: 4_000 }, at: 7_000 },
+    };
+    const first = recordFinishes(checks, seen, ["a"]);
+    expect(first.checks).toEqual({ a: { since: 1_000, startedAt: 5_000, opened: [] } });
+    expect(first.finishedAt).toBe(6_000);
+    const second = recordFinishes(first.checks, seen, ["a"]);
+    expect(second.checks).toBe(first.checks);
+    expect(second.finishedAt).toBeNull();
   });
 });

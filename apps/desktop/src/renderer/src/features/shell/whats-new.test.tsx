@@ -34,6 +34,11 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
   port2.start();
   const state = {
     jobs: [] as OutputOf<"scan.status">,
+    accounts: [
+      { id: "a1", provider: "google" as const, displayName: "one@example.test" },
+      { id: "a2", provider: "google" as const, displayName: "two@example.test" },
+    ],
+    appEvents: [] as ((event: EventOf<"app.events">) => void)[],
     asked: [] as InputOf<"mailbox.arrivals">["windows"][],
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
     progress: async (event: EventOf<"scan.progress">) => {
@@ -46,10 +51,7 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
-      "accounts.list": () => [
-        { id: "a1", provider: "google" as const, displayName: "one@example.test" },
-        { id: "a2", provider: "google" as const, displayName: "two@example.test" },
-      ],
+      "accounts.list": () => state.accounts,
       "mailbox.types": () => ({ ...zero, newsletter: 40, promotion: 20 }),
       "mailbox.unclassified": () => 1,
       "mailbox.topics": () => [],
@@ -90,7 +92,10 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       }),
     },
     subscriptions: {
-      "app.events": () => undefined,
+      "app.events": (_input, emit) => {
+        state.appEvents.push(emit);
+        return undefined;
+      },
       "scan.progress": ({ accountId }, emit) => {
         state.emitters.set(accountId, [...(state.emitters.get(accountId) ?? []), emit]);
         return undefined;
@@ -177,5 +182,30 @@ describe("what is new after a check", () => {
     const nav = await sidebar();
     expect(nav.queryByText(/^\+/)).toBeNull();
     expect(screen.queryByRole("button", { name: "See what’s new" })).toBeNull();
+  });
+
+  // Guards: removing an account that finished a check this session sending the shell into a render loop.
+  it("forgets a removed account that finished a check, and the shell stays up", async () => {
+    seedPreviousCheck();
+    const state = setup("/activity", [
+      { accountId: "a1", types: { ...zero, newsletter: 4 }, unclassified: 0 },
+    ]);
+    await state.progress({
+      accountId: "a1",
+      phase: "done",
+      processed: 4,
+      total: 4,
+      startedAt: 5_000,
+    });
+    const nav = await sidebar();
+    expect(await nav.findByText("+4")).toBeTruthy();
+
+    state.accounts = state.accounts.filter((account) => account.id !== "a1");
+    for (const emit of state.appEvents) emit({ type: "AccountRemoved", accountId: "a1" });
+    await waitFor(() => expect(nav.queryByText("+4")).toBeNull());
+    await waitFor(() =>
+      expect(JSON.parse(window.localStorage.getItem("pochimail.whatsNew") ?? "{}")).toEqual({}),
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Activity" })).toBeTruthy();
   });
 });
