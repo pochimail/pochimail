@@ -71,12 +71,7 @@ export const cleanupQueries = {
       nextCursor: z.string().nullable(),
       /** Entries per filter over the whole scope, for the filter labels. */
       counts: z.object({ undo: count, look: count }),
-    }),
-  },
-  /** Emails changed per day over the last 30 days, oldest first, the last one today. */
-  "activity.days": {
-    input: z.object({ accountIds: z.array(accountId).max(100).optional() }),
-    output: z.object({
+      /** Emails changed per local day over the last 30 days, oldest first, the last one today; whatever the filter. */
       days: z.array(z.object({ date: z.iso.date(), emails: count })).length(30),
     }),
   },

@@ -14,8 +14,6 @@ export const queryKeys = {
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   activity: (accountId?: string, show?: string) =>
     ["activity", accountId ?? "all", show ?? "all"] as const,
-  /** Emails changed per day, under the activity root so every action refreshes it. */
-  activityDays: (accountId?: string) => ["activity", "days", accountId ?? "all"] as const,
   /** Whether Pochi has applied anything yet, under the activity root so every action refreshes it. */
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
   /** One page walk of a section group's senders, by confidence. */

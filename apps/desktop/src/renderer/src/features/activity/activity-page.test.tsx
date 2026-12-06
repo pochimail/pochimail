@@ -48,14 +48,12 @@ const setup = (entries: Entry[]) => {
           entries: input.show === undefined ? entries : entries.filter((e) => e.undoFailed),
           nextCursor: null,
           counts: { undo: 2, look: 1 },
+          days: Array.from({ length: 30 }, (_, i) => ({
+            date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+            emails: i,
+          })),
         };
       },
-      "activity.days": () => ({
-        days: Array.from({ length: 30 }, (_, i) => ({
-          date: `2026-11-${String(i + 1).padStart(2, "0")}`,
-          emails: i,
-        })),
-      }),
       "cleanup.undo": (input) => {
         undone.push(input);
         return { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
@@ -124,6 +122,15 @@ describe("activity screen (#138)", () => {
     expect(screen.getByText("Moved 7 emails to the Trash")).toBeTruthy();
     expect(shown.at(-1)).toMatchObject({ show: "look" });
     expect(screen.getByRole("radio", { name: "Can undo 2" })).toBeTruthy();
+  });
+
+  // Guards: a 30-day strip that disappears when a filter leaves no row.
+  it("keeps the 30-day strip when a filter has no row", async () => {
+    setup([entry({ actionId: "act-1", kind: "archive", messageCount: 2 })]);
+    expect(await screen.findByText("Archived 2 emails")).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Needs a look 1" }));
+    expect(await screen.findByText("Nothing here right now.")).toBeTruthy();
+    expect(screen.getByRole("table", { name: /changed in 30 days/ })).toBeTruthy();
   });
 
   // Guards: an Undo offered when nothing changed, a partial failure counted as all failed, or a failed undo read as a failed action.

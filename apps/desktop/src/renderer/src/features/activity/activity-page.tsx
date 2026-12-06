@@ -5,7 +5,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { toast } from "@pochimail/ui/components/sonner";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
@@ -51,10 +51,6 @@ export function ActivityPage() {
     // A filter change keeps the list on screen until its own answer arrives.
     placeholderData: (previous) => previous,
   });
-  const days = useQuery({
-    queryKey: queryKeys.activityDays(account),
-    queryFn: () => client.call("activity.days", scope),
-  });
   const undo = useMutation({
     mutationFn: (target: InputOf<"cleanup.undo">) => client.call("cleanup.undo", target),
     onError: () => toast.error(t("activity.undoFailed")),
@@ -65,7 +61,7 @@ export function ActivityPage() {
   });
 
   const entries: ActivityEntry[] = list.data?.pages.flatMap((page) => page.entries) ?? [];
-  const counts = list.data?.pages[0]?.counts;
+  const firstPage = list.data?.pages[0];
   const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
   const today = new Date();
@@ -113,7 +109,7 @@ export function ActivityPage() {
       )}
       {list.isSuccess && !nothingYet && (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="flex flex-wrap items-start justify-between gap-6">
             <PillRadioGroup
               aria-label={t("activity.filter.label")}
               value={show ?? "all"}
@@ -123,11 +119,11 @@ export function ActivityPage() {
                 <PillRadioGroupItem key={value} value={value}>
                   {value === "all"
                     ? t("activity.filter.all")
-                    : t(`activity.filter.${value}`, { count: counts?.[value] ?? 0 })}
+                    : t(`activity.filter.${value}`, { count: firstPage?.counts[value] ?? 0 })}
                 </PillRadioGroupItem>
               ))}
             </PillRadioGroup>
-            {days.data === undefined ? null : <ActivityDays days={days.data.days} />}
+            {firstPage === undefined ? null : <ActivityDays days={firstPage.days} />}
           </div>
           <p className="m-0 max-w-prose text-ui leading-normal text-muted-foreground">
             {t("activity.intro")}
