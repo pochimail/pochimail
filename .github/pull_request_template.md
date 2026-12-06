@@ -22,3 +22,4 @@ Closes #…
 - [ ] No new dependency, or it is justified here and approved.
 - [ ] No new package, folder convention, pattern or abstraction, or it has an ADR.
 - [ ] No speculative code: every option, prop, parameter and branch is used by this ticket.
+- [ ] No over-building: reuses what exists; every new abstraction, shared helper or piece of state has two real uses.
