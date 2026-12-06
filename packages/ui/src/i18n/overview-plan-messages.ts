@@ -1,13 +1,8 @@
-/** Overview, Today: Pochi’s line, the plan rows and their buttons per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
+/** Overview: Pochi’s line, the plan rows and their buttons per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const overviewPlanMessages = {
   en: {
-    "overview.tab.label": { text: "Overview views", params: [] },
-    "overview.tab.today": { text: "Today", params: [] },
-    "overview.tab.mailbox": { text: "Your mailbox", params: [] },
-    "overview.pochi.from": { text: "From Pochi", params: [] },
     "overview.plan.title": { text: "Pochi’s plan", params: [] },
-    "overview.start.title": { text: "Start here", params: [] },
-    "overview.start.then": { text: "Then, when you’re ready", params: [] },
+    "overview.lead.note": { text: "{reason} · {size}", params: ["reason", "size"] },
     "overview.pochi.first.title": {
       text: "{count, plural, one {I read your email. Nothing has changed yet.} other {I read all # emails. Nothing has changed yet.}}",
       params: ["count"],
@@ -19,26 +14,6 @@ export const overviewPlanMessages = {
     "overview.pochi.sorting.title": {
       text: "I’m still sorting {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
-    },
-    "overview.pochi.attention.waiting": {
-      text: "{days, plural, =0 {Start with the people waiting on you.} one {Start with the people waiting on you. The oldest has waited # day.} other {Start with the people waiting on you. The oldest has waited # days.}}",
-      params: ["days"],
-    },
-    "overview.pochi.attention.deadlines": {
-      text: "Start with the emails that mention a deadline.",
-      params: [],
-    },
-    "overview.pochi.attention.important": {
-      text: "Start with the emails from people you often reply to.",
-      params: [],
-    },
-    "overview.pochi.cleanup.title": {
-      text: "I found {count, plural, one {# email} other {# emails}} you can clean up.",
-      params: ["count"],
-    },
-    "overview.pochi.cleanup.detail": {
-      text: "Nothing changes until you approve it, and you can undo it.",
-      params: [],
     },
     "overview.pochi.checking.title": { text: "I’m still reading your emails.", params: [] },
     "overview.pochi.checking.detail": { text: "What I find will show here.", params: [] },
@@ -88,13 +63,8 @@ export const overviewPlanMessages = {
     "overview.see.newsletters": { text: "Review newsletters", params: [] },
   },
   fr: {
-    "overview.tab.label": { text: "Vues de la vue d’ensemble", params: [] },
-    "overview.tab.today": { text: "Aujourd’hui", params: [] },
-    "overview.tab.mailbox": { text: "Votre boîte mail", params: [] },
-    "overview.pochi.from": { text: "De la part de Pochi", params: [] },
     "overview.plan.title": { text: "Le plan de Pochi", params: [] },
-    "overview.start.title": { text: "Pour commencer", params: [] },
-    "overview.start.then": { text: "Ensuite, quand vous voulez", params: [] },
+    "overview.lead.note": { text: "{reason} · {size}", params: ["reason", "size"] },
     "overview.pochi.first.title": {
       text: "{count, plural, one {J’ai lu votre email. Rien n’a encore changé.} other {J’ai lu vos # emails. Rien n’a encore changé.}}",
       params: ["count"],
@@ -106,26 +76,6 @@ export const overviewPlanMessages = {
     "overview.pochi.sorting.title": {
       text: "Je trie encore {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
-    },
-    "overview.pochi.attention.waiting": {
-      text: "{days, plural, =0 {Commencez par les personnes qui vous attendent.} one {Commencez par les personnes qui vous attendent. La plus ancienne attend depuis # jour.} other {Commencez par les personnes qui vous attendent. La plus ancienne attend depuis # jours.}}",
-      params: ["days"],
-    },
-    "overview.pochi.attention.deadlines": {
-      text: "Commencez par les emails qui mentionnent une échéance.",
-      params: [],
-    },
-    "overview.pochi.attention.important": {
-      text: "Commencez par les emails de personnes à qui vous répondez souvent.",
-      params: [],
-    },
-    "overview.pochi.cleanup.title": {
-      text: "J’ai trouvé {count, plural, one {# email} other {# emails}} à nettoyer.",
-      params: ["count"],
-    },
-    "overview.pochi.cleanup.detail": {
-      text: "Rien ne change sans votre accord, et vous pouvez annuler.",
-      params: [],
     },
     "overview.pochi.checking.title": { text: "Je lis encore vos emails.", params: [] },
     "overview.pochi.checking.detail": { text: "Ce que je trouve s’affichera ici.", params: [] },
@@ -181,13 +131,8 @@ export const overviewPlanMessages = {
     "overview.see.newsletters": { text: "Voir les newsletters", params: [] },
   },
   ja: {
-    "overview.tab.label": { text: "概要の表示切り替え", params: [] },
-    "overview.tab.today": { text: "今日", params: [] },
-    "overview.tab.mailbox": { text: "メールボックス", params: [] },
-    "overview.pochi.from": { text: "Pochiより", params: [] },
     "overview.plan.title": { text: "Pochiのプラン", params: [] },
-    "overview.start.title": { text: "ここから始めましょう", params: [] },
-    "overview.start.then": { text: "そのあとで、準備ができたら", params: [] },
+    "overview.lead.note": { text: "{reason} · {size}", params: ["reason", "size"] },
     "overview.pochi.first.title": {
       text: "{count, plural, other {#件のメールをすべて読みました。まだ何も変わっていません。}}",
       params: ["count"],
@@ -199,26 +144,6 @@ export const overviewPlanMessages = {
     "overview.pochi.sorting.title": {
       text: "{count, plural, other {#件のメールをまだ仕分けています。}}",
       params: ["count"],
-    },
-    "overview.pochi.attention.waiting": {
-      text: "{days, plural, =0 {まずは返信を待っている人から。} other {まずは返信を待っている人から。いちばん古いものは#日待っています。}}",
-      params: ["days"],
-    },
-    "overview.pochi.attention.deadlines": {
-      text: "まずは期限のあるメールから。",
-      params: [],
-    },
-    "overview.pochi.attention.important": {
-      text: "まずはよく返信する相手からのメールから。",
-      params: [],
-    },
-    "overview.pochi.cleanup.title": {
-      text: "{count, plural, other {整理できるメールが#件あります。}}",
-      params: ["count"],
-    },
-    "overview.pochi.cleanup.detail": {
-      text: "承認するまで何も変わらず、元に戻すこともできます。",
-      params: [],
     },
     "overview.pochi.checking.title": { text: "メールを読んでいます。", params: [] },
     "overview.pochi.checking.detail": { text: "見つけたものはここに表示されます。", params: [] },

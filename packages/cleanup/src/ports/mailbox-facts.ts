@@ -83,6 +83,8 @@ export interface AccountFigures {
   readonly unsubscribed: number;
   /** Combined size of the stored messages, for "out of Y GB". */
   readonly totalSize: number;
+  /** Combined size of the stored messages still in the mailbox (neither archived nor in the Trash), like the sidebar's counts. */
+  readonly mailboxSize: number;
 }
 
 /**
@@ -159,6 +161,18 @@ export interface MonthlyCount {
   readonly handled: number;
 }
 
+/** What came in and what was handled over a recent span; counts only (ADR 0014). */
+export interface RecentCounts {
+  /** Emails received in the span, by their stored date. */
+  readonly received: number;
+  /** Emails an applied archive moved out of the inbox in the span, unless that action was undone. */
+  readonly archived: number;
+  /** Emails an applied trash moved to the Trash in the span, unless that action was undone. */
+  readonly trashed: number;
+  /** Applied unsubscribe actions in the span; one is one sender. */
+  readonly unsubscribed: number;
+}
+
 /** What one type of mail holds, for the header and the tabs. */
 export interface TypeSummary {
   readonly category: string;
@@ -222,6 +236,12 @@ export interface MailboxFacts extends SectionReads {
     readonly { readonly accountId: AccountId; readonly emails: number }[],
     StorageError
   >;
+  /** What these accounts received and what was applied to them from `since` (an ISO instant): one aggregate read. */
+  recentCounts(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+    since: string,
+  ): AsyncResult<RecentCounts, StorageError>;
   /** The attention counts over these accounts: one aggregate read, whatever the mailbox size. */
   attention(
     ws: WorkspaceId,

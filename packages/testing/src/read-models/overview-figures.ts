@@ -4,7 +4,7 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, type Result } from "@pochimail/kernel/result";
 import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
-import { latestTrashEffect } from "./handled.ts";
+import { handledTest, latestTrashEffect } from "./handled.ts";
 
 /**
  * The Overview figures per account (#114), the same view the SQLite read model aggregates in SQL:
@@ -20,6 +20,7 @@ export function figuresOver(data: () => Data) {
     const d = data();
     const wanted = new Set<string>(accountIds);
     const trashed = latestTrashEffect(d, ws);
+    const handled = handledTest(d, ws);
     const unsubscribed = new Map<string, number>();
     for (const l of d.actionLog.values()) {
       if (l.workspaceId !== ws) continue;
@@ -42,6 +43,7 @@ export function figuresOver(data: () => Data) {
         deletableSize: 0,
         unsubscribed: 0,
         totalSize: 0,
+        mailboxSize: 0,
       };
       rows.set(m.accountId, {
         ...f,
@@ -51,6 +53,7 @@ export function figuresOver(data: () => Data) {
         savedSize: f.savedSize + (m.savedSize ?? 0),
         deletableSize: f.deletableSize + (trashed.get(m.id) === true ? (m.size ?? 0) : 0),
         totalSize: f.totalSize + (m.size ?? 0),
+        mailboxSize: f.mailboxSize + (handled(m) ? 0 : (m.size ?? 0)),
       });
     }
     // Like the SQL: an account without stored mail has no row, even with log entries.

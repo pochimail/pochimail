@@ -17,6 +17,7 @@ const base: OverviewData = {
     deletableSize: 0,
     unsubscribed: 0,
     totalSize: 0,
+    mailboxSize: 0,
   },
 };
 const busy: OverviewData = {
@@ -30,7 +31,8 @@ const busy: OverviewData = {
     { category: "promotion", count: 300, size: 50_000_000 },
   ],
 };
-const returning = { returning: true, scanning: false, classified: 1000 };
+const returning = { returning: true, scanning: false, unsorted: 0, sorted: 1000 };
+const first = { ...returning, returning: false };
 
 describe("planItems", () => {
   // Guards: a clean-up outranking a person waiting, or two lists that disagree on the order.
@@ -67,11 +69,11 @@ describe("planItems", () => {
 });
 
 describe("todayPlan", () => {
-  // Guards: the first view offering several starts, or starting with a person's mail instead of an undoable clean-up.
-  it("before Pochi has acted, makes the first clean-up the one Start here and keeps the rest after it", () => {
-    const today = todayPlan(busy, { returning: false, scanning: false, classified: 1000 });
+  // Guards: the first view starting with a person's mail instead of an undoable clean-up, or repeating it in the plan.
+  it("before Pochi has acted, points to the first clean-up and leaves it out of the plan", () => {
+    const today = todayPlan(busy, first);
     expect(today.line).toEqual({ kind: "first", emails: 1000 });
-    expect(today.start?.id).toBe("promotion");
+    expect(today.lead?.id).toBe("promotion");
     expect(today.items.map((item) => item.id)).toEqual([
       "waiting",
       "important",
@@ -80,72 +82,62 @@ describe("todayPlan", () => {
     ]);
   });
 
-  // Guards: a first view with nothing to start from, leaving an empty card.
-  it("starts with the top row when only mail that needs you is found", () => {
-    const today = todayPlan(
-      { ...base, waiting: 2 },
-      { returning: false, scanning: false, classified: 1000 },
-    );
-    expect(today.start?.id).toBe("waiting");
+  // Guards: a first view with nothing to point to.
+  it("points to the top row when only mail that needs you is found", () => {
+    const today = todayPlan({ ...base, waiting: 2 }, first);
+    expect(today.lead?.id).toBe("waiting");
     expect(today.items).toEqual([]);
   });
 
-  // Guards: Pochi leading with a clean-up while people wait, or speaking a count of rows instead of the lead row's own.
-  it("after Pochi has acted, leads with the first row that needs you and its own count", () => {
+  // Guards: Pochi's headline repeating a plan row, or leading with a clean-up while people wait.
+  it("after Pochi has acted, leads with the first row that needs you, and that row leaves the plan", () => {
     const today = todayPlan(busy, returning);
-    expect(today.start).toBeUndefined();
-    expect(today.line).toMatchObject({ kind: "attention", lead: { id: "waiting", count: 3 } });
-    expect(today.items).toHaveLength(5);
+    expect(today.line).toMatchObject({ kind: "lead", item: { id: "waiting", count: 3 } });
+    expect(today.lead?.id).toBe("waiting");
+    expect(today.items.map((item) => item.id)).not.toContain("waiting");
+    expect(today.items).toHaveLength(4);
   });
 
-  // Guards: the clean-up sentence counting rows instead of emails.
-  it("speaks the number of emails to clean up when nothing needs you", () => {
+  // Guards: no action under Pochi's line when only clean-ups are left.
+  it("leads with the first clean-up when nothing needs you", () => {
     const today = todayPlan({ ...busy, waiting: 0, important: 0 }, returning);
-    expect(today.line).toEqual({ kind: "cleanup", emails: 1050 });
+    expect(today.line).toMatchObject({ kind: "lead", item: { id: "promotion" } });
+    expect(today.items.map((item) => item.id)).toEqual(["notification", "newsletter"]);
   });
 
   // Guards: "Nothing needs you" while the first scan is still reading, which is a guess.
   it("says it is still checking while a scan runs and has found nothing", () => {
-    expect(todayPlan(base, { returning: true, scanning: true, classified: 1000 }).line).toEqual({
-      kind: "checking",
-    });
-    expect(todayPlan(base, returning).line).toEqual({ kind: "quiet" });
-  });
-
-  // Guards: "Nothing needs you today" or "I read all N emails" while stored mail is still waiting for its type.
-  it("never says quiet or first-time while classified mail is behind the stored mail", () => {
-    const sorting = { returning: true, scanning: false, classified: 640 };
-    expect(todayPlan(base, sorting)).toEqual({
-      line: { kind: "sorting", emails: 360 },
-      start: undefined,
+    expect(todayPlan(base, { ...returning, scanning: true }).line).toEqual({ kind: "checking" });
+    expect(todayPlan(base, returning)).toEqual({
+      line: { kind: "quiet" },
+      lead: undefined,
       items: [],
     });
-    expect(todayPlan(base, { ...sorting, scanning: true }).line).toEqual({
-      kind: "sorting",
-      emails: 360,
-    });
-    const first = todayPlan(busy, { ...sorting, returning: false });
-    expect(first.line).toEqual({ kind: "sorting", emails: 360 });
-    expect(first.start?.id).toBe("promotion");
-    const back = todayPlan(busy, sorting);
-    expect(back.line).toEqual({ kind: "sorting", emails: 360 });
-    expect(back.items).toHaveLength(5);
   });
 
-  // Guards: a quiet first day showing a Start here with nothing in it.
-  it("is quiet, not first-time, when there is nothing to do", () => {
-    const today = todayPlan(base, { returning: false, scanning: false, classified: 1000 });
-    expect(today).toEqual({ line: { kind: "quiet" }, start: undefined, items: [] });
+  // Guards: "Nothing needs you today", "I read all N emails" or a lead while mail still has no type.
+  it("says it is still sorting, with no lead and the whole plan, while mail has no type", () => {
+    const sorting = { ...returning, unsorted: 360 };
+    expect(todayPlan(base, sorting)).toEqual({
+      line: { kind: "sorting", emails: 360 },
+      lead: undefined,
+      items: [],
+    });
+    const back = todayPlan(busy, { ...sorting, returning: false });
+    expect(back.line).toEqual({ kind: "sorting", emails: 360 });
+    expect(back.lead).toBeUndefined();
+    expect(back.items).toHaveLength(5);
   });
 
   // Guards: one email in the mailbox breaking the plan.
   it("handles a single email", () => {
     const today = todayPlan(
       { ...base, scanned: 1, cleanable: [{ category: "promotion", count: 1, size: 0 }] },
-      { returning: false, scanning: false, classified: 1 },
+      { ...first, sorted: 1 },
     );
     expect(today.line).toEqual({ kind: "first", emails: 1 });
-    expect(today.start).toMatchObject({ id: "promotion", count: 1 });
+    expect(today.lead).toMatchObject({ id: "promotion", count: 1 });
+    expect(today.items).toEqual([]);
   });
 });
 

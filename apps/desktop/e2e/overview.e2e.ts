@@ -5,12 +5,13 @@ import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./o
 
 const SIZES = [
   { width: 720, height: 560 },
+  { width: 1024, height: 768 },
   { width: 1100, height: 900 },
   { width: 1800, height: 1000 },
 ] as const;
 
-// Guards: an Overview tab wider than the window, so the screen scrolls sideways (a chart's hidden table kept its own width).
-test("both Overview tabs fit the window width at every size", async () => {
+// Guards: an Overview wider than the window, so the screen scrolls sideways, or the plan and the ledger not both on it.
+test("the Overview fits the window width at every size, with the plan and Your mailbox", async () => {
   const { app, page, open, close, problems } = await launchApp({
     firstRun: true,
     scanPaceMs: FIRST_SCAN_PACE_MS,
@@ -26,14 +27,15 @@ test("both Overview tabs fit the window width at every size", async () => {
         BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
       }, size);
       await page.waitForFunction((next) => innerWidth === next.width, size);
-      for (const tab of [copy("overview.tab.mailbox"), copy("overview.tab.today")]) {
-        await page.getByRole("tab", { name: tab }).click();
-        await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
-        const overflow = await screen.evaluate(
-          (element) => element.scrollWidth - element.clientWidth,
-        );
-        expect(overflow, `${tab} at ${size.width}×${size.height}`).toBe(0);
-      }
+      await expect(
+        page.getByRole("heading", { name: copy("overview.mailbox.title") }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: copy("overview.plan.title") })).toBeVisible();
+      await expect(page.getByRole("tablist")).toHaveCount(0);
+      const overflow = await screen.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      );
+      expect(overflow, `${size.width}×${size.height}`).toBe(0);
     }
     expect(problems).toEqual([]);
   } finally {

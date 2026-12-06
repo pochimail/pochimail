@@ -86,6 +86,7 @@ const harness = (
           deletableSize: 0,
           unsubscribed: 0,
           totalSize: 0,
+          mailboxSize: 0,
         },
       }),
       "scan.status": () => [],

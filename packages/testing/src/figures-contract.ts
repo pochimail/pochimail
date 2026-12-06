@@ -6,7 +6,7 @@ import { ACCOUNT_1, makeActionLog, makeIncomingMessage, WS_A, WS_B } from "./fix
 import { type UnitOfWorkHarness, writeThrough as write } from "./unit-of-work-contract.ts";
 
 const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
-  // Guards: Overview figures counting unknown rows, ignoring undo, or counting failed actions (#114).
+  // Guards: Overview figures counting unknown rows, ignoring undo, counting failed actions (#114), or a mailbox size that keeps archived or trashed mail.
   check(
     "figures aggregate stored facts and executed actions per account, and a re-sync keeps the archived marker",
     async (h) => {
@@ -102,6 +102,7 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
           deletableSize: 5_000,
           unsubscribed: 1,
           totalSize: 5_000,
+          mailboxSize: 0,
         },
         {
           accountId: other,
@@ -112,6 +113,7 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
           deletableSize: 0,
           unsubscribed: 1,
           totalSize: 500,
+          mailboxSize: 500,
         },
       ]);
       expect(unwrap(await h.uow.reads.mailboxFacts.figures(WS_A, []))).toEqual([]);

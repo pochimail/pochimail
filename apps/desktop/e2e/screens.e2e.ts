@@ -62,7 +62,10 @@ for (const colorScheme of COLOR_SCHEMES) {
         ["settings", copy("settings.title")],
       ];
       for (const [name, title] of screens) {
-        await page.getByRole("link", { name: title }).click();
+        await page
+          .getByRole("navigation", { name: copy("nav.label") })
+          .getByRole("link", { name: title })
+          .click();
         await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
         if (name === "documents") await settledPages(page);
         if (name === "notifications") await settledSection(page);

@@ -26,6 +26,8 @@ type LedgerRowProps = Omit<React.ComponentProps<"li">, "children"> &
     size?: string;
     /** 0 to 1: shows the proportional bar (hidden when the row is narrower than 760px). */
     share?: number | undefined;
+    /** A small figure after the count, such as a sparkline. */
+    trend?: React.ReactNode;
     locale?: string;
   };
 
@@ -36,6 +38,7 @@ function LedgerRow({
   size,
   share,
   tone,
+  trend,
   locale,
   ...props
 }: LedgerRowProps) {
@@ -63,6 +66,11 @@ function LedgerRow({
             {size}
           </span>
         ) : null}
+        {trend === undefined ? null : (
+          <span data-slot="ledger-trend" className="shrink-0 self-center">
+            {trend}
+          </span>
+        )}
         {pct === undefined ? null : (
           <span
             aria-hidden="true"

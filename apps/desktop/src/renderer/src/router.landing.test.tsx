@@ -32,6 +32,7 @@ const createFakeAppClient = (hasConnectedAccount: boolean) => {
           deletableSize: 0,
           unsubscribed: 0,
           totalSize: 0,
+          mailboxSize: 0,
         },
       }),
       "mailbox.types": () => ({

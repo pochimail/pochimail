@@ -98,6 +98,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
           deletableSize: 0,
           unsubscribed: 0,
           totalSize: 0,
+          mailboxSize: 0,
         },
       }),
       "settings.get": () => ({

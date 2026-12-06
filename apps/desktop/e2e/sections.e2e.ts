@@ -19,7 +19,10 @@ async function scanned() {
 }
 
 const openSection = async (page: Page, type: "newsletter" | "promotion" | "personal") => {
-  await page.getByRole("link", { name: copy(`type.${type}`) }).click();
+  await page
+    .getByRole("navigation", { name: copy("nav.label") })
+    .getByRole("link", { name: copy(`type.${type}`) })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: copy(`type.${type}`) })).toBeVisible();
 };
 

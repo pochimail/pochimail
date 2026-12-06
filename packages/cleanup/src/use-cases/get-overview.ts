@@ -27,6 +27,8 @@ export interface OverviewFigures {
   readonly unsubscribed: number;
   /** Combined size of the stored emails, for "out of Y GB". */
   readonly totalSize: number;
+  /** Combined size of the stored messages still in the mailbox (neither archived nor in the Trash), like the sidebar's counts. */
+  readonly mailboxSize: number;
 }
 
 export interface OverviewNumbers {
@@ -71,6 +73,7 @@ export class GetOverview {
       deletableSize: 0,
       unsubscribed: 0,
       totalSize: 0,
+      mailboxSize: 0,
     };
     let scanned = 0;
     for (const row of rows.value) {
@@ -81,6 +84,7 @@ export class GetOverview {
       figures.deletableSize += row.deletableSize;
       figures.unsubscribed += row.unsubscribed;
       figures.totalSize += row.totalSize;
+      figures.mailboxSize += row.mailboxSize;
     }
     const { signals, waiting, toReview, oldestWaitingAt } = attention.value;
     const cleanable: { category: CleanableLabel; count: number; size: number }[] = [];
