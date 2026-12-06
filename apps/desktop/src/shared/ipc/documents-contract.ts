@@ -1,5 +1,6 @@
 import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
+import { OTHER_TYPES, type OtherType } from "@pochimail/documents/ports/attachment-catalog";
 import { FILE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-files";
 import { ISSUER_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-issuers";
 import { DUPLICATE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-duplicates";
@@ -28,6 +29,8 @@ const saveCursor = z.object({
   partId: z.string().min(1).max(200),
 });
 const year = z.string().regex(/^\d{4}$/);
+/** When a hide was made: an ISO date and time. */
+const hideTime = z.string().datetime();
 /** An encoded preview must fit the message limit (protocol.ts): base64 is four characters per three bytes. */
 const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
 
@@ -132,6 +135,21 @@ export const documentsQueries = {
     ]),
   },
   /** Contents stored more than once (same SHA-256), the biggest first. */
+  /** The documents of kind Other by type, small pictures apart, and the hides Show them again can undo. */
+  "documents.otherTypes": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.object({
+      counts: z.object(
+        Object.fromEntries(OTHER_TYPES.map((type) => [type, count])) as Record<
+          OtherType,
+          typeof count
+        >,
+      ),
+      hidden: count,
+      /** The newest hide: when it was, and how many it still hides. */
+      lastHide: z.object({ at: hideTime, count }).nullable(),
+    }),
+  },
   "documents.duplicates": {
     input: z.object({
       accountIds: z.array(accountId).max(100),
@@ -171,6 +189,16 @@ export const documentsMutations = {
     ]),
   },
   /** Main shows the folder dialog and the worker keeps the folder chosen there for the kind (null: the default folder). Cancelling keeps what was there. */
+  /** Hides the small pictures of kind Other, after the person confirmed: never the mailbox or a saved file. */
+  "documents.hideSmallPictures": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.object({ at: hideTime, count }),
+  },
+  /** Shows again exactly the pictures the hide made at `at` hid. */
+  "documents.showHidden": {
+    input: z.object({ accountIds: z.array(accountId).max(100), at: hideTime }),
+    output: z.object({ count }),
+  },
   "documents.chooseFolder": {
     input: z.object({ kind: kind.nullable() }),
     output: z.undefined(),

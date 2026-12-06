@@ -70,6 +70,7 @@ interface Setup {
   readonly folderFails?: boolean;
   readonly failing?: boolean;
   readonly accounts?: boolean;
+  readonly hidden?: number;
 }
 
 const setup = (options: Setup = {}) => {
@@ -88,6 +89,9 @@ const setup = (options: Setup = {}) => {
   const saves: InputOf<"documents.save">[] = [];
   const asked: InputOf<"documents.issuers">[] = [];
   const chosen: InputOf<"documents.chooseFolder">[] = [];
+  const shows: InputOf<"documents.showHidden">[] = [];
+  const hides: InputOf<"documents.hideSmallPictures">[] = [];
+  const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () =>
@@ -120,6 +124,28 @@ const setup = (options: Setup = {}) => {
             nextOffset: null,
           }
         );
+      },
+      "documents.otherTypes": () => ({
+        counts: {
+          "small-picture": other.lastHide === null ? 3 : 0,
+          pdf: 2,
+          image: 0,
+          spreadsheet: 1,
+          archive: 0,
+          other: 0,
+        },
+        hidden: options.hidden ?? other.lastHide?.count ?? 0,
+        lastHide: other.lastHide,
+      }),
+      "documents.hideSmallPictures": (input) => {
+        hides.push(input);
+        other.lastHide = { at: "2026-12-06T10:00:00.000Z", count: 3 };
+        return other.lastHide;
+      },
+      "documents.showHidden": (input) => {
+        shows.push(input);
+        other.lastHide = null;
+        return { count: 3 };
       },
       "documents.preview": () => ({ status: "ok" as const, base64: "AAAA" }),
       "documents.index": () => ({ indexed: 0, more: false }),
@@ -173,7 +199,7 @@ const setup = (options: Setup = {}) => {
     { initialEntries: ["/documents"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { saves, asked, chosen, router };
+  return { saves, asked, chosen, router, hides, shows };
 };
 
 /** The screen itself: the shell around it has its own small Pochi in the scan status line. */
@@ -262,6 +288,45 @@ describe("documents screen", () => {
       await screen.findByText("I saved 4 documents. They are copies: nothing changed in Gmail."),
     ).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  // Guards: pictures hidden before the person confirmed, a type list missing a type, or Show them again undoing another hide.
+  it("lists Other by type and hides the small pictures only once confirmed, with a way back", async () => {
+    const user = userEvent.setup();
+    const { hides, shows } = setup({
+      kinds: library([
+        kind("invoice", 3, 1, own("/finance")),
+        kind("other", 6, 0, shared("/docs")),
+      ]),
+    });
+    await user.click(await screen.findByRole("button", { name: /^Other \d/u }));
+    const types = await screen.findByRole("region", { name: "Other, by type" });
+    expect(within(types).getByText("Small pictures")).toBeTruthy();
+    expect(within(types).getByText("PDFs")).toBeTruthy();
+    expect(within(types).getByText("Spreadsheets")).toBeTruthy();
+    expect(within(types).queryByText("Archives")).toBeNull();
+
+    await user.click(within(types).getByRole("button", { name: "Hide 3 small pictures" }));
+    expect(hides).toEqual([]);
+    const confirm = within(types).getByRole("group", { name: "Hide 3 small pictures?" });
+    await user.click(within(confirm).getByRole("button", { name: "Hide 3 small pictures" }));
+    expect(hides).toEqual([{ accountIds: ["a1"] }]);
+    expect(await within(types).findByText("3 small pictures hidden.")).toBeTruthy();
+
+    await user.click(within(types).getByRole("button", { name: "Show them again" }));
+    expect(shows).toEqual([{ accountIds: ["a1"], at: "2026-12-06T10:00:00.000Z" }]);
+    await vi.waitFor(() =>
+      expect(within(types).queryByText("3 small pictures hidden.")).toBeNull(),
+    );
+  });
+
+  // Guards: Save all quietly leaving hidden pictures out.
+  it("says in the save confirmation how many hidden pictures are left out", async () => {
+    const user = userEvent.setup();
+    setup({ hidden: 2 });
+    await user.click(await screen.findByRole("button", { name: "Save all 4" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("2 hidden small pictures are left out.")).toBeTruthy();
   });
 
   // Guards: a save of one issuer reaching other kinds, issuers or years.

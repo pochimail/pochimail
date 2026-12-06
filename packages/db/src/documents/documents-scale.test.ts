@@ -92,6 +92,7 @@ describe("the Documents library on 100k messages with a document each", () => {
         catalog.files(WS_A, { accountIds, unsaved: true }, { offset: 0, limit: 501 }),
       ),
       unread: await milliseconds(() => catalog.unreadCount(WS_A, accountIds)),
+      otherTypes: await milliseconds(() => catalog.otherTypes(WS_A, accountIds, 50_000)),
     };
     process.stderr.write(
       `[documents, ${MESSAGES} messages] ${Object.entries(timings)

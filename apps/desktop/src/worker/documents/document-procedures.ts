@@ -4,11 +4,13 @@ import type { AttachmentCatalog, FileCursor } from "@pochimail/documents/ports/a
 import type { AttachmentSource } from "@pochimail/documents/ports/attachment-source";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
+import { HideSmallPictures } from "@pochimail/documents/use-cases/hide-small-pictures";
 import { IndexAttachments } from "@pochimail/documents/use-cases/index-attachments";
 import { ListDocumentFiles } from "@pochimail/documents/use-cases/list-document-files";
 import { ListDocumentIssuers } from "@pochimail/documents/use-cases/list-document-issuers";
 import { ListDocumentKinds } from "@pochimail/documents/use-cases/list-document-kinds";
 import { ListDuplicates } from "@pochimail/documents/use-cases/list-duplicates";
+import { ListOtherTypes } from "@pochimail/documents/use-cases/list-other-types";
 import { ReadSavedDocument } from "@pochimail/documents/use-cases/read-saved-document";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
@@ -16,6 +18,7 @@ import {
   SaveInProgress,
   SaveUnsavedDocuments,
 } from "@pochimail/documents/use-cases/save-unsaved-documents";
+import { ShowHiddenPictures } from "@pochimail/documents/use-cases/show-hidden-pictures";
 import { TidyDocuments } from "@pochimail/documents/use-cases/tidy-documents";
 import { UntidyDocuments } from "@pochimail/documents/use-cases/untidy-documents";
 import type { Clock } from "@pochimail/kernel/clock";
@@ -212,6 +215,9 @@ export const composeDocumentProcedures = (deps: {
         destinations,
         organization,
       }),
+      otherTypes: new ListOtherTypes({ catalog: documents.catalog }),
+      hide: new HideSmallPictures({ catalog: documents.catalog, clock }),
+      show: new ShowHiddenPictures({ catalog: documents.catalog }),
       newRun: () => crypto.randomUUID(),
       recordTidy: async (run, messageIds) =>
         (await recordTidy({ workspaceId, uow, clock, ids: deps.ids, run, messageIds })).ok,

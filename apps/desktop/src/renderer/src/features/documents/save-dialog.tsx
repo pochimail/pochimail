@@ -29,6 +29,7 @@ const exampleName = (kind: DocumentKind) =>
 export function SaveDialog({
   groups,
   count,
+  hidden,
   device,
   saving,
   onSave,
@@ -38,6 +39,8 @@ export function SaveDialog({
 }: {
   readonly groups: readonly SaveGroup[];
   readonly count: number;
+  /** Small pictures the person hid: left out of the save, and said so. */
+  readonly hidden: number;
   readonly device: string;
   readonly saving: boolean;
   readonly onSave: () => void;
@@ -92,6 +95,11 @@ export function SaveDialog({
         <DialogDescription className="m-0 text-ui text-muted-foreground">
           {t("documents.confirm.note", { example: exampleName(first) })}
         </DialogDescription>
+        {hidden > 0 && (
+          <p className="m-0 text-ui text-muted-foreground">
+            {t("documents.confirm.hidden", { count: hidden })}
+          </p>
+        )}
         <DialogFooter>
           <Button variant="secondary" disabled={saving} onClick={onCancel}>
             {t("documents.confirm.cancel")}

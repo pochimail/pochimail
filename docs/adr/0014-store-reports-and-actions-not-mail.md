@@ -21,5 +21,5 @@ ADR 0009 kept message metadata at rest: subjects, snippets, sender addresses, un
 - Keep metadata (ADR 0009): rejected, privacy.
 - Store nothing between sessions: rejected; undo and sync need state.
 
-## Addendum (2026-11-29, amended 2026-12-04)
-Also kept: the sender's registrable domain (once per sender hash); per attachment its MIME type, size, extension, its kind (invoice, payslip, ID, contract, ticket or other: one value told from the name when the attachment is indexed) and, once downloaded, its SHA-256, never the file name; a saved document's path, built from kind, domain, year and a generated name; and, in settings, the folders the person chose for saved documents. Names and versions stay live, in memory. Undoing a Tidy restores generated names.
+## Addendum (2026-11-29, amended 2026-12-06)
+Also kept: the sender's registrable domain (once per sender hash); per attachment its MIME type, size, extension, its kind (one value told from the name when indexed), once downloaded its SHA-256, and the date the person hid it, if they did; never the file name; a saved document's path, built from kind, domain, year and a generated name; and, in settings, the folders the person chose for saved documents. Names and versions stay live, in memory. Undoing a Tidy restores generated names.

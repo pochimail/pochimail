@@ -1,8 +1,10 @@
 import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { documentId } from "@pochimail/documents/model/saved-document";
-import type {
-  AttachmentCatalog,
-  CatalogIssuer,
+import {
+  type AttachmentCatalog,
+  type CatalogIssuer,
+  OTHER_TYPES,
+  type OtherType,
 } from "@pochimail/documents/ports/attachment-catalog";
 import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
@@ -12,6 +14,8 @@ import { FROM, IS_SAVED, where } from "./attachment-sql.ts";
 
 const kindRow = z.object({ kind: z.enum(DOCUMENT_KINDS), n: z.number(), saved_n: z.number() });
 const yearRow = z.object({ year: z.string(), n: z.number() });
+const typeRow = z.object({ type: z.enum(OTHER_TYPES), n: z.number() });
+const hideRow = z.object({ at: z.string(), n: z.number() });
 const MONTH_KEYS = [
   "01",
   "02",
@@ -52,7 +56,7 @@ const MONTH_SUMS = MONTH_KEYS.map(
 /** The reads behind the Documents cards and month strips: counts from the stored attachments alone, one aggregate each. */
 export function createSqliteAttachmentLibrary(
   storage: Storage,
-): Pick<AttachmentCatalog, "kinds" | "years" | "issuers" | "unreadCount"> {
+): Pick<AttachmentCatalog, "kinds" | "years" | "issuers" | "unreadCount" | "otherTypes"> {
   const { all, one } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));
   return {
@@ -136,6 +140,37 @@ export function createSqliteAttachmentLibrary(
             preview: previews.get(row.domain) ?? null,
           }),
         );
+      }),
+    otherTypes: (ws, accountIds, smallBelow) =>
+      exclusive(() => {
+        const w = where(ws, { accountIds, documentKinds: ["other"] });
+        const counts = Object.fromEntries(OTHER_TYPES.map((type) => [type, 0])) as Record<
+          OtherType,
+          number
+        >;
+        for (const r of all(
+          `SELECT CASE WHEN a.kind = 'image' AND a.size < ? THEN 'small-picture' ELSE a.kind END AS type,
+             count(*) AS n
+           ${FROM} WHERE ${w.sql} GROUP BY type`,
+          smallBelow,
+          ...w.params,
+        )) {
+          const row = typeRow.parse(r);
+          counts[row.type] = row.n;
+        }
+        const hides = all(
+          `SELECT hidden_at AS at, count(*) AS n FROM attachment
+           WHERE workspace_id = ? AND account_id IN (SELECT value FROM json_each(?)) AND hidden_at IS NOT NULL
+           GROUP BY hidden_at ORDER BY hidden_at DESC`,
+          ws,
+          JSON.stringify(accountIds),
+        ).map((r) => hideRow.parse(r));
+        const [last] = hides;
+        return {
+          counts,
+          hidden: hides.reduce((total, hide) => total + hide.n, 0),
+          lastHide: last === undefined ? null : { at: last.at, count: last.n },
+        };
       }),
     unreadCount: (ws, accountIds) =>
       exclusive(() => {
