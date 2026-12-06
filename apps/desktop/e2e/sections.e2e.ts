@@ -74,7 +74,7 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
   }
 });
 
-// Guards: a section, its sender panel or its stack wider than the window (sideways scrolling), or a sidebar that needs its own scrollbar at 1024x768.
+// Guards: a section or its sender panel wider than the window (sideways scrolling), or a sidebar that needs its own scrollbar at 1024x768.
 test("every view of a section fits the window, and the sidebar fits at 1024x768", async () => {
   const running = await scanned();
   const { app, page } = running;
