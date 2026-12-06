@@ -122,11 +122,16 @@ export function createInMemoryClassification(): InMemoryClassification {
             .sort(byText)
             .slice(0, Math.max(0, limit)),
         ),
-      countByType: async (ws, accountIds) => {
+      countByType: async (ws, accountIds, receivedSince = "") => {
         const classified: Record<string, number> = {};
         let unclassified = 0;
-        for (const [key, m] of data().messages) {
-          if (!key.startsWith(`${ws}/`) || !accountIds.includes(m.accountId)) continue;
+        const counted = [...data().messages].filter(
+          ([key, m]) =>
+            key.startsWith(`${ws}/`) &&
+            accountIds.includes(m.accountId) &&
+            m.receivedAt >= receivedSince,
+        );
+        for (const [key, m] of counted) {
           if (data().derived.has(key)) classified[m.category] = (classified[m.category] ?? 0) + 1;
           else unclassified += 1;
         }

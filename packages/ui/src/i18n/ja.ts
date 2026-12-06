@@ -20,6 +20,7 @@ import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
+import { whatsNewMessages } from "./whats-new-messages.ts";
 
 /**
  * Japanese catalog. Polite です・ます register, natural product Japanese, no machine-literal
@@ -39,6 +40,7 @@ export const ja = {
   ...documentsIssuerMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
+  ...whatsNewMessages.ja,
   ...overviewMailboxMessages.ja,
 
   ...explainMessages.ja,

@@ -25,6 +25,8 @@ export interface RunScanRequest {
   readonly jobId: string;
   /** Emails already counted by earlier runs of the same job. */
   readonly processedBefore?: number;
+  /** When the job began, before any pause (ISO); the completion carries it. */
+  readonly startedAt?: string;
 }
 
 export interface RunScanOutcome {
@@ -130,7 +132,11 @@ export class RunScan {
       version: 1,
       workspaceId,
       occurredAt: clock.now().toISOString(),
-      payload: { accountId, processed },
+      payload: {
+        accountId,
+        processed,
+        ...(request.startedAt === undefined ? {} : { startedAt: request.startedAt }),
+      },
     } satisfies DomainEventOf<"ScanCompleted">;
     const completed = await uow.run(async (tx) => {
       const marked = await tx.repositories.cursors.set(workspaceId, accountId, FIRST_SCAN_DONE);

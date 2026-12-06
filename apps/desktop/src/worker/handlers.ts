@@ -230,8 +230,14 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           }),
           deps.events.subscribe("ScanCompleted", (event) => {
             if (event.payload.accountId !== accountId) return;
-            const { processed } = event.payload;
-            emit({ accountId, phase: "done", processed, total: processed });
+            const { processed, startedAt } = event.payload;
+            emit({
+              accountId,
+              phase: "done",
+              processed,
+              total: processed,
+              ...(startedAt === undefined ? {} : { startedAt: Date.parse(startedAt) }),
+            });
           }),
         ];
         return () => {

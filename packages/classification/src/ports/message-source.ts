@@ -16,10 +16,12 @@ export interface MessageSource extends UnclassifiedSource {
   /**
    * Emails of the given accounts per type, counting only mail that has a decision, plus the mail that has none yet.
    * A stored label alone is not a type: it is a default until the classifier answers, so it is never counted as one.
+   * With `receivedSince` (an ISO instant), only mail received from then on.
    */
   countByType(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
+    receivedSince?: string,
   ): AsyncResult<TypeCounts, StorageError>;
   /** Emails per topic id for the given accounts; a topic with no email may be absent. */
   countByTopic(

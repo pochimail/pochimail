@@ -133,6 +133,13 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   return <ScanStateContext.Provider value={value}>{children}</ScanStateContext.Provider>;
 }
 
+/** Each account's last scan event seen in this session, finished ones included. */
+export function useSeenProgress(): Readonly<Record<string, SeenProgress>> {
+  const state = useContext(ScanStateContext);
+  if (state === undefined) throw new Error("useSeenProgress requires ScanStatusProvider");
+  return state.progress;
+}
+
 /** The accounts with a running or paused scan, whichever accounts are selected. */
 export function useLiveScanAccountIds(): readonly string[] {
   const state = useContext(ScanStateContext);

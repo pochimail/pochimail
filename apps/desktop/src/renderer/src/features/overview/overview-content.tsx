@@ -1,9 +1,14 @@
+import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate } from "@tanstack/react-router";
+import { TYPE_LABELS } from "../../lib/type-labels.ts";
 import { useTypeCounts } from "../../lib/use-type-counts.ts";
+import { busiestType, type NewSince } from "../../lib/whats-new.ts";
+import { useWhatsNew } from "../../lib/whats-new-context.tsx";
 import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { ledgerFigures, ledgerRows } from "./mailbox-view.ts";
+import { NewLedger } from "./new-ledger.tsx";
 import type { OverviewData } from "./overview-state.ts";
 import { headlineCopy } from "./plan-copy.ts";
 import { PlanList } from "./plan-list.tsx";
@@ -13,9 +18,61 @@ import { ReadSlot } from "./read-slot.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
 import { WeekLedger } from "./week-ledger.tsx";
 
+/** After a check that brought mail not looked at yet: how much, how much is from people, and the section with the most. */
+function NewVoice({
+  news,
+  onSee,
+}: {
+  readonly news: NewSince;
+  readonly onSee: (type: EmailType) => void;
+}) {
+  const t = useT();
+  const next = busiestType(news);
+  const people = news.types.personal ?? 0;
+  return (
+    <PochiVoice state="celebrate">
+      <PochiVoiceTitle>{t("new.title", { count: news.total })}</PochiVoiceTitle>
+      {people > 0 && <PochiVoiceDetail>{t("new.people", { count: people })}</PochiVoiceDetail>}
+      {next !== undefined && (
+        <div className="mt-3">
+          <Button onClick={() => onSee(next)}>
+            {t("new.see", { count: news.types[next] ?? 0, section: t(TYPE_LABELS[next]) })}
+          </Button>
+        </div>
+      )}
+    </PochiVoice>
+  );
+}
+
+/** Pochi's sentence for today and her one action, with the words beside it. */
+function TodayVoice({
+  today,
+  onReview,
+}: {
+  readonly today: Today;
+  readonly onReview: (target: ReviewTarget) => void;
+}) {
+  const t = useT();
+  const copy = headlineCopy(today, t);
+  const { action } = copy;
+  return (
+    <PochiVoice state={pochiState(today.line)}>
+      <PochiVoiceTitle>{copy.title}</PochiVoiceTitle>
+      {copy.detail === undefined ? null : <PochiVoiceDetail>{copy.detail}</PochiVoiceDetail>}
+      {action === undefined ? null : (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Button onClick={() => onReview(action.target)}>{action.label}</Button>
+          <p className="m-0 text-ui text-muted-foreground">{action.note}</p>
+        </div>
+      )}
+    </PochiVoice>
+  );
+}
+
 /**
  * Pochi's sentence and her one action, then the plan (or This week on a quiet day) beside the Your mailbox ledger,
- * which keeps its column when there is neither; the two stack when the screen is narrow.
+ * which keeps its column when there is neither; the two stack when the screen is narrow. After a check that brought
+ * something new, Pochi says so and New since your last check takes the plan's place.
  */
 export function OverviewContent({
   today,
@@ -23,6 +80,7 @@ export function OverviewContent({
   account,
   accountIds,
   loaded,
+  unsorted,
   scope,
 }: {
   readonly today: Today;
@@ -31,6 +89,8 @@ export function OverviewContent({
   readonly account: string | undefined;
   readonly accountIds: readonly string[];
   readonly loaded: boolean;
+  /** Emails with no type yet: the sidebar's count. */
+  readonly unsorted: number;
   /** Whose numbers these are: the account, or how many. */
   readonly scope: string;
 }) {
@@ -39,35 +99,37 @@ export function OverviewContent({
   const navigate = useNavigate();
   const mailbox = useMailboxQuery(account);
   const counts = useTypeCounts(accountIds, loaded);
-  const quiet = today.line.kind === "quiet";
+  const { news } = useWhatsNew();
+  const quiet = news === null && today.line.kind === "quiet";
   const week = useWeekQuery(account, quiet);
-  const copy = headlineCopy(today, t);
-  const { action } = copy;
   const rows =
     mailbox.data === undefined || counts.data === undefined
       ? undefined
       : ledgerRows(mailbox.data, counts.data);
+  const accountSearch = account === undefined ? {} : { account };
+  const see = (type: EmailType) =>
+    void navigate({ to: "/type/$typeId", params: { typeId: type }, search: accountSearch });
   const review = ({ category, review }: ReviewTarget) =>
     void navigate({
       to: "/type/$typeId",
       params: { typeId: category },
-      search: { ...(account === undefined ? {} : { account }), review },
+      search: { ...accountSearch, review },
     });
 
   return (
     <>
-      <PochiVoice state={pochiState(today.line)}>
-        <PochiVoiceTitle>{copy.title}</PochiVoiceTitle>
-        {copy.detail === undefined ? null : <PochiVoiceDetail>{copy.detail}</PochiVoiceDetail>}
-        {action === undefined ? null : (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Button onClick={() => review(action.target)}>{action.label}</Button>
-            <p className="m-0 text-ui text-muted-foreground">{action.note}</p>
-          </div>
-        )}
-      </PochiVoice>
+      {news === null ? (
+        <TodayVoice today={today} onReview={review} />
+      ) : (
+        <NewVoice news={news} onSee={see} />
+      )}
       <div className="grid items-start gap-x-11 gap-y-10 @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)]">
-        {today.items.length > 0 && <PlanList items={today.items} t={t} onReview={review} />}
+        {news !== null && counts.data !== undefined && (
+          <NewLedger news={news} counts={counts.data} unsorted={unsorted} t={t} locale={locale} />
+        )}
+        {news === null && today.items.length > 0 && (
+          <PlanList items={today.items} t={t} onReview={review} />
+        )}
         {quiet && (
           <ReadSlot
             ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}

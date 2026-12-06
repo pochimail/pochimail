@@ -37,6 +37,7 @@
     "./rules/rules-classifier": "./src/rules/rules-classifier.ts",
     "./testing/*": "./src/testing/*.ts",
     "./use-cases/classify-batch": "./src/use-cases/classify-batch.ts",
+    "./use-cases/count-arrivals": "./src/use-cases/count-arrivals.ts",
     "./use-cases/count-topics": "./src/use-cases/count-topics.ts",
     "./use-cases/count-types": "./src/use-cases/count-types.ts",
     "./use-cases/count-unclassified": "./src/use-cases/count-unclassified.ts",

@@ -28,10 +28,14 @@ const setup = async (execute: Execute) => {
   // ScanRunner only reads accounts; the rest of the unit of work is not touched here.
   const uow = accounts.uow as unknown as WorkflowUnitOfWork;
   let jobs = 0;
+  // Each read is a minute later, so a start time taken again on resume would differ.
+  let minutes = 0;
+  const clock = { now: () => new Date(Date.UTC(2026, 0, 1, 0, minutes++)) };
   const scanFor = vi.fn(() => ({ execute }) as unknown as RunScan);
   const runner = new ScanRunner({
     uow,
     workspaceId: WS_A,
+    clock,
     newJobId: () => `job-${++jobs}`,
     scanFor,
   });
@@ -49,7 +53,7 @@ describe("ScanRunner", () => {
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
-  it("resume right after pause waits for the paused run to settle, so two runs never overlap (guards two runs advancing one cursor)", async () => {
+  it("resume right after pause waits for the paused run to settle, so two runs never overlap and both carry the job's start (guards two runs advancing one cursor, and a check counting new mail from its resume)", async () => {
     let inFlight = 0;
     let maxInFlight = 0;
     let release: () => void = () => {};
@@ -57,8 +61,10 @@ describe("ScanRunner", () => {
       release = resolve;
     });
     const starts: (number | undefined)[] = [];
+    const startedAt: (string | undefined)[] = [];
     const execute: Execute = async (request) => {
       starts.push(request.processedBefore);
+      startedAt.push(request.startedAt);
       inFlight += 1;
       maxInFlight = Math.max(maxInFlight, inFlight);
       const first = starts.length === 1;
@@ -79,6 +85,7 @@ describe("ScanRunner", () => {
     await runner.idle();
     expect(maxInFlight).toBe(1);
     expect(starts).toEqual([0, 5]); // the second run continues from what the first one counted
+    expect(startedAt).toEqual(["2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z"]);
   });
 
   it("a failed run can be started again and does not block the account (guards a stuck failed job)", async () => {

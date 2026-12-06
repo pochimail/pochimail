@@ -276,8 +276,8 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-inset"
       className={cn(
-        // >= 760px the content sits in a rounded panel; below it, it runs edge to edge.
-        "min-h-0 min-w-0 overflow-y-auto @min-tablet:m-2 @min-tablet:rounded-2xl @min-tablet:bg-card @max-phone:row-start-2",
+        // >= 760px the content sits in a rounded panel; below it, it runs edge to edge, on the same card colour.
+        "min-h-0 min-w-0 overflow-y-auto bg-card @min-tablet:m-2 @min-tablet:rounded-2xl @max-phone:row-start-2",
         className,
       )}
       {...props}

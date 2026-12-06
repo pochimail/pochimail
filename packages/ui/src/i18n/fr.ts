@@ -20,6 +20,7 @@ import { sectionPlanMessages } from "./section-plan-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
+import { whatsNewMessages } from "./whats-new-messages.ts";
 
 /**
  * French catalog. Typed against the English keys: a missing key or a renamed placeholder fails
@@ -39,6 +40,7 @@ export const fr = {
   ...documentsIssuerMessages.fr,
   ...overviewMessages.fr,
   ...overviewPlanMessages.fr,
+  ...whatsNewMessages.fr,
   ...overviewMailboxMessages.fr,
 
   ...explainMessages.fr,

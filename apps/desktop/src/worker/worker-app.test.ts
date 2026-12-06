@@ -86,6 +86,7 @@ describe("worker app over the real IPC layer", () => {
     expect(progress.at(-1)).toMatchObject({
       phase: "done",
       processed: accountSize(FIRST_ACCOUNT),
+      startedAt: expect.any(Number),
     });
     const scoped = await client.call("digest.get", { accountId: FIRST_ACCOUNT });
     expect(scoped).toMatchObject({ ready: true });
@@ -218,6 +219,25 @@ describe("worker app over the real IPC layer", () => {
     expect(all.cleanable.map((c) => c.count)).toEqual(
       [...all.cleanable.map((c) => c.count)].sort((a, b) => b - a),
     );
+    close();
+  });
+
+  // Guards: what is new counted over the wrong account or from the wrong instant.
+  it("mailbox.arrivals counts each account's mail from its own instant, per type", async () => {
+    const { client, app, close } = await connect();
+    const [first, second] = mailbox.accounts.map((a) => a.id);
+    if (first === undefined || second === undefined) throw new Error("two accounts expected");
+    for (const id of [first, second]) await client.call("scan.start", { accountId: id });
+    await app.idle();
+    const arrivals = await client.call("mailbox.arrivals", {
+      windows: [
+        { accountId: first, since: 0 },
+        { accountId: second, since: Date.UTC(2100, 0, 1) },
+      ],
+    });
+    expect(arrivals.map((found) => found.accountId)).toEqual([first, second]);
+    expect(arrivals[0]?.types).toEqual(await client.call("mailbox.types", { accountIds: [first] }));
+    expect(Object.values(arrivals[1]?.types ?? {}).every((n) => n === 0)).toBe(true);
     close();
   });
 

@@ -35,6 +35,7 @@ export function wireScans(deps: {
   const scans = new ScanRunner({
     uow,
     workspaceId,
+    clock,
     newJobId: adapters.newJobId,
     scanFor: (account, { announceFailure }) => {
       const run = new RunScan({

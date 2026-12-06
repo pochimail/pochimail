@@ -1,4 +1,5 @@
 import type { Account } from "@pochimail/accounts/model/account";
+import type { Clock } from "@pochimail/kernel/clock";
 import { type AsyncResult, createCancelSource } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import { InvalidStateError, NotFound } from "@pochimail/kernel/errors";
@@ -17,6 +18,8 @@ interface Job {
   readonly accountId: AccountId;
   /** Whether a failed run is announced with `ScanFailed`; a quiet retry by the scheduler says nothing. */
   readonly announceFailure: boolean;
+  /** When the job was created (ISO): a resumed run keeps it. */
+  readonly startedAt: string;
   status: ScanJobStatus;
   /** Set while paused; a user pause always replaces a power pause. */
   pausedBy: PauseSource | undefined;
@@ -33,6 +36,7 @@ interface Job {
 export interface ScanRunnerDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
+  readonly clock: Clock;
   /** A new, unique job id. */
   readonly newJobId: () => string;
   /** The scan for one account; the composition root wires its provider and classifier. */
@@ -173,6 +177,7 @@ export class ScanRunner {
       id: this.deps.newJobId(),
       accountId,
       announceFailure,
+      startedAt: this.deps.clock.now().toISOString(),
       status: "running",
       pausedBy: undefined,
       processed: 0,
@@ -208,9 +213,10 @@ export class ScanRunner {
           await (async () =>
             this.deps
               .scanFor(found.value, { announceFailure: job.announceFailure })
-              .execute({ jobId: job.id, processedBefore: job.processed }, stop.signal))().catch(
-            () => undefined,
-          )
+              .execute(
+                { jobId: job.id, processedBefore: job.processed, startedAt: job.startedAt },
+                stop.signal,
+              ))().catch(() => undefined)
         : undefined;
       if (outcome?.ok) {
         job.processed = outcome.value.processed;

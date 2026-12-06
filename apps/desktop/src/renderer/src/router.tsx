@@ -30,6 +30,7 @@ import { WelcomePage } from "./features/welcome/welcome-page.tsx";
 import { ErrorScreen } from "./lib/error-screen.tsx";
 import { isReviewFilter, type ReviewFilter } from "./lib/review-filter.ts";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
+import { WhatsNewProvider } from "./lib/whats-new-context.tsx";
 
 export type RouterContext = {
   getWorkerClient(): Promise<RpcClient>;
@@ -71,7 +72,9 @@ const shellRoute = createRoute({
   component: function ShellRoute() {
     return (
       <ScanStatusProvider>
-        <AppFrame pose={useIdlePose()} />
+        <WhatsNewProvider>
+          <AppFrame pose={useIdlePose()} />
+        </WhatsNewProvider>
       </ScanStatusProvider>
     );
   },

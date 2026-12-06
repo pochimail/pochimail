@@ -29,6 +29,7 @@ import {
   SidebarMenuLabel,
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
+import { SidebarMenuNew } from "@pochimail/ui/components/sidebar-menu-new";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   AtSignIcon,
@@ -117,6 +118,7 @@ function Frame({
                       <SidebarMenuButton href="#type" tone="muted" tooltip={label}>
                         <Icon className={count === 0 ? "opacity-60" : undefined} />
                         <SidebarMenuLabel>{label}</SidebarMenuLabel>
+                        {label === "Newsletters" ? <SidebarMenuNew>+14</SidebarMenuNew> : null}
                         <SidebarMenuBadge>{count.toLocaleString("en")}</SidebarMenuBadge>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

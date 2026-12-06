@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
+import { checkWithNewMail } from "./test-support/whats-new.ts";
 
 const SIZES = [
   { width: 720, height: 560 },
@@ -37,6 +38,54 @@ test("the Overview fits the window width at every size, with the plan and Your m
       );
       expect(overflow, `${size.width}×${size.height}`).toBe(0);
     }
+    expect(problems).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
+// Guards: a check that ends without saying what came in, a toast on Overview itself, badges that never clear, or a second scan bar.
+test("after a check with new mail: a toast elsewhere, sage badges until opened, and Overview says what came in", async () => {
+  const { app, page, open, close, problems } = await launchApp({
+    firstRun: true,
+    scanPaceMs: FIRST_SCAN_PACE_MS,
+  });
+  try {
+    await open("/welcome");
+    await walkToSetup(page);
+    await startChecking(page);
+    await waitForScan(page);
+    await checkWithNewMail(page, open, "/activity");
+    const nav = page.getByRole("navigation", { name: copy("nav.label") });
+    await expect(page.getByText(/^Check done: \d+ new emails?$/)).toBeVisible({ timeout: 30_000 });
+    await expect(nav.locator('[data-slot="sidebar-menu-new"]').first()).toBeVisible();
+    expect(await page.locator('[data-slot="scan-progress"]').count()).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: copy("new.toastAction") }).click();
+    await expect(page.getByRole("region", { name: copy("new.ledger") })).toBeVisible();
+    const title = await page
+      .getByText(/^Done\. \d+ emails? came in since your last check\.$/)
+      .textContent();
+    const rows = await page
+      .getByRole("region", { name: copy("new.ledger") })
+      .locator('[data-slot="ledger-trend"]')
+      .allTextContents();
+    const sum = rows.reduce((total, row) => total + Number(row.replace(/\D/g, "")), 0);
+    expect(title).toContain(`${sum} `);
+    const screen = page.locator('[data-slot="sidebar-inset"]');
+    for (const size of SIZES) {
+      await app.evaluate(({ BrowserWindow }, next) => {
+        BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
+      }, size);
+      await page.waitForFunction((next) => innerWidth === next.width, size);
+      const overflow = await screen.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      );
+      expect(overflow, `${size.width}×${size.height}`).toBe(0);
+    }
+    const badges = await nav.locator('[data-slot="sidebar-menu-new"]').count();
+    const first = nav.locator('[data-slot="sidebar-menu-new"]').first();
+    await first.locator("xpath=ancestor::a").click();
+    await expect(nav.locator('[data-slot="sidebar-menu-new"]')).toHaveCount(badges - 1);
     expect(problems).toEqual([]);
   } finally {
     await close();
