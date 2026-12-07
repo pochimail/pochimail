@@ -59,10 +59,12 @@ export function SaveDialog({
             <li key={group.kind ?? "default"} className="flex items-start gap-3 py-3">
               <FolderIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-2" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="break-words font-medium">
-                  {group.folder}
+                <span className="flex min-w-0 items-baseline gap-2 font-medium">
+                  <span className="truncate" title={group.folder}>
+                    {group.folder}
+                  </span>
                   {group.kind === null && (
-                    <span className="ml-2 text-caption font-normal text-muted-foreground">
+                    <span className="shrink-0 text-caption font-normal text-muted-foreground">
                       {t("documents.confirm.default")}
                     </span>
                   )}
