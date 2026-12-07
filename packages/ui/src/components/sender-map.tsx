@@ -120,7 +120,7 @@ function SenderMap({ senders, smaller, onSelect, children, className, ...props }
                 data-pick={sender.pick ? "true" : undefined}
                 onClick={() => onSelect(sender.id)}
                 style={placeOf(box)}
-                className="group absolute cursor-pointer rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
+                className="group absolute rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
               >
                 <BoxFace
                   tone={sender.pick ? "pick" : "plain"}

@@ -31,9 +31,10 @@ export function KindCards({
     <ul className="m-0 grid list-none grid-cols-6 @max-desktop:grid-cols-3 gap-3 p-0 @max-compact:grid-cols-1 @max-compact:gap-0 @max-compact:divide-y @max-compact:divide-border">
       {kinds.map((row) => {
         const name = t(`documents.kind.${row.kind}`);
+        const destination = destinationText(t, row.destination);
         return (
           <li key={row.kind} className="flex">
-            <KindCard className="flex-1">
+            <KindCard className="flex-1" title={destination}>
               <KindCardSelect
                 aria-pressed={shown === row.kind}
                 disabled={row.count === 0}
@@ -57,9 +58,9 @@ export function KindCards({
                 )}
               </p>
               <KindCardDestination>
-                <span className="inline-flex min-w-0 items-start gap-1.5">
+                <span className="flex min-w-0 flex-1 basis-0 items-start gap-1.5">
                   <FolderIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                  <span className="min-w-0 break-words">{destinationText(t, row.destination)}</span>
+                  <span className="min-w-0 line-clamp-3 wrap-anywhere">{destination}</span>
                 </span>
                 <Button
                   variant="link"

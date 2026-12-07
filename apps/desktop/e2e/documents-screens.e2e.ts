@@ -30,6 +30,8 @@ async function shoot(options: {
     await open("/documents");
     await expect(page.getByText(options.ready)).toBeVisible({ timeout: 30_000 });
     await settledPages(page);
+    // The CI display's pointer rests mid-window, over a card that answers hover: the picture is of the screen at rest.
+    await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot(`${options.name}.png`, {
       mask: [page.locator('[data-slot="scan-status-line"]')],
     });
