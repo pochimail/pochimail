@@ -23,7 +23,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "No sender here is an easy yes for me: you open their mail now and then, or I’m not sure what it is. {count, plural, =0 {Nothing needs you.} one {Decide what happens to this # sender. Nothing moves until you confirm.} other {Decide what happens to these # senders, one by one or in the list. Nothing moves until you confirm.}}",
+      text: "No sender here is an easy yes for me: you open their mail now and then, or I’m not sure what it is. {count, plural, =0 {Nothing needs you.} one {Decide what happens to this # sender. Nothing moves until you confirm.} other {Decide what happens to these # senders in the list. Nothing moves until you confirm.}}",
       params: ["count"],
     },
     "section.group.sure": { text: "I’m sure", params: [] },
@@ -95,7 +95,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "Aucun expéditeur ici n’est un oui facile pour moi : vous ouvrez leurs emails de temps en temps, ou je ne sais pas ce que c’est. {count, plural, =0 {Rien ne vous attend.} one {Décidez du sort de cet expéditeur. Rien ne bouge avant votre confirmation.} other {Décidez du sort de ces # expéditeurs, un par un ou dans la liste. Rien ne bouge avant votre confirmation.}}",
+      text: "Aucun expéditeur ici n’est un oui facile pour moi : vous ouvrez leurs emails de temps en temps, ou je ne sais pas ce que c’est. {count, plural, =0 {Rien ne vous attend.} one {Décidez du sort de cet expéditeur. Rien ne bouge avant votre confirmation.} other {Décidez du sort de ces # expéditeurs dans la liste. Rien ne bouge avant votre confirmation.}}",
       params: ["count"],
     },
     "section.group.sure": { text: "J’en suis sûr", params: [] },
@@ -164,7 +164,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "ここには迷わず片付けられる送信者がいません。ときどき開いているか、何のメールか判断できないためです。{count, plural, =0 {対応は不要です。} other {#人の送信者をどうするか、1人ずつまたはリストで決めてください。確定するまで何も動きません。}}",
+      text: "ここには迷わず片付けられる送信者がいません。ときどき開いているか、何のメールか判断できないためです。{count, plural, =0 {対応は不要です。} other {#人の送信者をどうするか、リストで決めてください。確定するまで何も動きません。}}",
       params: ["count"],
     },
     "section.group.sure": { text: "確信あり", params: [] },
