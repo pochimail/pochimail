@@ -28,7 +28,7 @@ const mapOf = (all: SenderBox[]): Pick<SenderMapProps, "senders" | "smaller"> =>
       id: "smaller",
       label: `${tail.length} smaller senders`,
       value: emails,
-      valueLabel: `${formatCount(emails, "en")} emails`,
+      valueLabel: `${formatCount(emails, "en")} emails · In the List view`,
       picks: picks > 0 ? `${picks} picks` : undefined,
     },
   };

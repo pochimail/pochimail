@@ -75,31 +75,15 @@ const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
       })
     : t("section.pochi.none", { count: totals.call.senders });
 
-/** The link to the next section once a plan is done, else the one-by-one stack while senders wait for the person. */
-function VoiceAction({
-  type,
-  done,
-  onOneByOne,
-  t,
-}: {
-  readonly type: CleanupType;
-  readonly done: boolean;
-  readonly onOneByOne: (() => void) | undefined;
-  readonly t: T;
-}) {
+/** The link to the next section once a plan is done. */
+function NextSection({ type, t }: { readonly type: CleanupType; readonly t: T }) {
   const next = NEXT[type];
-  if (done && next !== null)
-    return (
-      <Button asChild variant="secondary">
-        <Link to="/type/$typeId" params={{ typeId: next }} search={carryAccount}>
-          {t("section.next", { name: t(TYPE_LABELS[next]) })}
-        </Link>
-      </Button>
-    );
-  if (done || onOneByOne === undefined) return null;
+  if (next === null) return null;
   return (
-    <Button variant="ghost" onClick={onOneByOne}>
-      {t("section.group.oneByOne")}
+    <Button asChild variant="secondary">
+      <Link to="/type/$typeId" params={{ typeId: next }} search={carryAccount}>
+        {t("section.next", { name: t(TYPE_LABELS[next]) })}
+      </Link>
     </Button>
   );
 }
@@ -113,7 +97,6 @@ export function SectionVoice({
   outcome,
   undone,
   onUndo,
-  onOneByOne,
   t,
 }: {
   readonly type: CleanupType;
@@ -125,8 +108,6 @@ export function SectionVoice({
   /** The plan was taken back: Undo is gone. */
   readonly undone: boolean;
   readonly onUndo: (batchIds: readonly string[]) => void;
-  /** Opens the one-by-one stack; left out while it is open or nobody is the person's call. */
-  readonly onOneByOne: (() => void) | undefined;
   readonly t: T;
 }) {
   if (busy || senders.preparing)
@@ -138,7 +119,7 @@ export function SectionVoice({
   return (
     <PochiLine
       state={outcome === null ? "idle" : "celebrate"}
-      action={<VoiceAction type={type} done={outcome !== null} onOneByOne={onOneByOne} t={t} />}
+      action={outcome === null ? null : <NextSection type={type} t={t} />}
     >
       {outcome === null ? (
         pickSentence(type, totals, t)

@@ -20,7 +20,7 @@ export const mapBoxesOf = (rows: readonly SectionRow[]): MapBox[] =>
 
 /**
  * The section as a treemap: area is emails, striped when Pochi would act on the sender. Every sender of the section
- * not drawn shares one tail box, which opens the list.
+ * not drawn shares one tail box, which says the List view holds them.
  */
 export function SenderMapView({
   rows,
@@ -29,7 +29,6 @@ export function SenderMapView({
   isPicked,
   selected,
   onOpen,
-  onTail,
   t,
   locale,
 }: {
@@ -40,7 +39,6 @@ export function SenderMapView({
   readonly isPicked: (row: SectionRow) => boolean;
   readonly selected: string | null;
   readonly onOpen: (row: SectionRow) => void;
-  readonly onTail: () => void;
   readonly t: T;
   readonly locale: string;
 }) {
@@ -77,14 +75,13 @@ export function SenderMapView({
               id: SMALLER,
               label: t("section.map.smaller", { count: tailSenders }),
               value: tailEmails,
-              valueLabel: t("review.row.emails", { count: tailEmails }),
+              valueLabel: `${t("review.row.emails", { count: tailEmails })} · ${t("section.map.inList")}`,
             }
           : undefined
       }
       onSelect={(id) => {
         const row = byKey.get(id);
-        if (row === undefined) onTail();
-        else onOpen(row);
+        if (row !== undefined) onOpen(row);
       }}
     >
       {t("section.map.caption")}
