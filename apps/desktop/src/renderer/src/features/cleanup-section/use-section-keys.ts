@@ -55,33 +55,25 @@ function keyAction(
 const clamp = (at: number, length: number) => Math.min(Math.max(length - 1, 0), Math.max(0, at));
 
 /**
- * The section's keys while it is on screen: j/k move between senders (or cards of the one-by-one stack), x picks,
- * e # u decide, h picks a protected sender after its confirm line, z takes back the last plan change.
+ * The section's keys while it is on screen: j/k move between senders, x picks,
+ * e # u decide, h picks a protected sender after its confirm line, z takes back the last plan change. `focus` moves the keys to a sender the person opened.
  */
 export function useSectionKeys({
   rows,
-  stack,
-  stacking,
   plan,
   enabled,
 }: {
   /** The senders the list shows, in order; none while the map is on screen, so a row key never acts on a sender out of sight. */
   readonly rows: readonly SectionRow[];
-  /** The one-by-one stack's senders, while it is open. */
-  readonly stack: readonly SectionRow[];
-  readonly stacking: boolean;
   readonly plan: PlanKeys;
   readonly enabled: boolean;
 }) {
   const [focused, setFocused] = useState<string | null>(null);
-  const [stackAt, setStackAt] = useState(0);
-  const focusedRow = rows.find((row) => rowKey(row) === focused);
-  const current = stacking ? stack[stackAt] : focusedRow;
+  const current = rows.find((row) => rowKey(row) === focused);
 
   useEffect(() => {
     if (!enabled) return;
     const move = (step: number) => {
-      if (stacking) return setStackAt((at) => clamp(at + step, stack.length + 1));
       const at = rows.findIndex((row) => rowKey(row) === focused);
       const next = rows[clamp(at + step, rows.length)];
       if (next !== undefined) setFocused(rowKey(next));
@@ -95,11 +87,7 @@ export function useSectionKeys({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [enabled, stacking, rows, stack, focused, current, plan]);
+  }, [enabled, rows, focused, current, plan]);
 
-  return {
-    focused,
-    stackAt,
-    moveStack: (step: number) => setStackAt((at) => clamp(at + step, stack.length + 1)),
-  };
+  return { focused, focus: setFocused };
 }

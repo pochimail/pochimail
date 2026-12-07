@@ -20,7 +20,7 @@ type SmallerSenders = ChartPoint & {
 type SenderMapProps = Omit<React.ComponentProps<"div">, "children" | "onSelect"> & {
   /** The senders that get their own box (see `splitTail`). `label` is the name, `valueLabel` the count in words. */
   senders: SenderBox[];
-  /** The one box that groups the long tail, with its own words. It selects like a sender. */
+  /** The one box that groups the long tail, with its own words. It is not a button: say in `valueLabel` where those senders are. */
   smaller?: SmallerSenders | undefined;
   /** Gets the `id` of the box that was chosen. */
   onSelect: (id: string) => void;
@@ -43,68 +43,56 @@ const toneClass: Record<Tone, string> = {
   smaller: "border-dashed border-ink-3 text-muted-foreground",
 };
 
-type MapBoxProps = {
+/** Where a box sits in the map, in percent of the map. */
+const placeOf = (box: TreemapBox): React.CSSProperties => ({
+  left: pct(box.x, MAP_WIDTH),
+  top: pct(box.y, MAP_HEIGHT),
+  width: pct(box.width, MAP_WIDTH),
+  height: pct(box.height, MAP_HEIGHT),
+  padding: GAP_PX,
+});
+
+type BoxFaceProps = {
   tone: Tone;
   point: ChartPoint;
-  box: TreemapBox;
   hatchId: string;
-  onSelect: (id: string) => void;
   selected?: boolean | undefined;
   children?: React.ReactNode;
 };
 
-/** One box of the map: a button that reports its point's id. */
-function MapBox({ tone, point, box, hatchId, onSelect, selected, children }: MapBoxProps) {
+/** What a box shows: its name and its count, striped when it is a pick. */
+function BoxFace({ tone, point, hatchId, selected, children }: BoxFaceProps) {
   return (
-    <button
-      type="button"
-      title={point.label}
-      aria-pressed={selected === undefined ? undefined : selected}
-      data-slot={tone === "smaller" ? "sender-smaller" : "sender-box"}
-      data-pick={tone === "pick" ? "true" : undefined}
-      onClick={() => onSelect(point.id)}
-      style={{
-        left: pct(box.x, MAP_WIDTH),
-        top: pct(box.y, MAP_HEIGHT),
-        width: pct(box.width, MAP_WIDTH),
-        height: pct(box.height, MAP_HEIGHT),
-        padding: GAP_PX,
-      }}
-      className="group absolute rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
+    <span
+      className={cn(
+        surface,
+        "group-hover:border-ink-1 forced-colors:border-[CanvasText]",
+        toneClass[tone],
+        selected && "border-2 border-foreground",
+      )}
     >
+      {tone === "pick" ? (
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
+          <rect width="100%" height="100%" fill={`url(#${hatchId})`} />
+        </svg>
+      ) : null}
       <span
         className={cn(
-          surface,
-          "group-hover:border-ink-1 forced-colors:border-[CanvasText]",
-          toneClass[tone],
-          selected && "border-2 border-foreground",
+          "relative flex min-w-0 flex-col",
+          tone === "pick" && "w-fit max-w-full rounded-bar bg-pick-soft px-1 text-pick-ink",
         )}
       >
-        {tone === "pick" ? (
-          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
-            <rect width="100%" height="100%" fill={`url(#${hatchId})`} />
-          </svg>
-        ) : null}
-        <span
-          className={cn(
-            "relative flex min-w-0 flex-col",
-            tone === "pick" && "w-fit max-w-full rounded-bar bg-pick-soft px-1 text-pick-ink",
-          )}
-        >
-          <span className="truncate font-semibold">{point.label}</span>
-          <span
-            className={cn("truncate tabular-nums", tone === "plain" && "text-muted-foreground")}
-          >
-            {point.valueLabel}
-          </span>
-          {children}
+        <span className="truncate font-semibold">{point.label}</span>
+        <span className={cn("truncate tabular-nums", tone === "plain" && "text-muted-foreground")}>
+          {point.valueLabel}
         </span>
+        {children}
       </span>
-    </button>
+    </span>
   );
 }
 
-/** A squarified treemap: one box per sender, area = emails, striped when it is Pochi's pick, the long tail in one dashed box. Every box is a button. */
+/** A squarified treemap: one box per sender, area = emails, striped when it is Pochi's pick, the long tail in one dashed box. Every sender box is a button; the tail box only shows. */
 function SenderMap({ senders, smaller, onSelect, children, className, ...props }: SenderMapProps) {
   const hatchId = React.useId();
   const entries = [...senders, ...(smaller ? [smaller] : [])];
@@ -123,28 +111,38 @@ function SenderMap({ senders, smaller, onSelect, children, className, ...props }
           const sender = senderById.get(box.id);
           if (sender)
             return (
-              <MapBox
+              <button
                 key={sender.id}
-                tone={sender.pick ? "pick" : "plain"}
-                point={sender}
-                box={box}
-                hatchId={hatchId}
-                onSelect={onSelect}
-                selected={sender.selected}
-              />
+                type="button"
+                title={sender.label}
+                aria-pressed={sender.selected === undefined ? undefined : sender.selected}
+                data-slot="sender-box"
+                data-pick={sender.pick ? "true" : undefined}
+                onClick={() => onSelect(sender.id)}
+                style={placeOf(box)}
+                className="group absolute rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
+              >
+                <BoxFace
+                  tone={sender.pick ? "pick" : "plain"}
+                  point={sender}
+                  hatchId={hatchId}
+                  selected={sender.selected}
+                />
+              </button>
             );
           if (!smaller) return null;
           return (
-            <MapBox
+            <div
               key={smaller.id}
-              tone="smaller"
-              point={smaller}
-              box={box}
-              hatchId={hatchId}
-              onSelect={onSelect}
+              title={smaller.label}
+              data-slot="sender-smaller"
+              style={placeOf(box)}
+              className="absolute"
             >
-              {smaller.picks ? <span className="truncate">{smaller.picks}</span> : null}
-            </MapBox>
+              <BoxFace tone="smaller" point={smaller} hatchId={hatchId}>
+                {smaller.picks ? <span className="truncate">{smaller.picks}</span> : null}
+              </BoxFace>
+            </div>
           );
         })}
       </div>

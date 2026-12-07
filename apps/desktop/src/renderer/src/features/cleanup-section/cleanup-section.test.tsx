@@ -735,6 +735,69 @@ describe("a cleanup section", () => {
     expect(await selected("List")).toBe("true");
   });
 
+  // Guards: a map box and a list name opening different things, or a panel left open for a sender the new view does not show.
+  it("opens the same panel from a map box or a list name, and switching the view closes it with focus on the switch", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion");
+    const panel = () => screen.queryByRole("button", { name: "Close" });
+    const [box] = await screen.findAllByRole("button", { name: /^Sender sure1/u });
+    await user.click(box as HTMLElement);
+    expect(await screen.findByRole("region", { name: "Sender sure1" })).toBeTruthy();
+    const list = screen.getByRole("tab", { name: "List" });
+    await user.click(list);
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(list);
+    const name = await screen.findByRole("button", { name: "Sender sure1" });
+    await user.click(name);
+    expect(await screen.findByRole("region", { name: "Sender sure1" })).toBeTruthy();
+    expect(name.getAttribute("aria-current")).toBe("true");
+    await user.click(screen.getByRole("tab", { name: "Map" }));
+    expect(panel()).toBeNull();
+  });
+
+  // Guards: the map's tail box switching to the List view as if it were a sender.
+  it("says the smaller senders are in the List view, and their box is not a button", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion", {
+      "review.section": () => ({
+        sure: { senders: 30, emails: 400, sizeBytes: 2_000_000, unsubscribable: 30 },
+        call: totalsOf(GROUPS.call),
+        kept: totalsOf([]),
+        protected: totalsOf(GROUPS.protected),
+      }),
+    });
+    await user.click(await screen.findByRole("tab", { name: "Map" }));
+    await screen.findAllByRole("button", { name: /^Sender sure1/u });
+    const tail = document.querySelector('[data-slot="sender-smaller"]');
+    expect(tail?.textContent).toMatch(/28 smaller senders.*In the List view/u);
+    expect(screen.queryByRole("button", { name: /smaller senders/u })).toBeNull();
+  });
+
+  // Guards: a sender still open after the person moved to another section.
+  it("closes the open sender when another section opens", async () => {
+    const user = userEvent.setup();
+    const { router } = setup("/type/promotion");
+    const [box] = await screen.findAllByRole("button", { name: /^Sender sure1/u });
+    await user.click(box as HTMLElement);
+    expect(await screen.findByRole("region", { name: "Sender sure1" })).toBeTruthy();
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "newsletter" } });
+    await screen.findAllByRole("button", { name: /^Sender sure1/u });
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  // Guards: e pressed after opening a sender from the list doing nothing, or deciding another sender than the one in the panel.
+  it("moves the keys to a sender opened from the list, so e archives the sender in the panel", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion");
+    await user.click(await screen.findByRole("tab", { name: "List" }));
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.keyboard("e");
+    const panel = await screen.findByRole("region", { name: "Sender call" });
+    expect(
+      within(panel).getByRole("button", { name: "Archive" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
   // Guards: a line that leaves the person guessing why nothing is picked, or a confirmation that says neither how many nor where.
   it("says plainly why nothing is picked, and the confirmation names the act, where the mail goes and the undo", async () => {
     const user = userEvent.setup();

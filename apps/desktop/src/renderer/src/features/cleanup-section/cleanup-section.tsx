@@ -8,7 +8,6 @@ import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
-import { DecideStack } from "./decide-stack.tsx";
 import { PlanBar } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
@@ -32,13 +31,7 @@ import {
 } from "./use-section-data.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
-import { readViewChoice, writeViewChoice } from "./view-choice-store.ts";
-
-type View = "map" | "list" | "decide";
-
-/** Opens the one-by-one stack while senders are the person's call and it is not open yet. */
-const oneByOne = (totals: SectionTotals, view: View, open: () => void) =>
-  totals.call.senders > 0 && view !== "decide" ? open : undefined;
+import { readViewChoice, type ViewChoice, writeViewChoice } from "./view-choice-store.ts";
 
 /** The open sender as loaded now, so its panel says today's figures. */
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
@@ -53,7 +46,7 @@ const emailsOf = (totals: SectionTotals | undefined): number =>
       );
 
 /** A section opens on its map, or on its list when the map's own boxes would hold too little of its mail. */
-const firstView = (biggest: readonly SectionRow[], emails: number): View =>
+const firstView = (biggest: readonly SectionRow[], emails: number): ViewChoice =>
   opensInList(
     mapBoxesOf(biggest).reduce((all, box) => all + box.value, 0),
     emails,
@@ -65,11 +58,19 @@ const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
 
-/** Map | List in the page header; the one-by-one stack belongs to the list. The choice is kept for every section. */
-function ViewSwitch({ view, onView, t }: { view: View; onView: (view: View) => void; t: T }) {
+/** Map | List in the page header. The choice is kept for every section. */
+function ViewSwitch({
+  view,
+  onView,
+  t,
+}: {
+  view: ViewChoice;
+  onView: (view: ViewChoice) => void;
+  t: T;
+}) {
   return (
     <Tabs
-      value={view === "map" ? "map" : "list"}
+      value={view}
       onValueChange={(value) => {
         const chosen = value === "map" ? "map" : "list";
         writeViewChoice(chosen);
@@ -134,7 +135,7 @@ function NothingYet({
 
 /**
  * A cleanup section: Pochi's line and pre-picks, the senders as a map or as a list grouped by how sure Pochi is, the
- * sender panel, the one-by-one stack, and one sticky plan confirmed once.
+ * one sender panel whichever view opened it, and one sticky plan confirmed once. Switching the view closes the panel.
  */
 export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
@@ -144,7 +145,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
   const shaped = useSectionPlan(type, loaded);
   const actions = useSectionActions(type, data.accountIds);
-  const [chosenView, setView] = useState((): View | null => readViewChoice());
+  const [chosenView, setView] = useState((): ViewChoice | null => readViewChoice());
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
@@ -161,8 +162,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const view = chosenView ?? firstView(data.biggest, emails);
   const keys = useSectionKeys({
     rows: view === "list" ? walkedRows(groups, unfolded) : [],
-    stack: groups.call.rows,
-    stacking: view === "decide",
     plan: {
       decisionOf: shaped.decisionOf,
       pick: shaped.pick,
@@ -206,7 +205,16 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       <PageHeading
         title={title}
         note={t("section.note", { emails, senders: senderCount })}
-        actions={<ViewSwitch view={view} onView={setView} t={t} />}
+        actions={
+          <ViewSwitch
+            view={view}
+            onView={(next) => {
+              setView(next);
+              setOpened(null);
+            }}
+            t={t}
+          />
+        }
       />
       <SectionVoice
         type={type}
@@ -216,14 +224,13 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
         outcome={outcome}
         undone={actions.undo.isSuccess}
         onUndo={actions.undo.mutate}
-        onOneByOne={oneByOne(totals, view, () => setView("decide"))}
         t={t}
       />
       <fieldset disabled={locked} className="contents">
         <div
           className={cn(
             "grid min-w-0 gap-6",
-            opened !== null && view !== "decide" && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
+            opened !== null && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
           )}
         >
           {view === "map" && (
@@ -234,7 +241,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               isPicked={(row) => shaped.decisionOf(row) !== null}
               selected={opened === null ? null : rowKey(opened)}
               onOpen={setOpened}
-              onTail={() => setView("list")}
               t={t}
               locale={locale}
             />
@@ -246,47 +252,36 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               controls={{
                 decisionOf: shaped.decisionOf,
                 onPick: shaped.pick,
-                onOpen: setOpened,
+                onOpen: (row) => {
+                  setOpened(row);
+                  keys.focus(rowKey(row));
+                },
                 focused: keys.focused,
+                opened: opened === null ? null : rowKey(opened),
                 confirming: shaped.confirming,
                 onConfirm: shaped.confirmProtected,
                 onCancel: shaped.cancelProtected,
               }}
               allSure={shaped.plan.sure}
               onPickSure={shaped.pickSure}
-              onDecideOneByOne={() => setView("decide")}
               unfolded={unfolded}
               onUnfold={setUnfolded}
               t={t}
             />
           )}
-          {view === "decide" && (
-            <DecideStack
-              type={type}
-              rows={groups.call.rows}
-              index={keys.stackAt}
-              decisionOf={shaped.decisionOf}
-              onDecide={shaped.decide}
-              onMove={keys.moveStack}
-              onClose={() => setView("list")}
-              t={t}
-            />
-          )}
-          {view !== "decide" && (
-            <OpenedSender
-              row={openedNow}
-              accounts={data.accounts}
-              type={type}
-              decisionOf={shaped.decisionOf}
-              onDecide={shaped.decide}
-              onClose={() => setOpened(null)}
-              onLeft={(row) => {
-                shaped.forget(rowKey(row));
-                setOpened(null);
-              }}
-              t={t}
-            />
-          )}
+          <OpenedSender
+            row={openedNow}
+            accounts={data.accounts}
+            type={type}
+            decisionOf={shaped.decisionOf}
+            onDecide={shaped.decide}
+            onClose={() => setOpened(null)}
+            onLeft={(row) => {
+              shaped.forget(rowKey(row));
+              setOpened(null);
+            }}
+            t={t}
+          />
         </div>
         <PlanBar summary={summary} busy={busy} moved={actions.moved} onConfirm={confirm} t={t} />
       </fieldset>

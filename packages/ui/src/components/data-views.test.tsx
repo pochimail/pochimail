@@ -176,18 +176,17 @@ it("SenderMap boxes carry their full name as a title and mark the selected sende
   expect(boxes.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
 });
 
-it("SenderMap's tail box is a button with its own words, its picks and a row in the table", async () => {
+// Guards: a click on the tail box that switches away from the map instead of opening a sender.
+it("SenderMap's tail box only shows its own words and picks, and has a row in the table", () => {
   const onSelect = vi.fn();
-  const user = userEvent.setup();
   render(
     <SenderMap senders={senders} smaller={{ ...smaller, picks: "6 picks" }} onSelect={onSelect}>
       Senders
     </SenderMap>,
   );
-  const box = screen.getByRole("button", { name: /^35 smaller senders\s*112 emails\s*6 picks$/ });
-  expect(box.getAttribute("data-slot")).toBe("sender-smaller");
-  await user.click(box);
-  expect(onSelect).toHaveBeenCalledWith("smaller");
+  const box = document.querySelector('[data-slot="sender-smaller"]');
+  expect(box?.textContent).toBe("35 smaller senders112 emails6 picks");
+  expect(screen.queryByRole("button", { name: /smaller/ })).toBeNull();
   expect(screen.getAllByRole("rowheader").map((row) => row.textContent)).toEqual([
     "Local Post",
     "Pixel Journal",
