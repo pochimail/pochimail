@@ -34,7 +34,7 @@ export function KindCards({
         const destination = destinationText(t, row.destination);
         return (
           <li key={row.kind} className="flex">
-            <KindCard className="flex-1">
+            <KindCard className="flex-1" title={destination}>
               <KindCardSelect
                 aria-pressed={shown === row.kind}
                 disabled={row.count === 0}
@@ -58,11 +58,9 @@ export function KindCards({
                 )}
               </p>
               <KindCardDestination>
-                <span className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
-                  <FolderIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span className="min-w-0 truncate" title={destination}>
-                    {destination}
-                  </span>
+                <span className="flex min-w-0 flex-1 basis-0 items-start gap-1.5">
+                  <FolderIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                  <span className="min-w-0 line-clamp-2 wrap-anywhere">{destination}</span>
                 </span>
                 <Button
                   variant="link"

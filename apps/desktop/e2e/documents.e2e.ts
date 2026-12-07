@@ -109,15 +109,22 @@ for (const size of [
       });
       await expect(payslips).toHaveAttribute("aria-pressed", "false");
       await change.click();
-      await expect(page.getByText(copy("documents.folder.current", { folder }))).toBeVisible();
+      const saving = copy("documents.folder.current", { folder });
+      await expect(page.getByText(saving)).toBeVisible();
       await expect(payslips).toHaveAttribute("aria-pressed", "false");
       await expect(change).toBeInViewport({ ratio: 1 });
       expect(await pastTheWindow(page)).toEqual([]);
-      const saving = page.getByTitle(copy("documents.folder.current", { folder }));
-      // The card's own button covers it, so the click lands where the person clicks: on the folder text.
-      const text = await saving.boundingBox();
+      // The card's own button covers the folder text: what a person points at there must still name the whole path, and pick the card.
+      const text = await page.getByText(saving).boundingBox();
       if (text === null) throw new Error("the folder text has no box");
-      await page.mouse.click(text.x + text.width / 2, text.y + text.height / 2);
+      const at = { x: text.x + text.width / 2, y: text.y + text.height / 2 };
+      expect(
+        await page.evaluate(
+          ({ x, y }) => document.elementFromPoint(x, y)?.closest("[title]")?.getAttribute("title"),
+          at,
+        ),
+      ).toBe(saving);
+      await page.mouse.click(at.x, at.y);
       await expect(payslips).toHaveAttribute("aria-pressed", "true");
 
       await page
