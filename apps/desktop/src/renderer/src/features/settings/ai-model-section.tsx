@@ -89,7 +89,7 @@ export function AiModelSection() {
       <AiModelSummary status={status} />
       <li className="border-b border-border px-4.5 py-2.5 last:border-b-0">
         <details>
-          <summary className="cursor-pointer text-body font-medium">{t("ai.details")}</summary>
+          <summary className="text-body font-medium">{t("ai.details")}</summary>
           <ul className="m-0 mt-1 list-none p-0">
             {inUse.map((model) => (
               <ModelRow key={model.id} model={model} status={status} />

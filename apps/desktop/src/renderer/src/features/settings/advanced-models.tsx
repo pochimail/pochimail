@@ -67,7 +67,7 @@ export function AdvancedModels({ models }: { models: readonly ModelInfo[] }) {
   return (
     <li className="border-b border-border px-4.5 py-2.5 last:border-b-0">
       <details>
-        <summary className="cursor-pointer text-body font-medium">{t("ai.advanced")}</summary>
+        <summary className="text-body font-medium">{t("ai.advanced")}</summary>
         <p className="mt-1 text-ui text-muted-foreground">{t("ai.advanced.hint")}</p>
         <ul className="m-0 list-none p-0">
           {options.map((model) => (

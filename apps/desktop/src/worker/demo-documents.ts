@@ -25,6 +25,9 @@ export const DEMO_DOCUMENT_FOLDERS: DocumentFolders = {
   },
 };
 
+/** What the demo's folder dialog picks: as long as a deep real path (about 200 characters), so every place that shows a folder is seen at its worst. */
+export const DEMO_CHOSEN_FOLDER = `/Users/demo/${"Archives_and_old_statements/".repeat(6)}Scanned_papers_kept`;
+
 const FIRST = [
   "Harbor",
   "Northwind",
@@ -258,6 +261,6 @@ export async function createDemoDocuments(options: {
     catalog,
     attachments: source,
     writer,
-    chooseFolder: async () => "/Demo/Documents",
+    chooseFolder: async () => DEMO_CHOSEN_FOLDER,
   };
 }

@@ -10,6 +10,20 @@
 @source "../";
 @source "../../../../apps/desktop/src";
 
+/* Everything that acts on a click shows the pointer; a disabled control does not. Components never set the cursor themselves. */
+@layer base {
+  a[href],
+  button:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not(:disabled, [data-disabled]),
+  [role^="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  summary,
+  label:has(> button:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
 /* Pochi motion (docs/design/screens/source/Motion.dc.html = source of truth): breathing 4.2s, blink 5.3s, found 620ms.
    Glance/nod/tilt are one-shot idle flourishes triggered by JS at infrequent intervals; they never loop. */
 @theme {

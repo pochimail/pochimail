@@ -120,7 +120,6 @@ describe("Connect screen", () => {
     expect(logo?.getAttribute("width")).toBe("20");
     // Vitest inlines the SVG as a data URI; the asset's title identifies the Gmail mark.
     expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain("<title>Gmail</title>");
-    expect(provider.className).toContain("cursor-pointer");
     expect(provider.className).toContain("hover:bg-accent");
     // The row uses the 12px control radius (rounded-lg), not the 16px card radius.
     expect(provider.className).toContain("rounded-lg");

@@ -70,7 +70,7 @@ function MapBox({ tone, point, box, hatchId, onSelect, selected, children }: Map
         height: pct(box.height, MAP_HEIGHT),
         padding: GAP_PX,
       }}
-      className="group absolute cursor-pointer rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
+      className="group absolute rounded-bar border-0 bg-transparent text-left focus-visible:z-10 focus-visible:-outline-offset-1"
     >
       <span
         className={cn(

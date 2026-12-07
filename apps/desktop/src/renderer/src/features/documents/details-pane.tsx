@@ -52,8 +52,8 @@ export function DetailsPane({
         ? t("documents.issuer.allSaved")
         : `${t("documents.progress", { saved: issuer.saved, count: issuer.count })} · ${t("documents.issuer.onlyInGmail", { count: missing })}`,
     ],
-    ["documents.details.folder", destinationText(t, destination)],
   ] as const;
+  const folder = destinationText(t, destination);
   return (
     <aside
       aria-labelledby="details-title"
@@ -80,6 +80,10 @@ export function DetailsPane({
               <dd className="m-0 break-words">{value}</dd>
             </div>
           ))}
+          <dt className="text-muted-foreground">{t("documents.details.folder")}</dt>
+          <dd className="m-0 truncate" title={folder}>
+            {folder}
+          </dd>
         </dl>
         {missing > 0 && (
           <Button

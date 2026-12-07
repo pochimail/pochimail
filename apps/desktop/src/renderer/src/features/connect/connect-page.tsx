@@ -14,7 +14,7 @@ import gmailLogo from "./gmail.svg";
 
 // The reference provider row: 52px tall, 26px logo well, 14px gaps, 12px control radius, hairline inset.
 const providerButton =
-  "h-13 w-full cursor-pointer justify-start gap-3.5 rounded-lg border-0 bg-card px-4 text-body text-foreground shadow-[inset_0_0_0_1px_var(--color-border)] transition-[color,background-color,box-shadow,transform] duration-(--duration-press) ease-(--ease-out) hover:bg-accent active:bg-secondary";
+  "h-13 w-full justify-start gap-3.5 rounded-lg border-0 bg-card px-4 text-body text-foreground shadow-[inset_0_0_0_1px_var(--color-border)] transition-[color,background-color,box-shadow,transform] duration-(--duration-press) ease-(--ease-out) hover:bg-accent active:bg-secondary";
 
 type Outcome = OutputOf<"accounts.connect">;
 
