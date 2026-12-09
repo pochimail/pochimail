@@ -99,9 +99,11 @@ for (const size of [
 ] as const) {
   test(`Documents keeps a 200-character folder within a ${size.width} window, and the whole card picks its kind`, async () => {
     const folder = DEMO_CHOSEN_FOLDER;
-    const running = await launchApp({ size, exactSize: true });
+    const running = await launchApp({ size });
     const { page } = running;
     try {
+      // A screen no taller than 768 (macOS runners) keeps the window shorter: wait for the width only, the checks use the height it got.
+      await page.waitForFunction((want) => innerWidth === want, size.width);
       await running.open("/documents");
       const payslips = page.getByRole("button", { name: /^Payslips \d/u });
       const change = page.getByRole("button", {
