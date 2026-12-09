@@ -11,6 +11,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 
 /** One scan runner for every account: each scan classifies through the given classifier, and pauses with the machine's power state. */
@@ -38,10 +39,18 @@ export function wireScans(deps: {
     clock,
     newJobId: adapters.newJobId,
     scanFor: (account, { announceFailure }) => {
+      const provider = adapters.providerFor(account);
       const run = new RunScan({
         announceFailure,
         uow,
-        provider: adapters.providerFor(account),
+        // Each page first gives the thread back, so a screen's read during a scan is answered, not timed out.
+        provider: {
+          ...provider,
+          sync: async (cursor, signal) => {
+            await yieldToEventLoop();
+            return provider.sync(cursor, signal);
+          },
+        },
         classifier,
         ...(limited
           ? {
