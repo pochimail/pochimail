@@ -33,25 +33,24 @@ export function wireScans(deps: {
   };
 }): ScanRunner {
   const { uow, workspaceId, clock, classifier, limited, flush, adapters } = deps;
+  // Each batch first gives the thread back (pages, retries and leftovers alike), so a read during a scan is answered, not timed out.
+  const yielding: Classifier = {
+    classify: async (messages, signal) => {
+      await yieldToEventLoop();
+      return classifier.classify(messages, signal);
+    },
+  };
   const scans = new ScanRunner({
     uow,
     workspaceId,
     clock,
     newJobId: adapters.newJobId,
     scanFor: (account, { announceFailure }) => {
-      const provider = adapters.providerFor(account);
       const run = new RunScan({
         announceFailure,
         uow,
-        // Each page first gives the thread back, so a screen's read during a scan is answered, not timed out.
-        provider: {
-          ...provider,
-          sync: async (cursor, signal) => {
-            await yieldToEventLoop();
-            return provider.sync(cursor, signal);
-          },
-        },
-        classifier,
+        provider: adapters.providerFor(account),
+        classifier: yielding,
         ...(limited
           ? {
               maxInFlightBatches: CLASSIFY_LIMITS.plugged,
