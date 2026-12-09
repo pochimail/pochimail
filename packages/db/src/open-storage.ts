@@ -20,6 +20,9 @@ function connect(path: string, key: Uint8Array, readonly: boolean): Database.Dat
     // Reading the schema is what proves the key: a wrong key fails here, not at `key`.
     db.prepare("SELECT count(*) FROM sqlite_master").get();
     db.pragma("foreign_keys = ON");
+    // Freed pages are zeroed and temporary tables, sorts and indices never reach a temp file.
+    db.pragma("secure_delete = ON");
+    db.pragma("temp_store = MEMORY");
     db.pragma(`cache_size = -${CACHE_KIB}`);
     db.pragma(`mmap_size = ${MMAP_BYTES}`);
     db.pragma("busy_timeout = 5000");
