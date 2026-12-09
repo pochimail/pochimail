@@ -4,7 +4,7 @@ import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const REFRESH_EVERY_MS = 2000;
 
-/** A section's count follows the mail it gets: while an account scans, refresh the counts at most every 2 s. */
+/** A section's count follows the mail it gets: while an account scans, refresh the sidebar and the sections at most every 2 s. */
 export function useRefreshCategoriesWhileScanning(accounts: readonly { id: string }[]) {
   const accountIds = accounts.map((a) => a.id);
   const client = useWorkerClient();
@@ -18,6 +18,7 @@ export function useRefreshCategoriesWhileScanning(accounts: readonly { id: strin
       last = Date.now();
       timer = undefined;
       void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
+      void queryClient.invalidateQueries({ queryKey: ["review"] });
     };
     const stops = accountIds.map((accountId) =>
       client.subscribe(

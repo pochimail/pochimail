@@ -35,7 +35,10 @@ describe("a cleanup section over the real IPC layer", () => {
     const scanned = app.idle().then(() => {
       scanning = false;
     });
-    const section = await client.call("review.section", { accountIds: [ACCOUNT], type: "promotion" });
+    const section = await client.call("review.section", {
+      accountIds: [ACCOUNT],
+      type: "promotion",
+    });
     expect([scanning, section.sure.emails >= 0]).toEqual([true, true]);
     await scanned;
     close();
