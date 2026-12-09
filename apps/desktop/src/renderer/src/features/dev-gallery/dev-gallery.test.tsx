@@ -81,6 +81,7 @@ const momentEntry: Record<string, string> = {
   "Sheet arrives": "SheetArrives",
   "Choices respond": "ChoicesRespond",
   "Screen to screen": "ScreenToScreen",
+  Loading: "Loading",
   // Panels and menus share the sheet's enter motion (fade + scale/slide from the trigger).
   "Panels and menus": "SheetArrives",
 };
