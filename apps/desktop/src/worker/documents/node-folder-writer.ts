@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
 import {
@@ -13,11 +14,49 @@ import {
 } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 
 const MAX_VARIANTS = 1000;
+const run = promisify(execFile);
+
+/**
+ * Marks a saved attachment as downloaded, so the system warns before it opens one that runs code: the
+ * Zone.Identifier stream on Windows, the quarantine attribute on macOS. Linux has no such mark.
+ */
+async function markDownloaded(path: string): Promise<void> {
+  if (process.platform === "win32")
+    await writeFile(`${path}:Zone.Identifier`, "[ZoneTransfer]\r\nZoneId=3\r\n");
+  if (process.platform === "darwin") {
+    const now = Math.floor(Date.now() / 1000).toString(16);
+    await run("/usr/bin/xattr", ["-w", "com.apple.quarantine", `0081;${now};Pochimail;`, path]);
+  }
+}
+
+const NOT_MARKED = "Could not mark the file as downloaded; this drive may not support it";
+
+/**
+ * Writes a new file and marks it downloaded. A file that cannot be marked is removed, never kept unmarked; the error
+ * always carries the mark failure, and says so when the removal failed too.
+ */
+async function writeDownloaded(target: string, bytes: Uint8Array): Promise<void> {
+  await writeFile(target, bytes, { flag: "wx" });
+  try {
+    await markDownloaded(target);
+  } catch (cause) {
+    const kept = await unlink(target).then(
+      () => undefined,
+      (failure: unknown) => failure,
+    );
+    throw kept === undefined
+      ? new StorageError(NOT_MARKED, { cause })
+      : new StorageError(`${NOT_MARKED}, and the unmarked file could not be removed`, {
+          cause: new AggregateError([cause, kept]),
+        });
+  }
+}
 
 const failed = (message: string, cause?: unknown): Result<never, StorageError> =>
   err(new StorageError(message, { cause }));
@@ -47,6 +86,7 @@ async function place(
         await create(target);
         return ok(relativePath(folder, target));
       } catch (cause) {
+        if (cause instanceof StorageError) return err(cause);
         if (!isExisting(cause)) return failed("Could not write the file", cause);
       }
     }
@@ -56,10 +96,13 @@ async function place(
   }
 }
 
-/** The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". */
+/**
+ * The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". A saved
+ * attachment carries the system's downloaded mark.
+ */
 export const createNodeFolderWriter = (): FolderWriter => ({
   write: (folder, segments, fileName, bytes) =>
-    place(folder, segments, fileName, (target) => writeFile(target, bytes, { flag: "wx" })),
+    place(folder, segments, fileName, (target) => writeDownloaded(target, bytes)),
   async list(folder) {
     try {
       const entries = await readdir(folder, { withFileTypes: true });

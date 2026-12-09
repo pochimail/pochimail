@@ -25,9 +25,9 @@ export interface LoopbackReceiver {
   /** Exactly `http://127.0.0.1:<random port>/callback`; the user's browser follows the redirect here. */
   readonly redirectUri: string;
   /**
-   * Resolves with the authorization code of the first valid callback. A wrong `state` or a second
-   * callback fails and closes the listener; cancel and timeout return `SignInCancelled` and free
-   * the port. The listener never accepts another request afterwards.
+   * Resolves with the authorization code of the first callback carrying `state`. A wrong `state` is
+   * refused and ignored, so another app cannot end the sign-in; a second callback closes the listener;
+   * cancel and timeout return `SignInCancelled` and free the port.
    */
   waitForCode(options: WaitForCodeOptions): Promise<Result<string, LoopbackFailure>>;
   /** Safe to call twice; resolves when the port is closed. */
@@ -148,6 +148,11 @@ export const openLoopbackReceiver = async (): AsyncResult<LoopbackReceiver, Prov
             reply(response, 404, "failed");
             return;
           }
+          // Without our `state` it is not the provider's answer: refused, and the real one is still awaited.
+          if (url.searchParams.get("state") !== state) {
+            reply(response, 400, "failed");
+            return;
+          }
           if (answered) {
             // A replay or a stray redirect: refused, and it can never change the result.
             reply(response, 409, "failed");
@@ -155,13 +160,6 @@ export const openLoopbackReceiver = async (): AsyncResult<LoopbackReceiver, Prov
             return;
           }
           answered = true;
-
-          const givenState = url.searchParams.get("state");
-          if (givenState === null || givenState !== state) {
-            reply(response, 400, "failed");
-            finish(err(new InvalidCallback("state-mismatch")));
-            return;
-          }
           const failure = url.searchParams.get("error");
           if (failure !== null) {
             if (failure === "access_denied") {

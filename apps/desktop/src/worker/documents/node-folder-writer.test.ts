@@ -1,4 +1,5 @@
 // Guards: the real folder writer corrupting a file, replacing one the person already has, or failing quietly.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   mkdtempSync,
@@ -35,6 +36,24 @@ folderWriterContract(() => {
         .filter((entry) => entry.isFile())
         .map((entry) => new Uint8Array(readFileSync(join(entry.parentPath, entry.name)))),
   };
+});
+
+// Guards: a saved attachment that opens without the system's warning for a file from the internet.
+it.runIf(process.platform === "darwin")("marks a saved file as downloaded on macOS", async () => {
+  const folder = fresh();
+  const path = unwrap(
+    await createNodeFolderWriter().write(folder, [], "a.pdf", new Uint8Array([1])),
+  );
+  const mark = execFileSync("/usr/bin/xattr", ["-p", "com.apple.quarantine", join(folder, path)]);
+  expect(mark.toString()).toMatch(/^0081;[0-9a-f]+;Pochimail;/);
+});
+
+it.runIf(process.platform === "win32")("marks a saved file as downloaded on Windows", async () => {
+  const folder = fresh();
+  const path = unwrap(
+    await createNodeFolderWriter().write(folder, [], "a.pdf", new Uint8Array([1])),
+  );
+  expect(readFileSync(`${join(folder, path)}:Zone.Identifier`, "utf8")).toContain("ZoneId=3");
 });
 
 it("numbers a taken name before the extension and reports a folder that does not exist", async () => {

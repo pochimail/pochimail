@@ -7,11 +7,7 @@ export class SignInCancelled extends DomainError {
   }
 }
 
-export const INVALID_CALLBACK_REASONS = [
-  "state-mismatch",
-  "provider-error",
-  "missing-code",
-] as const;
+export const INVALID_CALLBACK_REASONS = ["provider-error", "missing-code"] as const;
 export type InvalidCallbackReason = (typeof INVALID_CALLBACK_REASONS)[number];
 
 /** A loopback callback that must not be trusted. `reason` is a closed set, safe to log. */
