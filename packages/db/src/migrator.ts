@@ -94,7 +94,6 @@ function scrubFreedData(db: Database, migrations: readonly Migration[], from: nu
   if (target === 0 || Number(db.pragma("application_id", { simple: true })) >= target) return;
   // A database created by this run holds no older clear text: skip the VACUUM and the WAL truncation, whose syncs cost seconds on Windows.
   if (from > 0) {
-    db.pragma("secure_delete = ON");
     db.exec("VACUUM");
     const [checkpoint] = db.pragma("wal_checkpoint(TRUNCATE)") as { busy: number }[];
     if (checkpoint?.busy) throw new Error("The WAL could not be truncated");
