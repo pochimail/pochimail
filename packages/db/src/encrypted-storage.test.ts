@@ -23,6 +23,15 @@ describe("encrypted storage", () => {
     expect(open(path, key(1))).toBeDefined();
   });
 
+  it("zeroes freed pages and keeps temporary data in memory on both connections (guards deleted rows or sort spills left readable on disk)", () => {
+    const storage = open(freshPath());
+    for (const db of [storage.writer, storage.reader]) {
+      expect(db.pragma("secure_delete", { simple: true })).toBe(1);
+      expect(db.pragma("temp_store", { simple: true })).toBe(2);
+    }
+    storage.close();
+  });
+
   it("refuses a key that is not 32 bytes (guards silently weak keys)", () => {
     expect(openStorage(freshPath(), Buffer.alloc(16, 1)).ok).toBe(false);
   });
