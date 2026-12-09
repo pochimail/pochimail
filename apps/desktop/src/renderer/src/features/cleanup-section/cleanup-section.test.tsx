@@ -348,6 +348,45 @@ describe("a cleanup section", () => {
     await waitFor(() => expect(reads).toBe(2));
   });
 
+  // Guards: names blanking out and asked again from the provider when the scan adds a sender to the list.
+  it("keeps the names it has and asks only for a sender the scan added", async () => {
+    const asked: string[][] = [];
+    const scans: ((event: EventOf<"scan.progress">) => void)[] = [];
+    let sure = [row("sure1"), row("sure2")];
+    setup(
+      "/type/promotion",
+      {
+        "review.senders": (input) => {
+          const items = input.confidence === "sure" ? sure : [];
+          return { total: 0, items, nextCursor: null, asOf: NOW_ISO };
+        },
+        "review.senderNames": ({ messageIds }) => {
+          asked.push(messageIds);
+          return {
+            status: "ok" as const,
+            names: messageIds.map((messageId) => ({
+              messageId,
+              name: `Sender ${messageId.slice(4)}`,
+            })),
+          };
+        },
+      },
+      {
+        "scan.progress": (_input, emit) => {
+          scans.push(emit);
+          return undefined;
+        },
+      },
+    );
+    expect(await screen.findByText("Sender sure1")).toBeTruthy();
+    sure = [row("sure3"), ...sure];
+    for (const emit of scans)
+      emit({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
+    expect(await screen.findByText("Sender sure3")).toBeTruthy();
+    expect(screen.getByText("Sender sure1")).toBeTruthy();
+    expect(asked).toEqual([["msg-sure1", "msg-sure2"], ["msg-sure3"]]);
+  });
+
   // Guards: a section whose read failed waiting on a skeleton forever.
   it("says when the section could not be read, and Retry reads it again", async () => {
     const user = userEvent.setup();
