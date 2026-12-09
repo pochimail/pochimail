@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { InvalidCallback, SignInCancelled } from "./errors.ts";
+import { type InvalidCallback, SignInCancelled } from "./errors.ts";
 import { openLoopbackReceiver } from "./loopback.ts";
 
 const live = () => new AbortController().signal;
@@ -19,20 +19,16 @@ const isRefused = async (url: string): Promise<boolean> => {
   }
 };
 
-it("rejects a callback whose state does not match and closes the port (guards a code injected by another app)", async () => {
+// Guards: a code injected by another app, or a wrong-state request that ends the person's sign-in.
+it("refuses a callback whose state does not match and still takes the real one", async () => {
   const receiver = await open();
   const waiting = receiver.waitForCode({ state: "expected", signal: live(), timeoutMs: 5000 });
-  const response = await fetch(`${receiver.redirectUri}?state=stolen&code=code_1`);
-  expect(response.status).toBe(400);
+  const stolen = await fetch(`${receiver.redirectUri}?state=stolen&code=code_1`);
+  expect(stolen.status).toBe(400);
+  const real = await fetch(`${receiver.redirectUri}?state=expected&code=code_2`);
+  expect(real.status).toBe(200);
 
-  const result = await waiting;
-  expect(result.ok).toBe(false);
-  if (!result.ok) {
-    expect(result.error).toBeInstanceOf(InvalidCallback);
-    expect(result.error.name).toBe("InvalidCallback");
-    expect((result.error as InvalidCallback).reason).toBe("state-mismatch");
-  }
-  expect(await isRefused(receiver.redirectUri)).toBe(true);
+  expect(await waiting).toEqual({ ok: true, value: "code_2" });
   await receiver.close();
 });
 
@@ -130,7 +126,7 @@ it("a replayed callback while waiting is refused with 409 and cannot change the 
   const receiver = await open();
   const waiting = receiver.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });
   const [first, second] = await Promise.all([
-    fetch(`${receiver.redirectUri}?state=wrong&code=a`),
+    fetch(`${receiver.redirectUri}?state=s&error=server_error`),
     fetch(`${receiver.redirectUri}?state=s&code=b`).catch(() => undefined),
   ]);
   expect(first.status).toBe(400);
