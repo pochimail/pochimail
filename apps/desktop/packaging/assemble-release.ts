@@ -7,6 +7,7 @@ import {
   releaseNotes,
   sha256,
 } from "./release-assets.ts";
+import { signingRecordOf } from "./signing-mode.ts";
 
 /** Adds `SHA256SUMS`, `latest.json` and `RELEASE_NOTES.md` next to the five installers. Fails if any installer is missing. */
 export const assembleRelease = (dir: string, version: string): void => {
@@ -17,7 +18,7 @@ export const assembleRelease = (dir: string, version: string): void => {
     hash: sha256(readFileSync(join(dir, name))),
   }));
   const mode = (os: "mac" | "windows"): string =>
-    readFileSync(join(dir, `signing-${os}.txt`), "utf8").trim();
+    readFileSync(signingRecordOf(dir, os), "utf8").trim();
   writeFileSync(join(dir, "SHA256SUMS"), checksumFile(entries));
   writeFileSync(join(dir, "latest.json"), latestJson(version));
   writeFileSync(
