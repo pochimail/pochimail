@@ -23,6 +23,7 @@ ADR | Decision | Status
 0017 | E2E tests | Accepted
 0018 | Llama build | Accepted
 0019 | CPU tiers | Accepted
-0020 | Data views | Accepted
-0021 | Autonomy as rules | Accepted
+0020 | Data views | Accepted; amended 0023
+0021 | Autonomy as rules | Accepted; amended 0023
 0022 | Documents kinds and previews | Accepted
+0023 | Clean up by action | Accepted

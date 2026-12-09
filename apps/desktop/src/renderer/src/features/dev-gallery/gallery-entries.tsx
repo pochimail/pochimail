@@ -13,6 +13,7 @@ import { ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import * as scanStatusLineStories from "@pochimail/ui/components/scan-status-line.stories";
 import { SenderMap } from "@pochimail/ui/components/sender-map";
 import * as senderMapStories from "@pochimail/ui/components/sender-map.stories";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { SpaceBar } from "@pochimail/ui/components/space-bar";
 import * as spaceBarStories from "@pochimail/ui/components/space-bar.stories";
 import { Sparkline } from "@pochimail/ui/components/sparkline";
@@ -71,6 +72,11 @@ export const motionEntries: GalleryEntry[] = [
     id: "PochiFindsSomething",
     name: "PochiFindsSomething",
     render: () => <Mascot {...mascotArgs} {...mascotStories.FoundReaction.args} />,
+  },
+  {
+    id: "Loading",
+    name: "Loading",
+    render: () => <Skeleton className="h-4 w-64" />,
   },
 ];
 
