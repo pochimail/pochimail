@@ -56,6 +56,44 @@ it.runIf(process.platform === "win32")("marks a saved file as downloaded on Wind
   expect(readFileSync(`${join(folder, path)}:Zone.Identifier`, "utf8")).toContain("ZoneId=3");
 });
 
+// Guards: a file that could not be marked staying on disk, or its failure reported as a plain write error.
+it("removes a file it cannot mark and says so, with the mark failure as cause", async () => {
+  const folder = fresh();
+  const markFailure = new Error("no extended attributes here");
+  const writer = createNodeFolderWriter(async () => {
+    throw markFailure;
+  });
+  const result = await writer.write(folder, [], "a.pdf", new Uint8Array([1]));
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.message).toBe(
+    "Could not mark the file as downloaded; this drive may not support it",
+  );
+  expect(result.error.cause).toBe(markFailure);
+  expect(readdirSync(folder)).toEqual([]);
+});
+
+// Guards: a failed removal hiding the mark failure, or an unmarked file kept without a word.
+it("reports both failures when the unmarked file cannot be removed", async () => {
+  const folder = fresh();
+  const markFailure = new Error("no extended attributes here");
+  const writer = createNodeFolderWriter(async (path) => {
+    rmSync(path);
+    throw markFailure;
+  });
+  const result = await writer.write(folder, [], "a.pdf", new Uint8Array([1]));
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.message).toBe(
+    "Could not mark the file as downloaded; this drive may not support it, and the unmarked file could not be removed",
+  );
+  const cause = result.error.cause;
+  expect(cause).toBeInstanceOf(AggregateError);
+  const [first, second] = (cause as AggregateError).errors;
+  expect(first).toBe(markFailure);
+  expect((second as { code?: unknown }).code).toBe("ENOENT");
+});
+
 it("numbers a taken name before the extension and reports a folder that does not exist", async () => {
   const folder = fresh();
   const writer = createNodeFolderWriter();

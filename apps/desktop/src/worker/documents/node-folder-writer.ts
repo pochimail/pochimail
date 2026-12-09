@@ -41,10 +41,14 @@ const NOT_MARKED = "Could not mark the file as downloaded; this drive may not su
  * Writes a new file and marks it downloaded. A file that cannot be marked is removed, never kept unmarked; the error
  * always carries the mark failure, and says so when the removal failed too.
  */
-async function writeDownloaded(target: string, bytes: Uint8Array): Promise<void> {
+async function writeDownloaded(
+  target: string,
+  bytes: Uint8Array,
+  mark: (path: string) => Promise<void>,
+): Promise<void> {
   await writeFile(target, bytes, { flag: "wx" });
   try {
-    await markDownloaded(target);
+    await mark(target);
   } catch (cause) {
     const kept = await unlink(target).then(
       () => undefined,
@@ -98,11 +102,11 @@ async function place(
 
 /**
  * The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". A saved
- * attachment carries the system's downloaded mark.
+ * attachment carries the system's downloaded mark; `mark` stands in for it only in tests.
  */
-export const createNodeFolderWriter = (): FolderWriter => ({
+export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => ({
   write: (folder, segments, fileName, bytes) =>
-    place(folder, segments, fileName, (target) => writeDownloaded(target, bytes)),
+    place(folder, segments, fileName, (target) => writeDownloaded(target, bytes, mark)),
   async list(folder) {
     try {
       const entries = await readdir(folder, { withFileTypes: true });

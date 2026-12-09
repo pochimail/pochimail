@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+
 /** `signed`: all of an OS's secrets are set. `unsigned`: none are. `invalid`: only some, which fails the release instead of falling back. */
 export type SigningMode = "signed" | "unsigned" | "invalid";
 export type SigningOs = "mac" | "windows";
@@ -34,6 +38,21 @@ export const signingStatus = (os: SigningOs, env: Env): SigningStatus => {
 /** What the build does for an OS: outside a release build it is always unsigned, whatever the environment holds. */
 export const signingFor = (os: SigningOs, env: Env): SigningStatus =>
   isReleaseBuild(env) ? signingStatus(os, env) : { mode: "unsigned", missing: [] };
+
+/** Where the Signing mode step records an OS's mode, next to the installers. */
+export const signingRecordOf = (releaseDir: string, os: SigningOs): string =>
+  join(releaseDir, `signing-${os}.txt`);
+
+/**
+ * The mode later release steps verify against: the one the Signing mode step recorded, so only that step and Package
+ * see the secrets. Outside a release build it is always unsigned and nothing is read.
+ */
+export const recordedSigningMode = (releaseDir: string, os: SigningOs, env: Env): SigningMode =>
+  isReleaseBuild(env)
+    ? z
+        .enum(["signed", "unsigned"])
+        .parse(readFileSync(signingRecordOf(releaseDir, os), "utf8").trim())
+    : "unsigned";
 
 const OS_LABEL: Record<SigningOs, string> = { mac: "macOS", windows: "Windows" };
 

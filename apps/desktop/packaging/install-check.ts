@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { installPlan } from "./install-plan.ts";
 import { launchSmoke } from "./launch-smoke.ts";
 import { releaseOsOf } from "./release-assets.ts";
-import { signingFor } from "./signing-mode.ts";
+import { recordedSigningMode } from "./signing-mode.ts";
 import { verifySignature } from "./verify-signature.ts";
 
 /**
@@ -17,7 +17,8 @@ const os = releaseOsOf(process.platform);
 const expected = (
   JSON.parse(readFileSync(join(appDir, "package.json"), "utf8")) as { version: string }
 ).version;
-const mode = os === "linux" ? "unsigned" : signingFor(os, process.env).mode;
+const mode =
+  os === "linux" ? "unsigned" : recordedSigningMode(join(appDir, "release"), os, process.env);
 const root = mkdtempSync(join(tmpdir(), "pochimail-install-"));
 
 const run = (file: string, args: readonly string[]): void => {
