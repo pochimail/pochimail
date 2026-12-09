@@ -1,4 +1,5 @@
-import { isIP } from "node:net";
+import { request } from "node:https";
+import { BlockList, isIP } from "node:net";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { canonicalHost } from "./allowlist.ts";
@@ -19,18 +20,12 @@ export interface OneClickHeaders {
   readonly listUnsubscribePost: string | undefined;
 }
 
-export interface OneClickFetchInit {
-  readonly method: "POST";
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: string;
-  readonly redirect: "error";
-  readonly credentials: "omit";
-  readonly referrerPolicy: "no-referrer";
-  readonly signal: AbortSignal;
-}
-export type OneClickFetch = (
-  url: string,
-  init: OneClickFetchInit,
+/** One POST of `body` to `url`, connected to `address` itself so the name is never resolved again. */
+export type OneClickPost = (
+  url: URL,
+  address: string,
+  body: string,
+  signal: AbortSignal,
 ) => Promise<{ readonly status: number }>;
 
 /** Every address a host name resolves to. */
@@ -46,32 +41,48 @@ export const httpsTargetOf = (header: string): string | undefined => {
   );
 };
 
-const PRIVATE_V4 = [
-  /^0\./,
-  /^10\./,
-  /^127\./,
-  /^169\.254\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^192\.168\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-  /^(22[4-9]|2[3-5]\d)\./,
-];
+/** Every special-purpose range that is not globally reachable (IANA registries); mapped v4 is checked as v4. */
+const NOT_PUBLIC = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const)
+  NOT_PUBLIC.addSubnet(network, prefix, "ipv4");
+for (const [network, prefix] of [
+  ["::", 128],
+  ["::1", 128],
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  ["100::", 64],
+  ["2001::", 32],
+  ["2001:db8::", 32],
+  ["2002::", 16],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["fec0::", 10],
+  ["ff00::", 8],
+] as const)
+  NOT_PUBLIC.addSubnet(network, prefix, "ipv6");
 
-/** Loopback, private, link-local, unique-local, multicast and unspecified addresses, v4 and v6 (including mapped v4). */
-export const isPrivateAddress = (raw: string): boolean => {
+/** Private, loopback, link-local, shared, documentation, translated, multicast, reserved and unspecified addresses. */
+const isPrivateAddress = (raw: string): boolean => {
   const address = raw.replace(/^\[|\]$/g, "").toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(address)?.[1];
-  if (mapped !== undefined) return isPrivateAddress(mapped);
-  if (isIP(address) === 4) return PRIVATE_V4.some((re) => re.test(address));
-  if (isIP(address) === 6)
-    return (
-      address === "::" ||
-      address === "::1" ||
-      /^f[cd]/.test(address) ||
-      /^fe[89ab]/.test(address) ||
-      address.startsWith("ff")
-    );
-  return false;
+  const family = isIP(address);
+  if (family === 0) return false;
+  return NOT_PUBLIC.check(address, family === 4 ? "ipv4" : "ipv6");
 };
 
 const isLocalName = (host: string): boolean =>
@@ -85,30 +96,46 @@ const statusError = (status: number): OneClickError | undefined => {
   return status < 200 || status >= 300 ? "rejected" : undefined;
 };
 
-/** The POST itself: no cookies, no Referer, no redirect; the response is discarded. */
+/** The real POST: TLS to the checked address under the URL's name; no cookies, no Referer, no redirect followed, response discarded. */
+const postToAddress: OneClickPost = (url, address, body, signal) =>
+  new Promise((resolve, reject) => {
+    const sent = request(
+      {
+        host: address,
+        servername: url.hostname,
+        port: url.port === "" ? 443 : Number(url.port),
+        path: `${url.pathname}${url.search}`,
+        method: "POST",
+        headers: {
+          host: url.host,
+          "content-type": "application/x-www-form-urlencoded",
+          "content-length": Buffer.byteLength(body),
+        },
+        signal,
+      },
+      (response) => {
+        response.resume();
+        resolve({ status: response.statusCode ?? 0 });
+      },
+    );
+    sent.on("error", reject);
+    sent.end(body);
+  });
+
 const post = async (
-  transport: OneClickFetch,
+  transport: OneClickPost,
   url: URL,
+  address: string,
   timeoutMs: number,
 ): Promise<Result<void, OneClickError>> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const reply = await transport(url.href, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: BODY,
-      redirect: "error",
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      signal: controller.signal,
-    });
+    const reply = await transport(url, address, BODY, controller.signal);
     const failure = statusError(reply.status);
     return failure === undefined ? ok(undefined) : err(failure);
-  } catch (error) {
-    const redirect =
-      error instanceof TypeError && /redirect/i.test(String(error.cause ?? error.message));
-    return err(redirect ? "redirected" : "unreachable");
+  } catch {
+    return err("unreachable");
   } finally {
     clearTimeout(timer);
   }
@@ -129,11 +156,11 @@ const targetOf = (headers: OneClickHeaders): Result<URL, OneClickError> => {
   return ok(url);
 };
 
-/** A name that is no IP literal or local name, and resolves only to public addresses. */
-const hostIsPublic = async (
+/** The address to connect to: the name is no IP literal or local name, and resolves only to public addresses. */
+const publicAddressOf = async (
   host: string,
   resolve: ResolveAll,
-): Promise<Result<void, OneClickError>> => {
+): Promise<Result<string, OneClickError>> => {
   if (isIP(host.replace(/^\[|\]$/g, "")) !== 0 || isLocalName(host)) return err("blocked-address");
   let addresses: readonly string[];
   try {
@@ -141,36 +168,37 @@ const hostIsPublic = async (
   } catch {
     return err("unreachable");
   }
-  return addresses.length === 0 || addresses.some(isPrivateAddress)
+  const [first] = addresses;
+  return first === undefined || addresses.some(isPrivateAddress)
     ? err("blocked-address")
-    : ok(undefined);
+    : ok(first);
 };
 
 /**
  * The one dedicated path for RFC 8058 one-click unsubscribe (ADR 0013, docs/security.md): a POST of
  * `List-Unsubscribe=One-Click` to the exact `https` URL of the message's own header, only when the
  * message carries `List-Unsubscribe-Post`. No cookies, no redirects, no Referer, no IP literal or private
- * address, short timeout, response discarded. Logs the outcome and the host only, never the URL.
+ * address, the name resolved once and the connection made to that checked address, short timeout, response discarded. Logs the outcome and the host only, never the URL.
  */
 export const createOneClickUnsubscribe = (options: {
-  readonly fetch?: OneClickFetch;
+  readonly post?: OneClickPost;
   readonly resolve: ResolveAll;
   readonly logger?: Logger;
   readonly timeoutMs?: number;
 }): ((headers: OneClickHeaders) => Promise<Result<void, OneClickError>>) => {
-  const transport = options.fetch ?? (globalThis.fetch as unknown as OneClickFetch);
+  const transport = options.post ?? postToAddress;
   return async (headers) => {
     const target = targetOf(headers);
     if (!target.ok) return target;
     const url = target.value;
     const host = canonicalHost(url.hostname);
-    const allowed = await hostIsPublic(host, options.resolve);
-    if (!allowed.ok) {
-      if (allowed.error === "blocked-address")
+    const address = await publicAddressOf(host, options.resolve);
+    if (!address.ok) {
+      if (address.error === "blocked-address")
         options.logger?.warn(`One-click unsubscribe refused: ${host}`);
-      return allowed;
+      return address;
     }
-    const sent = await post(transport, url, options.timeoutMs ?? 8_000);
+    const sent = await post(transport, url, address.value, options.timeoutMs ?? 8_000);
     if (sent.ok) options.logger?.info(`One-click unsubscribe sent: ${host}`);
     return sent;
   };
