@@ -178,7 +178,8 @@ const publicAddressOf = async (
  * The one dedicated path for RFC 8058 one-click unsubscribe (ADR 0013, docs/security.md): a POST of
  * `List-Unsubscribe=One-Click` to the exact `https` URL of the message's own header, only when the
  * message carries `List-Unsubscribe-Post`. No cookies, no redirects, no Referer, no IP literal or private
- * address, the name resolved once and the connection made to that checked address, short timeout, response discarded. Logs the outcome and the host only, never the URL.
+ * address. The name is resolved once and the connection goes to that checked address. Short timeout,
+ * response discarded. Logs the outcome and the host only, never the URL.
  */
 export const createOneClickUnsubscribe = (options: {
   readonly post?: OneClickPost;
