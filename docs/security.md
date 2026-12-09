@@ -8,8 +8,8 @@ Pochimail handles a whole mailbox. Local only: no Pochimail server, no telemetry
 - **Electron**: `contextIsolation`, sandbox, no `nodeIntegration`, a narrow preload through `contextBridge`, strict CSP, navigation and new-window blocking, `webSecurity` on, Fuses set, a supported Electron major.
 - **Email is hostile**: never execute or render remote content, block remote images, never follow links in bodies. Unsubscribe only through RFC 8058 one-click or `mailto:`. Attachments are written only when the user saves them, marked as downloaded, never opened automatically. Never persist bodies, subjects, snippets or addresses ([ADR 0014](adr/0014-store-reports-and-actions-not-mail.md)).
 - **The model never acts**: it classifies and explains, with schema-constrained output validated by zod. Actions come from policies and user approval.
-- **Supply chain**: pinned lockfile, few dependencies (ask before a heavy one), `osv-scanner` in CI, pnpm's `minimumReleaseAge` (3 days; no exclusion without an ADR note). Releases carry an SBOM and signed provenance ([release.md](release.md)).
-- **Releases**: SHA-256 checksums for every release file and model file. v1 builds are not code-signed; signing switches on when its secrets exist. The update notice reads a version file from GitHub Releases and opens the download page: nothing installs itself. No paid audit for v1: a Reviewer-bot pass and a public call for review ([SECURITY.md](../SECURITY.md)).
+- **Supply chain**: pinned lockfile, few dependencies (ask before a heavy one), `osv-scanner` in CI, pnpm's `minimumReleaseAge` (3 days; no exclusion without an ADR note). Releases carry an SBOM ([release.md](release.md)).
+- **Releases**: SHA-256 checksums and signed provenance for every installer, not the SBOM or notes; SHA-256 checks on model files. v1 builds are unsigned until signing secrets exist. The update notice only reads a version file and opens the download page. No paid audit for v1: a Reviewer-bot pass and a public call for review ([SECURITY.md](../SECURITY.md)).
 - **Logs** redact names, addresses, subjects, attachment names and tokens. No crash reporting in v1.
 
 ## Assets and trust boundaries
@@ -22,7 +22,7 @@ Pochimail handles a whole mailbox. Local only: no Pochimail server, no telemetry
 | Models | SHA-256 pinned in the manifest bundled with the app |
 | App and updates | Checksums and provenance on GitHub Releases; the notice only opens the download page |
 
-Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker, which talk directly. The renderer is treated as compromisable by email content, so the worker validates every message with zod. The model host has no network and no database. Secrets cross only the `SecretStore` port. OAuth runs in the system browser with PKCE, a `state` check and a loopback listener that closes after one answer.
+Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker, which talk directly. The renderer is treated as compromisable by email content, so the worker validates every message with zod. The model host has no network and no database. Secrets cross only the `SecretStore` port. OAuth runs in the system browser with PKCE, a `state` check and a loopback listener that closes after the first valid callback.
 
 ## Threats and mitigations
 | Threat | Mitigation |
@@ -36,14 +36,14 @@ Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker,
 | Database copied from disk | Encryption, key in the keychain |
 | Token or content in logs | Redaction, tokens only in the keychain |
 | Unlisted host contacted | Allow-list in the session filter and the worker clients, exact hosts, no wildcard |
-| Token theft on the loopback port | PKCE, `state`, random port on `127.0.0.1`, one answer |
+| Token theft on the loopback port | PKCE, `state`, random port on `127.0.0.1`, first valid callback only |
 | Phishing app or fork using our client id | Ids from config, verified publisher status |
 | Compromised dependency, release or model | Pinned versions, release-age gate, release checksums (signing once enabled), model hashes |
 
 Accepted risks: a same-user process can write the database file, and decrypted memory can reach swap. A compromised renderer can approve actions (a token for `cleanup.apply` would come from the same renderer) and pick "store without protection" at first launch; delete stays Trash-only and undoable. The packaged smoke hook needs control of the environment. Out of scope: a compromised OS account, an unlocked stolen machine, a compromised provider.
 
 ## Network allow-list
-Enforced by `session.webRequest` on the default session and, in the worker, by each `packages/net` client on every request and redirect; utility processes have no session filter. One shared registry. No wildcard, no plaintext HTTP, blocked requests log the host only. Adding a host means updating this table and asking the maintainer.
+Enforced by `session.webRequest` on the default session and, in the worker, by each `packages/net` client on every request and redirect; utility processes have no session filter. One shared registry. No wildcard, no plaintext HTTP, blocked requests log the host only. Adding a host: update this table and ask the maintainer.
 
 | Host | Why |
 |---|---|
