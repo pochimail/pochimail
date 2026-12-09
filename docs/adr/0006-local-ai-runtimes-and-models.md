@@ -14,7 +14,7 @@ Status: Accepted (2026-11-17) · Amended by [0014](0014-store-reports-and-action
 - Multilingual is required: English, French and Japanese in every eval.
 - **Speed**: classify per sender and per template cluster, minimum input first, content-hash cache, batched inference, bounded concurrency, power awareness: full speed plugged in, throttle on battery, pause on sleep.
 - **On-device learning**: corrections become rules keyed by sender hash and type, replacing the former kNN override over labeled examples ([ADR 0014](0014-store-reports-and-actions-not-mail.md)); heads are re-fitted locally when idle.
-- **Distribution**: models download on first launch from `huggingface.co` and its CDN hosts in `packages/net/src/egress/allowlist.ts` (exact names); resumable, SHA-256 verified, signed manifest.
+- **Distribution**: models download on first launch from `huggingface.co` and its CDN hosts in `packages/net/src/egress/allowlist.ts` (exact names); resumable, SHA-256 verified, manifest bundled with the app.
 - **Eval**: fixture mailbox and a labeled multilingual set; precision, recall and emails per minute per tier; CI fails on regression.
 - **Packaging**: prebuilt binaries only; keep the target OS and arch of `onnxruntime-node`; `asarUnpack` native modules.
 
