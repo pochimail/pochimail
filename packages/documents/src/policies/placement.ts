@@ -31,8 +31,19 @@ export interface PlacementFacts {
   readonly accountFolder: string;
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this removes.
-const clean = (text: string): string => text.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim();
+/** Names Windows keeps for devices, alone or before an extension. */
+const WINDOWS_DEVICE = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i;
+
+/** Characters no file system takes become `_`; a trailing dot or space, which Windows drops, goes. */
+const clean = (text: string): string =>
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this removes.
+  text.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\s+|[\s.]+$/g, "");
+
+/** A whole folder name: `clean`, and never a Windows device name. */
+const folderName = (text: string): string => {
+  const name = clean(text);
+  return WINDOWS_DEVICE.test(name) ? `_${name}` : name;
+};
 
 /** `amazon.co.uk` → `Amazon`: the company part of a domain, as a person would write it. */
 export function companyOf(domain: string | null): string {
@@ -48,9 +59,9 @@ export function placementOf(facts: PlacementFacts): { segments: string[]; fileNa
   const { layout, kind, domain, receivedAt, extension, accountFolder } = facts;
   const year = receivedAt.slice(0, 4);
   const segments = [
-    layout.perAccount ? clean(accountFolder) : "",
+    layout.perAccount ? folderName(accountFolder) : "",
     layout.byKind ? KIND_FOLDER[kind] : "",
-    layout.bySender ? clean(domain ?? UNKNOWN_SENDER) : "",
+    layout.bySender ? folderName(domain ?? UNKNOWN_SENDER) : "",
     layout.byYear ? year : "",
   ].filter((segment) => segment !== "");
   const suffix = extension === "" ? "" : `.${extension}`;
