@@ -120,6 +120,23 @@ describe("kinds, names and versions", () => {
     });
     expect(flat.segments).toEqual(["Home", "2026"]);
   });
+
+  // Guards: a folder Windows cannot create or silently renames: a device name, or a trailing dot or space.
+  it("never makes a folder named like a Windows device or ending in a dot or space", () => {
+    const layout = { perAccount: true, byKind: false, bySender: true, byYear: false };
+    const at = (accountFolder: string, domain: string) =>
+      placementOf({
+        layout,
+        kind: "other",
+        domain,
+        receivedAt: "2026-03-12T10:00:00.000Z",
+        extension: "pdf",
+        accountFolder,
+      }).segments;
+    expect(at("CON", "nul.example.")).toEqual(["_CON", "_nul.example"]);
+    expect(at("Home. ", "lpt1")).toEqual(["Home", "_lpt1"]);
+    expect(at("Console", "example.com")).toEqual(["Console", "example.com"]);
+  });
 });
 
 describe("organized saving and Tidy", () => {
