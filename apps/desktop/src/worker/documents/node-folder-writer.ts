@@ -35,14 +35,26 @@ async function markDownloaded(path: string): Promise<void> {
   }
 }
 
-/** Writes a new file and marks it downloaded; a file that cannot be marked is removed, never left unmarked. */
+const NOT_MARKED = "Could not mark the file as downloaded; this drive may not support it";
+
+/**
+ * Writes a new file and marks it downloaded. A file that cannot be marked is removed, never kept unmarked; the error
+ * always carries the mark failure, and says so when the removal failed too.
+ */
 async function writeDownloaded(target: string, bytes: Uint8Array): Promise<void> {
   await writeFile(target, bytes, { flag: "wx" });
   try {
     await markDownloaded(target);
   } catch (cause) {
-    await unlink(target);
-    throw cause;
+    const kept = await unlink(target).then(
+      () => undefined,
+      (failure: unknown) => failure,
+    );
+    throw kept === undefined
+      ? new StorageError(NOT_MARKED, { cause })
+      : new StorageError(`${NOT_MARKED}, and the unmarked file could not be removed`, {
+          cause: new AggregateError([cause, kept]),
+        });
   }
 }
 
@@ -74,6 +86,7 @@ async function place(
         await create(target);
         return ok(relativePath(folder, target));
       } catch (cause) {
+        if (cause instanceof StorageError) return err(cause);
         if (!isExisting(cause)) return failed("Could not write the file", cause);
       }
     }
