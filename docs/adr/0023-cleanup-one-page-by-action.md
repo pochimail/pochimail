@@ -14,6 +14,7 @@ Clean up showed three places (alerts, newsletters, promotions), each with a Map 
 
 ## What it replaces
 - ADR 0020: `SenderMap` among the data views.
+- ADR 0020, for `SpaceBar` acts: can-go space always hatched and a pick never sage alone. Each act has its own pattern, so can-go is not always hatched and Trash is solid sage.
 - ADR 0021: "Cleanup lists" as three places; the three kinds become three moves on one page.
 - The planned Map/List view saved app-wide, and the planned reason groups and dense table, never built.
 

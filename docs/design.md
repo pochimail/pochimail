@@ -13,7 +13,7 @@ Calm, sober, editorial: screens read like a typeset document, not a dashboard of
 
 ## Tokens
 - Use the tokens as-is; never hard-code a color. WCAG 2.2 AA in both themes, each pair gated in `contrast.test.ts`: text 4.5:1 (large 3:1); borders, lines, chart marks, the pick and the focus ring 3:1 against what they touch.
-- **Palette for data**: the ink scale (`ink-1` to `ink-5`) plus one accent, sage `pick`, only for what Pochi suggests or Autopilot did. No other hue, not even red; "can go" is always the hatch. The pick is sage and striped or marked; series differ by pattern or label. `SpaceBar` acts: archive diagonal stripes, unsubscribe vertical, Trash solid sage, your call dashed outline, stays solid ink, kept light ink.
+- **Palette for data**: the ink scale (`ink-1` to `ink-5`) plus one accent, sage `pick`, only for what Pochi suggests or Autopilot did. No other hue, not even red. Outside `SpaceBar` acts, "can go" is the hatch and picks are sage and striped or marked; series differ by pattern or label. `SpaceBar` acts: archive diagonal stripes, unsubscribe vertical, Trash solid sage, your call dashed outline, stays solid ink, kept light ink.
 - Radius: 3 (bars), 4 (checkbox), 6, 10 (controls), 12 (buttons), 16 (cards, panels), pill. 4px spacing grid. Targets 32px, 36px sidebar items, 44px primary buttons.
 
 ## Typography
