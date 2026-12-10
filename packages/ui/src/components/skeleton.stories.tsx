@@ -19,7 +19,6 @@ export const Row: Story = {
     </div>
   ),
 };
-/** Animations off (or reduced motion): the same shapes, standing still. */
 export const Still: Story = {
   render: () => (
     <MotionProvider animations={false}>

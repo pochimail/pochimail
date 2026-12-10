@@ -32,12 +32,8 @@ const LOCALE_LABELS: Record<UserLocale, MessageKey> = {
   ja: "appearance.locale.ja",
 };
 
-// Settings.html's Theme control: 3px inset, 2px gaps, control-radius group, 30px text choices.
-// No popover and no menu — the choices are always visible and clickable. Radii use theme tokens.
-// The compact group is exactly 32px tall (2px inset + 28px choices), matching the language button.
 const GROUP = "flex shrink-0 gap-0.5 rounded-md bg-muted p-0.75";
 
-/** Theme choices, shared by the compact onboarding control and the labeled Settings row. */
 export function ThemeSegments({ compact = false }: { compact?: boolean }) {
   const { theme, selectTheme } = useAppearance();
   const t = useT();
@@ -70,10 +66,6 @@ export function ThemeSegments({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/**
- * Language choices: one compact trigger showing the current locale, with a menu of the shipped
- * locales. Shared by the onboarding header and the Settings row so there is one way to choose a language.
- */
 export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
   const { locale, selectLocale } = useAppearance();
   const t = useT();
@@ -124,7 +116,6 @@ export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Compact theme segments and the language dropdown for the sidebar-less onboarding header. */
 export function AppearanceControls() {
   return (
     <div data-slot="appearance-controls" className="flex items-center gap-2">

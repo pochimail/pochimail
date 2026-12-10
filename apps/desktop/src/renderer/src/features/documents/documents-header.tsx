@@ -8,7 +8,6 @@ import { PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { folderTrail, saysText } from "./documents-copy.ts";
 import type { Action, Kinds, Pochi, summaryOf } from "./documents-view.ts";
 
-/** What the one action does, by name: the page decides, the header only places the button. */
 export type ActionHandlers = Readonly<Record<Exclude<Action, "none">, () => void>>;
 
 const actionText = (t: T, action: Exclude<Action, "none">, unsaved: number) => {
@@ -16,7 +15,6 @@ const actionText = (t: T, action: Exclude<Action, "none">, unsaved: number) => {
   return t(action === "choose-folder" ? "documents.folder.choose" : "documents.retry");
 };
 
-/** Where files go: the folder's last two names as a path, the whole path on hover, and Choose folder…. */
 function FolderControl({
   folder,
   busy,
@@ -53,7 +51,6 @@ function FolderControl({
   );
 }
 
-/** The top of the screen: the title and what was found, where files go, and Pochi's one sentence with its one action. */
 export function DocumentsHeader({
   found,
   summary,

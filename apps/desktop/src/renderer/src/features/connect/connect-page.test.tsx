@@ -113,15 +113,12 @@ describe("Connect screen", () => {
     expect(screen.queryByText(/IMAP/)).toBeNull();
     expect(screen.queryByText(/version 1\.1/)).toBeNull();
     expect(provider.querySelectorAll("svg")).toHaveLength(1);
-    // The logo sits in its own 26px well, the label is a flex child, and the chevron is pinned right.
     const well = provider.querySelector("span[aria-hidden='true']");
     expect(well?.className).toContain("size-6.5");
     const logo = well?.querySelector("img");
     expect(logo?.getAttribute("width")).toBe("20");
-    // Vitest inlines the SVG as a data URI; the asset's title identifies the Gmail mark.
     expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain("<title>Gmail</title>");
     expect(provider.className).toContain("hover:bg-accent");
-    // The row uses the 12px control radius (rounded-lg), not the 16px card radius.
     expect(provider.className).toContain("rounded-lg");
     expect(provider.className).not.toContain("rounded-xl");
     expect(screen.getByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();

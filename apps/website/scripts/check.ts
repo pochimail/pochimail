@@ -4,7 +4,6 @@ import { LIMITED_USE } from "../src/policy/types.ts";
 import { BASE_PATH, PAGES, pageDir, USER_LOCALES } from "../src/site.ts";
 
 const ORIGIN = "https://example.test";
-/** Plain links (not resources) may leave the site for these hosts only. */
 const LINK_HOSTS = new Set(["github.com", "developers.google.com", "myaccount.google.com"]);
 const SCOPES = ["gmail.readonly", "gmail.modify", "gmail.send"];
 
@@ -31,7 +30,6 @@ const cssUrls = (css: string): string[] => [
 
 const isExternal = (reference: string): boolean => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference);
 
-/** The file a served path maps to: a trailing slash or a folder means its index.html. */
 const fileFor = (dist: string, pathname: string): string => {
   const relative = decodeURIComponent(pathname.slice(BASE_PATH.length));
   const candidate = join(dist, relative);
@@ -41,7 +39,6 @@ const fileFor = (dist: string, pathname: string): string => {
     : candidate;
 };
 
-/** A local reference must stay under the base path and point at a file the build wrote. */
 const localProblem = (dist: string, page: string, reference: string): string | undefined => {
   if (reference.startsWith("#") || reference === "") return undefined;
   const served = new URL(reference, `${ORIGIN}${BASE_PATH}${page}`);
@@ -79,7 +76,6 @@ const textOf = (html: string): string =>
     .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
 
-/** What Google's review reads, in every language. */
 const policyProblems = (label: string, policy: string, contactEmail: string): string[] => {
   const problems: string[] = [];
   if (!textOf(policy).includes(LIMITED_USE))
@@ -99,7 +95,6 @@ const policyProblems = (label: string, policy: string, contactEmail: string): st
 
 const pageProblems = (dist: string, page: string): string[] => {
   const html = readFileSync(join(dist, page), "utf8");
-  // Resolve relative to the page's own folder: `privacy/index.html` is served at `privacy/`.
   const from = page.slice(0, -"index.html".length);
   return [
     ...(/\{(?:contactEmail|repositoryUrl|privacyUrl|historyUrl|date)\}/.test(html)
@@ -117,7 +112,6 @@ const pageProblems = (dist: string, page: string): string[] => {
   ];
 };
 
-/** The sources must not hold a copy of the app's theme: no fonts or images, no color literals, no inline styles. */
 const sourceProblems = (src: string): string[] =>
   walk(src).flatMap((file) => {
     const name = file.slice(src.length + 1);
@@ -131,7 +125,6 @@ const sourceProblems = (src: string): string[] =>
     return [];
   });
 
-/** Everything wrong with a built site; an empty list means it can be deployed. */
 export const checkSite = (
   dist: string,
   website: string = join(import.meta.dirname, ".."),

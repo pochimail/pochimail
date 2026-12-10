@@ -1,4 +1,3 @@
-/** Settings › AI model (#314), per locale: the models in use, switching within the tier, verify and delete. */
 export const aiModelMessages = {
   en: {
     "settings.ai": { text: "AI model", params: [] },

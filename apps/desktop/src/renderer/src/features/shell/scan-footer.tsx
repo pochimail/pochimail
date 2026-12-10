@@ -17,7 +17,6 @@ import { readWords, scanWords } from "#renderer/lib/scan-words.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
-/** `hinted` actions start a scan, so they show its shortcut; `inline` ones sit beside the words as a glyph, the others take the row below. */
 const ACTIONS: Record<
   ScanLineAction,
   {
@@ -35,7 +34,6 @@ const ACTIONS: Record<
   reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false, inline: false },
 };
 
-/** One button with its glyph; its words show in the full sidebar unless it is inline, where a tooltip says them, and are always read by assistive tech. */
 function ScanAction({
   action,
   hint,
@@ -73,11 +71,6 @@ function ScanAction({
   );
 }
 
-/**
- * The sidebar's one scan control: what the scan is doing, and the one thing to do about it. It shows the selected
- * accounts plus any account with a live scan, and Pause or Resume acts on what it shows. ⌘R (Ctrl+R elsewhere) starts
- * the selected accounts whenever none of them is scanning, even while the line shows another account's scan.
- */
 export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const t = useT();
   const locale = useLocale();

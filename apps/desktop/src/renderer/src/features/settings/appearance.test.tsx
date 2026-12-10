@@ -20,7 +20,6 @@ type Stored = {
   readonly locale: "en" | "fr" | "ja" | null;
 };
 
-/** A real RPC server behind the public App entry point: every selection goes through the typed contract. */
 function fakeApp(initial: Stored) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -60,7 +59,6 @@ function fakeApp(initial: Stored) {
   return { client, router: open(), open, updates, stored: () => stored };
 }
 
-/** Stubs the OS appearance with a change event, so "System" can be observed resuming OS changes. */
 function osAppearance(initial: boolean) {
   let dark = initial;
   const listeners = new Set<() => void>();
@@ -81,7 +79,6 @@ function osAppearance(initial: boolean) {
 const openSettings = (fake: ReturnType<typeof fakeApp>) =>
   render(<App workerClient={fake.client} router={fake.router} />);
 
-// One radio per choice on the whole screen: a second set in the frame makes this fail.
 const chooseTheme = async (label: "System" | "Light" | "Dark") => {
   await userEvent.click(screen.getByRole("radio", { name: label }));
 };
@@ -144,7 +141,7 @@ describe("appearance controller", () => {
 
     screen.getByRole("radio", { name: "Dark" }).focus();
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Dark");
-    await userEvent.keyboard(" "); // Radios activate with Space (arrow keys move between them).
+    await userEvent.keyboard(" ");
 
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
     expect(fake.updates).toContainEqual({ theme: "dark" });

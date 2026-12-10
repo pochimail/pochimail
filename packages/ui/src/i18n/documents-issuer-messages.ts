@@ -1,4 +1,3 @@
-/** Documents screen copy: issuers, months, details and the save confirmation per locale. Plain objects, so the catalogs can spread it in. */
 export const documentsIssuerMessages = {
   en: {
     "documents.issuers.title": { text: "By issuer", params: [] },

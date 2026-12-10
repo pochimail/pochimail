@@ -1,7 +1,3 @@
-/**
- * Explanations per locale: one line for each reason code and signal, and plain words for what each hardware tier can do.
- * No sender, address or subject is ever part of them (ADR 0014). Plain objects, so the catalogs can spread them in.
- */
 const p = (text: string) => ({ text, params: [] as string[] });
 
 export const explainMessages = {

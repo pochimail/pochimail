@@ -3,7 +3,6 @@ export type TreemapBox = { id: string; x: number; y: number; width: number; heig
 
 type Placed = { id: string; area: number };
 
-/** The worst aspect ratio of a row laid along a side of the given length (lower is squarer). */
 function worstRatio(row: Placed[], side: number): number {
   const sum = row.reduce((total, n) => total + n.area, 0);
   const areas = row.map((n) => n.area);
@@ -13,7 +12,6 @@ function worstRatio(row: Placed[], side: number): number {
   );
 }
 
-/** Takes from the queue the longest run of boxes that keeps the row as square as it can be. */
 function takeRow(queue: Placed[], side: number): Placed[] {
   const row: Placed[] = [];
   while (queue.length > 0) {
@@ -27,7 +25,6 @@ function takeRow(queue: Placed[], side: number): Placed[] {
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-/** Lays a row along the shorter side of the rectangle; returns its boxes and what is left of the rectangle. */
 function placeRow(row: Placed[], rect: Rect): { boxes: TreemapBox[]; rest: Rect } {
   const side = Math.min(rect.width, rect.height);
   const rowArea = row.reduce((sum, n) => sum + n.area, 0);
@@ -48,10 +45,6 @@ function placeRow(row: Placed[], rect: Rect): { boxes: TreemapBox[]; rest: Rect 
   return { boxes, rest };
 }
 
-/**
- * Squarified treemap: one box per item, area proportional to its value, tiling the rectangle exactly.
- * Items with no value are dropped. Larger values are placed first, at the top left.
- */
 export function layoutTreemap(items: TreemapItem[], width: number, height: number): TreemapBox[] {
   const positive = items.filter((item) => item.value > 0).sort((a, b) => b.value - a.value);
   const total = positive.reduce((sum, item) => sum + item.value, 0);

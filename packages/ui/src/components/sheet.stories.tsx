@@ -22,7 +22,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A sheet with plain primitives: a header, a few figures, a choice and two actions. */
 const ExampleSheet = ({
   container,
   ...args
@@ -68,7 +67,6 @@ export const Desktop: Story = {
   args: { defaultOpen: true },
 };
 
-/** Mounted inside a 390px frame (`contain` makes the fixed layer relative to it), so the bottom-sheet layout shows on any viewport. */
 function PhoneFrame(args: React.ComponentProps<typeof Sheet>) {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   return (

@@ -7,10 +7,8 @@ import { DocumentSheet } from "./document-sheet.tsx";
 import { destinationText, monthOfYear } from "./documents-copy.ts";
 import type { IssuerRow, KindRow } from "./documents-view.ts";
 
-/** Pixels a saved picture is drawn at in the pane: twice the 176 it is shown at. */
 const PANE_PAGE_WIDTH = 352;
 
-/** What is known about the shown issuer's documents, from what is stored: kind, newest month, size, saved, folder; a saved picture when there is one. */
 export function DetailsPane({
   issuer,
   name,

@@ -57,7 +57,6 @@ const quiet: Overview = {
   figures: { ...empty.figures, totalSize: 9_000_000, mailboxSize: 9_000_000 },
 };
 
-/** A mailbox where each type arrives evenly over the window, so the dashboard has something to draw. */
 const mailboxOf = (
   emails: Record<string, number>,
   handled: Record<string, number> = {},
@@ -93,7 +92,6 @@ const countsOf = (mailbox: Mailbox): Counts =>
 
 type SenderRow = OutputOf<"review.senders">["items"][number];
 const HOUR = 3_600_000;
-/** A sender the store counts for a filter: only a domain and dates, never a name or an address. */
 const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 1): SenderRow => {
   const at = new Date(Date.now() - hoursAgo * HOUR).toISOString();
   return {
@@ -120,14 +118,11 @@ const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 
 
 type Fixtures = {
   overviews: Record<string, Overview>;
-  /** What `review.senders` lists, by `<account>:<type>:<filter>`, oldest first. */
   senders?: Record<string, readonly SenderRow[]>;
   mailboxes?: Record<string, Mailbox>;
-  /** The sidebar's counts per account selection; by default the mailbox's emails not handled. */
   counts?: Record<string, Counts>;
   unclassified?: number;
   week?: Week;
-  /** The dashboard cannot be read until a test lets it. */
   failMailbox?: boolean;
 };
 
@@ -150,7 +145,6 @@ const setup = (
     unclassified: initial.unclassified ?? 0,
     week: initial.week ?? { received: 214, archived: 30, trashed: 12, unsubscribed: 3 },
     weekAsked: 0,
-    /** Whether the log holds an entry: Pochi has acted before. */
     history: true,
     failActivity: false,
     jobs: [] as OutputOf<"scan.status">,

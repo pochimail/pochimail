@@ -20,14 +20,10 @@ type Saved = Pick<AppSettings, "autonomy" | "capabilities">;
 
 type Options = {
   failSave?: boolean;
-  /** Accounts whose scan.start fails the first time it is called. */
   failScanOnce?: string[];
-  /** settings.get fails this many times before answering. */
   settingsFailures?: number;
-  /** Hold the real save/scan calls so the pose can be observed mid-flight. */
   holdSave?: boolean;
   holdScan?: boolean;
-  /** What `models.status` answers; unavailable (nothing to show) by default. */
   models?: ModelsStatus;
 };
 
@@ -140,7 +136,6 @@ const harness = (opts: Options = {}) => {
   };
 };
 
-// The first render of the app loads its lazy screens; pay for that once, here, so no test's own wait depends on a cold machine.
 beforeAll(async () => {
   harness();
   await screen.findAllByRole("checkbox", {}, { timeout: 30_000 });

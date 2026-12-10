@@ -1,6 +1,5 @@
 import { accountsMessages } from "./accounts-messages.ts";
 
-/** Connect screen copy per locale (the first step and Add account), with the account-management copy (reconnect, remove). Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const connectMessages = {
   en: {
     ...accountsMessages.en,

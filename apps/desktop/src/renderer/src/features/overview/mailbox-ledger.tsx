@@ -38,10 +38,6 @@ function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t
   );
 }
 
-/**
- * Your mailbox, compact: the emails and their size, how much stays and can go, and one row per type with its
- * sidebar count and monthly trend. A cleanup row opens its section; Personal and Transactional are counts only (ADR 0021). `scope` says whose numbers they are.
- */
 export function MailboxLedger({
   figures,
   rows,

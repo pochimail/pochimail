@@ -17,7 +17,6 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom has no pointer capture, which Sonner's swipe handling calls on every pointer-down inside a toast.
 Element.prototype.setPointerCapture ??= () => undefined;
 Element.prototype.releasePointerCapture ??= () => undefined;
 

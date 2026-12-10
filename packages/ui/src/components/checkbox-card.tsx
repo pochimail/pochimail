@@ -7,7 +7,6 @@ type CheckboxCardProps = Omit<React.ComponentProps<typeof Checkbox>, "children" 
   description?: React.ReactNode;
 };
 
-// The whole card is the label: clicking anywhere toggles the real checkbox, which keeps its own role, state and keyboard handling.
 function CheckboxCard({ className, title, description, id, ...props }: CheckboxCardProps) {
   const uid = React.useId();
   const checkboxId = id ?? uid;

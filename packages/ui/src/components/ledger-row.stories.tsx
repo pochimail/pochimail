@@ -17,7 +17,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Wide container (>= 760px): the bar shows.
 export const WithBar: Story = {
   decorators: [
     (Story) => (

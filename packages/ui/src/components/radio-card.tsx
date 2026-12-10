@@ -5,11 +5,9 @@ import * as React from "react";
 type RadioCardProps = Omit<React.ComponentProps<typeof RadioGroupItem>, "children" | "title"> & {
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** Small pill after the title, e.g. "Recommended" on Suggest. Text, so it is read aloud and translatable. */
   badge?: React.ReactNode;
 };
 
-// Use inside a RadioGroup. The card is the label for the real radio, so arrow keys, roving focus and announcements come from Radix.
 function RadioCard({ className, title, description, badge, id, ...props }: RadioCardProps) {
   const uid = React.useId();
   const radioId = id ?? uid;

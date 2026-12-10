@@ -10,7 +10,6 @@ import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
-// Sonner drags toasts with pointer capture, which jsdom lacks.
 Element.prototype.setPointerCapture ??= () => undefined;
 
 afterEach(() => {
@@ -111,7 +110,6 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
   return state;
 };
 
-/** a1 finished a check that began at 1,000 before; a2 has never finished one. */
 const seedPreviousCheck = () =>
   window.localStorage.setItem(
     "pochimail.whatsNew",

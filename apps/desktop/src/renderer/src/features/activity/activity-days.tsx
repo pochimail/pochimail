@@ -4,11 +4,9 @@ import type { OutputOf } from "#shared/ipc/contract.ts";
 
 type Day = OutputOf<"activity.list">["days"][number];
 
-/** The emails changed each day over the last 30 days, as bars, with the total above and the span below. */
 export function ActivityDays({ days }: { readonly days: readonly Day[] }) {
   const t = useT();
   const locale = useLocale();
-  // A `YYYY-MM-DD` read at local noon stays on its day in every time zone.
   const dayFormat = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
   const labelOf = (day: Day) => dayFormat.format(new Date(`${day.date}T12:00:00`));
   const total = days.reduce((sum, day) => sum + day.emails, 0);

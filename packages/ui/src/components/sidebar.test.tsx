@@ -31,7 +31,6 @@ beforeEach(() => {
     class {
       constructor(private readonly callback: (entries: unknown[]) => void) {}
       observe(target: Element) {
-        // Radix (tooltip, menu) observes sizes too; only the sidebar provider's box is resized here.
         if (target.getAttribute("data-slot") !== "sidebar-provider") return;
         const record: Observed = {
           width: 1000,

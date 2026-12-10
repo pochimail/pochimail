@@ -153,7 +153,6 @@ const setup = (
     { initialEntries: [path] },
   );
   render(<App workerClient={client} router={router} />);
-  /** The account's scan ended well, as the worker says it. */
   const scanCompleted = async () => {
     await waitFor(() => expect(events.emit).toBeDefined());
     events.emit?.({ type: "ScanCompleted", accountId: "a1", processed: 1 });
@@ -161,7 +160,6 @@ const setup = (
   return { applied, messaged, listed, router, scanCompleted };
 };
 
-/** Opens the plan's act, then confirms with the button that names the same act. */
 const confirmPlan = async (user: ReturnType<typeof userEvent.setup>, bar: HTMLElement) => {
   const ask = within(bar).getByRole("button", { name: /…$/u });
   const act = (ask.textContent ?? "").replace(/…$/u, "");
@@ -719,7 +717,6 @@ describe("a cleanup section", () => {
     await confirmPlan(user, bar);
     await waitFor(() => expect(finish).toBeDefined());
     await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
-    // The event has landed once the counts it makes stale are read again.
     const counted = typesCalls;
     await scanCompleted();
     await waitFor(() => expect(typesCalls).toBeGreaterThan(counted));
@@ -759,7 +756,6 @@ describe("a cleanup section", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
     await waitFor(() => expect(finish).toBeDefined());
     await router.navigate({ to: "/type/$typeId", params: { typeId: "personal" } });
-    // The event has landed once the counts it makes stale are read again.
     const counted = typesCalls;
     await scanCompleted();
     await waitFor(() => expect(typesCalls).toBeGreaterThan(counted));

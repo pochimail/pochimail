@@ -13,7 +13,6 @@ function PillRadioGroup({ className, ...props }: React.ComponentProps<typeof Rad
   );
 }
 
-// Checked state is carried by fill AND aria-checked (never color alone): the selected pill is inverted.
 function PillRadioGroupItem({
   className,
   ...props

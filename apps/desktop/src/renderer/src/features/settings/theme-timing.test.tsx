@@ -25,7 +25,6 @@ const isSettingsUpdate = (message: unknown): boolean =>
   "procedure" in message &&
   message.procedure === "settings.update";
 
-/** Public App + RPC entry point; the transport records the root class at the moment a write is sent. */
 function fakeApp(
   initial: Stored,
   write: () => Promise<undefined> = async () => undefined,
@@ -79,7 +78,6 @@ function fakeApp(
   };
 }
 
-/** OS preference is light; the stub is shared by every read of the media query. */
 function lightOS(): void {
   const query = {
     matches: false,

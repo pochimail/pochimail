@@ -30,7 +30,6 @@ function PlanRows({ items, t, onOpen }: PlanProps & { readonly items: readonly P
   );
 }
 
-/** The ranked plan: one list, mail that needs you first, then the clean-ups, without the row Pochi leads with. */
 export function PlanList({
   items,
   t,

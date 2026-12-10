@@ -1,4 +1,3 @@
-/** Cleanup section copy per locale: the page, Pochi's line, the groups, the rows and the map. Plain objects, so the catalogs can spread it in. */
 export const sectionMessages = {
   en: {
     "section.note": {

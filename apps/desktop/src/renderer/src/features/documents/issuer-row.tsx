@@ -9,14 +9,11 @@ import { DocumentSheet } from "./document-sheet.tsx";
 import { markText } from "./documents-copy.ts";
 import { type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
 
-/** Pixels the first page is drawn at in a row: twice the 56 it is shown at, for sharp screens. */
 const ROW_PAGE_WIDTH = 112;
 
-/** Columns of the list and of its month header, so the strips line up. */
 export const ISSUER_COLUMNS =
   "grid-cols-[3.5rem_minmax(0,1fr)_14rem_6rem] @max-desktop:grid-cols-[3.5rem_minmax(0,1fr)_11rem_6rem] @max-compact:grid-cols-[3.5rem_minmax(0,1fr)_auto]";
 
-/** One issuer's stack for the shown kind and year: its page, its name and how many with a chevron that opens it, twelve months, and what is left to save. */
 export function IssuerRow({
   issuer,
   name,
@@ -41,7 +38,6 @@ export function IssuerRow({
   const locale = useLocale();
   const months = monthsOf(issuer.months);
   const missing = issuer.count - issuer.saved;
-  // An issuer with more than one document shows its page on a pile of them.
   const Pile = issuer.count > 1 ? DocPreviewStack : Fragment;
   return (
     <li

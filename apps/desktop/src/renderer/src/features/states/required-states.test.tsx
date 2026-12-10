@@ -29,7 +29,6 @@ afterEach(() => {
   setLocale("en");
 });
 
-// One row per state: the failure it names, its single primary action and how it announces.
 type Case = {
   name: string;
   ui: (onAction: () => void, onSecondary: () => void) => React.ReactElement;

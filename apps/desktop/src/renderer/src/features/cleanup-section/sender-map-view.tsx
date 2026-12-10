@@ -8,20 +8,14 @@ import { useRowNames } from "./sender-names.ts";
 
 const SMALLER = "smaller";
 
-/** One box per sender group of one account: what a box shows is exactly what acting on it reaches. */
 interface MapBox {
   readonly row: SectionRow;
   readonly value: number;
 }
 
-/** The boxes the map draws on their own, biggest first: the rest of the section shares the tail box. */
 export const mapBoxesOf = (rows: readonly SectionRow[]): MapBox[] =>
   splitTail(rows.map((row) => ({ row, value: row.emails }))).shown;
 
-/**
- * The section as a treemap: area is emails, striped when Pochi would act on the sender. Every sender of the section
- * not drawn shares one tail box, which says the List view holds them.
- */
 export function SenderMapView({
   rows,
   senders,
@@ -33,7 +27,6 @@ export function SenderMapView({
   locale,
 }: {
   readonly rows: readonly SectionRow[];
-  /** All senders and emails of the section, so the tail box covers what the map does not draw. */
   readonly senders: number;
   readonly emails: number;
   readonly isPicked: (row: SectionRow) => boolean;
@@ -45,7 +38,6 @@ export function SenderMapView({
   const shown = mapBoxesOf(rows);
   const { nameOf } = useRowNames(shown.map((box) => box.row));
   const { list, accountIds } = useSelectedAccounts();
-  /** With several accounts the same company can have a box in each: the box names its account. */
   const accountOf = (row: SectionRow) =>
     accountIds.length > 1 ? list.find((each) => each.id === row.accountId)?.displayName : undefined;
   const byKey = new Map(shown.map((box) => [rowKey(box.row), box.row]));

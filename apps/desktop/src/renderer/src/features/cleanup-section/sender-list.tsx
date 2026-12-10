@@ -9,15 +9,12 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
-/** What a row can do: nothing in a read-only list, else pick, open and confirm a protected pick. */
 export interface RowControls {
   readonly decisionOf: (row: SectionRow) => Decision | null;
   readonly onPick: (row: SectionRow) => void;
   readonly onOpen: (row: SectionRow) => void;
   readonly focused: string | null;
-  /** The sender open in the panel. */
   readonly opened: string | null;
-  /** The protected sender waiting for its confirm line. */
   readonly confirming: string | null;
   readonly onConfirm: (row: SectionRow) => void;
   readonly onCancel: () => void;
@@ -30,7 +27,6 @@ const NameSkeleton = () => (
   />
 );
 
-/** The flags that matter, then emails, opens and size: never a subject or a snippet (ADR 0014). */
 function details(row: SectionRow, t: T, locale: string, account: string | undefined): string {
   return [
     account ?? "",
@@ -46,7 +42,6 @@ function details(row: SectionRow, t: T, locale: string, account: string | undefi
     .join(" · ");
 }
 
-/** The pick of one row: pressed while the plan acts on the sender. */
 function PickButton({
   picked,
   label,
@@ -72,7 +67,6 @@ function PickButton({
   );
 }
 
-/** A protected sender's confirm line: picking it acts on all its mail (ADR 0012). */
 function ProtectedConfirm({
   row,
   controls,
@@ -97,7 +91,6 @@ function ProtectedConfirm({
   );
 }
 
-/** One sender: its pick, its name (opens the sender panel), its figures and the plan's decision for it. */
 function SenderRow({
   row,
   name,
@@ -107,19 +100,16 @@ function SenderRow({
   account,
 }: {
   readonly row: SectionRow;
-  /** Undefined while the name is on its way. */
   readonly name: string | undefined;
   readonly controls: RowControls | undefined;
   readonly t: T;
   readonly locale: string;
-  /** The account the row belongs to, named while several accounts are shown. */
   readonly account: string | undefined;
 }) {
   const key = rowKey(row);
   const decision = controls?.decisionOf(row) ?? null;
   const focused = controls?.focused === key;
   const item = useRef<HTMLLIElement>(null);
-  // j/k move the focus: the focused sender scrolls into view, as little as needed.
   useEffect(() => {
     if (focused) item.current?.scrollIntoView({ block: "nearest" });
   }, [focused]);
@@ -168,7 +158,6 @@ function SenderRow({
   );
 }
 
-/** The senders of a group, one row each. A read-only list has no pick. */
 export function SenderRows({
   rows,
   controls,
@@ -200,7 +189,6 @@ export function SenderRows({
   );
 }
 
-/** One confidence group: its title and count, its one action, its rows and "Show more". */
 export function SenderGroup({
   title,
   count,

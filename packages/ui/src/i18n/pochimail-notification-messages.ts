@@ -1,4 +1,3 @@
-/** Settings › Notifications and the notifications Pochimail itself shows (ADR 0008), per locale. Counts only, never a name or subject. */
 export const pochimailNotificationMessages = {
   en: {
     "settings.notifications": { text: "Notifications", params: [] },

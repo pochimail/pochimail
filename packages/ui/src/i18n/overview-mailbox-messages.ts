@@ -1,4 +1,3 @@
-/** Overview: the Your mailbox ledger and the quiet day's This week, per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const overviewMailboxMessages = {
   en: {
     "overview.mailbox.title": { text: "Your mailbox", params: [] },

@@ -18,7 +18,6 @@ const sizeLeft = (t: T, left: number): string =>
     ? t("models.left.gb", { size: Math.round((left / GB) * 10) / 10 })
     : t("models.left.mb", { size: Math.max(1, Math.round(left / MB)) });
 
-/** "A few minutes", never a countdown to the second. */
 const timeLeft = (t: T, seconds: number): string => {
   if (seconds <= SOON_SECONDS) return t("models.eta.soon");
   if (seconds <= FEW_MINUTES * 60) return t("models.eta.few");
@@ -32,14 +31,12 @@ const detailOf = (t: T, status: ModelsStatus): string => {
   return status.etaSeconds === null ? size : `${size} · ${timeLeft(t, status.etaSeconds)}`;
 };
 
-/** "Getting Pochi's brain ready": plain words, the size and time left, and no model, tier or file name. */
 export function ModelsProgress() {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const status = useModelsStatus();
   if (!status) return null;
-  // The tier is known only once the machine has been measured, which can take a while: the progress shows before it.
   const tierLine =
     status.tier === null ? null : (
       <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>

@@ -1,6 +1,5 @@
 import type { EventOf } from "#shared/ipc/contract.ts";
 
-/** Worker events (parsed by the IPC contract) plus the two sign-in events the renderer raises itself. */
 export type RequiredStateEvent =
   | EventOf<"app.events">
   | { type: "SignInCancelled" }
@@ -33,7 +32,6 @@ export function reduceRequiredStates(
       return { ...state, offline: false };
     case "RateLimited":
       return { ...state, rateLimit: { provider: event.provider, resumeAt: event.resumeAt } };
-    // Sync flowing again proves we are online and the limit is over: both notices clear themselves.
     case "SyncResumed":
       return { ...state, offline: false, rateLimit: null };
     case "NeedsReauth":
@@ -69,7 +67,6 @@ export function reduceRequiredStates(
     case "DigestReady":
       return state;
     default: {
-      // A newer worker may emit an event this build does not know: ignore it, never crash.
       const unreachable: never = event;
       void unreachable;
       return state;
@@ -77,7 +74,6 @@ export function reduceRequiredStates(
   }
 }
 
-/** Whole minutes to show for an auto-resume estimate; never below 1 so it never reads "0 minutes". */
 export function minutesUntil(resumeAt: number, now: number): number {
   return Math.max(1, Math.ceil((resumeAt - now) / 60_000));
 }

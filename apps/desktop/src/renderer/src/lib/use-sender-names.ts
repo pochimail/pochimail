@@ -12,7 +12,6 @@ interface SenderRef {
 const nameKey = (accountId: string, messageId: string): string => `${accountId}|${messageId}`;
 const NAMES_ROOT = queryKeys.senderNames("", [])[0];
 
-/** The rows' ids, a page's worth at a time per account: what one name lookup may ask for. */
 function chunksOf(rows: readonly SenderRef[]): { accountId: string; messageIds: string[] }[] {
   const byAccount = new Map<string, string[]>();
   for (const row of rows)
@@ -25,19 +24,12 @@ function chunksOf(rows: readonly SenderRef[]): { accountId: string; messageIds: 
   );
 }
 
-/**
- * Who sent each row's mail, read live from the provider after the list is on screen, so a slow or missing answer
- * never holds the list back. Names live in this cache only (ADR 0014); a row without one has no name yet.
- */
 export function useSenderNames(rows: readonly SenderRef[]): {
-  /** The display name once read; undefined until then. */
   readonly nameOf: (accountId: string, messageId: string) => string | undefined;
-  /** Every name has been asked for and answered (or failed). */
   readonly settled: boolean;
 } {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  // Names already read this session, by any lookup: a list that grows or reorders asks only for the ids without one.
   const names = new Map<string, string>();
   for (const [key, data] of queryClient.getQueriesData<OutputOf<"review.senderNames">>({
     queryKey: [NAMES_ROOT],
@@ -51,7 +43,6 @@ export function useSenderNames(rows: readonly SenderRef[]): {
     queries: chunks.map(({ accountId, messageIds }) => ({
       queryKey: queryKeys.senderNames(accountId, messageIds),
       queryFn: () => client.call("review.senderNames", { accountId, messageIds }),
-      // A name is read once per session: revisiting a list is instant.
       staleTime: Number.POSITIVE_INFINITY,
       gcTime: Number.POSITIVE_INFINITY,
       retry: false,

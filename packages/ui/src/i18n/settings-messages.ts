@@ -1,4 +1,3 @@
-/** Settings screen copy per locale (appearance, #300 updates). Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const settingsMessages = {
   en: {
     "settings.appearance": { text: "Appearance", params: [] },

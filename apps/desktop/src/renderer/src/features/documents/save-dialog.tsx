@@ -14,7 +14,6 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { FolderIcon } from "lucide-react";
 import type { SaveGroup } from "./documents-view.ts";
 
-/** A file name as a save would give it, for the confirmation to show the pattern: the one rule that names files. */
 const exampleName = (kind: DocumentKind) =>
   placementOf({
     layout: DEFAULT_DOCUMENT_LAYOUT,
@@ -25,7 +24,6 @@ const exampleName = (kind: DocumentKind) =>
     accountFolder: "",
   }).fileName;
 
-/** The one confirmation before documents are copied: by destination, with Change per destination, and what the files will be called. */
 export function SaveDialog({
   groups,
   count,
@@ -41,7 +39,6 @@ export function SaveDialog({
   readonly device: string;
   readonly saving: boolean;
   readonly onSave: () => void;
-  /** Change the folder of a kind, or the default folder for `null`. */
   readonly onChange: (kind: DocumentKind | null) => void;
   readonly onCancel: () => void;
   readonly t: T;

@@ -1,4 +1,3 @@
-/** Size copy per locale. Plain objects, like summary-messages.ts, so the catalogs can spread it in. */
 export const sizeMessages = {
   en: {
     "overview.size.gb": { text: "{size, number} GB", params: ["size"] },

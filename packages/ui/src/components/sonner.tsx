@@ -6,7 +6,6 @@ import { CircleCheckIcon, InfoIcon, OctagonXIcon, TriangleAlertIcon } from "luci
 import type * as React from "react";
 import { Toaster as Sonner, type ToasterProps, toast } from "sonner";
 
-// Defaults to dark so `.dark` tokens resolve (e.g. undo toasts); pass `theme`/`className` to override.
 function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
   return (
     <Sonner
@@ -32,12 +31,10 @@ function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
   );
 }
 
-/** Rendered inside the Toaster, so an open toast follows a language change. */
 function UndoLabel() {
   return useT()("action.undo");
 }
 
-/** The dark undo toast after a cleanup: lives 5s, Undo runs at most once. */
 function undoToast(message: string, onUndo: () => void) {
   return toast(message, {
     duration: MOTION.undoMs,

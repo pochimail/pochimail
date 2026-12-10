@@ -6,7 +6,6 @@ type Pending = {
 };
 
 export type OptimisticActionRegistry = {
-  /** Snapshots a query and applies an optimistic update. Call `reconcile` from app.events to settle it. */
   start: <T>(options: {
     actionId: string;
     queryKey: readonly unknown[];
@@ -23,7 +22,6 @@ export type OptimisticActionRegistry = {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-/** Tracks in-flight optimistic updates so ActionApplied/ActionFailed can confirm or roll them back (ADR 0002). */
 export const createOptimisticActionRegistry = (): OptimisticActionRegistry => {
   const pending = new Map<string, Pending>();
 
@@ -37,7 +35,6 @@ export const createOptimisticActionRegistry = (): OptimisticActionRegistry => {
 
   return {
     start: ({ actionId, queryKey, queryClient, optimistic, timeoutMs = DEFAULT_TIMEOUT_MS }) => {
-      // If retried, roll back the previous optimistic state first.
       rollbackEntry(actionId);
       const hadPrevious = queryClient.getQueryData(queryKey) !== undefined;
       const previous = queryClient.getQueryData(queryKey);

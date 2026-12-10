@@ -31,7 +31,6 @@ function Section({
             data-gallery-entry={`${kind}:${entry.id}`}
             className="border-t border-border py-6"
           >
-            {/* Dev-only label: the story's export name, deliberately outside the i18n catalog. */}
             <h3 className="mb-3 text-ui text-muted-foreground">{entry.name}</h3>
             <div className="max-w-105">{entry.render()}</div>
           </li>
@@ -41,7 +40,6 @@ function Section({
   );
 }
 
-/** Dev/E2E only (router.tsx): every required state and motion moment, with theme and reduced-motion toggles. */
 export function DevGalleryPage() {
   const t = useT();
   const { resolvedTheme, selectTheme } = useAppearance();

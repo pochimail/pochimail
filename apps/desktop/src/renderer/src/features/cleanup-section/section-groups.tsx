@@ -10,7 +10,6 @@ import {
   type Unfolded,
 } from "./use-section-data.ts";
 
-/** The walk's "Show more", while there is more. */
 function More({ pages, t }: { pages: SenderPages["pages"]; t: T }) {
   if (!pages.hasNextPage) return null;
   return (
@@ -25,10 +24,6 @@ function More({ pages, t }: { pages: SenderPages["pages"]; t: T }) {
   );
 }
 
-/**
- * The list view: one group per confidence. I'm sure picks all or none; Your call has no group action, each sender is
- * picked or opened on its own; Kept and Protected start folded and only unfold.
- */
 export function SectionGroups({
   groups,
   totals,

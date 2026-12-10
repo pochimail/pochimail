@@ -4,7 +4,6 @@ import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const REFRESH_EVERY_MS = 2000;
 
-/** A section's count follows the mail it gets: while an account scans, refresh the sidebar and the sections at most every 2 s. */
 export function useRefreshCategoriesWhileScanning(accounts: readonly { id: string }[]) {
   const accountIds = accounts.map((a) => a.id);
   const client = useWorkerClient();

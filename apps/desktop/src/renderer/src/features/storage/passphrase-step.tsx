@@ -10,10 +10,6 @@ import type { StorageApi } from "./storage-api.ts";
 
 type Problem = "tooShort" | "mismatch" | "failed";
 
-/**
- * Passphrase first. The two inputs are uncontrolled: the passphrase is read once at submit, handed to main, and the form
- * is cleared before the answer arrives, so it never sits in React state.
- */
 export function PassphraseStep({
   storage,
   onReady,

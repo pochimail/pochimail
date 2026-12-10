@@ -22,5 +22,4 @@ const subscribe = (listener: () => void): (() => void) => {
   };
 };
 
-/** The current time in epoch milliseconds, re-read every 15 s while a component uses it, so "4 min ago" keeps up. */
 export const useNow = (): number => useSyncExternalStore(subscribe, () => now);

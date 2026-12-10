@@ -33,7 +33,6 @@ import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
 import { readViewChoice, type ViewChoice, writeViewChoice } from "./view-choice-store.ts";
 
-/** The open sender as loaded now, so its panel says today's figures. */
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
   row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);
 
@@ -45,7 +44,6 @@ const emailsOf = (totals: SectionTotals | undefined): number =>
         0,
       );
 
-/** A section opens on its map, or on its list when the map's own boxes would hold too little of its mail. */
 const firstView = (biggest: readonly SectionRow[], emails: number): ViewChoice =>
   opensInList(
     mapBoxesOf(biggest).reduce((all, box) => all + box.value, 0),
@@ -58,7 +56,6 @@ const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
 
-/** Map | List in the page header. The choice is kept for every section. */
 function ViewSwitch({
   view,
   onView,
@@ -87,13 +84,11 @@ function ViewSwitch({
 
 type Nothing = "loading" | "failed" | "empty";
 
-/** Why there is nothing to show yet: the read is on its way, it failed, or the section holds no mail. */
 const nothingState = (failed: boolean, totals: SectionTotals | undefined): Nothing => {
   if (failed) return "failed";
   return totals === undefined ? "loading" : "empty";
 };
 
-/** The section's title over its loading skeleton, its read error with Retry, or the empty state once it holds no mail. */
 function NothingYet({
   title,
   state,
@@ -133,10 +128,6 @@ function NothingYet({
   );
 }
 
-/**
- * A cleanup section: Pochi's line and pre-picks, the senders as a map or as a list grouped by how sure Pochi is, the
- * one sender panel whichever view opened it, and one sticky plan confirmed once. Switching the view closes the panel.
- */
 export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
   const locale = useLocale();
@@ -153,10 +144,8 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
     shaped.reset();
     setOpened(null);
   });
-  // The section waits for its map read too: choosing Map or List before it lands would flip the view once it does.
   const totals = data.mapLoading ? undefined : data.totals.data;
   const busy = actions.apply.isPending;
-  // Nothing is picked or confirmed while senders are prepared or a plan runs: rows may change keys under the person.
   const locked = busy || senders.preparing;
   const emails = emailsOf(totals);
   const view = chosenView ?? firstView(data.biggest, emails);
@@ -186,7 +175,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const openedNow = latestOf(loaded, opened);
   const summary = summarize(plan, totals, type);
   const confirm = () => {
-    // A new plan gets its own Undo, whatever happened to the last one's.
     actions.undo.reset();
     actions.apply.mutate(
       { plan, planned: summary.archive.emails + summary.trash.emails },

@@ -37,6 +37,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Open by default so the menu is rendered (and checked by axe) without a click. Not modal: a modal menu hides the rest of the page, and axe flags that hidden page for holding the trigger.
 export const Open: Story = { args: { open: true, modal: false } };
 export const Closed: Story = {};

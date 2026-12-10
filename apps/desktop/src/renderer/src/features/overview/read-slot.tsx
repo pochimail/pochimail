@@ -3,14 +3,12 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
 
-/** A panel of the Overview, or what stands in for it while its read loads or after it failed. */
 export function ReadSlot({
   ready,
   failed,
   retry,
   t,
 }: {
-  /** The panel, once every read it needs has answered. */
   readonly ready: ReactNode | undefined;
   readonly failed: boolean;
   readonly retry: () => void;

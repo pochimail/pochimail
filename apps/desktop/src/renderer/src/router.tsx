@@ -36,7 +36,6 @@ export type RouterContext = {
   getWorkerClient(): Promise<RpcClient>;
 };
 
-/** Pochi's resting pose follows the theme on screen (System resolved against the OS); active poses are chosen by the screen. */
 function useIdlePose(): MascotPose {
   const { resolvedTheme } = useAppearance();
   return resolvedTheme === "dark" ? "night" : "default";
@@ -44,7 +43,6 @@ function useIdlePose(): MascotPose {
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
-  // The account selection (switcher) and the Documents kind and year live in the URL, not in component state.
   validateSearch: (
     search: Record<string, unknown>,
   ): {
@@ -60,7 +58,6 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   }),
 });
 
-// Every screen after onboarding shares one frame (sidebar / rail / tabs); it never remounts between them.
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "shell",
@@ -94,7 +91,6 @@ const onboardingRoute = createRoute({
   },
 });
 
-// The first step and Add account are one screen; `add` (from the account switcher) swaps the welcome for the short intro.
 const connectRoute = createRoute({
   getParentRoute: () => onboardingRoute,
   path: "/connect",
@@ -113,7 +109,6 @@ const setupRoute = createRoute({
   },
 });
 
-// Settings stays outside the gate: it is where an account that lost access is reconnected or removed.
 const gateRoute = createRoute({
   getParentRoute: () => shellRoute,
   id: "gate",
@@ -135,7 +130,6 @@ const cleanupRoute = createRoute({
 const typeRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/type/$typeId",
-  // Personal and Transactional have no list any more (ADR 0021): a link to one lands on the Overview, where they are counted.
   beforeLoad: ({ params, search }) => {
     if (!isCleanupType(params.typeId))
       throw redirect({
@@ -174,7 +168,6 @@ const settingsRoute = createRoute({
   ),
 });
 
-// Dev and E2E builds only: __POCHIMAIL_GALLERY__ is a build-time literal, so a production bundle drops this branch and the gallery chunk.
 const galleryRoutes = __POCHIMAIL_GALLERY__
   ? [
       createRoute({
@@ -205,12 +198,10 @@ const routeTree = rootRoute.addChildren([
   ...galleryRoutes,
 ]);
 
-// Dev and E2E builds: the in-memory router starts where the page URL's hash says, so a test can open any screen (a production bundle always starts at "/").
 const startPath = (): string => (__POCHIMAIL_GALLERY__ ? location.hash.slice(1) : "") || "/";
 
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
-/** A screen that throws shows the shared error page inside the frame instead of the library's unstyled default. */
 function RouteError({ error, reset }: { error: Error; reset: () => void }) {
   const t = useT();
   return (
@@ -224,7 +215,6 @@ function RouteError({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-/** Creates the renderer router. File-based loading (file://) has no server, so it uses in-memory history. */
 export const createAppRouter = (
   context: RouterContext,
   options: { initialEntries?: string[] } = {},

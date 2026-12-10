@@ -66,7 +66,6 @@ describe("motion catalog timings", () => {
       expect(Number(new RegExp(`--animate-${name}: [\\w-]+ (\\d+)ms `).exec(css)?.[1]), name).toBe(
         MOTION.presenceHopMs,
       );
-    // The flat-PNG eyelids use the board's blink cadence without adding a second looping token.
     expect(css).toContain(`animation: pochi-lid ${MOTION.mascotBlinkMs / 1000}s infinite`);
     // Guards: the hover response invents a keyframe or fires when motion is disabled.
     expect(css).toMatch(

@@ -4,15 +4,11 @@ import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 type RecommendationRowProps = Omit<React.ComponentProps<"li">, "children"> & {
-  /** What Pochi proposes, as a sentence. */
   sentence: React.ReactNode;
-  /** Why, in one line. */
   reason?: React.ReactNode;
-  /** Already formatted size, e.g. "1.2 GB". */
   size?: string;
   onReview?: () => void;
   reviewLabel: string;
-  /** Folds the row away (height 260ms + fade 200ms) instead of removing it, so Undo can unfold it. Hidden from assistive tech and focus while folded. */
   folded?: boolean;
 };
 
@@ -42,7 +38,6 @@ function RecommendationRow({
       inert={folded}
       aria-hidden={folded ? true : undefined}
       className={cn(
-        // Real height transition (not a max-height guess): `interpolate-size` lets height animate between auto and 0.
         "h-auto overflow-hidden [interpolate-size:allow-keywords]",
         "@container grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4.5 gap-y-1 py-3.5",
         size

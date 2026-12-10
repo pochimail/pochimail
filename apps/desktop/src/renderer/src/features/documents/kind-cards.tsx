@@ -12,7 +12,6 @@ import { FolderIcon } from "lucide-react";
 import { destinationText } from "./documents-copy.ts";
 import type { KindRow } from "./documents-view.ts";
 
-/** The six kinds as cards: count, how many are saved, where each goes and Change; the shown kind is pressed and says Showing. */
 export function KindCards({
   kinds,
   shown,

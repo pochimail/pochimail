@@ -8,7 +8,6 @@ import type { RpcClient } from "#shared/ipc/client.ts";
 import type { SaveAnswer } from "./documents-view.ts";
 import { type Selection, saveBatches } from "./save-batches.ts";
 
-/** Reads the attachments of mail that has documents, a batch at a time until none is left, refreshing the counts as it goes. */
 async function readDocuments(
   client: RpcClient,
   accountIds: readonly string[],
@@ -26,10 +25,6 @@ async function readDocuments(
   return indexed;
 }
 
-/**
- * The Documents screen's data: the counts per kind with their folders, the folder choice, the save, and the reading of
- * emails not read yet. The last save's answer is told only while the counts are the ones it left: once they change, it is old news.
- */
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();

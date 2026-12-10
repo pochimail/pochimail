@@ -23,10 +23,6 @@ import { storageMessages } from "./storage-messages.ts";
 import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
-/**
- * French catalog. Typed against the English keys: a missing key or a renamed placeholder fails
- * typecheck. Voice: warm and plain, "emails" (never "mails"), "Pochi"/"je" for the assistant.
- */
 export const fr = {
   ...sizeMessages.fr,
   ...errorMessages.fr,

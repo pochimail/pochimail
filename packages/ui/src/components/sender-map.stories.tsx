@@ -16,7 +16,6 @@ const sender = (label: string, value: number, pick = false): SenderBox => ({
   pick,
 });
 
-/** What the app does: the biggest senders get a box, the tail is one entry with its own words. */
 const mapOf = (all: SenderBox[]): Pick<SenderMapProps, "senders" | "smaller"> => {
   const { shown, tail } = splitTail(all);
   if (tail.length === 0) return { senders: shown, smaller: undefined };
@@ -55,7 +54,6 @@ const named: [string, number, boolean][] = [
   ["Daily Margin", 7, false],
 ];
 
-/** A mailbox with a long tail: counts fall off like a power law, a sixth of the senders are picks. */
 const longTail = (length: number, biggest: number): SenderBox[] =>
   Array.from({ length }, (_, index) =>
     sender(

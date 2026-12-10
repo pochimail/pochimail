@@ -27,7 +27,6 @@ import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
 import { WaitingSheet } from "./waiting-sheet.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
-/** After a check that brought mail not looked at yet: how much, how much is from people, and the section with the most. */
 function NewVoice({
   news,
   onSee,
@@ -53,7 +52,6 @@ function NewVoice({
   );
 }
 
-/** Pochi's sentence for today and her one action, with the words beside it. While a scan reads, its count rolls up. */
 function TodayVoice({
   today,
   onOpen,
@@ -87,11 +85,6 @@ function TodayVoice({
   );
 }
 
-/**
- * Pochi's sentence and her one action, then the plan (or This week on a quiet day) beside the Your mailbox ledger,
- * which keeps its column when there is neither; the two stack when the screen is narrow. After a check that brought
- * something new, Pochi says so and New since your last check takes the plan's place.
- */
 export function OverviewContent({
   today,
   data,
@@ -103,13 +96,10 @@ export function OverviewContent({
 }: {
   readonly today: Today;
   readonly data: OverviewData;
-  /** The route's account; none means All accounts. */
   readonly account: string | undefined;
   readonly accountIds: readonly string[];
   readonly loaded: boolean;
-  /** Emails with no type yet: the sidebar's count. */
   readonly unsorted: number;
-  /** Whose numbers these are: the account, or how many. */
   readonly scope: string;
 }) {
   const t = useT();

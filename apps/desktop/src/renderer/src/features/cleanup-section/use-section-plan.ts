@@ -14,15 +14,10 @@ import {
   toggle,
 } from "./section-plan.ts";
 
-/**
- * The section's plan as the person shapes it, with every change undoable one step at a time (z). What it hands out is
- * always reconciled with `rows`, the senders as loaded now, so the rows, the bar, the confirmation and the run agree.
- */
 export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
   const [history, setHistory] = useState<readonly SectionPlan[]>([]);
   const [stored, setPlan] = useState<SectionPlan>(EMPTY_PLAN);
   const plan = reconcile(stored, rows);
-  /** The protected sender waiting for its explicit confirm line before it can be picked (ADR 0012). */
   const [confirming, setConfirming] = useState<string | null>(null);
   const change = (next: SectionPlan) => {
     setHistory((past) => [...past, plan]);
@@ -51,7 +46,6 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
       setHistory(history.slice(0, -1));
       setPlan(last);
     },
-    /** The sender left the section: out of the plan, and out of every step z could bring back. */
     forget: (key: string) => {
       setPlan((now) => forget(now, key));
       setHistory((past) => past.map((each) => forget(each, key)));

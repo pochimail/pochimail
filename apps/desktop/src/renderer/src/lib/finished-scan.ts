@@ -1,13 +1,8 @@
 import type { LastScan } from "./last-scan-store.ts";
 import type { LastRun, ScanProgressEvent } from "./scan-status-types.ts";
 
-/** The last event of an account's scan and when it arrived. */
 export type SeenProgress = { readonly event: ScanProgressEvent; readonly at: number };
 
-/**
- * The scan that just ended in this session: every account that reported has reported `done`. The time is the last
- * `done` and the count is the sum over the accounts. `null` while any account is still reading, or none has reported.
- */
 export function finishedScan(
   seen: Readonly<Record<string, SeenProgress>>,
   accountIds: readonly string[],
@@ -20,10 +15,6 @@ export function finishedScan(
   };
 }
 
-/**
- * The newest scan that ended: the one this session saw end, else the newer of the one kept on this device and the
- * worker's last digest (generated when a scan ends, so it answers for a scan that ended before this screen opened).
- */
 export function latestRun(
   finished: LastScan | null,
   stored: LastScan | null,

@@ -7,7 +7,6 @@ import * as React from "react";
 
 const segmentVariants = cva("", {
   variants: {
-    // Solid = worth keeping, hatched = can be cleaned. The hatch keeps the meaning without color alone.
     pattern: {
       solid: "bg-primary",
       hatched:
@@ -20,23 +19,19 @@ const segmentVariants = cva("", {
 type StorageSegment = {
   id: string;
   label: string;
-  /** Relative weight; only ratios matter. */
   value: number;
-  /** Already formatted size, e.g. "3.3 GB". */
   size: string;
   pattern: NonNullable<VariantProps<typeof segmentVariants>["pattern"]>;
 };
 
 type StorageBarProps = Omit<React.ComponentProps<"div">, "children"> & {
   segments: StorageSegment[];
-  /** Spoken summary prefix, e.g. "6.4 GB used". */
   summary: string;
 };
 
 function StorageBar({ className, segments, summary, ...props }: StorageBarProps) {
   const t = useT();
   const motion = useMotionEnabled();
-  // Fills once on mount (keep segment, then the hatched one 140ms later); later value changes (after a cleanup) glide the same way.
   const [settled, setSettled] = React.useState(!motion);
   React.useEffect(() => {
     if (!motion) return;

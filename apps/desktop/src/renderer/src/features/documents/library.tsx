@@ -9,7 +9,6 @@ import { KindCards } from "./kind-cards.tsx";
 import type { Selection } from "./save-batches.ts";
 import { useDocumentIssuers } from "./use-document-issuers.ts";
 
-/** The kinds, the issuers of the shown kind and the details of the shown issuer. Which issuer is shown is the one picked, else the newest. */
 export function Library({
   found,
   accountIds,

@@ -22,30 +22,21 @@ import { storageMessages } from "./storage-messages.ts";
 import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
-/** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
 export const USER_LOCALES = ["en", "fr", "ja"] as const;
 export type UserLocale = (typeof USER_LOCALES)[number];
-/** `pseudo` is a dev-only layout probe: never user-selectable, never shipped as a choice. */
 export type Locale = UserLocale | "pseudo";
 
 export type MessageEntry = { readonly text: string; readonly params: readonly string[] };
 
-/** Catalog authoring helper: the tuple keeps `{placeholders}` typed (code: `{name, plural, ...}`). */
 export const entry = <const Params extends readonly string[]>(text: string, params: Params) => ({
   text,
   params,
 });
 
-/**
- * ICU-style patterns: `{name}`, `{name, number}`, `{name, date, long}` and
- * `{name, plural, =0 {...} one {...} other {...}}`.
- * Voice: "email"/"emails", "Pochi"/"I", functional titles, `{device}` for the host.
- */
 export const messages = {
   "action.close": entry("Close", []),
   "action.undo": entry("Undo", []),
   "action.backToOverview": entry("Back to overview", []),
-  /** One size per figure: each rounded value picks its own unit, never a raw byte count. */
   ...sizeMessages.en,
   ...errorMessages.en,
   ...scanMessages.en,
@@ -195,15 +186,10 @@ export const messages = {
   "state.nothingToDo.action": entry("Back to overview", []),
 } as const;
 export type MessageKey = keyof typeof messages;
-/** Params are derived from the catalog entry, so a renamed placeholder breaks the call site. */
 export type MessageValues<K extends MessageKey> = {
   readonly [Param in (typeof messages)[K]["params"][number]]: string | number;
 };
 
-/**
- * A shipped catalog must cover every English key with the same placeholders, so a missing
- * translation (or a dropped `{device}`) fails typecheck instead of silently showing English.
- */
 export type Catalog = {
   readonly [K in MessageKey]: {
     readonly text: string;

@@ -9,7 +9,6 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
-/** The radio value of "All accounts" (an account id never equals it). */
 const ALL_ACCOUNTS = "__all__";
 
 const accountSwitcherTriggerVariants = cva(
@@ -25,11 +24,6 @@ const accountSwitcherTriggerVariants = cva(
   },
 );
 
-/**
- * Composition: <AccountSwitcher><AccountSwitcherTrigger/><AccountSwitcherContent>
- * <AccountSwitcherGroup><AccountSwitcherItem/>…</AccountSwitcherGroup> …menu items…</AccountSwitcherContent>.
- * The menu's extras (label, separator, "Add another account") are the DropdownMenu parts as they are.
- */
 function AccountSwitcher({ ...props }: React.ComponentProps<typeof DropdownMenu>) {
   return <DropdownMenu {...props} />;
 }
@@ -52,7 +46,6 @@ function AccountSwitcherTrigger({
   );
 }
 
-/** The current account's name: hidden (still read aloud) in the icon rail. */
 function AccountSwitcherLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span

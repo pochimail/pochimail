@@ -4,13 +4,11 @@ import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 type GrowthPoint = ChartPoint & {
-  /** Pochi did this one: marked with a diamond in the pick color. */
   pick?: boolean;
 };
 
 type GrowthLineProps = Omit<React.ComponentProps<"figure">, "children"> & {
   data: GrowthPoint[];
-  /** What the line shows, read with its table. */
   children: React.ReactNode;
 };
 
@@ -19,10 +17,6 @@ const HEIGHT = 160;
 const INSET = 6;
 const DOT_RADIUS = 4;
 
-/**
- * A line that grows over time, with a faint area, the first and last label below and a ringed dot at today. A pick is a
- * diamond, so it is not told apart by color alone. One value is a dot, none is empty.
- */
 function GrowthLine({ data, children, className, ...props }: GrowthLineProps) {
   const points = plotPoints(
     data.map((point) => point.value),

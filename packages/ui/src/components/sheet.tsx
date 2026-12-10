@@ -4,12 +4,6 @@ import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
 
-/**
- * A modal sheet over the current screen: a bottom sheet below 560px, a centred sheet from 560px (CSS container query on the layer, same markup).
- *
- * Composition: <Sheet><SheetTrigger/><SheetContent><SheetHeader><SheetTitle/><SheetDescription/></SheetHeader>…<SheetFooter><SheetClose/></SheetFooter></SheetContent></Sheet>.
- * Dialog semantics (labelled by the title, focus trap, scroll lock, Esc, focus returns to the opener) come from Radix Dialog.
- */
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -38,20 +32,15 @@ function SheetOverlay({
   );
 }
 
-/** Layout follows the width of the sheet's layer (the window, or the portal container): below 560px a bottom sheet, from 560px a centred sheet. */
 const sheetContentClass = cn(
   "pointer-events-auto relative grid max-h-full min-w-0 gap-4 overflow-y-auto bg-background p-6 text-foreground shadow-lg outline-none",
-  // Below 560px: bottom sheet.
   "@max-phone:w-full @max-phone:rounded-t-2xl @max-phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
-  // From 560px: centred sheet.
   "@min-phone:m-4 @min-phone:w-full @min-phone:max-w-lg @min-phone:self-center @min-phone:rounded-2xl",
 );
-/** Enter/exit slides; under reduced motion or Animations off globals.css zeroes the slide distance, leaving a short opacity cross-fade. */
 const sheetMotionClass =
   "@max-phone:data-[state=closed]:animate-sheet-bottom-out @max-phone:data-[state=open]:animate-sheet-bottom-in @min-phone:data-[state=closed]:animate-sheet-out @min-phone:data-[state=open]:animate-sheet-in";
 
 type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
-  /** Where to mount the sheet; defaults to the document body (the whole window). */
   container?: React.ComponentProps<typeof SheetPrimitive.Portal>["container"];
 };
 

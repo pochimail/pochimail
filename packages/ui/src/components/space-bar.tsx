@@ -4,16 +4,13 @@ import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
 type SpaceSegment = ChartPoint & {
-  /** What happens to the segment. Each act has its own pattern, in forced colors too, so the bar reads without color (ADR 0023). */
   pattern: "archive" | "unsubscribe" | "trash" | "call" | "stays" | "kept";
   note?: string;
 };
 
 type SpaceBarProps = Omit<React.ComponentProps<"figure">, "children"> & {
   segments: SpaceSegment[];
-  /** What the whole bar stands for, in the same unit as the segment values (e.g. the mailbox size). */
   total: number;
-  /** What the bar shows, read with its table. */
   children: React.ReactNode;
 };
 
@@ -21,14 +18,11 @@ const WIDTH = 400;
 const HEIGHT = 14;
 const GAP = 2;
 const RADIUS = 3;
-/** A segment that is not empty stays wide enough to see and to tell its pattern, next to one that fills the bar. */
 const MIN_SEGMENT = 8;
-/** The outline of your call and, in forced colors, of what you kept: drawn inside the segment so the bar does not clip it. */
 const STROKE = 1.5;
 
 const clean = (value: number) => (Number.isFinite(value) ? Math.max(0, value) : 0);
 
-/** Widths in the bar: proportional to the whole, none below the minimum, never past the end. */
 function placeSegments(segments: SpaceSegment[], total: number) {
   const visible = segments.filter((segment) => clean(segment.value) > 0);
   const whole = Math.max(clean(total), ...visible.map((segment) => clean(segment.value)), 1);
@@ -47,7 +41,6 @@ function placeSegments(segments: SpaceSegment[], total: number) {
   });
 }
 
-/** How each act is drawn, from the patterns in the bar's `defs`. */
 function actDrawing(patternId: string) {
   return {
     archive: { fill: `url(#${patternId}-archive)` },
@@ -66,7 +59,6 @@ function actDrawing(patternId: string) {
   } satisfies Record<SpaceSegment["pattern"], React.SVGProps<SVGRectElement>>;
 }
 
-/** One act's shape in a box: an outlined act is inset by half its stroke so the whole line shows. */
 function ActRect({
   drawing,
   x,
@@ -76,7 +68,6 @@ function ActRect({
   act,
 }: {
   drawing: React.SVGProps<SVGRectElement>;
-  /** Named on the bar's segments, so a check can find an act's shape. */
   act?: SpaceSegment["pattern"];
   x: number;
   width: number;
@@ -111,7 +102,6 @@ function ActPatterns({ id }: { id: string }) {
         stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
         ground="fill-pick-soft forced-colors:fill-transparent"
       />
-      {/* Solid sage on screen; in forced colors, where every fill is one color, horizontal stripes. */}
       <HatchPattern
         id={`${id}-trash`}
         angle={90}
@@ -138,7 +128,6 @@ function ActSwatch({
   );
 }
 
-/** The whole mailbox in one bar: a segment per act, each named beside its count in a visible key. */
 function SpaceBar({ segments, total, children, className, ...props }: SpaceBarProps) {
   const patternId = React.useId();
   const drawing = actDrawing(patternId);

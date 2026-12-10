@@ -26,7 +26,6 @@ export type GalleryEntry = { id: string; name: string; render: () => ReactElemen
 
 type StoryModule = Record<string, unknown>;
 
-// Entries are the stories themselves (no copies): every export except `default` and the `*Dark` twins, because the gallery has its own theme toggle.
 const fromStories = (module: StoryModule): GalleryEntry[] =>
   Object.entries(module)
     .filter(([key]) => key !== "default" && !key.endsWith("Dark"))
@@ -39,7 +38,6 @@ const fromStories = (module: StoryModule): GalleryEntry[] =>
 
 export const stateEntries: GalleryEntry[] = fromStories(stateStories);
 
-// Pochi's two moments (docs/design.md › Motion catalog) live in the mascot stories as args-only stories, so they render the same Mascot with those stories' args.
 const mascotArgs = mascotStories.default.args;
 function ScanProgressUnknown() {
   const t = useT();
@@ -80,7 +78,6 @@ export const motionEntries: GalleryEntry[] = [
   },
 ];
 
-// The data views and the status line, rendered with their stories' args so the E2E build can check them in forced colors (e2e/forced-colors.e2e.ts).
 export const dataEntries: GalleryEntry[] = [
   { id: "SenderMap", render: () => <SenderMap {...senderMapStories.default.args} /> },
   { id: "BarChart", render: () => <BarChart {...barChartStories.default.args} /> },

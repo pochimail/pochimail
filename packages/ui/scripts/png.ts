@@ -65,7 +65,6 @@ function unfilter(raw: Buffer, width: number, height: number): Uint8Array {
   return out;
 }
 
-/** Reads the 8-bit, non-interlaced RGBA PNGs the mascot art ships as; anything else is reported, not guessed. */
 export function decodeRgbaPng(file: Buffer): DecodeResult {
   if (!file.subarray(0, 8).equals(SIGNATURE)) return { ok: false, reason: "not a PNG" };
   let width = 0;
@@ -88,7 +87,6 @@ export function decodeRgbaPng(file: Buffer): DecodeResult {
   return { ok: true, image: { width, height, rgba: unfilter(raw, width, height) } };
 }
 
-/** Writes an alpha-only mask as an 8-bit grayscale+alpha PNG (black, so only the alpha channel carries data). */
 export function encodeMaskPng(width: number, height: number, alpha: Uint8Array): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
