@@ -3,7 +3,6 @@ import {
   decide,
   decisionOf,
   EMPTY_PLAN,
-  opensInList,
   pickSure,
   reconcile,
   type SectionRow,
@@ -99,12 +98,6 @@ describe("section plan", () => {
     ]);
   });
 
-  // Guards: a flat mailbox (hundreds of equal senders) opening as a map of one grey tail box.
-  it("opens in List when the map's own boxes hold too little of the mail", () => {
-    expect(opensInList(900, 1_000)).toBe(false);
-    expect(opensInList(300, 1_000)).toBe(true);
-    expect(opensInList(0, 0)).toBe(false);
-  });
   // Guards: "Pick none" leaving some sure senders in the bulk call, or dropping senders the person decided by hand.
   it("picks no sure sender after Pick none, keeps hand decisions, and Pick all restores Pochi's picks", () => {
     let plan = decide(EMPTY_PLAN, row("c", { confidence: "call" }), "archive", "promotion");

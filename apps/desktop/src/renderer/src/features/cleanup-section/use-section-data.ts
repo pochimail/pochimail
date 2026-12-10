@@ -1,12 +1,6 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
-import {
-  useInfiniteQuery,
-  useIsFetching,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { holdSenderFill, SENDER_FILL } from "#renderer/lib/sender-fill.ts";
@@ -57,29 +51,11 @@ export function useSectionData(type: EmailType) {
     enabled: accountIds.length > 0,
     queryFn: () => client.call("review.section", { accountIds, type }),
   });
-  const maps = useQueries({
-    queries: accountIds.map((accountId) => ({
-      queryKey: queryKeys.sectionMap(type, accountId),
-      queryFn: () =>
-        client.call("review.senders", {
-          accountIds: [accountId],
-          type,
-          sort: "volume" as const,
-          limit: REVIEW_PAGE_SIZE,
-        }),
-    })),
-  });
-  const biggest = maps
-    .flatMap((map) => map.data?.items ?? [])
-    .sort((a, b) => b.emails - a.emails)
-    .slice(0, REVIEW_PAGE_SIZE);
   return {
     accountIds,
     accounts: list,
     noAccount: loaded && accountIds.length === 0,
     totals,
-    biggest,
-    mapLoading: maps.some((map) => map.isPending),
   };
 }
 

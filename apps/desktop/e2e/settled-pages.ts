@@ -20,10 +20,5 @@ export async function settledSection(page: Page): Promise<void> {
         .querySelector('[data-slot="pochi-line"] [data-slot="pochi-presence"]')
         ?.getAttribute("data-state") !== "thinking",
   );
-  await page.waitForFunction(
-    () =>
-      ![...document.querySelectorAll('[data-slot="sender-box"]')].some((box) =>
-        box.textContent?.startsWith("…"),
-      ),
-  );
+  await page.waitForFunction(() => document.querySelector("li[data-row] .animate-pulse") === null);
 }

@@ -10,12 +10,6 @@ type Mark = {
 
 const marks: Mark[] = [
   {
-    entry: "data:SenderMap",
-    selector: "pattern rect >> nth=-1",
-    property: "fill",
-    system: "CanvasText",
-  },
-  {
     entry: "data:BarChart",
     selector: "pattern rect >> nth=-1",
     property: "fill",
@@ -75,7 +69,7 @@ const marks: Mark[] = [
   },
 ];
 
-// Guards: Windows high contrast erasing a stripe, line or border that carries the meaning of a data view, which leaves a pick looking like any other box.
+// Guards: Windows high contrast erasing a stripe, line or border that carries the meaning of a data view, which leaves a pick looking like any other bar.
 test("the data views keep their marks in forced colors", async () => {
   const { page, open, close, problems } = await launchApp();
   try {

@@ -171,8 +171,3 @@ export function stepsOf(plan: SectionPlan, type: CleanupType) {
     single: loadedDecisions(plan),
   };
 }
-
-const LIST_WHEN_TAIL_OVER = 0.2;
-
-export const opensInList = (mapEmails: number, totalEmails: number): boolean =>
-  totalEmails > 0 && (totalEmails - mapEmails) / totalEmails > LIST_WHEN_TAIL_OVER;

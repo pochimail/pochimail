@@ -4,9 +4,6 @@ export const sectionMessages = {
       text: "{emails, plural, one {# email} other {# emails}} from {senders, plural, one {# sender} other {# senders}}",
       params: ["emails", "senders"],
     },
-    "section.view.label": { text: "Show senders as", params: [] },
-    "section.view.map": { text: "Map", params: [] },
-    "section.view.list": { text: "List", params: [] },
     "section.next": { text: "Next: {name}", params: ["name"] },
     "section.pochi.working": { text: "I’m on it. Nothing else changes while I work.", params: [] },
     "section.pochi.notification": {
@@ -52,16 +49,6 @@ export const sectionMessages = {
     "section.decision.archive": { text: "Archive", params: [] },
     "section.decision.unsubscribe": { text: "Unsubscribe", params: [] },
     "section.decision.trash": { text: "Trash", params: [] },
-    "section.map.caption": {
-      text: "Box size is emails. Striped: I’d act on it. Choose a box to decide one sender.",
-      params: [],
-    },
-    "section.map.pick": { text: "I’d act on it", params: [] },
-    "section.map.smaller": {
-      text: "{count, plural, one {# smaller sender} other {# smaller senders}}",
-      params: ["count"],
-    },
-    "section.map.inList": { text: "In the List view", params: [] },
     "section.error": { text: "I couldn’t read this section.", params: [] },
     "section.pochi.preparing": {
       text: "I’m still sorting your senders by company. One moment.",
@@ -73,9 +60,6 @@ export const sectionMessages = {
       text: "{emails, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["emails", "senders"],
     },
-    "section.view.label": { text: "Afficher les expéditeurs en", params: [] },
-    "section.view.map": { text: "Carte", params: [] },
-    "section.view.list": { text: "Liste", params: [] },
     "section.next": { text: "Suivant : {name}", params: ["name"] },
     "section.pochi.working": {
       text: "Je m’en occupe. Rien d’autre ne change pendant ce temps.",
@@ -124,16 +108,6 @@ export const sectionMessages = {
     "section.decision.archive": { text: "Archiver", params: [] },
     "section.decision.unsubscribe": { text: "Désabonner", params: [] },
     "section.decision.trash": { text: "Corbeille", params: [] },
-    "section.map.caption": {
-      text: "La taille d’une case est son nombre d’emails. Hachurée : j’agirais. Choisissez une case pour décider d’un expéditeur.",
-      params: [],
-    },
-    "section.map.pick": { text: "J’agirais", params: [] },
-    "section.map.smaller": {
-      text: "{count, plural, one {# petit expéditeur} other {# petits expéditeurs}}",
-      params: ["count"],
-    },
-    "section.map.inList": { text: "Dans la vue Liste", params: [] },
     "section.error": { text: "Je n’ai pas pu lire cette section.", params: [] },
     "section.pochi.preparing": {
       text: "Je range encore vos expéditeurs par entreprise. Un instant.",
@@ -145,9 +119,6 @@ export const sectionMessages = {
       text: "{senders, number}人の送信者から{emails, number}件のメール",
       params: ["emails", "senders"],
     },
-    "section.view.label": { text: "送信者の表示", params: [] },
-    "section.view.map": { text: "マップ", params: [] },
-    "section.view.list": { text: "リスト", params: [] },
     "section.next": { text: "次へ：{name}", params: ["name"] },
     "section.pochi.working": { text: "処理中です。その間ほかは何も変わりません。", params: [] },
     "section.pochi.notification": {
@@ -190,13 +161,6 @@ export const sectionMessages = {
     "section.decision.archive": { text: "アーカイブ", params: [] },
     "section.decision.unsubscribe": { text: "配信停止", params: [] },
     "section.decision.trash": { text: "ゴミ箱", params: [] },
-    "section.map.caption": {
-      text: "枠の大きさはメールの数です。斜線は私が対応するものです。枠を選んで1人ずつ決めます。",
-      params: [],
-    },
-    "section.map.pick": { text: "対応します", params: [] },
-    "section.map.smaller": { text: "ほか{count, number}人の送信者", params: ["count"] },
-    "section.map.inList": { text: "リスト表示にあります", params: [] },
     "section.error": { text: "このセクションを読み込めませんでした。", params: [] },
     "section.pochi.preparing": {
       text: "送信者を会社ごとに整理しています。少々お待ちください。",

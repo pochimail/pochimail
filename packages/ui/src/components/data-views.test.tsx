@@ -1,36 +1,15 @@
 import { BarChart } from "@pochimail/ui/components/bar-chart";
 import { GrowthLine } from "@pochimail/ui/components/growth-line";
-import { SenderMap } from "@pochimail/ui/components/sender-map";
 import { SpaceBar } from "@pochimail/ui/components/space-bar";
 import { Sparkline } from "@pochimail/ui/components/sparkline";
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 const points = [
   { id: "alerts", label: "Alerts", value: 1412, valueLabel: "1,412 emails" },
   { id: "newsletters", label: "Newsletters", value: 706, valueLabel: "706 emails" },
   { id: "promotions", label: "Promotions", value: 0, valueLabel: "no emails" },
 ];
-
-const senders = [
-  { id: "a", label: "Local Post", value: 163, valueLabel: "163 emails" },
-  {
-    id: "b",
-    label: "Pixel Journal",
-    value: 41,
-    valueLabel: "41 emails, Pochi would leave it",
-    pick: true,
-  },
-  { id: "c", label: "Slow Digest", value: 21, valueLabel: "21 emails" },
-];
-
-const smaller = {
-  id: "smaller",
-  label: "35 smaller senders",
-  value: 112,
-  valueLabel: "112 emails",
-};
 
 const views = [
   [
@@ -70,12 +49,6 @@ const views = [
     >
       Emails by kind
     </SpaceBar>,
-  ],
-  [
-    "SenderMap",
-    <SenderMap key="m" senders={senders} onSelect={() => {}}>
-      Emails by kind
-    </SenderMap>,
   ],
 ] as const;
 
@@ -154,115 +127,6 @@ it("SpaceBar draws every act its own way, on screen and in forced colors, sized 
   expect(new Set(segments.map((rect) => look(rect, false))).size).toBe(acts.length);
   expect(new Set(segments.map((rect) => look(rect, true))).size).toBe(acts.length);
   expect(segments[0]?.getAttribute("width")).toBe("40");
-});
-
-// Guards: boxes a keyboard user cannot reach or a screen reader cannot name, and a pick that is only a stripe.
-it("SenderMap boxes are named buttons that select their sender from the keyboard", async () => {
-  const onSelect = vi.fn();
-  const user = userEvent.setup();
-  render(
-    <SenderMap senders={senders} onSelect={onSelect}>
-      Emails by sender
-    </SenderMap>,
-  );
-  const map = document.querySelector('[data-slot="sender-map"]') as HTMLElement;
-  const boxes = within(map).getAllByRole("button");
-  expect(boxes).toHaveLength(3);
-  expect(screen.getByRole("button", { name: /^Local Post\s*163 emails$/ })).toBe(boxes[0]);
-  expect(
-    screen.getByRole("button", { name: /^Pixel Journal\s*41 emails, Pochi would leave it$/ }),
-  ).toBe(boxes[1]);
-  expect(boxes[1]?.getAttribute("data-pick")).toBe("true");
-  await user.tab();
-  await user.tab();
-  expect(document.activeElement).toBe(boxes[1]);
-  await user.keyboard("{Enter}");
-  expect(onSelect).toHaveBeenCalledWith("b");
-});
-
-// Guards: the grouped box being a label nobody can open, or its picks and emails lost from the box and the table.
-// Guards: a truncated box name with no way to read it in full, or the open sender not marked on the map.
-it("SenderMap boxes carry their full name as a title and mark the selected sender as pressed", () => {
-  render(
-    <SenderMap senders={senders.map((s, i) => ({ ...s, selected: i === 0 }))} onSelect={() => {}}>
-      Emails by sender
-    </SenderMap>,
-  );
-  const boxes = within(
-    document.querySelector('[data-slot="sender-map"]') as HTMLElement,
-  ).getAllByRole("button");
-  expect(boxes.map((b) => b.getAttribute("title"))).toEqual(senders.map((s) => s.label));
-  expect(boxes.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
-});
-
-// Guards: a click on the tail box that switches away from the map instead of opening a sender.
-it("SenderMap's tail box only shows its own words and picks, and has a row in the table", () => {
-  const onSelect = vi.fn();
-  render(
-    <SenderMap senders={senders} smaller={{ ...smaller, picks: "6 picks" }} onSelect={onSelect}>
-      Senders
-    </SenderMap>,
-  );
-  const box = document.querySelector('[data-slot="sender-smaller"]');
-  expect(box?.textContent).toBe("35 smaller senders112 emails6 picks");
-  expect(screen.queryByRole("button", { name: /smaller/ })).toBeNull();
-  expect(screen.getAllByRole("rowheader").map((row) => row.textContent)).toEqual([
-    "Local Post",
-    "Pixel Journal",
-    "Slow Digest",
-    "35 smaller senders",
-  ]);
-  const row = screen.getByRole("rowheader", { name: "35 smaller senders" }).closest("tr");
-  expect([...(row?.querySelectorAll("td") ?? [])].map((cell) => cell.textContent)).toEqual([
-    "112 emails",
-    "6 picks",
-  ]);
-});
-
-// Guards: a box that adds words of its own: the map shows what the app gives it and nothing else.
-it("SenderMap shows the given words and no tail box without a tail", () => {
-  const { container } = render(
-    <SenderMap senders={senders} onSelect={() => {}}>
-      Senders
-    </SenderMap>,
-  );
-  expect(container.querySelector('[data-slot="sender-smaller"]')).toBeNull();
-  expect(
-    within(container)
-      .getAllByRole("button")
-      .map((box) => box.textContent),
-  ).toEqual([
-    "Local Post163 emails",
-    "Pixel Journal41 emails, Pochi would leave it",
-    "Slow Digest21 emails",
-  ]);
-});
-
-// Guards: a box area that is not its count, or a lost sender among hundreds of boxes.
-it("SenderMap draws a box for every sender it is given and keys them by id", () => {
-  const many = Array.from({ length: 200 }, (_, index) => ({
-    id: `s${index}`,
-    label: "Same name",
-    value: 200 - index,
-    valueLabel: `${200 - index} emails`,
-  }));
-  const { container } = render(
-    <SenderMap senders={many} onSelect={() => {}}>
-      Senders
-    </SenderMap>,
-  );
-  expect(within(container).getAllByRole("button")).toHaveLength(200);
-  expect(container.querySelectorAll("tbody tr")).toHaveLength(200);
-});
-
-it("SenderMap with no senders draws no box and an empty table", () => {
-  const { container } = render(
-    <SenderMap senders={[]} onSelect={() => {}}>
-      Senders
-    </SenderMap>,
-  );
-  expect(within(container).queryAllByRole("button")).toHaveLength(0);
-  expect(container.querySelectorAll("tbody tr")).toHaveLength(0);
 });
 
 const extremes = [
@@ -378,14 +242,4 @@ it("marks a pick with a pattern or a shape, not only a color", () => {
     </GrowthLine>,
   );
   expect(line.container.querySelector("svg rect[transform^='rotate(45']")).not.toBeNull();
-  const map = render(
-    <SenderMap
-      senders={[{ id: "a", label: "A", value: 5, valueLabel: "5", pick: true }]}
-      onSelect={() => {}}
-    >
-      c
-    </SenderMap>,
-  );
-  const stripes = map.container.querySelector('[data-pick="true"] svg rect');
-  expect(stripes?.getAttribute("fill")).toMatch(/^url\(#.+\)$/);
 });

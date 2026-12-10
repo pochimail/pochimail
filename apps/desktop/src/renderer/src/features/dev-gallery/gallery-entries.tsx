@@ -11,8 +11,6 @@ import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { ScanProgress } from "@pochimail/ui/components/scan-progress";
 import { ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import * as scanStatusLineStories from "@pochimail/ui/components/scan-status-line.stories";
-import { SenderMap } from "@pochimail/ui/components/sender-map";
-import * as senderMapStories from "@pochimail/ui/components/sender-map.stories";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { SpaceBar } from "@pochimail/ui/components/space-bar";
 import * as spaceBarStories from "@pochimail/ui/components/space-bar.stories";
@@ -79,7 +77,6 @@ export const motionEntries: GalleryEntry[] = [
 ];
 
 export const dataEntries: GalleryEntry[] = [
-  { id: "SenderMap", render: () => <SenderMap {...senderMapStories.default.args} /> },
   { id: "BarChart", render: () => <BarChart {...barChartStories.default.args} /> },
   {
     id: "SpaceBar",
