@@ -15,7 +15,6 @@ import { DEMO_SEED } from "#shared/demo.ts";
 import { createWorkerApp } from "./app.ts";
 import { createFixtureAdapters, DEMO_HISTORY_CAPS } from "./fixture-adapters.ts";
 
-// Slow on purpose (about a minute): it is the only check at the real mailbox size of brief §6. CI runs it with the rest.
 describe("worker app at the brief §6 mock dataset size", () => {
   it("scanning the full fixture stores all 48,312 emails and the Overview figures are the fixture's own totals (guards a scan that drops mail, or figures that drift, at real mailbox size)", async () => {
     const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "full" });
@@ -41,7 +40,6 @@ describe("worker app at the brief §6 mock dataset size", () => {
     const overview = await app.handlers.procedures["overview.get"]?.({});
     expect(overview?.scanned).toBe(MOCK_DATASET.totalMessages);
 
-    // Category totals are the ones on the reference screens.
     const summary = await new SummarizeMailbox({
       uow: adapters.uow,
       clock: adapters.clock,
@@ -50,9 +48,6 @@ describe("worker app at the brief §6 mock dataset size", () => {
       accountIds: mailbox.accounts.map((a) => a.id as never),
     });
     expect(summary.ok && summary.value.categories).toEqual(MOCK_DATASET.categories);
-    // The Overview's cleanable counts are those category totals, less the mail the demo history already archived or moved
-    // to Trash: Pochi never offers what is done. The 7 waiting / 3 deadlines / 12 important figures are NOT
-    // asserted: the detectors do not reach them yet (known M3 gap, docs/status.md).
     const handled = unwrap(
       await adapters.uow.reads.mailboxFacts.handledAmong(adapters.workspaceId, [
         ...labels.keys(),
@@ -64,14 +59,11 @@ describe("worker app at the brief §6 mock dataset size", () => {
     for (const { category, count } of overview?.cleanable ?? [])
       expect(count).toBe(MOCK_DATASET.categories[category] - handledIn(category));
 
-    // #114: attachment totals come from the scan, action totals from the demo history,
-    // and the archived markers survive the scan's re-store of the same messages.
     const figures = overview?.figures;
     expect(figures?.savedCount).toBe(MOCK_DATASET.documents);
     expect(figures?.savedSize).toBe(mailbox.labels.totals.attachmentBytes);
     expect(figures?.archived).toBe(DEMO_HISTORY_CAPS.archived);
     expect(figures?.unsubscribed).toBe(DEMO_HISTORY_CAPS.unsubscribed);
-    // Deletable size is exactly the oldest documents the demo history moved to Trash.
     const [firstAccount] = mailbox.accounts;
     if (!firstAccount) throw new Error("generator returned no account");
     const documents = new Set(

@@ -11,7 +11,6 @@ import type { KeyVault } from "./storage-key.ts";
 
 const SECRET = "tok-s3cret-VALUE-9f1c";
 
-/** Only the Electron `safeStorage` boundary is faked: a reversible wrap whose ciphertext visibly differs from the plaintext. */
 const fakeSafeStorage = (overrides: Partial<KeyVault> = {}): KeyVault => ({
   isAsyncEncryptionAvailable: async () => true,
   encryptStringAsync: async (plain) => Buffer.from(`wrapped:${Buffer.from(plain).toString("hex")}`),
@@ -25,7 +24,6 @@ const fakeSafeStorage = (overrides: Partial<KeyVault> = {}): KeyVault => ({
 const file = () => join(mkdtempSync(join(tmpdir(), "pochimail-secrets-")), "secrets.json");
 const linux = (backend: string) => fakeSafeStorage({ getSelectedStorageBackend: () => backend });
 
-/** The full production path: client (worker side) <-> MessageChannel <-> serveSecrets <-> vault (main side). */
 const workerStore = (vault: ReturnType<typeof createSecretVault>, timeoutMs?: number) => {
   const { port1, port2 } = new MessageChannel();
   const side = (port: MessagePort) => ({

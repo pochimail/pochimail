@@ -35,17 +35,11 @@ type State =
 export type StorageGateOptions = {
   vault: KeyVault;
   platform: NodeJS.Platform;
-  /** Electron's per-user userData directory: the only place the choice and the key files live. */
   directory: string;
   databaseFile: string;
   logger: Logger;
 };
 
-/**
- * Decides how the database key is obtained and holds the one prompt that may precede it (ADR 0005). On basic-text no key
- * exists until the person chooses; a passphrase-derived key lives only in this process' memory; os-keychain never asks.
- * The renderer can only answer a question that is open: once the key is settled every call refuses.
- */
 export const createStorageGate = (options: StorageGateOptions) => {
   const { vault, platform, databaseFile, logger } = options;
   const choiceFile = join(options.directory, "storage-protection.json");
@@ -60,8 +54,7 @@ export const createStorageGate = (options: StorageGateOptions) => {
     if (choice.value?.mode === "passphrase") return { kind: "locked", choice: choice.value };
     if ((await keyProtection(vault, platform)).level === "basic-text")
       return existsSync(databaseFile)
-        ? // A key is never minted over an existing database: that would orphan its data.
-          { kind: "settled", key: err(new DatabaseKeyError("key-missing-database-exists")) }
+        ? { kind: "settled", key: err(new DatabaseKeyError("key-missing-database-exists")) }
         : { kind: "choose" };
     return {
       kind: "settled",
@@ -84,7 +77,6 @@ export const createStorageGate = (options: StorageGateOptions) => {
     release();
   };
 
-  /** Runs one answer to the open question, one at a time; a failure is logged by a fixed message only. */
   const answer = async (
     question: State["kind"],
     run: (current: State) => Promise<StorageOutcome>,
@@ -112,7 +104,6 @@ export const createStorageGate = (options: StorageGateOptions) => {
       return state?.kind === "settled" && !state.key.ok ? "blocked" : "ready";
     },
 
-    /** A copy of the key for one worker start (the caller zeroes it), or the reason there is none. Waits for the choice. */
     key: async (): Promise<DatabaseKey> => {
       await released;
       const key =
@@ -120,10 +111,6 @@ export const createStorageGate = (options: StorageGateOptions) => {
       return key.ok && key.value !== undefined ? ok(Buffer.from(key.value)) : key;
     },
 
-    /**
-     * A copy of the database key when the person chose a passphrase, else `undefined`: only then may tokens persist on
-     * basic-text (#247). Waits for the choice; the caller zeroes it.
-     */
     passphraseKey: async (): Promise<Buffer | undefined> => {
       await released;
       return state?.kind === "settled" && state.passphrase && state.key.ok && state.key.value
@@ -175,7 +162,6 @@ export const createStorageGate = (options: StorageGateOptions) => {
         return "ready";
       }),
 
-    /** Zeroes the key held for later windows; called when the app quits. */
     dispose: (): void => {
       if (state?.kind === "settled" && state.key.ok) state.key.value?.fill(0);
     },

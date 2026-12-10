@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createAppTray, trayImageFile } from "./tray.ts";
 
-/** The expected path, built the way the code builds it, so the test holds on Windows too. */
 const imageAt = (file: string) => join("/res/tray", file);
 
 const setup = (platform: NodeJS.Platform, dark: boolean) => {

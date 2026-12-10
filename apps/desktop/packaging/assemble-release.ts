@@ -9,7 +9,6 @@ import {
 } from "./release-assets.ts";
 import { signingRecordOf } from "./signing-mode.ts";
 
-/** Adds `SHA256SUMS`, `latest.json` and `RELEASE_NOTES.md` next to the five installers. Fails if any installer is missing. */
 export const assembleRelease = (dir: string, version: string): void => {
   const missing = allReleaseAssets().filter((name) => !existsSync(join(dir, name)));
   if (missing.length > 0) throw new Error(`Release is missing: ${missing.join(", ")}`);

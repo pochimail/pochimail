@@ -6,7 +6,6 @@ import type { ManageSettings } from "#worker/common/manage-settings.ts";
 import { createMainNotifier } from "./main-notifier.ts";
 import { notifyOnEvents } from "./notify-on-events.ts";
 
-/** Announces finished scans and ready digests through main; without a way to main nothing is announced. */
 export function wireNotifications(deps: {
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly settings: ManageSettings;

@@ -5,7 +5,6 @@ import { RELEASE_ASSETS, releaseOsOf } from "./release-assets.ts";
 import { recordedSigningMode } from "./signing-mode.ts";
 import { verifySignature } from "./verify-signature.ts";
 
-/** Release workflow step: this OS's installers exist, and their signature checks pass when the build is signed (skipped, said so, when it is not). */
 const releaseDir = join(import.meta.dirname, "..", "release");
 const os = releaseOsOf(process.platform);
 const missing = RELEASE_ASSETS[os].filter((name) => !existsSync(join(releaseDir, name)));

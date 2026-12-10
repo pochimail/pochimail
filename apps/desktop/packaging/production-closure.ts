@@ -2,7 +2,6 @@ type Node = { value: string; children: Map<string, Node> };
 
 const unquote = (text: string): string => text.replace(/^'(.*)'$/, "$1");
 
-/** pnpm-lock.yaml is plain indented `key: value` lines, which is all the closure needs. */
 const parseTree = (text: string): Node => {
   const root: Node = { value: "", children: new Map() };
   const stack = [{ indent: -1, node: root }];
@@ -30,10 +29,6 @@ const dependenciesOf = (node: Node | undefined, versionOf: (child: Node) => stri
     ),
   );
 
-/**
- * Walks the production dependencies of a workspace importer in pnpm-lock.yaml, without descending into `skip`.
- * Returns each package name reached, with the names that depend on it.
- */
 export const dependentsInProduction = (
   lockfile: string,
   importer: string,

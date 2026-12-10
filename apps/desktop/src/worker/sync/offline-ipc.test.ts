@@ -27,14 +27,12 @@ describe("an approved action while the provider cannot be reached", () => {
     spy.offline = true;
     spy.calls.length = 0;
     expect(await apply()).toMatchObject({ applied: 0, queued: pick.ids.length, failed: 0 });
-    // Asking again while it waits is the same waiting action, not a second one.
     expect(await apply()).toMatchObject({ applied: 0, queued: pick.ids.length, failed: 0 });
     expect(spy.calls).toEqual(["archive"]);
     await vi.waitFor(() => expect(types()).toContain("Offline"));
     expect(types().filter((t) => t === "Offline")).toHaveLength(1);
     expect(types()).not.toContain("ActionFailed");
 
-    // Still offline at the next retry: nothing applies, and no second Offline.
     timer.advance(RETRY);
     await vi.waitFor(() => expect(spy.calls).toEqual(["archive", "archive"]));
     expect(types().filter((t) => t === "Offline")).toHaveLength(1);
@@ -46,7 +44,6 @@ describe("an approved action while the provider cannot be reached", () => {
     expect(types().filter((t) => t === "ActionApplied")).toHaveLength(1);
     expect(spy.calls).toEqual(["archive", "archive", "archive"]);
 
-    // Nothing more happens once it is applied, and the replayed action can be undone.
     timer.advance(RETRY * 3);
     const entries = (await client.call("activity.list", { accountIds: [ACCOUNT] })).entries;
     expect(entries[0]).toMatchObject({ kind: "archive", outcome: "applied" });

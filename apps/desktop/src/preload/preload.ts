@@ -32,11 +32,6 @@ import {
   windowThemeSchema,
 } from "#shared/window-chrome.ts";
 
-/**
- * Narrow bridge (ADR 0002). Main sends one MessagePort connected to the worker; the page asks for it and the preload
- * forwards it with `window.postMessage`, so the page then talks to the worker directly. The page never gets
- * `ipcRenderer`, `electron` or Node: only these methods, each validated before it leaves the page.
- */
 let port: MessagePort | undefined;
 let requested = false;
 
@@ -51,7 +46,6 @@ ipcRenderer.once("worker-port", (event) => {
   deliver();
 });
 
-// A notification can be clicked before the page has subscribed (a window opened by the click), so the screen waits here.
 let screenListener: ((screen: NotificationScreen) => void) | undefined;
 let pendingScreen: NotificationScreen | undefined;
 

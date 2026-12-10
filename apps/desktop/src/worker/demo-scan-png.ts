@@ -5,7 +5,6 @@ const HEIGHT = 170;
 
 type Box = readonly [level: number, x: number, y: number, w: number, h: number];
 
-/** Grey boxes on white, in five layouts: an identity page with its photo and lines, no text. */
 const LAYOUTS: readonly (readonly Box[])[] = [0, 1, 2, 3, 4].map((layout) => [
   [180, 10 + (layout % 2) * 60, 14, 44, 56],
   ...Array.from(
@@ -24,7 +23,6 @@ const chunk = (type: string, data: Buffer) => {
   return Buffer.concat([length, body, check]);
 };
 
-/** A small greyscale PNG of a scanned page, for the demo's ID documents: a picture the screen can draw. */
 export function demoScanPng(layout: number): Uint8Array {
   const pixels = Buffer.alloc((WIDTH + 1) * HEIGHT, 255);
   for (let y = 0; y < HEIGHT; y += 1) pixels[y * (WIDTH + 1)] = 0;

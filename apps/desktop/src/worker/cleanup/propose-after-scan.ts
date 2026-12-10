@@ -7,7 +7,6 @@ import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { errorName } from "#worker/common/error-name.ts";
 
-/** Returns the use case so the Review procedures share it. Review is not empty after the first scan: a completed scan proposes. A failure is logged, never fatal. */
 export function proposeAfterScan(options: {
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly uow: WorkflowUnitOfWork;

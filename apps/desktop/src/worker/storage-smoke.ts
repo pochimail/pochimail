@@ -1,7 +1,5 @@
 import { runStorageProof } from "./storage-proof.ts";
 
-// Runs inside Electron's utilityProcess, only in the packaging smoke test (M0-12): the database driver must load from the
-// packaged app in the same process type that will own the database. Main sends the key it got from safeStorage.
 process.parentPort.once(
   "message",
   ({ data }: { data: { path: string; keyHex: string; rows: number } }) => {

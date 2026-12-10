@@ -15,7 +15,7 @@ const setup = () => {
     options: {
       databasePath: "/dev-data/pochimail.db",
       worker: {
-        postMessage: (m: unknown) => void posted.push(structuredClone(m)), // what the worker receives, taken before main zeroes its copy
+        postMessage: (m: unknown) => void posted.push(structuredClone(m)),
         kill: () => {
           killed = true;
         },

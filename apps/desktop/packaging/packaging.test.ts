@@ -51,7 +51,6 @@ describe("size report", () => {
 });
 
 describe("gallery leak check", () => {
-  // Builds a minimal asar: [4, headerPickleSize, payloadSize, jsonLength] + JSON header + file data.
   const asar = (files: Record<string, string>) => {
     let offset = 0;
     const entries = Object.entries(files).map(([path, content]) => {

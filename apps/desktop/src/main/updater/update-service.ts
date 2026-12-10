@@ -6,15 +6,12 @@ import type { UpdatePreferences } from "./update-preferences.ts";
 import { isNewer, parseLatestVersion } from "./version.ts";
 
 export interface UpdateServiceDeps {
-  /** False in dev, PR and smoke builds: the service then never calls `fetchVersionFile`. */
   enabled: boolean;
   currentVersion: string;
-  /** The body of the latest Release's `latest.json`. */
   fetchVersionFile: () => Promise<Result<string, unknown>>;
   timer: Timer;
   preferences: UpdatePreferences;
   logger: Logger;
-  /** First check shortly after launch, then about once a day. */
   initialDelayMs?: number;
   intervalMs?: number;
 }
@@ -23,22 +20,15 @@ export interface UpdateService {
   start(): void;
   stop(): void;
   state(): UpdateState;
-  /** A check the person asked for: runs even when the automatic check is off. */
   checkNow(): Promise<CheckResult>;
   setAutoCheck(enabled: boolean): void;
   dismiss(version: string): void;
-  /** The version to put in a toast: handed out at most once per launch, and never a dismissed one. */
   takeAnnouncement(): string | null;
-  /** Tells a window to ask for the announcement. Returns the way to stop listening. */
   onChange(listener: () => void): () => void;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Looks for a newer version by reading a tiny version file from GitHub Releases. It only tells the person: nothing
- * downloads or installs (#300). A failed or malformed check is silent for the person and logged without detail.
- */
 export const createUpdateService = (deps: UpdateServiceDeps): UpdateService => {
   const { enabled, currentVersion, timer, preferences, logger } = deps;
   let prefs = preferences.load();

@@ -54,8 +54,6 @@ for (const colorScheme of COLOR_SCHEMES) {
       await walkToSetup(page);
       await startChecking(page);
       await waitForScan(page);
-      // Onboarding drew Pochi's art at other sizes, and Linux's software raster scales the sidebar Pochi from whatever
-      // that left decoded. A reload starts the pictures from a fresh decode, like any later launch.
       await open("/overview");
       await waitForScan(page);
       const line = page.locator('[data-slot="scan-status-line"]');
@@ -74,7 +72,6 @@ for (const colorScheme of COLOR_SCHEMES) {
         await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
         if (name === "documents") await settledPages(page);
         if (name === "notifications") await settledSection(page);
-        // After the first minute the line says when it last checked: its words would change the picture.
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }
       expect(problems).toEqual([]);

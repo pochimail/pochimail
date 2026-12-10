@@ -35,7 +35,6 @@ const fakeWebContents = () => {
   return { contents, fire, open: () => openHandler?.() };
 };
 
-// A platform-absolute path: pathToFileURL/pathname comparison must work on Windows too.
 const rendererFile = resolve("/app/out/renderer/index.html");
 const rendererUrl = pathToFileURL(rendererFile).href;
 const isApp = (url: string) => isAppUrl(url, { rendererFile });
@@ -130,7 +129,6 @@ describe("session request filter", () => {
   });
 });
 
-// Equivalent checklist for Electronegativity (last release 2023, predates this Electron major): the settings it flags as high.
 describe("security baseline checklist", () => {
   it("keeps the renderer isolated", () => {
     expect(webPreferences).toMatchObject({
@@ -150,7 +148,7 @@ describe("security baseline checklist", () => {
     expect(csp).not.toMatch(/script-src[^;]*('unsafe-inline'|'unsafe-eval'|https?:|\*)/);
     expect(csp).not.toContain("unsafe-inline");
     expect(csp).not.toContain("unsafe-eval");
-    expect(buildCsp({ dev: true })).toContain("'unsafe-inline'"); // Vite HMR only
+    expect(buildCsp({ dev: true })).toContain("'unsafe-inline'");
   });
 
   it("flips the fuses ADR 0002 requires", () => {

@@ -25,52 +25,32 @@ type AppEvent = EventOf<"app.events">;
 
 export interface RuntimeHarness {
   readonly client: RpcClient;
-  /** Every `app.events` event so far, in order. */
   readonly events: readonly AppEvent[];
   readonly oauth: FakeOAuthServer;
-  /** The keychain: refresh tokens live here, under the worker's own keys. */
   readonly secrets: ReturnType<typeof createInMemorySecretStore>;
-  /** The invented Gmail mailbox of one address, created on first use. Fill it before connecting that address. */
   mailbox(address: string): FakeGmailServer;
-  /** Fills the mailbox of an address with `count` messages, oldest first. */
   fill(address: string, count: number): void;
-  /** Connects an address through the real sign-in and answers its account id. */
   connect(address: string): Promise<string>;
-  /** While set, Gmail answers 401 to the requests of this address for which `refuse` is true. */
   refuseGmail(address: string, refuse: ((url: string) => boolean) | undefined): void;
-  /** Holds the Gmail requests of this address for which `when` is true until `release`; an aborted request ends at once. */
   holdGmail(address: string, when: (url: string) => boolean): Hold;
-  /** The next sign-ins wait in the browser, as a person who has not answered the consent page yet; release lets them answer. */
   holdConsent(): Hold;
-  /** Revocation requests wait until release: an account removal that is still in progress. */
   holdRevocation(): Hold;
-  /** Every record the worker's logger wrote, as JSON. */
   readonly logs: readonly string[];
-  /** While set, the provider's revocation endpoint cannot be reached. */
   setRevocationOffline(offline: boolean): void;
-  /**
-   * How many rows of the account the database holds: its account row and every table with an `account_id`.
-   * The action log stays by design, and so does the outbox's own "disconnected" event, which waits for delivery.
-   */
   rowsOf(accountId: string): number;
-  /** Reads or writes the worker's real database through a second connection. */
   sql(statement: string, ...parameters: string[]): unknown[];
-  /** While set, Gmail cannot be reached at all, as with no network. */
   setGmailOffline(offline: boolean): void;
-  /** What the folder dialog answers from now on: a folder, or null for a person who cancels. */
   pickFolder(folder: string | null): void;
   idle(): Promise<void>;
   close(): Promise<void>;
 }
 
-/** Waits for something the worker does in the background; generous, because a busy CI machine is slow, never a pause. */
 export const eventually = (assertion: () => void): Promise<void> =>
   vi.waitFor(assertion, { timeout: 10_000 });
 
 const started: RuntimeHarness[] = [];
 const servers: FakeOAuthServer[] = [];
 
-/** Closes every harness a test started; call it from `afterEach`. */
 export const closeHarnesses = async (): Promise<void> => {
   for (const harness of started.splice(0)) await harness.close();
   await Promise.all(servers.splice(0).map((server) => server.close()));
@@ -91,10 +71,6 @@ const unauthorized = (): Awaited<ReturnType<Fetch>> => ({
   text: async () => JSON.stringify({ error: { code: 401 } }),
 });
 
-/**
- * The real worker (real database, real sign-in, token refresh and Gmail adapter) over the real RPC layer,
- * against a fake authorization server and one fake Gmail per address. Nothing here talks to a provider.
- */
 export const startRuntimeHarness = async (
   options: { readonly classifier?: Classifier } = {},
 ): Promise<RuntimeHarness> => {
@@ -114,7 +90,6 @@ export const startRuntimeHarness = async (
     }
     return server;
   };
-  // Which address an access token belongs to: learnt from the token endpoint's own answers.
   const addressOfRefresh = new Map<string, string>();
   const addressOfAccess = new Map<string, string>();
   const refusals = new Map<string, (url: string) => boolean>();

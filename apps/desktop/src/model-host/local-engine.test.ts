@@ -18,7 +18,6 @@ afterEach(() => {
   for (const port of open.splice(0)) port.close();
 });
 
-/** The worker's client talking to the host's `serveModelHost` over a real MessageChannel, with the local models faked at the native boundary. */
 const wire = (options: { modelPath?: string | undefined } = {}) => {
   const runtime = createFakeLlmRuntime();
   const extractor = createFakeFeatureExtractor();

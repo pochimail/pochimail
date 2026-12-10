@@ -22,7 +22,6 @@ import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
 import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
 
-// Runs inside Electron's utilityProcess: the composition root of the app (M4-02).
 const platform = createPlatformAdapter(process.platform, process.cwd());
 const timer: Timer = {
   set: (fn, ms) => {
@@ -39,7 +38,6 @@ const logger = createLogger({
   },
 });
 
-// A graceful shutdown from main releases the database handle before the worker stops.
 let closeDatabase: (() => Promise<void>) | undefined;
 let shuttingDown = false;
 const requestShutdown = (): void => {
@@ -47,15 +45,11 @@ const requestShutdown = (): void => {
   const close = closeDatabase;
   closeDatabase = undefined;
   const closed = close?.() ?? Promise.resolve();
-  // Main waits for this before it stops the process, so the handle is never cut off mid-close. Also sent when no database is open, so main never waits out the grace period for nothing.
   void closed.catch(() => undefined).then(() => process.parentPort.postMessage(DATABASE_CLOSED));
 };
 
-// Models run in their own process; main hands this worker a new port every time that process (re)starts.
 const modelHost = createModelHostClient({ timer });
-// Main tells the worker what its window is doing, so polling can slow down or stop (ADR 0004).
 const windowActivity = createWindowActivity();
-// Main reports the machine's power state; scans slow down or pause from it.
 const power = createMainPowerMonitor();
 process.parentPort.on("message", (event) => {
   const type = (event.data as { type?: unknown } | null | undefined)?.type;
@@ -75,10 +69,8 @@ process.parentPort.on("message", (event) => {
   port.start();
 });
 
-// The database key and the keychain-backed SecretStore come from main in one start message.
 const started = new Promise<WorkerStart>((resolve) => acceptStart(process.parentPort, resolve));
 
-// Only accounts are real so far; every other query answers empty until its adapters land. Demo mode (dev/E2E) has fixture data.
 const emptyHandlers: Handlers = {
   procedures: {
     "app.state": () => ({ status: "ready", hasConnectedAccount: false, needsReauth: [] }),
@@ -108,7 +100,6 @@ const emptyHandlers: Handlers = {
         mailboxSize: 0,
       },
     }),
-    // Without storage there is no account, so Review has counts only and no session to apply a choice.
     "review.get": () => ({
       toReview: 0,
       waiting: 0,
@@ -139,7 +130,6 @@ const emptyHandlers: Handlers = {
   },
 };
 
-/** Without storage there is no sign-in to run: say why instead of answering a generic failure after a click. */
 const unavailableHandlers: Handlers = {
   ...emptyHandlers,
   procedures: {
@@ -151,10 +141,6 @@ const unavailableHandlers: Handlers = {
   },
 };
 
-/**
- * Demo mode has no Google: "connecting" answers with the first fixture account, so onboarding can be tried end to end.
- * In first-run demo mode (E2E) no account is visible until that connect, as in a fresh install. Removing an account hides it.
- */
 const withDemoConnect = (demo: Handlers, firstRun: boolean): Handlers => {
   let connected = !firstRun;
   const removed = new Set<string>();
@@ -184,7 +170,6 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean): Handlers => {
           ? { status: "failed" as const, reason: "unknown" as const }
           : { status: "connected" as const, accountId: first.id };
       },
-      // Demo accounts have no provider to revoke at: a removal only hides the account.
       "accounts.remove": async ({ accountId }) => {
         if (!(await list()).some((account) => account.id === accountId))
           return { status: "failed" as const, reason: "not-found" as const };
@@ -195,7 +180,6 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean): Handlers => {
   };
 };
 
-/** The real app over the empty answers; with no database key or an unopenable file they stay empty. */
 const realHandlers = async (): Promise<Handlers> => {
   const start = await started;
   const network = e2eNetwork(process.env);

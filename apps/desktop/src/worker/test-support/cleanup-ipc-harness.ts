@@ -15,7 +15,6 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 import { createWorkerApp, type WorkerAdapters } from "#worker/app.ts";
 import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
 
-/** Test harness for the cleanup and activity procedures: the real IPC layer over the fixture adapters. */
 const silent = createLogger({ sink: { write: () => {} } });
 export const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });
 const labels = new Map(mailbox.labels.messages.map((l) => [l.messageId, l.category] as const));
@@ -23,15 +22,11 @@ export const ACCOUNT = mailbox.accounts[0]?.id ?? "";
 
 export interface Spy {
   calls: string[];
-  /** Makes the next provider call fail after applying the first message of its command. */
   failNext: boolean;
-  /** Makes the next provider call fail before it changes anything. */
   refuseNext: boolean;
-  /** While set, every provider call fails as if there were no connection. */
   offline: boolean;
 }
 
-/** The fixture adapters with a provider that records what reaches it. */
 export const makeAdapters = async (): Promise<{
   adapters: WorkerAdapters;
   spy: Spy;
@@ -81,7 +76,6 @@ export const makeAdapters = async (): Promise<{
   return { adapters, spy, timer };
 };
 
-/** The real RPC layer over a MessageChannel; a second call on the same adapters is a worker restart. */
 export const open = (adapters: WorkerAdapters) => {
   const app = createWorkerApp(adapters);
   const { port1, port2 } = new MessageChannel();
@@ -112,7 +106,6 @@ export const scanned = async (adapters: WorkerAdapters) => {
   return session;
 };
 
-/** The ids behind a suggestion, read from the store like the worker does (the screen never sends them yet). */
 export const idsOf = async (adapters: WorkerAdapters, id: string) => {
   const made = SuggestionId(id);
   if (!made.ok) throw made.error;
@@ -121,7 +114,6 @@ export const idsOf = async (adapters: WorkerAdapters, id: string) => {
   return found.value.recommendation.messageIds as string[];
 };
 
-/** An archive suggestion and how many of its messages the demo history already archived (the figure counts stored marks). */
 export const archiveSuggestion = async (
   adapters: WorkerAdapters,
   suggestions: { id: string; kind: string }[],

@@ -3,10 +3,8 @@ import { launchApp } from "./app.ts";
 
 type Mark = {
   entry: string;
-  /** The mark that carries the meaning: the stripes of a pick, the line of a trend, the border of a tile. */
   selector: string;
   property: "fill" | "stroke" | "borderTopColor";
-  /** The system color that replaces its own in forced colors. */
   system: "CanvasText" | "Highlight";
 };
 

@@ -4,7 +4,6 @@ import { launchApp } from "./app.ts";
 
 const MINIMUM = { width: 720, height: 560 } as const;
 
-/** Elements (visually hidden labels, 1px wide, aside) whose text is wider than their box, and a page wider than the window: what a long French or Japanese label does to a layout. */
 async function overflows(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];

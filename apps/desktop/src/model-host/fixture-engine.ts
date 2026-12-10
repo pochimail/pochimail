@@ -8,7 +8,6 @@ import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
 import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
 import type { ModelHostEngine } from "./serve.ts";
 
-/** The fixture's ground-truth labels as the "model": same dataset in the worker and the host, no real model (M3). */
 export const createFixtureEngine = (
   scale: DemoScale,
 ): ModelHostEngine & { readonly classifier: Classifier } => {

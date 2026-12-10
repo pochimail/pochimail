@@ -31,13 +31,8 @@ const filterOf = (input: {
   ...(input.datePrefix === undefined ? {} : { datePrefix: input.datePrefix }),
 });
 
-/** The RPC client stops waiting after five seconds: stop reading live names soon after, never keep 100 reads going. */
 const FILE_PAGE_BUDGET_MS = 5_000;
 
-/**
- * Documents listed and de-duplicated. Reads come from the store and, for names, live from
- * the provider; nothing here keeps a file name (ADR 0014).
- */
 export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
   const { workspaceId } = deps;
   const live = () => new AbortController().signal;

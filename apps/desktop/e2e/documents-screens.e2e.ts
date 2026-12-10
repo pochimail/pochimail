@@ -6,7 +6,6 @@ import { settledPages } from "./settled-pages.ts";
 
 skipUnlessBaselineOs();
 
-/** The sizes the screen is built for. The CI display is 1280 wide, so the largest picture is the widest it can take. */
 const SIZES = [
   { width: 1280, height: 900 },
   { width: 1024, height: 768 },
@@ -30,7 +29,6 @@ async function shoot(options: {
     await open("/documents");
     await expect(page.getByText(options.ready)).toBeVisible({ timeout: 30_000 });
     await settledPages(page);
-    // The CI display's pointer rests mid-window, over a card that answers hover: the picture is of the screen at rest.
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot(`${options.name}.png`, {
       mask: [page.locator('[data-slot="scan-status-line"]')],

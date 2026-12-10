@@ -32,7 +32,6 @@ const fakeWindow = () => {
   });
 };
 
-/** The real storage gate and lifecycle; only the processes, windows, timers and the keychain are fakes. */
 const setup = (vault = fakeVault(), platform: NodeJS.Platform = "darwin") => {
   const directory = mkdtempSync(join(tmpdir(), "pochimail-lifecycle-"));
   const records: LogRecord[] = [];

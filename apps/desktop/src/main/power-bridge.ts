@@ -3,7 +3,6 @@ import type { PowerMessage } from "#shared/power-message.ts";
 
 const EVENTS = ["on-ac", "on-battery", "suspend", "resume", "thermal-state-change"] as const;
 
-/** The slice of Electron's `powerMonitor` the bridge reads. */
 export interface PowerSource {
   isOnBatteryPower(): boolean;
   getCurrentThermalState(): ReturnType<PowerMonitor["getCurrentThermalState"]>;
@@ -11,12 +10,6 @@ export interface PowerSource {
   off(event: (typeof EVENTS)[number], listener: () => void): unknown;
 }
 
-/**
- * Sends the machine's power state to one worker: once now, then after each change. Electron gives no battery
- * saver or reachability signal, so those are always `false` and `true`; thermal state exists on macOS only
- * (elsewhere, or when unknown, it is `nominal`). Call it again for a restarted worker so it starts from the
- * current state. Returns a function that stops listening.
- */
 export const bridgePowerToWorker = (
   source: PowerSource,
   worker: { postMessage: (message: PowerMessage) => void },

@@ -3,10 +3,6 @@ import type { ActionLog } from "@pochimail/actions/model/action";
 import { MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 
-/**
- * The account that owns an action's messages, or `undefined` once the account was removed (its entries
- * then carry placeholder ids and no message resolves).
- */
 export async function accountOfEntry(
   uow: WorkflowUnitOfWork,
   workspaceId: WorkspaceId,

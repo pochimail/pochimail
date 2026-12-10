@@ -36,7 +36,6 @@ describe("renderer isolation", () => {
     await vault.set("refresh-token", SECRET);
     const before = readFileSync(path, "utf8");
 
-    // Worker stand-in: the real accept functions on a fake parent port.
     const parent = new EventEmitter();
     const rendererPorts: unknown[] = [];
     const workerStarts: unknown[] = [];
@@ -65,7 +64,6 @@ describe("renderer isolation", () => {
         }),
     };
 
-    // Main side: the WebContents stand-in records every port it is given.
     const loads = new EventEmitter();
     const pagePorts: MessagePort[] = [];
     linkWorkerOnEveryLoad(
@@ -86,8 +84,8 @@ describe("renderer isolation", () => {
     );
     loads.emit("did-finish-load");
 
-    expect(workerStarts).toHaveLength(1); // the worker holds the secrets client
-    expect(rendererPorts).toHaveLength(1); // and exactly one renderer port, not the secrets one
+    expect(workerStarts).toHaveLength(1);
+    expect(rendererPorts).toHaveLength(1);
     expect(pagePorts).toHaveLength(1);
 
     const replies: unknown[] = [];
@@ -97,7 +95,6 @@ describe("renderer isolation", () => {
         port.postMessage({ id: i, op, key: "refresh-token", value: "x" });
     }
     await new Promise((r) => setTimeout(r, 50));
-    // The real RPC server rejects secret-shaped messages as malformed: no secret procedure is reachable from the page.
     expect(replies).toHaveLength(4);
     for (const reply of replies)
       expect(reply).toMatchObject({ kind: "failure", error: { code: "BAD_INPUT" } });

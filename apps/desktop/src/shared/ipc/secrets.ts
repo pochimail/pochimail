@@ -3,13 +3,8 @@ import { z } from "zod";
 import { SECRET_FAILURES, SecretStoreError } from "#shared/secret-error.ts";
 import type { Transport } from "./transport.ts";
 
-/** The secret channel needs only two methods; RPC teardown hooks are not part of it. */
 type SecretTransport = Pick<Transport, "post" | "onMessage">;
 
-/**
- * Secret RPC between main (owns the keychain) and the worker, on its own MessagePort. It is never given to the
- * renderer: the page's port speaks echo only (ADR 0002, threat model).
- */
 const requestSchema = z.discriminatedUnion("op", [
   z.object({ id: z.number().int().nonnegative(), op: z.literal("get"), key: z.string() }),
   z.object({
@@ -42,7 +37,6 @@ type Service = {
   protection: () => Promise<ProtectionState>;
 };
 
-/** Main side: answers valid requests, drops anything else. */
 export const serveSecrets = (transport: SecretTransport, service: Service): void => {
   transport.onMessage((data) => {
     const parsed = requestSchema.safeParse(data);
@@ -74,7 +68,6 @@ export const serveSecrets = (transport: SecretTransport, service: Service): void
   });
 };
 
-/** Worker side: the client behind the `SecretStore` adapter. */
 export const createSecretsClient = (transport: SecretTransport, timeoutMs = 10_000) => {
   let nextId = 0;
   const pending = new Map<number, (response: z.infer<typeof responseSchema>) => void>();

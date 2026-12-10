@@ -9,10 +9,6 @@ import { e2eModels } from "./e2e-models.ts";
 import { detectHostTier } from "./hardware.ts";
 import { createProvisioner, type ModelProvisioner } from "./provisioner.ts";
 
-/**
- * The real provisioner: the bundled manifest, downloads over the egress allow-list into `dir`, and the tier detected
- * on this machine (remembered in `dir`, so a relaunch makes no measurement and no network call).
- */
 export const createProductionProvisioner = (
   dir: string,
   env: Readonly<Record<string, string | undefined>> = {},

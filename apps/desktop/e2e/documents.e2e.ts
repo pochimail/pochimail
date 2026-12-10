@@ -3,7 +3,6 @@ import { DEMO_CHOSEN_FOLDER } from "#worker/demo-documents.ts";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 
-/** What reaches past the right edge of the window, and whether the page scrolls sideways: both empty on a screen that fits. */
 const pastTheWindow = (page: Page) =>
   page.evaluate(() => [
     ...[...document.querySelectorAll("main *, [role=dialog] *")]
@@ -13,7 +12,6 @@ const pastTheWindow = (page: Page) =>
   ]);
 
 // Guards: a Documents screen that counts nothing, saves without showing where each kind goes, or leaves a saved kind looking unsaved.
-// The demo worker writes in memory; the disk write itself is covered by the worker's tests.
 test("Documents shows the kinds, confirms by destination, saves and says they are copies", async () => {
   const running = await launchApp();
   const { page } = running;
@@ -102,7 +100,6 @@ for (const size of [
     const running = await launchApp({ size });
     const { page } = running;
     try {
-      // A screen no taller than 768 (macOS runners) keeps the window shorter: wait for the width only, the checks use the height it got.
       await page.waitForFunction((want) => innerWidth === want, size.width);
       await running.open("/documents");
       const payslips = page.getByRole("button", { name: /^Payslips \d/u });
@@ -116,7 +113,6 @@ for (const size of [
       await expect(payslips).toHaveAttribute("aria-pressed", "false");
       await expect(change).toBeInViewport({ ratio: 1 });
       expect(await pastTheWindow(page)).toEqual([]);
-      // The card's own button covers the folder text: what a person points at there must still name the whole path, and pick the card.
       const text = await page.getByText(saving).boundingBox();
       if (text === null) throw new Error("the folder text has no box");
       const at = { x: text.x + text.width / 2, y: text.y + text.height / 2 };

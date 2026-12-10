@@ -11,7 +11,6 @@ export type StorageSmoke = {
   keyCheck?: KeyCheck;
 };
 
-/** Reads the `smoke:storage` line the packaged app prints and fails on anything short of a full pass. */
 export const checkStorageOutput = (output: string): StorageSmoke => {
   const line = output.split("\n").find((l) => l.startsWith("smoke:storage "));
   if (line === undefined)
@@ -33,7 +32,6 @@ export const checkStorageOutput = (output: string): StorageSmoke => {
   ]
     .filter(([ok]) => ok !== true)
     .map(([, why]) => String(why));
-  // macOS and Windows have a real keychain; Linux may legitimately fall back to basic_text (documented in ADR 0005).
   if (process.platform !== "linux" && parsed.protection.level !== "os-keychain")
     failures.push(
       `safeStorage key protection is ${parsed.protection.level}, expected the OS keychain`,
@@ -47,11 +45,6 @@ export const checkStorageOutput = (output: string): StorageSmoke => {
   };
 };
 
-/**
- * Two launches of the packaged app over one key file: the first creates the key through the real OS keychain, the second
- * reads it back and must get the same key. macOS (Keychain) and Windows (DPAPI) must prove it. Linux CI runners have no
- * secret service (`basic_text`), so there is nothing to prove and the decision is recorded: see docs/security.md.
- */
 export const checkKeychainRestart = (
   platform: string,
   first: StorageSmoke,

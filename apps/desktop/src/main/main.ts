@@ -44,26 +44,21 @@ import { registerWindowChrome, windowChromeOptions } from "./window-chrome.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
 import { attachWorkerServices } from "./worker-services.ts";
 
-// A packaged app never honours the dev-server variable, so an environment override cannot point the window elsewhere.
 const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
 const devServerOrigin = devServerUrl === undefined ? undefined : new URL(devServerUrl).origin;
 const rendererFile = join(import.meta.dirname, "../renderer/index.html");
-// Dev only: a packaged app gets its icon from the installer (electron-builder, apps/desktop/build); `electron .` would show Electron's.
 const devIconPath = app.isPackaged ? undefined : join(import.meta.dirname, "../../build/icon.png");
 
-/** Session-wide guards: deny all permissions and cancel every request to a host that is not allowlisted. */
 const lockDownSession = (): void => {
   const { defaultSession } = session;
   defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   defaultSession.setPermissionCheckHandler(() => false);
   defaultSession.setDevicePermissionHandler(() => false);
   defaultSession.webRequest.onBeforeRequest((details, callback) => {
-    // Same shared policy as the worker client: static H1–H5 hosts and connected account hosts.
     const allowed = isRequestAllowed(details.url, {
       devServerOrigin,
       allowlist: sessionEgress.hosts(),
     });
-    // Log the host only: never a full URL (privacy rules, AGENTS.md §5).
     if (!allowed)
       console.warn(
         JSON.stringify({
@@ -76,7 +71,6 @@ const lockDownSession = (): void => {
   });
 };
 
-// Redacted records only (core logger allow-list); structured JSON, same shape as the request-blocked warning.
 const logger = createLogger({
   sink: {
     write: (record) =>
@@ -85,7 +79,6 @@ const logger = createLogger({
       ),
   },
 });
-// One vault per process: every window's worker shares its write queue, so concurrent updates never lose an entry.
 let secretVault: SecretVault | undefined;
 const processSecretVault = (): SecretVault => {
   secretVault ??= createSecretVault({
@@ -98,7 +91,6 @@ const processSecretVault = (): SecretVault => {
   return secretVault;
 };
 
-// One gate per process: every window's worker waits on the same choice, and the person is asked at most once.
 let storageGate: StorageGate | undefined;
 const processStorageGate = (): StorageGate => {
   const userData = app.getPath("userData");
@@ -112,11 +104,9 @@ const processStorageGate = (): StorageGate => {
   return storageGate;
 };
 
-// Demo mode (fixture mailbox, no real account) is for dev and E2E only: a packaged app never honours it.
 const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
 const { demoEnv, workerEnv } = hostEnvironments(demo, process.env, app.getPath("userData"));
 
-// One lifecycle per process: it owns every window's worker and model host (restart, orderly shutdown).
 let workerLifecycle: WorkerLifecycle<BrowserWindow> | undefined;
 const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
   workerLifecycle ??= createWorkerLifecycle({
@@ -125,7 +115,6 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
         serviceName: "pochimail-worker",
         env: workerEnv(),
       }),
-    // The model host is its own process so a model crash never takes the worker down; main restarts it.
     forkModelHost: () =>
       utilityProcess.fork(join(import.meta.dirname, "model-host.js"), [], {
         serviceName: "pochimail-model-host",
@@ -153,7 +142,6 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
     secrets: processSecretVault(),
     databasePath: databasePathFor(app.getPath("userData")),
     loadKey: () => processStorageGate().key(),
-    // Sign-in consent opens in the user's browser, never in an app window (ADR 0007).
     openExternal: (url) => shell.openExternal(url),
     chooseFolder: () => chooseFolder(),
     logger,
@@ -176,13 +164,11 @@ const createWindow = (): BrowserWindow => {
     },
   });
   window.once("ready-to-show", () => window.show());
-  // A renderer crash screen must leave its error (message and stack, no mail data) in the app's own log.
   window.webContents.on("console-message", (details) => {
     if (details.message.includes('"event":"renderer-error"'))
       process.stderr.write(`${details.message}\n`);
   });
   processWorkerLifecycle().connect(window);
-  // Packaging smoke test (M0-10): report that the renderer loaded, then quit.
   if (process.env.POCHIMAIL_SMOKE === "1")
     window.webContents.once("did-finish-load", () => {
       process.stdout.write(`smoke:window-loaded version=${app.getVersion()}\n`);
@@ -219,7 +205,6 @@ const windows = (): BrowserWindow[] => BrowserWindow.getAllWindows();
 app.on("web-contents-created", (_event, contents) => hardenWebContents(contents, appUrl));
 const openOrFocus = (): void => focusOrCreateWindow(windows(), createWindow);
 
-/** A notification was clicked: show the window and tell the page which screen to open. */
 const openScreen = (screen: NotificationScreen): void => {
   openOrFocus();
   const contents = windows()[0]?.webContents;
@@ -227,7 +212,6 @@ const openScreen = (screen: NotificationScreen): void => {
   if (contents?.isLoading()) contents.once("did-finish-load", send);
   else send();
 };
-// Before anything opens the database: a refused process starts nothing (#320).
 const holdsLock = holdSingleInstanceLock(app, openOrFocus);
 
 if (holdsLock)
@@ -249,7 +233,6 @@ if (holdsLock)
     startUpdates({ app, ipc: ipcMain, openExternal, isAppUrl: appUrl, windows, logger });
     createWindow();
     const locale = localeFromLanguages(app.getPreferredSystemLanguages());
-    // Packaged: the images ship as extra resources next to app.asar (electron-builder.config.ts).
     const trayImages = app.isPackaged
       ? join(process.resourcesPath, "tray")
       : join(import.meta.dirname, "../../resources/tray");
@@ -272,7 +255,6 @@ if (holdsLock)
       openApp: openOrFocus,
       quit: () => app.quit(),
     });
-    // Quitting waits (briefly) for each worker to release its database, then lets the app go.
     let workersStopped = false;
     app.on("will-quit", (event) => {
       if (!workersStopped) {

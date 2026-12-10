@@ -6,40 +6,25 @@ import type { ModelInfo, ModelsProgress } from "#shared/models-status.ts";
 
 export interface ModelProvisioner {
   status(): ModelsProgress;
-  /** The models the detected tier may run, with what is on disk; empty until the tier is known (#314). */
   listing(): Promise<readonly ModelInfo[]>;
-  /** Detects the tier, then downloads what is missing. `choice`: the generative model the person picked, if any. Does nothing while a download runs or the models are ready. */
   start(choice?: string): void;
-  /** Starts again after `failed`, or downloads what a delete removed. */
   retry(): void;
-  /** Switches the generative model (`null`: the recommended one): downloads it first, keeps the old one until it is verified. False when the tier may not run it. */
   select(modelId: string | null): boolean;
-  /** Re-hashes the models in use against the manifest; a mismatch is `failed`, and that model stops being used. */
   verify(): void;
-  /** Deletes a model's files. A download of it is cancelled; the one in use is unloaded and nothing downloads it again by itself. True when it was in use. */
   remove(modelId: string): Promise<boolean>;
-  /** Where the loaded models are, once `ready`. */
   paths(): { readonly llm: string | undefined; readonly embeddingDir: string | undefined };
 }
 
-/** The recent rate is measured over this window of progress reports. */
 const RATE_WINDOW_MS = 20_000;
 
 type FailedWith = Exclude<DownloadFailure, "cancelled">;
 
-/**
- * Owns the first-launch download in the model host: tier, then `ModelStore.download`, with progress turned into the
- * closed status the renderer shows. The store pauses and resumes by itself while offline, so only a bad hash, a full
- * disk, a refused host or another failure ends in `failed`.
- */
 export function createProvisioner(options: {
   readonly store: ModelStore;
   readonly manifest: ModelManifest;
   readonly detectTier: () => Promise<Tier>;
   readonly now?: () => number;
-  /** Called after every change of the status. */
   readonly onChange?: () => void;
-  /** Called when the generative model in use changed or went away: the engine drops the one it has loaded. */
   readonly onSwapped?: () => void;
 }): ModelProvisioner {
   const now = options.now ?? Date.now;
@@ -53,9 +38,7 @@ export function createProvisioner(options: {
   };
   let running: Promise<void> | undefined;
   let abort: AbortController | undefined;
-  /** The generative model the person picked; `undefined`: the tier's recommended one. */
   let choice: string | undefined;
-  /** Models whose files failed the hash check on disk. */
   const failedIds = new Set<string>();
   let loaded: { llm: string | undefined; embeddingDir: string | undefined } = {
     llm: undefined,
@@ -85,7 +68,6 @@ export function createProvisioner(options: {
     const root = (role: "generative" | "embedding") => {
       const model = resolved.models.find((m) => m.role === role);
       const first = model?.files[0];
-      // A model's folder is its first file's path without the file's own relative name.
       return first === undefined
         ? undefined
         : first.path.slice(0, first.path.length - first.name.length - 1);
@@ -97,7 +79,6 @@ export function createProvisioner(options: {
     set({ state: "ready", failure: null, etaSeconds: null, receivedBytes: status.totalBytes });
   };
 
-  /** A switch that fails goes back to the model that was in use. */
   const revert = (revertTo: { readonly choice: string | undefined } | undefined): void => {
     if (revertTo !== undefined) choice = revertTo.choice;
   };
@@ -131,7 +112,6 @@ export function createProvisioner(options: {
         },
       });
       if (done.ok) return await settle(tier);
-      // A delete cancelled it and sets the state itself.
       if (controller.signal.aborted) return;
       revert(revertTo);
       set({
@@ -147,12 +127,10 @@ export function createProvisioner(options: {
   };
 
   const begin = (revertTo?: { readonly choice: string | undefined }): void => {
-    // At once, not after the tier is known: the worker's first look must already see a download in progress.
     set({ state: "downloading", failure: null });
     running = run(revertTo);
   };
 
-  /** Re-hashes what the tier runs. A model that fails is not used any more. */
   const checkOnDisk = async (tier: Tier): Promise<void> => {
     failedIds.clear();
     const target = modelsToUse(options.manifest, tier, choice);

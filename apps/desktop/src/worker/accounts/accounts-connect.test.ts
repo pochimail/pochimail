@@ -24,20 +24,14 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.close()));
 });
 
-/** Real sign-in code against the fake authorization server; the "browser" follows the one redirect. */
 const setup = async (options: {
   address?: string;
   env?: Record<string, string>;
   deny?: boolean;
-  /** The first scan cannot start. */
   failScan?: boolean;
-  /** The browser never comes back: a person who is still deciding. */
   hang?: boolean;
-  /** The system browser cannot open, before any consent page is shown. */
   failBrowser?: boolean;
-  /** The token endpoint rejects the code. */
   failTokenExchange?: boolean;
-  /** Local storage refuses the account row, as it does when the worker has no database key. */
   failStorage?: boolean;
   clearClassifierCache?: () => void;
 }) => {
@@ -116,7 +110,6 @@ const setup = async (options: {
   });
   const { port1, port2 } = new MessageChannel();
   const listed = new ListAccounts({ uow });
-  // The list belongs to the worker's handlers; here it only shows what connecting stored.
   const list = async () =>
     unwrap(await listed.execute(workspaceId)).map((account) => ({
       id: account.id,

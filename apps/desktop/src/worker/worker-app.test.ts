@@ -32,7 +32,6 @@ const mailbox = generateMailbox({ seed: DEMO_SEED, scale: "small" });
 const labels = new Map(mailbox.labels.messages.map((l) => [l.messageId, l.category] as const));
 const groundTruth = () => createGroundTruthClassifier(labels);
 
-/** The real RPC layer over a MessageChannel, exactly as the renderer and the worker talk. */
 const connect = async (options: { classifier?: Classifier; adapters?: WorkerAdapters } = {}) => {
   let jobs = 0;
   const adapters =
@@ -110,7 +109,6 @@ describe("worker app over the real IPC layer", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    // Holds the second batch, so the test can pause while the scan is demonstrably in the middle.
     const classifier: Classifier = {
       classify: async (messages, signal) => {
         calls += 1;
@@ -129,7 +127,6 @@ describe("worker app over the real IPC layer", () => {
       expect(progress.at(-1)).toMatchObject({ phase: "classifying", processed: 100 }),
     );
     await client.call("scan.pause", { jobId });
-    // The worker, not the screen, knows the scan is paused (a reloaded screen asks this).
     expect(await client.call("scan.status", { accountIds: [FIRST_ACCOUNT] })).toMatchObject([
       { jobId, status: "paused" },
     ]);
@@ -188,7 +185,6 @@ describe("worker app over the real IPC layer", () => {
       await client.call("scan.start", { accountId: account.id });
     await app.idle();
     const overview = await client.call("overview.get", {});
-    // The small fixture is the brief §6 mock dataset at about 1 %; `full` is exactly MOCK_DATASET.totalMessages.
     expect(overview.scanned).toBe(mailbox.labels.totals.messages);
     expect(mailbox.labels.totals.messages).toBe(MAILBOX_SCALES.small);
     expect(await client.call("accounts.list")).toHaveLength(2);
@@ -207,12 +203,10 @@ describe("worker app over the real IPC layer", () => {
     expect(first?.scanned).toBe(accountSize(FIRST_ACCOUNT));
     expect((first?.scanned ?? 0) + (second?.scanned ?? 0)).toBe(all.scanned);
     expect(all.toReview).toBe(all.waiting + all.deadlines + all.important);
-    // Numbers come from the real detectors: assert the shape, never the brief's 22 (known M3 gap).
     const counts = await client.call("mailbox.types", {
       accountIds: mailbox.accounts.map((a) => a.id),
     });
     for (const { category, count } of all.cleanable) expect(count).toBe(counts[category]);
-    // No topic is discovered by this scan yet, so none is listed (ADR 0016: only non-empty ones show).
     expect(
       await client.call("mailbox.topics", { accountIds: mailbox.accounts.map((a) => a.id) }),
     ).toEqual([]);

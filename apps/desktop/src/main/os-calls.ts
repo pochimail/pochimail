@@ -14,7 +14,6 @@ export type OsCallDeps = {
   showItemInFolder: (path: string) => void;
   chooseFolder: () => Promise<string | null>;
   isAppUrl: (url: string) => boolean;
-  /** App-owned folders (e.g. userData) that may be revealed without the user having picked them. */
   appDataDirs: () => string[];
 };
 
@@ -23,12 +22,7 @@ const isInside = (root: string, path: string): boolean => {
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 };
 
-/**
- * The OS `ipcMain` handlers (the storage prompt's are in storage-calls.ts). They carry no mail data: renderer <-> worker traffic uses the MessagePort and
- * never reaches main. Calls from any frame that is not the app's own page are refused.
- */
 export const registerOsCalls = (deps: OsCallDeps): void => {
-  // showInFinder is not a general file-reveal: only folders the user picked, or the app's own data folders.
   const pickedFolders = new Set<string>();
   const guarded = onlyFromAppPage(deps.isAppUrl);
 

@@ -24,7 +24,6 @@ const platformChecks: readonly Check<Platform>[] = [
   ),
 ];
 
-/** Contract for any `Platform`. */
 export function platformContract(make: () => Platform | Promise<Platform>): void {
   registerContract("Platform contract", platformChecks, make);
 }

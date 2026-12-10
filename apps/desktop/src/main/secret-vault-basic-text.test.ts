@@ -7,13 +7,11 @@ import { basicTextVault } from "#test-support/fake-key-vault.ts";
 import { createSecretVault } from "./secret-vault.ts";
 import { createStorageGate } from "./storage-gate.ts";
 
-// Each passphrase check runs the real scrypt (128 MiB); a loaded CI machine needs more than the default 5 seconds.
 vi.setConfig({ testTimeout: 60_000 });
 
 const SECRET = "tok-s3cret-VALUE-9f1c";
 const PASSPHRASE = "correct horse battery staple";
 
-/** One Linux `basic_text` install: the gate and the secrets vault main builds, restartable over the same directory. */
 const install = () => {
   const directory = mkdtempSync(join(tmpdir(), "pochimail-basic-text-"));
   const secretsFile = join(directory, "secrets.json");

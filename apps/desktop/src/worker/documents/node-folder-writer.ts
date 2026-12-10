@@ -9,10 +9,6 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 const MAX_VARIANTS = 1000;
 const run = promisify(execFile);
 
-/**
- * Marks a saved attachment as downloaded, so the system warns before it opens one that runs code: the
- * Zone.Identifier stream on Windows, the quarantine attribute on macOS. Linux has no such mark.
- */
 async function markDownloaded(path: string): Promise<void> {
   if (process.platform === "win32")
     await writeFile(`${path}:Zone.Identifier`, "[ZoneTransfer]\r\nZoneId=3\r\n");
@@ -24,10 +20,6 @@ async function markDownloaded(path: string): Promise<void> {
 
 const NOT_MARKED = "Could not mark the file as downloaded; this drive may not support it";
 
-/**
- * Writes a new file and marks it downloaded. A file that cannot be marked is removed, never kept unmarked; the error
- * always carries the mark failure, and says so when the removal failed too.
- */
 async function writeDownloaded(
   target: string,
   bytes: Uint8Array,
@@ -52,13 +44,8 @@ async function writeDownloaded(
 const failed = (message: string, cause?: unknown): Result<never, StorageError> =>
   err(new StorageError(message, { cause }));
 const isExisting = (cause: unknown) => (cause as { code?: unknown }).code === "EEXIST";
-/** A path as the database keeps it: relative to the folder, with "/" on every system. */
 const relativePath = (folder: string, path: string) => relative(folder, path).split(sep).join("/");
 
-/**
- * Creates `fileName` under `segments`, trying "name (1).ext" while a name is taken, so nothing is replaced. `create`
- * fails with EEXIST when the target exists; the folders are made first, but never the chosen folder itself.
- */
 async function place(
   folder: string,
   segments: readonly string[],
@@ -87,10 +74,6 @@ async function place(
   }
 }
 
-/**
- * The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". A saved
- * attachment carries the system's downloaded mark; `mark` stands in for it only in tests.
- */
 export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => ({
   write: (folder, segments, fileName, bytes) =>
     place(folder, segments, fileName, (target) => writeDownloaded(target, bytes, mark)),

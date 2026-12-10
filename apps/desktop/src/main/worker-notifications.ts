@@ -6,12 +6,10 @@ import {
   notifyMessageSchema,
 } from "#shared/notifications.ts";
 
-/** One notification per kind per window (ADR 0008), and no more than a day's cap in any 24 hours. */
 export const COALESCE_WINDOW_MS = 15 * 60_000;
 export const DAILY_CAP = 10;
 const DAY_MS = 24 * 60 * 60_000;
 
-/** Quiet hours (ADR 0008): from 22:00 to 08:00 local time nothing is shown. */
 const QUIET_FROM_HOUR = 22;
 const QUIET_UNTIL_HOUR = 8;
 const isQuiet = (at: number): boolean => {
@@ -30,21 +28,14 @@ export interface ShownNotification {
   show(): void;
 }
 
-/**
- * Shows the worker's notifications as OS notifications. Anything that is not a valid notify message is dropped,
- * and so is a notification inside the limits above. The text is a kind and a count only (ADR 0014); a click
- * asks the app to open the matching screen.
- */
 export const showWorkerNotifications = (options: {
   readonly worker: { on(event: "message", listener: (message: unknown) => void): unknown };
-  /** Undefined when the OS cannot show notifications. */
   readonly create: (content: { title: string; body: string }) => ShownNotification | undefined;
   readonly now: () => number;
   readonly osLocale: UserLocale;
   readonly open: (screen: NotificationScreen) => void;
 }): void => {
   const lastByKind = new Map<string, number>();
-  // The OS may drop its click and close events when the object is garbage collected, so each one is kept until it ends.
   const alive = new Set<ShownNotification>();
   let shownAt: number[] = [];
   options.worker.on("message", (message) => {

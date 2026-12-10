@@ -12,7 +12,6 @@ const SIZES = [
   { width: 720, height: 560 },
 ] as const;
 
-/** Connects the demo account, starts the first scan and waits for it to end (or not, for the empty section). */
 async function connected(options: {
   readonly colorScheme: ColorScheme;
   readonly size: { readonly width: number; readonly height: number };
@@ -35,7 +34,6 @@ async function connected(options: {
       "done",
       { timeout: 240_000 },
     );
-  // The 720px window shows the sidebar as an icon rail: open the section by its route.
   await running.open("/type/newsletter");
   return running;
 }
@@ -59,7 +57,6 @@ for (const colorScheme of COLOR_SCHEMES) {
             page.getByRole("region", { name: copy("section.plan.label") }),
           ).toBeVisible();
           await settledSection(page);
-          // A clicked tab keeps the keyboard focus ring; the picture is of the screen at rest.
           await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
           await expect
             .soft(page)

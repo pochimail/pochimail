@@ -19,10 +19,6 @@ import { watchConnection } from "./connectivity.ts";
 
 type Bus = Parameters<typeof pollAccounts>[0]["events"];
 
-/**
- * Keeps connected accounts up to date after their first scan: one sync runner, polled by the power- and window-aware
- * scheduler, and the worker's one online/offline status that replays queued actions.
- */
 export const wireSync = (deps: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
@@ -39,7 +35,6 @@ export const wireSync = (deps: {
     readonly logger: Logger;
     readonly activity: WindowActivity;
   };
-  /** What the scheduler reads: the machine's state, or a stand-in that is always plugged in. */
   readonly power: PowerMonitor;
 }) => {
   const { uow, workspaceId, clock, scans, classifier, flush, bus, adapters, power } = deps;
@@ -65,7 +60,6 @@ export const wireSync = (deps: {
       new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
     flush,
   });
-  // A signed-in-again account is worth syncing again; until then a poll leaves it alone.
   bus.subscribe("AccountConnected", (event) => syncs.reconnected(event.payload.accountId));
   bus.subscribe("AccountStateChanged", (event) => {
     if (event.payload.state === "connected") syncs.reconnected(event.payload.accountId);

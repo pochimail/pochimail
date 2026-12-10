@@ -27,7 +27,6 @@ const groupOf = async (
 
 describe("a cleanup section over the real IPC layer", () => {
   // Guards: a section read failing while a scan writes (the worker answered nothing until the scan ended, so the call timed out).
-  // The read waits for the next turn of the event loop, as a message from the window does, without timing a port's delivery.
   it("answers a section read while the scan is still storing mail", async () => {
     const { adapters } = await makeAdapters();
     const { app, close } = open(adapters);

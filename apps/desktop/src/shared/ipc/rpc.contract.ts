@@ -7,7 +7,6 @@ import type { Transport } from "./transport.ts";
 export type Link = { client: Transport; server: Transport; close: () => void };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Delays everything the renderer receives, like a UI thread that is busy rendering. */
 const slowConsumer = (transport: Transport, delayMs: number): Transport => {
   let queue: Promise<void> = Promise.resolve();
   return {
@@ -28,10 +27,6 @@ const rejection = async (promise: Promise<unknown>): Promise<RpcError | undefine
     (error: RpcError) => error,
   );
 
-/**
- * Behaviour suite for the RPC + subscription layer over any `Transport` pair (DOM MessageChannel today; M2 adapters and
- * the real worker link reuse it unchanged by passing their own `connect`).
- */
 export const describeRpcContract = (name: string, connect: () => Link): void => {
   describe(`rpc contract: ${name}`, () => {
     const setup = (handlers: Handlers, options: { slowMs?: number; timeoutMs?: number } = {}) => {
@@ -116,7 +111,6 @@ export const describeRpcContract = (name: string, connect: () => Link): void => 
       });
       const clientSide = await rejection(client.call("scan.start", { accountId: 42 } as never));
       expect(clientSide?.code).toBe("BAD_INPUT");
-      // A hostile renderer skips the client: the worker must still answer with a typed error.
       const replies: unknown[] = [];
       link.client.onMessage((data) => replies.push(data));
       link.client.post({ kind: "call", id: 99, procedure: "scan.start", input: { accountId: "" } });
@@ -365,7 +359,6 @@ export const describeRpcContract = (name: string, connect: () => Link): void => 
       });
       const errors: RpcError[] = [];
       const acking = false;
-      // A stalled renderer: batches arrive, acks never go back.
       const stalled: Transport = {
         ...link.client,
         post: (message) => {

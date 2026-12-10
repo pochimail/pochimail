@@ -6,7 +6,6 @@ afterEach(async () => {
   for (const kit of kits.splice(0)) await kit.cleanup();
 });
 
-/** A connected account whose first scan finished over three messages. */
 const connected = async (accounts = 1) => {
   const kit = await createSyncKit(accounts);
   kits.push(kit);
@@ -39,7 +38,6 @@ describe("incremental sync after the first scan, on the real database", () => {
     gmail.add(mail(5, "box0"));
     await kit.advance(60_000);
     expect(await kit.scanned()).toBe(5);
-    // The poll continues from the first scan's cursor: it reads history, not the whole mailbox.
     expect(listCalls(gmail)).toBe(lists);
   });
 
@@ -183,7 +181,6 @@ describe("mail that the sync stores after the first scan", () => {
     await kit.advance(60_000);
     expect(await kit.scanned()).toBe(5);
     const counts = await typeCounts(kit);
-    // The three plain mails of the first scan and the plain one synced later have the same facts: one type.
     expect(counts.personal).toBe(4);
     expect(counts.newsletter).toBe(1);
     expect(counts.notification).toBe(0);
@@ -202,7 +199,6 @@ describe("mail that the sync stores after the first scan", () => {
     kit.classifier.faults.clear();
     await kit.advance(60_000);
     expect((await typeCounts(kit)).newsletter).toBe(1);
-    // The mail was not read again: the second run only caught up on what was left unclassified.
     expect(
       gmail
         .requests()
@@ -232,7 +228,6 @@ describe("mail that the sync stores after the first scan", () => {
     kit.classifier.faults.clear();
     await kit.advance(60_000);
     expect((await typeCounts(kit)).newsletter).toBe(3);
-    // The fake mailbox reports no attachment facts, which protects every email from the offer (ADR 0012).
     expect(await cleanable()).toEqual([]);
   });
 

@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import type { Menu, NativeImage, Tray } from "electron";
 
-/** The file a tray shows. macOS uses a template image, so the system tints it. Elsewhere the glyph must contrast with the panel: tray-light is the white glyph (for a dark panel), tray-dark the black glyph (for a light panel). */
 export const trayImageFile = (platform: NodeJS.Platform, dark: boolean): string => {
   if (platform === "darwin") return "trayTemplate.png";
   return `tray-${dark ? "light" : "dark"}.${platform === "win32" ? "ico" : "png"}`;
@@ -11,7 +10,6 @@ type TrayLike = Pick<Tray, "setImage" | "setToolTip" | "setContextMenu" | "destr
 
 export type TrayDeps = {
   readonly platform: NodeJS.Platform;
-  /** The folder holding the tray images. */
   readonly imagesDir: string;
   readonly theme: {
     readonly shouldUseDarkColors: boolean;
@@ -26,7 +24,6 @@ export type TrayDeps = {
   readonly quit: () => void;
 };
 
-/** The menu-bar or system-tray icon. It follows the system theme and has the two items the app needs for now. */
 export const createAppTray = (deps: TrayDeps): { dispose: () => void } => {
   const image = () =>
     deps.imageFromPath(
@@ -41,7 +38,6 @@ export const createAppTray = (deps: TrayDeps): { dispose: () => void } => {
       { label: deps.labels.quit, click: deps.quit },
     ]),
   );
-  // macOS tints the template itself; the other systems need the other file when the theme flips.
   const onThemeChange = () => {
     if (deps.platform !== "darwin") tray.setImage(image());
   };

@@ -14,10 +14,6 @@ import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
-/**
- * The typed contract every screen uses (ADR 0002, M4-01). Handlers backed by core use cases live in worker/handlers.ts (M4-02).
- * Nothing here carries message bodies (D11): the renderer only ever sees counts, ids, states and progress.
- */
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 const autonomySchema = z.enum(AUTONOMY_LEVELS);
@@ -49,7 +45,6 @@ const queries = {
       )
       .max(100),
   },
-  /** The Review screen's stored figures: counts only, never a subject, sender, snippet or URL. */
   "review.get": {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({
@@ -58,11 +53,9 @@ const queries = {
       deadlines: count,
       important: count,
       cleanable: cleanableSchema,
-      /** True only when no stored account matches the selection, not a live session probe. */
       noAccount: z.boolean(),
     }),
   },
-  /** Read-only: the live (running or paused) scan jobs of the given accounts, so a screen can show Pause or Resume after a reload. */
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
@@ -71,7 +64,6 @@ const queries = {
       )
       .max(100),
   },
-  /** One account's newest digest items, or every account's summed latest for All accounts; never cumulative Overview totals. */
   "digest.get": {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({ ready: z.boolean(), itemCount: count }).extend(digestFiguresSchema.shape),
@@ -79,7 +71,6 @@ const queries = {
   ...syncQueries,
   "settings.get": {
     input: z.undefined(),
-    // Optional so a caller written before these preferences existed stays valid; the controller defaults it.
     output: z.object({
       autonomy: autonomySchema,
       capabilities: capabilitiesSchema,
@@ -97,7 +88,6 @@ const queries = {
     output: z.object({
       status: z.enum(["starting", "ready", "locked"]),
       hasConnectedAccount: z.boolean(),
-      /** Accounts that lost access and wait for a reconnect, so a reloaded screen asks again. */
       needsReauth: z.array(z.object({ accountId, provider: z.string().max(50) })).max(100),
     }),
   },
@@ -108,7 +98,6 @@ const queries = {
   },
 } as const;
 
-/** Why a sign-in failed, as a closed set the screen can explain; never a provider message, URL or token. */
 export const CONNECT_FAILURES = [
   "not-configured",
   "no-address",
@@ -117,18 +106,15 @@ export const CONNECT_FAILURES = [
   "unknown",
 ] as const;
 
-/** Why a reconnect failed: the sign-in reasons, plus a consent for another mailbox than the account's. */
 export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
 const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
 
-/** Sign-in waits for the person in their browser (five minutes, ADR 0007), the folder dialog waits for the person, and a save reads its files from the provider, so these calls outlive the default RPC timeout. */
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
 const mutations = {
   ...cleanupMutations,
   ...reviewMutations,
   ...documentsMutations,
-  /** Real sign-in in the system browser, run by the worker. The answer carries no token: those never leave it. */
   "accounts.connect": {
     input: z.object({ provider: z.literal("google") }),
     output: z.discriminatedUnion("status", [
@@ -137,7 +123,6 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
-  /** Consent again for an account in `needs_reauth`: stores the new token, then the scan resumes from its cursor. */
   "accounts.reconnect": {
     input: z.object({ accountId }),
     output: z.discriminatedUnion("status", [
@@ -146,7 +131,6 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(RECONNECT_FAILURES) }),
     ]),
   },
-  /** Revokes the account at the provider, deletes its keychain entry and rows; `remoteRevoked: false`: the provider may still list Pochimail. */
   "accounts.remove": {
     input: z.object({ accountId }),
     output: z.discriminatedUnion("status", [
@@ -154,7 +138,6 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(REMOVE_FAILURES) }),
     ]),
   },
-  /** Stops a sign-in or reconnect that is waiting for the person; the waiting call then answers `cancelled`. */
   "accounts.cancelConnect": {
     input: z.undefined(),
     output: z.undefined(),
@@ -171,7 +154,6 @@ const mutations = {
     input: z.object({ jobId }),
     output: z.undefined(),
   },
-  /** Stops the scan for good; starting again continues from where the stored cursor stopped. */
   "scan.cancel": {
     input: z.object({ jobId }),
     output: z.undefined(),
@@ -193,7 +175,6 @@ const mutations = {
   },
 } as const;
 
-/** `coalesceKey` names the field whose value identifies "the same state": only the latest event per key is kept in a buffer. */
 const subscriptions = {
   "scan.progress": {
     input: z.object({ accountId }),
@@ -201,9 +182,7 @@ const subscriptions = {
       accountId,
       phase: z.enum(["listing", "fetching", "classifying", "done"]),
       processed: z.number().int().nonnegative(),
-      /** `null` while the provider cannot say how many emails there are. */
       total: z.number().int().nonnegative().nullable(),
-      /** On `done`: when the scan began (epoch ms), before any pause; absent from an older worker. */
       startedAt: z.number().int().nonnegative().optional(),
     }),
     coalesceKey: (event: { accountId: string }) => event.accountId,
@@ -229,7 +208,6 @@ const subscriptions = {
       z.object({ type: z.literal("DigestReady"), itemCount: z.number().int().nonnegative() }),
       z.object({ type: z.literal("Offline") }),
       z.object({ type: z.literal("Online") }),
-      // `resumeAt`: epoch milliseconds when sync resumes by itself.
       z.object({ type: z.literal("RateLimited"), provider: z.string().min(1), resumeAt: count }),
       z.object({ type: z.literal("SyncResumed") }),
       z.object({ type: z.literal("NeedsReauth"), accountId, provider: z.string().min(1) }),
@@ -260,7 +238,6 @@ export type OutputOf<N extends ProcedureName> = N extends keyof Queries
 export type SubInputOf<N extends SubscriptionName> = z.input<Subscriptions[N]["input"]>;
 export type EventOf<N extends SubscriptionName> = z.output<Subscriptions[N]["event"]>;
 
-/** Looks a procedure up by name; queries and mutations share one namespace. */
 export const procedureSchemas = (name: string) => {
   if (Object.hasOwn(queries, name)) return queries[name as keyof Queries];
   if (Object.hasOwn(mutations, name)) return mutations[name as keyof Mutations];
