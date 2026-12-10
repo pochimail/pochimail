@@ -2,6 +2,7 @@ import { CountUp } from "@pochimail/ui/components/count-up";
 import { Mascot, MascotProvider } from "@pochimail/ui/components/mascot";
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { Toaster, undoToast } from "@pochimail/ui/components/sonner";
 import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
@@ -48,6 +49,15 @@ describe.each(modes)("%s", (_name, setup, wrap) => {
     const seg = document.querySelector<HTMLElement>("[data-slot=storage-segment]");
     expect(seg?.style.flex).toBe("3 1 0px");
     expect(seg?.style.transition).toBe("");
+  });
+
+  // Guards: a skeleton that moves with reduced motion on.
+  it("Skeleton stands still", () => {
+    setup();
+    render(wrap(<Skeleton />));
+    const skeleton = document.querySelector<HTMLElement>("[data-slot=skeleton]");
+    expect(skeleton?.className).not.toContain("animate-");
+    expect(skeleton?.hasAttribute("data-shimmer")).toBe(false);
   });
 
   // Guards: the count-up rolling through intermediate values when motion is off.
@@ -112,6 +122,14 @@ describe("with motion on", () => {
       .getAllByText(/\d/)
       .filter((el) => el.getAttribute("aria-hidden") !== "true");
     expect(readable.map((el) => el.textContent)).toEqual(["12940"]);
+  });
+
+  // Guards: a loading skeleton that sits flat while motion is on.
+  it("Skeleton sweeps its highlight", () => {
+    render(<Skeleton />);
+    const skeleton = document.querySelector<HTMLElement>("[data-slot=skeleton]");
+    expect(skeleton?.className).toContain("animate-skeleton-shimmer");
+    expect(skeleton?.hasAttribute("data-shimmer")).toBe(true);
   });
 
   // Guards: the finding changing without the slide-up (live progress reads as a flicker).

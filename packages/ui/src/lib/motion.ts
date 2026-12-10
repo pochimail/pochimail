@@ -47,6 +47,8 @@ export const MOTION = {
   presencePoseFadeMs: 240,
   /** ScanProgress while the total is unknown: one calm glide. Not in the board. */
   scanGlideMs: 2400,
+  /** Skeleton: one linear sweep, left to right, while a value loads. Not in the board. */
+  skeletonShimmerMs: 1600,
 } as const;
 
 /** Opacity-only fades (row fade, reduced-motion cross-fade). */
