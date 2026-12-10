@@ -28,7 +28,6 @@ const fitted = () => {
   return cached;
 };
 
-// Training is the slow part: once per run, and a generous limit for a loaded CI machine.
 describe("decision heads", { timeout: 120_000 }, () => {
   // Guards: training that depends on anything but the seed (two runs, different weights).
   it("training twice with the same seed gives the same weights", async () => {

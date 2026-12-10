@@ -15,7 +15,6 @@ import { expect } from "vitest";
 export interface HttpClientHarness {
   readonly client: HttpClient;
   readonly allowlist: HostAllowlist;
-  /** URLs handed to the transport: empty when the allow-list blocked the call. */
   attempts(): readonly string[];
   logged(): readonly string[];
 }
@@ -26,7 +25,6 @@ export interface HttpClientHarnessOptions {
   readonly logger: Logger;
 }
 
-/** Future adapters pass their own client through this factory and run the same checks unchanged. */
 export type HttpClientHarnessFactory = (options: HttpClientHarnessOptions) => HttpClient;
 
 const fakeTransport = (attempts: string[]): Fetch => {
@@ -36,7 +34,6 @@ const fakeTransport = (attempts: string[]): Fetch => {
       return new Promise<FetchResponse>((_resolve, reject) => {
         init.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
       });
-    // A hostile or broken transport that ignores the signal and never settles.
     if (url.endsWith("/ignore")) return new Promise<FetchResponse>(() => {});
     if (url.endsWith("/redirect")) return { status: 302, ok: false, text: async () => "" };
     if (url.endsWith("/throttled"))
@@ -171,7 +168,6 @@ export const httpClientChecks: readonly Check<HttpClientHarness>[] = [
   }),
 ];
 
-/** Registers every check as a vitest test with a fresh harness, shared by all client adapters. */
 export const registerHttpClientContract = (makeClient: HttpClientHarnessFactory): void => {
   registerContract("HttpClient contract", httpClientChecks, () => {
     const attempts: string[] = [];

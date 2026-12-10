@@ -3,7 +3,7 @@
 Status: Accepted (2026-11-17) · Amended by [0011](0011-v1-providers-google-and-microsoft.md) (v1 providers) and [0012](0012-delete-moves-to-trash-with-approval.md) (no full-access scope) and [0021](0021-autonomy-as-accepted-rules.md) (the write scope comes with the first accepted rule or confirmed change, not a mode)
 
 ## Decision
-- **Flow**: OAuth 2.0 authorization code with PKCE in the system browser, redirecting to a loopback `http://127.0.0.1:<random port>` listener that closes after one request. `state` is checked; cancel or timeout shows the "sign-in cancelled" state. No `id_token` is read: `openid` and `email` only identify the address.
+- **Flow**: OAuth 2.0 authorization code with PKCE in the system browser, redirecting to a loopback `http://127.0.0.1:<random port>` listener that closes after one request. `state` is checked; cancel or timeout shows the "sign-in cancelled" state. Only the `email` claim is read from the `id_token`, unverified: the token comes straight from the token endpoint over TLS, which OpenID Connect allows.
 - **Client ids** come from build-time config or env (`POCHIMAIL_GOOGLE_CLIENT_ID`…), never hard-coded. Official builds inject the verified ids; forks and dev builds register their own ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 - **Tokens**: refresh tokens only in the OS keychain through the `SecretStore` port; access tokens in memory only; never logged.
 - **Scopes** (least privilege, requested incrementally):

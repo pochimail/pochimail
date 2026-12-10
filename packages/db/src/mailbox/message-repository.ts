@@ -22,7 +22,6 @@ import { newSenderDomainWriter } from "./new-sender-domain.ts";
 const categoryCountRow = z.object({ category: emailTypeSchema, value: z.number() });
 const topicCountRow = z.object({ topic_id: z.string(), value: z.number() });
 
-/** Repository over one connection. */
 export function createMessageRepository(db: Database, context: RepositoryContext) {
   const { all, one, run, atomic } = sqlHelpers(db);
   const { cache, senderHasher } = context;
@@ -37,7 +36,6 @@ export function createMessageRepository(db: Database, context: RepositoryContext
        @has_list_unsubscribe, @opened, @size, @saved_count, @saved_size, @topic_ids,
        @suspicious_reason_code, @suspicious_confidence, @category, @ingest_seq)`,
   );
-  // A replay changes nothing; category, topic_ids and ingest_seq are never overwritten.
   const updateMessage = db.prepare(
     `UPDATE message SET account_id = @account_id, thread_id = @thread_id, sender_hash = @sender_hash,
        received_at = @received_at, has_list_unsubscribe = @has_list_unsubscribe, opened = @opened,
@@ -65,10 +63,6 @@ export function createMessageRepository(db: Database, context: RepositoryContext
     `UPDATE sender_stats SET opened_count = opened_count + ? WHERE workspace_id = ? AND account_id = ? AND sender_hash = ?`,
   );
 
-  /**
-   * Recounts one sender from its messages (rare: a message moved sender, account or date).
-   * Rows migrated to v6 carry the empty hash: they have no sender, so no stats bucket exists for them.
-   */
   function recountSender(ws: string, account: string, hash: string) {
     if (hash === "") return;
     const agg = one(
@@ -267,7 +261,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
     upsertMany: (batch: readonly IncomingMessage[], signal?: { readonly aborted: boolean }) =>
       guard(() => {
         for (let i = 0; i < batch.length; i += CHUNK) {
-          if (signal?.aborted) return; // the unit of work rolls an aborted run back
+          if (signal?.aborted) return;
           upsertBatch(batch.slice(i, i + CHUNK));
         }
       }),

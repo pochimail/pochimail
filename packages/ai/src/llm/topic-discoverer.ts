@@ -9,11 +9,9 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { z } from "zod";
 
-/** The languages of the app (en, fr, ja): topic names are written in the user's. */
 const TOPIC_LANGUAGES = { en: "English", fr: "French", ja: "Japanese" } as const;
 export type TopicLanguage = keyof typeof TOPIC_LANGUAGES;
 
-/** Emails per prompt, so one request fits the 2048-token context. */
 const CHUNK = 25;
 const SNIPPET_CHARS = 80;
 
@@ -36,7 +34,6 @@ const prompt = (known: readonly string[], chunk: readonly ClassifiableMessage[])
 
 type Answered = z.infer<typeof answerSchema>["topics"];
 
-/** Files the numbered emails of `chunk` under each named topic; a number outside the chunk is dropped. */
 function addTopics(
   byName: Map<string, Set<MessageId>>,
   chunk: readonly ClassifiableMessage[],
@@ -49,12 +46,6 @@ function addTopics(
   }
 }
 
-/**
- * Finds topics with the local model. The prompt carries the known topics' names, so a second scan
- * reuses them instead of inventing new ones; messages are read in id order, so the same mailbox
- * is always asked the same way. An answer that does not match the schema counts as no topic for
- * that batch: nothing is guessed. Emails and answers stay in memory (ADR 0014).
- */
 export function createTopicDiscoverer(
   llm: JsonLlmProvider,
   language: TopicLanguage,

@@ -9,11 +9,6 @@ export interface LayeredFallback {
   readonly reason: string;
 }
 
-/**
- * Runs layers in order: each one sees only what the earlier ones left unanswered. A layer that is unavailable is
- * skipped, so rules still answer without a model; a cancel stops everything. What no layer decided gets `fallback`,
- * at low confidence, instead of staying in the default type.
- */
 export const createLayeredClassifier = (
   layers: readonly Classifier[],
   fallback: LayeredFallback,

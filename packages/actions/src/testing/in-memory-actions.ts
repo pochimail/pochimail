@@ -8,11 +8,9 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export interface InMemoryActions {
   readonly uow: ActionsUnitOfWork;
-  /** Events committed so far, in order; a rolled-back transaction leaves none. */
   committedEvents(): readonly EventEnvelope[];
 }
 
-/** The action log and its events in memory, append-only, with commit-or-roll-back like the real unit of work. */
 export function createInMemoryActions(): InMemoryActions {
   let logs: ActionLog[] = [];
   let events: EventEnvelope[] = [];
@@ -27,7 +25,6 @@ export function createInMemoryActions(): InMemoryActions {
       ok(logs.filter((e) => e.workspaceId === ws && e.idempotencyKey === key).map(copy)),
     listForBatch: async (ws, id) =>
       ok(logs.filter((e) => e.workspaceId === ws && e.batchId === id).map(copy)),
-    // The fake holds no accounts: it answers for the whole workspace.
     hasApplied: async (ws) => ok(logs.some((e) => e.workspaceId === ws && e.outcome === "applied")),
     lastSeq: async (ws) => ok(logs.findLastIndex((e) => e.workspaceId === ws) + 1),
     listPending: async (ws, bootSeq) =>

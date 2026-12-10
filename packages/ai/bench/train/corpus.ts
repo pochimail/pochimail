@@ -1,6 +1,3 @@
-// Synthetic multilingual corpus (English, French, Japanese) for the decision heads (#286).
-// Licence: written for this repository and released with it (AGPL-3.0-only). Every sender is on an
-// example.* domain and every name is invented: no real mail, address or person (ADR 0014, AGENTS.md §16).
 import type { EmailType } from "@pochimail/classification/model/email-type";
 
 export const CORPUS_LANGUAGES = ["en", "fr", "ja"] as const;
@@ -22,7 +19,6 @@ interface Template {
   readonly bulk: boolean;
 }
 
-// {n} is filled per email.
 const T: Record<EmailType, Record<CorpusLanguage, Template>> = {
   personal: {
     en: {
@@ -282,7 +278,6 @@ const T: Record<EmailType, Record<CorpusLanguage, Template>> = {
   },
 };
 
-/** Seeded mulberry32: the same seed gives the same sequence on every platform. */
 function createRng(seed: number): { int(min: number, max: number): number } {
   let state = seed >>> 0;
   const next = () => {
@@ -295,7 +290,6 @@ function createRng(seed: number): { int(min: number, max: number): number } {
   return { int: (min, max) => min + Math.floor(next() * (max - min + 1)) };
 }
 
-/** The same seed gives the same corpus, byte for byte. */
 export function buildCorpus(seed: number, perTypeAndLanguage: number): CorpusEmail[] {
   const rng = createRng(seed);
   const out: CorpusEmail[] = [];

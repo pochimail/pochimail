@@ -40,7 +40,6 @@ const appliedChecks: readonly Check<H>[] = [
   }),
 ];
 
-/** The "has Pochi applied anything" read behind the first-time view, shared by both stores. */
 export function actionAppliedContract(make: () => H | Promise<H>): void {
   registerContract("Action applied contract", appliedChecks, make);
 }

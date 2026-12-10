@@ -5,7 +5,6 @@ import { guard, sqlHelpers } from "../shared/sql.ts";
 
 const row = z.object({ category: z.string(), value: z.number(), missing: z.number() });
 
-/** Emails per type counting only mail with a decision that is not archived or trashed, and the mail without one (a stored label alone is a default, not a type); with `receivedSince`, only mail received from then on. */
 export function createTypeCounts(db: Database) {
   const { all } = sqlHelpers(db);
   return {

@@ -16,20 +16,13 @@ import { plantNegatives } from "./negatives.ts";
 import { apportion, createRng, type Rng } from "./prng.ts";
 import { assignThreadSignals, markRecentTransactionalRead } from "./signal-labels.ts";
 
-// FAKE DATA ONLY. The mock dataset of brief §6, reproduced with a seeded generator:
-// 2 accounts, 5 types, 7 people waiting (oldest 9 days), 3 deadlines this week,
-// 12 new from important people, 412 documents. `small` is the same shape at about 1 %.
-
 export const FIXTURE_WORKSPACE_ID = "ws-fixture";
 export const MESSAGE_ID_DOMAIN = "fixture.example";
-/** "Today" inside the fixture. Fixed, so ages (and therefore labels) never depend on the clock. */
 export const FIXTURE_NOW = Date.UTC(2026, 10, 17, 9, 0, 0);
 
-/** Brief §6 › Mock data. */
 export const MOCK_DATASET = {
   totalMessages: 48_312,
   documents: 412,
-  /** Threads planted as waiting on the owner; the 12 new important-sender messages also wait, so `needs-reply` labels both. */
   peopleWaiting: 7,
   oldestWaitingDays: 9,
   deadlinesThisWeek: 3,
@@ -50,7 +43,6 @@ export interface FixtureAccount {
   readonly id: string;
   readonly provider: "gmail" | "graph";
   readonly address: string;
-  /** The whole mailbox as one mboxrd file (pure ASCII). */
   readonly mbox: string;
 }
 
@@ -79,11 +71,9 @@ const ACCOUNT_DEFS = [
 
 const HOUR = 3_600_000;
 const YEARS = 9;
-/** Unopened bulk mail older than this is proposed for archiving (a stricter bar than the signal). */
 const STALE_AFTER_DAYS = 2 * 365;
 const OWNER_NAME = "Pochi Demo";
 const WAITING_AGES_DAYS = [9, 6, 5, 4, 3, 2, 1];
-/** Threads the owner answered last, with no reply since: they wait on the other person. */
 const AWAITING_AGES_DAYS = [4, 6, 10];
 
 const OPENED_RATE: Record<EmailType, number> = {
@@ -134,7 +124,6 @@ interface Plan {
   signals: Set<MessageLabel["signals"][number]>;
 }
 
-/** How old a thread is. The draw is made even for an awaiting thread, so the seeded mailbox keeps its shape. */
 function ageOf(
   thread: { waiting: boolean; important: boolean; awaiting: boolean; t: number },
   rng: Rng,
@@ -190,7 +179,6 @@ function planAll(rng: Rng, total: number): Plan[] {
         language = person.language;
       } else {
         peer = rng.pick(SENDERS[category]);
-        // The last sender of each bulk type is one nobody ever opens: what clean-up proposals are for.
         dormant = BULK_TYPES.includes(category) && peer === SENDERS[category].at(-1);
         language = pickLanguage(rng);
       }
@@ -198,8 +186,6 @@ function planAll(rng: Rng, total: number): Plan[] {
       if (suspicious) peer = SPOOFED_SENDER;
 
       const age = ageOf({ waiting, important, awaiting, t }, rng);
-      // Only the planted threads wait on the owner (brief §6); any other recent person's thread
-      // was answered, so the mock dataset keeps its numbers.
       const recent = age < DEFAULT_SIGNAL_SETTINGS.recentDays * DAY;
       const lastInbound =
         waiting ||
@@ -259,7 +245,6 @@ function planAll(rng: Rng, total: number): Plan[] {
 }
 
 function assignSignals(rng: Rng, plans: Plan[], total: number, hardCases: boolean): void {
-  // Deadlines this week: the first 3 transactional messages become recent notices.
   let deadlines = 0;
   for (const plan of plans) {
     if (plan.category !== "transactional" || deadlines >= MOCK_DATASET.deadlinesThisWeek) continue;
@@ -271,14 +256,12 @@ function assignSignals(rng: Rng, plans: Plan[], total: number, hardCases: boolea
     plan.opened = false;
   }
   markRecentTransactionalRead(plans, FIXTURE_NOW);
-  // Documents: a seeded share of transactional mail carries a PDF.
   const documents = Math.round((MOCK_DATASET.documents * total) / MOCK_DATASET.totalMessages);
   const eligible = plans.filter((p) => p.category === "transactional");
   for (const plan of rng.shuffle(eligible).slice(0, documents)) {
-    plan.attachmentSize = rng.int(150_000, 2_500_000); // Declared size; the PDF body stays a stub (#114).
+    plan.attachmentSize = rng.int(150_000, 2_500_000);
     plan.signals.add("has-document");
   }
-  // Old and never opened: only bulk senders, where this is what makes a clean-up proposal safe.
   for (const plan of plans)
     if (isBulk(plan) && !plan.opened && FIXTURE_NOW - plan.at >= OLD_AFTER_DAYS * DAY)
       plan.signals.add("old-never-opened");
@@ -387,10 +370,6 @@ function renderMessage(
   ].join("\n");
 }
 
-/**
- * Same options, byte-identical output. Nothing here reads the clock, the environment or
- * `Math.random`.
- */
 export function generateMailbox(options: {
   seed: number;
   scale: MailboxScale;
@@ -402,7 +381,6 @@ export function generateMailbox(options: {
   assignSignals(rng, plans, total, options.hardCases === true);
   plans.sort((a, b) => a.at - b.at || a.seq - b.seq);
 
-  // Ids follow delivery order, per account.
   const counters = [0, 0];
   const threadIds = new Map<number, string>();
   const threadLast = new Map<number, string>();

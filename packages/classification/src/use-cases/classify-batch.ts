@@ -24,20 +24,11 @@ export interface ClassifyBatchRequest {
 
 export interface ClassifyBatchReport {
   readonly classified: number;
-  /** Messages the classifier gave no usable answer for; they keep their category. */
   readonly unclassified: readonly MessageId[];
 }
 
 export type ClassifyBatchError = AiError | StorageError | NotFound | Cancelled;
 
-/**
- * Classifies stored messages in one batch and records the category plus its derived data (reason, confidence, version, short snippet).
- *
- * Works on stored headers and metadata only: it never fetches or persists a body (follows
- * proposed D11). The category is set and `MessageClassified` is emitted in ONE transaction, so a
- * crash never leaves a category without its event. An unavailable classifier changes nothing.
- * Re-running with the same answers is a no-op in effect (same category, same event ids).
- */
 export class ClassifyBatch {
   constructor(private readonly deps: ClassifyBatchDeps) {}
 

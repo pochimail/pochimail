@@ -27,7 +27,6 @@ import type {
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
 const PAGE = 200;
-/** Never suggest from a sender with fewer emails than this: one email is not a pattern. */
 export const MIN_SENDER_MESSAGES = 3;
 
 export interface ProposeSuggestionsDeps {
@@ -47,16 +46,6 @@ export type ProposeSuggestionsError =
   | InvalidIdError
   | InvalidStateError;
 
-/**
- * Proposes sender-level clean-ups, each with a human-readable reason and a confidence (brief §3).
- *
- * Mail is grouped and each suggestion is keyed by the sender hash, never the address (ADR 0014), so
- * the id is the same after a restart. Only archive and unsubscribe are ever proposed (delete moves
- * to Trash with approval, ADR 0012), and only for senders whose every email is of a cleanable type
- * and carries no protecting signal (ADR 0012): protection reads signals, never a type name. The
- * reason and confidence come from what the classifier recorded for the sender's messages. Re-running
- * creates nothing twice and never resets a suggestion the user already approved or dismissed.
- */
 export class ProposeSuggestions {
   constructor(private readonly deps: ProposeSuggestionsDeps) {}
 
@@ -72,7 +61,6 @@ export class ProposeSuggestions {
     const proposals: Suggestion[] = [];
     for (const [senderHash, rows] of [...collected.value].sort(([a], [b]) => (a < b ? -1 : 1))) {
       if (!mayPropose(rows)) continue;
-      // A sender the person chose to Keep is never proposed again (ADR 0013).
       const kept = await uow.reads.keepRules.list(
         request.workspaceId,
         request.accountId,
@@ -141,7 +129,6 @@ interface Row {
   readonly signals: readonly SignalFact[];
 }
 
-/** Each message of a page with its recorded decision and signals. */
 async function rowsOf(
   facts: MailboxFacts,
   request: ProposeSuggestionsRequest,
@@ -183,7 +170,6 @@ async function collect(
     const rows = await rowsOf(facts, request, page.value.items, now);
     if (!rows.ok) return rows;
     for (const row of rows.value) {
-      // No hash means the sender is unknown: such mail has no sender to propose a clean-up for.
       if (row.message.senderHash === "") continue;
       bySender.set(row.message.senderHash, [...(bySender.get(row.message.senderHash) ?? []), row]);
     }
@@ -197,7 +183,6 @@ function mayPropose(rows: readonly Row[]): boolean {
   if (rows.some((r) => r.signals.some((s) => PROTECTING_SIGNALS.includes(s.kind)))) return false;
   if (!rows.every((r) => CLEANABLE_LABELS.some((label) => label === r.message.category)))
     return false;
-  // ADR 0012: an unsure or undecided email is protected, whatever label it was filed under.
   return rows.every((r) => r.decision !== null && r.decision.confidence >= UNSURE_BELOW);
 }
 

@@ -109,7 +109,6 @@ describe("migrator", () => {
     expect(stored.savedCount).toBeUndefined();
     expect(stored.savedSize).toBeUndefined();
     expect(stored.archived).toBeUndefined();
-    // Unknown facts add nothing; only the size the old row already had is counted.
     expect(
       unwrap(overviewFiguresOver(storage.reader)("w" as WorkspaceId, ["a" as AccountId])),
     ).toEqual([

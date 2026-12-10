@@ -1,7 +1,6 @@
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { Thread } from "@pochimail/mailbox/model/thread";
 
-/** Provider-owned text held only for the lifetime of one unit of work (ADR 0014). */
 export interface PrivateFields {
   readonly subject?: string;
   readonly snippet?: string;
@@ -17,22 +16,14 @@ export interface PrivateFields {
 
 const key = (...parts: readonly string[]) => parts.join("/");
 
-/** The most private fields one long-lived unit of work may keep in memory (ADR 0014). */
 const DEFAULT_MAX_ENTRIES = 1000;
 
-/**
- * Display fields and free-text reasons are fetched by id and held only for the lifetime of this
- * connection, at most `maxEntries` of them. They never reach a SQL statement, a database file or a
- * log. A unit of work opened after a restart has no cache: rows carry only counts, ids, dates and
- * fixed codes, and the UI asks the provider for anything it needs to display.
- */
 export class DisplayFieldsCache {
   private readonly fields = new Map<string, PrivateFields>();
 
   constructor(private readonly maxEntries: number = DEFAULT_MAX_ENTRIES) {}
 
   private remember(key: string, fields: PrivateFields): void {
-    // Insertion order is recency: a re-remembered id becomes the newest entry.
     this.fields.delete(key);
     this.fields.set(key, fields);
     const oldest = this.fields.keys().next().value;

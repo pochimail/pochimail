@@ -26,7 +26,6 @@ interface StoredFact extends MessageFact {
   readonly decision: Omit<DecisionFact, "messageId"> | null;
   readonly signals: readonly { readonly kind: string; readonly confidence: number }[];
 }
-/** The attention counts of decided facts, by the rule the stores share: sure signals only, an email counted once. */
 function attentionOf(all: readonly StoredFact[]): AttentionCounts {
   const signals: Record<string, number> = {};
   let waiting = 0;
@@ -62,11 +61,9 @@ const clone = (d: Data): Data => ({
 
 export interface InMemoryCleanup extends Seeder {
   readonly uow: CleanupUnitOfWork;
-  /** Events committed so far, in order; a rolled-back transaction leaves none. */
   committedEvents(): readonly EventEnvelope[];
 }
 
-/** Cleanup's rows and events in memory over seeded plain facts, with commit-or-roll-back like the real unit of work. */
 export function createInMemoryCleanup(): InMemoryCleanup {
   let committed = empty();
   let events: EventEnvelope[] = [];
@@ -94,8 +91,6 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     },
     latestSequence: async () => ok(Math.max(0, ...[...facts.values()].map((f) => f.seq))),
     figures: async (ws, accountIds) => {
-      // The fake holds no action log, so the action-derived figures (archived, deletable,
-      // unsubscribed) are truly 0 here; the repositories contract exercises them on the real stores.
       if (facts.size === 0 || !accountIds.includes(ACCOUNT_1)) return ok([]);
       const totals = { emails: 0, savedCount: 0, savedSize: 0, totalSize: 0 };
       for (const [k, f] of facts) {
@@ -115,7 +110,6 @@ export function createInMemoryCleanup(): InMemoryCleanup {
       };
       return ok([row]);
     },
-    // Cleanup's own tests never list senders; the shared fake answers them (testing package).
     senderGroups: async () => ok([]),
     emailsMatching: async () => ok({ emails: 0, size: 0 }),
     messageIdsOfSenders: async () => ok([]),

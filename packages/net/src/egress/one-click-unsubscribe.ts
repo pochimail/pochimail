@@ -4,7 +4,6 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { canonicalHost } from "./allowlist.ts";
 
-/** Why a request was not sent or not accepted; never carries the URL. */
 export type OneClickError =
   | "no-one-click"
   | "not-https"
@@ -14,13 +13,10 @@ export type OneClickError =
   | "unreachable";
 
 export interface OneClickHeaders {
-  /** The raw `List-Unsubscribe` header value. */
   readonly listUnsubscribe: string;
-  /** The raw `List-Unsubscribe-Post` header value; without it the message does not offer one-click. */
   readonly listUnsubscribePost: string | undefined;
 }
 
-/** One POST of `body` to `url`, connected to `address` itself so the name is never resolved again. */
 export type OneClickPost = (
   url: URL,
   address: string,
@@ -28,12 +24,10 @@ export type OneClickPost = (
   signal: AbortSignal,
 ) => Promise<{ readonly status: number }>;
 
-/** Every address a host name resolves to. */
 export type ResolveAll = (host: string) => Promise<readonly string[]>;
 
 const BODY = "List-Unsubscribe=One-Click";
 
-/** The first `<https://…>` of a `List-Unsubscribe` header: the exact URL to POST to (RFC 8058). */
 export const httpsTargetOf = (header: string): string | undefined => {
   const urls = [...header.matchAll(/<([^<>\s]+)>/g)].map((m) => m[1] ?? "");
   return (
@@ -41,7 +35,6 @@ export const httpsTargetOf = (header: string): string | undefined => {
   );
 };
 
-/** Every special-purpose range that is not globally reachable (IANA registries); mapped v4 is checked as v4. */
 const NOT_PUBLIC = new BlockList();
 for (const [network, prefix] of [
   ["0.0.0.0", 8],
@@ -77,7 +70,6 @@ for (const [network, prefix] of [
 ] as const)
   NOT_PUBLIC.addSubnet(network, prefix, "ipv6");
 
-/** Private, loopback, link-local, shared, documentation, translated, multicast, reserved and unspecified addresses. */
 const isPrivateAddress = (raw: string): boolean => {
   const address = raw.replace(/^\[|\]$/g, "").toLowerCase();
   const family = isIP(address);
@@ -96,7 +88,6 @@ const statusError = (status: number): OneClickError | undefined => {
   return status < 200 || status >= 300 ? "rejected" : undefined;
 };
 
-/** The real POST: TLS to the checked address under the URL's name; no cookies, no Referer, no redirect followed, response discarded. */
 const postToAddress: OneClickPost = (url, address, body, signal) =>
   new Promise((resolve, reject) => {
     const sent = request(
@@ -141,7 +132,6 @@ const post = async (
   }
 };
 
-/** The URL to POST to: the https one of the header, only for a message that offers one-click. */
 const targetOf = (headers: OneClickHeaders): Result<URL, OneClickError> => {
   if (!/List-Unsubscribe=One-Click/i.test(headers.listUnsubscribePost ?? ""))
     return err("no-one-click");
@@ -156,7 +146,6 @@ const targetOf = (headers: OneClickHeaders): Result<URL, OneClickError> => {
   return ok(url);
 };
 
-/** The address to connect to: the name is no IP literal or local name, and resolves only to public addresses. */
 const publicAddressOf = async (
   host: string,
   resolve: ResolveAll,
@@ -174,13 +163,6 @@ const publicAddressOf = async (
     : ok(first);
 };
 
-/**
- * The one dedicated path for RFC 8058 one-click unsubscribe (ADR 0013, docs/security.md): a POST of
- * `List-Unsubscribe=One-Click` to the exact `https` URL of the message's own header, only when the
- * message carries `List-Unsubscribe-Post`. No cookies, no redirects, no Referer, no IP literal or private
- * address. The name is resolved once and the connection goes to that checked address. Short timeout,
- * response discarded. Logs the outcome and the host only, never the URL.
- */
 export const createOneClickUnsubscribe = (options: {
   readonly post?: OneClickPost;
   readonly resolve: ResolveAll;

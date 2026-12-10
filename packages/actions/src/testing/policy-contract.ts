@@ -27,18 +27,16 @@ const CONFIDENCES = [
   1,
 ];
 const cmd = (kind: string): Command => ({
-  kind: kind as Command["kind"], // "delete" is deliberately outside the type: a runtime-only probe
+  kind: kind as Command["kind"],
   messageIds: [unwrap(MessageId("m-1"))],
 });
 
-/** The labels the contract runs over: every category the composition knows, and which are protected. */
 export interface PolicyLabels {
   readonly categories: readonly string[];
   readonly protectedCategories: readonly string[];
 }
 
 const BOOLS = [true, false] as const;
-/** Every combination of the lists, so a contract loops once instead of four levels deep. */
 const product = <A, B, C, D>(a: readonly A[], b: readonly B[], c: readonly C[], d: readonly D[]) =>
   a.flatMap((x) => b.flatMap((y) => c.flatMap((z) => d.map((w): [A, B, C, D] => [x, y, z, w]))));
 
@@ -58,7 +56,6 @@ const contextWith =
     userConfirmed,
   });
 
-/** Contract for any `authorize` implementation: the safety matrix, table-driven. */
 export function authorizeContract(authorize: Authorize, labels: PolicyLabels): void {
   const { categories: CATEGORIES, protectedCategories } = labels;
   const protectedLabel = protectedCategories[0] ?? "personal";

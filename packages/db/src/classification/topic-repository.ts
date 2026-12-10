@@ -5,10 +5,8 @@ import { find, guard, sqlHelpers } from "../shared/sql.ts";
 
 const topicData = z.object({ data: z.string() });
 
-/** Repository over one connection. */
 export function createTopicRepository(db: Database) {
   const { all, one, run } = sqlHelpers(db);
-  // ---- topics, cursors, digest state ----
   const topics = {
     get: (ws: string, id: string) =>
       find("Topic", () => {

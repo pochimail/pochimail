@@ -16,15 +16,9 @@ export interface MoveToTypeDeps {
 }
 
 export interface MoveToTypeResult {
-  /** The type it was filed under before, so the move can be taken back; `undefined` when it had no decision. */
   readonly previous: EmailType | undefined;
 }
 
-/**
- * The person moves one email to another type: it is filed there at once, with the reason `learned`, and the sender
- * learns it (`RecordCorrection`), so the sender's next mail follows. A sender that is not known moves the email
- * without learning anything. Signals are not touched: protection keeps reading them (ADR 0012).
- */
 export class MoveToType {
   constructor(private readonly deps: MoveToTypeDeps) {}
 
@@ -57,7 +51,6 @@ export class MoveToType {
       return tx.repositories.derived.save(derived);
     }, signal);
     if (!moved.ok) return moved.error.code === "operation.cancelled" ? err(moved.error) : moved;
-    // Learning never undoes the move: an unknown sender simply has nothing to key a rule on.
     await this.deps.correction.execute(workspaceId, messageId, type);
     return ok({ previous: before.ok ? before.value.category : undefined });
   }

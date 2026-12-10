@@ -1,14 +1,11 @@
 import { createServer, type Server } from "node:http";
 
 export interface FakeModelHttp {
-  /** `http://127.0.0.1:<port>`: what stands in for Hugging Face when the app is another process (the real-mode E2E). */
   readonly origin: string;
-  /** Lets held responses go; until then every download waits after its first byte, so progress stays visible. */
   release(): void;
   close(): Promise<void>;
 }
 
-/** Invented model files behind a loopback port, with Range support. `files` are by URL path; the bytes are fake. */
 export const startFakeModelHttp = async (
   files: Readonly<Record<string, Uint8Array>>,
   options: { readonly hold?: boolean } = {},

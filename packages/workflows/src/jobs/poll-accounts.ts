@@ -16,24 +16,17 @@ export interface PollAccountsDeps {
   readonly workspaceId: WorkspaceId;
   readonly syncs: SyncRunner;
   readonly timer: Timer;
-  /** Reports a poll that threw; expected failures are `SyncResult` values. */
   readonly onError: (error: unknown) => void;
   readonly power: PowerMonitor;
   readonly activity: WindowActivity;
   readonly events: Pick<EventBus<DomainEvent>, "subscribe">;
 }
 
-/**
- * Polls every connected account on the adaptive cadence (ADR 0004): accounts already stored when the
- * worker starts are picked up at once, new ones as they connect, and removed ones are dropped. Each
- * account is its own watch, so one slow or failing account never delays another. Returns the stop.
- */
 export function pollAccounts(deps: PollAccountsDeps): Unsubscribe {
   const polling = createAdaptivePolling({
     scheduler: createTimerScheduler(deps.timer),
     power: deps.power,
     activity: deps.activity,
-    // Hidden windows wait for the Keep it tidy cadence, which the app does not supply yet.
     cadence: { focusedMs: FOCUSED_POLL_MS, visibleMs: VISIBLE_POLL_MS, hiddenMs: null },
     onError: deps.onError,
   });

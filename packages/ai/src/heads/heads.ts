@@ -11,7 +11,6 @@ import type { HeadWeights } from "./head-weights.ts";
 
 export const HEADS_VERSION = "heads-1";
 
-/** The text the embedder reads: a pure function of subject and snippet (the classifier cache relies on it). */
 export const textOf = (m: Pick<ClassifiableMessage, "subject" | "snippet">): string =>
   `${m.subject}\n${m.snippet}`;
 
@@ -20,7 +19,6 @@ export const featuresOf = (
   m: Pick<ClassifiableMessage, "hasListUnsubscribe">,
 ): number[] => [...embedding, m.hasListUnsubscribe ? 1 : 0];
 
-/** Probabilities over the five types, with the logits divided by `temperature`. */
 export function probabilities(
   weights: Pick<HeadWeights, "weights" | "biases">,
   features: readonly number[],
@@ -41,11 +39,6 @@ export function probabilities(
   >;
 }
 
-/**
- * Layer 2: answers only what its calibrated confidence clears the type's threshold for, so Autopilot and the
- * layers after it never see a guess dressed as an answer. Unavailable when the embedder is, or when the weights were
- * fitted on another embedding model.
- */
 export function createHeadsClassifier(options: {
   readonly embedder: Embedder;
   readonly embedderId: string;

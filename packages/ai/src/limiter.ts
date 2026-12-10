@@ -3,9 +3,7 @@ import { Cancelled } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 
 export interface Limiter {
-  /** Runs `task` once a slot is free; at most `limit` tasks run at once. A cancel while waiting never starts it. */
   run<T>(signal: CancelSignal, task: () => Promise<T>): Promise<Result<T, Cancelled>>;
-  /** Tasks running or waiting. */
   readonly pending: number;
 }
 
@@ -32,7 +30,6 @@ export const createLimiter = (limit: number): Limiter => {
     },
     async run(signal, task) {
       if (signal.aborted) return err(new Cancelled());
-      // A finished task hands its slot straight to the next waiter, so `running` never dips below the limit while someone waits.
       if (running < limit) running++;
       else if (!(await waitForSlot(signal))) return err(new Cancelled());
       try {

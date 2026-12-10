@@ -5,7 +5,6 @@ import { guard, sqlHelpers } from "../shared/sql.ts";
 
 const cursorToken = z.object({ token: z.string() });
 
-/** Repository over one connection. */
 export function createCursorRepository(db: Database) {
   const { one, run } = sqlHelpers(db);
   const cursors = {

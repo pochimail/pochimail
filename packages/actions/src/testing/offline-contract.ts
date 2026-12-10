@@ -7,7 +7,6 @@ import { ResolvePendingActions } from "../use-cases/resolve-pending-actions.ts";
 import { UndoAction } from "../use-cases/undo-action.ts";
 import { type ActionHarness, ALL_ENTRIES, item, signal, ws } from "./contract-support.ts";
 
-/** What an approved action does while the provider cannot be reached: it waits, then applies once. */
 export function describeOfflineActions(name: string, create: () => ActionHarness): void {
   describe(`offline actions: ${name}`, () => {
     const replay = (h: ActionHarness) =>

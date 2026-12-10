@@ -4,7 +4,6 @@ import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { Account } from "../model/account.ts";
 import type { AccountsUnitOfWork } from "../ports/unit-of-work.ts";
 
-/** Connected accounts of a workspace. */
 export class ListAccounts {
   constructor(private readonly deps: { readonly uow: AccountsUnitOfWork }) {}
 

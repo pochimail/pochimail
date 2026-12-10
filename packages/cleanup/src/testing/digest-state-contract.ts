@@ -5,7 +5,6 @@ import { expect } from "vitest";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { ACCOUNT_1, WS_A, WS_B } from "./samples.ts";
 
-/** What a digest-state contract needs: any `CleanupUnitOfWork`. */
 export interface DigestStateHarness {
   readonly uow: CleanupUnitOfWork;
 }

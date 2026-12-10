@@ -95,11 +95,9 @@ function setup() {
     clock,
   });
   const folders = {
-    /** The default folder. */
     choose(_ws: WorkspaceId, folder: string) {
       chosen = withFolder(chosen, null, folder);
     },
-    /** A folder of its own for one kind. */
     chooseFor(kind: Parameters<typeof withFolder>[1], folder: string) {
       chosen = withFolder(chosen, kind, folder);
     },

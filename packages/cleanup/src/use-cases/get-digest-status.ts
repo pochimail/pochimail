@@ -9,7 +9,6 @@ const emptyStatus = (): DigestStatus => ({
   unsubscribed: 0,
 });
 
-/** Sums each account's latest items once; the newest date wins, so the header names no stale digest. */
 const sum = (statuses: readonly DigestStatus[]): DigestStatus =>
   statuses.reduce<DigestStatus>(
     (total, status) => ({
@@ -27,7 +26,6 @@ const sum = (statuses: readonly DigestStatus[]): DigestStatus =>
     emptyStatus(),
   );
 
-/** What one account's digest button shows, or the All-accounts Summary's summed latest digests. */
 export class GetDigestStatus {
   constructor(private readonly deps: { readonly tally: DigestTally }) {}
 

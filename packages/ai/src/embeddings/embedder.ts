@@ -8,25 +8,15 @@ import type { FeatureExtractor, LoadExtractor } from "./feature-extractor.ts";
 
 export interface EmbedderOptions {
   load: LoadExtractor;
-  /** The model folder, or `undefined` when it is not on disk (the embedder then answers `AiUnavailable`). */
   modelDir: () => Promise<string | undefined>;
-  /** Texts run through the model together. Default 16. */
   batchSize?: number;
-  /** Batches that run at once. Default 1. */
   concurrency?: number;
 }
 
-/** multilingual-e5-small (ADR 0006). */
 export const EMBEDDING_DIMENSIONS = 384;
-/** Characters kept per text: past this the model's 512-token window is full for any script we support. */
 export const MAX_INPUT_CHARS = 1000;
-/** The model was trained on prefixed text; without it similar texts drift apart. */
 const PREFIX = "query: ";
 
-/**
- * Embeddings for every tier. Vectors are returned to the caller and kept nowhere here: not on disk, not in a log
- * (ADR 0014). Cancelling stops before the next batch.
- */
 export const createEmbedder = (options: EmbedderOptions): Embedder => {
   const batchSize = options.batchSize ?? 16;
   const limiter = createLimiter(options.concurrency ?? 1);
@@ -61,7 +51,6 @@ export const createEmbedder = (options: EmbedderOptions): Embedder => {
           .run(signal, () => loaded.extract(inputs.slice(from, from + batchSize)))
           .catch(() => undefined);
         if (ran === undefined) {
-          // The runtime may be broken: free its native memory now, the next request loads a fresh one.
           extractor = undefined;
           void loaded.dispose().catch(() => {});
           return err(new AiUnavailable());

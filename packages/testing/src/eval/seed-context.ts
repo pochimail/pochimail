@@ -11,10 +11,6 @@ const VIP_ADDRESSES: ReadonlySet<string> = new Set(
   CORRESPONDENTS.slice(0, VIP_COUNT).map((c) => c.address),
 );
 
-/**
- * What sync does not provide yet: threads (from the thread ids the fixture stamps on each
- * message) and per-sender stats (the fixture's important senders are marked VIP).
- */
 export async function seedContext(
   uow: ReturnType<typeof createInMemoryUnitOfWork>["uow"],
   messages: readonly IncomingMessage[],

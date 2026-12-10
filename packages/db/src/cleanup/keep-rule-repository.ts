@@ -14,7 +14,6 @@ const ruleOf = (r: Record<string, unknown>): KeepRule =>
     createdAt: r.created_at,
   });
 
-/** Repository over one connection. The sender is already a keyed hash when it gets here. */
 export function createKeepRuleRepository(db: Database): KeepRuleRepository {
   const { all, run } = sqlHelpers(db);
   return {

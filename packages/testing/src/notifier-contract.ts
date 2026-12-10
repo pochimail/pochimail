@@ -4,7 +4,6 @@ import { expect } from "vitest";
 
 export interface NotifierHarness {
   readonly notifier: Notifier;
-  /** What the user was shown, in order. */
   shown(): readonly Notification[] | Promise<readonly Notification[]>;
 }
 
@@ -22,7 +21,6 @@ export const notifierChecks: readonly Check<NotifierHarness>[] = [
   ),
 ];
 
-/** Contract for any `Notifier`. `make` returns a fresh notifier that has shown nothing. */
 export function notifierContract(make: () => NotifierHarness | Promise<NotifierHarness>): void {
   registerContract("Notifier contract", notifierChecks, make);
 }

@@ -30,7 +30,6 @@ const ids = (a: { id: string }) => ({ accountId: a.id, workspaceId: small.worksp
 const gmailMessages = readMailbox(gmailAccount.mbox, ids(gmailAccount));
 const graphMessages = readMailbox(graphAccount.mbox, ids(graphAccount));
 
-/** The replay is the HttpClient transport, so the real allow-list still gates every request. */
 const clientFor = (recording: Recording) => {
   const replay = createHttpReplay(recording);
   const client = createHttpClient({ allowlist: egressPolicy.create(), fetch: replay.fetch });
@@ -98,7 +97,6 @@ describe("recorded fixtures behind the egress client", () => {
     expect(!first.ok && first.error).toBeInstanceOf(RateLimited);
     if (!first.ok && first.error instanceof RateLimited)
       expect(first.error.retryAfterMs).toBe(30_000);
-    // Cooling down: no second call reaches the provider until the clock passes Retry-After.
     expect((await limited.request({ url, account })).ok).toBe(false);
     expect(replay.requests()).toHaveLength(1);
     clock.advance(30_001);

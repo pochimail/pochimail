@@ -1,6 +1,5 @@
 import type { CancelSignal } from "@pochimail/kernel/common";
 
-/** Bounded-concurrency primitives for the job runner: a permit gate and an async queue. */
 export class Gate {
   private free: number;
   private waiters: ((granted: boolean) => void)[] = [];

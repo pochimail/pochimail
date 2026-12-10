@@ -3,7 +3,6 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 
-/** The complete at-rest allow-list (ADR 0014). Add a column here only with an ADR. */
 export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   attachment: [
     "workspace_id",
@@ -134,10 +133,6 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 const nameRow = z.object({ name: z.string() });
 const columnRow = z.object({ name: z.string(), hidden: z.number() });
 
-/**
- * Guards the schema against a column outside ADR 0014, including a column added by a future
- * migration or by a hand-edited database. Virtual tables and FTS5 shadow tables are not allowed.
- */
 export function guardSchema(db: Database): Result<void, StorageError> {
   try {
     const tables = db

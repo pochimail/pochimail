@@ -66,7 +66,6 @@ export const unclassifiedChecks: readonly Check<H>[] = [
   ),
 ];
 
-/** The read that finds stored mail with no classification yet, for any unit of work: in-memory and SQLite alike. */
 export function unclassifiedContract(make: () => H | Promise<H>): void {
   registerContract("Unclassified messages contract", unclassifiedChecks, make);
 }

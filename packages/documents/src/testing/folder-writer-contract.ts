@@ -3,7 +3,6 @@ import { type Check, check, registerContract } from "@pochimail/kernel/testing/c
 import { expect } from "vitest";
 import type { FolderWriter } from "../ports/folder-writer.ts";
 
-/** A writer, the folder to write into, and a way to read back what the folder holds. */
 export interface FolderWriterSetup {
   readonly writer: FolderWriter;
   readonly folder: string;
@@ -43,7 +42,6 @@ export const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
   ),
 ];
 
-/** Contract for any `FolderWriter`. `make` returns a fresh, empty folder. */
 export function folderWriterContract(
   make: () => FolderWriterSetup | Promise<FolderWriterSetup>,
 ): void {

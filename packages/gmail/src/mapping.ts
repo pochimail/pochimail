@@ -8,7 +8,6 @@ export interface Identity {
   readonly accountId: AccountId;
 }
 
-/** The only headers sync asks for. Subject and snippet are never requested (ADR 0014). */
 export const SYNC_HEADERS = ["From", "To", "List-Unsubscribe"] as const;
 
 const ADDRESS = /<([^<>\s]+@[^<>\s]+)>|([^\s,<>";]+@[^\s,<>";]+)/g;
@@ -22,13 +21,6 @@ function header(message: GmailMetadata, name: string): string | undefined {
   return message.payload.headers.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value;
 }
 
-/**
- * Attachments the payload shows, or undefined when it cannot tell (unknown protects, see
- * `has-document`). Known: a named file at the top or in a top-level part (a lower bound, never a name),
- * a `multipart/mixed` body whose parts the metadata format leaves out (1), and the types that cannot
- * hold a file: `text/*` and `multipart/alternative` without a filename (0). Signed, report, encrypted,
- * related and `application/*` bodies stay unknown.
- */
 function attachmentCount(payload: GmailMetadata["payload"]): number | undefined {
   const files = payload.parts.filter((p) => p.filename !== "").length;
   if (files > 0) return files;
@@ -39,11 +31,6 @@ function attachmentCount(payload: GmailMetadata["payload"]): number | undefined 
   return undefined;
 }
 
-/**
- * Gmail metadata to the minimal mailbox record: ids, date, flags and the sender and recipients
- * (kept for grouping by sender). Subject and snippet stay empty until the record drops them
- * (Q-10). A message that does not fit the record is skipped, never half-stored.
- */
 export function toIncoming(message: GmailMetadata, identity: Identity): IncomingMessage | null {
   const id = MessageId(message.id);
   const threadId = ThreadId(message.threadId);

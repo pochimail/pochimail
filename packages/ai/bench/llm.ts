@@ -20,7 +20,6 @@ export interface LlmResult {
   model: string;
   backend: string;
   loadMs: number;
-  /** Decode speed on a free-text generation (tokens/s) and prompt-processing speed (tokens/s). */
   decodeTokensPerSecond: number;
   promptTokensPerSecond: number;
   classification: ClassificationReport & {
@@ -61,7 +60,6 @@ const emailPrompt = (e: SyntheticEmail): string =>
 
 export interface LlmOptions {
   modelsDir: string;
-  /** Force CPU-only inference (stands in for a machine without a usable GPU, tier T0/T1 fallback). */
   cpuOnly: boolean;
 }
 
@@ -99,7 +97,6 @@ export async function benchGenerative(
     return { text, ms };
   };
 
-  // Free-text speed probe: time to first token approximates prompt processing, the rest is decode.
   const probe = new LlamaChatSession({ contextSequence: sequence });
   const probePrompt = `${"Summarize the following email in detail. ".repeat(1)}${emailPrompt(subset[0] as SyntheticEmail)}`;
   const promptTokens = loaded.tokenize(probePrompt).length;
@@ -193,8 +190,6 @@ export async function benchGenerative(
 
 const round = (n: number): number => Number(n.toFixed(3));
 
-// node-llama-cpp 3.22.3 + thoughtTokens:0 on Qwen3.5 returns the grammar-constrained object without its opening "{"
-// (the brace is consumed with the empty thought segment), so restore it before parsing. Recorded in ADR 0006.
 function safeJson(text: string): unknown {
   const trimmed = text.trimStart();
   try {

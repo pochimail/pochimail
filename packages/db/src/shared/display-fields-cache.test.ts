@@ -7,7 +7,7 @@ describe("DisplayFieldsCache", () => {
     const cache = new DisplayFieldsCache(2);
     cache.rememberFields("message", "w", "a", { subject: "first" });
     cache.rememberFields("message", "w", "b", { subject: "second" });
-    expect(cache.ofFields("message", "w", "a").subject).toBe("first"); // a becomes newest again
+    expect(cache.ofFields("message", "w", "a").subject).toBe("first");
     cache.rememberFields("message", "w", "c", { subject: "third" });
     expect(cache.ofFields("message", "w", "b").subject).toBeUndefined();
     expect(cache.ofFields("message", "w", "a").subject).toBe("first");

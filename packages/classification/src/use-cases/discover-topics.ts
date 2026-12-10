@@ -22,24 +22,14 @@ export interface DiscoverTopicsRequest {
 }
 
 export interface DiscoverTopicsReport {
-  /** Every topic of the workspace after this run, by name. */
   readonly topics: readonly Topic[];
-  /** Messages that now carry at least one topic. */
   readonly assigned: number;
 }
 
 export type DiscoverTopicsError = AiError | StorageError | NotFound | Cancelled;
 
-/** Two names are the same topic when they only differ in case, accents' composition or spacing. */
 const keyOf = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
-/**
- * Finds the topics of stored messages and files each message under them. A topic is stable once
- * created: a name that matches an existing topic reuses its id and its name, so running twice on
- * the same mail creates nothing new. Output of the model is untrusted: names are validated
- * (at most `TOPIC_NAME_MAX` characters), at most `TOPICS_MAX` topics exist per workspace,
- * ids outside the batch are ignored, and only messages named in a valid proposal are re-filed. Reads only headers and metadata (ADR 0014).
- */
 export class DiscoverTopics {
   constructor(private readonly deps: DiscoverTopicsDeps) {}
 
@@ -95,14 +85,12 @@ export class DiscoverTopics {
   }
 }
 
-/** Maps proposals onto topics: an existing name reuses its topic, a new one gets a fresh id. */
 function resolve(
   proposals: readonly TopicProposal[],
   known: readonly Topic[],
   inBatch: ReadonlySet<string>,
   scope: { readonly workspaceId: WorkspaceId; readonly ids: IdGenerator },
 ) {
-  // A merged topic's name leads to the topic it was merged into.
   const live = new Map(known.map((t) => [t.id, t]));
   const byKey = new Map(known.map((t) => [keyOf(t.name), live.get(t.mergedInto ?? t.id) ?? t]));
   const created: Topic[] = [];

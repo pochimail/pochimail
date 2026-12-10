@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { shippedMigrationProblems } from "./shipped-migrations.ts";
 
-// Run from the repo root: `pnpm quality`. The manifest grows at release time (packages/db/README.md "Released schemas").
 const DIR = join(process.cwd(), "packages/db/src/migrations");
 const shipped = JSON.parse(
   readFileSync(join(process.cwd(), "packages/ci/shipped-migrations.json"), "utf8"),

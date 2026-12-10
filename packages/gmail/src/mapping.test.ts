@@ -74,7 +74,6 @@ it("counts what the payload shows and leaves unknown what it cannot tell", () =>
   expect(count(payload("multipart/signed"))).toBeUndefined();
   expect(count(payload("multipart/related"))).toBeUndefined();
   expect(count(payload("multipart/mixed", [part(""), part("a.pdf")]))).toBe(1);
-  // The metadata format omits parts: a mixed body is the only sign of a file.
   expect(count(payload("multipart/mixed"))).toBe(1);
   expect(toIncoming(raw({ payload: payload("multipart/signed") }), identity)).not.toHaveProperty(
     "savedCount",

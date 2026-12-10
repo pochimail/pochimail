@@ -1,10 +1,6 @@
 import type { Logger, LogRecord, LogSink } from "@pochimail/logger/logger";
 import { describe, expect, it } from "vitest";
 
-/**
- * Contract every Logger implementation must satisfy. Adapters (M2) call this with a factory
- * that builds their logger around the given sink. Each test is named after the leak it prevents.
- */
 export function loggerContract(name: string, make: (sink: LogSink) => Logger): void {
   const capture = () => {
     const records: LogRecord[] = [];

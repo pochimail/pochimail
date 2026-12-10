@@ -29,7 +29,6 @@ const factsRow = z.object({
   decided_confidence: z.number().nullable(),
 });
 
-/** Threads are optional context: a message without a stored thread is a thread of one. */
 const FACTS = `SELECT m.id AS id, m.account_id AS account_id, m.sender_hash AS sender_hash, m.category AS category,
     m.received_at AS received_at, m.opened AS opened, m.has_list_unsubscribe AS has_list_unsubscribe,
     m.saved_count AS saved_count, m.suspicious_reason_code AS suspicious_reason_code,
@@ -70,11 +69,6 @@ function factsOf(r: FactsRow, owner: string): SignalFacts {
 
 const idRow = z.object({ id: messageIdSchema });
 
-/**
- * Classification's plain-data view of a message: one join of the message, its decision, its thread and its sender's stats per
- * call, however many ids it is given, never a read per message. Built from the stored rows; the in-memory test
- * store builds the same view.
- */
 export function signalFactsOver(
   db: Database,
   deps: { readonly accounts: AccountReader; readonly senderHasher: SenderHasher },

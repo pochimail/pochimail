@@ -10,12 +10,10 @@ import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { DetectSignals } from "../use-cases/detect-signals.ts";
 import { ACCOUNT_1, live, type Seeder, type SeedRow, WS_A } from "./samples.ts";
 
-/** What the signal and classification suites need; in-memory here, SQLite in the db package. */
 export interface SignalsHarness extends Seeder {
   readonly uow: ClassificationUnitOfWork;
   readonly clock: Clock & { advance(ms: number): void };
   readonly classifier: Classifier;
-  /** Ground-truth labels the classifier answers from. */
   readonly labels: Map<string, EmailType>;
   snapshot(): Promise<unknown>;
 }
@@ -51,7 +49,6 @@ export async function kinds(
   );
 }
 
-/** One positive and one negative fixture: fires on message 1, stays quiet on message 2. */
 export async function expectSignal(
   h: SignalsHarness,
   kind: SignalKind,

@@ -16,10 +16,6 @@ export const accountSchema = z.object({
   provider: providerKindSchema,
   address: z.email(),
   connectedAt: timestampSchema,
-  /**
-   * The OAuth scopes the provider granted (M2-05). Empty for app-password accounts. Kept so raising
-   * autonomy knows whether a new consent is needed (`scopeUpgradeNeeded`).
-   */
   grantedScopes: z.array(z.string()).default([]),
 });
 export type Account = z.infer<typeof accountSchema>;

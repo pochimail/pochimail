@@ -1,6 +1,5 @@
 import type { FetchResponse } from "@pochimail/net/egress/http-client";
 
-/** An invented Gmail answer with the JSON body and headers a client reads. */
 export const reply = (
   status: number,
   json: unknown,
@@ -12,7 +11,6 @@ export const reply = (
   text: async () => (json === null ? "" : JSON.stringify(json)),
 });
 
-/** Gmail's partial response for `a,b/c` field selections. */
 export const project = (full: Record<string, unknown>, fields: string | null) => {
   if (fields === null) return full;
   const out: Record<string, unknown> = {};

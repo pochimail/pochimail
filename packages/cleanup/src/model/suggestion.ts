@@ -16,7 +16,6 @@ export type SuggestionId = Brand<string, "SuggestionId">;
 export const SuggestionId = makeId<SuggestionId>("SuggestionId");
 export const suggestionIdSchema = brandedId(SuggestionId);
 
-/** What a recommendation proposes today; a kind is added with the use case that proposes it. */
 export const RECOMMENDATION_KINDS = ["archive", "unsubscribe"] as const;
 export const recommendationKindSchema = z.enum(RECOMMENDATION_KINDS);
 export type RecommendationKind = z.infer<typeof recommendationKindSchema>;
@@ -41,7 +40,6 @@ export const suggestionSchema = z.object({
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
-/** Validated constructor: returns an `Err` rather than throwing for bad input. */
 export function createSuggestion(input: unknown): Result<Suggestion, InvalidStateError> {
   const parsed = suggestionSchema.safeParse(input);
   return parsed.success

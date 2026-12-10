@@ -5,7 +5,6 @@ import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
 import type { ReadRepositories, WriteRepositories } from "../uow-types.ts";
 
-/** The sender domains (ADR 0014 addendum) over a dataset: the read side and the write side of the in-memory store. */
 export const senderDomainReads = (data: () => Data): ReadRepositories["senderDomains"] => ({
   of: async (ws, accountId, hashes) =>
     ok(
@@ -35,7 +34,6 @@ export const senderDomainWrites = (
   },
 });
 
-/** What a sync writes, like SQL's upsert: the domain of a sender new to the store; a listed sender keeps its key. */
 export function newSenderDomains(data: Data): (m: Message, from: string) => void {
   const listed = new Set(
     [...data.messages.values()].map((m) => key(m.workspaceId, m.accountId, m.senderHash)),

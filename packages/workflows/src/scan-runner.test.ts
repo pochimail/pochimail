@@ -25,10 +25,8 @@ const setup = async (execute: Execute) => {
       grantedScopes: [],
     }),
   );
-  // ScanRunner only reads accounts; the rest of the unit of work is not touched here.
   const uow = accounts.uow as unknown as WorkflowUnitOfWork;
   let jobs = 0;
-  // Each read is a minute later, so a start time taken again on resume would differ.
   let minutes = 0;
   const clock = { now: () => new Date(Date.UTC(2026, 0, 1, 0, minutes++)) };
   const scanFor = vi.fn(() => ({ execute }) as unknown as RunScan);
@@ -68,7 +66,7 @@ describe("ScanRunner", () => {
       inFlight += 1;
       maxInFlight = Math.max(maxInFlight, inFlight);
       const first = starts.length === 1;
-      if (first) await gate; // the first run is still finishing its batch when resume arrives
+      if (first) await gate;
       inFlight -= 1;
       const outcome: RunScanOutcome = first
         ? { status: "paused", processed: 5 }
@@ -84,7 +82,7 @@ describe("ScanRunner", () => {
     release();
     await runner.idle();
     expect(maxInFlight).toBe(1);
-    expect(starts).toEqual([0, 5]); // the second run continues from what the first one counted
+    expect(starts).toEqual([0, 5]);
     expect(startedAt).toEqual(["2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z"]);
   });
 

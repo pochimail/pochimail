@@ -12,17 +12,11 @@ export interface Classification {
   readonly category: EmailType;
   readonly confidence: number;
   readonly reasons: readonly string[];
-  /** Rules or model version that decided; recorded with the decision. */
   readonly modelVersion?: string;
   readonly templateHash?: string;
   readonly embeddingRef?: string;
 }
 
-/**
- * Answers must be a pure function of `from`, `subject`, `snippet` and `hasListUnsubscribe`: the
- * classification cache (`@pochimail/ai/cache`) reuses an answer for any message with the same four,
- * so an implementation that also reads the id, date, recipients or time would return stale answers.
- */
 export interface Classifier {
   classify(
     messages: readonly ClassifiableMessage[],
@@ -44,7 +38,6 @@ export interface LlmRequest {
   readonly maxTokens?: number;
 }
 
-/** Local model only. Output is untrusted text: callers validate it with zod. */
 export interface LlmProvider {
   complete(request: LlmRequest, signal: CancelSignal): AsyncResult<string, AiError>;
 }

@@ -7,11 +7,6 @@ export interface LoopbackFetchInit {
   readonly signal?: CancelSignal;
 }
 
-/**
- * Test-only `FetchLike` for the fake OAuth server, which listens on loopback HTTP. Production uses
- * the M2-06 egress `HttpClient`, which refuses plain HTTP by design, so socket-level tests use this
- * instead. Never wire it into an app: it has no allow-list and no timeout.
- */
 export const loopbackFetch = async (
   url: string,
   init: LoopbackFetchInit,

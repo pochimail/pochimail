@@ -8,7 +8,6 @@ import type { MailboxFacts } from "./mailbox-facts.ts";
 import type { SenderDomainRepository } from "./sender-domain-repository.ts";
 import type { SuggestionReader, SuggestionRepository } from "./suggestion-repository.ts";
 
-/** Only exists inside `CleanupUnitOfWork.run`: the sole way to write suggestions, digest state or events. */
 export interface CleanupTransaction {
   readonly repositories: {
     readonly suggestions: SuggestionRepository;
@@ -19,16 +18,11 @@ export interface CleanupTransaction {
   readonly events: EventSink;
 }
 
-/**
- * Suggestion and digest-state writes and their events commit atomically: `work` returning `ok`
- * commits all of them; `err`, a throw or an aborted `signal` rolls all of them back.
- */
 export interface CleanupUnitOfWork {
   readonly reads: {
     readonly mailboxFacts: MailboxFacts;
     readonly suggestions: SuggestionReader;
     readonly digestState: DigestStateReader;
-    /** Senders the person chose to Keep: never proposed again (ADR 0012, 0013). */
     readonly keepRules: Pick<KeepRuleRepository, "list">;
     readonly senderDomains: Pick<SenderDomainRepository, "of">;
   };

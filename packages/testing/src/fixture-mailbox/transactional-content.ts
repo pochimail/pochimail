@@ -1,7 +1,3 @@
-// FAKE DATA ONLY: invented brands and reserved example domains.
-// Transactional mail is the union of what used to be separate kinds: statements and documents,
-// orders and bookings, sign-in and security messages. Subject i goes with body i.
-
 import type { Language, Template } from "./content-types.ts";
 
 const STATEMENTS: Record<Language, Template> = {
@@ -101,7 +97,6 @@ const SIGN_INS: Record<Language, Template> = {
   },
 };
 
-/** One template per language holding every subject and body, in the order given: a subject and its body share an index. */
 const merge = (...parts: readonly Record<Language, Template>[]): Record<Language, Template> => {
   const of = (language: Language): Template => ({
     subjects: parts.flatMap((p) => p[language].subjects),

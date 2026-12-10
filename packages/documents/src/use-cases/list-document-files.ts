@@ -12,7 +12,6 @@ import type { AttachmentSource } from "../ports/attachment-source.ts";
 export const FILE_PAGE_SIZE = 50;
 
 export interface DocumentFile {
-  /** The `documentId` that saving takes. */
   readonly id: string;
   readonly accountId: AccountId;
   readonly kind: DocumentKind;
@@ -21,29 +20,21 @@ export interface DocumentFile {
   readonly sizeBytes: number;
   readonly mimeType: string;
   readonly extension: string;
-  /** The provider's name, read live and never stored; null without a connection. */
   readonly name: string | null;
-  /** Other stored files with the same content. */
   readonly duplicates: number;
 }
 
 export interface DocumentFilePage {
   readonly files: readonly DocumentFile[];
-  /** Where the next page starts in the store, or null at the end. */
   readonly nextOffset: number | null;
 }
 
 export interface FileQuery {
   readonly filter: Omit<CatalogFilter, "documentKinds">;
-  /** One kind to show; none shows every kind. */
   readonly kind?: DocumentKind;
   readonly offset: number;
 }
 
-/**
- * Stored attachments with their live names, one row each, and how many other files have the same content (same
- * SHA-256). The kind is the stored one; names are read from the provider for the page and kept in memory only.
- */
 export class ListDocumentFiles {
   constructor(
     private readonly deps: {

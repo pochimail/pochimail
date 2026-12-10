@@ -118,7 +118,6 @@ describe("account removal: events, jobs, log and schema coverage", () => {
         )
         .map(({ name }) => name)
         .sort();
-    // Adding an account-scoped table means adding it here on purpose; remove() finds it on its own.
     expect(scoped()).toEqual([
       "action_log",
       "attachment",

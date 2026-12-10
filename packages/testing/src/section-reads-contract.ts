@@ -11,7 +11,6 @@ type H = UnitOfWorkHarness;
 const SECTION = { category: "newsletter", protectingSignals: PROTECTING_SIGNALS } as const;
 const id = (n: number) => `msg-${n}` as MessageId;
 
-/** Which sender sent each message: a and f are sure, b was opened, c has an unsure email, d is kept, e is protected. */
 const FROM: Record<number, string> = {
   1: "a",
   2: "a",
@@ -203,7 +202,6 @@ const sectionChecks: readonly Check<H>[] = [
   ),
 ];
 
-/** The cleanup sections' reads by confidence, shared by both stores. */
 export function sectionReadsContract(make: () => H | Promise<H>): void {
   registerContract("Section reads contract", sectionChecks, make);
 }

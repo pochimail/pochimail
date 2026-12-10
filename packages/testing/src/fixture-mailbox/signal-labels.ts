@@ -5,7 +5,6 @@ import { TIME_SENSITIVE_WITHIN_DAYS } from "@pochimail/classification/policies/s
 
 const DAY = 86_400_000;
 
-/** What the thread labels read of one planned message. */
 export interface SignalPlan {
   readonly category: EmailType;
   readonly threadKey: number;
@@ -16,11 +15,6 @@ export interface SignalPlan {
   readonly signals: Set<SignalKind>;
 }
 
-/**
- * Ground truth of the thread signals, from the thread's shape and the clock alone (the rules read
- * stored facts instead). Only a person's recent thread can wait: on you when their message is the
- * last one, on them once your last message is `waitingAfterDays` old.
- */
 export function assignThreadSignals(
   plans: readonly SignalPlan[],
   now: number,
@@ -42,7 +36,6 @@ export function assignThreadSignals(
   }
 }
 
-/** Any recent transactional email that is not a deadline was read, so only a deadline notice is recent and unopened. */
 export function markRecentTransactionalRead(plans: readonly SignalPlan[], now: number): void {
   for (const plan of plans)
     if (

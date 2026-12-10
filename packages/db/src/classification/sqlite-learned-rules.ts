@@ -14,7 +14,6 @@ const ruleOf = (r: Row) =>
     createdAt: r.created_at,
   });
 
-/** The learned rules, on the writer connection, one statement at a time. A row holds a hash, a type and a time. */
 export function createSqliteLearnedRules(storage: Storage): LearnedRuleRepository {
   const { all, run } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));

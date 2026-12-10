@@ -6,12 +6,10 @@ import type { AttachmentRecord } from "../model/attachment-record.ts";
 import type { DocumentKind } from "../model/document-kind.ts";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 
-/** A catalog, and the two things it learns elsewhere: the messages the scan found, and what was saved. */
 export interface CatalogSetup {
   readonly catalog: AttachmentCatalog;
   readonly ws: WorkspaceId;
   readonly account: AccountId;
-  /** A message with a document, received at `receivedAt` from `domain` (null: not known yet), not read yet. */
   addMessage(message: {
     readonly messageId: string;
     readonly receivedAt: string;
@@ -40,7 +38,6 @@ const record = (
 const day = (month: number, date = 10) =>
   `2026-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}T10:00:00.000Z`;
 
-/** Three invoices from one company (two in March, one saved: a scan), one from nobody known in 2025, one payslip. */
 async function seeded(s: CatalogSetup) {
   const { ws, account } = s;
   const messages = [
@@ -188,7 +185,6 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
   ),
 ];
 
-/** Contract for any `AttachmentCatalog`'s reads of kinds, years, issuers, files and unread messages. `make` returns a fresh, empty one. */
 export function attachmentCatalogContract(make: () => CatalogSetup | Promise<CatalogSetup>): void {
   registerContract("AttachmentCatalog contract", attachmentCatalogChecks, make);
 }

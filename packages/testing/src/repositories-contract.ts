@@ -315,7 +315,6 @@ export const repositoriesChecks: readonly Check<H>[] = [
   }),
 ];
 
-/** Contract for the repositories behind any `UnitOfWork`. Reuse unchanged for SQLite in M2. */
 export function repositoriesContract(make: () => H | Promise<H>): void {
   registerContract("Repositories contract", repositoriesChecks, make);
 }

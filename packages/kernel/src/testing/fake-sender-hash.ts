@@ -1,8 +1,3 @@
-/**
- * A deterministic stand-in for the keyed sender digest, for in-memory adapters and fixtures. It
- * lowercases like the real hasher and never contains the address, so a key built from it proves
- * nothing leaks (ADR 0014). It is not a security primitive.
- */
 export function fakeSenderHash(accountId: string, address: string): string {
   const input = `${accountId}\u0000${address.toLowerCase()}`;
   let out = "";

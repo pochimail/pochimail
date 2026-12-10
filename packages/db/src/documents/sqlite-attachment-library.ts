@@ -43,13 +43,11 @@ const previewRow = z.object({
   part_id: z.string(),
 });
 
-/** Per month of the year: how many documents, and how many of them are saved. Fixed fragments only. */
 const MONTH_SUMS = MONTH_KEYS.map(
   (month) =>
     `sum(month = '${month}') AS c${month}, sum(month = '${month}' AND is_saved) AS s${month}`,
 ).join(", ");
 
-/** The reads behind the Documents cards and month strips: counts from the stored attachments alone, one aggregate each. */
 export function createSqliteAttachmentLibrary(
   storage: Storage,
 ): Pick<AttachmentCatalog, "kinds" | "years" | "issuers" | "unreadCount"> {

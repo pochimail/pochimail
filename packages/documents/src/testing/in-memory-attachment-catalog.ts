@@ -23,7 +23,6 @@ export interface CatalogMessage {
 
 export interface InMemoryAttachmentCatalog extends AttachmentCatalog {
   readonly faults: Faults<StorageError>;
-  /** A message with a document, as if the scan had found it: unread until it is recorded. */
   addMessage(message: CatalogMessage): void;
 }
 
@@ -50,7 +49,6 @@ const matches = (filter: CatalogFilter, { record, message, saved }: Row): boolea
   (filter.datePrefix === undefined || message.receivedAt.startsWith(filter.datePrefix)) &&
   !(filter.unsaved === true && saved);
 
-/** The catalog's order, compared by code unit like SQLite: newest first, then account, message and part. */
 const byCatalogOrder = (a: FileCursor, b: FileCursor): number => {
   const keys: readonly [string, string][] = [
     [b.receivedAt, a.receivedAt],
@@ -95,7 +93,6 @@ const issuerOf = (domain: string, rows: readonly [Row, ...Row[]]): CatalogIssuer
   };
 };
 
-/** Enough for the use cases and the contract suite; the SQL runs against the real database. What is saved is read from `saved`, as the database joins it. */
 export function createInMemoryAttachmentCatalog(
   initial: readonly CatalogMessage[] = [],
   saved: Pick<SavedDocumentStore, "savedFrom"> = createInMemorySavedDocumentStore(),

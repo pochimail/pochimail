@@ -1,7 +1,6 @@
 import type { PowerMonitor, PowerState } from "@pochimail/pipeline/power-monitor";
 
 export interface FakePowerMonitor extends PowerMonitor {
-  /** Changes part of the state and tells listeners if anything changed. */
   set(change: Partial<PowerState>): void;
   goOffline(): void;
   goOnline(): void;

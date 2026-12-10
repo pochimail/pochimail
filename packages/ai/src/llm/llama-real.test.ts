@@ -9,7 +9,6 @@ import { extractDeadline } from "./deadline-extraction.ts";
 import { createLlamaRuntime } from "./llama-runtime.ts";
 import { createLlmProvider } from "./llm-provider.ts";
 
-// Opt-in: set POCHIMAIL_LLM_MODEL to a Qwen3.5 GGUF file (ADR 0006 benchmark model). Skipped in CI, which has no model.
 const modelFile = process.env.POCHIMAIL_LLM_MODEL;
 
 describe.skipIf(modelFile === undefined)("real model", () => {

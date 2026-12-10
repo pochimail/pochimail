@@ -30,21 +30,15 @@ export interface InMemoryUnitOfWork {
   readonly uow: UnitOfWork;
   committedOutbox(): Promise<readonly OutboxEntry[]>;
   readonly outboxStore: OutboxStore;
-  /** Everything committed as plain data (for leak checks), and a way to force `StorageError`s. */
   snapshot(): Promise<unknown>;
   readonly faults: Faults<StorageError>;
 }
 
-/**
- * In-memory repositories plus a transactional UnitOfWork. A transaction works on a private copy;
- * commit swaps it in, rollback drops it. Transactions run one at a time.
- */
 export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
   let committed = emptyData();
   const faults = createFaults<StorageError>();
   const fail = () => faults.take();
 
-  /** Builds the repositories over whichever dataset `data()` currently names. */
   function readers(data: () => Data): ReadRepositories {
     const guarded = <T>(read: () => Result<T, StorageError | NotFound>) => {
       const failure = fail();
@@ -225,7 +219,6 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
           const failure = fail();
           if (failure) return err(failure);
           const k = key(entry.workspaceId, entry.id);
-          // Append-only: an existing entry is never replaced.
           if (data().actionLog.has(k))
             return err(new StorageError("Action log entry already exists"));
           data().actionLog.set(k, copy(entry));
@@ -264,7 +257,6 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
     };
   }
 
-  // Committed outbox is append-only, so the index is a stable row id.
   const delivered = new Set<number>();
   const outboxStore: OutboxStore = {
     async pending(limit) {
@@ -310,7 +302,6 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
       if (result.ok) committed = draft;
       return result;
     };
-    // A throw rolls back by never swapping the draft in; the chain keeps going for the next run.
     const next = queue.then(job, job);
     queue = next.catch(() => undefined);
     return next;

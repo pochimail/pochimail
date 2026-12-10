@@ -10,26 +10,19 @@ import type { RunScan } from "./run-scan.ts";
 
 export type ScanJobStatus = "running" | "paused" | "completed" | "cancelled" | "failed";
 
-/** Who paused a scan: the user, or the power state (sleep, battery saver). Only the user's pause is final. */
 export type PauseSource = "user" | "power";
 
 interface Job {
   readonly id: string;
   readonly accountId: AccountId;
-  /** Whether a failed run is announced with `ScanFailed`; a quiet retry by the scheduler says nothing. */
   readonly announceFailure: boolean;
-  /** When the job was created (ISO): a resumed run keeps it. */
   readonly startedAt: string;
   status: ScanJobStatus;
-  /** Set while paused; a user pause always replaces a power pause. */
   pausedBy: PauseSource | undefined;
   processed: number;
-  /** Set once a run reached the end of the mailbox, even if a pause was requested at the same moment. */
   finished: boolean;
-  /** Bumped by every run; only the newest run may change `status`. */
   generation: number;
   stop: (() => void) | undefined;
-  /** The latest run. A new run waits for it, so two runs never advance one cursor. */
   run: Promise<void>;
 }
 
@@ -37,21 +30,13 @@ export interface ScanRunnerDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
-  /** A new, unique job id. */
   readonly newJobId: () => string;
-  /** The scan for one account; the composition root wires its provider and classifier. */
   readonly scanFor: (
     account: Account,
     options: { readonly announceFailure: boolean },
   ) => Pick<RunScan, "execute">;
 }
 
-/**
- * Starts, pauses, resumes and cancels background scans, one running job per account. Starting while the
- * account's scan is already running returns that job, also for two calls that arrive together. Pausing stops
- * at a batch boundary; resuming waits for that boundary and then continues from the stored cursor, so nothing
- * is read twice and nothing is skipped (brief §5.3).
- */
 export class ScanRunner {
   private readonly jobs = new Map<string, Job>();
   private readonly starting = new Map<
@@ -73,7 +58,6 @@ export class ScanRunner {
       if (live.status === "paused") this.drive(live);
       return Promise.resolve(ok({ jobId: live.id }));
     }
-    // The account lookup is asynchronous: callers that arrive meanwhile share this one start.
     const pending = this.starting.get(accountId);
     if (pending) return pending;
     const created = this.create(accountId, options.announceFailure ?? true).finally(() =>
@@ -105,7 +89,6 @@ export class ScanRunner {
     return ok(undefined);
   }
 
-  /** Stops the job for good; a new `start` begins again from the stored cursor. */
   cancel(jobId: string): Result<void, NotFound> {
     const job = this.jobs.get(jobId);
     if (!job) return err(new NotFound("Scan"));
@@ -116,14 +99,12 @@ export class ScanRunner {
     return ok(undefined);
   }
 
-  /** Stops every scan of an account and waits until each run has ended, so nothing of it is written afterwards. */
   async stopAccount(accountId: AccountId): Promise<void> {
     const mine = [...this.jobs.values()].filter((job) => job.accountId === accountId);
     for (const job of mine) this.cancel(job.id);
     await Promise.all(mine.map((job) => job.run));
   }
 
-  /** Read-only: the running and paused jobs, optionally for some accounts. Never starts or changes anything. */
   live(accountIds?: readonly AccountId[]): {
     jobId: string;
     accountId: AccountId;
@@ -147,7 +128,6 @@ export class ScanRunner {
     );
   }
 
-  /** Whether a scan of this account is running, paused or being started. */
   busy(accountId: AccountId): boolean {
     return (
       this.starting.has(accountId) ||
@@ -157,12 +137,10 @@ export class ScanRunner {
     );
   }
 
-  /** How the newest scan of this account in this session ended or stands; `undefined` when none was started. */
   latest(accountId: AccountId): ScanJobStatus | undefined {
     return [...this.jobs.values()].filter((j) => j.accountId === accountId).at(-1)?.status;
   }
 
-  /** Resolves when no job is running; for orderly shutdown and tests. */
   async idle(): Promise<void> {
     await Promise.all(this.running);
   }
@@ -200,7 +178,6 @@ export class ScanRunner {
     job.stop = stop.abort;
     const previous = job.run;
     const current = (async () => {
-      // A paused run may still be finishing its batch: wait, so only one run is ever in flight.
       await previous;
       if (job.finished) {
         if (job.generation === generation) job.status = "completed";
@@ -209,8 +186,7 @@ export class ScanRunner {
       if (stop.signal.aborted) return;
       const found = await this.deps.uow.reads.accounts.get(this.deps.workspaceId, job.accountId);
       const outcome = found.ok
-        ? // Building the scan can throw (a missing client id): that fails the job, it never leaves it running.
-          await (async () =>
+        ? await (async () =>
             this.deps
               .scanFor(found.value, { announceFailure: job.announceFailure })
               .execute(

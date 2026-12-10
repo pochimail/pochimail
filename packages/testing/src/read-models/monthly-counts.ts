@@ -3,7 +3,6 @@ import { ok } from "@pochimail/kernel/result";
 import { type Data, key } from "../in-memory-store-data.ts";
 import { handledTest } from "./handled.ts";
 
-/** The mailbox over time, built from the rows like the SQL read model: decided mail by type and UTC month, handled counted apart. */
 export function monthlyCountsOver(
   data: () => Data,
 ): Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts"> {

@@ -1,24 +1,16 @@
 import { accepts, CODES, looksSecret, REDACTED, type Shape, shapeOf } from "./field-rules.ts";
 
-// Every pattern below is linear: bounded {m,n} repeats, no nested or overlapping quantifiers.
-// On top of that, redactString never runs them on more than MAX_TEXT characters.
 const AT_WORD = /[ \t]{0,8}[[({<][ \t]{0,8}at[ \t]{0,8}[\])}>][ \t]{0,8}/gi;
 const DOT_WORD = /[ \t]{0,8}[[({<][ \t]{0,8}dot[ \t]{0,8}[\])}>][ \t]{0,8}/gi;
-// "jane at example dot com": plain words, at least one "dot" word so ordinary prose survives.
 const PLAIN_WORD_ADDRESS =
   /[\w.+-]{1,64}[ \t]{1,4}at[ \t]{1,4}[\w-]{1,64}(?:(?:[ \t]{1,4}dot[ \t]{1,4}|\.)[\w-]{1,64}){1,4}/gi;
-// "jane @ example.com", "jane@ example.com": blanks around "@" do not hide an address.
 const SPACED_AT = /[ \t]{0,8}@[ \t]{0,8}/g;
-// Zero-width, soft hyphen, bidi and every other invisible format character.
 const INVISIBLE = /\p{Cf}/gu;
-// "Jane Doe <jane@example.com>" and '"Doe, Jane" <jane@example.com>': drop the display name too.
 const NAMED_ADDRESS =
   /(?:"[^"]{0,256}"|[^\s<>"@,;]{1,64}(?:[ \t]{1,8}[^\s<>"@,;]{1,64}){0,4})[ \t]{0,8}<[^<>\s]{0,256}@[^<>\s]{0,256}>/g;
-// Header-like pairs swallow the rest of the line: values hold spaces ("Bearer x", "a=1; b=2").
 const HEADER_LINE = /(?:authorization|cookie)["']?[ \t]{0,8}[:=][^\r\n]*/gi;
 const SCHEME = /(?:Bearer|Basic)[ \t]{1,8}[A-Za-z0-9._~+/=-]{1,2048}/gi;
 const JWT = /eyJ[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{0,2048}/g;
-// One table of provider token prefixes. No leading \b: AUTH_ghp_… and glued tokens must match.
 const TOKEN_PREFIXES: readonly string[] = [
   "gh[pousr]_[A-Za-z0-9]{10,2048}",
   "github_pat_[A-Za-z0-9_]{10,2048}",
@@ -33,14 +25,11 @@ const TOKEN_PREFIXES: readonly string[] = [
 const TOKEN_PREFIX = new RegExp(TOKEN_PREFIXES.join("|"), "g");
 const SECRET_PAIR =
   /[\w.-]{0,64}(?:authorization|cookie|token|secret|passw(?:or)?d|passphrase|pwd|credential|signature|session|auth|api[_-]?key|key|code|sid|jwt|otp)[\w.-]{0,64}["']?[ \t]{0,8}[=:][ \t]{0,8}(?:"[^"]{0,2048}"|'[^']{0,2048}'|[^\s,;&]{1,2048})/gi;
-// Any opaque run of 20+ base64/base64url/token characters: base64 mail, unknown token formats.
-// IDs belong in safe keys, not in free text.
 const OPAQUE_RUN = /[A-Za-z0-9+/=_-]{20,}/g;
 const ADDRESS_CHAR = /[^\s<>"'(),;:@]/;
 
 const MAX_DEPTH = 5;
 const MAX_PASSES = 8;
-/** Longer strings are never matched against: they become a "[truncated N chars]" marker. */
 const MAX_TEXT = 2048;
 const MAX_STACK_LINES = 20;
 const MAX_ARRAY = 50;
@@ -86,19 +75,17 @@ function decodePercent(text: string): string {
   }
 }
 
-/** NFKC + invisible chars + HTML entities + percent-decoding, repeated until stable (bounded). */
 function normalise(value: string): string | null {
   let out = value;
   for (let i = 0; i < MAX_PASSES; i++) {
     const next = decodePercent(decodeEntities(out.normalize("NFKC").replace(INVISIBLE, "")));
     if (next === out) return out;
-    if (next.length > MAX_TEXT * 4) return null; // NFKC can expand: stay bounded.
+    if (next.length > MAX_TEXT * 4) return null;
     out = next;
   }
-  return null; // still changing after the cap: nested encoding bomb, redact whole.
+  return null;
 }
 
-/** anything@anything, found by scanning for "@" and expanding: linear, no TLD required. */
 function redactAddresses(text: string): string {
   if (!text.includes("@")) return text;
   let out = "";
@@ -106,7 +93,6 @@ function redactAddresses(text: string): string {
   for (let at = text.indexOf("@"); at !== -1; at = text.indexOf("@", at + 1)) {
     let left = at;
     if (text.charAt(at - 1) === '"') {
-      // Quoted local part: "jane doe"@example.com. Look back a bounded distance for the opening quote.
       for (let q = at - 2; q >= last && q >= at - 66; q--) {
         if (text.charAt(q) === '"') {
           left = q;
@@ -223,7 +209,6 @@ function redactFields(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
-    // Keys can carry PII too (e.g. an address used as a map key).
     const safeKey = redactString(key);
     if (safeKey !== key) {
       out[safeKey] = redactValue(value, null, depth, path);
@@ -245,8 +230,3 @@ export function redactRecord(
     fields: redactFields(fields ?? {}, 0, new Set()),
   };
 }
-
-/**
- * Creates a logger. Redaction is always on and has no opt-out: the sink only ever
- * sees redacted messages and fields.
- */

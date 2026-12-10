@@ -1,16 +1,13 @@
 import type { CatalogFilter } from "@pochimail/documents/ports/attachment-catalog";
 
-/** The joins and filters every attachment read shares: one definition of "saved" and of a filter. */
 export const FROM = `FROM attachment a
   JOIN message m ON m.workspace_id = a.workspace_id AND m.account_id = a.account_id AND m.id = a.message_id
   LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
     AND sd.sender_hash = m.sender_hash`;
 
-/** Whether an attachment has been saved: a fixed fragment on the alias `a`. */
 export const IS_SAVED = `EXISTS (SELECT 1 FROM saved_document d WHERE d.workspace_id = a.workspace_id
   AND d.account_id = a.account_id AND d.message_id = a.message_id AND d.part_id = a.part_id)`;
 
-/** The WHERE clause of a filter and its parameters; only fixed fragments are concatenated. Documents not yet told apart are left out. */
 export function where(ws: string, filter: CatalogFilter): { sql: string; params: unknown[] } {
   const parts = [
     "a.workspace_id = ?",

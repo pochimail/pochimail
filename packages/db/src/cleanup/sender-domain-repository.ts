@@ -2,7 +2,6 @@ import type { SenderDomainRepository } from "@pochimail/cleanup/ports/sender-dom
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 
-/** Repository over one connection: one registrable domain per sender hash, never an address (ADR 0014 addendum). */
 export function createSenderDomainRepository(db: Database): SenderDomainRepository {
   const { all, run } = sqlHelpers(db);
   return {

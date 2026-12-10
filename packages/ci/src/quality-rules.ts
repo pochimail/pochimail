@@ -1,9 +1,3 @@
-/**
- * Mechanical quality rules that Biome, knip and dependency-cruiser do not cover.
- * Each rule exists because the codebase already broke it once (ADR 0015).
- * Pure functions over file contents: no I/O here, so every rule is unit-tested.
- */
-
 type RuleId =
   | "file-too-long"
   | "arbitrary-size"
@@ -18,13 +12,11 @@ export interface Finding {
   readonly count: number;
 }
 
-/** A source file to check; the caller decides which files each rule sees. */
 export interface SourceFile {
   readonly path: string;
   readonly text: string;
 }
 
-/** Above this, a file almost always holds more than one responsibility. Split it. */
 export const MAX_LINES = 300;
 
 const isMarkup = (path: string) => path.endsWith(".tsx");
@@ -33,12 +25,10 @@ const isStyles = (path: string) => /\/styles\//.test(path) || path.endsWith(".cs
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
 
 const RULES: Record<RuleId, (file: SourceFile) => number> = {
-  // One responsibility per file; long files hide several.
   "file-too-long": ({ text }) => {
     const lines = text.split("\n").length;
     return lines > MAX_LINES ? lines - MAX_LINES : 0;
   },
-  // Sizes come from the type/spacing/radius scale in theme.css, never `text-[15px]` or `font-[450]`.
   "arbitrary-size": ({ path, text }) =>
     isMarkup(path)
       ? count(
@@ -46,19 +36,14 @@ const RULES: Record<RuleId, (file: SourceFile) => number> = {
           /(?<![@\w-])(?:text|font|leading|tracking|rounded|gap|size|[pm][xytrbl]?|[hw]|min-[hw]|max-[hw])-\[[\d.]+(?:px|rem|em)?\]/g,
         )
       : 0,
-  // Breakpoints are named in theme.css (`@max-tabs:`), never `@max-[560px]:` repeated by hand.
   "raw-breakpoint": ({ path, text }) =>
     isMarkup(path) ? count(text, /@(?:min|max)-\[\d+px\]/g) : 0,
-  // Colors are tokens. A hex or rgb() literal outside the styles folder bypasses light/dark.
   "raw-color": ({ path, text }) =>
     isStyles(path)
       ? 0
       : count(text, /["'`]#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|rgba?\(\s*\d/g),
-  // `../../../` couples a file to the folder layout. Use the package's subpath imports (`#shared/*`).
   "deep-relative-import": ({ text }) =>
     count(text, /(?:from\s+|import\(\s*|mock\(\s*)["'](?:\.\.\/){3,}/g),
-  // A to-do marker without an issue is a promise nobody owns: add the GitHub issue number in
-  // parentheses right after the marker, e.g. "(#123)", or delete it.
   "todo-without-ticket": ({ text }) => count(text, /\b(?:T[O]DO|F[I]XME|H[A]CK)\b(?!\(#\d+\))/g),
 };
 
@@ -76,15 +61,12 @@ export function findingsFor(
   return findings;
 }
 
-/** `rule|file` → allowed count. Existing debt is frozen here and may only shrink. */
 export type Baseline = Readonly<Record<string, number>>;
 
 export const keyOf = (f: Pick<Finding, "rule" | "file">) => `${f.rule}|${f.file}`;
 
 export interface Verdict {
-  /** Findings above their baseline: these fail the build. */
   readonly regressions: readonly (Finding & { readonly allowed: number })[];
-  /** Baseline entries that are now lower or gone: tighten the baseline in the same PR. */
   readonly improvements: readonly string[];
 }
 
@@ -99,7 +81,6 @@ export function judge(findings: readonly Finding[], baseline: Baseline): Verdict
   return { regressions, improvements };
 }
 
-/** Every workspace explains itself. A package that cannot fill these in has no reason to exist. */
 export const README_SECTIONS = [
   "## Why this package exists",
   "## Owns",
@@ -110,10 +91,6 @@ export const README_SECTIONS = [
 export const missingReadmeSections = (readme: string | null): string[] =>
   readme === null ? [...README_SECTIONS] : README_SECTIONS.filter((h) => !readme.includes(h));
 
-/**
- * The only Markdown files allowed, with a word budget each. A fact lives in one place; reasons live
- * in ADRs. A new document needs a line here, which needs a reason in the PR.
- */
 const DOC_BUDGETS: readonly (readonly [pattern: RegExp, maxWords: number])[] = [
   [/^README\.md$/, 300],
   [/^AGENTS\.md$/, 700],
@@ -146,7 +123,6 @@ export const countWords = (markdown: string): number =>
     .split(/\s+/)
     .filter(Boolean).length;
 
-/** Docs are not baselined: an unlisted or oversized document fails the build. */
 export function docProblems(docs: readonly DocFile[]): string[] {
   return docs.flatMap(({ path, words }) => {
     const budget = DOC_BUDGETS.find(([pattern]) => pattern.test(path));

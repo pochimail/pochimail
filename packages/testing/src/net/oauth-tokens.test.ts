@@ -116,7 +116,6 @@ it("two concurrent token calls share one refresh request (guards posting the sam
     expect(second.ok).toBe(true);
     expect(server.refreshRequests()).toBe(1);
 
-    // The rotated token was written back: the next refresh still works instead of needing re-auth.
     clock.advance(2 * 60 * 60 * 1000);
     expect((await source.token(new AbortController().signal)).ok).toBe(true);
     expect(server.refreshRequests()).toBe(2);
@@ -147,7 +146,6 @@ it("a failed rotated-token write keeps the fresh access token usable (guards thr
     const refreshed = await source.refresh(new AbortController().signal);
     expect(refreshed.ok).toBe(false);
     if (!refreshed.ok) expect(refreshed.error).toBeInstanceOf(StorageError);
-    // The provider rotated the token, but the caller can still use the access token it just got.
     expect((await source.token(new AbortController().signal)).ok).toBe(true);
   } finally {
     await server.close();

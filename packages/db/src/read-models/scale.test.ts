@@ -36,7 +36,6 @@ describe("100,000 messages", () => {
       return ok(undefined);
     });
 
-    // One warm-up run (page cache, prepared statements, JIT), then the median of RUNS: a shared Windows runner stalls single runs by 50 ms or more, a missing index slows every run.
     const RUNS = 5;
     const time = async <T>(run: () => T | Promise<T>) => {
       let value = await run();

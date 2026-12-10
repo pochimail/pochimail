@@ -5,15 +5,12 @@ import { afterAll, expect } from "vitest";
 import type { FakeClock } from "./fake-clock.ts";
 import type { FakeOAuthServer } from "./fake-oauth-server.ts";
 
-/** What an `OAuthTokenSource` suite needs. Real providers (M2) run it unchanged. */
 export interface OAuthTokenSourceHarness {
   readonly source: OAuthTokenSource;
   readonly server: FakeOAuthServer;
   readonly secrets: SecretStore;
-  /** The clock the source reads, so expiry can be advanced. */
   readonly clock: FakeClock;
   readonly secretKey: string;
-  /** The refresh token stored under `secretKey`. */
   readonly refreshToken: string;
 }
 
@@ -66,7 +63,6 @@ export const oauthTokenSourceChecks: readonly Check<OAuthTokenSourceHarness>[] =
   ),
 ];
 
-/** Registers the suite; `make` must return a fresh harness (fresh fake server and store) per check. */
 export const runOAuthTokenSourceContract = (
   make: () => OAuthTokenSourceHarness | Promise<OAuthTokenSourceHarness>,
 ): void => {

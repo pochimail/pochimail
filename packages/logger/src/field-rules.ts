@@ -3,13 +3,10 @@ import { isLogSafeId } from "@pochimail/kernel/ids";
 
 export const REDACTED = "[redacted]";
 
-// Allow-list with VALUE validation. A safe key does not let any string through: the value must
-// also have the key's shape, otherwise it is redacted ("Jane Doe" under `subjectId` leaks nothing).
 export type Shape = "id" | "enum" | "number" | "http" | "code";
 
 export function shapeOf(key: string): Shape | null {
   if (/^(?:id|ids|[a-z][a-zA-Z0-9]*Ids?)$/.test(key)) return "id";
-  // Numbers are only inert under this allow-list; under any other key (pin, phoneNumber) they leak.
   if (
     /^(?:count|total|size|bytes|attempts?|retries|index|limit|offset|percent|[a-z][a-zA-Z0-9]*(?:Count|Ms|Bytes))$/.test(
       key,
@@ -23,10 +20,8 @@ export function shapeOf(key: string): Shape | null {
   return null;
 }
 
-// IDs: only our strict `<prefix>_<ULID|UUID>` shape (ids.ts). Codes: only the closed ERROR_CODES set.
 export const CODES: ReadonlySet<string> = new Set(ERROR_CODES);
 
-// Closed vocabulary for enum-like keys. A value outside it is logged as [redacted]; add words here.
 const ENUM_VALUES: ReadonlySet<string> = new Set([
   "debug",
   "info",
@@ -97,7 +92,6 @@ export function accepts(shape: Shape, value: string): boolean {
   }
 }
 
-// A key that looks secret hides its value whatever the value is (string, number, object).
 const SECRET_WORDS = new Set([
   "authorization",
   "cookie",

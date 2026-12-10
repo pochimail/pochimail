@@ -7,12 +7,9 @@ import { openStorage } from "./open-storage.ts";
 import type { Storage } from "./shared/storage.ts";
 import { freshPath, open } from "./test-support/storage.ts";
 
-// One fixture per released `user_version`, written by that release and never regenerated. A release adds its own
-// (see README "Released schemas"); the expected dump is what the newest build must make of it.
 const FIXTURES = [{ version: 5, key: Buffer.alloc(32, 5) }] as const;
 const fixtureUrl = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
 
-/** Every table, rows sorted as JSON, so the dump is stable across runs and SQLite versions. */
 function dump(storage: Storage): Record<string, string[]> {
   const tables = storage.reader
     .prepare(

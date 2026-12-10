@@ -4,7 +4,6 @@ import { key } from "../in-memory-store-data.ts";
 import type { ReadRepositories } from "../uow-types.ts";
 import { sequenced } from "./in-memory-paging.ts";
 
-/** The action log's counting reads over a dataset: the last sequence, and whether anything was applied (by the account of the first message of its command). */
 export const actionLogReads = (
   data: () => Data,
   guarded: <T>(read: () => Result<T, never>) => Promise<unknown>,

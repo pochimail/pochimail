@@ -16,7 +16,6 @@ const signal = (n: number, kind: string) => ({
   detectedAt: "2026-01-01T00:00:00.000Z",
 });
 
-/** msg-1..3 from a.test, msg-4 from b.test, msg-5 from c.test (no decision), msg-6 from a.test but another type. */
 async function seed(h: H, split = false) {
   const from = (n: number) => {
     if (n === 4) return "b@b.test";
@@ -257,7 +256,6 @@ const senderGroupChecks: readonly Check<H>[] = [
   ),
 ];
 
-/** The review lists' per-sender read, shared by both stores. */
 export function senderGroupsContract(make: () => H | Promise<H>): void {
   registerContract("Sender groups contract", senderGroupChecks, make);
 }

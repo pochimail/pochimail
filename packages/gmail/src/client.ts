@@ -22,16 +22,13 @@ export interface GmailClientDeps {
 
 export interface GmailCall {
   readonly method?: "GET" | "POST";
-  /** Path under `users/me`, e.g. `messages`. */
   readonly path: string;
   readonly query?: Readonly<Record<string, string | number | readonly string[]>>;
   readonly body?: unknown;
-  /** Quota units this call costs (spent from the account's bucket). */
   readonly cost: number;
   readonly signal: CancelSignal;
 }
 
-/** `json` is `null` for an empty body (204) and for a 404, which callers decide about. */
 export interface GmailReply {
   readonly status: number;
   readonly json: unknown;
@@ -54,11 +51,6 @@ function transportError(error: HttpClientError | RateLimited): MailProviderError
   return new Offline();
 }
 
-/**
- * Every Gmail call: bearer token from the account's token source, quota spent through net's
- * rate-limited client, and Gmail's answers mapped to the provider errors the use cases branch on.
- * A 401 refreshes the token once; a second 401 is `AuthExpired`.
- */
 export class GmailClient {
   constructor(private readonly deps: GmailClientDeps) {}
 
@@ -106,7 +98,6 @@ export class GmailClient {
   }
 }
 
-/** Gmail's HTTP answer to the reply or provider error the callers branch on. */
 function answer({ status, body }: HttpResponse): Result<GmailReply, MailProviderError> {
   if (status === 401 || status === 404) return ok({ status, json: null });
   if (status < 200 || status >= 300) return err(new ProviderFailed(`Gmail answered ${status}`));

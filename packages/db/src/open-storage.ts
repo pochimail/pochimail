@@ -14,13 +14,10 @@ const MMAP_BYTES = 256 * 1024 * 1024;
 function connect(path: string, key: Uint8Array, readonly: boolean): Database.Database {
   const db = new Database(path, { readonly });
   try {
-    // The cipher must be chosen before the raw key (no KDF: the key is already 256 random bits).
     db.pragma("cipher='sqlcipher'");
     db.pragma(`key="x'${Buffer.from(key).toString("hex")}'"`);
-    // Reading the schema is what proves the key: a wrong key fails here, not at `key`.
     db.prepare("SELECT count(*) FROM sqlite_master").get();
     db.pragma("foreign_keys = ON");
-    // Freed pages are zeroed and temporary tables, sorts and indices never reach a temp file.
     db.pragma("secure_delete = ON");
     db.pragma("temp_store = MEMORY");
     db.pragma(`cache_size = -${CACHE_KIB}`);
@@ -33,11 +30,6 @@ function connect(path: string, key: Uint8Array, readonly: boolean): Database.Dat
   }
 }
 
-/**
- * Opens (creating if needed) the encrypted WAL database at `path` with a raw 256-bit `key`, then
- * migrates it. Wrong key, unreadable file or a newer database all come back as `StorageError`;
- * the message never carries the key or any path content beyond the failure kind.
- */
 export function openStorage(path: string, key: Uint8Array): Result<Storage, StorageError> {
   if (key.length !== 32) return err(new StorageError("The database key must be 32 bytes"));
   let writer: Database.Database | undefined;
@@ -85,7 +77,6 @@ export function openStorage(path: string, key: Uint8Array): Result<Storage, Stor
   });
 }
 
-/** True when the file starts with the plain "SQLite format 3" header, i.e. it is not encrypted. */
 export function isPlainSqliteFile(path: string): boolean {
   const fd = openSync(path, "r");
   try {

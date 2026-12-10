@@ -2,7 +2,6 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import { z } from "zod";
 import type { GpuKind } from "./tiers.ts";
 
-/** Why the probe gave no answer. The only thing about a failure that may be logged (ADR 0014). */
 const probeFailureReasonSchema = z.enum([
   "no-prebuilt-binary",
   "no-vulkan-loader",
@@ -16,7 +15,6 @@ export type ProbeFailureReason = z.infer<typeof probeFailureReasonSchema>;
 
 export interface RuntimeFacts {
   readonly gpu: GpuKind;
-  /** `null` when the CPU has no AVX2 notion (Arm) or the runtime does not say. */
   readonly avx2: boolean | null;
 }
 
@@ -32,7 +30,6 @@ interface LlamaRuntime {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
-/** llama.cpp's own CPU flags line, e.g. `AVX = 1 | AVX2 = 1 | ...`: the ADR 0019 source for AVX2. */
 export const avx2Of = (systemInfo: string): boolean | null => {
   const flag = /\bAVX2 = (\d)\b/.exec(systemInfo)?.[1];
   return flag === undefined ? null : flag === "1";
@@ -48,11 +45,6 @@ const reasonOf = (error: unknown): ProbeFailureReason => {
   return "unknown";
 };
 
-/**
- * Asks the generative runtime which accelerator it can use and what the CPU offers. A throw or a
- * wait past `timeoutMs` is a failed probe with a closed reason, never an exception. A crash or a
- * blocked process cannot be caught here: the caller marks the probe as started (see `hardware.ts`).
- */
 export const probeGpu = async (
   load: () => Promise<LlamaRuntime> = () => import("node-llama-cpp"),
   timeoutMs = DEFAULT_TIMEOUT_MS,

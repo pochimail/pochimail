@@ -7,7 +7,6 @@ import { decided, domainOf, groupKey, groupsOf, isActionable } from "./sender-gr
 
 const WEEK = 7 * 86_400_000;
 
-/** A cleanup section's reads, built from the rows like the SQL aggregates do. */
 export function sectionReadsOver(data: () => Data): SectionReads {
   return {
     confidenceTotals: async (ws, accountIds, q) => {
