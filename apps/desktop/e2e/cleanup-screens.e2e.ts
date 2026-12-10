@@ -59,12 +59,14 @@ test("clean up of one account", async () => {
   const running = await cleanupAfterScan("light", SIZES[0]);
   try {
     const { page } = running;
-    await page.locator('[data-slot="account-switcher-trigger"]').click();
+    const switcher = page.locator('[data-slot="account-switcher-trigger"]');
+    await switcher.click();
     await page.locator('[data-slot="account-switcher-item"]').nth(1).click();
     await expect(
       page.getByText(copy("cleanup.accounts", { count: 2 }), { exact: false }),
     ).toHaveCount(0);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(switcher).toBeFocused();
+    await switcher.blur();
     await shot(running, "cleanup-small-light.png");
   } finally {
     await running.close();
