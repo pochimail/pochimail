@@ -1,19 +1,6 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
-import { constants, createReadStream } from "node:fs";
-import {
-  copyFile,
-  link,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  stat,
-  unlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, readFile, realpath, stat, unlink, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { StorageError } from "@pochimail/kernel/errors";
@@ -107,14 +94,6 @@ async function place(
 export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => ({
   write: (folder, segments, fileName, bytes) =>
     place(folder, segments, fileName, (target) => writeDownloaded(target, bytes, mark)),
-  async list(folder) {
-    try {
-      const entries = await readdir(folder, { withFileTypes: true });
-      return ok(entries.filter((e) => e.isFile()).map((e) => e.name));
-    } catch (cause) {
-      return failed("Could not read the folder", cause);
-    }
-  },
   async read(folder, path, maxBytes) {
     try {
       const target = await realpath(join(folder, path));
@@ -128,23 +107,4 @@ export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => (
       return failed("Could not read the file", cause);
     }
   },
-  async sha256Of(folder, path) {
-    try {
-      const hash = createHash("sha256");
-      await pipeline(createReadStream(join(folder, path)), hash);
-      return ok(hash.digest("hex"));
-    } catch (cause) {
-      return failed("Could not read the file", cause);
-    }
-  },
-  move: (folder, from, segments, fileName) =>
-    place(folder, segments, fileName, async (target) => {
-      // Both fail when the target exists, so a move never replaces a file; the old name goes last. A copy stands in where links are not supported.
-      const source = join(folder, from);
-      await link(source, target).catch((cause: unknown) => {
-        if (isExisting(cause)) throw cause;
-        return copyFile(source, target, constants.COPYFILE_EXCL);
-      });
-      await unlink(source);
-    }),
 });

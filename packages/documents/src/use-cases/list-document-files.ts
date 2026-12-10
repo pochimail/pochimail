@@ -6,7 +6,6 @@ import type { CatalogFile } from "../model/attachment-record.ts";
 import type { DocumentKind } from "../model/document-kind.ts";
 import { documentId } from "../model/saved-document.ts";
 import { groupBy } from "../policies/group-by.ts";
-import { versionKey } from "../policies/version-key.ts";
 import type { AttachmentCatalog, CatalogFilter } from "../ports/attachment-catalog.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 
@@ -24,8 +23,6 @@ export interface DocumentFile {
   readonly extension: string;
   /** The provider's name, read live and never stored; null without a connection. */
   readonly name: string | null;
-  /** Files stacked into this row: itself and its older versions, newest first. */
-  readonly versions: readonly string[];
   /** Other stored files with the same content. */
   readonly duplicates: number;
 }
@@ -44,9 +41,8 @@ export interface FileQuery {
 }
 
 /**
- * Stored attachments with their live names: versions of one document stacked into one row (same sender domain and the
- * same name once dates, numbers and "v2" are taken out), and duplicates (same SHA-256). The kind is the stored one;
- * names are read from the provider for the page and kept in memory only.
+ * Stored attachments with their live names, one row each, and how many other files have the same content (same
+ * SHA-256). The kind is the stored one; names are read from the provider for the page and kept in memory only.
  */
 export class ListDocumentFiles {
   constructor(
@@ -70,7 +66,7 @@ export class ListDocumentFiles {
     const names = await this.names(stored.value, signal);
     if (!names.ok) return names;
     return ok({
-      files: stack(stored.value.map((file) => rowOf(file, names.value))),
+      files: stored.value.map((file) => rowOf(file, names.value)),
       nextOffset: stored.value.length < FILE_PAGE_SIZE ? null : query.offset + stored.value.length,
     });
   }
@@ -108,27 +104,6 @@ const rowOf = (file: CatalogFile, names: ReadonlyMap<string, string>): DocumentF
     mimeType: file.mimeType,
     extension: file.extension,
     name: names.get(id) ?? null,
-    versions: [id],
     duplicates: file.copies - 1,
   };
 };
-
-/** Files of one sender with the same normalized name become one row, the newest on top. */
-function stack(files: readonly DocumentFile[]): DocumentFile[] {
-  const heads = new Map<string, number>();
-  const out: DocumentFile[] = [];
-  for (const file of files) {
-    // Without a sender domain there is no proof two files are versions of one document.
-    const key =
-      file.name === null || file.domain === null
-        ? null
-        : `${file.domain}\0${file.extension}\0${versionKey(file.name)}`;
-    const at = key === null ? undefined : heads.get(key);
-    const head = at === undefined ? undefined : out[at];
-    if (key === null || at === undefined || head === undefined) {
-      if (key !== null) heads.set(key, out.length);
-      out.push(file);
-    } else out[at] = { ...head, versions: [...head.versions, ...file.versions] };
-  }
-  return out;
-}

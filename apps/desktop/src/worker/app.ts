@@ -175,7 +175,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     settings,
     workspaceId,
     clock,
-    ids,
     uow,
     bus,
   });
@@ -186,7 +185,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         workspaceId,
         clock,
         ids,
-        ...(documents ? { untidy: documents.untidy } : {}),
         uow,
         propose: cleanup.propose,
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
@@ -209,7 +207,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     subscriptions: base.subscriptions,
   };
 
-  if (documents) Object.assign(handlers.procedures, documents.procedures);
+  if (documents) Object.assign(handlers.procedures, documents);
   models.attach(base.emitAppEvent);
   return {
     handlers,

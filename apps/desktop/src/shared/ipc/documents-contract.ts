@@ -33,8 +33,8 @@ const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
 
 export const documentsQueries = {
   /**
-   * One page of stored attachments: kind, sender domain, date, size and the live name, with versions stacked into
-   * one row and duplicates counted. `kind` shows one kind; `nextOffset` continues the same query.
+   * One page of stored attachments: kind, sender domain, date, size and the live name, with duplicates counted.
+   * `kind` shows one kind; `nextOffset` continues the same query.
    */
   "documents.files": {
     input: z.object({
@@ -56,8 +56,6 @@ export const documentsQueries = {
             extension: z.string().max(16),
             /** The provider's file name: null without a connection. */
             name: z.string().max(1000).nullable(),
-            /** The ids of this file and its other versions, newest first. */
-            versions: z.array(z.string().max(400)).max(FILE_PAGE_SIZE * 12),
             /** Other stored files with the same content. */
             duplicates: count,
           }),
@@ -159,16 +157,6 @@ export const documentsMutations = {
   "documents.index": {
     input: z.object({ accountId }),
     output: z.object({ indexed: count, more: z.boolean() }),
-  },
-  /** Moves the files Pochimail saved into the folder structure; the move is one Activity entry that Undo reverses. */
-  "documents.tidy": {
-    input: z.undefined(),
-    output: z.discriminatedUnion("status", [
-      /** `logged: false`: the files moved but Activity did not get the entry, so Undo cannot reverse it. */
-      z.object({ status: z.literal("done"), moved: count, logged: z.boolean() }),
-      z.object({ status: z.literal("no-folder") }),
-      z.object({ status: z.literal("failed") }),
-    ]),
   },
   /** Main shows the folder dialog and the worker keeps the folder chosen there for the kind (null: the default folder). Cancelling keeps what was there. */
   "documents.chooseFolder": {

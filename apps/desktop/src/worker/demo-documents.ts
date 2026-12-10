@@ -192,7 +192,6 @@ async function saveSome(
       sha256: hex(at),
       destination,
       path,
-      tidyRun: null,
       savedAt: each.receivedAt,
     });
   }

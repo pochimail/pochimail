@@ -1,15 +1,14 @@
-// Guards: files dumped loose, named after the sender's raw file name, saved twice, lost by Tidy or its undo, and kinds,
-// versions or the backfill that decide what Documents shows.
+// Guards: files dumped loose, named after the sender's raw file name or saved twice, and kinds or the backfill that
+// decide what Documents shows.
 
 import { Offline } from "@pochimail/kernel/errors";
-import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import type { AttachmentInfo } from "./model/attachment-info.ts";
 import { DEFAULT_DOCUMENT_LAYOUT } from "./model/layout.ts";
 import { baseKindOf, extensionOf } from "./policies/document-kind.ts";
 import { placementOf } from "./policies/placement.ts";
-import { versionKey } from "./policies/version-key.ts";
 import { createFakeAttachmentSource } from "./testing/fake-attachment-source.ts";
 import { createFakeFolderWriter } from "./testing/fake-folder-writer.ts";
 import { createInMemoryAttachmentCatalog } from "./testing/in-memory-attachment-catalog.ts";
@@ -19,8 +18,6 @@ import { ListDocumentFiles } from "./use-cases/list-document-files.ts";
 import { ListDuplicates } from "./use-cases/list-duplicates.ts";
 import { ResolveDestinations } from "./use-cases/resolve-destinations.ts";
 import { SaveDocuments } from "./use-cases/save-documents.ts";
-import { TidyDocuments } from "./use-cases/tidy-documents.ts";
-import { UntidyDocuments } from "./use-cases/untidy-documents.ts";
 
 const ws = "wsp_00000000-0000-4000-8000-0000000000a1" as WorkspaceId;
 const a1 = "acc_00000000-0000-4000-8000-0000000000b1" as AccountId;
@@ -71,10 +68,10 @@ function setup(messages = [received("m1", "2026-03-12T10:00:00.000Z")]) {
     destinations,
     clock,
   });
-  return { source, store, writer, catalog, destinations, organization, save };
+  return { source, writer, catalog, save };
 }
 
-describe("kinds, names and versions", () => {
+describe("kinds and names", () => {
   // Guards: a spreadsheet taken for a paper document, or an extension that keeps more than letters and digits.
   it("tells the file format from MIME type and extension", () => {
     expect(baseKindOf("application/octet-stream", "xlsx")).toBe("spreadsheet");
@@ -85,19 +82,6 @@ describe("kinds, names and versions", () => {
     expect(baseKindOf("text/plain", "txt")).toBe("other");
     expect(extensionOf("Report.FINAL.PDF")).toBe("pdf");
     expect(extensionOf("noextension")).toBe("");
-  });
-
-  // Guards: versions of one document listed as separate rows, two different documents stacked together, or a number dropped.
-  it("gives the same key to dates, v2 and (1) variants only, and keeps other numbers", () => {
-    const key = versionKey("Contract v2 (1) 2026-03-12.pdf");
-    expect(versionKey("Contract.pdf")).toBe(key);
-    expect(versionKey("contract final.pdf")).toBe(key);
-    expect(versionKey("Lease.pdf")).not.toBe(key);
-    expect(versionKey("contract final 2025.pdf")).not.toBe(key);
-    expect(versionKey("Invoice 77.pdf")).not.toBe(versionKey("Invoice 78.pdf"));
-    expect(versionKey("Invoice 77 (1).pdf")).toBe(versionKey("Invoice 77.pdf"));
-    expect(versionKey("Contract_v1.pdf")).toBe(versionKey("Contract_v2.pdf"));
-    expect(versionKey("Report_2026-03-12.pdf")).toBe(versionKey("Report_2026-04-01.pdf"));
   });
 
   // Guards: a file name that carries the attachment's own name, or a path outside the layout.
@@ -139,7 +123,7 @@ describe("kinds, names and versions", () => {
   });
 });
 
-describe("organized saving and Tidy", () => {
+describe("organized saving", () => {
   // Guards: identical content written twice, a file name that leaks the attachment's, a clash replacing a file.
   it("keeps same-day files apart and writes an identical hash once, recording the hash in the catalog", async () => {
     const { source, writer, save } = setup();
@@ -158,45 +142,6 @@ describe("organized saving and Tidy", () => {
       "/docs/Other/amazon.co.uk/2026/2026-03-12 Amazon document (1).pdf",
       "/docs/Other/amazon.co.uk/2026/2026-03-12 Amazon document.pdf",
     ]);
-  });
-
-  // Guards: Tidy touching a file Pochimail did not save, or an undo that loses a file.
-  it("moves only files recorded by hash into the structure, and undo puts them back", async () => {
-    const { store, writer, catalog, destinations, organization } = setup();
-    writer.seed("/docs/scan.pdf", bytes(5));
-    writer.seed("/docs/mine.txt", bytes(6));
-    const hash = unwrap(await writer.sha256Of("/docs", "scan.pdf"));
-    unwrap(
-      await store.add({
-        schemaVersion: 1,
-        workspaceId: ws,
-        accountId: a1,
-        messageId: "m1" as MessageId,
-        partId: "1",
-        sha256: hash,
-        destination: "/docs",
-        path: null,
-        tidyRun: null,
-        savedAt: "2026-01-01T00:00:00.000Z",
-      }),
-    );
-    const tidy = new TidyDocuments({ store, catalog, writer, destinations, organization });
-    const done = unwrap(await tidy.execute(ws, "run-1", live()));
-    expect(done).toEqual({ moved: 1, messageIds: ["m1"] });
-    expect([...writer.files().keys()].sort()).toEqual([
-      "/docs/Other/amazon.co.uk/2026/2026-03-12 Amazon document.pdf",
-      "/docs/mine.txt",
-    ]);
-    expect(unwrap(await tidy.execute(ws, "run-2", live())).moved).toBe(0);
-    const undone = unwrap(
-      await new UntidyDocuments({ store, writer }).execute(ws, "run-1", live()),
-    );
-    expect(undone.restored).toBe(1);
-    expect([...writer.files().keys()].sort()).toEqual([
-      "/docs/2026-03-12 Amazon document.pdf",
-      "/docs/mine.txt",
-    ]);
-    expect(unwrap(await store.ofTidyRun(ws, "run-1"))).toEqual([]);
   });
 });
 
@@ -226,28 +171,8 @@ describe("backfill and listing", () => {
     expect(stored?.mimeType).toHaveLength(255);
   });
 
-  // Guards: files of unknown senders stacked as versions of one document.
-  it("never stacks versions when the sender domain is unknown", async () => {
-    const messages = [
-      received("m1", "2026-03-12T10:00:00.000Z", null),
-      received("m2", "2026-02-12T10:00:00.000Z", null),
-    ];
-    const { source, catalog } = setup(messages);
-    source.attach(info("m1", "Contract v1.pdf"), bytes(1));
-    source.attach(info("m2", "Contract v2.pdf"), bytes(2));
-    await new IndexAttachments({ catalog, source }).execute(ws, a1, live());
-    const all = unwrap(
-      await new ListDocumentFiles({ catalog, source }).execute(
-        ws,
-        { filter: { accountIds: [a1] }, offset: 0 },
-        live(),
-      ),
-    );
-    expect(all.files).toHaveLength(2);
-  });
-
-  // Guards: versions listed as separate rows, a kind told again from a name that is not there, a failed provider hiding the list.
-  it("stacks versions, filters by the stored kind, and still lists without a provider", async () => {
+  // Guards: a kind told again from a name that is not there, a failed provider hiding the list.
+  it("filters by the stored kind, and still lists without a provider", async () => {
     const messages = [
       received("m1", "2026-03-12T10:00:00.000Z"),
       received("m2", "2026-02-12T10:00:00.000Z"),
@@ -260,10 +185,7 @@ describe("backfill and listing", () => {
     await new IndexAttachments({ catalog, source }).execute(ws, a1, live());
     const list = new ListDocumentFiles({ catalog, source });
     const all = unwrap(await list.execute(ws, { filter: { accountIds: [a1] }, offset: 0 }, live()));
-    expect(all.files.map((f) => [f.kind, f.versions.length])).toEqual([
-      ["contract", 2],
-      ["invoice", 1],
-    ]);
+    expect(all.files.map((f) => f.kind)).toEqual(["contract", "contract", "invoice"]);
     const invoices = unwrap(
       await list.execute(ws, { filter: { accountIds: [a1] }, kind: "invoice", offset: 0 }, live()),
     );
@@ -320,8 +242,6 @@ describe("paging", () => {
       await list.execute(ws, { filter: { accountIds: [a1] }, offset: 50 }, live()),
     );
     expect(rest.nextOffset).toBeNull();
-    expect(
-      first.files.flatMap((f) => f.versions).length + rest.files.flatMap((f) => f.versions).length,
-    ).toBe(60);
+    expect(first.files.length + rest.files.length).toBe(60);
   });
 });

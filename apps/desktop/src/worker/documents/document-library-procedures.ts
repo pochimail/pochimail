@@ -5,14 +5,13 @@ import {
   DUPLICATE_PAGE_SIZE,
   type ListDuplicates,
 } from "@pochimail/documents/use-cases/list-duplicates";
-import type { TidyDocuments } from "@pochimail/documents/use-cases/tidy-documents";
-import { AccountId, type MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountIdsOf } from "./account-ids.ts";
 
 type Procedures = Pick<
   Handlers["procedures"],
-  "documents.files" | "documents.duplicates" | "documents.index" | "documents.tidy"
+  "documents.files" | "documents.duplicates" | "documents.index"
 >;
 
 export interface LibraryDeps {
@@ -20,10 +19,6 @@ export interface LibraryDeps {
   readonly files: Pick<ListDocumentFiles, "execute">;
   readonly duplicates: Pick<ListDuplicates, "execute">;
   readonly index: Pick<IndexAttachments, "execute">;
-  readonly tidy: Pick<TidyDocuments, "execute">;
-  /** Logs a finished Tidy as an action so Activity lists it and Undo reverses it. */
-  readonly recordTidy: (run: string, messageIds: readonly MessageId[]) => Promise<boolean>;
-  readonly newRun: () => string;
 }
 
 const filterOf = (input: {
@@ -40,7 +35,7 @@ const filterOf = (input: {
 const FILE_PAGE_BUDGET_MS = 5_000;
 
 /**
- * Documents listed, de-duplicated and tidied. Reads come from the store and, for names, live from
+ * Documents listed and de-duplicated. Reads come from the store and, for names, live from
  * the provider; nothing here keeps a file name (ADR 0014).
  */
 export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
@@ -60,7 +55,7 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       if (!page.ok) throw page.error;
       return {
         nextOffset: page.value.nextOffset,
-        files: page.value.files.map((file) => ({ ...file, versions: [...file.versions] })),
+        files: [...page.value.files],
       };
     },
     "documents.duplicates": async ({ accountIds, offset }) => {
@@ -77,16 +72,6 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       const done = await deps.index.execute(workspaceId, id.value, live());
       if (!done.ok) throw done.error;
       return done.value;
-    },
-    "documents.tidy": async () => {
-      const run = deps.newRun();
-      const moved = await deps.tidy.execute(workspaceId, run, live());
-      if (!moved.ok)
-        return moved.error.code === "domain.invalid_state"
-          ? { status: "no-folder" as const }
-          : { status: "failed" as const };
-      const logged = await deps.recordTidy(run, moved.value.messageIds);
-      return { status: "done" as const, moved: moved.value.moved, logged };
     },
   };
 }

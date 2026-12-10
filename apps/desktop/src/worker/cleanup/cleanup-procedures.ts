@@ -16,7 +16,6 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import type { AppSettings } from "#shared/settings.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
-import { withTidyUndo } from "#worker/common/tidy-commands.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
 export interface CleanupProcedureDeps {
@@ -30,8 +29,6 @@ export interface CleanupProcedureDeps {
   /** Moves emails to another type and teaches their senders (#287). */
   readonly move?: MoveToType;
   readonly providerFor: (account: Account) => MailProvider;
-  /** Puts the files of one Tidy run back: how Undo reaches a move that no provider knows about (#365). */
-  readonly untidy?: (run: string) => Promise<boolean>;
   /** The autonomy the person chose, read when an action is applied, never taken from the renderer. */
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
   /** Delivers the events the action just committed (ActionApplied, ActionFailed, ActionUndone) to the screens. */
@@ -63,10 +60,7 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
   const undoerFor = (account: Account) =>
     new UndoAction({
       uow,
-      provider:
-        deps.untidy === undefined
-          ? deps.providerFor(account)
-          : withTidyUndo(deps.providerFor(account), deps.untidy),
+      provider: deps.providerFor(account),
       clock: deps.clock,
       ids: deps.ids,
     });
