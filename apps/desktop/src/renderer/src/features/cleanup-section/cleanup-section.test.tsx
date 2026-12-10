@@ -1089,4 +1089,100 @@ describe("a cleanup section", () => {
       await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),
     ).toBeTruthy();
   });
+
+  // Guards: a row's act changed in the menu but not in the card.
+  it("recounts the card when a row's act changes in its menu", async () => {
+    const user = userEvent.setup();
+    const { applied } = setup("/type/promotion");
+    await user.click(await screen.findByRole("button", { name: "Act for Sender sure1: Trash" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Keep" }));
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    await waitFor(() =>
+      expect(
+        within(bar).getByRole("heading", { name: "Move 10 emails from 1 sender to the Trash" }),
+      ).toBeTruthy(),
+    );
+    expect(impactOf(bar)).toContain("stay10Sender sure1: you chose Keep");
+    expect(screen.getByRole("button", { name: "Act for Sender sure1: Keep" })).toBeTruthy();
+    await confirmPlan(user, bar);
+    await waitFor(() => expect(applied.map((each) => each.kind)).toEqual(["trash"]));
+  });
+
+  // Guards: a protected sender confirmed after a gentler act was chosen, then run with the move's stronger act.
+  it("runs the act chosen for a protected sender, not the move's", async () => {
+    const user = userEvent.setup();
+    const { applied } = setup("/type/promotion");
+    await user.click(await screen.findByRole("button", { name: "Show" }));
+    await user.click(await screen.findByRole("button", { name: "Act for Sender prot: Choose" }));
+    expect((await screen.findAllByRole("menuitemradio")).map((each) => each.textContent)).toEqual([
+      "Trash",
+      "Archive",
+      "Keep",
+    ]);
+    await user.click(screen.getByRole("menuitemradio", { name: "Archive" }));
+    await user.click(await screen.findByRole("button", { name: "Pick it anyway" }));
+    await user.click(screen.getByRole("button", { name: "Pick none" }));
+    await confirmPlan(user, screen.getByRole("region", { name: "Your plan" }));
+    await waitFor(() => expect(applied).toHaveLength(1));
+    expect(applied[0]).toMatchObject({ kind: "archive", includeProtected: true });
+  });
+
+  // Guards: an act menu offering what the move cannot do here, or A doing nothing.
+  it("offers the move's act, Archive and Keep, and A opens the focused row's menu", async () => {
+    const user = userEvent.setup();
+    setup("/type/notification");
+    await screen.findByRole("button", { name: "Act for Sender sure1: Archive" });
+    await user.keyboard("ja");
+    expect((await screen.findAllByRole("menuitemradio")).map((each) => each.textContent)).toEqual([
+      "Archive",
+      "Keep",
+    ]);
+  });
+
+  // Guards: Start on Your call landing on a list where the person has to look for their senders.
+  it("lands from Your call with its first sender focused, under the move's title and a way back", async () => {
+    const user = userEvent.setup();
+    const { router } = setup("/type/promotion#your-call");
+    await waitFor(() =>
+      expect(document.querySelector("[data-focused=true]")?.getAttribute("data-row")).toBe(
+        "a1|d:call.example",
+      ),
+    );
+    expect(
+      screen.getByText("Move 20 promotions you never open to the Trash · 2 senders"),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("link", { name: "All moves" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+  });
+
+  // Guards: Next after a run sending the person to a kind with nothing to clear.
+  it("offers the next move after a run, biggest first", async () => {
+    const user = userEvent.setup();
+    const empty = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+    const some = { senders: 1, emails: 5, sizeBytes: 10, unsubscribable: 1 };
+    setup("/type/promotion", {
+      "review.section": ({ type }) =>
+        type === "promotion"
+          ? {
+              sure: totalsOf(GROUPS.sure),
+              call: totalsOf(GROUPS.call),
+              kept: totalsOf(GROUPS.kept),
+              protected: totalsOf(GROUPS.protected),
+            }
+          : {
+              sure: type === "newsletter" ? some : empty,
+              call: empty,
+              kept: empty,
+              protected: empty,
+            },
+      "documents.kinds": () => ({
+        kinds: [],
+        fallback: null,
+        folders: { default: null, kinds: {} },
+        unread: 0,
+      }),
+    });
+    await confirmPlan(user, await screen.findByRole("region", { name: "Your plan" }));
+    expect(await screen.findByRole("link", { name: "Next: Newsletters" })).toBeTruthy();
+  });
 });

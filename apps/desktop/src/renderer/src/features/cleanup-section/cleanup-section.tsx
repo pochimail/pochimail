@@ -1,16 +1,22 @@
+import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { ArrowLeftIcon } from "lucide-react";
 import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { moveCopy } from "#renderer/lib/move-copy.ts";
+import { moveOf } from "#renderer/lib/moves.ts";
+import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { PlanBar, PlanFailed } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
 import {
+  actsOf,
   exceptOf,
   type PlanSummary,
   rowKey,
@@ -46,6 +52,16 @@ const emailsOf = (totals: SectionTotals | undefined): number =>
 const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
+
+function noteOf(type: CleanupType, totals: SectionTotals, t: T): string {
+  const move = moveOf(type, totals);
+  if (move.emails > 0)
+    return `${moveCopy(move, t).title} · ${t("section.plan.senders", { count: move.senders })}`;
+  return `${t(TYPE_LABELS[type])} · ${t("section.note", {
+    emails: emailsOf(totals),
+    senders: sumOf(totals, (each) => each.senders),
+  })}`;
+}
 
 type Nothing = "loading" | "failed" | "empty";
 
@@ -100,7 +116,12 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const loaded = GROUP_ORDER.flatMap((confidence) => groups[confidence].rows);
   const shaped = useSectionPlan(type, loaded);
   const actions = useSectionActions(type, data.accountIds);
-  const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
+  const landing = useLocation({ select: (location) => location.hash === YOUR_CALL });
+  const [unfolded, setUnfolded] = useState(() =>
+    landing ? new Set([...FIRST_UNFOLDED, "call" as const]) : FIRST_UNFOLDED,
+  );
+  const [toFocus, setToFocus] = useState(landing);
+  const [actOpen, setActOpen] = useState((): string | null => null);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
   const senders = useSendersReady(() => {
@@ -115,13 +136,18 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const keys = useSectionKeys({
     rows: walkedRows(groups, unfolded),
     plan: {
-      decisionOf: shaped.decisionOf,
       pick: shaped.pick,
-      decide: shaped.decide,
+      choose: shaped.choose,
+      openAct: (row) => setActOpen(rowKey(row)),
       undo: shaped.undo,
     },
-    enabled: !locked && totals !== undefined,
+    enabled: !locked && totals !== undefined && actOpen === null,
   });
+  const firstCall = groups.call.rows[0];
+  if (toFocus && firstCall !== undefined) {
+    setToFocus(false);
+    keys.focus(rowKey(firstCall));
+  }
 
   const title = t(TYPE_LABELS[type]);
   if (totals === undefined || (emails === 0 && outcome === null))
@@ -133,7 +159,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
         t={t}
       />
     );
-  const senderCount = sumOf(totals, (each) => each.senders);
   const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
   const summary = outside.sure === undefined ? null : summarize(plan, totals, outside.sure, type);
@@ -153,7 +178,18 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
 
   return (
     <>
-      <PageHeading title={title} note={t("section.note", { emails, senders: senderCount })} />
+      <PageHeading title={t("nav.cleanUp")} note={noteOf(type, totals, t)} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button asChild variant="ghost" size="sm">
+          <Link to="/cleanup" search={carryAccount}>
+            <ArrowLeftIcon aria-hidden="true" />
+            {t("section.allMoves")}
+          </Link>
+        </Button>
+        <p className="m-0 min-w-0 flex-[1_1_20rem] text-caption text-muted-foreground">
+          {t("section.moveNote")}
+        </p>
+      </div>
       <SectionVoice
         type={type}
         totals={totals}
@@ -177,6 +213,10 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
             controls={{
               decisionOf: shaped.decisionOf,
               onPick: shaped.pick,
+              acts: (row) => actsOf(row, type),
+              onChoose: shaped.choose,
+              actOpen,
+              onActOpen: setActOpen,
               onOpen: (row) => {
                 setOpened(row);
                 keys.focus(rowKey(row));

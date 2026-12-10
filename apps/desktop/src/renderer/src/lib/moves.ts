@@ -44,20 +44,20 @@ function yourCallOf(sections: Readonly<Record<CleanupType, SectionTotals>>): You
   return { type: busiest, emails };
 }
 
+export const moveOf = (type: CleanupType, section: SectionTotals): Move => ({
+  type,
+  act: actOf(type, section.sure.unsubscribable),
+  senders: section.sure.senders,
+  unsubscribable: section.sure.unsubscribable,
+  emails: section.sure.emails,
+  sizeBytes: section.sure.sizeBytes,
+});
+
 export function cleanupOf(
   sections: Readonly<Record<CleanupType, SectionTotals>>,
   documents: DocumentKinds,
 ): Cleanup {
-  const moves = CLEANUP_TYPES.map(
-    (type): Move => ({
-      type,
-      act: actOf(type, sections[type].sure.unsubscribable),
-      senders: sections[type].sure.senders,
-      unsubscribable: sections[type].sure.unsubscribable,
-      emails: sections[type].sure.emails,
-      sizeBytes: sections[type].sure.sizeBytes,
-    }),
-  )
+  const moves = CLEANUP_TYPES.map((type) => moveOf(type, sections[type]))
     .filter((move) => move.emails > 0)
     .sort((a, b) => b.emails - a.emails);
   const emailsOf = (confidence: keyof SectionTotals) =>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { type CleanupType, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
 import {
   type Decision,
   decide,
@@ -13,7 +13,6 @@ import {
   type SectionPlan,
   type SectionRow,
   settled,
-  toggle,
 } from "./section-plan.ts";
 
 export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
@@ -21,23 +20,27 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
   const [stored, setPlan] = useState<SectionPlan>(EMPTY_PLAN);
   const plan = reconcile(stored, rows);
   if (drifted(stored, plan)) setPlan(plan);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ key: string; decision: Decision } | null>(null);
   const change = (next: SectionPlan) => {
     setHistory((past) => [...past, plan]);
     setPlan(next);
   };
+  const choose = (row: SectionRow, decision: Decision | null) => {
+    const unpicked = decisionOf(plan, row, type) === null;
+    if (decision !== null && decision !== "keep" && row.confidence === "protected" && unpicked)
+      setConfirming({ key: rowKey(row), decision });
+    else change(decide(plan, row, decision, type));
+  };
   return {
     plan,
-    confirming,
+    confirming: confirming?.key ?? null,
     decisionOf: (row: SectionRow) => decisionOf(plan, row, type),
-    pick: (row: SectionRow) => {
-      if (row.confidence === "protected" && decisionOf(plan, row, type) === null)
-        setConfirming(rowKey(row));
-      else change(toggle(plan, row, type));
-    },
+    choose,
+    pick: (row: SectionRow) =>
+      choose(row, decisionOf(plan, row, type) === null ? SECTION_DECISION[type] : null),
     confirmProtected: (row: SectionRow) => {
       setConfirming(null);
-      change(toggle(plan, row, type));
+      if (confirming !== null) change(decide(plan, row, confirming.decision, type));
     },
     cancelProtected: () => setConfirming(null),
     decide: (row: SectionRow, decision: Decision | null) =>
@@ -52,7 +55,7 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
     forget: (key: string) => {
       setPlan((now) => forget(now, key));
       setHistory((past) => past.map((each) => forget(each, key)));
-      setConfirming((now) => (now === key ? null : now));
+      setConfirming((now) => (now?.key === key ? null : now));
     },
     ran: (done: readonly string[], whole: boolean) => {
       setHistory([]);

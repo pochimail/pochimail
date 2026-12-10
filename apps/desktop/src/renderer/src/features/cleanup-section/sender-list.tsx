@@ -6,12 +6,17 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { ActMenu } from "./act-menu.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
 export interface RowControls {
   readonly decisionOf: (row: SectionRow) => Decision | null;
   readonly onPick: (row: SectionRow) => void;
+  readonly acts: (row: SectionRow) => readonly Decision[];
+  readonly onChoose: (row: SectionRow, decision: Decision) => void;
+  readonly actOpen: string | null;
+  readonly onActOpen: (key: string | null) => void;
   readonly onOpen: (row: SectionRow) => void;
   readonly focused: string | null;
   readonly opened: string | null;
@@ -150,10 +155,16 @@ function SenderRow({
             </span>
           </span>
         </div>
-        {decision !== null && (
-          <span className="shrink-0 text-caption font-semibold text-pick-ink">
-            {t(`section.decision.${decision}`)}
-          </span>
+        {controls && (
+          <ActMenu
+            name={name ?? row.senderKey}
+            decision={decision}
+            acts={controls.acts(row)}
+            open={controls.actOpen === key}
+            onOpenChange={(open) => controls.onActOpen(open ? key : null)}
+            onChoose={(chosen) => controls.onChoose(row, chosen)}
+            t={t}
+          />
         )}
       </div>
       {controls?.confirming === key && <ProtectedConfirm row={row} controls={controls} t={t} />}

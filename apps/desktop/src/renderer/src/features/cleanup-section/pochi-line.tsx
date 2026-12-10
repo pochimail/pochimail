@@ -7,14 +7,9 @@ import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { SectionTotals } from "./section-plan.ts";
 import type { PlanOutcome } from "./use-section-actions.ts";
-
-const NEXT: Record<CleanupType, CleanupType | null> = {
-  notification: "newsletter",
-  newsletter: "promotion",
-  promotion: null,
-};
 
 function PochiLine({
   state,
@@ -72,8 +67,12 @@ const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
     : t("section.pochi.none", { count: totals.call.senders });
 
 function NextSection({ type, t }: { readonly type: CleanupType; readonly t: T }) {
-  const next = NEXT[type];
-  if (next === null) return null;
+  const moves = useCleanupMoves();
+  const next =
+    moves.status === "ready"
+      ? moves.cleanup.moves.find((move) => move.type !== type)?.type
+      : undefined;
+  if (next === undefined) return null;
   return (
     <Button asChild variant="secondary">
       <Link to="/type/$typeId" params={{ typeId: next }} search={carryAccount}>
