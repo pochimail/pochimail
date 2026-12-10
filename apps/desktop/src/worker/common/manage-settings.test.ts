@@ -19,7 +19,6 @@ settingsStoreContract(createInMemorySettingsStore);
 
 const WS = "ws-1" as WorkspaceId;
 
-/** A store that still holds a row written before autonomy and capabilities existed. */
 const legacyStore = (row: unknown): SettingsStore & { saved: () => unknown } => {
   let current = row;
   return {

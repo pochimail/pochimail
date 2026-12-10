@@ -8,10 +8,6 @@ export type StorageCallDeps = {
   isAppUrl: (url: string) => boolean;
 };
 
-/**
- * The prompt's four calls to main (ADR 0005). Arguments are validated again inside the gate; answers are a status or an
- * outcome word, never key material. Calls from any frame that is not the app's own page are refused.
- */
 export const registerStorageCalls = ({ ipc, gate, isAppUrl }: StorageCallDeps): void => {
   const guarded = onlyFromAppPage(isAppUrl);
   ipc.handle(

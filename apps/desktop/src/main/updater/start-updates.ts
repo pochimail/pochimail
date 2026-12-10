@@ -18,27 +18,19 @@ const realTimer: Timer = {
 };
 
 export type StartUpdatesDeps = Pick<UpdateCallDeps, "ipc" | "openExternal" | "isAppUrl"> & {
-  /** The slice of Electron's `app` this needs. The schedule stops when the app quits. */
   app: {
     getVersion(): string;
     getPath(name: "userData"): string;
     on(event: "will-quit", listener: () => void): unknown;
   };
-  /** True only in a build made by the release workflow (`POCHIMAIL_RELEASE_BUILD`, replaced at build time). */
   releaseBuild?: boolean;
   env?: { readonly POCHIMAIL_SMOKE?: string | undefined };
-  /** The open windows: each is told when the announcement may have changed. */
   windows: () => readonly { webContents: { send: (channel: string) => void } }[];
   timer?: Timer;
   logger: Logger;
   fetch?: StreamFetch;
 };
 
-/**
- * Starts the update notice for this process and registers its calls. Dev, PR and smoke builds are never release builds, and
- * a release build launched by the packaging smoke stays quiet too: only a person's launch of a released app contacts GitHub.
- *
- */
 export const startUpdates = (deps: StartUpdatesDeps): void => {
   const read = createVersionFileReader({
     allowlist: egressPolicy.createForUpdateCheck(),

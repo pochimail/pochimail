@@ -17,7 +17,6 @@ async function run(argv: string[], overrides?: Parameters<typeof main>[2]) {
   return { code, text: `${lines.join("\n")}\n` };
 }
 
-// Each test runs the whole pipeline (about 1 s here, several on a loaded CI runner).
 const SLOW = 60_000;
 
 describe("pochi:run fixtures/mock", () => {
@@ -51,7 +50,6 @@ describe("pochi:run fixtures/mock", () => {
     "restores the mailbox exactly after undo (undo that leaves archived mail behind)",
     async () => {
       const r = await runScenario({ scale: "small" });
-      // Guards a vacuous pass: apply must really have changed the mailbox first.
       expect(r.applied.some((o) => o.status === "applied")).toBe(true);
       expect(r.changedByApply).toBe(true);
       expect(r.undone.every((o) => o.status === "undone")).toBe(true);

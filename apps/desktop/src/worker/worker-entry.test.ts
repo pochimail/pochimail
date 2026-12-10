@@ -48,7 +48,6 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** The real worker module over its real IPC layer, started exactly as main starts it. */
 const boot = async (databasePath: string, key: Buffer | undefined) => {
   const parent = Object.assign(new EventEmitter(), {
     postMessage: (message: unknown) => void sent.push(message),
@@ -137,7 +136,7 @@ describe("worker entry", () => {
 
   // Guards: a genuinely unusable database still gets a clear, closed failure.
   it("answers storage-unavailable when the handed path cannot be opened", async () => {
-    const databasePath = tempDir(); // a directory, not a database file
+    const databasePath = tempDir();
     const { client, close } = await boot(databasePath, randomBytes(32));
 
     expect(await client.call("accounts.connect", { provider: "google" })).toEqual({

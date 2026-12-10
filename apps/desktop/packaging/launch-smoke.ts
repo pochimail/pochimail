@@ -1,9 +1,5 @@
 import { spawn } from "node:child_process";
 
-/**
- * Starts a packaged app in smoke mode and waits for it to quit. Linux CI wraps this in xvfb-run and its chrome-sandbox helper is
- * not setuid, hence --no-sandbox there only. In smoke mode the app quits itself once the window has loaded.
- */
 export const launchSmoke = async (
   binary: string,
   env: Record<string, string> = {},

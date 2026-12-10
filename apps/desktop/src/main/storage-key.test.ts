@@ -11,7 +11,6 @@ import {
 } from "./storage-key.ts";
 
 const dbFor = (file: string) => join(dirname(file), "pochimail.db");
-/** Value of a successful load, or the typed error. */
 const load = async (vault: KeyVault, file: string, platform: NodeJS.Platform) => {
   const result = await loadOrCreateDatabaseKey(vault, file, platform, dbFor(file));
   return result.ok ? result.value : result.error;
@@ -26,7 +25,7 @@ describe("database key", () => {
     expect(first).toHaveLength(32);
     const stored = readFileSync(file);
     expect(stored.toString().startsWith("wrapped:")).toBe(true);
-    expect(stored.includes(first instanceof Buffer ? first : Buffer.alloc(0))).toBe(false); // the raw 32 bytes are not in the file
+    expect(stored.includes(first instanceof Buffer ? first : Buffer.alloc(0))).toBe(false);
     expect(await load(fakeVault(), file, "darwin")).toEqual(first);
   });
 
@@ -88,7 +87,7 @@ describe("database key", () => {
       },
     });
     expect(await load(reWrapping, file, "darwin")).toMatchObject({ reason: "key-file-invalid" });
-    expect(await load(fakeVault(), file, "darwin")).toEqual(first); // old copy intact
+    expect(await load(fakeVault(), file, "darwin")).toEqual(first);
     if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(existsSync(`${file}.tmp`)).toBe(false);
   });

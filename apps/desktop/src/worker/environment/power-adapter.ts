@@ -9,10 +9,8 @@ const START: PowerState = {
   batterySaver: false,
 };
 
-/** A `PowerMonitor` fed by main's power messages. Until the first one arrives the machine counts as plugged in and awake. */
 export const createMainPowerMonitor = (): {
   readonly monitor: PowerMonitor;
-  /** Takes any message from main; one that is not a valid power message is dropped. */
   readonly receive: (message: unknown) => void;
 } => {
   let state: PowerState = START;

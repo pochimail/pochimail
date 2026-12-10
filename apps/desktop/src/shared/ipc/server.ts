@@ -33,11 +33,6 @@ const failure = (id: number, code: RpcErrorCode, message: string): ServerMessage
   error: { code, message },
 });
 
-/**
- * Worker side. Every inbound message and every outbound result/event is validated against the shared contract; a bad
- * message gets a typed error (or is dropped if it has no id) and never reaches a handler. Closing the port stops every
- * subscription and the batcher.
- */
 export const serveRpc = (transport: Transport, handlers: Handlers): (() => void) => {
   const active = new Map<number, () => void>();
   const batcher = createEventBatcher<unknown>((events) =>
@@ -83,7 +78,6 @@ export const serveRpc = (transport: Transport, handlers: Handlers): (() => void)
     try {
       output = await handler(input.data);
     } catch {
-      // The cause may mention mail data: never forward it (AGENTS.md §5).
       post(failure(id, "HANDLER_FAILED", `${procedure} failed`));
       return;
     }
@@ -120,7 +114,6 @@ export const serveRpc = (transport: Transport, handlers: Handlers): (() => void)
       return;
     }
     const keyOf = schemas.coalesceKey as ((event: unknown) => string) | undefined;
-    // Registered before the handler runs, so a handler that emits synchronously is still tracked.
     const eventSchema = schemas.event;
     let stop: (() => void) | undefined;
     active.set(sub, () => stop?.());
@@ -128,7 +121,7 @@ export const serveRpc = (transport: Transport, handlers: Handlers): (() => void)
       stop = handler(input.data, (event) => {
         if (closed || !active.has(sub)) return;
         const checked = eventSchema.safeParse(event);
-        if (!checked.success) return; // a handler bug must not poison the stream; the event is dropped
+        if (!checked.success) return;
         if (!batcher.push(sub, checked.data, keyOf?.(checked.data)))
           failSubscription(sub, "OVERFLOW", `${topic}: renderer is not keeping up`);
       });
@@ -145,7 +138,6 @@ export const serveRpc = (transport: Transport, handlers: Handlers): (() => void)
       ? clientMessageSchema.safeParse(data)
       : ({ success: false } as const);
     if (!message.success) {
-      // Malformed envelope: answer with a typed error when we can tell which call it was, else drop it.
       const id = (data as { id?: unknown } | null)?.id;
       if (typeof id === "number" && Number.isInteger(id) && id >= 0)
         post(failure(id, "BAD_INPUT", "malformed message"));

@@ -21,7 +21,6 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-/** A cursor names the account being walked and that account's own position in it. */
 const splitCursor = (cursor: string | undefined): { index: number; inner: string | undefined } => {
   if (cursor === undefined) return { index: 0, inner: undefined };
   const bar = cursor.indexOf("|");
@@ -32,7 +31,6 @@ const splitCursor = (cursor: string | undefined): { index: number; inner: string
   };
 };
 
-/** What a list's header counts: the sidebar's decided mail of the type (a stored label alone is a default, not a type), or the mail a recommendation counted. */
 async function totalOf(
   { uow, workspaceId }: ReviewProcedureDeps,
   ids: readonly AccountIdType[],
@@ -51,19 +49,16 @@ async function totalOf(
   return counted.classified[type] ?? 0;
 }
 
-/** The next page is this account's next one, else the next account's first, else none. */
 const nextCursorOf = (inner: string | null, index: number, accounts: number): string | null => {
   if (inner !== null) return `${index}|${inner}`;
   return index + 1 < accounts ? String(index + 1) : null;
 };
 
-/** A page's position inside its account: a whole number, else the start. */
 const offsetOf = (inner: string | undefined): number => {
   const n = Number.parseInt(inner ?? "0", 10);
   return Number.isInteger(n) && n >= 0 ? n : 0;
 };
 
-/** The accounts' summaries added up, one row per type that holds mail, in the sidebar's order. */
 const totalsByType = (rows: readonly TypeSummary[]) =>
   EMAIL_TYPES.flatMap((type) => {
     const ofType = rows.filter((row) => row.category === type);
@@ -86,11 +81,6 @@ const accountIdsOf = (raw: readonly string[]): AccountIdType[] =>
     return parsed.ok ? [parsed.value] : [];
   });
 
-/**
- * The review lists (#133): the stored mail of one type, one row per sender, aggregated by the store (no email is
- * ever listed, and nothing waits on the provider). Whether a sender is protected is decided here from stored
- * signals, never by the screen. Names are a separate, live read (`review.senderNames`, ADR 0014).
- */
 export function createReviewProcedures(
   deps: ReviewProcedureDeps,
 ): Pick<
@@ -118,7 +108,6 @@ export function createReviewProcedures(
     }) => {
       const pageSize = limit ?? REVIEW_PAGE_SIZE;
       const ids = accountIdsOf(accountIds);
-      // The sidebar counts only mail with a decision; a stored label alone is a default, not a type.
       const total = await totalOf(deps, ids, type, review);
       const asOf = deps.clock.now().toISOString();
       const { index, inner } = splitCursor(cursor);

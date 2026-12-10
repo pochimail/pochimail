@@ -32,9 +32,7 @@ type Body<M extends Method> = Omit<Extract<HostRequest, { method: M }>, "id" | "
 type Pending = {
   readonly request: HostRequest;
   readonly settle: (result: ReturnType<typeof parse> | { ok: false; error: AiError }) => void;
-  /** Cancels the "no host" deadline while the request sits on a live port. */
   cancelDeadline: (() => void) | undefined;
-  /** The host has been sent the request, so a cancel must reach it too. */
   sent: boolean;
 };
 
@@ -42,14 +40,11 @@ const parse = (data: unknown) => hostResponseSchema.safeParse(data);
 
 export interface ModelsControl {
   status(): Promise<ModelsStatus>;
-  /** `choice`: the generative model the person picked, if any. */
   start(choice?: string): Promise<void>;
   retry(): Promise<void>;
-  /** False when the host refused: the tier may not run that model. */
   select(modelId: string | null): Promise<boolean>;
   verify(): Promise<void>;
   remove(modelId: string): Promise<void>;
-  /** Called after a restarted host has been told to carry on (the status may have changed under the screens). */
   onRestart(listener: () => void): void;
 }
 
@@ -57,23 +52,12 @@ export interface ModelHostClient {
   readonly classifier: Classifier;
   readonly llm: JsonLlmProvider;
   readonly embedder: Embedder;
-  /**
-   * Main hands the worker a fresh port every time the host (re)starts. Requests that were waiting or in flight on the
-   * previous port are sent again on this one, so a host crash is invisible to the scan (ADR 0002).
-   */
   attach(transport: Transport): void;
-  /** The first-launch model download. `status` answers `unavailable` when there is no host. */
   readonly models: ModelsControl;
-  /** Tells the host to forget what it remembers of mail; resolves once it did, or at once if there is no host. */
   clearCache(): Promise<void>;
-  /** Main stopped restarting the host: fail what waits, and every request until a new port arrives. */
   markUnavailable(): void;
 }
 
-/**
- * Worker side of the model host link. While no host is connected a request waits up to `waitMs` (a restart takes
- * seconds) and then fails as `AiUnavailable`, which the scan pipeline already treats as retryable.
- */
 export const createModelHostClient = (options: {
   timer: Timer;
   waitMs?: number;
@@ -85,7 +69,6 @@ export const createModelHostClient = (options: {
   let unavailable = false;
   let nextId = 0;
   let attachments = 0;
-  /** What the person asked of the models; a restarted host has forgotten it and is told again. */
   let wanted = false;
   let choice: string | undefined;
   const restartListeners: (() => void)[] = [];
@@ -97,9 +80,7 @@ export const createModelHostClient = (options: {
     try {
       transport?.post(entry.request);
       entry.sent = transport !== undefined;
-    } catch {
-      // The port just closed; the close handler below puts the request back to waiting.
-    }
+    } catch {}
   };
   const armDeadline = (id: number, entry: Pending): void => {
     entry.cancelDeadline = options.timer.set(() => {
@@ -127,7 +108,6 @@ export const createModelHostClient = (options: {
       const onAbort = (): void => {
         if (pending.delete(id)) {
           entry.cancelDeadline?.();
-          // The host stops generating or embedding, freeing the model for the next request.
           if (entry.sent) transport?.post({ id, method: "cancel" } satisfies HostRequest);
           resolve({ ok: false, error: new Cancelled() });
         }
@@ -145,7 +125,6 @@ export const createModelHostClient = (options: {
     return name === "invalid_output" && invalid ? invalid() : new AiUnavailable();
   };
 
-  /** `invalid` is what the host's `invalid_output` becomes: only a structured request can get one. */
   const asResult = async <T, E extends AiError | AiInvalidOutput = AiError>(
     reply: Promise<ReturnType<typeof parse> | { ok: false; error: AiError }>,
     schema: z.ZodType<T>,
@@ -207,7 +186,6 @@ export const createModelHostClient = (options: {
       verify: async () => void (await call("models-verify", {}, never)),
       remove: async (modelId) => {
         const answer = await asResult(call("models-delete", { modelId }, never), z.boolean());
-        // Deleting what is in use leaves nothing to run: a restart must not download it again by itself.
         if (answer.ok && answer.value) wanted = false;
       },
       onRestart: (listener) => void restartListeners.push(listener),
@@ -238,7 +216,6 @@ export const createModelHostClient = (options: {
         for (const [id, entry] of pending) armDeadline(id, entry);
       });
       for (const entry of pending.values()) send(entry);
-      // A host that crashed (for example in the accelerator probe) comes back with no download running: tell it again.
       if (attachments++ === 0) return;
       if (wanted) void call("models-start", startBody(), never);
       for (const listener of restartListeners) listener();

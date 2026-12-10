@@ -9,10 +9,8 @@ import type { DatabaseKeyError } from "./storage-key.ts";
 import { linkWorkerOnEveryLoad } from "./worker-link.ts";
 import { bootWorker } from "./worker-start.ts";
 
-/** A worker that dies this many times without staying up for `STABLE_MS` is left dead and logged. */
 const MAX_RESTARTS = 3;
 const STABLE_MS = 60_000;
-/** How long a worker may take to release the database before it is stopped anyway. */
 const SHUTDOWN_GRACE_MS = 3_000;
 
 export type WindowPort = {
@@ -20,7 +18,6 @@ export type WindowPort = {
   once: (event: "closed", listener: () => void) => unknown;
 };
 
-/** Everything that touches the OS, so the order of startup and shutdown can be driven without Electron. */
 export type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   forkWorker: () => HostProcess;
   forkModelHost: () => HostProcess;
@@ -28,12 +25,9 @@ export type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   timer: Timer;
   secrets: SecretVault;
   databasePath: string;
-  /** The storage gate: waits for the person's choice, then hands a fresh copy of the key each time. */
   loadKey: () => Promise<Result<Buffer | undefined, DatabaseKeyError>>;
   openExternal: (url: string) => Promise<void>;
-  /** The folder dialog the worker asks for when the person saves documents. */
   chooseFolder?: () => Promise<string | null>;
-  /** Wires per-worker main-side services (power state, notifications) to a freshly forked worker; returns how to unwire them. */
   attachToWorker?: (worker: HostProcess, window: W) => () => void;
   logger: Logger;
 };
@@ -46,11 +40,6 @@ type Running = {
   booted: Promise<boolean>;
 };
 
-/**
- * One worker (with its model host) per window. The key comes from the storage gate for every start, so a second window
- * and a restarted worker reuse the person's one choice. An unexpected exit restarts the worker and reloads the page so it
- * gets a fresh port; closing a window, or quitting, asks the worker to release the database before stopping it.
- */
 export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyclePorts<W>) => {
   const { logger, timer } = ports;
   const closers = new Set<() => Promise<void>>();
@@ -101,7 +90,6 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
         }),
       };
       current = running;
-      // The budget recovers once a worker has stayed up for STABLE_MS since it was started, not since it was forked.
       void running.booted.then((started) => {
         if (!started || stopped) return;
         cancelStable = timer.set(() => {
@@ -114,7 +102,6 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
       worker.on("exit", () => {
         running.stop();
         markExited();
-        // A worker stopped because it has no key is not restarted: it would only fail the same way.
         void running.booted.then((started) => {
           if (started && closing === undefined && current === running) restart();
         });
@@ -130,7 +117,6 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
       }
       logger.warn("worker exited, restarting", { operation: "worker" });
       launch();
-      // The old page port died with the worker; a load hands the page a new one.
       if (!window.webContents.isDestroyed()) window.webContents.reload();
     };
 
@@ -161,7 +147,6 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
 
   return {
     connect,
-    /** Resolves once every worker has released its database (or the grace period ended). Call before the app quits. */
     shutdown: async (): Promise<void> => {
       await Promise.all([...closers].map((close) => close()));
     },

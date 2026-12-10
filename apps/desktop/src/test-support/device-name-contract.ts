@@ -4,7 +4,6 @@ import { DEVICE_NAMES, type DeviceName } from "#shared/platform-port.ts";
 
 export type DeviceNameFor = (os: unknown) => DeviceName;
 
-/** Reusable by the desktop adapter and any M2 platform adapter: no adapter-specific imports. */
 const deviceNameChecks: readonly Check<DeviceNameFor>[] = [
   check(
     "falls back to 'device' when the OS is missing or unknown (guards 'undefined' in copy)",
@@ -25,7 +24,6 @@ const deviceNameChecks: readonly Check<DeviceNameFor>[] = [
   ),
 ];
 
-/** Contract for any OS-to-device-name mapping. */
 export function deviceNameContract(make: () => DeviceNameFor): void {
   registerContract("Device name contract", deviceNameChecks, make);
 }

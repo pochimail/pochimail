@@ -23,10 +23,6 @@ type Listener = {
   onError: ((error: RpcError) => void) | undefined;
 };
 
-/**
- * Renderer side. Validates input before it leaves the page and output/events before they reach a screen; every failure
- * is an `RpcError` with a stable code. Acks each batch after delivering it, which is what lets the worker keep sending.
- */
 export const createRpcClient = (transport: Transport, options: { timeoutMs?: number } = {}) => {
   const timeoutMs = options.timeoutMs ?? 5000;
   let nextId = 0;
@@ -77,7 +73,6 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
             try {
               listener.onEvent(checked.data as never);
             } catch {
-              // One screen's bug must not drop the rest of the batch.
               listener.onError?.(
                 new RpcError("HANDLER_FAILED", `listener for ${listener.topic} threw`),
               );
@@ -86,13 +81,10 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
             listener.onError?.(new RpcError("BAD_OUTPUT", `invalid event on ${listener.topic}`));
         }
       } finally {
-        // Always ack, even when a screen's listener throws: a missing ack would stall the worker's window for good.
         if (!closed) {
           try {
             post({ kind: "ack" });
-          } catch {
-            // The connection is gone; there is nowhere to ack to.
-          }
+          } catch {}
         }
       }
     } else {
@@ -146,7 +138,6 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
       });
     },
 
-    /** Returns the unsubscribe function. Throws `RpcError("BAD_INPUT")` synchronously when the input is invalid. */
     subscribe: <N extends SubscriptionName>(
       topic: N,
       input: SubInputOf<N>,
@@ -170,9 +161,7 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
         if (!listeners.delete(id) || closed) return;
         try {
           post({ kind: "unsubscribe", id });
-        } catch {
-          // The connection is gone; the worker will tear down on close.
-        }
+        } catch {}
       };
     },
   };

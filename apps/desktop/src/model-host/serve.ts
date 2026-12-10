@@ -12,15 +12,11 @@ import {
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
 import type { ModelProvisioner } from "./provisioner.ts";
 
-/** What the model host runs: the local models (ADR 0006), or stubs from the fake adapters (dev/E2E). */
 export interface ModelHostEngine {
-  /** Absent until the real classifier exists (M3): `classify` then answers `unavailable`. */
   readonly classifier?: Classifier;
   readonly llm: JsonLlmProvider;
   readonly embedder: Embedder;
-  /** Forgets whatever the engine remembered of mail; absent when it remembers nothing. */
   readonly clearCache?: () => void;
-  /** The first-launch download; absent in demo mode and when the owner points at model files by hand. */
   readonly models?: ModelProvisioner;
 }
 
@@ -112,18 +108,12 @@ const run = async (
   }
 };
 
-/**
- * Host side of the worker port: validates each request, runs it on the engine and answers. A bad message is dropped,
- * a `cancel` aborts the request it names, and an engine that throws is answered `unavailable`: the host never exits.
- */
 export const serveModelHost = (transport: Transport, engine: ModelHostEngine | undefined): void => {
   const running = new Map<number, () => void>();
   const respond = (response: HostResponse): void => {
     try {
       transport.post(response);
-    } catch {
-      // The worker went away; nothing to answer.
-    }
+    } catch {}
   };
   transport.onMessage((data) => {
     const request = hostRequestSchema.safeParse(data);

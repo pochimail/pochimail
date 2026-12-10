@@ -22,11 +22,9 @@ export interface ApplyProcedureDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly providerFor: (account: Account) => MailProvider;
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
-  /** An action was approved while the provider was unreachable: it waits, and the connection watch starts. */
   readonly onQueued: () => void;
 }
 
-/** People mail is never touched by a clean-up, even with the person's approval (ADR 0012). */
 export const PROTECTED_CATEGORIES: readonly EmailType[] = ["personal"];
 
 const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
@@ -34,10 +32,6 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-/**
- * One idempotency key per (account, kind, messages): a double click reaches the provider once. A key whose
- * action was undone is spent (ApplyAction never re-runs it), so applying the same messages again takes the next one.
- */
 async function idempotencyKey(
   deps: ApplyProcedureDeps,
   accountId: string,
@@ -45,7 +39,6 @@ async function idempotencyKey(
   messageIds: readonly MessageId[],
   label: string | undefined,
 ): Promise<string> {
-  // The label is folded into the digest, so the log never holds its text in a key.
   const digest = createHash("sha256")
     .update([...[...messageIds].sort(), label ?? ""].join(","))
     .digest("hex");
@@ -56,7 +49,6 @@ async function idempotencyKey(
   }
 }
 
-/** The command a request stands for: the person's "label" is the provider's apply-label. */
 const commandOf = (input: InputOf<"cleanup.apply">, messageIds: readonly MessageId[]): Command =>
   input.kind === "label"
     ? {
@@ -66,13 +58,8 @@ const commandOf = (input: InputOf<"cleanup.apply">, messageIds: readonly Message
       }
     : { kind: input.kind, messageIds: [...messageIds] };
 
-/**
- * `cleanup.apply`: reads each message's category, signals and confidence from the store (never from the
- * renderer), drops what is protected or not this account's, and runs the rest as one action.
- */
 export function createApplyProcedure(deps: ApplyProcedureDeps) {
   const { uow, workspaceId } = deps;
-  // One instance per account keeps ApplyAction's in-flight map, so a double click shares one attempt.
   const appliers = new Map<string, ApplyAction>();
   const applierFor = (account: Account): ApplyAction => {
     let applier = appliers.get(account.id);
@@ -88,15 +75,10 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     return applier;
   };
 
-  /** A sender the person marked Keep is never unsubscribed from (ADR 0013). */
   const isKept = async (accountId: AccountId, senderHash: string): Promise<boolean> =>
     senderHash !== "" &&
     unwrapOrThrow(await uow.reads.keepRules.list(workspaceId, accountId, senderHash)).length > 0;
 
-  /**
-   * Keeps the messages of this account that no protection stops; the rest are counted as refused. A protecting signal
-   * stops nothing the person confirmed by hand (`includeProtected`); people mail always stops, and Keep stops an unsubscribe.
-   */
   const vet = async (
     accountId: AccountId,
     { messageIds: requested, kind, includeProtected }: InputOf<"cleanup.apply">,
@@ -130,7 +112,6 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     return { allowed, categories: [...categories], refused: refused + ids.length - allowed.length };
   };
 
-  /** Messages of a failed action that were applied before it failed keep their undo and count as applied. */
   const appliedBeforeFailure = async (key: string): Promise<number> => {
     const entries = unwrapOrThrow(await uow.reads.actionLog.listForKey(workspaceId, key));
     return entries
@@ -179,7 +160,6 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       deps.onQueued();
       return { batchId, applied: 0, queued: allowed.length, refused, failed: 0 };
     }
-    // An action that was already applied answers with its own batch, so the screen undoes the right one.
     const first = unwrapOrThrow(await uow.reads.actionLog.get(workspaceId, outcome.logId));
     return {
       batchId: first.batchId ?? batchId,

@@ -1,13 +1,10 @@
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
-/** How one sync ended, as a closed set the screen can explain; never a provider message, URL or token. */
 const syncResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("completed"), stored: count, restarted: z.boolean() }),
-  /** The first scan is the sync until it has finished; its own progress shows it. */
   z.object({ status: z.literal("first-scan") }),
   z.object({ status: z.literal("paused") }),
-  /** Epoch milliseconds when sync resumes by itself. */
   z.object({ status: z.literal("rate-limited"), resumeAt: count }),
   z.object({ status: z.literal("needs-reauth") }),
   z.object({ status: z.literal("offline") }),
@@ -15,7 +12,6 @@ const syncResultSchema = z.discriminatedUnion("status", [
 ]);
 
 export const syncQueries = {
-  /** Read-only: whether each account is syncing and how its last sync ended, so a screen can show it after a reload. */
   "sync.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
@@ -31,7 +27,6 @@ export const syncQueries = {
 } as const;
 
 export const syncMutations = {
-  /** Syncs the account named, or every account when none is; the same sync the scheduler runs, never a second one at once. */
   "sync.now": {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({
@@ -44,6 +39,5 @@ export const syncChangedEvent = z.object({
   type: z.literal("SyncChanged"),
   accountId,
   running: z.boolean(),
-  /** Present when the sync ended. */
   result: syncResultSchema.optional(),
 });

@@ -36,7 +36,6 @@ const outRoot = resolve(
 
 export default defineConfig(({ command }) => ({
   main: {
-    // The update notice runs only in a build made by the release workflow (#300).
     define: {
       __POCHIMAIL_RELEASE__: JSON.stringify(isReleaseBuild(process.env)),
       ...e2eSeamDefine(process.env),
@@ -59,7 +58,6 @@ export default defineConfig(({ command }) => ({
       outDir: resolve(outRoot, "preload"),
       rollupOptions: {
         input: { index: resolve(import.meta.dirname, "src/preload/preload.ts") },
-        // Sandboxed preloads must be CommonJS.
         output: { format: "cjs", entryFileNames: "[name].cjs" },
       },
     },

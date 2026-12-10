@@ -15,18 +15,10 @@ import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 const DAY_MS = 86_400_000;
 
 export interface SignalRefresh {
-  /** Resolves once every refresh running now has ended (orderly shutdown, tests). */
   idle(): Promise<void>;
-  /** Cancels what runs, stops the daily schedule and waits for the runs to end. */
   stop(): Promise<void>;
 }
 
-/**
- * Keeps the stored signals current as mail ages (the lists and the Overview read them): every account is refreshed
- * once the worker starts, after each completed scan, and then every day. One refresh runs per account at a time and
- * a request that arrives meanwhile is dropped (the next one covers it); the daily run leaves an account whose scan
- * is running alone. A failure is logged, never fatal.
- */
 export function wireSignals(options: {
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly uow: WorkflowUnitOfWork;

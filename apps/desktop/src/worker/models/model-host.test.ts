@@ -50,7 +50,6 @@ const wire = (engineFor: (generation: number) => Classifier, options: { waitMs?:
 
 describe("model host process", () => {
   it("killing the host does not take the worker down: it restarts and the scan continues (guards a model crash ending the scan or the app)", async () => {
-    // The first host hangs on its first request, as a model stuck mid-inference would; the second one answers.
     const wired = wire((generation) =>
       generation === 0
         ? { classify: () => new Promise(() => {}) }
@@ -78,9 +77,7 @@ describe("model host process", () => {
     await vi.waitFor(() => expect(wired.hosts).toHaveLength(1));
     wired.hosts[0]?.kill();
 
-    // The worker keeps answering while the host is gone...
     expect(await rpc.call("app.state")).toMatchObject({ status: "ready" });
-    // ...and once the supervisor has restarted the host the same scan finishes.
     wired.timer.advance(500);
     await vi.waitFor(() => expect(events).toContain("ScanCompleted"));
     await app.idle();
@@ -95,8 +92,8 @@ describe("model host process", () => {
     const wired = wire(() => createGroundTruthClassifier(labels));
     expect(wired.hosts).toHaveLength(1);
     wired.hosts[0]?.mute();
-    wired.timer.advance(5_000); // ping goes unanswered
-    wired.timer.advance(5_000); // the next beat finds it unanswered and replaces it
+    wired.timer.advance(5_000);
+    wired.timer.advance(5_000);
     wired.timer.advance(500);
     expect(wired.hosts).toHaveLength(2);
     wired.supervisor.stop();
@@ -178,7 +175,7 @@ describe("model host process", () => {
       factory.hosts[i]?.kill();
       timer.advance(15_000);
     }
-    expect(factory.hosts).toHaveLength(3); // no fourth fork
+    expect(factory.hosts).toHaveLength(3);
     expect(toWorker).toContainEqual({ type: "model-host-unavailable" });
     expect(await waiting).toEqual({ ok: false, error: expect.any(AiUnavailable) });
     supervisor.stop();

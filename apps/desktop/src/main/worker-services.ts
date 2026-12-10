@@ -18,11 +18,6 @@ export interface WorkerServicesDeps {
   readonly openScreen: (screen: NotificationScreen) => void;
 }
 
-/**
- * The main-side services one worker is wired to each time it starts (a restart wires the new worker again): its
- * notifications, the machine's power state and what the window is doing (polling follows the window, ADR 0004).
- * Returns how to unwire them.
- */
 export const attachWorkerServices = (
   deps: WorkerServicesDeps,
   worker: WorkerPort,

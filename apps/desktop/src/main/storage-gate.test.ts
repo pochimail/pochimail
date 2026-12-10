@@ -8,7 +8,6 @@ import { openEncrypted } from "#worker/storage-proof.ts";
 import { createStorageGate } from "./storage-gate.ts";
 import type { KeyVault } from "./storage-key.ts";
 
-// Each passphrase check runs the real scrypt (128 MiB); a loaded CI machine needs more than the default 5 seconds.
 vi.setConfig({ testTimeout: 60_000 });
 
 const PASSPHRASE = "correct horse battery staple";
@@ -37,7 +36,6 @@ const keyOf = async (gate: ReturnType<typeof setup>["gate"]) => {
   if (!loaded.ok || loaded.value === undefined) throw new Error("expected a key");
   return loaded.value;
 };
-/** True when the promise has not settled after the event loop turned a few times. */
 const stillPending = async (promise: Promise<unknown>) => {
   let settled = false;
   void promise.then(() => (settled = true));
@@ -124,7 +122,7 @@ describe("storage gate: basic-text", () => {
     expect(await gate.setPassphrase(WRONG)).toBe("failed");
     expect(await gate.unlock(PASSPHRASE)).toBe("failed");
     expect(filesIn(directory)).toEqual(["storage-protection.json"]);
-    expect(await open().storeUnprotected()).toBe("failed"); // locked, not choosable
+    expect(await open().storeUnprotected()).toBe("failed");
     expect(filesIn(directory)).toEqual(["storage-protection.json"]);
   });
 
@@ -133,7 +131,7 @@ describe("storage gate: basic-text", () => {
     const { gate, directory } = setup();
     for (const bad of [
       "short",
-      "elevenchars", // one under the minimum of 12
+      "elevenchars",
       "x".repeat(257),
       12345678,
       undefined,
@@ -244,7 +242,7 @@ describe("storage gate: logs", () => {
     const locked = good.open();
     await locked.unlock(WRONG);
     await locked.unlock(PASSPHRASE);
-    await good.open().unlock(PASSPHRASE); // closed question
+    await good.open().unlock(PASSPHRASE);
 
     const brokenDirectory = join(good.directory, "missing", "deeper");
     const broken = setup();

@@ -24,14 +24,12 @@ const ACCOUNT = mailbox.accounts[0]?.id ?? "";
 const ACCOUNT_SIZE = mailbox.labels.messages.filter((l) => l.accountId === ACCOUNT).length;
 const PAGE = 20;
 
-/** The ground-truth engine that counts the messages it infers and holds each call until the test lets it go. */
 const engine = () => {
   const inner = createGroundTruthClassifier(labels);
   const state = {
     inferred: 0,
     inFlight: 0,
     peak: 0,
-    /** In-flight calls (itself included) at the moment each call started. */
     startedWith: [] as number[],
     hold: false,
     release: [] as (() => void)[],
@@ -46,7 +44,7 @@ const engine = () => {
       for (const waiter of state.waiting.filter(({ min }) => state.inFlight >= min))
         waiter.resolve();
       if (state.hold) await new Promise<void>((resolve) => state.release.push(resolve));
-      else await Promise.resolve(); // no real clock: a loaded machine cannot make the engine slower than the event loop
+      else await Promise.resolve();
       state.inFlight -= 1;
       return inner.classify(messages, signal);
     },
@@ -54,7 +52,6 @@ const engine = () => {
   const letGo = () => {
     for (const resolve of state.release.splice(0)) resolve();
   };
-  /** Settles once that many calls are in flight at the same time: the scan's own progress, not a clock, decides when. */
   const running = (min: number) =>
     state.inFlight >= min
       ? Promise.resolve()

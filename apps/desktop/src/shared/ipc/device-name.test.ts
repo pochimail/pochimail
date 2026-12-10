@@ -5,10 +5,8 @@ import { createRpcClient } from "./client.ts";
 import { serveRpc } from "./server.ts";
 import { fromDomPort, type Transport } from "./transport.ts";
 
-// The exported suite is the same one M2 adapters will run: no desktop-specific test helpers.
 deviceNameContract(() => (os) => createPlatformAdapter(os, "/fake/pochimail-data").deviceName());
 
-/** A real two-ended port pair: a server's reply must never be fed back into itself. */
 const loopback = () => {
   const { port1, port2 } = new MessageChannel();
   port1.start();

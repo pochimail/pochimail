@@ -62,9 +62,7 @@ test("a CSP error logged before any listener exists is still reported", async ()
       void window.loadURL(`data:text/html,${encodeURIComponent(page)}`);
     });
     const early = await opened;
-    // The buffer holds the message however late it is read.
     await expect.poll(() => loggedProblems(early)).toEqual([expect.stringContaining("csp:")]);
-    // A listener added now, as the harness used to do once the window was up, hears nothing: the message is past.
     const late: string[] = [];
     early.on("console", (message) => late.push(message.text()));
     await early.waitForTimeout(200);

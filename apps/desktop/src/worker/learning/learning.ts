@@ -11,10 +11,6 @@ import type { Clock } from "@pochimail/kernel/clock";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 
-/**
- * On-device learning (#287): the person's corrections as rules, keyed by the sender hash stored with each message. The
- * learned layer goes in front of whatever classifies (the model host), and `record` is what a correction calls.
- */
 export function createLearning(options: {
   readonly rules: LearnedRuleRepository;
   readonly uow: WorkflowUnitOfWork;

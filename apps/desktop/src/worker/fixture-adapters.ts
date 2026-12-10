@@ -41,19 +41,15 @@ export interface FixtureAdapterOptions {
   readonly timer: Timer;
   readonly logger: Logger;
   readonly deviceName: () => DeviceName;
-  /** Answers classification; in the app this is the model host link. */
   readonly classifier: Classifier;
   readonly newJobId: () => string;
-  /** Messages per provider page (default 100), and how long each takes to arrive so a scan stays in progress (E2E; default none). */
   readonly pageSize?: number;
   readonly pageDelayMs?: number;
-  /** How many documents the demo library holds (default: a few for `small`, a few thousand for `full`). */
   readonly documents?: number;
 }
 
 const hostOf = (from: string) => from.split("@").at(-1) ?? "";
 
-/** How many of the fixture's own clean-up candidates the demo history already carried out. */
 export const DEMO_HISTORY_CAPS = { archived: 120, trashed: 40, unsubscribed: 30 } as const;
 
 interface DemoPick {
@@ -61,10 +57,6 @@ interface DemoPick {
   readonly message: FixtureMessage["message"];
 }
 
-/**
- * The demo's past actions, picked in file order from the first account's labels (oldest first): the oldest documents
- * to Trash, then the fixture's archive and unsubscribe candidates. Only the first account carries history.
- */
 function pickDemoHistory(mailbox: GeneratedMailbox, account: FixtureAccount): DemoPick[] {
   const labels = new Map(mailbox.labels.messages.map((l) => [l.messageId, l]));
   const picked: DemoPick[] = [];
@@ -95,9 +87,7 @@ function pickDemoHistory(mailbox: GeneratedMailbox, account: FixtureAccount): De
   return picked;
 }
 
-/** One batch entry per reversible kind, one per unsubscribe sender in one shared batch (the figure counts entries). */
 function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): ActionLog[] {
-  // One fixed moment before "today" inside the fixture: the history is past, and deterministic.
   const at = new Date(FIXTURE_NOW - 86_400_000).toISOString();
   const entries: ActionLog[] = [];
   for (const kind of ["trash", "archive"] as const) {
@@ -120,7 +110,6 @@ function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): A
       }),
     );
   }
-  // The reason is ApplyAction's.
   let n = 0;
   for (const p of picked) {
     if (p.kind !== "unsubscribe") continue;
@@ -145,15 +134,10 @@ function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): A
   return entries;
 }
 
-/**
- * The fixture bundle (dev/E2E only): the mock dataset of brief §6 as two accounts, an in-memory store and queue, no
- * network and no real account. M2's SQLite and real provider adapters replace this bundle without touching the handlers.
- */
 export async function createFixtureAdapters(
   options: FixtureAdapterOptions,
 ): Promise<WorkerAdapters> {
   const mailbox = generateMailbox({ seed: DEMO_SEED, scale: options.scale });
-  // "Today" inside the fixture is fixed (ages and signals depend on it) but keeps moving, so retry back-off still elapses.
   const startedAt = Date.now();
   const clock: Clock = { now: () => new Date(FIXTURE_NOW + (Date.now() - startedAt)) };
   const workspaceId = unwrap(WorkspaceId(mailbox.workspaceId));

@@ -13,14 +13,9 @@ import {
 
 type Patch = { readonly [K in keyof AppSettings]?: AppSettings[K] | undefined };
 
-/** A stored row that could not be parsed, as opposed to a database that could not be read. */
 const isUnreadableRow = (error: StorageError): boolean =>
   error.cause instanceof SyntaxError || error.cause instanceof z.ZodError;
 
-/**
- * Reads and patches the workspace settings; a patch only changes the fields it names.
- * Updates for one workspace run one at a time, so overlapping patches never overwrite each other's fields.
- */
 export class ManageSettings {
   private readonly queues = new Map<WorkspaceId, Promise<unknown>>();
 
@@ -28,7 +23,6 @@ export class ManageSettings {
 
   constructor(private readonly deps: { readonly store: SettingsStore; readonly logger?: Logger }) {}
 
-  /** A row that cannot be parsed reads as the defaults, without writing, and is logged once per workspace. */
   async get(workspaceId: WorkspaceId): AsyncResult<AppSettings, StorageError> {
     const stored = await this.deps.store.get(workspaceId);
     if (stored.ok) return ok(normalizeSettings(stored.value));
@@ -46,7 +40,6 @@ export class ManageSettings {
     const run = (this.queues.get(workspaceId) ?? Promise.resolve()).then(() =>
       this.apply(workspaceId, patch),
     );
-    // A rejected update must not block the next one.
     const tail = run.then(
       () => undefined,
       () => undefined,

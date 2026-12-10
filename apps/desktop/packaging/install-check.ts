@@ -8,10 +8,6 @@ import { releaseOsOf } from "./release-assets.ts";
 import { recordedSigningMode } from "./signing-mode.ts";
 import { verifySignature } from "./verify-signature.ts";
 
-/**
- * CI step: installs each artifact this OS ships the way a person would, launches it, and checks that its window loads and that
- * it reports the version in package.json. Signature checks run only on a signed build (the signing mode of #298).
- */
 const appDir = join(import.meta.dirname, "..");
 const os = releaseOsOf(process.platform);
 const expected = (

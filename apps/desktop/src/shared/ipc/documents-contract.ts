@@ -7,12 +7,9 @@ import { PREVIEW_MAX_BYTES } from "@pochimail/documents/use-cases/read-saved-doc
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
-/** The Documents screen's reads. Split from contract.ts to keep both files short. */
 const documentFilter = {
   accountIds: z.array(accountId).max(100),
-  /** The sender's registrable domain; empty for senders whose domain is not known yet. */
   domain: z.string().max(255).optional(),
-  /** `2026` or `2026-03`. */
   datePrefix: z
     .string()
     .regex(/^\d{4}(-\d{2})?$/)
@@ -20,7 +17,6 @@ const documentFilter = {
 };
 
 const kind = z.enum(DOCUMENT_KINDS);
-/** Where the next go of a save starts: ids and a date, never a name. */
 const saveCursor = z.object({
   receivedAt: z.string().max(40),
   accountId,
@@ -28,14 +24,9 @@ const saveCursor = z.object({
   partId: z.string().min(1).max(200),
 });
 const year = z.string().regex(/^\d{4}$/);
-/** An encoded preview must fit the message limit (protocol.ts): base64 is four characters per three bytes. */
 const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
 
 export const documentsQueries = {
-  /**
-   * One page of stored attachments: kind, sender domain, date, size and the live name, with duplicates counted.
-   * `kind` shows one kind; `nextOffset` continues the same query.
-   */
   "documents.files": {
     input: z.object({
       ...documentFilter,
@@ -54,9 +45,7 @@ export const documentsQueries = {
             sizeBytes: z.number().int().nonnegative(),
             mimeType: z.string().max(255),
             extension: z.string().max(16),
-            /** The provider's file name: null without a connection. */
             name: z.string().max(1000).nullable(),
-            /** Other stored files with the same content. */
             duplicates: count,
           }),
         )
@@ -64,10 +53,6 @@ export const documentsQueries = {
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
-  /**
-   * The six kinds with how many documents each holds and how many are saved, the folder each is saved to and how
-   * many emails with a document are still to be read (their documents are not counted yet). From the store alone.
-   */
   "documents.kinds": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z.object({
@@ -81,18 +66,11 @@ export const documentsQueries = {
           }),
         )
         .max(DOCUMENT_KINDS.length),
-      /** The folder of every kind without one of its own; null until one is chosen. */
       fallback: z.string().max(1000).nullable(),
-      /** The rules as the person set them: what `settings.update` changes. */
       folders: documentFoldersSchema,
       unread: count,
     }),
   },
-  /**
-   * The issuers (sender domains) of one kind in one year, newest first, with their twelve months. Without `year`
-   * the newest year with documents is answered, and `years` lists them all. `domain` is empty when not known yet;
-   * `newest` is the message a display name is read from (`review.senderNames`).
-   */
   "documents.issuers": {
     input: z.object({
       accountIds: z.array(accountId).max(100),
@@ -109,11 +87,9 @@ export const documentsQueries = {
             domain: z.string().max(255),
             count,
             saved: count,
-            /** The size of these documents together, in bytes. */
             bytes: z.number().int().nonnegative(),
             months: z.array(z.object({ count, saved: count })).length(12),
             newest: z.object({ accountId, messageId: z.string().min(1).max(200) }),
-            /** The newest picture of this issuer saved on this device, to ask `documents.preview` for. */
             preview: z.object({ accountId, id: z.string().min(1).max(400) }).nullable(),
           }),
         )
@@ -121,7 +97,6 @@ export const documentsQueries = {
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
-  /** The bytes of a picture saved on this device, to draw it. `none`: nothing to show, a PDF included (ADR 0022). */
   "documents.preview": {
     input: z.object({ accountId, id: z.string().min(1).max(400) }),
     output: z.discriminatedUnion("status", [
@@ -129,7 +104,6 @@ export const documentsQueries = {
       z.object({ status: z.literal("none") }),
     ]),
   },
-  /** Contents stored more than once (same SHA-256), the biggest first. */
   "documents.duplicates": {
     input: z.object({
       accountIds: z.array(accountId).max(100),
@@ -150,24 +124,14 @@ export const documentsQueries = {
 } as const;
 
 export const documentsMutations = {
-  /**
-   * Reads the attachment metadata of one account's mail already stored, one bounded batch per call; call again
-   * while `more`. Only the MIME type, size, extension and the kind told from the name are kept.
-   */
   "documents.index": {
     input: z.object({ accountId }),
     output: z.object({ indexed: count, more: z.boolean() }),
   },
-  /** Main shows the folder dialog and the worker keeps the folder chosen there for the kind (null: the default folder). Cancelling keeps what was there. */
   "documents.chooseFolder": {
     input: z.object({ kind: kind.nullable() }),
     output: z.undefined(),
   },
-  /**
-   * Saves the documents that are not saved yet and match (nothing named: all of them), each into the folder of its
-   * kind, one go per call: call again with `after: next` until `next` is null, so each document is tried once. The
-   * same content is written once; `busy` while another save runs.
-   */
   "documents.save": {
     input: z.object({
       accountIds: z.array(accountId).max(100),

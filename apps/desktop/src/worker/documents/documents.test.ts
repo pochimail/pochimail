@@ -25,7 +25,6 @@ const folder = () => {
   return dir;
 };
 
-/** Every file under a folder, as a path relative to it, with "/" on every system. */
 const filesIn = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -53,12 +52,10 @@ const message = (id: string, day: number, owner: string) => ({
 const pdf = (n: number) => new Uint8Array(2000).fill(n);
 const SCAN = jpegHeader(1200, 1600, 50_000);
 
-/** Reads the attachments of the mail stored so far, as the screen does while emails with a document are unread. */
 const indexAll = async (h: RuntimeHarness, accountId: string) => {
   for (let more = true; more; ) more = (await h.client.call("documents.index", { accountId })).more;
 };
 
-/** One scanned account whose first message carries a PDF, a logo, a signature image, a pixel and a photo. */
 const scannedMailbox = async (address = ADDRESS) => {
   const h = await startRuntimeHarness();
   const gmail = h.mailbox(address);
@@ -129,7 +126,6 @@ describe("documents over the real worker", () => {
     expect(readFileSync(join(target, PDF_PATH))).toEqual(Buffer.from(pdf(1)));
     expect(await countOf(h, [accountId], "other")).toMatchObject({ count: 2, saved: 2 });
 
-    // The same bytes arrive in another message: written once, and the answer says so.
     gmail.add(message("m2", 3, ADDRESS));
     gmail.attach("m2", { name: "copy.pdf", mimeType: "application/pdf", bytes: pdf(1) });
     await h.client.call("scan.start", { accountId });

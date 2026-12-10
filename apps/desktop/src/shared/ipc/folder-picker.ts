@@ -11,11 +11,9 @@ const requestSchema = z.object({
 const responseSchema = z.object({
   id: z.number().int().nonnegative(),
   type: z.literal("choose-folder"),
-  /** The folder the person picked; null when they cancelled or the dialog failed. */
   folder: z.string().nullable(),
 });
 
-/** Main side: shows the OS folder dialog when the worker asks. The worker never learns a path the person did not pick. */
 export const serveFolderPicker = (
   transport: PickerTransport,
   choose: () => Promise<string | null>,
@@ -34,7 +32,6 @@ export const serveFolderPicker = (
   });
 };
 
-/** A dialog waits for a person: no timeout, but a closed window answers null from main. */
 export const createFolderPicker = (transport: PickerTransport): (() => Promise<string | null>) => {
   let nextId = 0;
   const pending = new Map<number, (folder: string | null) => void>();

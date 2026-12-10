@@ -5,7 +5,6 @@ import type { DomainError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 
-/** What a list needs to name a row: who sent each email, by id, live (the mailbox's display-fields port, structurally). */
 export interface DisplayReader {
   fetchDisplayFields(
     ids: readonly string[],
@@ -16,8 +15,6 @@ export interface DisplayReader {
 export interface ReviewProcedureDeps {
   readonly workspaceId: WorkspaceId;
   readonly uow: WorkflowUnitOfWork;
-  /** Where a sender's weekly volume ends. */
   readonly clock: Clock;
-  /** Reads sender names from the provider; without it the lists show no names. */
   readonly displayFor?: (account: Account) => DisplayReader;
 }

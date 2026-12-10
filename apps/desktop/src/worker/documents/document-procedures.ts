@@ -31,13 +31,11 @@ import { accountIdsOf } from "./account-ids.ts";
 import { createDocumentLibraryProcedures } from "./document-library-procedures.ts";
 import { indexAfterScan } from "./index-after-scan.ts";
 
-/** What the Documents screen needs: where candidates and saves are recorded, the provider's attachments, the folders and their dialog. */
 export interface DocumentAdapters {
   readonly store: SavedDocumentStore;
   readonly catalog: AttachmentCatalog;
   readonly attachments: AttachmentSource;
   readonly writer: FolderWriter;
-  /** Main shows the folder dialog: the folder, or null when the person cancelled. */
   readonly chooseFolder: () => Promise<string | null>;
 }
 
@@ -48,11 +46,9 @@ interface DocumentProcedureDeps {
   readonly preview: ReadSavedDocument;
   readonly save: SaveUnsavedDocuments;
   readonly chooseFolder: () => Promise<string | null>;
-  /** Stores the folders with one rule changed. */
   readonly keepFolders: (change: (current: DocumentFolders) => DocumentFolders) => Promise<void>;
 }
 
-/** The cursor a previous save answered, with its ids checked again. */
 const cursorOf = (raw: {
   receivedAt: string;
   accountId: string;
@@ -76,10 +72,6 @@ type Procedures = Pick<
   | "documents.save"
 >;
 
-/**
- * The Documents screen's procedures. Counts, years and issuers come from the store (no provider call); file names
- * are read from the provider while saving and never leave this process, to storage or to a log (ADR 0014).
- */
 const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
   const { workspaceId } = deps;
   const live = () => new AbortController().signal;
@@ -134,7 +126,6 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
   };
 };
 
-/** The Documents use cases wired to the adapters it is given, behind their procedures. */
 export const composeDocumentProcedures = (deps: {
   readonly adapters: {
     readonly documents?: DocumentAdapters | undefined;
@@ -158,7 +149,6 @@ export const composeDocumentProcedures = (deps: {
   const organization = {
     layout: async () => (await setting()).documentLayout ?? DEFAULT_DOCUMENT_LAYOUT,
     folders: async () => (await setting()).documentFolders,
-    /** "Account 2", never the address: the folder name is stored with the file's path (ADR 0014). */
     accountFolder: async (accountId: AccountId) => {
       const accounts = await uow.reads.accounts.list(workspaceId);
       const at = accounts.ok ? accounts.value.findIndex((a) => a.id === accountId) : -1;

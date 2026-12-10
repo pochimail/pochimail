@@ -58,7 +58,6 @@ test("Waiting on you opens a sheet of who waits, oldest first, that fits a 1024x
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setContentSize(1024, 768);
     });
-    // A screen no taller than 768 (macOS runners) keeps the window shorter: the sheet must fit whatever height it gets.
     await page.waitForFunction(() => innerWidth === 1024);
     const height = await page.evaluate(() => innerHeight);
     await page.getByRole("button", { name: copy("overview.see.waiting") }).click();

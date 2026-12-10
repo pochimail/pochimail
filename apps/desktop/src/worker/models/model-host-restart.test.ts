@@ -51,7 +51,6 @@ describe("a model host that crashes mid-download", () => {
       allowlist: egressPolicy.createForModelDownloads(),
       fetch: server.fetch,
     });
-    // The first host is stuck in the download when it dies; the second reaches the server.
     const hang: ModelTransport = ({ signal }) =>
       new Promise((resolve) =>
         signal?.addEventListener("abort", () => resolve({ ok: false, error: "cancelled" })),

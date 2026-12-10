@@ -91,7 +91,6 @@ describe("the models in use, and switching within the tier", () => {
     const before = provisioner.paths().llm;
     expect(provisioner.select("nope")).toBe(false);
     expect(provisioner.select("small")).toBe(true);
-    // The old model is still the one loaded until the new one is verified.
     expect(provisioner.paths().llm).toBe(before);
     await vi.waitFor(() => expect(provisioner.paths().llm).toContain("small"));
     await ready(provisioner);

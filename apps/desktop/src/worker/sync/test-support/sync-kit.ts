@@ -26,7 +26,6 @@ import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 
-/** A new message for the fake Gmail; the number only makes ids and dates unique. */
 export const mail = (
   n: number,
   mailbox = "a",
@@ -44,10 +43,6 @@ export const mail = (
   ...over,
 });
 
-/**
- * The real worker runtime over a real encrypted SQLite file and fake Gmail servers, one per account, with
- * time, power and window state under the test's control. `restart` is a quit and relaunch on the same file.
- */
 export async function createSyncKit(accounts = 1) {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-poll-"));
   const databasePath = join(dir, "pochimail.db");
@@ -65,7 +60,6 @@ export async function createSyncKit(accounts = 1) {
   const classifier = createFakeClassifier();
   let held: Promise<void> | null = null;
 
-  // Each account's token is bound to the next unbound fake Gmail the first time it is used.
   const bound = new Map<string, FakeGmailServer>();
   let connecting = 0;
   const gmailFetch = async (url: string, init: FetchInit) => {
@@ -80,7 +74,6 @@ export async function createSyncKit(accounts = 1) {
     }
     return server.fetch(url, init);
   };
-  // The fake sign-in names one address; each connect asks for its own by rewriting the id token.
   let address = "person@example.test";
   const oauthFetch: typeof loopbackFetch = async (url, init) => {
     const reply = await loopbackFetch(url, init);
@@ -150,7 +143,6 @@ export async function createSyncKit(accounts = 1) {
     power,
     activity,
     online,
-    /** Connects the next account (its first scan starts at once) and waits for that scan to end. */
     async connect(next: string, options: { waitForScan?: boolean } = {}): Promise<string> {
       address = next;
       connecting = Math.min(bound.size, gmails.length - 1);
@@ -169,7 +161,6 @@ export async function createSyncKit(accounts = 1) {
       return outcome.accountId;
     },
     call,
-    /** The real IPC layer over a MessageChannel, as the renderer talks to the worker. */
     rpc() {
       const { port1, port2 } = new MessageChannel();
       port1.start();
@@ -185,7 +176,6 @@ export async function createSyncKit(accounts = 1) {
         },
       };
     },
-    /** Every Gmail request waits until the returned function is called: a sync that is slow to answer. */
     hold(): () => void {
       let release: () => void = () => {};
       held = new Promise<void>((resolve) => {
@@ -196,7 +186,6 @@ export async function createSyncKit(accounts = 1) {
         release();
       };
     },
-    /** Moves time forward in poll-sized steps; each poll that comes due finishes before the next. */
     async advance(ms: number, step = 60_000): Promise<void> {
       for (let left = ms; left > 0; left -= step) {
         const by = Math.min(step, left);
@@ -205,14 +194,12 @@ export async function createSyncKit(accounts = 1) {
         await runtime.idle();
       }
     },
-    /** A quit and a relaunch on the same database file. */
     async restart(): Promise<void> {
       await runtime.close();
       runtime = open();
       listen();
       await runtime.idle();
     },
-    /** Quits, then reads the id of every event the outbox committed: the database is closed for good afterwards. */
     async committedEventIds(): Promise<string[]> {
       await runtime.close();
       const storage = openStorage(databasePath, key);

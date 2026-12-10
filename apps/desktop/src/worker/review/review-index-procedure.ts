@@ -3,19 +3,12 @@ import { ok } from "@pochimail/kernel/result";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { DisplayReader, ReviewProcedureDeps } from "./review-deps.ts";
 
-/** Senders whose domain is read in one call: a page of live reads, a few at a time. */
 const INDEX_BATCH = 100;
 
-/**
- * `review.indexSenders`: the domain of senders that have none yet (ADR 0014 addendum), read from the provider by
- * the sender's newest message and stored by sender hash. Never an address or a name; without a provider it indexes
- * nothing and the lists keep showing one row per sender.
- */
 export function createReviewIndexProcedure(
   deps: ReviewProcedureDeps,
 ): Pick<Handlers["procedures"], "review.indexSenders"> {
   const { uow, workspaceId } = deps;
-  /** The domains of the senders in `todo`, read through their newest message; senders without one are left out. */
   const read = async (
     reader: DisplayReader,
     todo: readonly { senderHash: string; messageId: string }[],

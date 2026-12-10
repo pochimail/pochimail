@@ -23,7 +23,6 @@ const scanned = (h: RuntimeHarness, accountId: string) =>
 const cursorsOf = (h: RuntimeHarness, accountId: string) =>
   h.sql("SELECT scope, token FROM cursor WHERE account_id = ?", accountId);
 
-/** Two scanned accounts, the first with 6 emails and the second with 9. */
 const twoAccounts = async () => {
   const h = await startRuntimeHarness();
   h.fill(FIRST, 6);
