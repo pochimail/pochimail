@@ -23,12 +23,28 @@ const marks: Mark[] = [
     property: "fill",
     system: "CanvasText",
   },
+  ...(["archive", "unsubscribe", "trash"] as const).map(
+    (act): Mark => ({
+      entry: "data:SpaceBar",
+      selector: `pattern[id$="-${act}"] rect >> nth=-1`,
+      property: "fill",
+      system: "CanvasText",
+    }),
+  ),
   {
     entry: "data:SpaceBar",
-    selector: "pattern rect >> nth=-1",
+    selector: 'rect[data-pattern="stays"]',
     property: "fill",
     system: "CanvasText",
   },
+  ...(["call", "kept"] as const).map(
+    (act): Mark => ({
+      entry: "data:SpaceBar",
+      selector: `rect[data-pattern="${act}"]`,
+      property: "stroke",
+      system: "CanvasText",
+    }),
+  ),
   {
     entry: "data:Sparkline",
     selector: "svg path >> nth=-1",
@@ -79,10 +95,11 @@ test("the data views keep their marks in forced colors", async () => {
         }, mark);
 
     await page.emulateMedia({ forcedColors: "none" });
-    for (const mark of marks) expect(await paintsSystemColor(mark), mark.entry).toBe(false);
+    for (const mark of marks)
+      expect(await paintsSystemColor(mark), `${mark.entry} ${mark.selector}`).toBe(false);
     await page.emulateMedia({ forcedColors: "active" });
     for (const mark of marks)
-      await expect.poll(() => paintsSystemColor(mark), mark.entry).toBe(true);
+      await expect.poll(() => paintsSystemColor(mark), `${mark.entry} ${mark.selector}`).toBe(true);
     expect(problems).toEqual([]);
   } finally {
     await close();

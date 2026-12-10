@@ -21,14 +21,14 @@ function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t
       label: t("overview.mailbox.space.stays"),
       value: stays,
       valueLabel: sizeLabel(stays, t),
-      pattern: "solid",
+      pattern: "stays",
     },
     {
       id: "can-go",
       label: t("overview.mailbox.space.canGo"),
       value: figures.canGoSize,
       valueLabel: sizeLabel(figures.canGoSize, t),
-      pattern: "hatched",
+      pattern: "trash",
     },
   ];
   return (

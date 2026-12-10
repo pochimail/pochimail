@@ -4,8 +4,8 @@ import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
 type SpaceSegment = ChartPoint & {
-  /** Hatched is space that can go, solid is space that stays: the pattern, not a color, tells them apart. */
-  pattern: "solid" | "hatched";
+  /** What happens to the segment. Each act has its own pattern, in forced colors too, so the bar reads without color (ADR 0023). */
+  pattern: "archive" | "unsubscribe" | "trash" | "call" | "stays" | "kept";
 };
 
 type SpaceBarProps = Omit<React.ComponentProps<"figure">, "children"> & {
@@ -22,6 +22,8 @@ const GAP = 2;
 const RADIUS = 3;
 /** A segment that is not empty stays wide enough to see and to tell its pattern, next to one that fills the bar. */
 const MIN_SEGMENT = 8;
+/** The outline of your call and, in forced colors, of what you kept: drawn inside the segment so the bar does not clip it. */
+const STROKE = 1.5;
 
 const clean = (value: number) => (Number.isFinite(value) ? Math.max(0, value) : 0);
 
@@ -44,19 +46,83 @@ function placeSegments(segments: SpaceSegment[], total: number) {
   });
 }
 
-/** How much stays and how much can go, out of the whole: a track, a solid segment and a hatched one. */
+/** How each act is drawn, from the patterns in the bar's `defs`. */
+function actDrawing(patternId: string) {
+  return {
+    archive: { fill: `url(#${patternId}-archive)` },
+    unsubscribe: { fill: `url(#${patternId}-unsubscribe)` },
+    trash: { fill: `url(#${patternId}-trash)` },
+    call: {
+      className: "fill-transparent stroke-ink-3 forced-colors:stroke-[CanvasText]",
+      strokeWidth: STROKE,
+      strokeDasharray: "3 2",
+    },
+    stays: { className: "fill-ink-1 forced-colors:fill-[CanvasText]" },
+    kept: {
+      className: "fill-ink-3 forced-colors:fill-transparent forced-colors:stroke-[CanvasText]",
+      strokeWidth: STROKE,
+    },
+  } satisfies Record<SpaceSegment["pattern"], React.SVGProps<SVGRectElement>>;
+}
+
+/** One act's shape in a box: an outlined act is inset by half its stroke so the whole line shows. */
+function ActRect({
+  drawing,
+  x,
+  width,
+  height,
+  rx,
+  act,
+}: {
+  drawing: React.SVGProps<SVGRectElement>;
+  /** Named on the bar's segments, so a check can find an act's shape. */
+  act?: SpaceSegment["pattern"];
+  x: number;
+  width: number;
+  height: number;
+  rx: number;
+}) {
+  const inset = drawing.strokeWidth ? STROKE / 2 : 0;
+  return (
+    <rect
+      x={x + inset}
+      y={inset}
+      width={Math.max(width - inset * 2, 0)}
+      height={height - inset * 2}
+      rx={rx}
+      data-pattern={act}
+      {...drawing}
+    />
+  );
+}
+
+/** The whole mailbox in one bar: a segment per act, each named beside its count in a visible key. */
 function SpaceBar({ segments, total, children, className, ...props }: SpaceBarProps) {
-  const hatchId = React.useId();
-  const fillOf = (pattern: SpaceSegment["pattern"]) =>
-    pattern === "hatched"
-      ? { fill: `url(#${hatchId})` }
-      : { className: "fill-ink-1 forced-colors:fill-[CanvasText]" };
+  const patternId = React.useId();
+  const drawing = actDrawing(patternId);
 
   return (
     <figure data-slot="space-bar" className={cn("m-0 flex flex-col gap-3", className)} {...props}>
       <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block h-auto w-full">
         <defs>
-          <HatchPattern id={hatchId} stripe="fill-ink-1 forced-colors:fill-[CanvasText]" />
+          <HatchPattern
+            id={`${patternId}-archive`}
+            stripe="fill-pick forced-colors:fill-[CanvasText]"
+            ground="fill-pick-soft forced-colors:fill-transparent"
+          />
+          <HatchPattern
+            id={`${patternId}-unsubscribe`}
+            angle={0}
+            stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
+            ground="fill-pick-soft forced-colors:fill-transparent"
+          />
+          {/* Solid sage on screen; in forced colors, where every fill is one color, horizontal stripes. */}
+          <HatchPattern
+            id={`${patternId}-trash`}
+            angle={90}
+            stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
+            ground="fill-pick-ink forced-colors:fill-transparent"
+          />
         </defs>
         <rect
           width={WIDTH}
@@ -65,13 +131,14 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
           className="fill-ink-5 forced-colors:fill-transparent forced-colors:stroke-[CanvasText] forced-colors:stroke-1"
         />
         {placeSegments(segments, total).map(({ segment, x, width }) => (
-          <rect
+          <ActRect
             key={segment.id}
+            drawing={drawing[segment.pattern]}
+            act={segment.pattern}
             x={x}
             width={width}
             height={HEIGHT}
             rx={RADIUS}
-            {...fillOf(segment.pattern)}
           />
         ))}
       </svg>
@@ -81,8 +148,14 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
       >
         {segments.map((segment) => (
           <li key={segment.id} className="flex min-w-0 items-center gap-1.5">
-            <svg aria-hidden="true" viewBox="0 0 10 10" className="size-2.5 shrink-0">
-              <rect width="10" height="10" rx={RADIUS / 2} {...fillOf(segment.pattern)} />
+            <svg aria-hidden="true" viewBox="0 0 14 10" className="h-2.5 w-3.5 shrink-0">
+              <ActRect
+                drawing={drawing[segment.pattern]}
+                x={0}
+                width={14}
+                height={10}
+                rx={RADIUS}
+              />
             </svg>
             <span className="min-w-0 break-words">
               {segment.label} {segment.valueLabel}
