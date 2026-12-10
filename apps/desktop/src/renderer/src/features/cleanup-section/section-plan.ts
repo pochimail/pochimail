@@ -132,8 +132,15 @@ export interface PlanSummary {
 const changedOf = (plan: SectionPlan): SectionRow[] =>
   plan.sure ? [...plan.out.values(), ...[...plan.decided.values()].map((d) => d.row)] : [];
 
+const decisionsOf = (plan: SectionPlan) => [...plan.decided.values()];
+
 const changedSureOf = (plan: SectionPlan): SectionRow[] =>
-  changedOf(plan).filter((row) => row.confidence === "sure" && isLoaded(plan, rowKey(row)));
+  plan.sure
+    ? [
+        ...[...plan.out.values()].filter((row) => isLoaded(plan, rowKey(row))),
+        ...decisionsOf(plan).map((each) => each.row),
+      ].filter((row) => row.confidence === "sure")
+    : [];
 
 function bulkOf(plan: SectionPlan, totals: SectionTotals) {
   if (!plan.sure) return { senders: 0, emails: 0, bytes: 0, unsubscribable: 0 };
@@ -148,11 +155,8 @@ function bulkOf(plan: SectionPlan, totals: SectionTotals) {
   };
 }
 
-const loadedDecisions = (plan: SectionPlan) =>
-  [...plan.decided].filter(([key]) => isLoaded(plan, key)).map(([, each]) => each);
-
 function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
-  const kept = loadedDecisions(plan)
+  const kept = decisionsOf(plan)
     .filter((each) => each.decision === "keep")
     .map((each) => each.row);
   const out = plan.sure
@@ -161,7 +165,7 @@ function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
       )
     : [];
   const rows = [...out, ...kept];
-  const picked = loadedDecisions(plan)
+  const picked = decisionsOf(plan)
     .map((each) => each.row)
     .filter((row) => row.confidence === "sure");
   const unpicked = plan.sure
@@ -196,7 +200,7 @@ export function summarize(
     lines.unsubscribe = add(NONE, bulk.unsubscribable, 0, null);
     lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
   } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
-  for (const { row, decision: own } of loadedDecisions(plan)) {
+  for (const { row, decision: own } of decisionsOf(plan)) {
     const { emails, bytes } = reachOf(row);
     if (own === "unsubscribe") {
       lines.unsubscribe = add(lines.unsubscribe, 1, 0, null);
@@ -207,7 +211,7 @@ export function summarize(
   return {
     ...lines,
     stays: staysOf(plan, totals),
-    senders: bulk.senders + loadedDecisions(plan).length,
+    senders: bulk.senders + decisionsOf(plan).length,
   };
 }
 
@@ -218,6 +222,6 @@ export function stepsOf(plan: SectionPlan, type: CleanupType) {
   return {
     bulk: plan.sure ? SECTION_DECISION[type] : null,
     except,
-    single: loadedDecisions(plan),
+    single: decisionsOf(plan),
   };
 }

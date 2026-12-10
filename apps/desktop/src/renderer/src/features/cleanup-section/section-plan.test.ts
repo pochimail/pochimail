@@ -159,29 +159,33 @@ describe("section plan", () => {
     expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["s1", "s2"]);
     expect(reconcile(plan, []).out.size).toBe(2);
   });
-  // Guards: the bulk moving a sender the person unticked or chose Keep for, because it sits on a page not loaded now; or the bar taking it off the totals.
-  it("leaves every changed sender out of the bulk, loaded or not, and counts only the loaded ones", () => {
-    const gone = row("gone");
-    let plan = toggle(EMPTY_PLAN, gone, "promotion");
+  // Guards: the bulk moving a sender the person unticked or chose Keep for, because it sits on a page not loaded now.
+  it("leaves every changed sender out of the bulk, loaded or not", () => {
+    let plan = toggle(EMPTY_PLAN, row("gone"), "promotion");
     plan = decide(plan, row("kept"), "keep", "promotion");
-    plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
     const now = reconcile(plan, [row("other")]);
-    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["gone", "kept", "c"]);
-    expect(stepsOf(now, "promotion").single).toEqual([]);
-    expect(summarize(now, totals, "promotion").trash).toEqual({
-      senders: 3,
-      emails: 30,
-      bytes: 3_000,
-    });
-    const back = reconcile(plan, [gone, row("kept")]);
-    expect(summarize(back, totals, "promotion").trash).toEqual({
-      senders: 1,
-      emails: 10,
-      bytes: 1_000,
-    });
-    expect(stepsOf(back, "promotion").single.map((s) => [s.row.senderKey, s.decision])).toEqual([
+    expect(stepsOf(now, "promotion").except.get("a1")).toEqual(["gone", "kept"]);
+  });
+
+  // Guards: a decision on a sender not loaded at run time silently not applied, while the card still counts that sender.
+  it("runs and counts a decision on a sender that is not loaded", () => {
+    let plan = decide(EMPTY_PLAN, row("kept"), "keep", "promotion");
+    plan = decide(
+      plan,
+      row("c", { confidence: "call", emails: 7, actionableEmails: 7 }),
+      "trash",
+      "promotion",
+    );
+    const now = reconcile(plan, [row("other")]);
+    expect(stepsOf(now, "promotion").single.map((s) => [s.row.senderKey, s.decision])).toEqual([
       ["kept", "keep"],
+      ["c", "trash"],
     ]);
+    const summary = summarize(now, totals, "promotion");
+    expect(summary.trash).toEqual({ senders: 3, emails: 27, bytes: 3_000 });
+    expect(summary.keep.senders).toBe(1);
+    expect(summary.stays).toMatchObject({ senders: 1, emails: 10 });
+    expect(summary.senders).toBe(4);
   });
 
   // Guards: after Pick none, a sure sender picked again or kept counted both as leaving and as staying.
