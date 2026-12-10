@@ -32,19 +32,21 @@ const mailboxes: Record<string, Counts> = {
   a2: { ...zero, notification: 2, transactional: 3 },
 };
 
+const line = (emails: number) => ({
+  emails,
+  senders: emails === 0 ? 0 : 1,
+  unsubscribable: 0,
+  sizeBytes: null,
+});
+
 const setWindowTheme = vi.fn(async (_theme: "light" | "dark") => undefined);
 
-const setup = (
-  initialPath = "/overview",
-  theme: "system" | "light" | "dark" = "system",
-  unclassified = 0,
-) => {
+const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "system") => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   const state = {
     mailboxes: structuredClone(mailboxes),
-    unclassified,
     emit: (_e: EventOf<"app.events">) => {},
     emitters: [] as ((event: EventOf<"scan.progress">) => void)[],
     progress: (event: EventOf<"scan.progress">) => {
@@ -59,7 +61,7 @@ const setup = (
         { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
         { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
       ],
-      "mailbox.unclassified": () => state.unclassified,
+      "mailbox.unclassified": () => 0,
       "mailbox.types": ({ accountIds }) => {
         const sum: Counts = { ...zero };
         for (const id of accountIds)
@@ -67,6 +69,19 @@ const setup = (
             sum[key as keyof Counts] += n;
         return sum;
       },
+      "review.section": ({ accountIds, type }) => {
+        const sure = accountIds.reduce(
+          (n, id) => n + (state.mailboxes[id]?.[type as keyof Counts] ?? 0),
+          0,
+        );
+        return { sure: line(sure), call: line(0), kept: line(0), protected: line(0) };
+      },
+      "documents.kinds": () => ({
+        kinds: [],
+        fallback: null,
+        folders: { default: null, kinds: {} },
+        unread: 0,
+      }),
       "mailbox.topics": ({ accountIds }) => {
         return TOPICS.map((name) => ({
           id: `top_${name}`,
@@ -209,80 +224,70 @@ describe("app frame", () => {
     },
   );
 
-  const TYPE_NAMES = ["Alert emails", "Newsletters", "Promotions"];
-  const DIMMED = /(^|\s)opacity-60(\s|$)/;
-  const dimmed = (row: HTMLElement) => {
-    const [icon, label, badge] = Array.from(row.children);
-    return {
-      icon: DIMMED.test(icon?.getAttribute("class") ?? ""),
-      label: DIMMED.test(label?.getAttribute("class") ?? ""),
-      badge: DIMMED.test(badge?.getAttribute("class") ?? ""),
-      row: DIMMED.test(row.className),
-    };
-  };
-  const link = (nav: ReturnType<typeof within>, name: string) =>
-    nav.getByRole("link", { name: new RegExp(`^${name}(, empty)?[\\d,]*$`) });
+  const cleanUp = (nav: ReturnType<typeof within>): HTMLElement =>
+    nav.getByRole("link", { name: /^Clean up(, empty)?[\d,]*$/ });
 
-  // Guards: a sidebar that looks empty or broken when a new account has no mail, or a 0 dimmed below readable contrast.
-  it("lists the three cleanup types for an account with no mail, each muted and named empty", async () => {
+  // Guards: a sidebar that looks broken when a new account has nothing to clear, or a 0 dimmed below readable contrast.
+  it("keeps one Clean up entry with nothing to clear, its icon muted and named empty", async () => {
     const state = setup();
     state.mailboxes.a1 = { ...zero };
     state.mailboxes.a2 = { ...zero };
     const nav = await sidebar();
-    for (const name of TYPE_NAMES) {
-      await waitFor(() =>
-        expect(link(nav, name).getAttribute("aria-label")).toBe(`${name}, empty`),
-      );
-      expect(dimmed(link(nav, name))).toEqual({
-        icon: true,
-        label: false,
-        badge: false,
-        row: false,
-      });
-    }
+    await waitFor(() => expect(cleanUp(nav).getAttribute("aria-label")).toBe("Clean up, empty"));
+    const [icon, label, badge] = Array.from(cleanUp(nav).children);
+    expect(icon?.getAttribute("class")).toMatch(/(^|\s)opacity-60(\s|$)/);
+    expect(label?.getAttribute("class")).not.toMatch(/opacity-60/);
+    expect(badge?.textContent).toBe("0");
+    expect(nav.queryByRole("link", { name: /Alert emails|Newsletters|Promotions/ })).toBeNull();
   });
 
-  // Guards: an entry that stays muted after mail arrives, or one that needs a reload.
-  it("shows every type at all times and un-mutes one as soon as it gets mail, without a reload", async () => {
+  // Guards: a sidebar count that differs from the figure the Clean up page shows, during a scan or after it.
+  it("counts what the Clean up page clears, and both move together as the scan reads", async () => {
+    const state = setup("/cleanup");
+    const nav = await sidebar();
+    await screen.findByText("Two moves clear 17 emails. The rest stays.");
+    expect(cleanUp(nav).textContent).toBe("Clean up17");
+
+    await waitFor(() => expect(state.emitters.length).toBeGreaterThan(0));
+    state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
+    state.progress({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
+    await screen.findByText("Three moves clear 21 emails. The rest stays.");
+    expect(cleanUp(nav).textContent).toBe("Clean up21");
+  });
+
+  // Guards: a sidebar count left at the cleared figure after Undo brings the mail back.
+  it("counts the mail again after an Undo", async () => {
     const state = setup();
     const nav = await sidebar();
-    await waitFor(() => expect(link(nav, "Alert emails").textContent).toContain("12"));
-    const promotions = link(nav, "Promotions");
-    expect(promotions.getAttribute("aria-label")).toBe("Promotions, empty");
-    expect(dimmed(promotions)).toEqual({ icon: true, label: false, badge: false, row: false });
-    expect(link(nav, "Alert emails").getAttribute("aria-label")).toBeNull();
-    expect(dimmed(link(nav, "Alert emails"))).toEqual({
-      icon: false,
-      label: false,
-      badge: false,
-      row: false,
-    });
-
+    await waitFor(() => expect(cleanUp(nav).textContent).toBe("Clean up17"));
     state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
-    state.emit({ type: "ScanCompleted", accountId: "a1", processed: 4 });
-    await waitFor(() => expect(link(nav, "Promotions").getAttribute("aria-label")).toBeNull());
-    expect(link(nav, "Promotions").textContent).toContain("4");
+    state.emit({ type: "ActionUndone", actionId: "act1" });
+    await waitFor(() => expect(cleanUp(nav).textContent).toBe("Clean up21"));
   });
 
-  it("changes the counts when switching account, without remounting the content (guards a reload on switch)", async () => {
+  it("changes the count when switching account, without remounting the content (guards a reload on switch)", async () => {
     setup();
     const nav = await sidebar();
     const main = await screen.findByRole("main");
-    await waitFor(() =>
-      expect(nav.getByRole("link", { name: /Alert emails/ }).textContent).toContain("12"),
-    );
+    await waitFor(() => expect(cleanUp(nav).textContent).toBe("Clean up17"));
 
     await userEvent.click(screen.getByRole("button", { name: /Account: All accounts/ }));
     await userEvent.click(
       await screen.findByRole("menuitemradio", { name: "ann@work.example.test" }),
     );
 
-    await waitFor(() =>
-      expect(nav.getByRole("link", { name: /Alert emails/ }).textContent).toContain("2"),
-    );
-    for (const name of TYPE_NAMES) expect(link(nav, name)).toBeTruthy();
-    expect(link(nav, "Newsletters").getAttribute("aria-label")).toBe("Newsletters, empty");
+    await waitFor(() => expect(cleanUp(nav).textContent).toBe("Clean up2"));
     expect(screen.getByRole("main")).toBe(main);
+  });
+
+  // Guards: an opened section that no sidebar entry marks as the current place.
+  it("marks Clean up as the current place on the page and in an opened section", async () => {
+    setup("/type/newsletter");
+    const nav = await sidebar();
+    await waitFor(() => expect(cleanUp(nav).getAttribute("aria-current")).toBe("page"));
+    await userEvent.click(cleanUp(nav));
+    await screen.findByRole("heading", { level: 1, name: "Clean up" });
+    expect(cleanUp(nav).getAttribute("aria-current")).toBe("page");
   });
 
   it("lists the topics that hold email under their own heading and follows the account switch (guards an empty or stale topic list)", async () => {
@@ -385,32 +390,12 @@ describe("app frame", () => {
     expect(screen.queryByRole("button", { name: /Teams/ })).toBeNull();
   });
 
-  it("counts a type as soon as scan progress brings mail, before the scan completes (guards waiting for ScanCompleted)", async () => {
-    const state = setup();
-    const nav = await sidebar();
-    await waitFor(() => expect(nav.getByRole("link", { name: /Alert emails/ })).toBeTruthy());
-    await waitFor(() => expect(state.emitters.length).toBeGreaterThan(0));
-    state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
-    state.progress({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
-    await waitFor(() => expect(link(nav, "Promotions").textContent).toContain("4"));
-  });
-
-  // Guards: mail with no type yet shown under a type (the "everything is an alert" symptom) or not said at all.
-  it("says how many emails are not classified yet, apart from the types, and nothing when none", async () => {
-    setup("/overview", "system", 7);
-    expect(await (await sidebar()).findByText("7 emails are not classified yet.")).toBeTruthy();
-    cleanup();
-    setup();
-    await sidebar();
-    expect(screen.queryByText(/not classified yet/)).toBeNull();
-  });
-
-  it("tabs through the switcher, then Overview and the types in order (guards a rail or tab bar that reorders focus)", async () => {
+  it("tabs through the switcher, then Overview and Clean up in order (guards a rail or tab bar that reorders focus)", async () => {
     setup();
     const nav = await sidebar();
-    await waitFor(() => expect(nav.getByRole("link", { name: /Alert emails/ })).toBeTruthy());
+    await waitFor(() => expect(cleanUp(nav)).toBeTruthy());
     const focused: string[] = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await userEvent.tab();
       focused.push(
         document.activeElement?.getAttribute("aria-label") ??
@@ -420,8 +405,7 @@ describe("app frame", () => {
     }
     expect(focused[0]).toMatch(/^Account:/);
     expect(focused[1]).toBe("Overview");
-    expect(focused[2]).toMatch(/^Alert emails/);
-    expect(focused[3]).toMatch(/^Newsletters/);
+    expect(focused[2]).toMatch(/^Clean up/);
   });
 
   it("keeps theme and language out of the sidebar, with the only controls on Settings (guards pickers in the frame)", async () => {

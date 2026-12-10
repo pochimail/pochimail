@@ -21,8 +21,9 @@ async function scanned() {
 const openSection = async (page: Page, type: "newsletter" | "promotion") => {
   await page
     .getByRole("navigation", { name: copy("nav.label") })
-    .getByRole("link", { name: copy(`type.${type}`) })
+    .getByRole("link", { name: copy("nav.cleanUp") })
     .click();
+  await page.getByRole("main").locator(`a[href^="/type/${type}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1, name: copy(`type.${type}`) })).toBeVisible();
 };
 
@@ -56,7 +57,8 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
   const { page } = running;
   try {
     const nav = page.getByRole("navigation", { name: copy("nav.label") });
-    await expect(nav.getByRole("link", { name: copy("type.newsletter") })).toBeVisible();
+    await expect(nav.getByRole("link", { name: copy("nav.cleanUp") })).toBeVisible();
+    await expect(nav.getByRole("link", { name: copy("type.newsletter") })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: copy("type.personal") })).toHaveCount(0);
 
     await openSection(page, "newsletter");

@@ -12,6 +12,7 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react";
+import type { Act, Cleanup, Move } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import {
   PAGE_MAIN_CLASS,
@@ -19,9 +20,8 @@ import {
   SECTION_TITLE_CLASS,
 } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { MoveDetail, MoveFigure, MoveRow, MoveTitle, moveActionClass } from "./move-row.tsx";
-import type { Act, Cleanup, Move } from "./moves.ts";
-import { useCleanupMoves } from "./use-cleanup-moves.ts";
 
 const ACT_ICON: Readonly<Record<Act, LucideIcon>> = {
   archive: ArchiveIcon,

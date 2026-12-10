@@ -25,7 +25,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 - Every batch is previewed, every action is logged and undoable. Unsubscribe is the exception and the UI says so first ([ADR 0013](adr/0013-unsubscribe-suggested-user-decides.md)).
 
 ## Mail model
-- **Types, signals and topics** ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)): every email has one of five types (personal, transactional, notification (shown as Alert emails), newsletter, promotion), per-email signals that drive protection, and topics discovered from the user's own mailbox. *Suspicious* is a flag. The sidebar lists every type and topic, muted when empty.
+- **Types, signals and topics** ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)): every email has one of five types (personal, transactional, notification (shown as Alert emails), newsletter, promotion), per-email signals that drive protection, and topics discovered from the user's own mailbox. *Suspicious* is a flag. The sidebar has one Clean up entry and lists every topic, muted when empty.
 - **Topics** (any number, user-editable): Job search, Work, Finance, Home, Health, Travel, Family, Projects…
 - **Cleanup lists** cover alerts, newsletters and promotions. Personal and transactional email are not cleanup lists: people waiting on you appear in Pochi's plan, documents in Documents ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md)).
 - **Signals** (computed): needs a reply, waiting on them, important sender, has a document, time-sensitive, old and never opened.

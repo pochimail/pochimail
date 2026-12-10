@@ -24,6 +24,7 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
       recordScanFailure,
       () => {
         void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
+        void queryClient.invalidateQueries({ queryKey: ["review"] });
         void queryClient.invalidateQueries({ queryKey: ["overview"] });
         void queryClient.invalidateQueries({ queryKey: ["activity"] });
       },
@@ -36,6 +37,7 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
       (finished) => {
         if (!finished) return;
         void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
+        void queryClient.invalidateQueries({ queryKey: ["review"] });
         void queryClient.invalidateQueries({ queryKey: ["overview"] });
       },
       resume,

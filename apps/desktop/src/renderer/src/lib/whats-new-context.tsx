@@ -6,7 +6,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { isCleanupType } from "./cleanup-types.ts";
+import { CLEANUP_TYPES, isCleanupType } from "./cleanup-types.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useScanStatus, useSeenProgress } from "./scan-status.tsx";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";
@@ -31,9 +31,10 @@ const WhatsNewContext = createContext<WhatsNew | undefined>(undefined);
 const OVERVIEW = "/overview";
 const COUNTED_ONLY = EMAIL_TYPES.filter((type) => !isCleanupType(type));
 
-const typeOfPath = (pathname: string): EmailType | undefined => {
+const typesOfPath = (pathname: string): readonly EmailType[] => {
+  if (pathname === "/cleanup") return CLEANUP_TYPES;
   const parsed = emailTypeSchema.safeParse(/^\/type\/([^/]+)$/.exec(pathname)?.[1]);
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success ? [parsed.data] : [];
 };
 
 export function WhatsNewProvider({ children }: { readonly children: ReactNode }) {
@@ -52,8 +53,7 @@ export function WhatsNewProvider({ children }: { readonly children: ReactNode })
   const finished =
     recorded.finishedAt === null ? finishedAt : Math.max(finishedAt ?? 0, recorded.finishedAt);
   if (known !== undefined) next = keepAccounts(next, known);
-  const opened = typeOfPath(pathname);
-  if (opened !== undefined) next = markOpened(next, accountIds, opened);
+  for (const opened of typesOfPath(pathname)) next = markOpened(next, accountIds, opened);
   if (pathname !== shownPath) {
     if (shownPath === OVERVIEW)
       for (const type of COUNTED_ONLY) next = markOpened(next, accountIds, type);

@@ -324,11 +324,10 @@ describe("one screen", () => {
     expect(rows.map((row) => row.textContent).join()).not.toContain("alert emails");
   });
 
-  // Guards: "Nothing needs you today" or a lead while mail has no type, or a sorting count other than the sidebar's.
-  it("says it is still sorting, with the sidebar's count and no action, and keeps the whole plan", async () => {
+  // Guards: "Nothing needs you today" or a lead while mail has no type.
+  it("says it is still sorting, with no action, and keeps the whole plan", async () => {
     setup({ overviews: { all: quiet }, unclassified: 15 });
     expect(await screen.findByText("I’m still sorting 15 emails.")).toBeTruthy();
-    expect(screen.getByText("15 emails are not classified yet.")).toBeTruthy();
     expect(screen.queryByText("Nothing needs you today.")).toBeNull();
     cleanup();
 
@@ -340,8 +339,8 @@ describe("one screen", () => {
     expect(plan().getAllByRole("listitem")).toHaveLength(5);
   });
 
-  // Guards: a stale "still sorting" number while the sidebar has moved on.
-  it("moves the sorting count with the sidebar's as the scan goes", async () => {
+  // Guards: a stale "still sorting" number while the scan has moved on.
+  it("moves the sorting count as the scan goes", async () => {
     const state = setup({ overviews: { all: sorted }, unclassified: 360 });
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
     state.unclassified = 40;
@@ -349,7 +348,6 @@ describe("one screen", () => {
     await waitFor(() => expect(screen.getByText("I’m still sorting 40 emails.")).toBeTruthy(), {
       timeout: 4000,
     });
-    expect(screen.getByText("40 emails are not classified yet.")).toBeTruthy();
     expect(screen.queryByText(/360/)).toBeNull();
   });
 
@@ -551,17 +549,15 @@ describe("states without a plan", () => {
 });
 
 describe("Your mailbox", () => {
-  // Guards: the ledger and the sidebar giving a type two different counts (2,431 vs 2,276), or a header that is not its rows' sum.
-  it("counts each type as the sidebar does, and its emails figure is the rows' sum", async () => {
+  // Guards: a type counted from another figure than the type counts (2,431 vs 2,276), or a header that is not its rows' sum.
+  it("counts each type from the type counts, and its emails figure is the rows' sum", async () => {
     setup({ overviews: { all: { ...sorted, scanned: 1500 } }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
-    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
     for (const [name, count] of [
       ["Alert emails", "400"],
       ["Newsletters", "300"],
       ["Promotions", "100"],
     ] as const) {
-      expect(nav.getByRole("link", { name: new RegExp(name) }).textContent).toContain(count);
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);

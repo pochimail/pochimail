@@ -1,9 +1,5 @@
 export const scanMessages = {
   en: {
-    "nav.unclassified": {
-      text: "{count, plural, one {# email is} other {# emails are}} not classified yet.",
-      params: ["count"],
-    },
     "scan.line.never": { text: "Nothing checked yet", params: [] },
     "scan.line.checked": { text: "Checked {when}", params: ["when"] },
     "scan.line.done": { text: "Done · {count, number} emails", params: ["count"] },
@@ -41,10 +37,6 @@ export const scanMessages = {
     },
   },
   fr: {
-    "nav.unclassified": {
-      text: "{count, plural, one {# email n’est pas classé} other {# emails ne sont pas classés}} pour l’instant.",
-      params: ["count"],
-    },
     "scan.line.never": { text: "Rien n’a encore été vérifié", params: [] },
     "scan.line.checked": { text: "Vérifié {when}", params: ["when"] },
     "scan.line.done": { text: "Terminé · {count, number} emails", params: ["count"] },
@@ -82,10 +74,6 @@ export const scanMessages = {
     },
   },
   ja: {
-    "nav.unclassified": {
-      text: "{count, number} 件のメールはまだ分類されていません。",
-      params: ["count"],
-    },
     "scan.line.never": { text: "まだ確認していません", params: [] },
     "scan.line.checked": { text: "{when}に確認", params: ["when"] },
     "scan.line.done": { text: "完了 · {count, number}件", params: ["count"] },

@@ -142,8 +142,7 @@ describe("what is new after a check", () => {
     });
 
     const nav = await sidebar();
-    expect(await nav.findByText("+4")).toBeTruthy();
-    expect(nav.getByText("+2")).toBeTruthy();
+    expect(await nav.findByText("+6")).toBeTruthy();
     expect(state.asked.at(-1)).toEqual([{ accountId: "a1", since: 1_000 }]);
 
     await userEvent.click(await screen.findByRole("button", { name: "See what’s new" }));
@@ -153,9 +152,8 @@ describe("what is new after a check", () => {
     expect(ledger.getAllByRole("listitem")).toHaveLength(3);
     expect(document.querySelectorAll('[data-slot="scan-progress"]').length).toBeLessThanOrEqual(1);
 
-    await userEvent.click(nav.getByRole("link", { name: /Newsletters/ }));
-    await waitFor(() => expect(nav.queryByText("+4")).toBeNull());
-    expect(nav.getByText("+2")).toBeTruthy();
+    await userEvent.click(nav.getByRole("link", { name: /^Clean up/ }));
+    await waitFor(() => expect(nav.queryByText("+6")).toBeNull());
   });
 
   // Guards: new people mail pointed out forever because it has no section to open, or a next step to a list that is gone (ADR 0021).
