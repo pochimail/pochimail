@@ -57,15 +57,15 @@ const views = [
       key="p"
       total={1000}
       segments={[
-        { id: "a", label: "Alerts", value: 400, valueLabel: "1,412 emails", pattern: "solid" },
+        { id: "a", label: "Alerts", value: 400, valueLabel: "1,412 emails", pattern: "archive" },
         {
           id: "n",
           label: "Newsletters",
           value: 300,
           valueLabel: "706 emails",
-          pattern: "hatched",
+          pattern: "unsubscribe",
         },
-        { id: "p", label: "Promotions", value: 0, valueLabel: "no emails", pattern: "hatched" },
+        { id: "p", label: "Promotions", value: 0, valueLabel: "no emails", pattern: "trash" },
       ]}
     >
       Emails by kind
@@ -117,24 +117,43 @@ it("GrowthLine labels both ends, rings today and marks a pick with a diamond", (
   expect(labels?.textContent).toBe("AlertsPromotions");
 });
 
-// Guards: can-go space told apart from kept space by color alone.
-it("SpaceBar hatches what can go and sizes segments by their share of the total", () => {
+// Guards: two acts drawn alike, so the bar cannot be read without color.
+it("SpaceBar draws every act its own way, on screen and in forced colors, sized by its share", () => {
+  const acts = ["archive", "unsubscribe", "trash", "call", "stays", "kept"] as const;
   const { container } = render(
     <SpaceBar
       total={1000}
-      segments={[
-        { id: "s", label: "Stays", value: 400, valueLabel: "400 MB", pattern: "solid" },
-        { id: "g", label: "Can go", value: 300, valueLabel: "300 MB", pattern: "hatched" },
-      ]}
+      segments={acts.map((act) => ({
+        id: act,
+        label: act,
+        value: 100,
+        valueLabel: "100",
+        pattern: act,
+      }))}
     >
       Space
     </SpaceBar>,
   );
-  const [, keep, canGo] = container.querySelectorAll("svg > rect");
-  expect(keep?.getAttribute("class")).toContain("fill-ink-1");
-  expect(keep?.getAttribute("width")).toBe("160");
-  expect(canGo?.getAttribute("fill")).toMatch(/^url\(#.+\)$/);
-  expect(canGo?.getAttribute("width")).toBe("120");
+  const look = (rect: Element, forced: boolean) => {
+    const classes = (element: Element | null | undefined) =>
+      (element?.getAttribute("class") ?? "")
+        .split(" ")
+        .filter((name) => name.startsWith("forced-colors:") === forced)
+        .join(" ");
+    const id = rect.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1];
+    const pattern = id ? container.querySelector(`pattern[id="${id}"]`) : null;
+    return [
+      classes(rect),
+      rect.getAttribute("stroke-dasharray"),
+      pattern?.getAttribute("patternTransform"),
+      ...[...(pattern?.children ?? [])].map(classes),
+    ].join("|");
+  };
+  const segments = [...container.querySelectorAll("svg > rect[data-pattern]")];
+  expect(segments.map((rect) => rect.getAttribute("data-pattern"))).toEqual([...acts]);
+  expect(new Set(segments.map((rect) => look(rect, false))).size).toBe(acts.length);
+  expect(new Set(segments.map((rect) => look(rect, true))).size).toBe(acts.length);
+  expect(segments[0]?.getAttribute("width")).toBe("40");
 });
 
 // Guards: boxes a keyboard user cannot reach or a screen reader cannot name, and a pick that is only a stripe.
@@ -327,9 +346,9 @@ it("SpaceBar keeps a tiny segment visible and never overflows the bar", () => {
     <SpaceBar
       total={100}
       segments={[
-        { id: "s", label: "Stays", value: 0.01, valueLabel: "1 MB", pattern: "solid" },
-        { id: "g", label: "Can go", value: 99.99, valueLabel: "99 GB", pattern: "hatched" },
-        { id: "o", label: "Over", value: 500, valueLabel: "x", pattern: "solid" },
+        { id: "s", label: "Stays", value: 0.01, valueLabel: "1 MB", pattern: "stays" },
+        { id: "g", label: "Can go", value: 99.99, valueLabel: "99 GB", pattern: "trash" },
+        { id: "o", label: "Over", value: 500, valueLabel: "x", pattern: "stays" },
       ]}
     >
       Space

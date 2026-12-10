@@ -84,7 +84,10 @@ export const motionEntries: GalleryEntry[] = [
 export const dataEntries: GalleryEntry[] = [
   { id: "SenderMap", render: () => <SenderMap {...senderMapStories.default.args} /> },
   { id: "BarChart", render: () => <BarChart {...barChartStories.default.args} /> },
-  { id: "SpaceBar", render: () => <SpaceBar {...spaceBarStories.default.args} /> },
+  {
+    id: "SpaceBar",
+    render: () => <SpaceBar {...spaceBarStories.default.args} {...spaceBarStories.EveryAct.args} />,
+  },
   { id: "Sparkline", render: () => <Sparkline {...sparklineStories.default.args} /> },
   { id: "GrowthLine", render: () => <GrowthLine {...growthLineStories.default.args} /> },
   { id: "DocGlyph", render: () => <DocGlyph {...docGlyphStories.default.args} /> },
