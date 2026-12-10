@@ -15,6 +15,10 @@ export const overviewPlanMessages = {
       text: "I’m still sorting {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
     },
+    "overview.pochi.reading.title": {
+      text: "Sorting your emails: {read, number} done. {found, plural, =0 {Nothing found yet.} one {Found # plan so far.} other {Found # plans so far.}}",
+      params: ["read", "found"],
+    },
     "overview.pochi.checking.title": { text: "I’m still reading your emails.", params: [] },
     "overview.pochi.checking.detail": { text: "What I find will show here.", params: [] },
     "overview.pochi.quiet.title": { text: "Nothing needs you today.", params: [] },
@@ -76,6 +80,10 @@ export const overviewPlanMessages = {
     "overview.pochi.sorting.title": {
       text: "Je trie encore {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
+    },
+    "overview.pochi.reading.title": {
+      text: "Je trie vos emails : {read, number} triés. {found, plural, =0 {Rien trouvé pour l’instant.} one {# plan trouvé pour l’instant.} other {# plans trouvés pour l’instant.}}",
+      params: ["read", "found"],
     },
     "overview.pochi.checking.title": { text: "Je lis encore vos emails.", params: [] },
     "overview.pochi.checking.detail": { text: "Ce que je trouve s’affichera ici.", params: [] },
@@ -144,6 +152,10 @@ export const overviewPlanMessages = {
     "overview.pochi.sorting.title": {
       text: "{count, plural, other {#件のメールをまだ仕分けています。}}",
       params: ["count"],
+    },
+    "overview.pochi.reading.title": {
+      text: "メールを仕分けています：{read, number}件完了。{found, plural, =0 {まだ何も見つかっていません。} other {これまでに#件のプランが見つかりました。}}",
+      params: ["read", "found"],
     },
     "overview.pochi.checking.title": { text: "メールを読んでいます。", params: [] },
     "overview.pochi.checking.detail": { text: "見つけたものはここに表示されます。", params: [] },

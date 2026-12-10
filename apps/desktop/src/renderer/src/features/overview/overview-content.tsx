@@ -1,5 +1,6 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
+import { CountUp } from "@pochimail/ui/components/count-up";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { ledgerFigures, ledgerRows } from "./mailbox-view.ts";
 import { NewLedger } from "./new-ledger.tsx";
 import type { OverviewData } from "./overview-state.ts";
-import { headlineCopy, rowCopy } from "./plan-copy.ts";
+import { headlineCopy, readingTitle, rowCopy } from "./plan-copy.ts";
 import { PlanList } from "./plan-list.tsx";
 import {
   type AttentionFilter,
@@ -52,7 +53,7 @@ function NewVoice({
   );
 }
 
-/** Pochi's sentence for today and her one action, with the words beside it. */
+/** Pochi's sentence for today and her one action, with the words beside it. While a scan reads, its count rolls up. */
 function TodayVoice({
   today,
   onOpen,
@@ -63,9 +64,16 @@ function TodayVoice({
   const t = useT();
   const copy = headlineCopy(today, t);
   const { action } = copy;
+  const { line } = today;
   return (
-    <PochiVoice state={pochiState(today.line)}>
-      <PochiVoiceTitle>{copy.title}</PochiVoiceTitle>
+    <PochiVoice state={pochiState(line)}>
+      <PochiVoiceTitle>
+        {line.kind === "reading" ? (
+          <CountUp value={line.read} format={(read) => readingTitle(read, line.found, t)} />
+        ) : (
+          copy.title
+        )}
+      </PochiVoiceTitle>
       {copy.detail === undefined ? null : <PochiVoiceDetail>{copy.detail}</PochiVoiceDetail>}
       {action === undefined ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">

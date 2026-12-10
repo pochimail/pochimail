@@ -359,6 +359,27 @@ describe("one screen", () => {
     expect(screen.queryByText(/360/)).toBeNull();
   });
 
+  // Guards: an Overview headline that keeps a sorting count while plans are already shown.
+  it("counts what the scan has read and the plans found so far, then says today's line", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 11_400 }];
+    const reading = "Sorting your emails: 11,400 done. Found 5 plans so far.";
+    expect((await screen.findAllByText(reading)).length).toBeGreaterThan(0);
+    expect(plan().getAllByRole("listitem")).toHaveLength(5);
+    expect(voice().queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/still sorting/)).toBeNull();
+
+    await state.progress({ accountId: "a1", phase: "fetching", processed: 1_234_567, total: null });
+    const more = "Sorting your emails: 1,234,567 done. Found 5 plans so far.";
+    expect((await screen.findAllByText(more)).length).toBeGreaterThan(0);
+
+    state.jobs = [];
+    state.unclassified = 0;
+    await state.progress({ accountId: "a1", phase: "done", processed: 1_234_567, total: null });
+    expect(await voice().findByText(WAITING, {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText(/Sorting your emails/)).toBeNull();
+  });
+
   // Guards: a failed read of the log claiming "nothing has changed yet".
   it("falls back to the returning view, not the first-time line, when the log cannot be read", async () => {
     const state = setup({ overviews: { all: sorted } });

@@ -63,6 +63,10 @@ export type HeadlineCopy = {
     | undefined;
 };
 
+/** Pochi's count while a scan runs; Overview rolls `read` up as the scan goes, so every frame says the same sentence. */
+export const readingTitle = (read: number, found: number, t: T): string =>
+  t("overview.pochi.reading.title", { read, found });
+
 const titleOf = (line: PochiLine, t: T): { title: string; detail?: string } => {
   switch (line.kind) {
     case "first":
@@ -75,6 +79,11 @@ const titleOf = (line: PochiLine, t: T): { title: string; detail?: string } => {
     case "sorting":
       return {
         title: t("overview.pochi.sorting.title", { count: line.emails }),
+        detail: t("overview.pochi.checking.detail"),
+      };
+    case "reading":
+      return {
+        title: readingTitle(line.read, line.found, t),
         detail: t("overview.pochi.checking.detail"),
       };
     case "checking":

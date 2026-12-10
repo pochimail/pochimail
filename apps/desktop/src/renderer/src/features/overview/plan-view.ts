@@ -38,6 +38,8 @@ export type PochiLine =
   | { readonly kind: "lead"; readonly item: PlanItem }
   /** Mail is stored that the classifier has not typed yet: no verdict, quiet or otherwise, is true until it has. */
   | { readonly kind: "sorting"; readonly emails: number }
+  /** A scan is running and mail is still arriving: how many it has read, and how many rows the plan holds so far. */
+  | { readonly kind: "reading"; readonly read: number; readonly found: number }
   | { readonly kind: "checking" }
   | { readonly kind: "quiet" };
 
@@ -85,14 +87,17 @@ export const planItems = (data: OverviewData): PlanItem[] => {
 /**
  * Pochi's line and the plan. Before Pochi has done anything she points to the first clean-up (undoable, one minute);
  * later to the first row that needs the person, else the first clean-up. That row is her one action and leaves the
- * plan. While mail is still being sorted she says so and points to nothing: no verdict is final until then. With
- * nothing to do, the line says so.
+ * plan. While a scan brings mail in (or on the first read) she counts what it has read and the rows found so far;
+ * while mail is still being sorted she says so. Either way she points to nothing: no verdict is final until then.
+ * With nothing to do, the line says so.
  */
 export const todayPlan = (
   data: OverviewData,
   context: {
     readonly returning: boolean;
     readonly scanning: boolean;
+    /** Emails the running scan has read: the sidebar's progress count. */
+    readonly read: number;
     /** Emails with no type yet: the sidebar's count. */
     readonly unsorted: number;
     /** Emails in the mailbox by type: the sum of the sidebar's counts. */
@@ -100,6 +105,12 @@ export const todayPlan = (
   },
 ): Today => {
   const all = planItems(data);
+  if (context.scanning && (context.unsorted > 0 || !context.returning))
+    return {
+      line: { kind: "reading", read: context.read, found: all.length },
+      lead: undefined,
+      items: all,
+    };
   if (context.unsorted > 0)
     return { line: { kind: "sorting", emails: context.unsorted }, lead: undefined, items: all };
   const lead = context.returning
@@ -122,6 +133,7 @@ export type PochiMood = "idle" | "thinking" | "sleepy" | "celebrate";
 /** Pochi sleeps on a quiet day and reads while a scan runs. */
 export const pochiState = (line: PochiLine): PochiMood => {
   if (line.kind === "quiet") return "sleepy";
-  if (line.kind === "checking" || line.kind === "sorting") return "thinking";
+  if (line.kind === "checking" || line.kind === "sorting" || line.kind === "reading")
+    return "thinking";
   return "idle";
 };
