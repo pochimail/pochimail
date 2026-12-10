@@ -1,3 +1,4 @@
+import { callIsolated } from "@pochimail/kernel/common";
 import {
   CONNECT_CALL_TIMEOUT_MS,
   type EventOf,
@@ -82,9 +83,7 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
         }
       } finally {
         if (!closed) {
-          try {
-            post({ kind: "ack" });
-          } catch {}
+          callIsolated(() => post({ kind: "ack" }));
         }
       }
     } else {
@@ -159,9 +158,7 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
       }
       return () => {
         if (!listeners.delete(id) || closed) return;
-        try {
-          post({ kind: "unsubscribe", id });
-        } catch {}
+        callIsolated(() => post({ kind: "unsubscribe", id }));
       };
     },
   };

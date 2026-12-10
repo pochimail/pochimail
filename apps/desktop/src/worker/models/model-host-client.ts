@@ -7,7 +7,12 @@ import type {
   Embedder,
 } from "@pochimail/classification/ports/classifier";
 import type { JsonLlmProvider } from "@pochimail/classification/ports/json-llm";
-import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
+import {
+  type AsyncResult,
+  type CancelSignal,
+  callIsolated,
+  createCancelSource,
+} from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
@@ -77,10 +82,10 @@ export const createModelHostClient = (options: {
   const send = (entry: Pending): void => {
     entry.cancelDeadline?.();
     entry.cancelDeadline = undefined;
-    try {
+    callIsolated(() => {
       transport?.post(entry.request);
       entry.sent = transport !== undefined;
-    } catch {}
+    });
   };
   const armDeadline = (id: number, entry: Pending): void => {
     entry.cancelDeadline = options.timer.set(() => {

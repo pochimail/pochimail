@@ -133,7 +133,7 @@ export const createAccountProcedures = (
     if (found.ok) return found.value;
     return reconnectFailure(found.error instanceof NotFound ? "not-found" : "storage-unavailable");
   };
-  const startScan = async (accountId: string) => {
+  const startScanWithoutFailingConnect = async (accountId: string) => {
     if (removing.has(accountId)) return;
     try {
       await deps.startScan(accountId);
@@ -166,7 +166,7 @@ export const createAccountProcedures = (
           signal,
         );
         if (!connected.ok) return failureOfConnect(connected.error, signal.aborted);
-        await startScan(connected.value.account.id);
+        await startScanWithoutFailingConnect(connected.value.account.id);
         return { status: "connected", accountId: connected.value.account.id };
       }),
     "accounts.remove": async ({ accountId }): Promise<RemoveOutcome> => {
@@ -216,7 +216,7 @@ export const createAccountProcedures = (
         if (!stored.ok) return failureOfConnect(stored.error, signal.aborted);
         deps.forgetTokens(account.id);
         deps.emit({ type: "Reconnected", accountId: account.id });
-        await startScan(account.id);
+        await startScanWithoutFailingConnect(account.id);
         return { status: "reconnected" };
       }),
   };

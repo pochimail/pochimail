@@ -1,7 +1,7 @@
 import { carryJsonSchema } from "@pochimail/ai/llm/json-schema";
 import type { Classifier, Embedder } from "@pochimail/classification/ports/classifier";
 import type { JsonLlmProvider } from "@pochimail/classification/ports/json-llm";
-import { type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
+import { type CancelSignal, callIsolated, createCancelSource } from "@pochimail/kernel/common";
 import type { Result } from "@pochimail/kernel/result";
 import type { Transport } from "#shared/ipc/transport.ts";
 import {
@@ -111,9 +111,7 @@ const run = async (
 export const serveModelHost = (transport: Transport, engine: ModelHostEngine | undefined): void => {
   const running = new Map<number, () => void>();
   const respond = (response: HostResponse): void => {
-    try {
-      transport.post(response);
-    } catch {}
+    callIsolated(() => transport.post(response));
   };
   transport.onMessage((data) => {
     const request = hostRequestSchema.safeParse(data);
