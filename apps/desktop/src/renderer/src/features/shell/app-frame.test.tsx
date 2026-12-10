@@ -255,6 +255,16 @@ describe("app frame", () => {
     expect(cleanUp(nav).textContent).toBe("Clean up21");
   });
 
+  // Guards: a sidebar count left at the cleared figure after Undo brings the mail back.
+  it("counts the mail again after an Undo", async () => {
+    const state = setup();
+    const nav = await sidebar();
+    await waitFor(() => expect(cleanUp(nav).textContent).toBe("Clean up17"));
+    state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
+    state.emit({ type: "ActionUndone", actionId: "act1" });
+    await waitFor(() => expect(cleanUp(nav).textContent).toBe("Clean up21"));
+  });
+
   it("changes the count when switching account, without remounting the content (guards a reload on switch)", async () => {
     setup();
     const nav = await sidebar();
