@@ -19,7 +19,6 @@ export const queryKeys = {
     ["review", "waiting", filter, accountIds] as const,
   section: (type: string, accountIds: readonly string[]) =>
     ["review", "section", type, accountIds] as const,
-  sectionMap: (type: string, accountId: string) => ["review", "map", type, accountId] as const,
   senderVolume: (accountId: string, type: string, senderKey: string) =>
     ["review", "volume", accountId, type, senderKey] as const,
   senderNames: (accountId: string, messageIds: readonly string[]) =>

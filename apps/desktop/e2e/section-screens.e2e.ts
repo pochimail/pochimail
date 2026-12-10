@@ -40,7 +40,7 @@ async function connected(options: {
 
 for (const colorScheme of COLOR_SCHEMES) {
   for (const size of SIZES) {
-    // Guards: an unintended change to a section's map, list or plan bar at this window size and colour scheme.
+    // Guards: an unintended change to a section's list or plan bar at this window size and colour scheme.
     test(`newsletters at ${size.width}x${size.height}, ${colorScheme}`, async () => {
       const running = await connected({
         colorScheme,
@@ -51,19 +51,14 @@ for (const colorScheme of COLOR_SCHEMES) {
       const { page } = running;
       const line = page.locator('[data-slot="scan-status-line"]');
       try {
-        for (const view of ["map", "list"] as const) {
-          await page.getByRole("tab", { name: copy(`section.view.${view}`) }).click();
-          await expect(
-            page.getByRole("region", { name: copy("section.plan.label") }),
-          ).toBeVisible();
-          await settledSection(page);
-          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-          await expect
-            .soft(page)
-            .toHaveScreenshot(`section-${view}-${size.width}x${size.height}-${colorScheme}.png`, {
-              mask: [line],
-            });
-        }
+        await expect(page.getByRole("region", { name: copy("section.plan.label") })).toBeVisible();
+        await settledSection(page);
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await expect
+          .soft(page)
+          .toHaveScreenshot(`section-list-${size.width}x${size.height}-${colorScheme}.png`, {
+            mask: [line],
+          });
         expect(running.problems).toEqual([]);
       } finally {
         await running.close();
@@ -72,7 +67,7 @@ for (const colorScheme of COLOR_SCHEMES) {
   }
 }
 
-// Guards: an empty section that shows a map, groups or a plan with nothing in them.
+// Guards: an empty section that shows groups or a plan with nothing in them.
 test("an empty section", async () => {
   const running = await connected({
     colorScheme: "light",

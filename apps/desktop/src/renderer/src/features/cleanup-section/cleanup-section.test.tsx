@@ -175,7 +175,6 @@ describe("a cleanup section", () => {
     expect(
       await screen.findByText(/I’d move the mail of the 2 senders you never open/u),
     ).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: "List" }));
     const pick = async (name: string) => screen.findByRole("button", { name: `Pick ${name}` });
     expect((await pick("Sender sure1")).getAttribute("aria-pressed")).toBe("true");
     expect((await pick("Sender call")).getAttribute("aria-pressed")).toBe("false");
@@ -203,7 +202,6 @@ describe("a cleanup section", () => {
   it("picks a protected sender only after its confirm line, then acts on all its mail", async () => {
     const user = userEvent.setup();
     const { applied, messaged } = setup("/type/promotion");
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Show" }));
     const protectedPick = await screen.findByRole("button", { name: "Pick Sender prot" });
     await user.click(protectedPick);
@@ -222,14 +220,10 @@ describe("a cleanup section", () => {
     expect(applied[0]).toMatchObject({ kind: "trash", includeProtected: true });
   });
 
-  // Guards: e, # or u deciding a protected sender with no confirm line, or a row key acting on a sender out of sight on the map (ADR 0012).
-  it("sends e on a protected sender to its confirm line, and row keys do nothing on the map", async () => {
+  // Guards: e, # or u deciding a protected sender with no confirm line (ADR 0012).
+  it("sends e on a protected sender to its confirm line", async () => {
     const user = userEvent.setup();
     setup("/type/promotion");
-    await screen.findByText(/I’d move the mail/u);
-    await user.keyboard("jx");
-    expect(screen.getByText(/2 senders · 20 emails/u)).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Show" }));
     await user.keyboard("jjjje");
     expect(await screen.findByRole("button", { name: "Pick it anyway" })).toBeTruthy();
@@ -250,7 +244,6 @@ describe("a cleanup section", () => {
     };
     try {
       setup("/type/promotion");
-      await user.click(await screen.findByRole("tab", { name: "List" }));
       await screen.findByRole("button", { name: "Pick Sender sure2" });
       await user.keyboard("jj");
       await waitFor(() =>
@@ -405,8 +398,8 @@ describe("a cleanup section", () => {
     expect(await screen.findByText(/I’d move the mail/u)).toBeTruthy();
   });
 
-  // Guards: one map box summing a company over two accounts while acting on one of them (shown ≠ acted).
-  it("draws one box per account for a company in two accounts, each naming its account", async () => {
+  // Guards: one row summing a company over two accounts while acting on one of them (shown ≠ acted).
+  it("lists a company in two accounts as one row per account, each naming its account", async () => {
     setup("/type/promotion", {
       "accounts.list": () => [
         { id: "a1", provider: "google" as const, displayName: "one@example.test" },
@@ -420,14 +413,14 @@ describe("a cleanup section", () => {
       }),
       "review.senders": (input) => {
         const items =
-          input.confidence === undefined && input.accountIds.length === 1
-            ? [row("same", { accountId: input.accountIds[0] ?? "" })]
+          input.confidence === "sure"
+            ? input.accountIds.map((accountId) => row("same", { accountId }))
             : [];
         return { total: 10, items, nextCursor: null, asOf: NOW_ISO };
       },
     });
-    const boxes = await screen.findAllByRole("button", { name: /Sender same/u });
-    expect(boxes.map((box) => box.textContent)).toEqual([
+    const names = await screen.findAllByRole("button", { name: "Sender same" });
+    expect(names.map((name) => name.closest("li")?.textContent)).toEqual([
       expect.stringContaining("one@example.test"),
       expect.stringContaining("two@example.test"),
     ]);
@@ -446,7 +439,6 @@ describe("a cleanup section", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     await user.click(await screen.findByRole("button", { name: "Move to…" }));
     await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
@@ -463,7 +455,6 @@ describe("a cleanup section", () => {
       "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
       "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     await user.click(await screen.findByRole("button", { name: "Add to a topic" }));
     await user.click(await screen.findByRole("menuitem", { name: "Travel" }));
@@ -510,7 +501,6 @@ describe("a cleanup section", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Pick Sender sure1" }));
     const bar = screen.getByRole("region", { name: "Your plan" });
     expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
@@ -544,7 +534,6 @@ describe("a cleanup section", () => {
       "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
       "cleanup.apply": () => ({ batchId: "b1", applied: 0, queued: 2, refused: 0, failed: 0 }),
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     await user.click(await screen.findByRole("button", { name: "Add to a topic" }));
     await user.click(await screen.findByRole("menuitem", { name: "Travel" }));
@@ -571,7 +560,6 @@ describe("a cleanup section", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     await user.click(await screen.findByRole("button", { name: "Move to…" }));
     await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
@@ -596,7 +584,6 @@ describe("a cleanup section", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
     await user.click(pick);
     expect(pick.getAttribute("aria-pressed")).toBe("false");
@@ -632,7 +619,6 @@ describe("a cleanup section", () => {
         asOf: NOW_ISO,
       }),
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     const panel = await screen.findByRole("region", { name: "Sender call" });
     expect(within(panel).getByRole("button", { name: "Archive" })).toBeTruthy();
@@ -669,7 +655,6 @@ describe("a cleanup section", () => {
     expect(
       await screen.findByText("I’m still sorting your senders by company. One moment."),
     ).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: "List" }));
     const before = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(before.closest("fieldset")?.disabled).toBe(true);
     await user.keyboard("jx");
@@ -750,7 +735,6 @@ describe("a cleanup section", () => {
             });
         }),
     });
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     await user.click(await screen.findByRole("button", { name: "Move to…" }));
     await user.click(await screen.findByRole("menuitem", { name: "Personal" }));
@@ -766,7 +750,6 @@ describe("a cleanup section", () => {
 
   // Guards: a fill batch that fails leaving the section locked for good.
   it("unlocks when the batch in flight fails", async () => {
-    const user = userEvent.setup();
     let fail: (() => void) | undefined;
     const { router, scanCompleted } = setup("/type/personal", {
       "review.indexSenders": () =>
@@ -782,74 +765,28 @@ describe("a cleanup section", () => {
     ).toBeTruthy();
     fail?.();
     expect(await screen.findByText(/I’d move the mail of the 2 senders/u)).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: "List" }));
     const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(pick.closest("fieldset")?.disabled).toBe(false);
   });
 
-  // Guards: Map or List forgotten when another section opens or the app restarts.
-  it("keeps the Map or List choice for every section and the next launch", async () => {
-    const user = userEvent.setup();
-    const { router } = setup("/type/promotion");
-    const selected = async (name: string) =>
-      (await screen.findByRole("tab", { name })).getAttribute("aria-selected");
-    expect(await selected("Map")).toBe("true");
-    await user.click(screen.getByRole("tab", { name: "List" }));
-    await router.navigate({ to: "/type/$typeId", params: { typeId: "newsletter" } });
-    await waitFor(async () => expect(await selected("List")).toBe("true"));
-    cleanup();
-
-    setup("/type/notification");
-    expect(await selected("List")).toBe("true");
-  });
-
-  // Guards: a map box and a list name opening different things, or a panel left open for a sender the new view does not show.
-  it("opens the same panel from a map box or a list name, and switching the view closes it with focus on the switch", async () => {
+  // Guards: a list name that opens no panel, or a panel the list does not mark as open.
+  it("opens a sender's panel from its name and marks the name as open", async () => {
     const user = userEvent.setup();
     setup("/type/promotion");
-    const panel = () => screen.queryByRole("button", { name: "Close" });
-    const [box] = await screen.findAllByRole("button", { name: /^Sender sure1/u });
-    await user.click(box as HTMLElement);
-    expect(await screen.findByRole("region", { name: "Sender sure1" })).toBeTruthy();
-    const list = screen.getByRole("tab", { name: "List" });
-    await user.click(list);
-    expect(panel()).toBeNull();
-    expect(document.activeElement).toBe(list);
     const name = await screen.findByRole("button", { name: "Sender sure1" });
     await user.click(name);
     expect(await screen.findByRole("region", { name: "Sender sure1" })).toBeTruthy();
     expect(name.getAttribute("aria-current")).toBe("true");
-    await user.click(screen.getByRole("tab", { name: "Map" }));
-    expect(panel()).toBeNull();
-  });
-
-  // Guards: the map's tail box switching to the List view as if it were a sender.
-  it("says the smaller senders are in the List view, and their box is not a button", async () => {
-    const user = userEvent.setup();
-    setup("/type/promotion", {
-      "review.section": () => ({
-        sure: { senders: 30, emails: 400, sizeBytes: 2_000_000, unsubscribable: 30 },
-        call: totalsOf(GROUPS.call),
-        kept: totalsOf([]),
-        protected: totalsOf(GROUPS.protected),
-      }),
-    });
-    await user.click(await screen.findByRole("tab", { name: "Map" }));
-    await screen.findAllByRole("button", { name: /^Sender sure1/u });
-    const tail = document.querySelector('[data-slot="sender-smaller"]');
-    expect(tail?.textContent).toMatch(/28 smaller senders.*In the List view/u);
-    expect(screen.queryByRole("button", { name: /smaller senders/u })).toBeNull();
   });
 
   // Guards: a sender still open after the person moved to another section.
   it("closes the open sender when another section opens", async () => {
     const user = userEvent.setup();
     const { router } = setup("/type/promotion");
-    const [box] = await screen.findAllByRole("button", { name: /^Sender sure1/u });
-    await user.click(box as HTMLElement);
+    await user.click(await screen.findByRole("button", { name: "Sender sure1" }));
     expect(await screen.findByRole("region", { name: "Sender sure1" })).toBeTruthy();
     await router.navigate({ to: "/type/$typeId", params: { typeId: "newsletter" } });
-    await screen.findAllByRole("button", { name: /^Sender sure1/u });
+    await screen.findByRole("button", { name: "Sender sure1" });
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   });
 
@@ -857,7 +794,6 @@ describe("a cleanup section", () => {
   it("moves the keys to a sender opened from the list, so e archives the sender in the panel", async () => {
     const user = userEvent.setup();
     setup("/type/promotion");
-    await user.click(await screen.findByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Sender call" }));
     await user.keyboard("e");
     const panel = await screen.findByRole("region", { name: "Sender call" });
@@ -882,7 +818,6 @@ describe("a cleanup section", () => {
         "No sender here is an easy yes for me: you open their mail now and then, or I’m not sure what it is. Decide what happens to this 1 sender. Nothing moves until you confirm.",
       ),
     ).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: "List" }));
     await user.click(await screen.findByRole("button", { name: "Pick Sender call" }));
     const bar = screen.getByRole("region", { name: "Your plan" });
     await user.click(within(bar).getByRole("button", { name: "Archive 6 emails…" }));

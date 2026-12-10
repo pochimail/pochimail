@@ -62,7 +62,6 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
     await expect(nav.getByRole("link", { name: copy("type.personal") })).toHaveCount(0);
 
     await openSection(page, "newsletter");
-    await page.getByRole("tab", { name: copy("section.view.list") }).click();
     const call = page.locator("section", {
       has: page.getByRole("heading", { name: copy("section.group.call") }),
     });
@@ -77,7 +76,7 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
 });
 
 // Guards: a section or its sender panel wider than the window (sideways scrolling), or a sidebar that needs its own scrollbar at 1024x768.
-test("every view of a section fits the window, and the sidebar fits at 1024x768", async () => {
+test("a section and its sender panel fit the window, and the sidebar fits at 1024x768", async () => {
   const running = await scanned();
   const { app, page } = running;
   try {
@@ -89,10 +88,8 @@ test("every view of a section fits the window, and the sidebar fits at 1024x768"
         BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
       }, size);
       await page.waitForFunction((next) => innerWidth === next.width, size);
-      await page.getByRole("tab", { name: copy("section.view.map") }).click();
-      await page.locator('[data-slot="sender-box"]').first().click();
-      expect(await overflow(), `map and panel at ${size.width}`).toBe(0);
-      await page.getByRole("tab", { name: copy("section.view.list") }).click();
+      await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
+      expect(await overflow(), `list and panel at ${size.width}`).toBe(0);
       await page
         .getByRole("region", { name: copy("section.plan.label") })
         .getByRole("button", { name: /…$/u })

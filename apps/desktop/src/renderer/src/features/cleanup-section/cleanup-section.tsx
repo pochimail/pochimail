@@ -1,7 +1,6 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@pochimail/ui/components/tabs";
-import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -11,14 +10,7 @@ import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { PlanBar } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
-import {
-  opensInList,
-  rowKey,
-  type SectionRow,
-  type SectionTotals,
-  summarize,
-} from "./section-plan.ts";
-import { mapBoxesOf, SenderMapView } from "./sender-map-view.tsx";
+import { rowKey, type SectionRow, type SectionTotals, summarize } from "./section-plan.ts";
 import { OpenedSender } from "./sender-panel.tsx";
 import { type PlanOutcome, useSectionActions } from "./use-section-actions.ts";
 import {
@@ -31,7 +23,6 @@ import {
 } from "./use-section-data.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
-import { readViewChoice, type ViewChoice, writeViewChoice } from "./view-choice-store.ts";
 
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
   row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);
@@ -44,43 +35,9 @@ const emailsOf = (totals: SectionTotals | undefined): number =>
         0,
       );
 
-const firstView = (biggest: readonly SectionRow[], emails: number): ViewChoice =>
-  opensInList(
-    mapBoxesOf(biggest).reduce((all, box) => all + box.value, 0),
-    emails,
-  )
-    ? "list"
-    : "map";
-
 const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
-
-function ViewSwitch({
-  view,
-  onView,
-  t,
-}: {
-  view: ViewChoice;
-  onView: (view: ViewChoice) => void;
-  t: T;
-}) {
-  return (
-    <Tabs
-      value={view}
-      onValueChange={(value) => {
-        const chosen = value === "map" ? "map" : "list";
-        writeViewChoice(chosen);
-        onView(chosen);
-      }}
-    >
-      <TabsList aria-label={t("section.view.label")}>
-        <TabsTrigger value="map">{t("section.view.map")}</TabsTrigger>
-        <TabsTrigger value="list">{t("section.view.list")}</TabsTrigger>
-      </TabsList>
-    </Tabs>
-  );
-}
 
 type Nothing = "loading" | "failed" | "empty";
 
@@ -130,13 +87,11 @@ function NothingYet({
 
 export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
-  const locale = useLocale();
   const data = useSectionData(type);
   const groups = useGroupPages(type, data.accountIds);
-  const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
+  const loaded = GROUP_ORDER.flatMap((confidence) => groups[confidence].rows);
   const shaped = useSectionPlan(type, loaded);
   const actions = useSectionActions(type, data.accountIds);
-  const [chosenView, setView] = useState((): ViewChoice | null => readViewChoice());
   const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
@@ -144,13 +99,12 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
     shaped.reset();
     setOpened(null);
   });
-  const totals = data.mapLoading ? undefined : data.totals.data;
+  const totals = data.totals.data;
   const busy = actions.apply.isPending;
   const locked = busy || senders.preparing;
   const emails = emailsOf(totals);
-  const view = chosenView ?? firstView(data.biggest, emails);
   const keys = useSectionKeys({
-    rows: view === "list" ? walkedRows(groups, unfolded) : [],
+    rows: walkedRows(groups, unfolded),
     plan: {
       decisionOf: shaped.decisionOf,
       pick: shaped.pick,
@@ -190,20 +144,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
 
   return (
     <>
-      <PageHeading
-        title={title}
-        note={t("section.note", { emails, senders: senderCount })}
-        actions={
-          <ViewSwitch
-            view={view}
-            onView={(next) => {
-              setView(next);
-              setOpened(null);
-            }}
-            t={t}
-          />
-        }
-      />
+      <PageHeading title={title} note={t("section.note", { emails, senders: senderCount })} />
       <SectionVoice
         type={type}
         totals={totals}
@@ -217,46 +158,32 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       <fieldset disabled={locked} className="contents">
         <div
           className={cn(
-            "grid min-w-0 gap-6",
+            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6",
             opened !== null && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
           )}
         >
-          {view === "map" && (
-            <SenderMapView
-              rows={data.biggest}
-              senders={senderCount}
-              emails={emails}
-              isPicked={(row) => shaped.decisionOf(row) !== null}
-              selected={opened === null ? null : rowKey(opened)}
-              onOpen={setOpened}
-              t={t}
-              locale={locale}
-            />
-          )}
-          {view === "list" && (
-            <SectionGroups
-              groups={groups}
-              totals={totals}
-              controls={{
-                decisionOf: shaped.decisionOf,
-                onPick: shaped.pick,
-                onOpen: (row) => {
-                  setOpened(row);
-                  keys.focus(rowKey(row));
-                },
-                focused: keys.focused,
-                opened: opened === null ? null : rowKey(opened),
-                confirming: shaped.confirming,
-                onConfirm: shaped.confirmProtected,
-                onCancel: shaped.cancelProtected,
-              }}
-              allSure={shaped.plan.sure}
-              onPickSure={shaped.pickSure}
-              unfolded={unfolded}
-              onUnfold={setUnfolded}
-              t={t}
-            />
-          )}
+          <SectionGroups
+            groups={groups}
+            totals={totals}
+            controls={{
+              decisionOf: shaped.decisionOf,
+              onPick: shaped.pick,
+              onOpen: (row) => {
+                setOpened(row);
+                keys.focus(rowKey(row));
+              },
+              focused: keys.focused,
+              opened: opened === null ? null : rowKey(opened),
+              confirming: shaped.confirming,
+              onConfirm: shaped.confirmProtected,
+              onCancel: shaped.cancelProtected,
+            }}
+            allSure={shaped.plan.sure}
+            onPickSure={shaped.pickSure}
+            unfolded={unfolded}
+            onUnfold={setUnfolded}
+            t={t}
+          />
           <OpenedSender
             row={openedNow}
             accounts={data.accounts}
