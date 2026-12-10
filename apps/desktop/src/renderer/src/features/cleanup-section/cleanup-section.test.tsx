@@ -161,11 +161,13 @@ const setup = (
 };
 
 const confirmPlan = async (user: ReturnType<typeof userEvent.setup>, bar: HTMLElement) => {
-  const ask = within(bar).getByRole("button", { name: /…$/u });
-  const act = (ask.textContent ?? "").replace(/…$/u, "");
-  await user.click(ask);
-  await user.click(within(bar).getByRole("button", { name: act }));
+  await user.click(within(bar).getByRole("button"));
 };
+
+const impactOf = (bar: HTMLElement) =>
+  within(bar)
+    .getAllByRole("row")
+    .map((each) => each.textContent);
 
 describe("a cleanup section", () => {
   // Guards: Pochi's pre-picks reaching a sender he is unsure of, or the plan moving a different set than "every sure sender".
@@ -179,13 +181,12 @@ describe("a cleanup section", () => {
     expect((await pick("Sender sure1")).getAttribute("aria-pressed")).toBe("true");
     expect((await pick("Sender call")).getAttribute("aria-pressed")).toBe("false");
     const bar = screen.getByRole("region", { name: "Your plan" });
-    expect(within(bar).getByText(/2 senders · 20 emails · frees 2 MB/u)).toBeTruthy();
-
-    await user.click(within(bar).getByRole("button", { name: "Move 20 emails to the Trash…" }));
     expect(
       within(bar).getByRole("heading", { name: "Move 20 emails from 2 senders to the Trash" }),
     ).toBeTruthy();
-    expect(within(bar).getByText(/20 emails go to the Trash. This frees 2 MB./u)).toBeTruthy();
+    expect(impactOf(bar)).toEqual([
+      "go to the Trash202 senders · to the provider’s Trash · frees 2 MB",
+    ]);
     await user.click(within(bar).getByRole("button", { name: "Move 20 emails to the Trash" }));
     await waitFor(() => expect(applied).toHaveLength(1));
     expect(messaged[0]).toEqual({
@@ -503,7 +504,7 @@ describe("a cleanup section", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Pick Sender sure1" }));
     const bar = screen.getByRole("region", { name: "Your plan" });
-    expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Sender sure1" }));
     await user.click(await screen.findByRole("button", { name: "Move to…" }));
@@ -511,9 +512,9 @@ describe("a cleanup section", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Pick Sender sure1" })).toBeNull(),
     );
-    expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" })).toBeTruthy();
     await user.keyboard("z");
-    expect(within(bar).getByText(/^1 sender · 10 emails/u)).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" })).toBeTruthy();
 
     await confirmPlan(user, bar);
     await waitFor(() =>
@@ -820,16 +821,12 @@ describe("a cleanup section", () => {
     ).toBeTruthy();
     await user.click(await screen.findByRole("button", { name: "Pick Sender call" }));
     const bar = screen.getByRole("region", { name: "Your plan" });
-    await user.click(within(bar).getByRole("button", { name: "Archive 6 emails…" }));
     expect(
       within(bar).getByRole("heading", { name: "Archive 6 emails from 1 sender" }),
     ).toBeTruthy();
-    expect(
-      within(bar).getByText("6 emails leave your inbox and go to the Archive. Nothing is deleted."),
-    ).toBeTruthy();
-    expect(
-      within(bar).getByText("Changed your mind? Undo here, or later from Activity."),
-    ).toBeTruthy();
+    expect(impactOf(bar)).toEqual(["leave your inbox61 sender · to the Archive"]);
+    expect(within(bar).getByText("Undo for 30 days, in Activity")).toBeTruthy();
+    expect(within(bar).getByText("Still searchable in your mail")).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Archive 6 emails" })).toBeTruthy();
   });
 
@@ -838,9 +835,6 @@ describe("a cleanup section", () => {
     const user = userEvent.setup();
     const { applied } = setup("/type/newsletter");
     const bar = await screen.findByRole("region", { name: "Your plan" });
-    await user.click(
-      await within(bar).findByRole("button", { name: "Unsubscribe and archive 20 emails…" }),
-    );
     expect(
       within(bar).getByRole("heading", {
         name: "Unsubscribe and archive 20 emails from 2 senders",
@@ -857,5 +851,54 @@ describe("a cleanup section", () => {
       ["unsubscribe", 2],
       ["archive", 2],
     ]);
+  });
+
+  // Guards: a card that hides what stays, or names a sender other than the one taken out, and a Cancel that does nothing.
+  it("says what stays, names the one sender taken out, and Cancel goes back to all moves", async () => {
+    const user = userEvent.setup();
+    const { router } = setup("/type/promotion");
+    await user.click(await screen.findByRole("button", { name: "Pick Sender sure1" }));
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    await waitFor(() =>
+      expect(impactOf(bar)).toEqual([
+        "go to the Trash101 sender · to the provider’s Trash · frees 1 MB",
+        "stay10Sender sure1: you took it out",
+      ]),
+    );
+    await user.click(within(bar).getByRole("link", { name: "Cancel" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+  });
+
+  // Guards: a plan bar whose verb differs from Pochi's line.
+  it("uses Pochi's verb on the button, for every kind", async () => {
+    for (const type of ["notification", "newsletter", "promotion"] as const) {
+      setup(`/type/${type}`);
+      const bar = await screen.findByRole("region", { name: "Your plan" });
+      const said = await screen.findByText(/^I’d /u);
+      const verb = (said.textContent ?? "").split(" ")[1];
+      const button = within(bar).getByRole("button").textContent ?? "";
+      expect(button.split(" ")[0]?.toLowerCase(), type).toBe(verb);
+      cleanup();
+    }
+  });
+
+  // Guards: an unsubscribe, which cannot be undone, run without its warning beside the button, by Enter on arrival, or twice by a double click.
+  it("runs an unsubscribe only on a click next to its warning, and once", async () => {
+    const user = userEvent.setup();
+    const { applied } = setup("/type/newsletter");
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    const button = await within(bar).findByRole("button", {
+      name: "Unsubscribe and archive 20 emails",
+    });
+    expect(button.parentElement?.parentElement?.textContent).toContain(
+      "I unsubscribe you from 2 senders. This part can’t be undone.",
+    );
+    expect(document.activeElement).not.toBe(button);
+    await user.keyboard("{Enter}");
+    expect(applied).toEqual([]);
+
+    await user.dblClick(button);
+    expect(await screen.findByText(/Done: 2 emails moved, 2 senders unsubscribed/u)).toBeTruthy();
+    expect(applied.filter((each) => each.kind === "unsubscribe")).toHaveLength(1);
   });
 });

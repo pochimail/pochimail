@@ -103,11 +103,18 @@ const add = (line: Line, senders: number, emails: number, bytes: number | null):
   bytes: line.bytes + (bytes ?? 0),
 });
 
+interface Stays {
+  readonly senders: number;
+  readonly emails: number;
+  readonly one: { readonly row: SectionRow; readonly kept: boolean } | null;
+}
+
 export interface PlanSummary {
   readonly archive: Line;
   readonly trash: Line;
   readonly unsubscribe: Line;
   readonly keep: Line;
+  readonly stays: Stays;
   readonly senders: number;
 }
 
@@ -132,6 +139,22 @@ function bulkOf(plan: SectionPlan, totals: SectionTotals) {
 
 const loadedDecisions = (plan: SectionPlan) =>
   [...plan.decided].filter(([key]) => isLoaded(plan, key)).map(([, each]) => each);
+
+function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
+  const kept = loadedDecisions(plan)
+    .filter((each) => each.decision === "keep")
+    .map((each) => each.row);
+  const out = plan.sure ? [...plan.out.values()].filter((row) => isLoaded(plan, rowKey(row))) : [];
+  const rows = [...out, ...kept];
+  const unpicked = plan.sure ? { senders: 0, emails: 0 } : totals.sure;
+  const senders = unpicked.senders + rows.length;
+  const only = rows[0];
+  return {
+    senders,
+    emails: unpicked.emails + rows.reduce((sum, row) => sum + row.emails, 0),
+    one: senders === 1 && only !== undefined ? { row: only, kept: kept.includes(only) } : null,
+  };
+}
 
 export function summarize(
   plan: SectionPlan,
@@ -158,7 +181,11 @@ export function summarize(
     } else if (own === "keep") lines.keep = add(lines.keep, 1, 0, null);
     else lines[own] = add(lines[own], 1, emails, bytes);
   }
-  return { ...lines, senders: bulk.senders + loadedDecisions(plan).length };
+  return {
+    ...lines,
+    stays: staysOf(plan, totals),
+    senders: bulk.senders + loadedDecisions(plan).length,
+  };
 }
 
 export function stepsOf(plan: SectionPlan, type: CleanupType) {

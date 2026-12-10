@@ -27,7 +27,7 @@ const NameSkeleton = () => (
   />
 );
 
-function details(row: SectionRow, t: T, locale: string, account: string | undefined): string {
+function details(row: SectionRow, t: T, account: string | undefined): string {
   return [
     account ?? "",
     row.suspicious ? t("review.row.suspicious") : "",
@@ -36,7 +36,6 @@ function details(row: SectionRow, t: T, locale: string, account: string | undefi
     t("review.row.emails", { count: row.emails }),
     row.opened > 0 ? t("section.row.opened", { count: row.opened }) : t("section.row.neverOpened"),
     row.sizeBytes === null ? "" : sizeLabel(row.sizeBytes, t),
-    new Date(row.lastAt).toLocaleDateString(locale, { dateStyle: "medium" }),
   ]
     .filter((part) => part !== "")
     .join(" · ");
@@ -143,8 +142,12 @@ function SenderRow({
               {name ?? <NameSkeleton />}
             </span>
           )}
-          <span className="min-w-0 truncate text-caption text-muted-foreground">
-            {details(row, t, locale, account)}
+          <span className="flex min-w-0 gap-1 text-caption text-muted-foreground">
+            <span className="min-w-0 truncate">{details(row, t, account)}</span>
+            <span>·</span>
+            <span className="shrink-0">
+              {new Date(row.lastAt).toLocaleDateString(locale, { dateStyle: "medium" })}
+            </span>
           </span>
         </div>
         {decision !== null && (

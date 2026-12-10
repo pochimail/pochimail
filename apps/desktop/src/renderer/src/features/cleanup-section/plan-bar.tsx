@@ -1,31 +1,16 @@
 import { Button } from "@pochimail/ui/components/button";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import {
-  ArchiveIcon,
-  BookmarkIcon,
-  type LucideIcon,
-  MailXIcon,
-  Trash2Icon,
-  Undo2Icon,
-} from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
+import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { Link } from "@tanstack/react-router";
+import { ArchiveIcon, type LucideIcon, MailXIcon, Undo2Icon } from "lucide-react";
+import type { ReactNode } from "react";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import type { PlanSummary } from "./section-plan.ts";
+import { useRowNames } from "./sender-names.ts";
 
 const emailsOf = (summary: PlanSummary) => summary.archive.emails + summary.trash.emails;
-
-function headline(summary: PlanSummary, t: T): string {
-  return [
-    t("section.plan.senders", { count: summary.senders }),
-    t("review.row.emails", { count: emailsOf(summary) }),
-    summary.trash.bytes > 0
-      ? t("section.plan.frees", { size: sizeLabel(summary.trash.bytes, t) })
-      : "",
-  ]
-    .filter((part) => part !== "")
-    .join(" · ");
-}
 
 function actText(act: PlanAct, t: T): string {
   switch (act.kind) {
@@ -48,44 +33,87 @@ function actTitle(act: PlanAct, t: T): string {
   }
 }
 
-function Consequence({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+const noteOf = (...parts: string[]) => parts.filter((part) => part !== "").join(" · ");
+
+function useSegments(summary: PlanSummary, t: T): SpaceSegment[] {
+  const locale = useLocale();
+  const { archive, trash, unsubscribe, stays } = summary;
+  const { nameOf } = useRowNames(stays.one === null ? [] : [stays.one.row]);
+  const segment = (
+    pattern: SpaceSegment["pattern"],
+    value: number,
+    label: string,
+    note: string,
+  ): SpaceSegment[] =>
+    value > 0
+      ? [{ id: pattern, pattern, value, valueLabel: value.toLocaleString(locale), label, note }]
+      : [];
+  const unsubscribes = unsubscribe.senders > 0;
+  return [
+    ...segment(
+      unsubscribes ? "unsubscribe" : "archive",
+      archive.emails,
+      t("section.impact.leave"),
+      noteOf(
+        t("section.plan.senders", { count: archive.senders }),
+        t(unsubscribes ? "section.impact.toUnsubscribe" : "section.impact.toArchive"),
+      ),
+    ),
+    ...segment(
+      "trash",
+      trash.emails,
+      t("section.impact.trash"),
+      noteOf(
+        t("section.plan.senders", { count: trash.senders }),
+        t("section.impact.toTrash"),
+        trash.bytes > 0 ? t("section.plan.frees", { size: sizeLabel(trash.bytes, t) }) : "",
+      ),
+    ),
+    ...segment(
+      "kept",
+      stays.emails,
+      t("section.impact.stay"),
+      stays.one === null
+        ? t("section.impact.stays", { count: stays.senders })
+        : t(stays.one.kept ? "section.impact.kept" : "section.impact.out", {
+            name: nameOf(stays.one.row) ?? t("review.row.unknownSender"),
+          }),
+    ),
+  ];
+}
+
+function Impact({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) {
+  const segments = useSegments(summary, t);
+  if (segments.length === 0) return null;
   return (
-    <li className="flex items-start gap-3">
-      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+    <SpaceBar total={segments.reduce((sum, segment) => sum + segment.value, 0)} segments={segments}>
+      {t("section.impact.summary")}
+    </SpaceBar>
+  );
+}
+
+function FootLine({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <li className="flex min-w-0 items-center gap-2">
+      <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0">{children}</span>
     </li>
   );
 }
 
-function Consequences({ summary, t }: { summary: PlanSummary; t: T }) {
-  const moves = emailsOf(summary) > 0;
+function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0 text-ui">
+    <ul className="m-0 flex min-w-0 flex-[1_1_18rem] list-none flex-wrap gap-x-5 gap-y-2 p-0 text-caption">
+      {emailsOf(summary) > 0 && <FootLine icon={Undo2Icon}>{t("section.impact.undo")}</FootLine>}
       {summary.archive.emails > 0 && (
-        <Consequence icon={ArchiveIcon}>
-          {t("section.confirm.archive", { count: summary.archive.emails })}
-        </Consequence>
+        <FootLine icon={ArchiveIcon}>{t("section.impact.searchable")}</FootLine>
       )}
-      {summary.trash.emails > 0 && (
-        <Consequence icon={Trash2Icon}>
-          {t("section.confirm.trash", { count: summary.trash.emails })}{" "}
-          {summary.trash.bytes > 0 &&
-            t("section.confirm.frees", { size: sizeLabel(summary.trash.bytes, t) })}{" "}
-          {t("review.confirm.trash.undoNote")}
-        </Consequence>
-      )}
-      {summary.keep.senders > 0 && (
-        <Consequence icon={BookmarkIcon}>
-          {t("section.confirm.keep", { count: summary.keep.senders })}
-        </Consequence>
-      )}
-      {moves && <Consequence icon={Undo2Icon}>{t("section.confirm.undo")}</Consequence>}
       {summary.unsubscribe.senders > 0 && (
-        <Consequence icon={MailXIcon}>
-          <strong className="font-medium">
+        <FootLine icon={MailXIcon}>
+          <strong className="font-semibold">
             {t("section.confirm.unsubscribe", { count: summary.unsubscribe.senders })}
           </strong>
-        </Consequence>
+        </FootLine>
       )}
     </ul>
   );
@@ -104,51 +132,45 @@ export function PlanBar({
   readonly onConfirm: () => void;
   readonly t: T;
 }) {
-  const [confirming, setConfirming] = useState(false);
   const total = emailsOf(summary);
   const act = actOf(summary);
   if (summary.senders === 0 && !busy) return null;
   return (
     <section
       aria-label={t("section.plan.label")}
-      className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-md"
+      className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-lg"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="m-0 min-w-0 flex-1 text-ui font-semibold" role="status" aria-live="polite">
-          {busy ? t("section.plan.moving", { moved, total }) : headline(summary, t)}
-        </p>
-        {!busy && !confirming && (
-          <Button onClick={() => setConfirming(true)}>
-            {t("section.act.ask", { act: actText(act, t) })}
-          </Button>
-        )}
-      </div>
-      {busy && (
+      <h2 className="m-0 text-section font-semibold text-balance" aria-live="polite">
+        {busy ? t("section.plan.moving", { moved, total }) : actTitle(act, t)}
+      </h2>
+      {busy ? (
         <progress
           className="h-1 w-full accent-foreground"
           max={Math.max(total, 1)}
           value={Math.min(moved, total)}
           aria-label={t("section.plan.progress")}
         />
-      )}
-      {confirming && !busy && (
-        <div className="flex flex-col gap-3 border-t pt-3">
-          <h3 className="m-0 text-body font-semibold">{actTitle(act, t)}</h3>
-          <Consequences summary={summary} t={t} />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                setConfirming(false);
-                onConfirm();
-              }}
-            >
-              {actText(act, t)}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirming(false)}>
-              {t("review.confirm.cancel")}
-            </Button>
+      ) : (
+        <>
+          <Impact summary={summary} t={t} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <Foot summary={summary} t={t} />
+            <div className="ml-auto flex flex-wrap gap-2">
+              <Button asChild variant="ghost">
+                <Link to="/cleanup" search={carryAccount}>
+                  {t("review.confirm.cancel")}
+                </Link>
+              </Button>
+              <Button
+                onClick={(event) => {
+                  if (event.detail < 2) onConfirm();
+                }}
+              >
+                {actText(act, t)}
+              </Button>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </section>
   );
