@@ -113,6 +113,25 @@
   }
 }
 
+/* Skeleton: a soft highlight sweeps left to right where a value will land. Skeleton drops it with Animations off or reduced motion.
+   The highlight is always lighter than the skeleton: toward the card in light, toward the text in dark (the dark card is darker). */
+@theme {
+  --animate-skeleton-shimmer: skeleton-shimmer 1.6s linear infinite;
+
+  @keyframes skeleton-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0% 0; }
+  }
+}
+[data-slot="skeleton"][data-shimmer] {
+  --skeleton-glint: color-mix(in srgb, var(--muted) 30%, var(--card));
+  background-image: linear-gradient(90deg, var(--muted) 35%, var(--skeleton-glint) 50%, var(--muted) 65%);
+  background-size: 300% 100%;
+}
+.dark [data-slot="skeleton"][data-shimmer] {
+  --skeleton-glint: color-mix(in srgb, var(--muted) 88%, var(--foreground));
+}
+
 /* The shell's small Pochi replays the found keyframes on hover; no new motion and no loop. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-animations="off"]) [data-hover-pochi]:hover {

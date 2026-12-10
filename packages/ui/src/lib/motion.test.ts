@@ -58,6 +58,10 @@ describe("motion catalog timings", () => {
       Number(/--animate-scan-glide: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
       "scan-glide",
     ).toBe(MOTION.scanGlideMs);
+    expect(
+      Number(/--animate-skeleton-shimmer: [\w-]+ ([\d.]+)s linear /.exec(css)?.[1]) * 1000,
+      "skeleton-shimmer",
+    ).toBe(MOTION.skeletonShimmerMs);
     for (const name of ["presence-hop"])
       expect(Number(new RegExp(`--animate-${name}: [\\w-]+ (\\d+)ms `).exec(css)?.[1]), name).toBe(
         MOTION.presenceHopMs,
@@ -71,7 +75,7 @@ describe("motion catalog timings", () => {
     expect(css).toMatch(new RegExp(`\\[data-sonner-toast\\][^}]*${MOTION.toastMs}ms`));
   });
 
-  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide, may repeat, never an idle flourish or a hop.
+  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide and the skeleton shimmer, may repeat, never an idle flourish or a hop.
   it("only the mascot animations loop", () => {
     const loops = [...css.matchAll(/--animate-([\w-]+):[^;]*\binfinite\b/g)].map((m) => m[1]);
     expect(loops.sort()).toEqual([
@@ -81,6 +85,7 @@ describe("motion catalog timings", () => {
       "presence-breathe-slow",
       "presence-sway",
       "scan-glide",
+      "skeleton-shimmer",
     ]);
   });
 
