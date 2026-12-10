@@ -57,6 +57,21 @@ export const EveryAct: Story = {
   },
 };
 export const EveryActDark: Story = { ...EveryAct, decorators: [darkDecorator] };
+export const WithNotes: Story = {
+  args: {
+    segments: mailbox.map((each, index) => ({
+      ...each,
+      note:
+        [
+          "to the Archive: out of the inbox, still searchable",
+          "unsubscribe, then archive",
+          "to the provider’s Trash, after you approve",
+          "you open these sometimes",
+          "you chose Keep, or Pochi protects them",
+        ][index] ?? "",
+    })),
+  },
+};
 export const SmallMailbox: Story = {
   args: {
     total: 190,

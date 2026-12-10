@@ -1,4 +1,4 @@
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { type CleanupType, type Decision, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
 /** One sender group of a section, as the worker lists it. */
@@ -6,17 +6,7 @@ export type SectionRow = OutputOf<"review.senders">["items"][number];
 /** Senders, emails, bytes and unsubscribable senders per confidence. */
 export type SectionTotals = OutputOf<"review.section">;
 
-/** What can be decided for a sender: archive, unsubscribe (and archive, ADR 0013), Trash (ADR 0012) or Keep. */
-export type Decision = "archive" | "unsubscribe" | "trash" | "keep";
-
-export type { CleanupType };
-
-/** Pochi's pre-pick per section: alerts are archived, newsletters left, promotions moved to the Trash to free space. */
-const SECTION_DECISION: Record<CleanupType, Decision> = {
-  notification: "archive",
-  newsletter: "unsubscribe",
-  promotion: "trash",
-};
+export type { CleanupType, Decision };
 
 /** One key per sender across accounts: a sender key is only unique inside an account. */
 export const rowKey = (row: Pick<SectionRow, "accountId" | "senderKey">): string =>

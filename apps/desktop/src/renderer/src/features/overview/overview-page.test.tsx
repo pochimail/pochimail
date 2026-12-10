@@ -583,8 +583,10 @@ describe("Your mailbox", () => {
   it("sizes only the mail still in the mailbox, and shows how much of it can go", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
-    expect(ledger().getByText("Can go 55 MB")).toBeTruthy();
-    expect(ledger().getByText("Stays 585 MB")).toBeTruthy();
+    const key = (text: string) => (_: string, element: Element | null) =>
+      element?.tagName === "SPAN" && element.textContent === text;
+    expect(ledger().getByText(key("55 MB Can go"))).toBeTruthy();
+    expect(ledger().getByText(key("585 MB Stays"))).toBeTruthy();
   });
 
   // Guards: a cleanup row that cannot open its section, or Personal and Transactional still offering a list (ADR 0021).

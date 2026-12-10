@@ -6,6 +6,7 @@ import * as React from "react";
 type SpaceSegment = ChartPoint & {
   /** What happens to the segment. Each act has its own pattern, in forced colors too, so the bar reads without color (ADR 0023). */
   pattern: "archive" | "unsubscribe" | "trash" | "call" | "stays" | "kept";
+  note?: string;
 };
 
 type SpaceBarProps = Omit<React.ComponentProps<"figure">, "children"> & {
@@ -96,6 +97,47 @@ function ActRect({
   );
 }
 
+function ActPatterns({ id }: { id: string }) {
+  return (
+    <defs>
+      <HatchPattern
+        id={`${id}-archive`}
+        stripe="fill-pick forced-colors:fill-[CanvasText]"
+        ground="fill-pick-soft forced-colors:fill-transparent"
+      />
+      <HatchPattern
+        id={`${id}-unsubscribe`}
+        angle={0}
+        stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
+        ground="fill-pick-soft forced-colors:fill-transparent"
+      />
+      {/* Solid sage on screen; in forced colors, where every fill is one color, horizontal stripes. */}
+      <HatchPattern
+        id={`${id}-trash`}
+        angle={90}
+        stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
+        ground="fill-pick-ink forced-colors:fill-transparent"
+      />
+    </defs>
+  );
+}
+
+function ActSwatch({
+  pattern,
+  className,
+}: {
+  pattern: SpaceSegment["pattern"];
+  className?: string;
+}) {
+  const id = React.useId();
+  return (
+    <svg aria-hidden="true" className={className}>
+      <ActPatterns id={id} />
+      <rect width="100%" height="100%" {...actDrawing(id)[pattern]} />
+    </svg>
+  );
+}
+
 /** The whole mailbox in one bar: a segment per act, each named beside its count in a visible key. */
 function SpaceBar({ segments, total, children, className, ...props }: SpaceBarProps) {
   const patternId = React.useId();
@@ -104,26 +146,7 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
   return (
     <figure data-slot="space-bar" className={cn("m-0 flex flex-col gap-3", className)} {...props}>
       <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block h-auto w-full">
-        <defs>
-          <HatchPattern
-            id={`${patternId}-archive`}
-            stripe="fill-pick forced-colors:fill-[CanvasText]"
-            ground="fill-pick-soft forced-colors:fill-transparent"
-          />
-          <HatchPattern
-            id={`${patternId}-unsubscribe`}
-            angle={0}
-            stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
-            ground="fill-pick-soft forced-colors:fill-transparent"
-          />
-          {/* Solid sage on screen; in forced colors, where every fill is one color, horizontal stripes. */}
-          <HatchPattern
-            id={`${patternId}-trash`}
-            angle={90}
-            stripe="fill-pick-ink forced-colors:fill-[CanvasText]"
-            ground="fill-pick-ink forced-colors:fill-transparent"
-          />
-        </defs>
+        <ActPatterns id={patternId} />
         <rect
           width={WIDTH}
           height={HEIGHT}
@@ -144,10 +167,13 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
       </svg>
       <ul
         aria-hidden="true"
-        className="m-0 flex list-none flex-wrap gap-x-4.5 gap-y-1.5 p-0 text-caption text-muted-foreground"
+        className="m-0 flex list-none flex-wrap gap-x-4.5 gap-y-1.5 p-0 text-caption"
       >
         {segments.map((segment) => (
-          <li key={segment.id} className="flex min-w-0 items-center gap-1.5">
+          <li
+            key={segment.id}
+            className={cn("flex min-w-0 items-center gap-1.5", segment.note && "basis-full")}
+          >
             <svg aria-hidden="true" viewBox="0 0 14 10" className="h-2.5 w-3.5 shrink-0">
               <ActRect
                 drawing={drawing[segment.pattern]}
@@ -158,7 +184,8 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
               />
             </svg>
             <span className="min-w-0 break-words">
-              {segment.label} {segment.valueLabel}
+              <b className="font-semibold tabular-nums">{segment.valueLabel}</b> {segment.label}
+              {segment.note && <span className="text-muted-foreground"> {segment.note}</span>}
             </span>
           </li>
         ))}
@@ -168,4 +195,4 @@ function SpaceBar({ segments, total, children, className, ...props }: SpaceBarPr
   );
 }
 
-export { SpaceBar, type SpaceBarProps, type SpaceSegment };
+export { ActSwatch, SpaceBar, type SpaceBarProps, type SpaceSegment };
