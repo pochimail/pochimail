@@ -16,11 +16,8 @@ import {
   SaveInProgress,
   SaveUnsavedDocuments,
 } from "@pochimail/documents/use-cases/save-unsaved-documents";
-import { TidyDocuments } from "@pochimail/documents/use-cases/tidy-documents";
-import { UntidyDocuments } from "@pochimail/documents/use-cases/untidy-documents";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { InvalidIdError } from "@pochimail/kernel/errors";
-import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
@@ -30,7 +27,6 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { AppSettings } from "#shared/settings.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
-import { recordTidy } from "#worker/common/tidy-commands.ts";
 import { accountIdsOf } from "./account-ids.ts";
 import { createDocumentLibraryProcedures } from "./document-library-procedures.ts";
 import { indexAfterScan } from "./index-after-scan.ts";
@@ -138,7 +134,7 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
   };
 };
 
-/** The Documents use cases wired to the adapters it is given, behind their procedures, and the way back from a Tidy. */
+/** The Documents use cases wired to the adapters it is given, behind their procedures. */
 export const composeDocumentProcedures = (deps: {
   readonly adapters: {
     readonly documents?: DocumentAdapters | undefined;
@@ -147,12 +143,9 @@ export const composeDocumentProcedures = (deps: {
   readonly settings: Pick<ManageSettings, "get" | "update">;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
-  readonly ids: IdGenerator;
   readonly uow: WorkflowUnitOfWork;
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
-}):
-  | { procedures: Procedures & LibraryProcedures; untidy: (run: string) => Promise<boolean> }
-  | undefined => {
+}): (Procedures & LibraryProcedures) | undefined => {
   const { workspaceId, clock, uow } = deps;
   const documents = deps.adapters.documents;
   if (documents === undefined) return undefined;
@@ -182,10 +175,9 @@ export const composeDocumentProcedures = (deps: {
     destinations,
     clock,
   });
-  const untidy = new UntidyDocuments({ store: documents.store, writer: documents.writer });
   const index = new IndexAttachments({ catalog: documents.catalog, source });
   indexAfterScan({ bus: deps.bus, index, workspaceId, logger: deps.adapters.logger });
-  const procedures = {
+  return {
     ...createDocumentProcedures({
       workspaceId,
       kinds: new ListDocumentKinds({ catalog: documents.catalog, destinations }),
@@ -205,21 +197,6 @@ export const composeDocumentProcedures = (deps: {
       files: new ListDocumentFiles({ catalog: documents.catalog, source }),
       duplicates: new ListDuplicates({ catalog: documents.catalog }),
       index,
-      tidy: new TidyDocuments({
-        store: documents.store,
-        catalog: documents.catalog,
-        writer: documents.writer,
-        destinations,
-        organization,
-      }),
-      newRun: () => crypto.randomUUID(),
-      recordTidy: async (run, messageIds) =>
-        (await recordTidy({ workspaceId, uow, clock, ids: deps.ids, run, messageIds })).ok,
     }),
-  };
-  return {
-    procedures,
-    untidy: async (run) =>
-      (await untidy.execute(workspaceId, run, new AbortController().signal)).ok,
   };
 };

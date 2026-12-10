@@ -1,7 +1,7 @@
 import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 
-/** Writes into the folder the person chose (ADR 0010), and moves what Pochimail saved there. Paths are relative to the folder. */
+/** Writes into the folder the person chose (ADR 0010). Paths are relative to the folder. */
 export interface FolderWriter {
   /**
    * Creates the file under `segments` (folders made as needed) and never replaces one that exists: a taken name
@@ -19,14 +19,4 @@ export interface FolderWriter {
     path: string,
     maxBytes: number,
   ): AsyncResult<Uint8Array | null, StorageError>;
-  /** The files directly in the folder, not its sub-folders. */
-  list(folder: string): AsyncResult<readonly string[], StorageError>;
-  sha256Of(folder: string, path: string): AsyncResult<string, StorageError>;
-  /** Moves a file under `segments` with the same no-replace rule as `write`; answers its new path. */
-  move(
-    folder: string,
-    from: string,
-    segments: readonly string[],
-    fileName: string,
-  ): AsyncResult<string, StorageError>;
 }

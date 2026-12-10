@@ -23,8 +23,6 @@ export const savedDocumentSchema = z.object({
   destination: z.string().min(1),
   /** Where the file is inside the destination; null for a file saved before folders were organized. */
   path: z.string().min(1).nullable(),
-  /** The Tidy run that moved it, for undo. */
-  tidyRun: z.string().min(1).nullable(),
   savedAt: timestampSchema,
 });
 export type SavedDocument = z.infer<typeof savedDocumentSchema>;

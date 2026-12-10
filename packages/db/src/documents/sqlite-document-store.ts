@@ -17,7 +17,6 @@ const savedRow = (r: Row): SavedDocument =>
     sha256: r.sha256,
     destination: r.destination,
     path: r.path ?? null,
-    tidyRun: r.tidy_run ?? null,
     savedAt: r.saved_at,
   });
 
@@ -64,11 +63,11 @@ export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore 
     add: (d) =>
       exclusive(() => {
         run(
-          `INSERT INTO saved_document (workspace_id, account_id, message_id, part_id, sha256, destination, path, tidy_run, saved_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO saved_document (workspace_id, account_id, message_id, part_id, sha256, destination, path, saved_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (workspace_id, account_id, message_id, part_id) DO UPDATE SET
              sha256 = excluded.sha256, destination = excluded.destination, path = excluded.path,
-             tidy_run = excluded.tidy_run, saved_at = excluded.saved_at`,
+             saved_at = excluded.saved_at`,
           d.workspaceId,
           d.accountId,
           d.messageId,
@@ -76,35 +75,7 @@ export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore 
           d.sha256,
           d.destination,
           d.path,
-          d.tidyRun,
           d.savedAt,
-        );
-      }),
-    atRoot: (ws, destination) =>
-      exclusive(() =>
-        all(
-          "SELECT * FROM saved_document WHERE workspace_id = ? AND destination = ? AND path IS NULL",
-          ws,
-          destination,
-        ).map(savedRow),
-      ),
-    ofTidyRun: (ws, run) =>
-      exclusive(() =>
-        all("SELECT * FROM saved_document WHERE workspace_id = ? AND tidy_run = ?", ws, run).map(
-          savedRow,
-        ),
-      ),
-    relocate: (ws, key, move) =>
-      exclusive(() => {
-        run(
-          `UPDATE saved_document SET path = ?, tidy_run = ?
-           WHERE workspace_id = ? AND account_id = ? AND message_id = ? AND part_id = ?`,
-          move.path,
-          move.tidyRun,
-          ws,
-          key.accountId,
-          key.messageId,
-          key.partId,
         );
       }),
     lastDestination: (ws) =>

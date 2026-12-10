@@ -1,6 +1,5 @@
 // Guards: the real folder writer corrupting a file, replacing one the person already has, or failing quietly.
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   mkdtempSync,
   readdirSync,
@@ -102,14 +101,6 @@ it("numbers a taken name before the extension and reports a folder that does not
   expect(readdirSync(folder).sort()).toEqual(["a (1).pdf", "a.pdf"]);
   const missing = await writer.write(join(folder, "nope"), ["PDFs"], "a.pdf", new Uint8Array([1]));
   expect(!missing.ok && missing.error.code).toBe("storage.failed");
-});
-
-it("hashes a file bigger than one read, without loading it whole", async () => {
-  const folder = fresh();
-  const big = Buffer.alloc(8 * 1024 * 1024, 7);
-  writeFileSync(join(folder, "big.pdf"), big);
-  const hash = await createNodeFolderWriter().sha256Of(folder, "big.pdf");
-  expect(unwrap(hash)).toBe(createHash("sha256").update(big).digest("hex"));
 });
 
 it("never reads through a link that leads out of the folder (guards a preview of the person's other files)", async () => {

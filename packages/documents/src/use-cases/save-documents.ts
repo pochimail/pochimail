@@ -134,7 +134,6 @@ export class SaveDocuments {
       sha256,
       destination: existing.value?.destination ?? destination.folder,
       path,
-      tidyRun: null,
       savedAt: clock.now().toISOString(),
     });
     if (!recorded.ok) return "failed";

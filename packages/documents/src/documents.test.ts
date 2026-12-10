@@ -117,7 +117,6 @@ describe("SaveDocuments", () => {
     expect([...writer.files().keys()]).toEqual([
       "/docs/Invoices/amazon.com/2026/2026-03-12 Amazon invoice.pdf",
     ]);
-    expect(unwrap(await store.atRoot(ws, "/docs"))).toEqual([]);
     expect(unwrap(await store.lastDestination(ws))).toBe("/docs");
   });
 
@@ -165,7 +164,7 @@ describe("SaveDocuments", () => {
     expect(unwrap(await save.execute(ws, [{ accountId: a1, id: "m0/1" }], live())).failed).toBe(1);
   });
 
-  // Guards: a file written while its hash was never recorded, so Tidy cannot tell it apart.
+  // Guards: a file written while its hash was never recorded, so it is never found as a copy.
   it("counts a failed hash record as failed and writes nothing", async () => {
     const { source, writer, store, folder, catalog, save } = setup();
     source.attach(file("m0", "1"), bytes(1));

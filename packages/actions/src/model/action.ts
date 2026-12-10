@@ -24,9 +24,6 @@ export const ACTION_KINDS = [
   "mark-handled",
   "unmark-handled",
   "unsubscribe",
-  /** Local, not a provider call: files Pochimail saved were moved into folders, and the other puts them back (#365). */
-  "tidy-documents",
-  "untidy-documents",
 ] as const;
 export const actionKindSchema = z.enum(ACTION_KINDS);
 export type ActionKind = z.infer<typeof actionKindSchema>;
@@ -50,8 +47,6 @@ export function inverseOf(command: Command): Command | null {
     "remove-label": "apply-label",
     "mark-handled": "unmark-handled",
     "unmark-handled": "mark-handled",
-    "tidy-documents": "untidy-documents",
-    "untidy-documents": "tidy-documents",
     trash: "untrash",
     untrash: "trash",
   } as const;

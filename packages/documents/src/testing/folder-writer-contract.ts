@@ -26,19 +26,6 @@ export const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
     expect(files).toContainEqual(bytes(2));
   }),
   check(
-    "a move keeps the bytes, makes the folders and never replaces a file (guards a lost file when tidying)",
-    async (s) => {
-      const first = unwrap(await s.writer.write(s.folder, [], "a.pdf", bytes(1)));
-      unwrap(await s.writer.write(s.folder, ["Invoices", "x.com"], "b.pdf", bytes(2)));
-      const moved = unwrap(await s.writer.move(s.folder, first, ["Invoices", "x.com"], "b.pdf"));
-      expect(moved.startsWith("Invoices/x.com/b")).toBe(true);
-      expect(unwrap(await s.writer.list(s.folder))).toEqual([]);
-      expect(await s.contents()).toHaveLength(2);
-      expect(await s.contents()).toContainEqual(bytes(1));
-      expect(await s.contents()).toContainEqual(bytes(2));
-    },
-  ),
-  check(
     "a file is read back from its path, and a missing or oversized one reads as nothing (guards a preview of a file that is gone)",
     async (s) => {
       const path = unwrap(await s.writer.write(s.folder, ["Invoices"], "a.pdf", bytes(1, 2, 3)));
@@ -52,15 +39,6 @@ export const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
     async (s) => {
       unwrap(await s.writer.write(s.folder, [], "a.pdf", bytes(1)));
       expect(unwrap(await s.writer.read(s.folder, "../a.pdf", 10))).toBeNull();
-    },
-  ),
-  check(
-    "a file's hash and the files at the top are readable (guards missing a saved file)",
-    async (s) => {
-      const path = unwrap(await s.writer.write(s.folder, [], "a.pdf", bytes(1)));
-      unwrap(await s.writer.write(s.folder, ["PDFs"], "b.pdf", bytes(2)));
-      expect(unwrap(await s.writer.list(s.folder))).toEqual([path]);
-      expect(unwrap(await s.writer.sha256Of(s.folder, path))).toMatch(/^[0-9a-f]{64}$/);
     },
   ),
 ];
