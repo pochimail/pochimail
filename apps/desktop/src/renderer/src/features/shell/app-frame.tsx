@@ -45,9 +45,8 @@ import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
-import { useTypeCounts, useUnclassified } from "#renderer/lib/use-type-counts.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
-import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
+import { CleanupItem, TopicsGroup } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
@@ -83,8 +82,6 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { list: accountList, selected, accountIds, loaded } = useSelectedAccounts();
 
-  const counts = useTypeCounts(accountIds, loaded);
-  const unclassified = useUnclassified(accountIds, loaded);
   const topics = useTopics(accountIds, loaded).data ?? [];
   const fresh = useWhatsNew().news?.types;
   const current = accountList.find((a) => a.id === selected);
@@ -149,17 +146,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   icon={LayoutGridIcon}
                   active={pathname}
                 />
-              </SidebarMenu>
-            </SidebarGroup>
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.cleanUp")}</SidebarGroupLabel>
-              <SidebarMenu>
-                <TypeItems
-                  counts={counts.data}
-                  pathname={pathname}
-                  fresh={fresh}
-                  unclassified={unclassified.data ?? 0}
-                />
+                <CleanupItem pathname={pathname} fresh={fresh} />
               </SidebarMenu>
             </SidebarGroup>
             <TopicsGroup topics={topics} pathname={pathname} />

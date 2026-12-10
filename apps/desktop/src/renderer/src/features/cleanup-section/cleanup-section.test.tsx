@@ -327,8 +327,8 @@ describe("a cleanup section", () => {
     setup(
       "/type/promotion",
       {
-        "review.section": () => {
-          reads += 1;
+        "review.section": ({ type }) => {
+          if (type === "promotion") reads += 1;
           const sure = { ...totalsOf(GROUPS.sure), emails: 100 * reads };
           return { sure, call: sure, kept: sure, protected: sure };
         },
@@ -390,8 +390,8 @@ describe("a cleanup section", () => {
     const user = userEvent.setup();
     let reads = 0;
     setup("/type/promotion", {
-      "review.section": () => {
-        reads += 1;
+      "review.section": ({ type }) => {
+        if (type === "promotion") reads += 1;
         if (reads === 1) throw new Error("storage busy");
         return {
           sure: totalsOf(GROUPS.sure),

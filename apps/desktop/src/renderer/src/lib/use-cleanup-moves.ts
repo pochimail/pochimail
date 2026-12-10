@@ -1,9 +1,9 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import { CLEANUP_TYPES } from "./cleanup-types.ts";
 import { type Cleanup, cleanupOf } from "./moves.ts";
+import { queryKeys } from "./query/keys.ts";
+import { useSelectedAccounts } from "./use-selected-accounts.ts";
+import { useWorkerClient } from "./worker-context.tsx";
 
 export type CleanupMoves =
   | { readonly status: "pending" | "error" | "noAccount" }

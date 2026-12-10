@@ -1,5 +1,5 @@
-import { CLEANUP_TYPES, type CleanupType, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { CLEANUP_TYPES, type CleanupType, SECTION_DECISION } from "./cleanup-types.ts";
 
 type SectionTotals = OutputOf<"review.section">;
 type DocumentKinds = OutputOf<"documents.kinds">["kinds"];
