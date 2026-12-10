@@ -53,7 +53,16 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
     },
     settle: () => {
       setHistory([]);
-      setPlan((now) => ({ sure: now.sure, out: now.out, decided: new Map() }));
+      setPlan((now) => ({
+        sure: now.sure,
+        out: new Map([
+          ...now.out,
+          ...[...now.decided]
+            .filter(([, each]) => each.row.confidence === "sure" && each.decision !== "keep")
+            .map(([key, each]) => [key, each.row] as const),
+        ]),
+        decided: new Map(),
+      }));
     },
     reset: () => {
       setHistory([]);

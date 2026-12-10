@@ -930,4 +930,55 @@ describe("a cleanup section", () => {
       within(bar).getByText("I unsubscribe you from 1 sender. This part can’t be undone."),
     ).toBeTruthy();
   });
+
+  // Guards: a run that throws clearing the person's Keep and Archive choices, so the card offers the section's Trash for them.
+  it("keeps every choice after a run that fails", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion", {
+      "cleanup.apply": () => {
+        throw new Error("worker gone");
+      },
+    });
+    const choose = async (name: string, act: string) => {
+      await user.click(await screen.findByRole("button", { name }));
+      const panel = await screen.findByRole("region", { name });
+      await user.click(within(panel).getByRole("button", { name: act }));
+    };
+    await choose("Sender sure1", "Archive");
+    await choose("Sender sure2", "Keep");
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    const act = within(bar).getByRole("button").textContent;
+    await user.click(within(bar).getByRole("button"));
+    await waitFor(() => expect(within(bar).getByRole("button").textContent).toBe(act));
+    expect(act).toBe("Archive 10 emails");
+    await user.click(screen.getByRole("button", { name: "Sender sure2" }));
+    const panel = await screen.findByRole("region", { name: "Sender sure2" });
+    expect(within(panel).getByRole("button", { name: "Keep" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  // Guards: a sure sender set to Archive that stays in the list after a partly failed run, then picked again for the Trash.
+  it("never offers the Trash for a sender set to Archive after a partly failed run", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion", {
+      "cleanup.apply": (input) => ({
+        batchId: "b1",
+        applied: 0,
+        queued: 0,
+        refused: input.messageIds.length,
+        failed: 0,
+      }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Sender sure1" }));
+    const panel = await screen.findByRole("region", { name: "Sender sure1" });
+    await user.click(within(panel).getByRole("button", { name: "Archive" }));
+    await user.click(screen.getByRole("button", { name: "Pick Sender sure2" }));
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Archive 10 emails" }));
+    expect(await screen.findByText(/^Done:/u)).toBeTruthy();
+    const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
+    expect(pick.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", { name: /to the Trash$/u })).toBeNull();
+  });
 });
