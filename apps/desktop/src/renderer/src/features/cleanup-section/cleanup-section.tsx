@@ -10,13 +10,20 @@ import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { PlanBar } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
-import { rowKey, type SectionRow, type SectionTotals, summarize } from "./section-plan.ts";
+import {
+  exceptOf,
+  rowKey,
+  type SectionRow,
+  type SectionTotals,
+  summarize,
+} from "./section-plan.ts";
 import { OpenedSender } from "./sender-panel.tsx";
 import { type PlanOutcome, useSectionActions } from "./use-section-actions.ts";
 import {
   FIRST_UNFOLDED,
   GROUP_ORDER,
   useGroupPages,
+  useOutsideTotals,
   useSectionData,
   useSendersReady,
   walkedRows,
@@ -100,6 +107,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
     setOpened(null);
   });
   const totals = data.totals.data;
+  const outside = useOutsideTotals(type, data.accountIds, exceptOf(shaped.plan), totals);
   const busy = actions.apply.isPending;
   const locked = busy || senders.preparing;
   const emails = emailsOf(totals);
@@ -127,7 +135,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const senderCount = sumOf(totals, (each) => each.senders);
   const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
-  const summary = summarize(plan, totals, type);
+  const summary = summarize(plan, totals, outside.sure ?? totals.sure, type);
   const confirm = () => {
     actions.undo.reset();
     actions.apply.mutate(
@@ -198,7 +206,14 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
             t={t}
           />
         </div>
-        <PlanBar summary={summary} busy={busy} moved={actions.moved} onConfirm={confirm} t={t} />
+        <PlanBar
+          summary={summary}
+          busy={busy}
+          ready={outside.fresh}
+          moved={actions.moved}
+          onConfirm={confirm}
+          t={t}
+        />
       </fieldset>
     </>
   );

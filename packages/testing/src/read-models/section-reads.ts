@@ -10,7 +10,11 @@ const WEEK = 7 * 86_400_000;
 export function sectionReadsOver(data: () => Data): SectionReads {
   return {
     confidenceTotals: async (ws, accountIds, q) => {
-      const groups = accountIds.flatMap((accountId) => groupsOf(data(), ws, accountId, q));
+      const groups = accountIds.flatMap((accountId) =>
+        groupsOf(data(), ws, accountId, q).filter(
+          (g) => !q.except.some((each) => each.accountId === accountId && each.key === g.key),
+        ),
+      );
       const totalsOf = (confidence: string): ConfidenceTotals => {
         const of = groups.filter((g) => g.confidence === confidence);
         const sizes = of.flatMap((g) => (g.size === null ? [] : [g.size]));

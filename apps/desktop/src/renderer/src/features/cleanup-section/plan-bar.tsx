@@ -122,12 +122,14 @@ function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) 
 export function PlanBar({
   summary,
   busy,
+  ready,
   moved,
   onConfirm,
   t,
 }: {
   readonly summary: PlanSummary;
   readonly busy: boolean;
+  readonly ready: boolean;
   readonly moved: number;
   readonly onConfirm: () => void;
   readonly t: T;
@@ -162,6 +164,7 @@ export function PlanBar({
                 </Link>
               </Button>
               <Button
+                disabled={!ready}
                 onClick={(event) => {
                   if (event.detail < 2) onConfirm();
                 }}

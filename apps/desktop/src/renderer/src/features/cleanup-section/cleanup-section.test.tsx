@@ -93,12 +93,16 @@ const setup = (
       "mailbox.topics": () => [],
       "mailbox.unclassified": () => 0,
       "scan.status": () => [],
-      "review.section": () => ({
-        sure: totalsOf(GROUPS.sure),
-        call: totalsOf(GROUPS.call),
-        kept: totalsOf(GROUPS.kept),
-        protected: totalsOf(GROUPS.protected),
-      }),
+      "review.section": ({ except = [] }) => {
+        const outside = (rows: Row[]) =>
+          totalsOf(rows.filter((r) => !except.some((out) => out.senderKey === r.senderKey)));
+        return {
+          sure: outside(GROUPS.sure),
+          call: outside(GROUPS.call),
+          kept: outside(GROUPS.kept),
+          protected: outside(GROUPS.protected),
+        };
+      },
       "review.senders": (input) => {
         listed.push(input);
         const items =
@@ -475,8 +479,8 @@ describe("a cleanup section", () => {
     const sure = () => (movedOut ? GROUPS.sure.slice(1) : GROUPS.sure);
     const messaged: InputOf<"review.senderMessages">[] = [];
     setup("/type/promotion", {
-      "review.section": () => ({
-        sure: totalsOf(sure()),
+      "review.section": ({ except = [] }) => ({
+        sure: totalsOf(sure().filter((r) => !except.some((out) => out.senderKey === r.senderKey))),
         call: totalsOf(GROUPS.call),
         kept: totalsOf(GROUPS.kept),
         protected: totalsOf(GROUPS.protected),
@@ -504,7 +508,9 @@ describe("a cleanup section", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Pick Sender sure1" }));
     const bar = screen.getByRole("region", { name: "Your plan" });
-    expect(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" })).toBeTruthy();
+    expect(
+      await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Sender sure1" }));
     await user.click(await screen.findByRole("button", { name: "Move to…" }));
@@ -512,9 +518,13 @@ describe("a cleanup section", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Pick Sender sure1" })).toBeNull(),
     );
-    expect(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" })).toBeTruthy();
+    expect(
+      await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),
+    ).toBeTruthy();
     await user.keyboard("z");
-    expect(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" })).toBeTruthy();
+    expect(
+      await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),
+    ).toBeTruthy();
 
     await confirmPlan(user, bar);
     await waitFor(() =>
@@ -909,7 +919,9 @@ describe("a cleanup section", () => {
     const pick = async () => screen.findByRole("button", { name: "Pick Sender sure1" });
     await user.click(await pick());
     const bar = screen.getByRole("region", { name: "Your plan" });
-    await user.click(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" }));
+    await user.click(
+      await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),
+    );
     expect(await screen.findByText(/Done: 2 emails moved/u)).toBeTruthy();
     expect((await pick()).getAttribute("aria-pressed")).toBe("false");
   });
@@ -947,7 +959,7 @@ describe("a cleanup section", () => {
     await choose("Sender sure1", "Archive");
     await choose("Sender sure2", "Keep");
     const bar = screen.getByRole("region", { name: "Your plan" });
-    const act = within(bar).getByRole("button").textContent;
+    const act = (await within(bar).findByRole("button", { name: "Archive 10 emails" })).textContent;
     await user.click(within(bar).getByRole("button"));
     await waitFor(() => expect(within(bar).getByRole("button").textContent).toBe(act));
     expect(act).toBe("Archive 10 emails");
@@ -975,7 +987,7 @@ describe("a cleanup section", () => {
     await user.click(within(panel).getByRole("button", { name: "Archive" }));
     await user.click(screen.getByRole("button", { name: "Pick Sender sure2" }));
     const bar = screen.getByRole("region", { name: "Your plan" });
-    await user.click(within(bar).getByRole("button", { name: "Archive 10 emails" }));
+    await user.click(await within(bar).findByRole("button", { name: "Archive 10 emails" }));
     expect(await screen.findByText(/^Done:/u)).toBeTruthy();
     const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(pick.getAttribute("aria-pressed")).toBe("false");
@@ -1015,6 +1027,33 @@ describe("a cleanup section", () => {
         within(bar).getByRole("heading", { name: "Move 6 emails from 1 sender to the Trash" }),
       ).toBeTruthy(),
     );
+    expect(
+      screen.getByRole("button", { name: "Pick Sender sure1" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
+  // Guards: Undo after a failed run bringing back a plan whose sender already moved, picked again for a stronger act.
+  it("offers no Undo of the plan after a run that failed part way", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion", {
+      "review.senderMessages": (input) => ({
+        messageIds: "senderKeys" in input ? input.senderKeys.map((key) => `m-${key}`) : [],
+        more: false,
+      }),
+      "cleanup.apply": (input) => {
+        if (input.messageIds.includes("m-d:call.example")) throw new Error("offline");
+        return { batchId: "b1", applied: 1, queued: 0, refused: 0, failed: 0 };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Pick none" }));
+    await user.click(await screen.findByRole("button", { name: "Pick all" }));
+    await user.click(await screen.findByRole("button", { name: "Sender sure1" }));
+    const panel = await screen.findByRole("region", { name: "Sender sure1" });
+    await user.click(within(panel).getByRole("button", { name: "Archive" }));
+    await user.click(screen.getByRole("button", { name: "Pick Sender call" }));
+    await confirmPlan(user, screen.getByRole("region", { name: "Your plan" }));
+    await screen.findByText(/^Done:/u);
+    await user.keyboard("zzzz");
     expect(
       screen.getByRole("button", { name: "Pick Sender sure1" }).getAttribute("aria-pressed"),
     ).toBe("false");

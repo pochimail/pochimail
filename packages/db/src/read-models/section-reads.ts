@@ -61,11 +61,14 @@ export function sectionReadsOver(db: Database): SectionReads {
         for (const r of all(
           `SELECT certainty, count(*) AS senders, sum(n) AS emails, sum(size) AS size,
              sum(unsub > 0 AND kept = 0) AS unsubscribable
-           FROM (${groupsWithCertainty(accountIds.length)}) GROUP BY certainty`,
+           FROM (${groupsWithCertainty(accountIds.length)})
+           WHERE account_id || '|' || gkey NOT IN (SELECT value FROM json_each(?))
+           GROUP BY certainty`,
           JSON.stringify(q.protectingSignals),
           ws,
           ...accountIds,
           q.category,
+          JSON.stringify(q.except.map((each) => `${each.accountId}|${each.key}`)),
         )) {
           const row = totalsRow.parse(r);
           totals[row.certainty] = {

@@ -109,7 +109,10 @@ const sectionChecks: readonly Check<H>[] = [
   check("confidenceTotals adds up every confidence in one read", async (h) => {
     await seed(h);
     const totals = unwrap(
-      await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [ACCOUNT_1], SECTION),
+      await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [ACCOUNT_1], {
+        ...SECTION,
+        except: [],
+      }),
     );
     expect(totals).toEqual({
       sure: { senders: 2, emails: 3, size: 3_000, unsubscribable: 2 },
@@ -118,8 +121,27 @@ const sectionChecks: readonly Check<H>[] = [
       protected: { senders: 1, emails: 2, size: 2_000, unsubscribable: 0 },
     });
     expect(
-      unwrap(await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [], SECTION)).sure.senders,
+      unwrap(await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [], { ...SECTION, except: [] }))
+        .sure.senders,
     ).toBe(0);
+  }),
+  // Guards: the plan's figures counting a sender the run leaves out.
+  check("confidenceTotals leaves out the excepted senders of an account", async (h) => {
+    const by = await seed(h);
+    const totalsWithout = async (accountId: string) =>
+      unwrap(
+        await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [ACCOUNT_1], {
+          ...SECTION,
+          except: [{ accountId, key: by.f?.key ?? "" }],
+        }),
+      ).sure;
+    expect(await totalsWithout(ACCOUNT_1)).toEqual({
+      senders: 1,
+      emails: 2,
+      size: 2_000,
+      unsubscribable: 1,
+    });
+    expect((await totalsWithout("another-account")).senders).toBe(2);
   }),
   // Guards: acting on "all sure" reaching a sender the person took out, or mail of another confidence.
   check(
