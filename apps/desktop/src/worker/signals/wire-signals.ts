@@ -10,9 +10,9 @@ import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { errorName } from "#worker/common/error-name.ts";
+import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 
 const DAY_MS = 86_400_000;
-const yieldToEventLoop = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export interface SignalRefresh {
   /** Resolves once every refresh running now has ended (orderly shutdown, tests). */

@@ -64,7 +64,13 @@ const totalsOf = (rows: Row[]) => ({
 
 type Procedures = Parameters<typeof serveRpc>[1]["procedures"];
 
-const setup = (path: string, over: Partial<Procedures> = {}) => {
+type Subscriptions = Parameters<typeof serveRpc>[1]["subscriptions"];
+
+const setup = (
+  path: string,
+  over: Partial<Procedures> = {},
+  overSubscriptions: Partial<Subscriptions> = {},
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -138,6 +144,7 @@ const setup = (path: string, over: Partial<Procedures> = {}) => {
         return undefined;
       },
       "scan.progress": () => undefined,
+      ...overSubscriptions,
     },
   });
   const client = createRpcClient(fromDomPort(port1));
@@ -313,6 +320,71 @@ describe("a cleanup section", () => {
     await user.click(await confirm());
     await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
     expect(await confirm()).toBeTruthy();
+  });
+
+  // Guards: a section header that stays at its first count while the scan adds mail.
+  it("reads the section again while the scan brings mail, as the sidebar does", async () => {
+    let reads = 0;
+    const scans: ((event: EventOf<"scan.progress">) => void)[] = [];
+    setup(
+      "/type/promotion",
+      {
+        "review.section": () => {
+          reads += 1;
+          const sure = { ...totalsOf(GROUPS.sure), emails: 100 * reads };
+          return { sure, call: sure, kept: sure, protected: sure };
+        },
+      },
+      {
+        "scan.progress": (_input, emit) => {
+          scans.push(emit);
+          return undefined;
+        },
+      },
+    );
+    await waitFor(() => expect([reads, scans.length > 0]).toEqual([1, true]));
+    for (const emit of scans)
+      emit({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
+    await waitFor(() => expect(reads).toBe(2));
+  });
+
+  // Guards: names blanking out and asked again from the provider when the scan adds a sender to the list.
+  it("keeps the names it has and asks only for a sender the scan added", async () => {
+    const asked: string[][] = [];
+    const scans: ((event: EventOf<"scan.progress">) => void)[] = [];
+    let sure = [row("sure1"), row("sure2")];
+    setup(
+      "/type/promotion",
+      {
+        "review.senders": (input) => {
+          const items = input.confidence === "sure" ? sure : [];
+          return { total: 0, items, nextCursor: null, asOf: NOW_ISO };
+        },
+        "review.senderNames": ({ messageIds }) => {
+          asked.push(messageIds);
+          return {
+            status: "ok" as const,
+            names: messageIds.map((messageId) => ({
+              messageId,
+              name: `Sender ${messageId.slice(4)}`,
+            })),
+          };
+        },
+      },
+      {
+        "scan.progress": (_input, emit) => {
+          scans.push(emit);
+          return undefined;
+        },
+      },
+    );
+    expect(await screen.findByText("Sender sure1")).toBeTruthy();
+    sure = [row("sure3"), ...sure];
+    for (const emit of scans)
+      emit({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
+    expect(await screen.findByText("Sender sure3")).toBeTruthy();
+    expect(screen.getByText("Sender sure1")).toBeTruthy();
+    expect(asked).toEqual([["msg-sure1", "msg-sure2"], ["msg-sure3"]]);
   });
 
   // Guards: a section whose read failed waiting on a skeleton forever.

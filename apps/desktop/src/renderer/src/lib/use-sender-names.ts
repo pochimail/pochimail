@@ -1,4 +1,5 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { SENDER_NAMES_MAX } from "#shared/ipc/review-contract.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useWorkerClient } from "./worker-context.tsx";
@@ -9,6 +10,7 @@ interface SenderRef {
 }
 
 const nameKey = (accountId: string, messageId: string): string => `${accountId}|${messageId}`;
+const NAMES_ROOT = queryKeys.senderNames("", [])[0];
 
 /** The rows' ids, a page's worth at a time per account: what one name lookup may ask for. */
 function chunksOf(rows: readonly SenderRef[]): { accountId: string; messageIds: string[] }[] {
@@ -34,7 +36,17 @@ export function useSenderNames(rows: readonly SenderRef[]): {
   readonly settled: boolean;
 } {
   const client = useWorkerClient();
-  const chunks = chunksOf(rows);
+  const queryClient = useQueryClient();
+  // Names already read this session, by any lookup: a list that grows or reorders asks only for the ids without one.
+  const names = new Map<string, string>();
+  for (const [key, data] of queryClient.getQueriesData<OutputOf<"review.senderNames">>({
+    queryKey: [NAMES_ROOT],
+  })) {
+    if (data?.status !== "ok") continue;
+    for (const { messageId, name } of data.names)
+      names.set(nameKey(String(key[1]), messageId), name);
+  }
+  const chunks = chunksOf(rows.filter((row) => !names.has(nameKey(row.accountId, row.messageId))));
   const results = useQueries({
     queries: chunks.map(({ accountId, messageIds }) => ({
       queryKey: queryKeys.senderNames(accountId, messageIds),
@@ -45,7 +57,6 @@ export function useSenderNames(rows: readonly SenderRef[]): {
       retry: false,
     })),
   });
-  const names = new Map<string, string>();
   results.forEach((result, i) => {
     if (result.data?.status !== "ok") return;
     for (const { messageId, name } of result.data.names)

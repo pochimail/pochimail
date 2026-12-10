@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SENDER_VOLUME_WEEKS } from "#shared/ipc/review-contract.ts";
-import { ACCOUNT, makeAdapters, scanned } from "#worker/test-support/cleanup-ipc-harness.ts";
+import { ACCOUNT, makeAdapters, open, scanned } from "#worker/test-support/cleanup-ipc-harness.ts";
 
 type Client = Awaited<ReturnType<typeof scanned>>["client"];
 type Confidence = "sure" | "call" | "kept" | "protected";
@@ -26,6 +26,31 @@ const groupOf = async (
 };
 
 describe("a cleanup section over the real IPC layer", () => {
+  // Guards: a section read failing while a scan writes (the worker answered nothing until the scan ended, so the call timed out).
+  // The read waits for the next turn of the event loop, as a message from the window does, without timing a port's delivery.
+  it("answers a section read while the scan is still storing mail", async () => {
+    const { adapters } = await makeAdapters();
+    const { app, close } = open(adapters);
+    let scanning = true;
+    await app.handlers.procedures["scan.start"]?.({ accountId: ACCOUNT });
+    const scanned = app.idle().then(() => {
+      scanning = false;
+    });
+    const read = await new Promise<{ scanning: boolean; emails: number | undefined }>((resolve) =>
+      setImmediate(async () => {
+        const section = await app.handlers.procedures["review.section"]?.({
+          accountIds: [ACCOUNT],
+          type: "promotion",
+        });
+        resolve({ scanning, emails: section?.sure.emails });
+      }),
+    );
+    expect(read.scanning).toBe(true);
+    expect(read.emails).toBeGreaterThanOrEqual(0);
+    await scanned;
+    close();
+  });
+
   // Guards: Pochi’s line or the plan bar counting senders or mail the groups do not show, or a confidence read from filtered mail.
   it("review.section adds up exactly what each confidence group lists", async () => {
     const { adapters } = await makeAdapters();
