@@ -81,7 +81,11 @@ export const reviewQueries = {
     }),
   },
   "review.section": {
-    input: z.object({ accountIds: z.array(accountId).max(100), type: emailTypeSchema }),
+    input: z.object({
+      accountIds: z.array(accountId).max(100),
+      type: emailTypeSchema,
+      except: z.array(z.object({ accountId, senderKey })).max(SECTION_EXCEPT_MAX).optional(),
+    }),
     output: z.object({
       sure: sectionTotals,
       call: sectionTotals,

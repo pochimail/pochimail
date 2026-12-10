@@ -4,6 +4,7 @@ import {
   type Decision,
   decide,
   decisionOf,
+  drifted,
   EMPTY_PLAN,
   forget,
   pickSure,
@@ -19,6 +20,7 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
   const [history, setHistory] = useState<readonly SectionPlan[]>([]);
   const [stored, setPlan] = useState<SectionPlan>(EMPTY_PLAN);
   const plan = reconcile(stored, rows);
+  if (drifted(stored, plan)) setPlan(plan);
   const [confirming, setConfirming] = useState<string | null>(null);
   const change = (next: SectionPlan) => {
     setHistory((past) => [...past, plan]);
@@ -52,9 +54,9 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
       setHistory((past) => past.map((each) => forget(each, key)));
       setConfirming((now) => (now === key ? null : now));
     },
-    settle: () => {
+    ran: (done: readonly string[], whole: boolean) => {
       setHistory([]);
-      setPlan(settled);
+      setPlan((now) => settled(now, whole ? null : new Set(done)));
     },
     reset: () => {
       setHistory([]);

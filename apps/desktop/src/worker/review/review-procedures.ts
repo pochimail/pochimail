@@ -167,11 +167,12 @@ export function createReviewProcedures(
         );
       return { types: totalsByType(rows) };
     },
-    "review.section": async ({ accountIds, type }) => {
+    "review.section": async ({ accountIds, type, except = [] }) => {
       const totals = unwrapOrThrow(
         await uow.reads.mailboxFacts.confidenceTotals(workspaceId, accountIdsOf(accountIds), {
           category: type,
           protectingSignals: PROTECTING_SIGNALS,
+          except: except.map((each) => ({ accountId: each.accountId, key: each.senderKey })),
         }),
       );
       const wire = ({ senders, emails, size, unsubscribable }: ConfidenceTotals) => ({

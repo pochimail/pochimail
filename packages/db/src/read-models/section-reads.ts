@@ -26,9 +26,11 @@ const totalsRow = z.object({
 
 const volumeRow = z.object({ ago: z.number().int(), n: z.number() });
 
-const groupsWithCertainty = (accounts: number) =>
+const SENDER_OUT = "(m.account_id || '|s:' || m.sender_hash) IN (SELECT value FROM json_each(?))";
+
+const groupsWithCertainty = (accounts: number, columns = "") =>
   withCertainty(`SELECT m.account_id AS account_id, ${GROUP_KEY} AS gkey, count(*) AS n, sum(m.size) AS size,
-     sum(m.has_list_unsubscribe) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}
+     sum(m.has_list_unsubscribe) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}${columns}
    ${FROM_DECIDED}
    WHERE m.workspace_id = ? AND m.account_id IN (${Array.from({ length: accounts }, () => "?").join(", ")})
      AND m.category = ? AND ${NOT_HANDLED}
@@ -58,14 +60,25 @@ export function sectionReadsOver(db: Database): SectionReads {
           protected: emptyTotals(),
         };
         if (accountIds.length === 0) return totals;
+        const except = JSON.stringify(q.except.map((each) => `${each.accountId}|${each.key}`));
+        const out = `, sum(${SENDER_OUT}) AS out_n,
+          sum(CASE WHEN ${SENDER_OUT} THEN m.size END) AS out_size,
+          sum(CASE WHEN ${SENDER_OUT} THEN m.has_list_unsubscribe END) AS out_unsub`;
         for (const r of all(
-          `SELECT certainty, count(*) AS senders, sum(n) AS emails, sum(size) AS size,
-             sum(unsub > 0 AND kept = 0) AS unsubscribable
-           FROM (${groupsWithCertainty(accountIds.length)}) GROUP BY certainty`,
+          `SELECT certainty, sum(n > out_n) AS senders, sum(n - out_n) AS emails,
+             sum(size) - coalesce(sum(out_size), 0) AS size,
+             sum(unsub - coalesce(out_unsub, 0) > 0 AND kept = 0) AS unsubscribable
+           FROM (${groupsWithCertainty(accountIds.length, out)})
+           WHERE account_id || '|' || gkey NOT IN (SELECT value FROM json_each(?))
+           GROUP BY certainty`,
           JSON.stringify(q.protectingSignals),
+          except,
+          except,
+          except,
           ws,
           ...accountIds,
           q.category,
+          except,
         )) {
           const row = totalsRow.parse(r);
           totals[row.certainty] = {

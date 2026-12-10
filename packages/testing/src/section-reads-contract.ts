@@ -109,7 +109,10 @@ const sectionChecks: readonly Check<H>[] = [
   check("confidenceTotals adds up every confidence in one read", async (h) => {
     await seed(h);
     const totals = unwrap(
-      await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [ACCOUNT_1], SECTION),
+      await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [ACCOUNT_1], {
+        ...SECTION,
+        except: [],
+      }),
     );
     expect(totals).toEqual({
       sure: { senders: 2, emails: 3, size: 3_000, unsubscribable: 2 },
@@ -118,9 +121,60 @@ const sectionChecks: readonly Check<H>[] = [
       protected: { senders: 1, emails: 2, size: 2_000, unsubscribable: 0 },
     });
     expect(
-      unwrap(await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [], SECTION)).sure.senders,
+      unwrap(await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [], { ...SECTION, except: [] }))
+        .sure.senders,
     ).toBe(0);
   }),
+  // Guards: the plan's figures counting a sender the run leaves out.
+  check("confidenceTotals leaves out the excepted senders of an account", async (h) => {
+    const by = await seed(h);
+    const totalsWithout = async (accountId: string) =>
+      unwrap(
+        await h.uow.reads.mailboxFacts.confidenceTotals(WS_A, [ACCOUNT_1], {
+          ...SECTION,
+          except: [{ accountId, key: by.f?.key ?? "" }],
+        }),
+      ).sure;
+    expect(await totalsWithout(ACCOUNT_1)).toEqual({
+      senders: 1,
+      emails: 2,
+      size: 2_000,
+      unsubscribable: 1,
+    });
+    expect((await totalsWithout("another-account")).senders).toBe(2);
+  }),
+  // Guards: the plan's figures counting a sender the run leaves out because it sits in a company group.
+  check(
+    "confidenceTotals leaves out an excepted sender inside a company, as the run does",
+    async (h) => {
+      const by = await seed(h);
+      await write(h, async (tx) => {
+        await tx.repositories.senderDomains.record(
+          WS_A,
+          ACCOUNT_1,
+          [by.a, by.f].map((g) => ({ senderHash: g?.senderHash ?? "", domain: "news.test" })),
+        );
+      });
+      const except = `s:${by.f?.senderHash ?? ""}`;
+      const facts = h.uow.reads.mailboxFacts;
+      const totals = unwrap(
+        await facts.confidenceTotals(WS_A, [ACCOUNT_1], {
+          ...SECTION,
+          except: [{ accountId: ACCOUNT_1, key: except }],
+        }),
+      );
+      expect(totals.sure).toEqual({ senders: 1, emails: 2, size: 2_000, unsubscribable: 1 });
+      const run = unwrap(
+        await facts.messageIdsOfConfidence(WS_A, ACCOUNT_1, {
+          ...SECTION,
+          confidence: "sure",
+          except: [except],
+          limit: 100,
+        }),
+      );
+      expect(run).toHaveLength(totals.sure.emails);
+    },
+  ),
   // Guards: acting on "all sure" reaching a sender the person took out, or mail of another confidence.
   check(
     "messageIdsOfConfidence reaches every sure sender but the excepted, up to the limit",

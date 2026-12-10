@@ -17,13 +17,18 @@ export interface ConfidenceTotals {
 
 export type SectionTotals = Readonly<Record<SenderConfidence, ConfidenceTotals>>;
 
+export interface SenderAt {
+  readonly accountId: string;
+  readonly key: string;
+}
+
 export type WeeklyVolume = readonly number[];
 
 export interface SectionReads {
   confidenceTotals(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
-    q: SectionQuery,
+    q: SectionQuery & { readonly except: readonly SenderAt[] },
   ): AsyncResult<SectionTotals, StorageError>;
   messageIdsOfConfidence(
     ws: WorkspaceId,

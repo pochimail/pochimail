@@ -13,21 +13,25 @@ export interface SectionPlan {
   readonly sure: boolean;
   readonly out: ReadonlyMap<string, SectionRow>;
   readonly decided: ReadonlyMap<string, { readonly row: SectionRow; readonly decision: Decision }>;
-  readonly loaded?: ReadonlySet<string>;
 }
 
-const isLoaded = (plan: SectionPlan, key: string): boolean =>
-  plan.loaded === undefined || plan.loaded.has(key);
-
-export const EMPTY_PLAN: SectionPlan = { sure: true, out: new Map(), decided: new Map() };
+export const EMPTY_PLAN: SectionPlan = {
+  sure: true,
+  out: new Map(),
+  decided: new Map(),
+};
 
 const possible = (row: SectionRow, decision: Decision): Decision =>
   decision === "unsubscribe" && (!row.canUnsubscribe || row.kept) ? "archive" : decision;
 
+const without = <V>(map: ReadonlyMap<string, V>, keys: (key: string) => boolean) =>
+  new Map([...map].filter(([key]) => !keys(key)));
+
 export function decisionOf(plan: SectionPlan, row: SectionRow, type: CleanupType): Decision | null {
-  const own = plan.decided.get(rowKey(row));
+  const key = rowKey(row);
+  const own = plan.decided.get(key);
   if (own !== undefined) return own.decision;
-  if (!plan.sure || row.confidence !== "sure" || plan.out.has(rowKey(row))) return null;
+  if (!plan.sure || row.confidence !== "sure" || plan.out.has(key)) return null;
   return possible(row, SECTION_DECISION[type]);
 }
 
@@ -38,10 +42,8 @@ export function decide(
   type: CleanupType,
 ): SectionPlan {
   const key = rowKey(row);
-  const out = new Map(plan.out);
-  const decided = new Map(plan.decided);
-  out.delete(key);
-  decided.delete(key);
+  const out = without(plan.out, (each) => each === key);
+  const decided = without(plan.decided, (each) => each === key);
   const bulk = plan.sure && row.confidence === "sure";
   if (decision === null) {
     if (bulk) out.set(key, row);
@@ -53,16 +55,12 @@ export function decide(
 
 export const forget = (plan: SectionPlan, key: string): SectionPlan => ({
   sure: plan.sure,
-  out: new Map([...plan.out].filter(([each]) => each !== key)),
-  decided: new Map([...plan.decided].filter(([each]) => each !== key)),
+  out: without(plan.out, (each) => each === key),
+  decided: without(plan.decided, (each) => each === key),
 });
 
 export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): SectionPlan {
   const fresh = new Map(rows.map((row) => [rowKey(row), row]));
-  const out = [...plan.out].map(([key, seen]): [string, SectionRow] => [
-    key,
-    fresh.get(key) ?? seen,
-  ]);
   const decided = [...plan.decided].flatMap(([key, each]) => {
     const row = fresh.get(key);
     if (row === undefined) return [[key, each] as const];
@@ -71,22 +69,27 @@ export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): Secti
   });
   return {
     sure: plan.sure,
-    out: new Map(out),
+    out: new Map([...plan.out].map(([key, seen]) => [key, fresh.get(key) ?? seen] as const)),
     decided: new Map(decided),
-    loaded: new Set(fresh.keys()),
   };
 }
 
-export const settled = (plan: SectionPlan): SectionPlan => ({
-  sure: plan.sure,
-  out: new Map([
-    ...plan.out,
-    ...[...plan.decided]
-      .filter(([, each]) => each.row.confidence === "sure")
-      .map(([key, each]) => [key, each.row] as const),
-  ]),
-  decided: new Map(),
-});
+export const drifted = (stored: SectionPlan, plan: SectionPlan): boolean =>
+  [...stored.decided].some(([key, each]) => plan.decided.get(key)?.decision !== each.decision);
+
+export function settled(plan: SectionPlan, done: ReadonlySet<string> | null): SectionPlan {
+  const ran = (key: string) => done === null || done.has(key);
+  return {
+    sure: plan.sure,
+    out: new Map([
+      ...plan.out,
+      ...[...plan.decided]
+        .filter(([key, each]) => ran(key) && each.row.confidence === "sure")
+        .map(([key, each]) => [key, each.row] as const),
+    ]),
+    decided: without(plan.decided, ran),
+  };
+}
 
 export const pickSure = (plan: SectionPlan, sure: boolean): SectionPlan => ({
   sure,
@@ -129,52 +132,29 @@ export interface PlanSummary {
   readonly senders: number;
 }
 
+const decisionsOf = (plan: SectionPlan) => [...plan.decided.values()];
+
 const changedOf = (plan: SectionPlan): SectionRow[] =>
-  plan.sure ? [...plan.out.values(), ...[...plan.decided.values()].map((d) => d.row)] : [];
+  plan.sure ? [...plan.out.values(), ...decisionsOf(plan).map((d) => d.row)] : [];
 
-const changedSureOf = (plan: SectionPlan): SectionRow[] =>
-  changedOf(plan).filter((row) => row.confidence === "sure" && isLoaded(plan, rowKey(row)));
+type Totals = SectionTotals["sure"];
 
-function bulkOf(plan: SectionPlan, totals: SectionTotals) {
-  if (!plan.sure) return { senders: 0, emails: 0, bytes: 0, unsubscribable: 0 };
-  const changed = changedSureOf(plan);
-  return {
-    senders: totals.sure.senders - changed.length,
-    emails: totals.sure.emails - changed.reduce((sum, row) => sum + row.emails, 0),
-    bytes:
-      (totals.sure.sizeBytes ?? 0) - changed.reduce((sum, row) => sum + (row.sizeBytes ?? 0), 0),
-    unsubscribable:
-      totals.sure.unsubscribable - changed.filter((row) => row.canUnsubscribe && !row.kept).length,
-  };
-}
+const NO_TOTALS: Totals = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
 
-const loadedDecisions = (plan: SectionPlan) =>
-  [...plan.decided].filter(([key]) => isLoaded(plan, key)).map(([, each]) => each);
-
-function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
-  const kept = loadedDecisions(plan)
+function staysOf(plan: SectionPlan, totals: SectionTotals, bulk: Totals): Stays {
+  const kept = decisionsOf(plan)
     .filter((each) => each.decision === "keep")
     .map((each) => each.row);
-  const out = plan.sure
-    ? [...plan.out.values()].filter(
-        (row) => row.confidence === "sure" && isLoaded(plan, rowKey(row)),
-      )
-    : [];
-  const rows = [...out, ...kept];
-  const picked = loadedDecisions(plan)
+  const decidedSure = decisionsOf(plan)
     .map((each) => each.row)
     .filter((row) => row.confidence === "sure");
-  const unpicked = plan.sure
-    ? { senders: 0, emails: 0 }
-    : {
-        senders: totals.sure.senders - picked.length,
-        emails: totals.sure.emails - picked.reduce((sum, row) => sum + row.emails, 0),
-      };
-  const senders = unpicked.senders + rows.length;
-  const only = rows[0];
+  const sum = (rows: readonly SectionRow[]) => rows.reduce((all, row) => all + row.emails, 0);
+  const senders = totals.sure.senders - bulk.senders - decidedSure.length + kept.length;
+  const named = [...(plan.sure ? plan.out.values() : []), ...kept];
+  const only = named.length === 1 ? named[0] : undefined;
   return {
-    senders,
-    emails: unpicked.emails + rows.reduce((sum, row) => sum + row.emails, 0),
+    senders: Math.max(0, senders),
+    emails: Math.max(0, totals.sure.emails - bulk.emails - sum(decidedSure) + sum(kept)),
     one: senders === 1 && only !== undefined ? { row: only, kept: kept.includes(only) } : null,
   };
 }
@@ -182,6 +162,7 @@ function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
 export function summarize(
   plan: SectionPlan,
   totals: SectionTotals,
+  outside: Totals,
   type: CleanupType,
 ): PlanSummary {
   const lines: Record<Decision, Line> = {
@@ -190,13 +171,13 @@ export function summarize(
     unsubscribe: NONE,
     keep: NONE,
   };
-  const bulk = bulkOf(plan, totals);
+  const bulk = plan.sure ? outside : NO_TOTALS;
   const decision = SECTION_DECISION[type];
   if (decision === "unsubscribe") {
     lines.unsubscribe = add(NONE, bulk.unsubscribable, 0, null);
-    lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
-  } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
-  for (const { row, decision: own } of loadedDecisions(plan)) {
+    lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
+  } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
+  for (const { row, decision: own } of decisionsOf(plan)) {
     const { emails, bytes } = reachOf(row);
     if (own === "unsubscribe") {
       lines.unsubscribe = add(lines.unsubscribe, 1, 0, null);
@@ -206,10 +187,13 @@ export function summarize(
   }
   return {
     ...lines,
-    stays: staysOf(plan, totals),
-    senders: bulk.senders + loadedDecisions(plan).length,
+    stays: staysOf(plan, totals, bulk),
+    senders: bulk.senders + decisionsOf(plan).length,
   };
 }
+
+export const exceptOf = (plan: SectionPlan) =>
+  changedOf(plan).map((row) => ({ accountId: row.accountId, senderKey: row.senderKey }));
 
 export function stepsOf(plan: SectionPlan, type: CleanupType) {
   const except = new Map<string, string[]>();
@@ -218,6 +202,6 @@ export function stepsOf(plan: SectionPlan, type: CleanupType) {
   return {
     bulk: plan.sure ? SECTION_DECISION[type] : null,
     except,
-    single: loadedDecisions(plan),
+    single: decisionsOf(plan),
   };
 }

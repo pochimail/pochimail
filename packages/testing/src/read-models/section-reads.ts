@@ -10,7 +10,27 @@ const WEEK = 7 * 86_400_000;
 export function sectionReadsOver(data: () => Data): SectionReads {
   return {
     confidenceTotals: async (ws, accountIds, q) => {
-      const groups = accountIds.flatMap((accountId) => groupsOf(data(), ws, accountId, q));
+      const d = data();
+      const groups = accountIds.flatMap((accountId) => {
+        const out = (key: string) =>
+          q.except.some((each) => each.accountId === accountId && each.key === key);
+        const left = decided(d, ws, accountId, q.category).filter(
+          (m) => !out(groupKey(domainOf(d, ws, m), m)) && !out(`s:${m.senderHash}`),
+        );
+        return groupsOf(d, ws, accountId, q).flatMap((g) => {
+          const mail = left.filter((m) => groupKey(domainOf(d, ws, m), m) === g.key);
+          if (mail.length === 0) return [];
+          const sizes = mail.flatMap((m) => (m.size === undefined ? [] : [m.size]));
+          return [
+            {
+              ...g,
+              count: mail.length,
+              size: sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0),
+              canUnsubscribe: mail.some((m) => m.hasListUnsubscribe),
+            },
+          ];
+        });
+      });
       const totalsOf = (confidence: string): ConfidenceTotals => {
         const of = groups.filter((g) => g.confidence === confidence);
         const sizes = of.flatMap((g) => (g.size === null ? [] : [g.size]));

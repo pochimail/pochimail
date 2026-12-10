@@ -6,7 +6,13 @@ import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { type Decision, type SectionPlan, type SectionRow, stepsOf } from "./section-plan.ts";
+import {
+  type Decision,
+  rowKey,
+  type SectionPlan,
+  type SectionRow,
+  stepsOf,
+} from "./section-plan.ts";
 
 export interface PlanOutcome {
   readonly moved: number;
@@ -14,6 +20,7 @@ export interface PlanOutcome {
   readonly kept: number;
   readonly left: number;
   readonly batchIds: readonly string[];
+  readonly done: readonly string[];
   readonly failed: boolean;
 }
 
@@ -24,6 +31,7 @@ type Tally = {
   kept: number;
   left: number;
   batchIds: string[];
+  done: string[];
   stopped: boolean;
 };
 
@@ -35,6 +43,7 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
     kept: 0,
     left: 0,
     batchIds: [],
+    done: [],
     stopped: false,
   };
   const apply = async (
@@ -113,6 +122,7 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
             messageIds: [row.messageId],
           })
         ).kept;
+        tally.done.push(rowKey(row));
         return;
       }
       if (decision === "unsubscribe") await unsubscribe(row.accountId, [row]);
@@ -129,6 +139,7 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
           }),
         everything,
       );
+      tally.done.push(rowKey(row));
     },
   };
 }
