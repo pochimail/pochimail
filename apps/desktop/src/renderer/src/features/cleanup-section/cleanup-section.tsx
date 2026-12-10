@@ -7,11 +7,12 @@ import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
-import { PlanBar } from "./plan-bar.tsx";
+import { PlanBar, PlanFailed } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
 import {
   exceptOf,
+  type PlanSummary,
   rowKey,
   type SectionRow,
   type SectionTotals,
@@ -135,11 +136,11 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const senderCount = sumOf(totals, (each) => each.senders);
   const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
-  const summary = summarize(plan, totals, outside.sure ?? totals.sure, type);
-  const confirm = () => {
+  const summary = outside.sure === undefined ? null : summarize(plan, totals, outside.sure, type);
+  const confirm = (counted: PlanSummary) => {
     actions.undo.reset();
     actions.apply.mutate(
-      { plan, planned: summary.archive.emails + summary.trash.emails },
+      { plan, planned: counted.archive.emails + counted.trash.emails },
       {
         onSuccess: (done) => {
           setOutcome(done);
@@ -206,14 +207,17 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
             t={t}
           />
         </div>
-        <PlanBar
-          summary={summary}
-          busy={busy}
-          ready={outside.fresh}
-          moved={actions.moved}
-          onConfirm={confirm}
-          t={t}
-        />
+        {outside.failed && <PlanFailed onRetry={outside.retry} t={t} />}
+        {!outside.failed && summary !== null && (
+          <PlanBar
+            summary={summary}
+            busy={busy}
+            ready={outside.fresh}
+            moved={actions.moved}
+            onConfirm={() => confirm(summary)}
+            t={t}
+          />
+        )}
       </fieldset>
     </>
   );

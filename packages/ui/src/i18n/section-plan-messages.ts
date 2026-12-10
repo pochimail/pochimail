@@ -15,6 +15,7 @@ export const sectionPlanMessages = {
     },
     "section.protected.pick": { text: "Pick it anyway", params: [] },
     "section.plan.label": { text: "Your plan", params: [] },
+    "section.plan.failed": { text: "I couldn’t count this plan, so nothing runs yet.", params: [] },
     "section.plan.senders": {
       text: "{count, plural, one {# sender} other {# senders}}",
       params: ["count"],
@@ -59,6 +60,10 @@ export const sectionPlanMessages = {
     },
     "section.protected.pick": { text: "Le choisir quand même", params: [] },
     "section.plan.label": { text: "Votre plan", params: [] },
+    "section.plan.failed": {
+      text: "Je n’ai pas pu compter ce plan, donc rien ne se lance encore.",
+      params: [],
+    },
     "section.plan.senders": {
       text: "{count, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["count"],
@@ -103,6 +108,10 @@ export const sectionPlanMessages = {
     },
     "section.protected.pick": { text: "それでも選ぶ", params: [] },
     "section.plan.label": { text: "プラン", params: [] },
+    "section.plan.failed": {
+      text: "このプランを数えられなかったため、まだ何も実行しません。",
+      params: [],
+    },
     "section.plan.senders": { text: "{count, number}人の送信者", params: ["count"] },
     "section.plan.frees": { text: "{size}の空き", params: ["size"] },
     "section.plan.moving": {

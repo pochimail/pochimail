@@ -119,6 +119,22 @@ function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) 
   );
 }
 
+export function PlanFailed({ onRetry, t }: { readonly onRetry: () => void; readonly t: T }) {
+  return (
+    <section
+      aria-label={t("section.plan.label")}
+      className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4 shadow-lg"
+    >
+      <p role="alert" className="m-0 min-w-0 flex-1 text-body">
+        {t("section.plan.failed")}
+      </p>
+      <Button variant="secondary" onClick={onRetry}>
+        {t("overview.retry")}
+      </Button>
+    </section>
+  );
+}
+
 export function PlanBar({
   summary,
   busy,

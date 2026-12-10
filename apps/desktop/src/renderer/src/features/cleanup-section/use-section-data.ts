@@ -80,8 +80,14 @@ export function useOutsideTotals(
     placeholderData: keepPreviousData,
     queryFn: () => client.call("review.section", { accountIds: [...accountIds], type, except }),
   });
-  if (!narrowed) return { sure: all?.sure, fresh: true };
-  return { sure: outside.data?.sure, fresh: !outside.isPlaceholderData && !outside.isFetching };
+  const retry = () => void outside.refetch();
+  if (!narrowed) return { sure: all?.sure, fresh: true, failed: false, retry };
+  return {
+    sure: outside.data?.sure,
+    fresh: outside.isSuccess && !outside.isPlaceholderData && !outside.isFetching,
+    failed: outside.isError,
+    retry,
+  };
 }
 
 export type SenderPages = ReturnType<typeof useSenderPages>;
