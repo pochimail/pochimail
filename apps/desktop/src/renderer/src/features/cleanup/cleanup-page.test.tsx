@@ -11,13 +11,17 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 
 afterEach(cleanup);
 
-const line = (emails: number, senders: number) => ({
+const line = (emails: number, senders: number, unsubscribable = senders) => ({
   emails,
   senders,
   sizeBytes: emails * 20_000,
-  unsubscribable: senders,
+  unsubscribable,
 });
-const SURE = { notification: [52, 6], newsletter: [33, 9], promotion: [28, 11] } as const;
+const SURE = {
+  notification: [52, 6, 6],
+  newsletter: [33, 9, 7],
+  promotion: [28, 11, 11],
+} as const;
 
 function setup() {
   const { port1, port2 } = new MessageChannel();
@@ -36,9 +40,9 @@ function setup() {
       "mailbox.unclassified": () => 0,
       "scan.status": () => [],
       "review.section": ({ type }: InputOf<"review.section">) => {
-        const [emails, senders] = SURE[type as keyof typeof SURE];
+        const [emails, senders, unsubscribable] = SURE[type as keyof typeof SURE];
         return {
-          sure: line(emails, senders),
+          sure: line(emails, senders, unsubscribable),
           call: line(type === "newsletter" ? 31 : 0, 4),
           kept: line(0, 0),
           protected: line(46, 2),
@@ -77,6 +81,7 @@ describe("Clean up page", () => {
     ]);
     expect(screen.getByText("Three moves clear 113 emails. The rest stays.")).toBeTruthy();
     expect(screen.getByText("Archive 52 alert emails")).toBeTruthy();
+    expect(screen.getByText("Leave 7 newsletters you never open")).toBeTruthy();
     expect(screen.getByText("Save 10 documents only in your email")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("link", { name: "Review 9 senders" }));
