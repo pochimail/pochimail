@@ -1,6 +1,3 @@
-// Deterministic synthetic mailbox for the M0-11 benchmark (EN / FR / JA).
-// Every name, domain and amount is invented (example.* domains only): no real mail (AGENTS.md §5).
-
 export const categories = [
   "people",
   "records",
@@ -22,7 +19,6 @@ export interface SyntheticEmail {
   from: string;
   subject: string;
   snippet: string;
-  /** Ground truth for the extraction task: ISO date of the deadline stated in the snippet, or null. */
   deadline: string | null;
 }
 
@@ -30,11 +26,9 @@ interface Template {
   from: string;
   subject: string;
   body: string;
-  /** When true the body mentions {deadline} and the email carries that ground truth. */
   hasDeadline?: boolean;
 }
 
-// {n} {name} {amount} {deadline} are filled per email. Deadlines are formatted per language.
 const templates: Record<Category, Record<Language, Template[]>> = {
   people: {
     en: [
@@ -480,7 +474,6 @@ function formatDate(language: Language, month: number, day: number): string {
   return `${months.en[month]} ${day}`;
 }
 
-/** 10 emails per (category × language) = 210 emails; fully deterministic. */
 export function buildDataset(perCell = 10, year = 2027): SyntheticEmail[] {
   const emails: SyntheticEmail[] = [];
   for (const category of categories) {

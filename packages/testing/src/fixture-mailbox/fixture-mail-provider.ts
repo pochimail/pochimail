@@ -18,7 +18,6 @@ import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { readMailbox } from "./mailbox-reader.ts";
 
-/** What archive/label commands did to one message, kept in memory only. */
 export interface FixtureMessageState {
   readonly archived: boolean;
   readonly labels: readonly string[];
@@ -28,17 +27,14 @@ export interface FixtureMessageState {
 
 export interface FixtureMailProvider extends MailProvider {
   readonly faults: Faults<ProviderError>;
-  /** Mail arriving after the mbox was loaded; the next delta sync returns it. */
   deliver(...messages: IncomingMessage[]): void;
   stateOf(messageId: string): FixtureMessageState | undefined;
-  /** Makes every cursor handed out so far stale, as a provider that dropped its history would. */
   expireCursors(): void;
   simulateOffline(): void;
   simulateRateLimit(retryAfterMs?: number): void;
 }
 
 export interface FixtureMailProviderOptions {
-  /** An mbox produced by `generateMailbox` (or any fixture in the same shape). */
   readonly mbox?: string;
   readonly accountId: string;
   readonly workspaceId: string;
@@ -59,16 +55,11 @@ interface Entry {
   message: IncomingMessage;
   body: string;
   state: { archived: boolean; labels: Set<string>; handled: boolean; unsubscribed: boolean };
-  /** Change number of the last delivery or command touching this message. */
   rev: number;
 }
 
 const SCOPE = "fixture";
 
-/**
- * Cursor tokens: `b:<epoch>:<snapshot>:<offset>` while a backfill is paging, `d:<epoch>:<rev>`
- * once caught up. A token from another epoch, or from the future, restarts with a full walk.
- */
 export function createFixtureMailProvider(
   options: FixtureMailProviderOptions,
 ): FixtureMailProvider {
@@ -98,7 +89,6 @@ export function createFixtureMailProvider(
 
   if (options.mbox !== undefined)
     for (const { message, body } of readMailbox(options.mbox, options)) add(message, body);
-  // Oldest first, like a real backfill walk; ties keep file order.
   order = [...order].sort((a, b) => a.message.receivedAt.localeCompare(b.message.receivedAt));
 
   const gate = (signal: { aborted: boolean }) => (signal.aborted ? new Cancelled() : faults.take());
@@ -169,7 +159,7 @@ export function createFixtureMailProvider(
       const applied: AppliedCommand[] = commands.map((command) => {
         for (const id of command.messageIds) {
           const record = records.get(id);
-          if (!record) continue; // gone since the suggestion was made: nothing to change
+          if (!record) continue;
           if (applyEffect(record.state, command)) record.rev = ++rev;
         }
         return { command, inverse: inverseOf(command) };
@@ -186,7 +176,6 @@ export function createFixtureMailProvider(
   };
 }
 
-/** Returns whether the command changed anything. Delete moves mail to Trash (ADR 0012); the fixture mailbox keeps no Trash. */
 function applyEffect(state: Entry["state"], command: Command): boolean {
   const flag = (key: "archived" | "handled", value: boolean) => {
     const changed = state[key] !== value;
@@ -200,7 +189,7 @@ function applyEffect(state: Entry["state"], command: Command): boolean {
       return flag("archived", false);
     case "trash":
     case "untrash":
-      return false; // the fixture mailbox keeps no Trash
+      return false;
     case "mark-handled":
       return flag("handled", true);
     case "unmark-handled":

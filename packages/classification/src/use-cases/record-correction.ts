@@ -13,12 +13,6 @@ export interface RecordCorrectionDeps {
   readonly clock: Clock;
 }
 
-/**
- * The person said mail like this message is of `type`. The rule is keyed by the message's sender hash and replaces any
- * earlier one for that sender, so the sender's next mail is decided by it (reason `learned`). A sender that is not
- * known has no hash to key on, so nothing is learned. A rule decides the type only: protection reads signals
- * (ADR 0012), which a type never overrides.
- */
 export class RecordCorrection {
   constructor(private readonly deps: RecordCorrectionDeps) {}
 

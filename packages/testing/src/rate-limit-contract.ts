@@ -29,11 +29,8 @@ export interface RateLimitHarness {
   readonly client: RateLimitedClient;
   readonly clock: FakeClock;
   setRandom(value: number): void;
-  /** Queue the next transport answers; once empty every call answers 200. */
   respond(...responses: readonly Partial<HttpResponse>[]): void;
-  /** Requests that reached the transport, with the fake time they were sent at. */
   calls(): readonly { readonly url: string; readonly at: number }[];
-  /** Every wait the client asked for (fake time advances by it, nothing really sleeps). */
   sleeps(): readonly number[];
   events(): readonly RateLimitEvent[];
 }
@@ -57,11 +54,10 @@ const throttled = (retryAfter?: string): Partial<HttpResponse> => ({
 export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
   check("waits for the bucket to refill instead of calling out beyond a burst", async (h) => {
     const t0 = h.clock.now().getTime();
-    // Gmail bucket: 6,000 units. Spend it with 300 × messages.get (20 units), then one more.
     for (let i = 0; i < 300; i++) await h.client.request(get(gmail(), { cost: 20 }));
     expect(h.sleeps()).toEqual([]);
     await h.client.request(get(gmail(), { cost: 20 }));
-    expect(h.sleeps()).toEqual([200]); // 20 units at 100 units/second
+    expect(h.sleeps()).toEqual([200]);
     expect(h.calls().at(-1)?.at).toBe(t0 + 200);
   }),
 
@@ -85,7 +81,7 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
           resumeAt: t0 + 30_000,
         },
       ]);
-      expect(h.calls()).toHaveLength(1); // honoured, not retried inline
+      expect(h.calls()).toHaveLength(1);
     },
   ),
 
@@ -98,7 +94,7 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
 
   check("caps a huge or non-finite Retry-After so resumeAt stays finite and bounded", async (h) => {
     for (const value of ["9".repeat(400), "999999999999", "86400"]) {
-      h.clock.advance(MAX_RETRY_AFTER_MS + 1); // previous cooldown has ended
+      h.clock.advance(MAX_RETRY_AFTER_MS + 1);
       h.respond(throttled(value));
       const result = await h.client.request(get());
       if (result.ok) throw new Error("expected RateLimited");
@@ -175,7 +171,6 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
       expect(other.ok).toBe(true);
       expect(h.sleeps()).toEqual([]);
       for (let i = 0; i < 300; i++) await h.client.request(get(gmail(B), { cost: 20 }));
-      // A's own bucket is untouched by B's burst.
       h.clock.advance(60_000);
       const before = h.sleeps().length;
       await h.client.request(get(gmail(A), { cost: 20 }));
@@ -190,7 +185,6 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
       const result = await h.client.request(get());
       expect(result.ok).toBe(true);
       const [d1, d2, d3] = h.sleeps();
-      // Core policy: delay for attempt n lies in [ceiling/2, ceiling], ceiling = 1000 * 2^(n-1).
       expect(d1).toBeGreaterThanOrEqual(500);
       expect(d1).toBeLessThanOrEqual(1_000);
       expect(d2).toBeGreaterThanOrEqual(1_000);
@@ -243,7 +237,6 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
   }),
 ];
 
-/** Registers every check with a fresh fake clock and scripted transport. Shared by all adapters. */
 export const registerRateLimitContract = (make: RateLimitHarnessFactory): void => {
   registerContract("RateLimitedClient contract", rateLimitChecks, () => {
     const clock = createFakeClock();
@@ -258,14 +251,12 @@ export const registerRateLimitContract = (make: RateLimitHarnessFactory): void =
         return { ok: true, value: { status: 200, ok: true, body: "", ...next } };
       },
     };
-    // Fake time: a sleep advances the clock; nothing really waits. Abort wins before time passes.
     const sleep: Sleep = async (ms, signal) => {
       if (signal?.aborted === true) return false;
       sleeps.push(ms);
       clock.advance(ms);
       return true;
     };
-    // Deterministic jitter at the midpoint of the allowed range.
     let randomValue = 0.5;
     const random = () => randomValue;
     return {

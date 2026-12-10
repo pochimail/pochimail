@@ -9,11 +9,9 @@ import { harness, mail, put, sender } from "../test-support/harness.ts";
 const MESSAGES = 100_000;
 const SENDERS = 2_000;
 const DAY_MS = 86_400_000;
-/** About a second on a developer machine; the coverage run on CI is slower, and the per-message reads it guards against took 15 s. */
 const CI_LIMIT_MS = 2_500;
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 
-/** 100k decided messages over 90 days, with stored signals for about half of them. */
 async function seedMailbox() {
   const h = harness();
   unwrap(

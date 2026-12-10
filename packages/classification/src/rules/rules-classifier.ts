@@ -6,10 +6,8 @@ import { decide, type RuleDecision } from "./rule-engine.ts";
 import { type SenderHint, senderHint } from "./sender-hints.ts";
 
 export const RULES_VERSION = "rules-1";
-/** The reason of a message no layer decided: it was filed under the fallback type and is worth another look once a model is ready. */
 export const RULES_UNSURE_REASON = "rules.unsure";
 
-/** Sender classes whose address alone decides; for the others the headers do, so mixed headers mean unsure. */
 const SENDER_DECIDES: ReadonlySet<SenderHint> = new Set([
   "transactional",
   "promotion",
@@ -23,7 +21,6 @@ const bySender = (messages: readonly ClassifiableMessage[]): ClassifiableMessage
   return [...groups.values()];
 };
 
-/** One decision for the whole sender, or `undefined` when it is mixed or the rules are unsure. */
 const decideSender = (
   members: readonly ClassifiableMessage[],
   decider: typeof decide,
@@ -36,11 +33,6 @@ const decideSender = (
   return decider({ hasListUnsubscribe: first.hasListUnsubscribe, sender });
 };
 
-/**
- * Layer 1 as a `Classifier`: no model. Decides once per sender in the batch and applies it to the members; a sender
- * whose messages differ in bulk headers is mixed and stays unsure. Unsure messages get no answer, so the next layer
- * (or the default type) takes them.
- */
 export const createRulesClassifier = (decider: typeof decide = decide): Classifier => ({
   async classify(messages, signal) {
     if (signal.aborted) return err(new Cancelled());

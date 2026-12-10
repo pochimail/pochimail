@@ -8,14 +8,11 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { ProposeSuggestions } from "../use-cases/propose-suggestions.ts";
 import { ACCOUNT_1, idOf, live, type Seeder, type SeedRow, WS_A } from "./samples.ts";
 
-/** What the suggestion suite needs; in-memory here, SQLite in the db package. */
 export interface SuggestionsHarness extends Seeder {
   readonly uow: CleanupUnitOfWork;
   readonly clock: Clock;
 }
 
-// Three unopened emails of one sender. `attachments` is what the provider reported: none (0) by
-// default, since an unknown count (null) protects the email (ADR 0012).
 const unopenedPromos = (
   extra: Partial<NonNullable<SeedRow["message"]>> = {},
   type = "promotion",

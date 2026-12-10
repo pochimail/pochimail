@@ -139,7 +139,6 @@ it("answers 429 to a flood before the flow waits, and close is safe twice (guard
   const receiver = await open();
   const statuses = await Promise.all(
     Array.from({ length: 12 }, () =>
-      // The first eight wait for the flow and get no answer yet; only the overflow is answered.
       fetch(`${receiver.redirectUri}?state=s&code=x`, { signal: AbortSignal.timeout(500) }).then(
         (r) => r.status,
         () => "waiting",

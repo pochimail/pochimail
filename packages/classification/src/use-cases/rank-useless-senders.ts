@@ -12,11 +12,6 @@ export interface RankUselessSendersDeps {
   readonly clock: Clock;
 }
 
-/**
- * Ranks the senders worth proposing for unsubscribe, most useless first. Local counts only: no
- * content, and senders are known by hash. The user decides (ADR 0013); a Keep sender is never
- * returned. Scores are recomputed on each call, so nothing about a sender is stored.
- */
 export class RankUselessSenders {
   constructor(private readonly deps: RankUselessSendersDeps) {}
 

@@ -3,7 +3,6 @@ import { decodeHeaderText, readContent, splitMbox } from "./mbox.ts";
 
 export interface FixtureMessage {
   readonly message: IncomingMessage;
-  /** Decoded plain text, what `fetchBody` returns. */
   readonly body: string;
   readonly attachments: readonly {
     readonly filename: string;
@@ -19,7 +18,6 @@ function snippet(text: string): string {
   return [...lines.join(" ").replace(/\s+/g, " ").trim()].slice(0, 120).join("");
 }
 
-/** Reads a fixture mbox into validated `IncomingMessage`s, in file order. Throws on a malformed fixture. */
 export function readMailbox(
   mbox: string,
   ids: { readonly accountId: string; readonly workspaceId: string },
@@ -41,8 +39,6 @@ export function readMailbox(
       receivedAt: new Date(Date.parse(header("date"))).toISOString(),
       hasListUnsubscribe: raw.headers.has("list-unsubscribe"),
       opened: header("status").includes("R"),
-      // Known facts, always reported (#114): raw bytes plus the documents' declared sizes,
-      // standing in for the provider's estimate of the whole message.
       size: raw.size + savedSize,
       savedCount: content.attachments.length,
       savedSize,

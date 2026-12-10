@@ -13,45 +13,31 @@ import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
 import { oldestWaitingDays } from "../policies/waiting-age.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
-/** The action- and size-derived figures (#114), summed over the selected accounts. Sizes are bytes. */
 export interface OverviewFigures {
-  /** Emails an applied archive action left out of the inbox. */
   readonly archived: number;
-  /** Attachments the stored messages carry; a count only, never a name (ADR 0014). */
   readonly savedCount: number;
-  /** Their combined size in bytes. */
   readonly savedSize: number;
-  /** Size of the emails whose latest executed trash/untrash effect is trash (ADR 0012). */
   readonly deletableSize: number;
-  /** Applied unsubscribe actions; one entry is one sender. */
   readonly unsubscribed: number;
-  /** Combined size of the stored emails, for "out of Y GB". */
   readonly totalSize: number;
-  /** Combined size of the stored messages still in the mailbox (neither archived nor in the Trash), like the sidebar's counts. */
   readonly mailboxSize: number;
 }
 
 export interface OverviewNumbers {
-  /** Emails stored over the selected accounts. */
   readonly scanned: number;
-  /** Emails that need the person: waiting for a reply, with a deadline, or from an important sender. */
   readonly toReview: number;
   readonly waiting: number;
   readonly deadlines: number;
   readonly important: number;
-  /** Age in whole days of the oldest email still waiting for a reply; 0 when none. */
   readonly oldestWaitingDays: number;
-  /** Emails Pochi could propose to clean, per category, largest first: what the matching review list shows, so the two always agree (ADR 0012). */
   readonly cleanable: readonly {
     readonly category: CleanableLabel;
     readonly count: number;
-    /** Bytes the counted emails take; 0 when the provider reported none. */
     readonly size: number;
   }[];
   readonly figures: OverviewFigures;
 }
 
-/** The figures the Overview leads with, computed from what the scan stored, for all accounts or one. */
 export class GetOverview {
   constructor(private readonly deps: { readonly uow: CleanupUnitOfWork; readonly clock: Clock }) {}
 

@@ -7,7 +7,6 @@ import type { ModelFile } from "./manifest.ts";
 
 export interface ModelTransportRequest {
   readonly url: string;
-  /** First byte wanted; 0 asks for the whole file. */
   readonly rangeStart: number;
   readonly signal: AbortSignal;
 }
@@ -15,12 +14,10 @@ export interface ModelTransportRequest {
 export interface ModelTransportResponse {
   readonly status: number;
   readonly contentRange?: string;
-  /** The raw `Retry-After` header: delay-seconds or an HTTP date. */
   readonly retryAfter?: string;
   readonly body: AsyncIterable<Uint8Array>;
 }
 
-/** The network exit, injected. `blocked` is a refused host or redirect; `unreachable` is offline or stalled. */
 export type ModelTransport = (
   request: ModelTransportRequest,
 ) => Promise<Result<ModelTransportResponse, "blocked" | "cancelled" | "unreachable">>;
@@ -33,13 +30,11 @@ export interface FileDownloadPorts {
   readonly transport: ModelTransport;
   readonly partialDir: string;
   readonly wait: (ms: number, signal: AbortSignal) => Promise<void>;
-  /** `bytes` is what the file holds so far. */
   readonly report: (state: FileState, bytes: number) => void;
 }
 
 const FIRST_DELAY_MS = 2_000;
 const MAX_DELAY_MS = 60_000;
-/** A server asking for longer than this is waited out in slices: cancel must stay reachable. */
 const MAX_RETRY_AFTER_MS = 300_000;
 
 export const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
@@ -81,10 +76,8 @@ const failureOf = (error: unknown): DownloadFailure => {
   return code === "ENOSPC" || code === "EDQUOT" ? "disk-full" : "failed";
 };
 
-/** Statuses that mean "try again later", not "this file cannot be had". */
 const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 
-/** `Retry-After` as milliseconds from now, capped; undefined when absent or unreadable. */
 const retryAfterMs = (header: string | undefined, now: number): number | undefined => {
   if (header === undefined) return undefined;
   const value = header.trim();
@@ -92,21 +85,17 @@ const retryAfterMs = (header: string | undefined, now: number): number | undefin
   return Number.isNaN(ms) ? undefined : Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
 };
 
-/** Lets go of a body we are reading, through the iterator already taken: a fetch body allows only one reader. */
 const release = (iterator: AsyncIterator<Uint8Array>): void => {
   void Promise.resolve(iterator.return?.()).catch(() => undefined);
 };
 
-/** Lets go of a body we will not read, so its connection is closed. */
 const discard = (body: AsyncIterable<Uint8Array>): void => {
   void Promise.resolve(body[Symbol.asyncIterator]().return?.()).catch(() => undefined);
 };
 
 type Outcome = "progressed" | "interrupted" | "restart";
-/** `retryAfterMs` is what a busy server asked for; it replaces the backoff delay once. */
 type Pull = Result<{ outcome: Outcome; retryAfterMs?: number }, DownloadFailure>;
 
-/** Where the response body lands in the partial file, or what to do instead. */
 const bodyStart = async (
   response: ModelTransportResponse,
   have: number,
@@ -115,7 +104,7 @@ const bodyStart = async (
   if (RETRYABLE_STATUSES.has(response.status)) return ok("interrupted");
   if (response.status === 206)
     return rangeStartOf(response.contentRange) === have ? ok(have) : err("failed");
-  if (response.status === 200) return ok(0); // The server ignored the range: start over.
+  if (response.status === 200) return ok(0);
   if (response.status === 416 && have > 0) {
     await rm(partial, { force: true });
     return ok("restart");
@@ -123,10 +112,6 @@ const bodyStart = async (
   return err("failed");
 };
 
-/**
- * Appends the body up to `file.bytes`. A cut or stalled stream ends quietly, so the caller resumes
- * from the file size; only the body's own errors mean that. A failed write is a real failure.
- */
 const writeBody = async (
   file: ModelFile,
   handle: FileHandle,
@@ -161,7 +146,6 @@ const writeBody = async (
   return ok(offset);
 };
 
-/** Opens the partial file for `start` bytes in; on failure lets go of the live body first. */
 const openPartial = async (
   partial: string,
   start: number,
@@ -175,7 +159,6 @@ const openPartial = async (
   }
 };
 
-/** A pause outcome, carrying what a busy server asked for in `Retry-After`. */
 const paused = (outcome: Outcome, response: ModelTransportResponse): Pull => {
   const asked = RETRYABLE_STATUSES.has(response.status)
     ? retryAfterMs(response.retryAfter, Date.now())
@@ -183,7 +166,6 @@ const paused = (outcome: Outcome, response: ModelTransportResponse): Pull => {
   return ok(asked === undefined ? { outcome } : { outcome, retryAfterMs: asked });
 };
 
-/** One request from byte `have` on, appended to the partial file. */
 const pull = async (
   file: ModelFile,
   partial: string,
@@ -210,7 +192,6 @@ const pull = async (
   }
 };
 
-/** Bytes held so far; a partial larger than the file is garbage and is deleted. */
 const partialSize = async (partial: string, expected: number): Promise<number> => {
   const have = (await sizeOf(partial)) ?? 0;
   if (have <= expected) return have;
@@ -218,7 +199,6 @@ const partialSize = async (partial: string, expected: number): Promise<number> =
   return 0;
 };
 
-/** Hashes the finished partial file; only a match is renamed into place, a mismatch is deleted. */
 const verifyAndMove = async (
   file: ModelFile,
   partial: string,
@@ -241,11 +221,6 @@ const verifyAndMove = async (
   return ok(undefined);
 };
 
-/**
- * Fetches one manifest file into `finalPath`. The bytes live in `<partialDir>/<sha256>.part`, which
- * is kept for resume and renamed into place only after its SHA-256 equals the manifest's.
- * Network loss pauses with backoff and resumes by itself until cancelled.
- */
 export const downloadFile = async (
   file: ModelFile,
   finalPath: string,

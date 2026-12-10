@@ -30,23 +30,15 @@ export interface ScanPipelineDeps {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly maxInFlightBatches?: number;
-  /** Batches classified at once. Default 1; the caller raises it together with a power limit on `classifier`. */
   readonly classifyConcurrency?: number;
   readonly retryPolicy?: RetryPolicy;
-  /** Called after each batch left the last stage, with its message count (progress reporting). */
   readonly onBatchProcessed?: (count: number) => Promise<void> | void;
 }
 
-/** One provider batch travels through the stages as one item. */
 interface Fetched {
   readonly messages: readonly IncomingMessage[];
 }
 
-/**
- * sync → classify → signals as one pausable, resumable pipeline (M1-08). The pipeline persists
- * its own cursor after every fully processed batch, so a pause (aborted signal) and a later run
- * end in the same state as one uninterrupted run. Metadata only: bodies are never read (D11).
- */
 export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
   const { uow, workspaceId, accountId } = deps;
   const store = new StoreMessages({ uow });
@@ -97,22 +89,16 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     .build();
 }
 
-/**
- * One key for a batch at any stage: the pipeline asks for it when a later stage fails, with the item that stage held
- * (stored ids), not only for the fetched messages.
- */
 function batchKey(item: Fetched): string {
   const stored = item as Partial<StoredBatch>;
   const ids = stored.ids ?? item.messages.map((m) => m.id);
   return `${ids[0] ?? "empty"}:${ids.length}`;
 }
 
-/** Messages already in the store, as ids: what the classify and signals stages work on. */
 export interface StoredBatch {
   readonly ids: readonly MessageId[];
 }
 
-/** The stages that give stored mail its type and signals; the scan and the sync after it run these same ones. */
 export function createClassifyStages(
   deps: Pick<
     ScanPipelineDeps,
@@ -131,7 +117,6 @@ export function createClassifyStages(
   const { uow, workspaceId, accountId } = deps;
   const classify = new ClassifyBatch({ uow, classifier: deps.classifier, clock: deps.clock });
   const detect = new DetectSignals({ uow, clock: deps.clock });
-  // Batches are never abandoned half-way: pausing happens between batches, in the pipeline.
   const never: CancelSignal = {
     aborted: false,
     addEventListener: () => {},
@@ -161,7 +146,6 @@ export function createClassifyStages(
   return { classify: classifyStage, signals: signalsStage };
 }
 
-// The pipeline keeps cursors under its own scope; the provider's scope rides inside the token.
 const encode = (c: SyncCursor): SyncCursor => ({
   scope: SCAN_PIPELINE_NAME,
   token: JSON.stringify([c.scope, c.token]),
@@ -176,5 +160,4 @@ function decode(c: SyncCursor | null): SyncCursor | null {
   }
 }
 
-/** How the scan keeps its cursor, so the incremental sync after it continues from the same one. */
 export const scanCursorCodec: CursorCodec = { scope: SCAN_PIPELINE_NAME, encode, decode };

@@ -10,10 +10,6 @@ type H = UnitOfWorkHarness;
 const id = (n: number) => `msg-${n}` as MessageId;
 const OTHER = "acc-2" as AccountId;
 
-/**
- * 1-2 are promotions of January, 3 a promotion of February, 4 a newsletter of January, 5 a promotion of a year ago,
- * 6 has no decision, 7 belongs to the other account. 2 is archived, 3 was moved to Trash.
- */
 const MAIL: readonly [number, string, string, AccountId][] = [
   [1, "promotion", "2026-01-05T10:00:00.000Z", ACCOUNT_1],
   [2, "promotion", "2026-01-31T23:59:59.000Z", ACCOUNT_1],
@@ -100,7 +96,6 @@ const monthlyChecks: readonly Check<H>[] = [
   }),
 ];
 
-/** The mailbox-over-time read behind the Overview's dashboard, shared by both stores. */
 export function monthlyCountsContract(make: () => H | Promise<H>): void {
   registerContract("Monthly counts contract", monthlyChecks, make);
 }

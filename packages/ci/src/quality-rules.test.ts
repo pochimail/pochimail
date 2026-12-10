@@ -36,7 +36,6 @@ it("flags color literals outside the styles folder only", () => {
 
 // Guards: imports that break when a folder moves.
 it("flags relative imports that climb three levels or more", () => {
-  // Built from parts so workspace-rules (which scans test files too) does not read it as a real import.
   const climb = (levels: number) => `import { x } from "${"../".repeat(levels)}shared/x.ts";`;
   expect(rules("a.ts", climb(3))).toContain("deep-relative-import");
   expect(rules("a.ts", climb(1))).toEqual([]);

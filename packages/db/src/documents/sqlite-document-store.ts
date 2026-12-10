@@ -20,7 +20,6 @@ const savedRow = (r: Row): SavedDocument =>
     savedAt: r.saved_at,
   });
 
-/** Saved documents, on the writer connection, one statement at a time. */
 export function createSqliteDocumentStore(storage: Storage): SavedDocumentStore {
   const { all, one, run } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));

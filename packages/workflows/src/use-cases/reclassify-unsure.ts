@@ -12,20 +12,13 @@ export type ReclassifyUnsureDeps = Pick<
 >;
 
 export interface ReclassifyUnsureReport {
-  /** Messages offered to the classifier again. */
   readonly retried: number;
-  /** The classifier was still unavailable, so nothing changed; the next run tries again. */
   readonly unavailable: boolean;
 }
 
 const PAGE = 200;
 const BATCH = 100;
 
-/**
- * Gives a second look to the mail the first rules-only pass left unsure, once the models are ready: only messages
- * whose recorded decision is the unsure fallback are classified again, through the scan's own stages, so no new full
- * scan is needed and mail the rules decided with confidence is left alone.
- */
 export class ReclassifyUnsure {
   private readonly stages: ReturnType<typeof createClassifyStages>;
 
@@ -53,7 +46,6 @@ export class ReclassifyUnsure {
     return ok({ retried, unavailable: false });
   }
 
-  /** The messages whose recorded decision is the unsure fallback, read page by page from the derived rows. */
   private async listUnsure(): AsyncResult<MessageId[], StorageError> {
     const { uow, workspaceId, accountId } = this.deps;
     const unsure: MessageId[] = [];

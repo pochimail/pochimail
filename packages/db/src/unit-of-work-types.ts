@@ -15,7 +15,6 @@ import type { Result } from "@pochimail/kernel/result";
 import type { MailboxTransaction, MailboxUnitOfWork } from "@pochimail/mailbox/ports/unit-of-work";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
 
-/** Every domain's repositories, so one SQLite transaction commits them together with the outbox (ADR 0003). */
 export type WriteRepositories = AccountsTransaction["repositories"] &
   MailboxTransaction["repositories"] &
   ClassificationTransaction["repositories"] &

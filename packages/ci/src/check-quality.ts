@@ -11,16 +11,12 @@ import {
   type SourceFile,
 } from "./quality-rules.ts";
 
-// Run from the repo root: `pnpm quality` (CI), `pnpm quality --update-baseline` (only to shrink it),
-// or `--docs-only` (documentation checks alone).
 const ROOT = process.cwd();
 const BASELINE = join(ROOT, "packages/ci/quality-baseline.json");
 const SCAN = ["apps", "packages"].filter((dir) => existsSync(join(ROOT, dir)));
 const SKIP_DIR = new Set(["node_modules", "dist", "out", "build", "coverage", "storybook-static"]);
-// Not shipped, so not held to production rules.
 const SKIP_FILE =
   /\.(test|stories|bench)\.tsx?$|\/(test-support|bench|fixtures|recorded)\/|\.d\.ts$/;
-// Tests still break when a folder moves, so they are held to the import rule.
 const TEST_FILE = /\.test\.tsx?$|\/test-support\//;
 
 function walk(dir: string, out: string[]): void {
@@ -50,7 +46,6 @@ if (process.argv.includes("--update-baseline")) {
   process.exit(0);
 }
 
-// Every workspace must say why it exists (no baseline: this is cheap to fix and never optional).
 const workspaces = SCAN.flatMap((top) =>
   readdirSync(join(ROOT, top))
     .map((name) => join(top, name))
@@ -63,7 +58,6 @@ const readmeGaps = workspaces.flatMap((dir) => {
 });
 for (const gap of readmeGaps) console.error(`FAIL readme ${gap}`);
 
-// Documentation: a fixed set of files with word budgets (screens' generated HTML is not documentation).
 const docPaths: string[] = [];
 (function walkDocs(dir: string): void {
   for (const name of readdirSync(join(ROOT, dir))) {
@@ -84,7 +78,6 @@ const docIssues = docProblems(
 );
 for (const issue of docIssues) console.error(`FAIL docs ${issue}`);
 
-// `--docs-only`: documentation and README checks without the code baseline (used before Q-01 lands).
 if (process.argv.includes("--docs-only")) {
   if (readmeGaps.length > 0 || docIssues.length > 0) process.exit(1);
   console.log(`docs: ok (${docPaths.length} documents)`);

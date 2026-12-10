@@ -1,29 +1,21 @@
 import type { StreamFetch } from "@pochimail/net/egress/model-download";
 
 export interface FakeModelServerOptions {
-  /** File bytes by URL path, e.g. `/owner/repo/resolve/<commit>/model.gguf`. Served on any host. */
   readonly files: Readonly<Record<string, Uint8Array>>;
-  /** Origin requests are redirected to this host (with the same path) before the file is served. */
   readonly redirectHost?: string;
-  /** Bytes per body chunk. */
   readonly chunkSize?: number;
-  /** Each file response sends this many bytes, then the connection drops. Consumed in order. */
   readonly cutAfterBytes?: readonly number[];
-  /** The first this many requests fail like a machine with no network. */
   readonly offlineRequests?: number;
-  /** Answer every request with the whole file and status 200, as a server without Range support does. */
   readonly ignoreRange?: boolean;
 }
 
 export interface FakeModelServer {
   readonly fetch: StreamFetch;
-  /** Hosts and first byte of each request that reached the server, in order. */
   requests(): readonly { readonly host: string; readonly rangeStart: number }[];
 }
 
 const abortError = () => new DOMException("The operation was aborted", "AbortError");
 
-/** A fetch-level fake of Hugging Face: Range, redirect to a CDN host, cut connections, offline. */
 export const createFakeModelServer = (options: FakeModelServerOptions): FakeModelServer => {
   const chunkSize = options.chunkSize ?? 64 * 1024;
   const cuts = [...(options.cutAfterBytes ?? [])];

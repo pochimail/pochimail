@@ -10,7 +10,6 @@ import { expect, it, vi } from "vitest";
 const live = () => new AbortController().signal;
 const CLIENT_ID = "test-client-id.apps.example";
 
-/** The provider config with its endpoints pointed at the local fake (no real Google/Microsoft call). */
 const localConfig = (
   server: FakeOAuthServer,
   provider: "google" | "microsoft" = "google",
@@ -26,7 +25,6 @@ const ENV = {
   POCHIMAIL_MICROSOFT_CLIENT_ID: CLIENT_ID,
 };
 
-/** A "browser": opens the consent URL and follows the one redirect back to the loopback listener. */
 const followRedirect =
   (opened: string[]) =>
   async (url: string): Promise<void> => {
@@ -34,7 +32,6 @@ const followRedirect =
     const consent = await fetch(url, { redirect: "manual" });
     const location = consent.headers.get("location");
     if (location === null) throw new Error("the authorization server did not redirect");
-    // The navigation is not awaited: a real browser returns from `openExternal` immediately.
     void fetch(location).catch(() => undefined);
   };
 

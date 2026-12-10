@@ -24,16 +24,9 @@ export interface RemoveAccountRequest {
 
 export interface RemoveAccountOutcome {
   readonly account: Account;
-  /** `false`: the provider could not be reached or has no revocation endpoint; local removal still happened. */
   readonly remoteRevoked: boolean;
 }
 
-/**
- * ADR 0007 "Remove account": revoke the credential at the provider, delete the keychain entry and
- * the account's local data. Order matters: the credential is revoked first (it still exists), then
- * removed from the keychain, then the rows. A revocation failure never keeps a credential on the
- * device; it is reported so the UI can say the provider may still list the app.
- */
 export class RemoveAccount {
   constructor(private readonly deps: RemoveAccountDeps) {}
 

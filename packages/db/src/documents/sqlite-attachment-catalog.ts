@@ -29,7 +29,6 @@ const factsRow = z.object({
   mime_type: z.string(),
 });
 
-/** Attachment metadata on the writer connection, one statement at a time (ADR 0014 addendum). */
 export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatalog {
   const { all, one, run, atomic } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));

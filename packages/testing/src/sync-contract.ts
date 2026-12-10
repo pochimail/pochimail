@@ -21,28 +21,18 @@ import { expect } from "vitest";
 import { makeIncomingMessage, WS_A, WS_B } from "./fixtures.ts";
 import type { UnitOfWork } from "./uow-types.ts";
 
-/**
- * What the use-case suite needs from a mailbox + storage stack. The in-memory adapters (M1-09)
- * implement it today; SQLite and real providers (M2) implement it and run the suite unchanged.
- */
 export interface SyncHarness {
   readonly uow: UnitOfWork;
   readonly secrets: SecretStore;
   readonly provider: MailProvider;
   readonly clock: Clock & { advance(ms: number): void };
   readonly ids: IdGenerator;
-  /** Ground-truth labels by message id; the classifier answers from them. */
   readonly labels: Map<string, EmailType>;
   readonly classifier: Classifier;
-  /** The next classifier call fails with `AiUnavailable`. */
   makeClassifierUnavailable(): void;
-  /** Mail arriving at the provider; the next `sync` returns it. */
   deliver(...messages: IncomingMessage[]): void | Promise<void>;
-  /** The body the provider would return for a message (it must never be stored). */
   setBody(messageId: string, body: string): void;
-  /** The next provider `sync` call fails with this error. */
   failNextSync(error: ProviderError): void;
-  /** Every committed row of every repository and the outbox, as plain data. */
   snapshot(): Promise<unknown>;
   committedOutbox(): Promise<readonly OutboxEntry[]>;
 }
@@ -150,7 +140,6 @@ export const syncChecks: readonly Check<SyncHarness>[] = [
       const batch = [mail(account, 1, shared), mail(account, 2), mail(account, 3, shared)];
       await h.deliver(...batch);
       unwrap(await sync.execute({ workspaceId: WS_A, accountId: account.id }, live()));
-      // Replay the same batch from the start (cursor lost): nothing may double up.
       await h.deliver(...batch);
       unwrap(await sync.execute({ workspaceId: WS_A, accountId: account.id }, live()));
 
@@ -286,7 +275,6 @@ export const syncChecks: readonly Check<SyncHarness>[] = [
       const { sync, classify } = cases(h);
       const BODY = "SECRET-BODY-TEXT-0001";
       const ATTACHMENT = "SECRET-ATTACHMENT-0002";
-      // A careless adapter hands over the whole body as the snippet, plus fields we never model.
       const bloated = {
         ...mail(account, 1, { snippet: `${"x".repeat(MAX_SNIPPET_CHARS)}${BODY}` }),
         body: BODY,
@@ -316,7 +304,6 @@ export const syncChecks: readonly Check<SyncHarness>[] = [
 
 import { MessageId as MessageIdOf } from "@pochimail/kernel/ids";
 
-/** Registers the use-case suite over any stack; `make` returns a fresh, empty harness. */
 export function runSyncContract(make: () => SyncHarness | Promise<SyncHarness>): void {
   registerContract("Sync and classify use cases", syncChecks, make);
 }

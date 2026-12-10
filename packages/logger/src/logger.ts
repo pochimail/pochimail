@@ -8,7 +8,6 @@ export type LogRecord = {
   readonly fields: Readonly<Record<string, unknown>>;
 };
 
-/** Receives only already-redacted records. Concrete sinks live in adapters. */
 export interface LogSink {
   write(record: LogRecord): void;
 }

@@ -11,7 +11,7 @@ describe("host allow-list", () => {
   it("rejects wildcard and path entries at configuration time", () => {
     expect(() => createHostAllowlist(["*.example.com"])).toThrow();
     expect(() => createHostAllowlist(["example.com/path"])).toThrow();
-    expect(() => createHostAllowlist(["example.com"])).not.toThrow(); // exact portless hosts are fine
+    expect(() => createHostAllowlist(["example.com"])).not.toThrow();
   });
 });
 

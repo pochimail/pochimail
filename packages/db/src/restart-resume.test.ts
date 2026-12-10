@@ -19,7 +19,6 @@ import { createSqliteJobQueue } from "./jobs/sqlite-job-queue.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
 import { freshPath, open } from "./test-support/storage.ts";
 
-/** What a hard stop leaves behind: the process is gone, the file stays. */
 class HardStop extends Error {}
 
 const succeeded = (outcome: "stopped" | { readonly ok: boolean }) =>
@@ -34,7 +33,6 @@ const STOP_POINTS: readonly StopPoint[] = [
 
 const never = new AbortController().signal;
 
-/** Seven messages in four pages of two: enough batch boundaries to stop between. */
 const provider = () => {
   const fake = createFakeMailProvider({ pageSize: 2 });
   for (let n = 1; n <= 7; n += 1)
@@ -42,7 +40,6 @@ const provider = () => {
   return fake;
 };
 
-/** One process lifetime over the database file: opens it, delivers what a crash left undelivered, scans. */
 async function launch(
   path: string,
   mail: ReturnType<typeof provider>,
@@ -77,7 +74,6 @@ async function launch(
       let batches = 0;
       let flushes = 0;
       const inner = classifier.classify;
-      // With a power monitor the scan is wired as the worker wires it: several batches in flight on mains.
       const limiter = power && createPowerLimiter(power, CLASSIFY_LIMITS);
       const stopping: Classifier = {
         async classify(messages, signal) {
@@ -106,13 +102,11 @@ async function launch(
           await relay.drain();
         },
       });
-      // After the stop the process is gone: whatever its failure handling then throws is not a result.
       return run.execute({ jobId }, never).catch((error: unknown) => {
         if (!stopped && !(error instanceof HardStop)) throw error;
         return "stopped" as const;
       });
     },
-    /** The sync after the first scan: store what arrived, then classify it and what is left; a stop can fall between. */
     async sync(stopBeforeClassify = false) {
       const inner = createFakeClassifier().classify;
       const classifier: Classifier = {
@@ -158,7 +152,6 @@ const seededPath = async () => {
   return path;
 };
 
-/** Every table but the delivery bookkeeping, rows in a stable order. */
 const dump = (storage: Launched["storage"]) => {
   const tables = storage.reader
     .prepare(
@@ -182,7 +175,6 @@ const committedEventIds = (storage: Launched["storage"]) =>
     .map((row) => (JSON.parse(row.payload) as { id: string }).id)
     .sort();
 
-/** What an uninterrupted run leaves: the reference every interrupted run must equal. */
 const uninterrupted = async () => {
   const path = await seededPath();
   const run = await launch(path, provider(), []);
@@ -193,10 +185,7 @@ const uninterrupted = async () => {
 };
 
 const expectEventsOnce = (storage: Launched["storage"], delivered: string[]) => {
-  // Each committed row goes out once. A replayed batch commits the same event id again by design
-  // (ADR 0003: handlers dedupe on the id), so rows are compared, not distinct ids.
   expect([...delivered].sort()).toEqual(committedEventIds(storage));
-  // The scan's own milestones are never repeated: it completes once, and only replayed batches repeat an id.
   expect(delivered.filter((id) => id.endsWith(":done"))).toHaveLength(1);
   const repeated = delivered.filter((id, at) => delivered.indexOf(id) !== at);
   expect(repeated.filter((id) => id.startsWith("scan:"))).toEqual([]);
@@ -247,7 +236,6 @@ describe("restart and resume on SQLite", () => {
     });
   }
 
-  /** Mail that reaches the provider after the first scan. */
   const deliverMore = (mail: ReturnType<typeof provider>) => {
     for (const n of [8, 9, 10])
       mail.deliver(makeIncomingMessage(n, { hasListUnsubscribe: n % 2 === 0 }));
@@ -289,7 +277,6 @@ describe("restart and resume on SQLite", () => {
     const count = (storage: Launched["storage"], table: string) =>
       (storage.reader.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 
-    // The state an earlier version left: mail and cursor stored, no decision, no first-scan marker.
     const before = await launch(path, mail, []);
     expect(succeeded(await before.scan("job-1"))).toBe(true);
     before.storage.writer.exec(
@@ -325,7 +312,6 @@ describe("restart and resume on SQLite", () => {
       expect(succeeded(await second.scan("job-2"))).toBe(false);
       second.close();
 
-      // The next attempt needs no manual step: the provider is reachable again.
       const third = await launch(path, mail, delivered);
       unwrap(await third.drain());
       expect(succeeded(await third.scan("job-3"))).toBe(true);

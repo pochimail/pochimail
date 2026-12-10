@@ -5,8 +5,6 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createEmbedder } from "./embedder.ts";
 import { loadTransformersExtractor } from "./transformers-extractor.ts";
 
-// Opt-in: set POCHIMAIL_EMBEDDING_MODEL_DIR to a folder with multilingual-e5-small in Transformers.js layout
-// (config.json, tokenizer files, onnx/model_quantized.onnx). Skipped in CI, which has no model.
 const modelDir = process.env.POCHIMAIL_EMBEDDING_MODEL_DIR;
 
 const cosine = (a: Float32Array, b: Float32Array): number =>

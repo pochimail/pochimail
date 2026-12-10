@@ -9,7 +9,6 @@ import type { harness } from "./harness.ts";
 
 type Harness = Pick<ReturnType<typeof harness>, "uow" | "committedOutbox">;
 
-/** Stores the account once, then each message with its label and derived data, through one transaction. */
 async function store(
   h: Harness,
   rows: Record<number, { incoming: object; category: string; derived: object | null }>,
@@ -37,7 +36,6 @@ async function store(
   expect(r.ok).toBe(true);
 }
 
-/** Arranges what the classification contracts need, over the real SQLite unit of work. */
 export const classificationSeeder = (h: Harness): ClassificationSeeder => ({
   seed: (rows) =>
     store(
@@ -65,7 +63,6 @@ export const classificationSeeder = (h: Harness): ClassificationSeeder => ({
   },
 });
 
-/** Arranges what the cleanup contracts need, over the real SQLite unit of work. */
 export const cleanupSeeder = (h: Harness): CleanupSeeder => ({
   seed: (rows) =>
     store(

@@ -63,7 +63,6 @@ describe("Gmail adapter", () => {
     expect([...again.messages].sort()).toEqual([1, 2, 3, 4, 5, 6].map(id).sort());
     const fresh = await drain(createGmailHarness({ pageSize: 2 }).provider, null);
     expect(fresh.cursor?.scope).toBe(again.cursor?.scope);
-    // After the restart, deltas work again from the new position.
     h.deliver(makeIncomingMessage(7));
     expect((await drain(h.provider, again.cursor)).messages).toEqual([id(7)]);
   });

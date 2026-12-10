@@ -13,10 +13,6 @@ const IN_WEEK = "2026-12-01T09:00:00.000Z";
 const BEFORE = "2026-11-20T09:00:00.000Z";
 const ids = (n: number[]) => n.map((i) => `msg-${i}` as MessageId);
 
-/**
- * 1-3 arrived this week, 4 before it, 5 this week on the other account. This week: 1-2 archived, 3 moved to Trash
- * then undone, one unsubscribe, one failed archive of 4. Before the week: 4 archived.
- */
 async function seed(h: H) {
   await write(h, async (tx) => {
     await tx.repositories.messages.upsertMany([
@@ -89,7 +85,6 @@ const recentChecks: readonly Check<H>[] = [
   ),
 ];
 
-/** The "This week" read behind the Overview's quiet day, shared by both stores. */
 export function recentCountsContract(make: () => H | Promise<H>): void {
   registerContract("Recent counts contract", recentChecks, make);
 }

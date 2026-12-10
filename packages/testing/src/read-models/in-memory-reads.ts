@@ -15,7 +15,6 @@ import { sectionReadsOver } from "./section-reads.ts";
 import { senderGroupsOver } from "./sender-groups.ts";
 import { signalFactsOver } from "./signal-facts.ts";
 
-/** What the stored message says of its sender, as the SQLite adapter answers it from the sender hash. */
 export function senderOfMessage(
   data: Data,
   ws: string,
@@ -32,7 +31,6 @@ export function senderOfMessage(
   });
 }
 
-/** The in-memory domain views: figures read from rows like SQLite, with the same injected faults. */
 type BaseReads = Omit<ReadRepositories, "mailboxFacts" | "signalFacts">;
 
 export function inMemoryReads(
@@ -59,7 +57,6 @@ export function inMemoryReads(
   };
 }
 
-/** Counts the workspace's messages of the given accounts by each of the labels `labelsOf` gives; starts from `zeros`. */
 export function countMessages(
   data: Data,
   ws: WorkspaceId,

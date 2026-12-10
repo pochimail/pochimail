@@ -14,8 +14,6 @@ import { exclusiveResult, type Storage } from "./shared/storage.ts";
 import { createSqliteRepositories } from "./sqlite-repositories.ts";
 import type { Transaction, UnitOfWork } from "./unit-of-work-types.ts";
 
-// Rows are parsed at the boundary. Events are loosely typed on purpose: the catalog (core) owns
-// their shape, this adapter only has to give back what it was given.
 const eventPayload = z.looseObject({
   id: z.string(),
   type: z.string(),
@@ -51,22 +49,13 @@ function parseEntry(kind: "event" | "job", payload: string): OutboxEntry {
 
 export interface SqliteUnitOfWork {
   readonly uow: UnitOfWork;
-  /** The relay's view: undelivered rows in append order, and marking them delivered. */
   readonly outboxStore: OutboxStore;
 }
 
-/**
- * `UnitOfWork` over the single writer connection. Work runs inside `BEGIN IMMEDIATE … COMMIT`:
- * `ok` commits repository writes and outbox appends together; `err`, a throw, or an aborted
- * signal rolls all of them back. Reads outside a transaction use the read-only connection, so
- * they never see uncommitted rows. Transactions run one at a time.
- */
 export function createSqliteUnitOfWork(
   storage: Storage,
   clock: Clock = { now: () => new Date() },
 ): SqliteUnitOfWork {
-  // One cache for this unit of work: a write and the reads that follow it see the same private
-  // fields, while a new unit of work after a restart sees none (ADR 0014).
   const cache = new DisplayFieldsCache();
   const context = { cache, senderHasher: storage.senderHasher };
   const read = createSqliteRepositories(storage.reader, context).reads;
@@ -124,7 +113,6 @@ export function createSqliteUnitOfWork(
           try {
             storage.writer.exec("COMMIT");
           } catch (cause) {
-            // A failed COMMIT (disk full, I/O) is an expected storage failure, not a bug.
             if (storage.writer.inTransaction) storage.writer.exec("ROLLBACK");
             return err(new StorageError("Could not commit the transaction", { cause }));
           }

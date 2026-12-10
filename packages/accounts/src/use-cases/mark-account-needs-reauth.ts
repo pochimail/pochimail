@@ -16,10 +16,6 @@ export interface MarkAccountNeedsReauthRequest {
   readonly accountId: AccountId;
 }
 
-/**
- * Puts ONE account in `needs_reauth` after its credentials failed (ADR 0007: reconnect state).
- * Nothing else stops: other accounts, jobs and the UI keep working (brief §2).
- */
 export class MarkAccountNeedsReauth {
   constructor(private readonly deps: MarkAccountNeedsReauthDeps) {}
 

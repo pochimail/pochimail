@@ -8,11 +8,6 @@ export interface PruneReport {
   readonly jobs: number;
 }
 
-/**
- * Deletes delivered outbox rows and done or dead-lettered jobs that finished more than
- * `retentionMs` ago, so nothing lingers (D11: store metadata, keep it short-lived). Pending and
- * claimed work is never touched. Scheduling is left to the worker (M4-02).
- */
 export function pruneStorage(
   storage: Storage,
   clock: Clock,

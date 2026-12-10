@@ -4,10 +4,6 @@ import { accountIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 import { providerKindSchema } from "./model/account.ts";
 
-/**
- * Names follow brief §5.3 exactly. Deviation: `AccountStateChanged` is not in the brief's list;
- * it is kept because the UI needs reauth/paused states (ticket scope: "account state changed").
- */
 export const ACCOUNT_STATES = [
   "connected",
   "syncing",
@@ -30,10 +26,6 @@ export type AccountConnected = z.infer<typeof accountConnectedEvent>;
 export type AccountStateChanged = z.infer<typeof accountStateChangedEvent>;
 export type AccountState = AccountStateChanged["payload"]["state"];
 
-/**
- * The one way to build an `AccountStateChanged` event, so connect, sync, re-auth and removal cannot
- * drift apart (id shape, version, payload). The id stays unique per account, state and moment.
- */
 export const accountStateEvent = (input: {
   readonly workspaceId: WorkspaceId;
   readonly accountId: z.infer<typeof accountIdSchema>;

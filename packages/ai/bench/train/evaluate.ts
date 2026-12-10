@@ -17,11 +17,8 @@ export const headsEvalSchema = z.object({
       type: z.enum(EMAIL_TYPES),
       language: z.enum(CORPUS_LANGUAGES),
       support: z.int(),
-      /** Share of the group the heads answered; the rest falls to the next layer. */
       answered: z.number(),
-      /** Of what was answered as this type, the share that is right. */
       precision: z.number(),
-      /** Of the whole group, the share answered correctly. */
       recall: z.number(),
     }),
   ),
@@ -30,7 +27,6 @@ export type HeadsEval = z.infer<typeof headsEvalSchema>;
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 
-/** Scores the heads on a held-out corpus: per type and language, plus the calibration error of the whole. */
 export async function evaluateHeads(options: {
   readonly embedder: Embedder;
   readonly embedderId: string;

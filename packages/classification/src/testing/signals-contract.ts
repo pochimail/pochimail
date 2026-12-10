@@ -177,7 +177,6 @@ export const signalsChecks: readonly Check<SignalsHarness>[] = [
       expect(stored.confidence).toBe(1);
 
       await kinds(h, [1]);
-      // The message row keeps what sync stored; everything derived must not.
       const rows = (await h.snapshot()) as Record<string, unknown>;
       for (const name of ["derived", "signals", "outbox"])
         expect(JSON.stringify(rows[name])).not.toContain(BODY);

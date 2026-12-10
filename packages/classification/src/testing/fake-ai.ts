@@ -10,7 +10,6 @@ import type { TopicDiscoverer, TopicProposal } from "../ports/topic-discoverer.t
 
 export interface FakeAiControls {
   readonly faults: Faults<AiError>;
-  /** Shorthand for `faults.failWith(new AiUnavailable())`: the model is missing or crashed. */
   makeUnavailable(): void;
 }
 
@@ -21,7 +20,6 @@ function controls(): FakeAiControls {
 
 export interface FakeClassifier extends Classifier, FakeAiControls {}
 
-/** Deterministic rules, no model: list-unsubscribe mail is a newsletter, the rest is personal. */
 export function createFakeClassifier(): FakeClassifier {
   const c = controls();
   return {
@@ -47,14 +45,8 @@ export function createFakeClassifier(): FakeClassifier {
 
 export interface FakeTopicDiscoverer extends TopicDiscoverer, FakeAiControls {}
 
-/** Senders' domains that wrote at least this many emails become a topic. */
 const FAKE_TOPIC_MIN_MESSAGES = 2;
 
-/**
- * Deterministic, no model: emails from the same sender domain form a topic named after the
- * domain's first label ("Shop" for shop.example.com). A known topic of the same name is reused
- * verbatim, which is what makes a second scan find the same topics.
- */
 export function createFakeTopicDiscoverer(): FakeTopicDiscoverer {
   const c = controls();
   return {
@@ -84,7 +76,6 @@ export function createFakeTopicDiscoverer(): FakeTopicDiscoverer {
 
 export interface FakeEmbedder extends Embedder, FakeAiControls {}
 
-/** Same text, same vector; different text, different vector. */
 export function createFakeEmbedder(dimensions = 8): FakeEmbedder {
   const c = controls();
   const vector = (text: string) => {
@@ -108,9 +99,7 @@ export function createFakeEmbedder(dimensions = 8): FakeEmbedder {
 }
 
 export interface FakeLlmProvider extends JsonLlmProvider, FakeAiControls {
-  /** Queue the next replies; once empty, `complete` echoes the prompt and `completeJson` is `AiInvalidOutput`. */
   reply(...texts: string[]): void;
-  /** Every prompt received, in order. */
   prompts(): readonly string[];
 }
 

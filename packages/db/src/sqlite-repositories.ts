@@ -24,7 +24,6 @@ import { signalFactsOver } from "./read-models/signal-facts.ts";
 import type { RepositoryContext } from "./shared/repository-context.ts";
 import type { ReadRepositories, WriteRepositories } from "./unit-of-work-types.ts";
 
-/** Every repository's statements and logic, bound to one connection (synchronous). */
 export function createSqliteCore(db: Database, context: RepositoryContext) {
   return {
     accounts: createAccountRepository(db),
@@ -43,7 +42,6 @@ export function createSqliteCore(db: Database, context: RepositoryContext) {
   };
 }
 
-/** Repositories bound to one connection; every query is parameterised and workspace-scoped. */
 export function createSqliteRepositories(
   db: Database,
   context: RepositoryContext,
@@ -52,7 +50,6 @@ export function createSqliteRepositories(
   writes: WriteRepositories;
 } {
   const core = createSqliteCore(db, context);
-  // The core is synchronous (better-sqlite3 is); the ports are async.
   const lift =
     <A extends unknown[], R>(fn: (...args: A) => R) =>
     (...args: A) =>

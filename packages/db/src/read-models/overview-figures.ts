@@ -20,12 +20,6 @@ const figuresRow = z.object({
   mailbox_size: z.number(),
 });
 
-/**
- * The Overview figures per account (#114), aggregated in SQL with GROUP BY: no per-message reads.
- * Unknown facts stay out of the sums: NULL sizes and attachment counts add nothing, and only an
- * archived marker of 1 counts. The mailbox size leaves out archived and trashed mail, like the sidebar's counts. Deletable size is the size of the messages marked trashed, and one
- * applied unsubscribe entry is one sender.
- */
 export function overviewFiguresOver(db: Database) {
   const { all } = sqlHelpers(db);
   return (

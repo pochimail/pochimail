@@ -35,11 +35,6 @@ const hex = async (bytes: Uint8Array): Promise<string> =>
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 
-/**
- * Writes the chosen attachments into the folder of their kind (else the default folder). The same content is
- * written once, whichever message or account it comes from; a file that cannot be written, or whose kind has no
- * folder, is counted as failed and recorded nowhere.
- */
 export class SaveDocuments {
   constructor(
     private readonly deps: {
@@ -63,7 +58,6 @@ export class SaveDocuments {
     const layout = await this.deps.organization.layout(ws);
     const counts: Record<One, number> = { saved: 0, "already-saved": 0, failed: 0 };
     const groups = byMessage(items);
-    // An id that cannot be read is a failure too.
     counts.failed += items.length - groups.reduce((total, group) => total + group[2].length, 0);
     for (const [accountId, messageId, partIds] of groups) {
       if (signal.aborted) return err(new Cancelled());
@@ -140,7 +134,6 @@ export class SaveDocuments {
     return existing.value === null ? "saved" : "already-saved";
   }
 
-  /** The folders and the generated name of one attachment, from what is stored about it. */
   private async placement(
     ws: WorkspaceId,
     accountId: AccountId,
@@ -164,7 +157,6 @@ export class SaveDocuments {
   }
 }
 
-/** The items grouped by message, so a message's attachments are listed once. Unreadable ids are left out. */
 function byMessage(items: readonly SaveRequestItem[]): [AccountId, string, string[]][] {
   const groups = new Map<string, [AccountId, string, string[]]>();
   for (const item of items) {

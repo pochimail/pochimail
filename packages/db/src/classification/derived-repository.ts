@@ -27,7 +27,6 @@ const derivedOf = (r: Row, context: RepositoryContext) => {
   });
 };
 
-/** Repository over one connection. Only the reason code is persisted (ADR 0014). */
 export function createDerivedRepository(db: Database, context: RepositoryContext) {
   const { all, one, run } = sqlHelpers(db);
   const derived = {

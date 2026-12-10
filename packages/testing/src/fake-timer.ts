@@ -2,7 +2,6 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 
 export type FakeTimer = Timer & { advance(ms: number): void };
 
-/** Deterministic Timer: callbacks fire only when `advance` crosses their deadline. */
 export function createFakeTimer(): FakeTimer {
   let now = 0;
   let tasks: { at: number; fn: () => void }[] = [];

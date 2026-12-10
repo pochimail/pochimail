@@ -5,16 +5,13 @@ import type { FolderWriter } from "../ports/folder-writer.ts";
 
 export interface FakeFolderWriter extends FolderWriter {
   readonly faults: Faults<StorageError>;
-  /** Every file, as `folder/path`, with its bytes. */
   files(): ReadonlyMap<string, Uint8Array>;
-  /** Puts a file in place as if the person had put it there: `folder/path`. */
   seed(path: string, bytes: Uint8Array): void;
 }
 
 export function createFakeFolderWriter(): FakeFolderWriter {
   const written = new Map<string, Uint8Array>();
   const faults = createFaults<StorageError>();
-  /** A free `folder/path`: a taken name gets "name (n)" before its extension. */
   const free = (folder: string, segments: readonly string[], fileName: string): string => {
     const dir = [folder, ...segments].join("/");
     const dot = fileName.lastIndexOf(".");

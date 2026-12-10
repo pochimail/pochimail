@@ -12,11 +12,6 @@ import { rng, sampleBuilders } from "./domain-samples.ts";
 
 const SAMPLES_PER_ENTITY = 200;
 
-/**
- * Contract: every entity survives JSON serialisation unchanged. Exported so M2 adapters
- * (SQLite, real providers) can run the same suite over what they store and return.
- * `roundTrip` defaults to JSON; adapters pass their own persist-then-load function.
- */
 export function entityRoundTripContract(
   roundTrip: (value: unknown) => unknown = (v) => JSON.parse(JSON.stringify(v)),
 ): void {

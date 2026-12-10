@@ -1,7 +1,6 @@
 import type { WindowActivity, WindowActivityState } from "@pochimail/pipeline/window-activity";
 
 export interface FakeWindowActivity extends WindowActivity {
-  /** Reports a new window state and tells listeners if it changed. */
   set(state: WindowActivityState): void;
 }
 

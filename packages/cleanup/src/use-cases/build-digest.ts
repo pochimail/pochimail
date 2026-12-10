@@ -10,9 +10,7 @@ import { ATTENTION_SIGNALS } from "../policies/labels.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
 const PAGE = 200;
-/** Before any digest exists, all stored mail counts as new. */
 export const FIRST_DIGEST_SINCE = "1970-01-01T00:00:00.000Z";
-/** New mail's intended action, matching the Summary's figure-to-category routing. */
 const ACTION_CATEGORIES = {
   archived: "notification",
   saved: "transactional",
@@ -27,21 +25,11 @@ export interface BuildDigestDeps {
 export interface BuildDigestRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
-  /**
-   * Older mail is not summarized. Default: when the account's previous digest was generated
-   * (stored state), or everything before the first digest. An explicit value is for tests.
-   */
   readonly since?: string;
 }
 
 export type BuildDigestError = StorageError | NotFound | Cancelled;
 
-/**
- * Builds the "what's new" summary: only mail received after `since`, never totals of old mail
- * (brief §7). Counts by category plus the new messages that need attention. A digest with
- * nothing new is returned but its `DigestReady` still announces zero items, so a previous
- * Summary cannot keep showing old mail as new.
- */
 export class BuildDigest {
   constructor(private readonly deps: BuildDigestDeps) {}
 
@@ -56,8 +44,6 @@ export class BuildDigest {
       if (!last.ok) return last;
       since = last.value ?? FIRST_DIGEST_SINCE;
     }
-    // "New" means stored since the last digest (ingest sequence), not dated after it: mail that
-    // is delivered late with an old date must still show up. An explicit `since` is a date filter.
     const lastSequence = await uow.reads.digestState.getSequence(
       request.workspaceId,
       request.accountId,
@@ -116,7 +102,6 @@ export class BuildDigest {
       attention,
     };
 
-    // The state advances only once the digest is complete, in the same commit as its event.
     const committed = await uow.run(async (tx) => {
       const advanced = await tx.repositories.digestState.set(
         request.workspaceId,

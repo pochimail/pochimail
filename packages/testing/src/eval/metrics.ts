@@ -1,8 +1,6 @@
 import { z } from "zod";
 
-/** Counts and ratios of one class (a category or a signal kind). */
 export const classMetricsSchema = z.object({
-  /** How many messages truly belong to the class. */
   support: z.int().nonnegative(),
   truePositives: z.int().nonnegative(),
   falsePositives: z.int().nonnegative(),
@@ -13,13 +11,8 @@ export const classMetricsSchema = z.object({
 });
 export type ClassMetrics = z.infer<typeof classMetricsSchema>;
 
-/** Ratios are stored with 4 decimals so a report is byte-stable across platforms. */
 const round = (n: number) => Math.round(n * 10_000) / 10_000;
 
-/**
- * Precision is 1 when nothing was predicted and recall is 1 when nothing was expected: an empty
- * class cannot be wrong by itself, and a false positive on it still lowers precision.
- */
 export function metricsFromCounts(counts: {
   truePositives: number;
   falsePositives: number;
@@ -40,13 +33,11 @@ export function metricsFromCounts(counts: {
   };
 }
 
-/** One message with a single label (category). `predicted` is `undefined` when nothing answered. */
 export interface SingleLabelSample<C extends string> {
   readonly expected: C;
   readonly predicted: C | undefined;
 }
 
-/** One message with a set of labels (signals). */
 export interface MultiLabelSample<C extends string> {
   readonly expected: readonly C[];
   readonly predicted: readonly C[];

@@ -26,10 +26,6 @@ const totalsRow = z.object({
 
 const volumeRow = z.object({ ago: z.number().int(), n: z.number() });
 
-/**
- * Every group of the given accounts' type with its certainty, size and unsubscribe flag. Binds, in order: the
- * protecting signals as JSON, the workspace, the accounts and the type.
- */
 const groupsWithCertainty = (accounts: number) =>
   withCertainty(`SELECT m.account_id AS account_id, ${GROUP_KEY} AS gkey, count(*) AS n, sum(m.size) AS size,
      sum(m.has_list_unsubscribe) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}
@@ -38,7 +34,6 @@ const groupsWithCertainty = (accounts: number) =>
      AND m.category = ? AND ${NOT_HANDLED}
    GROUP BY m.account_id, gkey`);
 
-/** A group key names a company (`d:`) or one sender (`s:`): the column and value that find its mail. */
 const columnOf = (key: string): { sql: string; value: string } =>
   key.startsWith("d:")
     ? { sql: "sd.domain = ?", value: key.slice(2) }
@@ -51,7 +46,6 @@ const emptyTotals = (): ConfidenceTotals => ({
   unsubscribable: 0,
 });
 
-/** A cleanup section's reads: totals per confidence, the mail of a whole confidence, and one group's weekly volume. */
 export function sectionReadsOver(db: Database): SectionReads {
   const { all } = sqlHelpers(db);
   return {

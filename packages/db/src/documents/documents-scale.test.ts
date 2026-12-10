@@ -9,12 +9,9 @@ const SENDERS = 2_000;
 const DAY_MS = 86_400_000;
 const NOW = Date.parse("2026-12-01T00:00:00.000Z");
 const KINDS = ["invoice", "payslip", "id", "contract", "ticket", "other"];
-/** The slowest read on a developer machine takes a few tens of milliseconds; the coverage run on CI is slower. */
 const CI_LIMIT_MS = 1_500;
-/** Seeding 100k messages takes about ten seconds, three times that under coverage. */
 const SEED_TIMEOUT_MS = 120_000;
 
-/** 100k messages over three years, each with a document: 2,000 issuers, a third saved, 1,000 still unread. */
 async function seedLibrary() {
   const h = harness();
   unwrap(

@@ -4,7 +4,6 @@ import { expect } from "vitest";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { makeSuggestion, WS_A } from "./samples.ts";
 
-/** What a suggestion-repository contract needs: any `CleanupUnitOfWork`. */
 export interface SuggestionHarness {
   readonly uow: CleanupUnitOfWork;
 }

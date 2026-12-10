@@ -2,10 +2,6 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { Language, Template } from "./content-types.ts";
 import { TRANSACTIONAL } from "./transactional-content.ts";
 
-// FAKE DATA ONLY: invented brands, invented people, reserved example domains. No real mail,
-// no real address, no real company.
-
-/** Placeholders: {n} number, {name} first name, {item} product/topic, {amount} money, {date} date. */
 export const TEMPLATES: Record<EmailType, Record<Language, Template>> = {
   personal: {
     en: {
@@ -137,7 +133,6 @@ export interface Sender {
   readonly address: string;
 }
 
-/** Invented senders per type other than personal; every domain is reserved (RFC 2606). */
 export const SENDERS: Record<Exclude<EmailType, "personal">, readonly Sender[]> = {
   transactional: [
     { name: "Northwind Bank", address: "statements@bank.example" },
@@ -171,7 +166,6 @@ export const SPOOFED_SENDER: Sender = {
   address: "security@id-examp1e-verify.example.net",
 };
 
-/** People the owner writes with; the first few are the important ones. */
 export const CORRESPONDENTS: readonly (Sender & { readonly language: Language })[] = [
   { name: "Alice Martin", address: "alice.martin@example.org", language: "en" },
   { name: "Ben Carter", address: "ben.carter@example.com", language: "en" },
@@ -185,5 +179,4 @@ export const CORRESPONDENTS: readonly (Sender & { readonly language: Language })
   { name: "Noémie Petit", address: "noemie.petit@example.com", language: "fr" },
 ];
 
-/** The first `VIP_COUNT` correspondents are the important senders. */
 export const VIP_COUNT = 4;

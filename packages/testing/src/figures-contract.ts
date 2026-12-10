@@ -22,11 +22,10 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
       await write(h, async (tx) => {
         await tx.repositories.messages.upsertMany([
           makeIncomingMessage(1, { size: 3_000, savedCount: 2, savedSize: 1_000 }),
-          makeIncomingMessage(2, { size: 2_000 }), // attachment facts unknown
-          makeIncomingMessage(3), // size unknown too: adds nothing
+          makeIncomingMessage(2, { size: 2_000 }),
+          makeIncomingMessage(3),
           makeIncomingMessage(4, { accountId: other, size: 500, savedCount: 1, savedSize: 200 }),
         ]);
-        // msg-1 archived; msg-2 archived, then the undo ran unarchive: back in the inbox.
         await tx.repositories.actionLog.append(makeActionLog(1));
         await tx.repositories.actionLog.append(
           makeActionLog(2, {
@@ -41,7 +40,6 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
             inverse: { kind: "archive", messageIds: ids([2]) },
           }),
         );
-        // msg-1 trashed, untrashed, then trashed again with msg-2: the latest effect wins.
         await tx.repositories.actionLog.append(
           makeActionLog(4, {
             command: { kind: "trash", messageIds: ids([1]) },
@@ -60,7 +58,6 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
             inverse: { kind: "untrash", messageIds: ids([1, 2]) },
           }),
         );
-        // A failed untrash and a refused archive changed nothing.
         await tx.repositories.actionLog.append(
           makeActionLog(7, {
             outcome: "failed",
@@ -76,7 +73,6 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
             denialReason: "protected-category",
           }),
         );
-        // One applied unsubscribe per account; the failed one counts for nothing.
         await tx.repositories.actionLog.append(unsub(9, 4));
         await tx.repositories.actionLog.append(unsub(10, 1));
         await tx.repositories.actionLog.append(
@@ -86,7 +82,6 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
             inverse: null,
           }),
         );
-        // A re-sync of msg-1 must not overwrite the archived marker.
         await tx.repositories.messages.upsertMany([
           makeIncomingMessage(1, { opened: true, size: 3_000, savedCount: 2, savedSize: 1_000 }),
         ]);
@@ -118,7 +113,6 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
       ]);
       expect(unwrap(await h.uow.reads.mailboxFacts.figures(WS_A, []))).toEqual([]);
       expect(unwrap(await h.uow.reads.mailboxFacts.figures(WS_B, [ACCOUNT_1]))).toEqual([]);
-      // An account without stored mail has no row, even with log entries.
       expect(unwrap(await h.uow.reads.mailboxFacts.figures(WS_A, ["acc-3" as AccountId]))).toEqual(
         [],
       );
@@ -126,7 +120,6 @@ const figuresChecks: readonly Check<UnitOfWorkHarness>[] = [
   ),
 ];
 
-/** Read-model contract for the per-account Overview figures (#114), shared by both stores. */
 export function figuresContract(make: () => UnitOfWorkHarness | Promise<UnitOfWorkHarness>): void {
   registerContract("Overview figures contract", figuresChecks, make);
 }

@@ -97,7 +97,6 @@ describe("MoveToType", () => {
       unwrap(await c.uow.reads.messages.countByType(WS_A, [ACCOUNT_1])).classified.personal,
     ).toBe(1);
     expect(rules.all().map((r) => [r.senderHash, r.type])).toEqual([["h-news", "personal"]]);
-    // Taking it back is a move to where it was: the rule follows.
     unwrap(await move.execute(WS_A, "msg-1" as MessageId, "newsletter", live()));
     expect(rules.all().map((r) => r.type)).toEqual(["newsletter"]);
   });

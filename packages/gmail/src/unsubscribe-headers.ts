@@ -7,12 +7,10 @@ import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import { displaySchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 
-/** The dedicated one-click path of `net`, as the commands use it. */
 export type OneClickSender = (headers: OneClickHeaders) => Promise<Result<void, OneClickError>>;
 
 const NAMES = ["List-Unsubscribe", "List-Unsubscribe-Post"];
 
-/** A message's unsubscribe headers, read live and held in memory only: they are never stored (ADR 0014). */
 export async function readUnsubscribeHeaders(
   client: GmailClient,
   id: string,

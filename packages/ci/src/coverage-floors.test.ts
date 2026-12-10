@@ -6,7 +6,6 @@ const floors: Record<string, { lines: number; branches?: number }> = JSON.parse(
   readFileSync(new URL("packages/ci/coverage-floors.json", root), "utf8"),
 );
 
-/** Packages whose `src` is measured: everything except the test kit, the repository checks and the website (see vitest.config.ts). */
 const measured = ["apps", "packages"].flatMap((kind) =>
   readdirSync(new URL(`${kind}/`, root))
     .filter(

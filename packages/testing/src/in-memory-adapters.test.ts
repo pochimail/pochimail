@@ -30,7 +30,6 @@ import { unclassifiedContract } from "./unclassified-contract.ts";
 import { unitOfWorkContract } from "./unit-of-work-contract.ts";
 import { windowActivityContract } from "./window-activity-contract.ts";
 
-// Every in-memory adapter must pass its own contract suite.
 unitOfWorkContract(createInMemoryUnitOfWork);
 repositoriesContract(createInMemoryUnitOfWork);
 unclassifiedContract(createInMemoryUnitOfWork);

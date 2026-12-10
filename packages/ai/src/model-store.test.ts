@@ -274,7 +274,6 @@ describe("model store", () => {
     await store.download("T1");
     expect(await store.diskBytes("tiny-model")).toBe(305_000);
     expect(await store.verify("tiny-model")).toBe("ok");
-    // Same size, one byte changed: only the hash can tell.
     const file = join(dir, "tiny-model", "tokenizer.bin");
     const content = await readFile(file);
     content[0] = (content[0] ?? 0) ^ 1;

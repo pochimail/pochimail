@@ -25,7 +25,6 @@ export type ModelResolution =
   | { readonly status: "ready"; readonly models: readonly ResolvedModel[] }
   | { readonly status: "unavailable"; readonly reason: UnavailableReason };
 
-/** Bytes only, plus the model id: no URL, path or file name. */
 export interface DownloadProgress {
   readonly modelId: string;
   readonly state: FileState;
@@ -34,9 +33,7 @@ export interface DownloadProgress {
 }
 
 export interface ModelStore {
-  /** The files to load for `tier` (and the generative `choice`, if it may run there), or why they cannot be loaded. Never hashes: only verified files are moved in. */
   resolve(tier: Tier, choice?: string): Promise<ModelResolution>;
-  /** Fetches what `tier` is missing. Cancelling keeps the partial files for the next call. */
   download(
     tier: Tier,
     options?: {
@@ -45,11 +42,8 @@ export interface ModelStore {
       readonly onProgress?: (p: DownloadProgress) => void;
     },
   ): Promise<Result<void, DownloadFailure>>;
-  /** Bytes the model's files take on disk, measured; 0 when nothing is there. */
   diskBytes(modelId: string): Promise<number>;
-  /** Re-hashes the model's files on disk against the manifest. */
   verify(modelId: string): Promise<"ok" | "missing" | "hash-mismatch">;
-  /** Deletes the model's files and its unfinished downloads. */
   remove(modelId: string): Promise<void>;
 }
 
@@ -58,12 +52,10 @@ const freeBytesOf = async (dir: string): Promise<number> => {
   return info.bavail * info.bsize;
 };
 
-/** Free space to leave on the disk after the models are in. */
 const FREE_SPACE_MARGIN_BYTES = 500 * 1024 ** 2;
 
 type Report = (state: FileState, bytes: number) => void;
 
-/** The one running download of a file; `listeners` are the callers following its progress. */
 interface Job {
   readonly done: Promise<Result<void, DownloadFailure>>;
   readonly listeners: Set<Report>;
@@ -98,7 +90,6 @@ const bytesToFetch = async (ctx: Context, models: readonly ModelEntry[]): Promis
   return missing;
 };
 
-/** Failures worth telling the user about later; the rest read as "not downloaded". */
 const reasonOf = (error: DownloadFailure, state: FileState): UnavailableReason | undefined => {
   if (error === "cancelled") return state === "paused-offline" ? "offline" : undefined;
   return error === "hash-mismatch" || error === "disk-full" ? error : undefined;
@@ -110,10 +101,6 @@ const cancelledBy = (signal: AbortSignal): Promise<"cancelled"> =>
     else signal.addEventListener("abort", () => resolve("cancelled"), { once: true });
   });
 
-/**
- * One job per file hash: a call that arrives while the file is downloading follows that job instead
- * of writing the same partial file. If the job is cancelled by its owner, the follower takes over.
- */
 const fetchFile = async (
   ctx: Context,
   file: ModelFile,
@@ -180,7 +167,6 @@ const fetchModel = async (
   return ok(undefined);
 };
 
-/** Models live in `<dir>/<model id>/<file name>`; unfinished downloads in `<dir>/.partial`. */
 export const createModelStore = (options: {
   readonly dir: string;
   readonly manifest: ModelManifest;

@@ -10,7 +10,6 @@ type Guarded = <T>(
   read: () => Result<T, StorageError | NotFound>,
 ) => Promise<Result<T, StorageError | NotFound>>;
 
-/** The in-memory message reads that look at classification: emails per type and per topic, and mail with no decision yet. */
 export const categoryReads = (
   data: () => Data,
   guarded: Guarded,

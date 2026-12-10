@@ -14,15 +14,6 @@ import {
   throughputBaselineSchema,
 } from "./throughput.ts";
 
-// The CI eval gate (`pnpm eval`). Configured through the environment:
-//   EVAL_SCALE            small (default) or full
-//   EVAL_BASELINE         baseline file to compare with (required)
-//   EVAL_REPORT           where to write the JSON report
-//   EVAL_UPDATE_BASELINE  1 rewrites the baseline instead of comparing
-//   EVAL_DEGRADE          1 runs a deliberately worse classifier (the gate must then fail)
-//   EVAL_SLOWDOWN        milliseconds of waiting added per email (the throughput gate must then fail)
-//   EVAL_TIER             hardware tier whose throughput floor applies (T0 default: the CI runner has no GPU)
-//   EVAL_TOLERANCE        allowed drop of precision or recall per class (default 0.02)
 const SEED = 20261117;
 const env = (name: string) => process.env[name] || undefined;
 const scale = env("EVAL_SCALE") ?? "small";

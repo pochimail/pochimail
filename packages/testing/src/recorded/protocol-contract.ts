@@ -2,12 +2,8 @@ import { type Check, check, registerContract } from "@pochimail/kernel/testing/c
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { expect } from "vitest";
 
-// DEV/TEST ONLY.
-
 export interface ProtocolHarness {
-  /** What the fixture mailbox holds, read straight from the mbox. */
   readonly expected: readonly IncomingMessage[];
-  /** Reads the whole mailbox back through one protocol (Gmail JSON or Graph JSON). */
   read(): Promise<readonly IncomingMessage[]>;
 }
 
@@ -30,7 +26,6 @@ export const protocolChecks: readonly Check<ProtocolHarness>[] = [
   ),
 ];
 
-/** Run this against Gmail and Graph readers, now the fixtures and later the real adapters. */
 export function protocolContract(
   title: string,
   make: () => ProtocolHarness | Promise<ProtocolHarness>,

@@ -23,32 +23,24 @@ import {
 } from "./token-response.ts";
 
 export interface OAuthSignInOptions {
-  /** Build-time configuration; the client id is never hard-coded (ADR 0007). */
   readonly env: Readonly<Record<string, string | undefined>>;
-  /** Opens the consent page in the user's system browser (main process in the app). */
   readonly openBrowser: (url: string) => Promise<void>;
   readonly fetch: FetchLike;
   readonly now?: () => Date;
-  /** Test seam; defaults to five minutes (ADR 0007). */
   readonly timeoutMs?: number;
 }
 
 export interface SignInRequest {
   readonly provider: OAuthProviderId;
-  /** How much of the mailbox the consent asks for; the caller derives it from the autonomy the person chose. */
   readonly tier: ScopeTier;
-  /** Test seam: a provider config whose endpoints point at a local fake authorization server. */
   readonly config?: OAuthProviderConfig;
 }
 
-/** What a completed sign-in hands back. The caller puts `refreshToken` in `SecretStore` only. */
 export interface SignInGrant {
   readonly provider: OAuthProviderId;
   readonly accountProvider: ProviderKind;
   readonly refreshToken: string;
-  /** The address the user signed in as, when the provider's id token names one. */
   readonly address: string | undefined;
-  /** In memory only; never persisted, never logged. */
   readonly accessToken: string;
   readonly expiresAt: string;
   readonly scopes: readonly string[];
@@ -56,11 +48,6 @@ export interface SignInGrant {
 
 export type SignInError = MissingClientConfig | SignInCancelled | InvalidCallback | ProviderFailed;
 
-/**
- * Authorization-code + PKCE sign-in in the system browser, redirecting to a loopback listener
- * (ADR 0007). The verifier and `state` stay in this process; the listener answers one callback and
- * closes. Cancelling or the five-minute timeout returns `SignInCancelled` and frees the port.
- */
 export class OAuthSignIn {
   constructor(private readonly options: OAuthSignInOptions) {}
 
@@ -143,7 +130,6 @@ const buildAuthorizeUrl = (config: OAuthProviderConfig, input: AuthorizeUrlInput
 
 interface ExchangeInput {
   readonly config: OAuthProviderConfig;
-  /** `client_id`, and `client_secret` where the provider needs it; never logged. */
   readonly clientCredentials: Readonly<Record<string, string>>;
   readonly redirectUri: string;
   readonly code: string;
@@ -154,7 +140,6 @@ interface ExchangeInput {
   readonly signal: CancelSignal;
 }
 
-/** Trades the authorization code (and the verifier) for tokens. Provider bodies are validated. */
 const exchangeCode = async (input: ExchangeInput): AsyncResult<SignInGrant, SignInError> => {
   const { config, signal } = input;
   let response: Awaited<ReturnType<FetchLike>>;
@@ -179,7 +164,6 @@ const exchangeCode = async (input: ExchangeInput): AsyncResult<SignInGrant, Sign
     return err(new ProviderFailed("Token exchange failed"));
   }
   if (tokens.refresh_token === undefined) {
-    // Without a refresh token the account would silently need re-consent on every restart.
     return err(new ProviderFailed("Provider returned no refresh token"));
   }
   return ok({

@@ -29,9 +29,7 @@ afterEach(() => {
   for (const s of opened.splice(0)) {
     try {
       s.close();
-    } catch {
-      // already closed by the test
-    }
+    } catch {}
   }
   for (const d of dirs.splice(0))
     rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

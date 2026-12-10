@@ -8,13 +8,10 @@ import { exclusiveResult, type Storage } from "../shared/storage.ts";
 const settingsRow = z.object({ data: z.string() });
 
 export interface SettingsRepository {
-  /** The stored document, or null when the workspace never saved. The caller owns its shape. */
   get(workspaceId: WorkspaceId): AsyncResult<unknown, StorageError>;
-  /** Replaces the workspace's document. */
   save(workspaceId: WorkspaceId, document: unknown): AsyncResult<void, StorageError>;
 }
 
-/** Settings documents on the writer connection, one statement at a time through `storage.exclusive`. */
 export function createSqliteSettingsRepository(storage: Storage): SettingsRepository {
   const { one, run } = sqlHelpers(storage.writer);
   return {

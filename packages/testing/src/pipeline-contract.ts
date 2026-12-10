@@ -10,10 +10,8 @@ import { describe, expect, it } from "vitest";
 import type { FakeClock } from "./fake-clock.ts";
 
 export interface PipelineContractHarness {
-  /** Persisted cursors; shared by every pipeline instance of one test (a "restart"). */
   readonly cursors: CursorRepository;
   readonly queue: JobQueue;
-  /** The clock the queue reads for `runAt`. */
   readonly clock: FakeClock;
   deadLetters(): Promise<readonly { jobId: string }[]>;
 }
@@ -22,12 +20,10 @@ const ws = "ws-pipe" as WorkspaceId;
 const account = "acc-pipe" as AccountId;
 const policy: RetryPolicy = { maxAttempts: 2, baseDelayMs: 1_000, maxDelayMs: 1_000 };
 
-/** Lets promise continuations run without timers (no sleeps). */
 async function settle(): Promise<void> {
   for (let i = 0; i < 50; i += 1) await Promise.resolve();
 }
 
-/** `count` batches of `size` items named `i<n>`; the cursor token is the next batch index. */
 function batchesSource(
   count: number,
   size: number,
@@ -46,10 +42,6 @@ function batchesSource(
   };
 }
 
-/**
- * Contract for the staged pipeline over any `CursorRepository` + `JobQueue` (in-memory, SQLite).
- * Exported so M2 adapters reuse it unchanged. `make` returns fresh, empty ports.
- */
 export function runPipelineContract(
   make: () => PipelineContractHarness | Promise<PipelineContractHarness>,
 ): void {
@@ -204,8 +196,6 @@ export function runPipelineContract(
       const pipeline = build(h, batchesSource(2, 2), [picky, pass("end", (i) => done.push(i))]);
       const report = unwrap(await pipeline.run(new AbortController().signal));
       expect(report).toMatchObject({ status: "completed", processed: 3, deferred: 1 });
-      // Batches run concurrently (maxInFlightBatches), so the order items reach the last stage across
-      // batches depends on how fast the queue parks i1. Only the cursor commit order is promised.
       expect([...done].sort()).toEqual(["i0", "i2", "i3"]);
 
       const signal = new AbortController().signal;

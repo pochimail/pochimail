@@ -14,10 +14,6 @@ const monthRow = z.object({
   handled: z.number(),
 });
 
-/**
- * The Overview's mailbox over time: one aggregate over the decided mail (the sidebar's rule), grouped by type and by
- * the UTC month of `received_at`. Handled mail (archived or in the Trash) stays in, counted apart.
- */
 export function monthlyCountsOver(
   db: Database,
 ): Pick<MailboxFacts, "monthlyCounts" | "classifiedCounts"> {

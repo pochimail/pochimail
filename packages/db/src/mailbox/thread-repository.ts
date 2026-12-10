@@ -19,7 +19,6 @@ const threadOf = (r: Row, cache: DisplayFieldsCache) => {
   });
 };
 
-/** Repository over one connection. The subject is cached, never stored (ADR 0014). */
 export function createThreadRepository(db: Database, cache: DisplayFieldsCache) {
   const { one, run } = sqlHelpers(db);
   const threads = {

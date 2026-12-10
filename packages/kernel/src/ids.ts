@@ -11,7 +11,6 @@ export type ThreadId = Brand<string, "ThreadId">;
 export type TopicId = Brand<string, "TopicId">;
 
 const MAX_ID_LENGTH = 512;
-// Control characters (incl. NUL, newlines) never belong in an identifier or a log line.
 // biome-ignore lint/suspicious/noControlCharactersInRegex: that is exactly what is rejected.
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
@@ -35,11 +34,6 @@ export const MessageId = makeId<MessageId>("MessageId");
 export const ThreadId = makeId<ThreadId>("ThreadId");
 export const TopicId = makeId<TopicId>("TopicId");
 
-/**
- * Strict, log-safe shape of OUR OWN identifiers: `<prefix>_<ULID>` or `<prefix>_<UUID>`.
- * Provider-assigned opaque IDs (see the constructors above) are intentionally more permissive
- * and therefore never pass this check: they must not reach a log line verbatim.
- */
 export const ID_PREFIXES = [
   "wsp",
   "acc",

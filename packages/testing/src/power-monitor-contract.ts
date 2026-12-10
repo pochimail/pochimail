@@ -4,7 +4,6 @@ import { expect } from "vitest";
 
 export interface PowerMonitorHarness {
   readonly monitor: PowerMonitor;
-  /** Makes the host report this change (a real adapter's test would drive the OS or a stub). */
   change(change: Partial<PowerState>): void;
 }
 
@@ -64,7 +63,6 @@ export const powerMonitorChecks: readonly Check<PowerMonitorHarness>[] = [
   ),
 ];
 
-/** Contract for any `PowerMonitor`. `make` returns a fresh monitor in a normal (plugged-in, online, awake, battery saver off) state. */
 export function powerMonitorContract(
   make: () => PowerMonitorHarness | Promise<PowerMonitorHarness>,
 ): void {

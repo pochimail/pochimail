@@ -1,9 +1,9 @@
 {
   "file-too-long|apps/desktop/src/shared/ipc/rpc.contract.ts": 90,
-  "file-too-long|packages/testing/src/fixture-mailbox/generator.ts": 172,
-  "file-too-long|packages/testing/src/in-memory-store.ts": 35,
-  "file-too-long|packages/testing/src/logger-contract.ts": 73,
-  "file-too-long|packages/testing/src/repositories-contract.ts": 22,
-  "file-too-long|packages/testing/src/sync-contract.ts": 23,
+  "file-too-long|packages/testing/src/fixture-mailbox/generator.ts": 150,
+  "file-too-long|packages/testing/src/in-memory-store.ts": 26,
+  "file-too-long|packages/testing/src/logger-contract.ts": 69,
+  "file-too-long|packages/testing/src/repositories-contract.ts": 21,
+  "file-too-long|packages/testing/src/sync-contract.ts": 10,
   "file-too-long|packages/ui/src/components/sidebar.tsx": 8
 }

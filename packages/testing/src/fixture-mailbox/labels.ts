@@ -12,9 +12,7 @@ export const messageLabelSchema = z.object({
   category: z.enum(EMAIL_TYPES),
   signals: z.array(z.enum(SIGNAL_KINDS)),
   language: z.enum(LANGUAGES),
-  /** Phishing is a flag on top of a type, never a type (ADR 0016). */
   suspicious: z.boolean(),
-  /** What a correct assistant proposes for this message; `null` when it must propose nothing. */
   expectedSuggestion: z.enum(SUGGESTION_KINDS).nullable(),
 });
 export type MessageLabel = z.infer<typeof messageLabelSchema>;
@@ -26,7 +24,6 @@ export const labelsFileSchema = z.object({
   totals: z.object({
     messages: z.int().nonnegative(),
     documents: z.int().nonnegative(),
-    /** Combined declared size of the documents in bytes (#114); a number, never a name. */
     attachmentBytes: z.int().nonnegative(),
     byCategory: z.record(z.enum(EMAIL_TYPES), z.int().nonnegative()),
   }),

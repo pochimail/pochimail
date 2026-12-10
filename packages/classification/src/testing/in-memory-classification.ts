@@ -38,11 +38,8 @@ const clone = (d: Data): Data => ({
 
 export interface InMemoryClassification extends Seeder {
   readonly uow: ClassificationUnitOfWork;
-  /** Events committed so far, in order; a rolled-back transaction leaves none. */
   committedEvents(): readonly EventEnvelope[];
-  /** The topics each message was filed under, by message id; messages in none are left out. */
   topicAssignments(): Record<string, readonly string[]>;
-  /** Derived rows, signals and events committed so far, as plain data (for leak checks). */
   snapshot(): Promise<{
     derived: unknown[];
     signals: unknown[];
@@ -50,7 +47,6 @@ export interface InMemoryClassification extends Seeder {
   }>;
 }
 
-/** The domain's rows and events in memory, with commit-or-roll-back like the real unit of work. */
 export function createInMemoryClassification(): InMemoryClassification {
   let committed = empty();
   let events: EventEnvelope[] = [];

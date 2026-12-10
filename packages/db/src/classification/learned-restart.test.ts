@@ -13,7 +13,6 @@ import { createSqliteLearnedRules } from "./sqlite-learned-rules.ts";
 const live = () => new AbortController().signal;
 const id = (n: number) => `msg-${n}` as MessageId;
 
-/** The app's wiring over one open database: the stored sender hash is the key (ADR 0014). */
 const wire = (path: string) => {
   const storage = open(path, key(3));
   const { uow } = createSqliteUnitOfWork(storage);

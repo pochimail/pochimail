@@ -13,20 +13,16 @@ import { type EntryBase, settleProviderResult } from "./settle-provider-result.t
 
 export interface ResolvePendingActionsDeps {
   readonly uow: ActionsUnitOfWork;
-  /** The provider that holds the entry's messages; `NotFound` when they are gone (account removed). */
   readonly providerFor: (entry: ActionLog) => AsyncResult<MailCommands, NotFound | StorageError>;
   readonly clock: Clock;
   readonly ids: IdGenerator;
 }
 
 export interface ResolvePendingReport {
-  /** Entries now `applied` or `failed`. */
   readonly settled: number;
-  /** Entries left `pending` to try again at the next start (provider unreachable, storage error). */
   readonly deferred: number;
 }
 
-/** The provider may simply be unreachable at start (or hiccup): the entry stays pending for the next start. */
 const TRY_AGAIN_LATER: readonly ErrorCode[] = [
   "provider.offline",
   "provider.rate_limited",
@@ -34,27 +30,10 @@ const TRY_AGAIN_LATER: readonly ErrorCode[] = [
   "provider.failed",
 ];
 
-/**
- * The only kinds replayed after a long absence: a mark only records what Pochimail handled and cannot undo what the
- * user did. Every other kind (and any new one) can overwrite the user's own change, so it is closed instead.
- */
 const REPLAYED_WHEN_STALE: readonly Command["kind"][] = ["mark-handled", "unmark-handled"];
 
-/** A `pending` entry older than this whose replay still fails transiently is closed `failed` (`action.replay_expired`). */
 export const MAX_REPLAY_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 
-/**
- * Run once at start, before new work. Settles every `pending` entry a crash left behind by
- * replaying its command: provider commands are idempotent, so a replay after a call that already
- * happened changes nothing, and one that never happened completes what the user asked. The entry
- * then becomes `applied` with the provider's inverse, so Activity shows it and Undo reverses it.
- * An unsubscribe is never sent twice: it is closed as `failed` (`action.outcome_unknown`, the
- * request may or may not have left) and the user may ask again. Past `MAX_REPLAY_AGE_MS` only an
- * allow-listed kind (`REPLAYED_WHEN_STALE`) is replayed; any other is closed the same way, because the mail may have
- * been moved, restored or relabelled since. A replayed entry whose replay fails transiently past
- * that age is closed `failed` (`action.replay_expired`). Only entries written up to `bootSeq`, the log's last sequence number when this
- * process started, are touched: actions running now are never replayed.
- */
 export class ResolvePendingActions {
   constructor(private readonly deps: ResolvePendingActionsDeps) {}
 

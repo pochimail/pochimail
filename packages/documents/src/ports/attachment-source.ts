@@ -5,9 +5,7 @@ import type { AttachmentInfo } from "../model/attachment-info.ts";
 
 export type AttachmentSourceError = ProviderError | Cancelled;
 
-/** Attachments read live from the provider, in memory only (ADR 0014). */
 export interface AttachmentSource {
-  /** The attachments of the given messages; a message that no longer exists has none. */
   list(
     accountId: AccountId,
     messageIds: readonly string[],

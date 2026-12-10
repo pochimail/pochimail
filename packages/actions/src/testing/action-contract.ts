@@ -19,7 +19,6 @@ export function describeActionUseCases(name: string, create: () => ActionHarness
     it("applying the same idempotency key twice mutates the provider once", async () => {
       const h = create();
       const first = await usecases(h).apply.execute({ items: [item(1, "archive")] }, signal);
-      // A fresh instance (as after a restart) must still see the key in the log.
       const again = await usecases(h).apply.execute({ items: [item(1, "archive")] }, signal);
       expect(first.outcomes[0]?.status).toBe("applied");
       expect(again.outcomes[0]?.status).toBe("already-applied");

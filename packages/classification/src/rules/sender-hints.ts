@@ -1,4 +1,3 @@
-/** What the sender's own address says about the kind of mail it sends. Read in memory, never stored (ADR 0014). */
 export type SenderHint =
   | "transactional"
   | "promotion"
@@ -33,7 +32,6 @@ const tokens = (local: string): string[] => local.split(/[._+-]/).filter((t) => 
 const anyIn = (set: Set<string>, local: string): boolean =>
   set.has(local) || tokens(local).some((t) => set.has(t));
 
-/** The first matching hint wins, most specific first; a person-looking address on a mail provider is a `person`. */
 export const senderHint = (address: string): SenderHint => {
   const { local, domain } = parts(address);
   if (anyIn(TRANSACTIONAL, local)) return "transactional";

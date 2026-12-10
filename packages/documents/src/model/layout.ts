@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** Which folder levels saved files go under, always in this order: account, kind, sender domain, year. */
 export const documentLayoutSchema = z.object({
   perAccount: z.boolean(),
   byKind: z.boolean(),

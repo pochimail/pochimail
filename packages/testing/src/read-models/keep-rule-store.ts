@@ -4,7 +4,6 @@ import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
 import type { ReadRepositories, WriteRepositories } from "../uow-types.ts";
 
-/** The Keep rules (ADR 0013) over a dataset: the read side and the write side of the in-memory store. */
 export const keepRuleReads = (
   data: () => Data,
   guarded: <T>(read: () => Result<T, never>) => Promise<unknown>,

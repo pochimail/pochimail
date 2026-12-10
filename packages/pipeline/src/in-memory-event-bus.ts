@@ -7,9 +7,7 @@ import type { Timer } from "./event-batching.ts";
 import { DEFAULT_HANDLER_TIMEOUT_MS, type EventBus, type EventBusOptions } from "./event-bus.ts";
 
 export type InMemoryEventBusOptions<E extends EventEnvelope> = EventBusOptions & {
-  /** Validates untrusted input against the owner's event catalog; `undefined` rejects it. */
   readonly parse: (input: unknown) => E | undefined;
-  /** Handler failures are logged through this (redacting) Logger, never a raw sink. */
   readonly logger: Logger;
   readonly timer: Timer;
 };
@@ -18,13 +16,11 @@ type Subscriber = {
   readonly types: ReadonlySet<string> | "all";
   readonly handler: (event: EventEnvelope) => void | Promise<void>;
   active: boolean;
-  /** Tail of this subscriber's queue: keeps its own events in publish order. */
   tail: Promise<void>;
 };
 
 const TIMED_OUT = Symbol("timed out");
 
-/** Implements the M1-03 `EventBus` port over the owner's typed catalog. `publish` re-validates untrusted input. */
 export function createInMemoryEventBus<E extends EventEnvelope>(
   options: InMemoryEventBusOptions<E>,
 ): EventBus<E> {
@@ -34,13 +30,10 @@ export function createInMemoryEventBus<E extends EventEnvelope>(
   function report(code: "event.handler_failed" | "event.handler_timeout"): void {
     try {
       options.logger.error("event handler did not complete", { code });
-    } catch {
-      // A broken logger must not break delivery.
-    }
+    } catch {}
   }
 
   async function deliver(subscriber: Subscriber, event: EventEnvelope): Promise<void> {
-    // Checked at delivery time: an unsubscribe also cancels events still queued.
     if (!subscriber.active) return;
     let cancel = () => {};
     const timeout = new Promise<typeof TIMED_OUT>((resolve) => {
@@ -48,7 +41,6 @@ export function createInMemoryEventBus<E extends EventEnvelope>(
     });
     try {
       const run = Promise.resolve().then(() => subscriber.handler(event));
-      // A handler that fails after its timeout must not become an unhandled rejection.
       run.catch(() => {});
       const outcome = await Promise.race([run, timeout]);
       if (outcome === TIMED_OUT) report("event.handler_timeout");

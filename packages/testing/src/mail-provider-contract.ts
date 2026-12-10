@@ -10,7 +10,6 @@ import { makeIncomingMessage } from "./fixtures.ts";
 
 export interface MailProviderHarness {
   readonly provider: MailProvider;
-  /** Puts these messages in the mailbox the provider syncs from. */
   deliver(...messages: IncomingMessage[]): void | Promise<void>;
 }
 
@@ -80,7 +79,6 @@ export const mailProviderChecks: readonly Check<MailProviderHarness>[] = [
   ),
 ];
 
-/** Contract for any `MailProvider`. `make` returns a fresh provider over an empty mailbox. */
 export function mailProviderContract(
   make: () => MailProviderHarness | Promise<MailProviderHarness>,
 ): void {

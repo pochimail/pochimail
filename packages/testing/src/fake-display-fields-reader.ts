@@ -7,10 +7,6 @@ import {
   displayFieldsSchema,
 } from "@pochimail/mailbox/ports/display-fields-reader";
 
-/**
- * Deterministic stand-in for a provider's live-by-id display-field read (ADR 0014). It keeps the
- * values in memory only, validates them at the boundary and honours cancellation, like an adapter.
- */
 export function createFakeDisplayFieldsReader(
   fields: readonly DisplayFields[] = [],
 ): DisplayFieldsReader<Cancelled> {

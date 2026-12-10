@@ -8,11 +8,9 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export interface InMemoryAccounts {
   readonly uow: AccountsUnitOfWork;
-  /** Events committed so far, in order; a rolled-back transaction leaves none. */
   committedEvents(): readonly EventEnvelope[];
 }
 
-/** Accounts and their events in memory, with the commit-or-roll-back behaviour of the real unit of work. */
 export function createInMemoryAccounts(): InMemoryAccounts {
   const key = (ws: string, id: string) => `${ws}/${id}`;
   let accounts = new Map<string, Account>();

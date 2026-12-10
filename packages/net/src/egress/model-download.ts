@@ -2,7 +2,6 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { canonicalHost, type HostAllowlist } from "./allowlist.ts";
 
-/** The part of `fetch` that streaming needs. The real `fetch` satisfies it. */
 export type StreamFetch = (
   url: string,
   init: {
@@ -18,7 +17,6 @@ export type StreamFetch = (
 
 export interface ModelDownloadRequest {
   readonly url: string;
-  /** First byte wanted; 0 asks for the whole file. */
   readonly rangeStart: number;
   readonly signal?: AbortSignal;
 }
@@ -30,7 +28,6 @@ export interface ModelDownloadResponse {
   readonly body: AsyncIterable<Uint8Array>;
 }
 
-/** `blocked`: host, scheme, port or redirect refused. `unreachable`: the network failed or stalled. */
 export type ModelDownloadError = "blocked" | "cancelled" | "unreachable";
 
 export type ModelDownloader = (
@@ -44,10 +41,6 @@ const noBody = async function* (): AsyncGenerator<Uint8Array> {};
 const allowedUrl = (url: URL, allowlist: HostAllowlist): boolean =>
   url.protocol === "https:" && url.username === "" && url.password === "" && allowlist.allows(url);
 
-/**
- * Guards a body: a stalled read aborts the request and fails after `idleMs`, and `release` runs once
- * when the body ends, fails or is closed, even if it was never read.
- */
 const guardBody = (
   body: AsyncIterable<Uint8Array>,
   idleMs: number,
@@ -101,7 +94,6 @@ const redirectTarget = (response: Hop, from: URL): URL | undefined => {
   }
 };
 
-/** Follows redirects by hand: every hop must pass the allow-list, so none can leave the model hosts. */
 export const follow = async (
   start: URL,
   call: (url: URL) => Promise<Hop>,
@@ -132,7 +124,6 @@ const parseUrl = (raw: string): URL | undefined => {
   }
 };
 
-/** An abort controller that follows the caller's signal until `release` is called. */
 const linkAbort = (signal: AbortSignal | undefined) => {
   const controller = new AbortController();
   const onAbort = () => controller.abort();
@@ -140,10 +131,6 @@ const linkAbort = (signal: AbortSignal | undefined) => {
   return { controller, release: () => signal?.removeEventListener("abort", onAbort) };
 };
 
-/**
- * Streams a file from the model hosts. Every hop, the first and each redirect, must be `https` on
- * the allow-list without credentials. A stalled body fails after `idleTimeoutMs`. Logs hosts only.
- */
 export const createModelDownloader = (options: {
   readonly allowlist: HostAllowlist;
   readonly fetch?: StreamFetch;
@@ -183,7 +170,6 @@ export const createModelDownloader = (options: {
     const result: Result<ModelDownloadResponse, ModelDownloadError> = await open().catch(() =>
       err(cancelled() ? "cancelled" : "unreachable"),
     );
-    // A response keeps the abort link until its body ends; anything else lets go now.
     if (!result.ok) release();
     return result;
   };

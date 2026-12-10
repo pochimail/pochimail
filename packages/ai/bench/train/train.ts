@@ -22,15 +22,10 @@ export async function toSamples(
 type Linear = Pick<HeadWeights, "weights" | "biases">;
 const zeros = (n: number) => Array.from({ length: n }, () => 0);
 
-/**
- * Full-batch softmax regression with L2, started from zero: no randomness at all, so the same samples always give the
- * same weights. A bias per type; the corpus is balanced, so no class weighting.
- */
 type Rows = Record<EmailType, number[]>;
 const emptyRows = (size: number): Rows =>
   Object.fromEntries(EMAIL_TYPES.map((t) => [t, zeros(size)])) as Rows;
 
-/** The summed gradient of the softmax cross-entropy over all samples. */
 function gradients(model: Linear, samples: readonly Sample[], size: number) {
   const gradW = emptyRows(size);
   const gradB = Object.fromEntries(EMAIL_TYPES.map((t) => [t, 0])) as Record<EmailType, number>;
@@ -74,7 +69,6 @@ const nll = (model: Linear, held: readonly Sample[], temperature: number): numbe
     0,
   ) / held.length;
 
-/** The temperature that minimises the negative log-likelihood on held-out samples (golden-section search). */
 export function fitTemperature(model: Linear, held: readonly Sample[]): number {
   let lo = 0.05;
   let hi = 20;
@@ -90,7 +84,6 @@ export function fitTemperature(model: Linear, held: readonly Sample[]): number {
 
 const BINS = 10;
 
-/** Expected calibration error: the confidence-weighted gap between confidence and accuracy over ten bins. */
 export function expectedCalibrationError(
   model: Linear,
   held: readonly Sample[],
@@ -114,7 +107,6 @@ export function expectedCalibrationError(
   );
 }
 
-/** Per type, the lowest confidence at which held-out precision reaches `target`; above 1 (never) when none does. */
 function fitThresholds(
   model: Linear,
   held: readonly Sample[],
@@ -148,7 +140,6 @@ export interface TrainOptions {
   readonly precisionTarget: number;
 }
 
-/** Fits on `train`, then sets the temperature and the thresholds on `held`, which the fit never saw. */
 export function trainHeads(
   train: readonly Sample[],
   held: readonly Sample[],

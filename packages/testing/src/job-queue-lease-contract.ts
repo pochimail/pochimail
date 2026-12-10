@@ -8,9 +8,7 @@ import type { FakeClock } from "./fake-clock.ts";
 
 export interface JobQueueContractHarness {
   readonly queue: JobQueue;
-  /** The clock the queue reads for leases and `runAt`. */
   readonly clock: FakeClock;
-  /** Lease length the queue was built with. */
   readonly leaseMs: number;
   deadLetters(): Promise<readonly { jobId: string; code: ErrorCode }[]>;
 }
@@ -20,10 +18,6 @@ const never = new AbortController().signal;
 const request = (key: string) => ({ type: "sync", payload: { cursor: key }, idempotencyKey: key });
 const policy: RetryPolicy = { maxAttempts: 3, baseDelayMs: 1_000, maxDelayMs: 60_000 };
 
-/**
- * Contract for any leased, persistent `JobQueue` (in-memory, SQLite). Exported so M2 adapters
- * reuse it unchanged. `make` returns a fresh, empty queue wired to a `FakeClock`.
- */
 export function runJobQueueContract(
   make: () => JobQueueContractHarness | Promise<JobQueueContractHarness>,
 ): void {

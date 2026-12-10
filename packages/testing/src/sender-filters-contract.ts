@@ -19,11 +19,6 @@ const signal = (n: number, kind: string, confidence: number) => ({
   detectedAt: "2026-01-01T00:00:00.000Z",
 });
 
-/**
- * Six newsletters, one sender each. msg-1 waits for a reply (sure); msg-2 is unsure (never offered for cleanup); msg-3 is clean and can be
- * unsubscribed from; msg-4 is clean and kept; msg-5 waits for a reply and is from an important sender (both sure);
- * msg-6 has an unsure deadline.
- */
 async function seed(h: H) {
   await write(h, async (tx) => {
     await tx.repositories.messages.upsertMany(
@@ -220,7 +215,6 @@ const senderFilterChecks: readonly Check<H>[] = [
   }),
 ];
 
-/** The review lists' recommendation filters, shared by both stores. */
 export function senderFiltersContract(make: () => H | Promise<H>): void {
   registerContract("Sender filters contract", senderFilterChecks, make);
 }

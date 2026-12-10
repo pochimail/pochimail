@@ -3,7 +3,6 @@ import { type Tier, tierSchema } from "./tiers.ts";
 
 const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 
-/** A pinned Hugging Face file: `https://huggingface.co/<owner>/<repo>/resolve/<40-hex commit>/<path>`. */
 const sourceUrlSchema = z.string().refine((value) => {
   try {
     const url = new URL(value);
@@ -21,7 +20,6 @@ const sourceUrlSchema = z.string().refine((value) => {
 }, "Source must be an https huggingface.co URL pinned to a commit");
 
 const fileSchema = z.object({
-  /** Relative path inside the model's folder. */
   name: z.string().regex(/^[\w-][\w.-]*(\/[\w-][\w.-]*)*$/),
   url: sourceUrlSchema,
   bytes: z.number().int().positive(),
@@ -33,12 +31,9 @@ const modelSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9][a-z0-9.-]*$/),
     role: z.enum(["embedding", "generative"]),
-    /** The tiers that load this model. */
     tiers: z.array(tierSchema).min(1),
-    /** What Settings shows (#314): the model's name as its publisher writes it, and who publishes it. */
     name: z.string().min(1),
     publisher: z.string().min(1),
-    /** The least memory it runs well in. */
     minRamGiB: z.number().int().positive(),
     license: z.string().min(1),
     files: z.array(fileSchema).min(1),
@@ -62,17 +57,12 @@ export const manifestSchema = z
   );
 export type ModelManifest = z.infer<typeof manifestSchema>;
 
-/**
- * The decision-head weights ship in the app (`src/heads/heads-1.json`), fitted on `multilingual-e5-small` by
- * `bench/train/run.ts`; they are never downloaded. The canonical JSON of the file (`JSON.stringify` of its parsed form) must hash to this before it is used.
- */
 export const bundledHeads = {
   file: "src/heads/heads-1.json",
   embedderId: "multilingual-e5-small",
   sha256: "c0326d1f23c3532b5d4ad049b160103d42535a13edadfe7b4e4a6936ee38f941",
 } as const;
 
-/** ADR 0006 models, verified on Hugging Face on 2026-11-25. Each URL is pinned to a commit. */
 const bundled = {
   models: [
     {
@@ -153,19 +143,16 @@ const bundled = {
   ],
 } satisfies z.input<typeof manifestSchema>;
 
-/** The manifest shipped in the build; a remote, signed update belongs to #122. */
 export const bundledManifest: ModelManifest = manifestSchema.parse(bundled);
 
 const tierRank = (tier: Tier): number => tierSchema.options.indexOf(tier);
 
-/** The generative models `tier` may run: its own and those of lower tiers, always smaller. A higher tier's never. */
 export const generativeChoices = (manifest: ModelManifest, tier: Tier): readonly ModelEntry[] =>
   manifest.models.filter(
     (model) =>
       model.role === "generative" && Math.max(...model.tiers.map(tierRank)) <= tierRank(tier),
   );
 
-/** What a tier runs: the models that name it, with the generative one swapped for `choice` when that is one it may run. */
 export const modelsToUse = (
   manifest: ModelManifest,
   tier: Tier,

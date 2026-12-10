@@ -38,5 +38,3 @@ runPipelineContract(() => {
     deadLetters: async () => h.queue.deadLetters().map((d) => ({ jobId: d.jobId })),
   };
 });
-
-// The repository contracts (all of them, none skipped) run in sqlite-repositories.test.ts.

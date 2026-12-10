@@ -8,7 +8,6 @@ import type { MailboxTransaction } from "../ports/unit-of-work.ts";
 
 const NOT_FOUND = "storage.not_found";
 
-/** Oldest first; equal times fall back to the id so the order is stable. */
 function byReceipt(times: ReadonlyMap<string, string>) {
   return (a: string, b: string): number => {
     const ta = times.get(a) ?? "";
@@ -19,11 +18,6 @@ function byReceipt(times: ReadonlyMap<string, string>) {
   };
 }
 
-/**
- * Keeps one `Thread` per stored message's thread, in the same transaction as the batch (the
- * caller's `tx`). Message ids stay in arrival order (the last one is the newest), so a replay or
- * an out-of-order batch never duplicates or reorders. Subject and ids only: no body (D11).
- */
 export class UpsertThreads {
   async execute(
     tx: MailboxTransaction,
@@ -64,7 +58,6 @@ export class UpsertThreads {
     return tx.repositories.threads.upsert(thread);
   }
 
-  /** Receipt time of every message in the thread, for ordering: known ones from the store. */
   private async receiptTimes(
     tx: MailboxTransaction,
     ws: WorkspaceId,

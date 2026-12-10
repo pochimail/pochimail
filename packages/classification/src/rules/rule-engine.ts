@@ -1,13 +1,11 @@
 import type { EmailType } from "../model/email-type.ts";
 import type { SenderHint } from "./sender-hints.ts";
 
-/** Plain facts about one message: booleans and enums, never an address or text. */
 export interface RuleFacts {
   readonly hasListUnsubscribe: boolean;
   readonly sender: SenderHint;
 }
 
-/** A closed set: the explanations (#288) translate each code. */
 type RuleReason =
   | "rules.transactional-sender"
   | "rules.promotion-sender"
@@ -23,11 +21,6 @@ export interface RuleDecision {
   readonly reason: RuleReason;
 }
 
-/**
- * Layer 1: headers and sender class decide the bulk of mail. `undefined` means unsure and the next layer decides.
- * Only a person-looking sender without bulk headers is `personal`; a bulk header never makes a person's mail a
- * newsletter, promotion or notification.
- */
 export const decide = ({ hasListUnsubscribe, sender }: RuleFacts): RuleDecision | undefined => {
   switch (sender) {
     case "transactional":

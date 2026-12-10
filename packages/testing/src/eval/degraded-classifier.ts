@@ -2,10 +2,6 @@ import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { ok } from "@pochimail/kernel/result";
 
-/**
- * Wraps a classifier and moves every `every`-th answer to the next category. It stands in for a
- * regressed model, to prove the eval gate trips when accuracy drops.
- */
 export function degradeClassifier(inner: Classifier, every = 3): Classifier {
   let seen = 0;
   return {

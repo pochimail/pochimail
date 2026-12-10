@@ -73,7 +73,6 @@ export const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
   ),
 ];
 
-/** Contract for any `SavedDocumentStore`. `make` returns a fresh, empty store. */
 export function savedDocumentStoreContract(
   make: () => SavedDocumentStore | Promise<SavedDocumentStore>,
 ): void {

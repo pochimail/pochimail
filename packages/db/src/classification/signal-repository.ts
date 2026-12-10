@@ -25,7 +25,6 @@ const signalOf = (r: Row, context: RepositoryContext): StoredSignal => {
   };
 };
 
-/** Repository over one connection. The code identifies a rule; only the live cache holds its text. */
 export function createSignalRepository(db: Database, context: RepositoryContext) {
   const { all, run, atomic } = sqlHelpers(db);
   const replaceSignals = atomic(
