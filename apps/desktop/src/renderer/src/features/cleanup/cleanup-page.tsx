@@ -19,7 +19,7 @@ import {
   SECTION_TITLE_CLASS,
 } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
-import { MoveFigure, MoveRow, moveActionClass } from "./move-row.tsx";
+import { MoveDetail, MoveFigure, MoveRow, MoveTitle, moveActionClass } from "./move-row.tsx";
 import type { Act, Cleanup, Move } from "./moves.ts";
 import { useCleanupMoves } from "./use-cleanup-moves.ts";
 
@@ -35,12 +35,15 @@ function moveCopy(move: Move, t: T) {
   switch (move.act) {
     case "archive":
       return {
-        title: t("cleanup.move.archive", { count: move.emails }),
+        title:
+          move.type === "newsletter"
+            ? t("cleanup.move.archiveNewsletters", { count: move.emails })
+            : t("cleanup.move.archive", { count: move.emails }),
         detail: `${senders} · ${rule}`,
       };
     case "unsubscribe":
       return {
-        title: t("cleanup.move.unsubscribe", { count: move.senders }),
+        title: t("cleanup.move.unsubscribe", { count: move.unsubscribable }),
         detail: t("cleanup.move.unsubscribeThen", { count: move.emails }),
       };
     case "trash":
@@ -74,50 +77,45 @@ function Moves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
         </div>
       )}
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {cleanup.moves.map((move, index) => (
-          <MoveRow key={move.type} edge={move.act} icon={ACT_ICON[move.act]} {...moveCopy(move, t)}>
-            <MoveFigure
-              value={number(move.emails)}
-              unit={t("cleanup.move.emails", { count: move.emails })}
-            />
-            <Link
-              to="/type/$typeId"
-              params={{ typeId: move.type }}
-              search={carryAccount}
-              className={moveActionClass(index === 0)}
-            >
-              {t("cleanup.move.review", { count: move.senders })}
-            </Link>
-          </MoveRow>
-        ))}
+        {cleanup.moves.map((move, index) => {
+          const copy = moveCopy(move, t);
+          return (
+            <MoveRow key={move.type} edge={move.act} icon={ACT_ICON[move.act]}>
+              <MoveTitle>{copy.title}</MoveTitle>
+              <MoveDetail>{copy.detail}</MoveDetail>
+              <MoveFigure value={number(move.emails)}>
+                {t("cleanup.move.emails", { count: move.emails })}
+              </MoveFigure>
+              <Link
+                to="/type/$typeId"
+                params={{ typeId: move.type }}
+                search={carryAccount}
+                className={moveActionClass(index === 0)}
+              >
+                {t("cleanup.move.review", { count: move.senders })}
+              </Link>
+            </MoveRow>
+          );
+        })}
         {cleanup.unsaved > 0 && (
-          <MoveRow
-            edge="kept"
-            icon={PaperclipIcon}
-            title={t("cleanup.documents.title", { count: cleanup.unsaved })}
-            detail={t("cleanup.documents.detail")}
-          >
-            <MoveFigure
-              value={number(cleanup.unsaved)}
-              unit={t("cleanup.documents.unit", { count: cleanup.unsaved })}
-            />
+          <MoveRow edge="kept" icon={PaperclipIcon}>
+            <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
+            <MoveDetail>{t("cleanup.documents.detail")}</MoveDetail>
+            <MoveFigure value={number(cleanup.unsaved)}>
+              {t("cleanup.documents.unit", { count: cleanup.unsaved })}
+            </MoveFigure>
             <Link to="/documents" search={carryAccount} className={moveActionClass(false)}>
               {t("cleanup.documents.open")}
             </Link>
           </MoveRow>
         )}
         {cleanup.yourCall && (
-          <MoveRow
-            dashed
-            edge="kept"
-            icon={UsersIcon}
-            title={t("cleanup.call.title", { count: cleanup.yourCall.emails })}
-            detail={t("cleanup.call.detail")}
-          >
-            <MoveFigure
-              value={number(cleanup.yourCall.emails)}
-              unit={t("cleanup.move.emails", { count: cleanup.yourCall.emails })}
-            />
+          <MoveRow edge="kept" icon={UsersIcon} className="border-dashed border-ink-3">
+            <MoveTitle>{t("cleanup.call.title", { count: cleanup.yourCall.emails })}</MoveTitle>
+            <MoveDetail>{t("cleanup.call.detail")}</MoveDetail>
+            <MoveFigure value={number(cleanup.yourCall.emails)}>
+              {t("cleanup.move.emails", { count: cleanup.yourCall.emails })}
+            </MoveFigure>
             <Link
               to="/type/$typeId"
               params={{ typeId: cleanup.yourCall.type }}

@@ -5,7 +5,7 @@ const line = (emails: number, senders: number, sizeBytes: number | null = null) 
   emails,
   senders,
   sizeBytes,
-  unsubscribable: 0,
+  unsubscribable: Math.floor(senders / 2),
 });
 const section = (sure: number, call: number, kept: number, protectedEmails: number) => ({
   sure: line(sure, Math.ceil(sure / 10), sure * 1000),
@@ -47,19 +47,19 @@ describe("cleanupOf", () => {
     expect(cleanup.unsaved).toBe(4812);
   });
 
-  // Guards: a kind with nothing sure offered as a move
-  it("offers no move for a kind with no sure email, and no call when none is left", () => {
+  // Guards: a kind with nothing sure offered as a move, or newsletters with no unsubscribe link offered as leaving
+  it("offers no move for a kind with no sure email, archives newsletters it cannot leave, and no call when none is left", () => {
     const cleanup = cleanupOf(
       {
         notification: section(0, 0, 4, 0),
-        newsletter: section(33, 0, 0, 0),
+        newsletter: { ...section(33, 0, 0, 0), sure: { ...line(33, 4), unsubscribable: 0 } },
         promotion: section(0, 0, 0, 0),
       },
       [],
     );
 
-    expect(cleanup.moves.map((move) => move.type)).toEqual(["newsletter"]);
-    expect(cleanup.bar.map((part) => part.pattern)).toEqual(["unsubscribe", "stays"]);
+    expect(cleanup.moves.map((move) => [move.type, move.act])).toEqual([["newsletter", "archive"]]);
+    expect(cleanup.bar.map((part) => part.pattern)).toEqual(["archive", "stays"]);
     expect(cleanup.yourCall).toBeNull();
   });
 });

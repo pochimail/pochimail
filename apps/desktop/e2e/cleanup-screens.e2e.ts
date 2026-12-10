@@ -72,3 +72,22 @@ test("clean up of one account", async () => {
     await running.close();
   }
 });
+
+// Guards: a row whose title, the widest part of the row, does not open the section its button names.
+test("a click on a move's title opens its section", async () => {
+  const running = await cleanupAfterScan("light", SIZES[0]);
+  try {
+    const { page } = running;
+    const title = page.locator('[data-slot="move-title"]').first();
+    await expect(title).toHaveText(copy("cleanup.move.unsubscribe", { count: 2 }));
+    const box = await title.boundingBox();
+    if (box === null) throw new Error("the move title has no box");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(
+      page.getByRole("heading", { level: 1, name: copy("type.newsletter") }),
+    ).toBeVisible();
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});

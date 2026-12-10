@@ -43,6 +43,10 @@ export const cleanupMessages = {
       text: "Archive {count, plural, one {# alert email} other {# alert emails}}",
       params: ["count"],
     },
+    "cleanup.move.archiveNewsletters": {
+      text: "Archive {count, plural, one {# newsletter email} other {# newsletter emails}} you never open",
+      params: ["count"],
+    },
     "cleanup.move.unsubscribe": {
       text: "Leave {count, plural, one {# newsletter} other {# newsletters}} you never open",
       params: ["count"],
@@ -137,6 +141,10 @@ export const cleanupMessages = {
       text: "Archiver {count, plural, one {# email d’alerte} other {# emails d’alerte}}",
       params: ["count"],
     },
+    "cleanup.move.archiveNewsletters": {
+      text: "Archiver {count, plural, one {# infolettre jamais ouverte} other {# infolettres jamais ouvertes}}",
+      params: ["count"],
+    },
     "cleanup.move.unsubscribe": {
       text: "Quitter {count, plural, one {# infolettre} other {# infolettres}} jamais ouvertes",
       params: ["count"],
@@ -220,6 +228,10 @@ export const cleanupMessages = {
     },
     "cleanup.move.archive": {
       text: "通知メール{count, number}件をアーカイブ",
+      params: ["count"],
+    },
+    "cleanup.move.archiveNewsletters": {
+      text: "開かないニュースレターのメール{count, number}件をアーカイブ",
       params: ["count"],
     },
     "cleanup.move.unsubscribe": {

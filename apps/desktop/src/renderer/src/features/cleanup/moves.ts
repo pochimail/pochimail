@@ -9,6 +9,7 @@ export interface Move {
   readonly type: CleanupType;
   readonly act: Act;
   readonly senders: number;
+  readonly unsubscribable: number;
   readonly emails: number;
   readonly sizeBytes: number | null;
 }
@@ -27,6 +28,11 @@ export interface Cleanup {
   readonly bar: readonly { readonly pattern: Act | "call" | "stays"; readonly emails: number }[];
 }
 
+const actOf = (type: CleanupType, unsubscribable: number): Act =>
+  SECTION_DECISION[type] === "unsubscribe" && unsubscribable === 0
+    ? "archive"
+    : SECTION_DECISION[type];
+
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
 function yourCallOf(sections: Readonly<Record<CleanupType, SectionTotals>>): YourCall | null {
@@ -42,13 +48,16 @@ export function cleanupOf(
   sections: Readonly<Record<CleanupType, SectionTotals>>,
   documents: DocumentKinds,
 ): Cleanup {
-  const moves = CLEANUP_TYPES.map((type) => ({
-    type,
-    act: SECTION_DECISION[type],
-    senders: sections[type].sure.senders,
-    emails: sections[type].sure.emails,
-    sizeBytes: sections[type].sure.sizeBytes,
-  }))
+  const moves = CLEANUP_TYPES.map(
+    (type): Move => ({
+      type,
+      act: actOf(type, sections[type].sure.unsubscribable),
+      senders: sections[type].sure.senders,
+      unsubscribable: sections[type].sure.unsubscribable,
+      emails: sections[type].sure.emails,
+      sizeBytes: sections[type].sure.sizeBytes,
+    }),
+  )
     .filter((move) => move.emails > 0)
     .sort((a, b) => b.emails - a.emails);
   const emailsOf = (confidence: keyof SectionTotals) =>
