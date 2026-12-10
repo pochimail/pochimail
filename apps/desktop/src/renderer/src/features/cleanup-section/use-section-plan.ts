@@ -51,6 +51,10 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
       setHistory((past) => past.map((each) => forget(each, key)));
       setConfirming((now) => (now === key ? null : now));
     },
+    settle: () => {
+      setHistory([]);
+      setPlan((now) => ({ sure: now.sure, out: now.out, decided: new Map() }));
+    },
     reset: () => {
       setHistory([]);
       setPlan(EMPTY_PLAN);

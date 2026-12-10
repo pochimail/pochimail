@@ -901,4 +901,33 @@ describe("a cleanup section", () => {
     expect(await screen.findByText(/Done: 2 emails moved, 2 senders unsubscribed/u)).toBeTruthy();
     expect(applied.filter((each) => each.kind === "unsubscribe")).toHaveLength(1);
   });
+
+  // Guards: a run that picks again the senders the person took out, so the next click acts on them.
+  it("keeps a sender taken out still out after a run", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion");
+    const pick = async () => screen.findByRole("button", { name: "Pick Sender sure1" });
+    await user.click(await pick());
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    await user.click(within(bar).getByRole("button", { name: "Move 10 emails to the Trash" }));
+    expect(await screen.findByText(/Done: 2 emails moved/u)).toBeTruthy();
+    expect((await pick()).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  // Guards: the bar saying every sender is unsubscribed when only some have a link.
+  it("says to the Archive when only some senders can be unsubscribed", async () => {
+    setup("/type/newsletter", {
+      "review.section": () => ({
+        sure: { ...totalsOf(GROUPS.sure), unsubscribable: 1 },
+        call: totalsOf(GROUPS.call),
+        kept: totalsOf([]),
+        protected: totalsOf(GROUPS.protected),
+      }),
+    });
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    expect(impactOf(bar)).toEqual(["leave your inbox202 senders · to the Archive"]);
+    expect(
+      within(bar).getByText("I unsubscribe you from 1 sender. This part can’t be undone."),
+    ).toBeTruthy();
+  });
 });

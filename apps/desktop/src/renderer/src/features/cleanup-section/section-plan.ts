@@ -146,7 +146,15 @@ function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
     .map((each) => each.row);
   const out = plan.sure ? [...plan.out.values()].filter((row) => isLoaded(plan, rowKey(row))) : [];
   const rows = [...out, ...kept];
-  const unpicked = plan.sure ? { senders: 0, emails: 0 } : totals.sure;
+  const picked = loadedDecisions(plan)
+    .map((each) => each.row)
+    .filter((row) => row.confidence === "sure");
+  const unpicked = plan.sure
+    ? { senders: 0, emails: 0 }
+    : {
+        senders: totals.sure.senders - picked.length,
+        emails: totals.sure.emails - picked.reduce((sum, row) => sum + row.emails, 0),
+      };
   const senders = unpicked.senders + rows.length;
   const only = rows[0];
   return {

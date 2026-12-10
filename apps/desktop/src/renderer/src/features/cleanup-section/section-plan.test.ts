@@ -182,4 +182,26 @@ describe("section plan", () => {
       ["kept", "keep"],
     ]);
   });
+
+  // Guards: after Pick none, a sure sender picked again or kept counted both as leaving and as staying.
+  it("counts a sure sender picked or kept after Pick none once, where it goes", () => {
+    const a = row("a", { emails: 25, actionableEmails: 25 });
+    const b = row("b");
+    const two = {
+      ...totals,
+      sure: { senders: 2, emails: 35, sizeBytes: 2_000, unsubscribable: 2 },
+    };
+    const none = pickSure(EMPTY_PLAN, false);
+    const picked = summarize(
+      reconcile(decide(none, a, "trash", "promotion"), [a, b]),
+      two,
+      "promotion",
+    );
+    expect(picked.trash).toMatchObject({ senders: 1, emails: 25 });
+    expect(picked.stays).toEqual({ senders: 1, emails: 10, one: null });
+    const kept = decide(decide(none, a, "trash", "promotion"), b, "keep", "promotion");
+    const both = summarize(reconcile(kept, [a, b]), two, "promotion");
+    expect(both.trash).toMatchObject({ senders: 1, emails: 25 });
+    expect(both.stays).toEqual({ senders: 1, emails: 10, one: { row: b, kept: true } });
+  });
 });

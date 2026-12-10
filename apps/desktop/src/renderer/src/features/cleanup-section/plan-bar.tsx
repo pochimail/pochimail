@@ -48,7 +48,7 @@ function useSegments(summary: PlanSummary, t: T): SpaceSegment[] {
     value > 0
       ? [{ id: pattern, pattern, value, valueLabel: value.toLocaleString(locale), label, note }]
       : [];
-  const unsubscribes = unsubscribe.senders > 0;
+  const unsubscribes = unsubscribe.senders > 0 && unsubscribe.senders === archive.senders;
   return [
     ...segment(
       unsubscribes ? "unsubscribe" : "archive",
