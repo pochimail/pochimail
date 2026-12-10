@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-router";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { ActivityPage } from "./features/activity/activity-page.tsx";
+import { CleanupPage } from "./features/cleanup/cleanup-page.tsx";
 import { SectionPage } from "./features/cleanup-section/section-page.tsx";
 import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
@@ -125,6 +126,12 @@ const overviewRoute = createRoute({
   component: OverviewPage,
 });
 
+const cleanupRoute = createRoute({
+  getParentRoute: () => gateRoute,
+  path: "/cleanup",
+  component: CleanupPage,
+});
+
 const typeRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/type/$typeId",
@@ -185,7 +192,14 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   onboardingRoute.addChildren([connectRoute, setupRoute]),
   shellRoute.addChildren([
-    gateRoute.addChildren([overviewRoute, typeRoute, topicRoute, documentsRoute, activityRoute]),
+    gateRoute.addChildren([
+      overviewRoute,
+      cleanupRoute,
+      typeRoute,
+      topicRoute,
+      documentsRoute,
+      activityRoute,
+    ]),
     settingsRoute,
   ]),
   ...galleryRoutes,
