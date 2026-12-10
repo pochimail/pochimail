@@ -31,7 +31,7 @@ const busy: OverviewData = {
     { category: "promotion", count: 300, size: 50_000_000 },
   ],
 };
-const returning = { returning: true, scanning: false, unsorted: 0, sorted: 1000 };
+const returning = { returning: true, scanning: false, read: 0, unsorted: 0, sorted: 1000 };
 const first = { ...returning, returning: false };
 
 describe("planItems", () => {
