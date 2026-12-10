@@ -11,7 +11,6 @@ import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 
-/** Settings › Notifications: the one switch for Pochimail's own notifications (ADR 0008). The bell is reserved for this section. */
 export function NotificationsSection() {
   const t = useT();
   const client = useWorkerClient();
@@ -30,14 +29,12 @@ export function NotificationsSection() {
     }));
 
   const change = async (next: boolean) => {
-    // The last value the worker confirmed, so overlapping changes that fail all go back to it.
     saved.current ??= enabled;
     setNotifications(next);
     try {
       await client.call("settings.update", { notifications: next });
       saved.current = next;
     } catch {
-      // Only this field goes back: a theme or language chosen meanwhile stays.
       setNotifications(saved.current);
       toast.error(t("settings.saveFailed"));
     }

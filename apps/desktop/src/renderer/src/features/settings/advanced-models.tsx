@@ -59,7 +59,6 @@ function Option({ model }: { model: ModelInfo }) {
   );
 }
 
-/** The model picker, closed until opened: the recommended model and the smaller ones this computer can also run. Absent when there is no choice. */
 export function AdvancedModels({ models }: { models: readonly ModelInfo[] }) {
   const t = useT();
   const options = models.filter((model) => model.role === "generative");

@@ -1,6 +1,5 @@
 export type PlotPoint = { x: number; y: number };
 
-/** Points of a series on a width by height plot: first value at the left edge, last at the right (a lone value sits at the right, today), zero at the bottom. Negative and non-finite values count as zero. `inset` keeps the stroke inside the plot. */
 export function plotPoints(
   values: number[],
   width: number,
@@ -22,7 +21,6 @@ export function linePath(points: PlotPoint[]): string {
     .join(" ");
 }
 
-/** The area under the line, down to the bottom edge. */
 export function areaPath(points: PlotPoint[], width: number, height: number): string {
   return `${linePath(points)} L${width} ${height} L0 ${height} Z`;
 }

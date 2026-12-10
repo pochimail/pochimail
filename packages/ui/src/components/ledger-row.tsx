@@ -4,7 +4,6 @@ import type * as React from "react";
 
 const ledgerBarVariants = cva("h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-muted", {
   variants: {
-    // The fill color: one per email type (ADR 0016), or the neutral default.
     tone: {
       neutral: "[&>span]:bg-foreground-tertiary",
       personal: "[&>span]:bg-type-personal",
@@ -20,13 +19,9 @@ const ledgerBarVariants = cva("h-1.5 w-32 shrink-0 overflow-hidden rounded-full 
 type LedgerRowProps = Omit<React.ComponentProps<"li">, "children"> &
   VariantProps<typeof ledgerBarVariants> & {
     label: React.ReactNode;
-    /** Number of emails; formatted with `locale`. */
     count: number;
-    /** Already formatted size, e.g. "1.2 GB". */
     size?: string;
-    /** 0 to 1: shows the proportional bar (hidden when the row is narrower than 760px). */
     share?: number | undefined;
-    /** A small figure after the count, such as a sparkline. */
     trend?: React.ReactNode;
     locale?: string;
   };

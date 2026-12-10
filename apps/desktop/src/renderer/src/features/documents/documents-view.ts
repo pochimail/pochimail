@@ -1,7 +1,6 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 
-/** The poses Pochi takes on this screen: he never leans toward a row here. */
 type Pose = Exclude<PochiState, "lookToward">;
 
 import type { OutputOf } from "#shared/ipc/contract.ts";
@@ -22,7 +21,6 @@ export type SaveAnswer =
 
 const unsavedIn = (kind: Pick<KindRow, "count" | "saved">) => kind.count - kind.saved;
 
-/** How many documents there are, how many are not saved, and whether one of those has nowhere to go. */
 export function summaryOf(found: Kinds) {
   const unsaved = found.kinds.reduce((total, kind) => total + unsavedIn(kind), 0);
   return {
@@ -44,7 +42,6 @@ export type Says =
   | { readonly kind: "saved-some"; readonly saved: number; readonly failed: number }
   | { readonly kind: "no-folder" | "save-failed" | "save-busy" | "folder-failed" };
 
-/** `retry` reads the counts again; `retry-save` runs the save that failed again. */
 export type Action = "save" | "choose-folder" | "retry" | "retry-save" | "none";
 
 export interface Pochi {
@@ -59,7 +56,6 @@ const pochi = (says: Says, state: Pose, action: Action = "none"): Pochi => ({
   action,
 });
 
-/** What Pochi tells about the answer to a save. */
 function afterSave(answer: SaveAnswer): Pochi {
   if (answer.status === "no-folder") return pochi({ kind: "no-folder" }, "idle", "choose-folder");
   if (answer.status === "failed") return pochi({ kind: "save-failed" }, "idle", "retry-save");
@@ -70,15 +66,10 @@ function afterSave(answer: SaveAnswer): Pochi {
   return pochi({ kind: "saved", count: saved }, "celebrate");
 }
 
-/**
- * The one sentence of the screen, its pose and its one action: a number and the reason for it. A save just made
- * comes first; then what the person has: documents to save, all saved, emails still being read, or nothing yet.
- */
 export function pochiSays(input: {
   readonly status: "loading" | "error" | "no-account" | "ready";
   readonly found?: Kinds | undefined;
   readonly answer?: SaveAnswer | undefined;
-  /** The folder dialog's choice could not be kept. */
   readonly folderFailed?: boolean;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
@@ -95,12 +86,10 @@ export function pochiSays(input: {
     : pochi({ kind: "unsaved", count: unsaved }, "idle", "save");
 }
 
-/** The kind to show first: the first with something to save, else the first with documents. */
 export function firstKind(kinds: readonly KindRow[]): DocumentKind | undefined {
   return (kinds.find((kind) => unsavedIn(kind) > 0) ?? kinds.find((kind) => kind.count > 0))?.kind;
 }
 
-/** A kind to show when the asked one is missing or has no document. */
 export function shownKind(kinds: readonly KindRow[], asked: DocumentKind | undefined) {
   return kinds.some((kind) => kind.kind === asked && kind.count > 0) ? asked : firstKind(kinds);
 }
@@ -108,14 +97,12 @@ export function shownKind(kinds: readonly KindRow[], asked: DocumentKind | undef
 type MonthState = "saved" | "missing" | "none";
 
 export interface Month {
-  /** 1 for January to 12 for December. */
   readonly month: number;
   readonly state: MonthState;
   readonly count: number;
   readonly saved: number;
 }
 
-/** Saved when all of a month's documents are saved, only in Gmail when one is not, none when the month is empty. */
 export function monthsOf(months: IssuerRow["months"]): Month[] {
   const stateOf = (each: IssuerRow["months"][number]): MonthState => {
     if (each.count === 0) return "none";
@@ -124,20 +111,17 @@ export function monthsOf(months: IssuerRow["months"]): Month[] {
   return months.map((each, at) => ({ ...each, month: at + 1, state: stateOf(each) }));
 }
 
-/** What the screen is waiting on or showing, before the data says more. */
 export function loadStatus(input: { readonly noAccount: boolean; readonly failed: boolean }) {
   if (input.noAccount) return "no-account";
   return input.failed ? "error" : "ready";
 }
 
 export interface SaveGroup {
-  /** The folder's own kind, or null for the default folder shared by the kinds that have none. */
   readonly kind: DocumentKind | null;
   readonly folder: string;
   readonly counts: readonly { readonly kind: DocumentKind; readonly unsaved: number }[];
 }
 
-/** What "Save all" will write, by destination: a group for each kind with its own folder, one for the default folder. */
 export function saveGroups(kinds: readonly KindRow[]): SaveGroup[] {
   const groups: SaveGroup[] = [];
   for (const row of kinds) {

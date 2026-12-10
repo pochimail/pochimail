@@ -1,4 +1,3 @@
-/** Sender row and confirmation copy shared by the sections, per locale. Plain objects, so the catalogs can spread it in. */
 export const reviewListMessages = {
   en: {
     "review.row.unknownSender": { text: "Unknown sender", params: [] },

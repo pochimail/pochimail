@@ -8,7 +8,6 @@ export type RowCopy = {
   readonly action: string;
 };
 
-/** The words of one plan row: what, how many (in the sentence), why, and the one action. */
 export const rowCopy = (item: PlanItem, t: T): RowCopy => {
   switch (item.id) {
     case "waiting":
@@ -50,20 +49,17 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
   }
 };
 
-/** What a row says it frees: a clean-up with a known size. */
 export const sizeOf = (item: PlanItem, t: T): string | undefined =>
   item.kind === "cleanup" && item.size > 0 ? sizeLabel(item.size, t) : undefined;
 
 export type HeadlineCopy = {
   readonly title: string;
   readonly detail: string | undefined;
-  /** The one button and the words beside it; absent when Pochi points to nothing. */
   readonly action:
     | { readonly label: string; readonly note: string; readonly target: PlanItem }
     | undefined;
 };
 
-/** Pochi's count while a scan runs; Overview rolls `read` up as the scan goes, so every frame says the same sentence. */
 export const readingTitle = (read: number, found: number, t: T): string =>
   t("overview.pochi.reading.title", { read, found });
 
@@ -96,10 +92,6 @@ const titleOf = (line: PochiLine, t: T): { title: string; detail?: string } => {
   }
 };
 
-/**
- * Pochi's sentence and her one action. Leading with a row, her sentence is the row's and the note its reason; on the
- * first visit the note names the row her button opens.
- */
 export const headlineCopy = ({ line, lead }: Today, t: T): HeadlineCopy => {
   const { title, detail } = titleOf(line, t);
   if (lead === undefined) return { title, detail, action: undefined };

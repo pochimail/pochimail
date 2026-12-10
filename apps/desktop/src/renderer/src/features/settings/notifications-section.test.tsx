@@ -10,7 +10,6 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 
 afterEach(cleanup);
 
-/** A real RPC server behind the public App entry point; `failUpdates` makes every settings.update fail. */
 function fakeApp(notifications: boolean) {
   const { port1, port2 } = new MessageChannel();
   port1.start();

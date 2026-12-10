@@ -11,13 +11,11 @@ import { primaryAction } from "./model-action.ts";
 import { modelStateText } from "./model-state-text.ts";
 import { useModelActions } from "./use-model-actions.ts";
 
-/** The model Pochi answers with: the generative one when the tier has it, else whatever is in use. */
 const modelInUse = (status: ModelsStatus): ModelInfo | undefined => {
   const inUse = status.models.filter((model) => model.inUse);
   return inUse.find((model) => model.role === "generative") ?? inUse[0];
 };
 
-/** Settings › AI model, first row: one plain sentence, the model in use with its state and size, and the one action that fits its state. */
 export function AiModelSummary({ status }: { status: ModelsStatus }) {
   const t = useT();
   const locale = useLocale();

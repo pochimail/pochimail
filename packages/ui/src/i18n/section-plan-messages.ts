@@ -1,4 +1,3 @@
-/** Cleanup section copy per locale: the sender panel, the plan, its confirmation and what it did. Plain objects, so the catalogs can spread it in. */
 export const sectionPlanMessages = {
   en: {
     "section.panel.close": { text: "Close", params: [] },

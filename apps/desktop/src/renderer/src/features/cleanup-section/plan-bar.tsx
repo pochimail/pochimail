@@ -15,7 +15,6 @@ import type { PlanSummary } from "./section-plan.ts";
 
 const emailsOf = (summary: PlanSummary) => summary.archive.emails + summary.trash.emails;
 
-/** The plan in one line: senders, emails, and the space it frees only when Trash is in it (ADR 0012). */
 function headline(summary: PlanSummary, t: T): string {
   return [
     t("section.plan.senders", { count: summary.senders }),
@@ -28,7 +27,6 @@ function headline(summary: PlanSummary, t: T): string {
     .join(" · ");
 }
 
-/** The act in words, as the bar's button and the confirm button say it. */
 function actText(act: PlanAct, t: T): string {
   switch (act.kind) {
     case "unsubscribeOnly":
@@ -40,7 +38,6 @@ function actText(act: PlanAct, t: T): string {
   }
 }
 
-/** The act with who it comes from: the confirmation's heading. */
 function actTitle(act: PlanAct, t: T): string {
   switch (act.kind) {
     case "unsubscribeOnly":
@@ -60,7 +57,6 @@ function Consequence({ icon: Icon, children }: { icon: LucideIcon; children: Rea
   );
 }
 
-/** Where the mail goes and what can be undone, one line per decision, said before anything moves. */
 function Consequences({ summary, t }: { summary: PlanSummary; t: T }) {
   const moves = emailsOf(summary) > 0;
   return (
@@ -95,10 +91,6 @@ function Consequences({ summary, t }: { summary: PlanSummary; t: T }) {
   );
 }
 
-/**
- * The plan, sticky at the bottom of the section: one line and its act, then one inline confirmation that names the same
- * act and counts, then real progress while it runs. Hidden while the plan is empty.
- */
 export function PlanBar({
   summary,
   busy,
@@ -108,7 +100,6 @@ export function PlanBar({
 }: {
   readonly summary: PlanSummary;
   readonly busy: boolean;
-  /** Emails moved so far by the running plan. */
   readonly moved: number;
   readonly onConfirm: () => void;
   readonly t: T;

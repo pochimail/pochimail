@@ -6,25 +6,18 @@ import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
 type SenderBox = ChartPoint & {
-  /** Pochi's pick: the box is striped. Say what a pick means in the map's caption and in `valueLabel`. */
   pick?: boolean;
-  /** The box whose sender is open beside the map: outlined, and pressed for assistive tech. */
   selected?: boolean;
 };
 
 type SmallerSenders = ChartPoint & {
-  /** How many of the grouped senders are picks, in words, e.g. "6 picks". Leave it out when there are none. */
   picks?: string | undefined;
 };
 
 type SenderMapProps = Omit<React.ComponentProps<"div">, "children" | "onSelect"> & {
-  /** The senders that get their own box (see `splitTail`). `label` is the name, `valueLabel` the count in words. */
   senders: SenderBox[];
-  /** The one box that groups the long tail, with its own words. It is not a button: say in `valueLabel` where those senders are. */
   smaller?: SmallerSenders | undefined;
-  /** Gets the `id` of the box that was chosen. */
   onSelect: (id: string) => void;
-  /** What the map shows, read with its table. */
   children: React.ReactNode;
 };
 
@@ -43,7 +36,6 @@ const toneClass: Record<Tone, string> = {
   smaller: "border-dashed border-ink-3 text-muted-foreground",
 };
 
-/** Where a box sits in the map, in percent of the map. */
 const placeOf = (box: TreemapBox): React.CSSProperties => ({
   left: pct(box.x, MAP_WIDTH),
   top: pct(box.y, MAP_HEIGHT),
@@ -60,7 +52,6 @@ type BoxFaceProps = {
   children?: React.ReactNode;
 };
 
-/** What a box shows: its name and its count, striped when it is a pick. */
 function BoxFace({ tone, point, hatchId, selected, children }: BoxFaceProps) {
   return (
     <span
@@ -92,7 +83,6 @@ function BoxFace({ tone, point, hatchId, selected, children }: BoxFaceProps) {
   );
 }
 
-/** A squarified treemap: one box per sender, area = emails, striped when it is Pochi's pick, the long tail in one dashed box. Every sender box is a button; the tail box only shows. */
 function SenderMap({ senders, smaller, onSelect, children, className, ...props }: SenderMapProps) {
   const hatchId = React.useId();
   const entries = [...senders, ...(smaller ? [smaller] : [])];

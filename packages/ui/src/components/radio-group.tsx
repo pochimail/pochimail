@@ -39,7 +39,6 @@ function RadioGroupItem({
   );
 }
 
-/** A segment of the Settings.html Theme control: the whole item is the hit area, no radio circle. */
 function SegmentedRadioItem({
   className,
   children,

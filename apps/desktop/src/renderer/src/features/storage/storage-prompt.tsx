@@ -15,15 +15,8 @@ const STEP_FOR_STATUS: Record<StorageStatus, Step> = {
   blocked: "blocked",
 };
 
-/**
- * Asks main how the local data is protected before the app is usable (ADR 0005): a passphrase first, "store without
- * protection" only as a second, explicit choice, and the passphrase again on later launches. It cannot be dismissed:
- * the worker does not start until the question is answered. When the key cannot be produced, or main cannot even be
- * asked, it says so instead of leaving a blank window. With nothing to ask it renders nothing.
- */
 export function StoragePrompt({ storage }: { storage: StorageApi }) {
   const [attempt, setAttempt] = useState(0);
-  // Trying again remounts the prompt, which asks main again.
   return <PromptSteps key={attempt} storage={storage} onRetry={() => setAttempt((n) => n + 1)} />;
 }
 

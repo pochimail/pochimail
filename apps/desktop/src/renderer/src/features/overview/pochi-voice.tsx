@@ -3,7 +3,6 @@ import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 import type { PochiMood } from "./plan-view.ts";
 
-/** Pochi in the page header, with the one thing he says as its children: `PochiVoiceTitle`, `PochiVoiceDetail`, then any action. */
 export function PochiVoice({
   state,
   children,

@@ -3,7 +3,6 @@ import { useSearch } from "@tanstack/react-router";
 import { queryKeys } from "./query/keys.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
-/** The accounts and the switcher's selection (`?account=`): `accountIds` is the one account, or all of them. */
 export function useSelectedAccounts() {
   const client = useWorkerClient();
   const { account } = useSearch({ strict: false });

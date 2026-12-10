@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "./query/keys.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
-/** What to call this computer in words ("Mac", "PC", else "device"): the name is "device" until the worker has answered. */
 export function useDeviceLabel(): string {
   const client = useWorkerClient();
   const locale = useLocale();

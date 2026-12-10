@@ -15,10 +15,8 @@ const LEGEND = [
   ["none", "documents.legend.none"],
 ] as const;
 
-/** The months named above the strips, each over its own mark: Jan, Apr, Jul and Oct; twelve names do not fit. */
 const QUARTERS = [0, 3, 6, 9] as const;
 
-/** The issuers of the shown kind and year, a stack each, with the months above them and what the marks mean below. */
 export function IssuerSection({
   kind,
   years,

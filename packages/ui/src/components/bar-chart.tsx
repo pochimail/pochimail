@@ -4,13 +4,11 @@ import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
 type BarPoint = ChartPoint & {
-  /** Pochi would act on this one: striped and outlined in the pick color. */
   pick?: boolean;
 };
 
 type BarChartProps = Omit<React.ComponentProps<"figure">, "children"> & {
   data: BarPoint[];
-  /** What the chart shows, read with its table. */
   children: React.ReactNode;
 };
 
@@ -18,12 +16,9 @@ const WIDTH = 320;
 const HEIGHT = 96;
 const GAP = 4;
 const RADIUS = 3;
-/** A bar that is not zero stays visible next to one a thousand times taller. */
 const MIN_BAR = 2;
-/** One or two bars stay bars, not slabs. */
 const MAX_BAR_WIDTH = 64;
 
-/** Bars on a zero baseline, tallest at full height, at most 64 wide. Ink, except Pochi's picks. Gaps shrink so many bars still fit. */
 function BarChart({ data, children, className, ...props }: BarChartProps) {
   const pickId = React.useId();
   const values = data.map((point) => (Number.isFinite(point.value) ? Math.max(0, point.value) : 0));

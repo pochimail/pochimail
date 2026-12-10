@@ -25,7 +25,6 @@ const ICON = {
   other: Archive,
 } as const;
 
-/** Some or all of it did not go through, or its undo did not: the row asks for a look. */
 const needsLook = (entry: ActivityEntry) =>
   entry.outcome === "partial" || entry.outcome === "failed" || entry.undoFailed;
 
@@ -61,7 +60,6 @@ const detailOf = (entry: ActivityEntry, t: T): string => {
     : t("activity.restored.detail");
 };
 
-/** What stands at the end of a row: Undo for what changed, or why there is none. */
 function Trailing({
   entry,
   busy,
@@ -102,7 +100,6 @@ function Trailing({
   return null;
 }
 
-/** Changed solid, not changed hatched: the title says the same in words, so the meter is not read. */
 function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
   const rest = entry.messageCount - entry.changedCount;
   return (
@@ -123,7 +120,6 @@ function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
   );
 }
 
-/** One confirmation as one row: what happened, across its accounts, the time and the way back. Counts only, never mail content. */
 export function ActivityRow({
   entry,
   time,

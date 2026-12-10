@@ -5,7 +5,6 @@ import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { fillSenders, SENDER_FILL } from "./sender-fill.ts";
 
-/** A worker whose `review.indexSenders` answers each batch with the next of `batches`; an Error is thrown. */
 const fakeWorker = (batches: (number | Error)[]) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();

@@ -23,10 +23,6 @@ import { storageMessages } from "./storage-messages.ts";
 import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
-/**
- * Japanese catalog. Polite です・ます register, natural product Japanese, no machine-literal
- * phrasing. "Pochimail" and "Pochi" stay untranslated. Typed against the English keys.
- */
 export const ja = {
   ...sizeMessages.ja,
   ...errorMessages.ja,

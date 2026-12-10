@@ -17,7 +17,6 @@ function ErrorState({ error }: { error: Error }) {
   );
 }
 
-/** Catches render failures and shows the shared error state instead of a blank window. */
 export class AppErrorBoundary extends Component<Props, State> {
   override state: State = { error: null };
 
@@ -26,7 +25,6 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    // Structured, no mail data. The console is local-only in the desktop app.
     console.error(
       JSON.stringify({
         event: "renderer-error",

@@ -1,4 +1,3 @@
-/** Documents screen copy: the library, the kinds and what Pochi says per locale. Plain objects, so the catalogs can spread it in. */
 export const documentsMessages = {
   en: {
     "documents.loading": { text: "Loading your documents", params: [] },

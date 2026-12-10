@@ -15,7 +15,6 @@ const segment = (
   pattern,
 });
 
-/** The full mailbox of the design: 104,882 emails, four acts and what stays. */
 const mailbox: SpaceSegment[] = [
   segment("archive", "Archive", 31260),
   segment("unsubscribe", "Unsubscribe", 9840),

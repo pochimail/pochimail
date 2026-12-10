@@ -65,7 +65,6 @@ function AccountRow({ account }: { account: SettingsAccount }) {
   );
 }
 
-/** Settings › Accounts: one row per connected account, with Reconnect when it lost access and Remove. */
 export function AccountsSection() {
   const client = useWorkerClient();
   const t = useT();

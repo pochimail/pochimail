@@ -10,14 +10,12 @@ import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import type { SectionTotals } from "./section-plan.ts";
 import type { PlanOutcome } from "./use-section-actions.ts";
 
-/** The section after this one, once its plan is done: alerts, newsletters, promotions, then none. */
 const NEXT: Record<CleanupType, CleanupType | null> = {
   notification: "newsletter",
   newsletter: "promotion",
   promotion: null,
 };
 
-/** Pochi next to the one thing he says about this section, with at most one action. */
 function PochiLine({
   state,
   children,
@@ -40,7 +38,6 @@ function PochiLine({
   );
 }
 
-/** "Done": what the plan did, with its Undo in the sentence; an unsubscribe cannot be taken back (ADR 0013). */
 function DoneSentence({
   outcome,
   canUndo,
@@ -65,7 +62,6 @@ function DoneSentence({
   );
 }
 
-/** What Pochi says before anything is decided: his pre-picks in one sentence, or that the senders are the person's call. */
 const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
   totals.sure.senders > 0
     ? t(`section.pochi.${type}`, {
@@ -75,7 +71,6 @@ const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
       })
     : t("section.pochi.none", { count: totals.call.senders });
 
-/** The link to the next section once a plan is done. */
 function NextSection({ type, t }: { readonly type: CleanupType; readonly t: T }) {
   const next = NEXT[type];
   if (next === null) return null;
@@ -88,7 +83,6 @@ function NextSection({ type, t }: { readonly type: CleanupType; readonly t: T })
   );
 }
 
-/** Pochi's line for a section: his picks, then thinking while the plan runs, then what it did with its Undo. */
 export function SectionVoice({
   type,
   totals,
@@ -102,10 +96,8 @@ export function SectionVoice({
   readonly type: CleanupType;
   readonly totals: SectionTotals;
   readonly busy: boolean;
-  /** A batch of the senders' domains is being stored: rows may still change keys. */
   readonly senders: { readonly preparing: boolean };
   readonly outcome: PlanOutcome | null;
-  /** The plan was taken back: Undo is gone. */
   readonly undone: boolean;
   readonly onUndo: (batchIds: readonly string[]) => void;
   readonly t: T;

@@ -1,7 +1,6 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
-/** The frame of a real first page, made on this device: a paper-shaped box that keeps the page in greyscale. The page is its child (an image). Decorative: the row it sits in carries the words. */
 function DocPreview({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -16,7 +15,6 @@ function DocPreview({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-/** Pages piled behind one preview or placeholder, for an issuer with more than one document. Decorative. */
 function DocPreviewStack({ className, children, ...props }: React.ComponentProps<"span">) {
   return (
     <span

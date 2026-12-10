@@ -12,11 +12,6 @@ import { WeeklyChart } from "./weekly-chart.tsx";
 
 const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash"];
 
-/**
- * The sender open beside the map or the list: its figures, its weekly chart, what the plan does with it, Open in Gmail,
- * and the quiet actions that act at once (move to another type, add to a topic).
- * A protected sender asks for an explicit confirm line before any decision (ADR 0012).
- */
 function SenderPanel({
   row,
   name,
@@ -32,15 +27,12 @@ function SenderPanel({
   readonly name: string;
   readonly type: EmailType;
   readonly decision: Decision | null;
-  /** The Google account's address, when the sender can be searched in Gmail by its domain. */
   readonly gmailAccount: string | undefined;
   readonly onDecide: (decision: Decision | null) => void;
   readonly onClose: () => void;
-  /** The sender's mail moved out of the section, or came back. */
   readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {
-  // Read from the row as it is now, never fixed at mount: a sender that turns protected while open asks again.
   const [accepted, setAccepted] = useState(false);
   const confirmed = row.confidence !== "protected" || accepted || decision !== null;
   const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
@@ -116,7 +108,6 @@ function SenderPanel({
   );
 }
 
-/** The panel of the sender the person opened, named and with its Google account for Open in Gmail; nothing when none is open. */
 export function OpenedSender({
   row,
   accounts,
@@ -133,7 +124,6 @@ export function OpenedSender({
   readonly decisionOf: (row: SectionRow) => Decision | null;
   readonly onDecide: (row: SectionRow, decision: Decision | null) => void;
   readonly onClose: () => void;
-  /** The sender's mail moved out of the section, or came back. */
   readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {

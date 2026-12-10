@@ -1,4 +1,3 @@
-/** What is new since the last check: the Overview's headline and ledger, the sidebar's "+n" and the done toast, per locale. */
 export const whatsNewMessages = {
   en: {
     "new.badge": { text: "+{count, number}", params: ["count"] },

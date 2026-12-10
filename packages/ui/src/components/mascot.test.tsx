@@ -55,7 +55,6 @@ describe("Mascot public behavior", () => {
         <Mascot pose="default" />
       </MotionProvider>,
     );
-    // The board's blink scales eye groups, never the whole flat image.
     expect(html).not.toContain("animate-pochi-blink");
     expect(html.match(/data-slot="mascot-lid"/g)).toHaveLength(2);
     expect(html).toContain('data-slot="mascot-image"');
@@ -99,7 +98,6 @@ describe("Mascot public behavior", () => {
     expect(night).toContain("bg-mascot-rim");
     // Guards: a file URL mask, which Chromium refuses to fetch from file:// (the packaged app), so the rim would never render.
     expect(night).toMatch(/mask-image: url\((?:&quot;|"|')?data:image\/png;base64,/);
-    // Saving has no dark art, so it has no rim either.
     expect(renderMarkup(<Mascot pose="saving" />)).not.toContain('data-slot="mascot-rim"');
   });
 

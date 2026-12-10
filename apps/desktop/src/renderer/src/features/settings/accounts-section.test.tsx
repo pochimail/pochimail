@@ -34,7 +34,6 @@ const setup = (
       accounts.splice(0, accounts.length, ...accounts.filter((a) => a.id !== accountId));
     return removal;
   });
-  // Every screen that listens (the AI model section too) gets the event.
   const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -90,7 +89,6 @@ const confirmRemoval = async (address: string) => {
   return within(await screen.findByRole("dialog", { name: `Remove ${address}?` }));
 };
 
-// The first render of the app loads its lazy screens; pay for that once, here, so no test's own wait depends on a cold machine.
 beforeAll(async () => {
   setup([ANN]);
   await screen.findByRole("region", { name: "Accounts" }, { timeout: 30_000 });

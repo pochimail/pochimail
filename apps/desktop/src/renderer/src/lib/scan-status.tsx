@@ -6,12 +6,10 @@ import { queryKeys } from "./query/keys.ts";
 import type { LastRun, ScanJob } from "./scan-status-types.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
-/** At most one figure refresh per interval while events stream in; between refreshes the old figures stay on screen. */
 const REFRESH_EVERY_MS = 1000;
 
 type ScanState = {
   readonly jobs: readonly ScanJob[];
-  /** The newest scan that finished: seen ending in this session, else the newer of the record in `last-scan-store` (localStorage) and the worker's `digest.get` `generatedAt`. */
   readonly lastRun: LastRun | null;
   readonly progress: Readonly<Record<string, SeenProgress>>;
 };
@@ -21,25 +19,16 @@ const ScanStateContext = createContext<ScanState | undefined>(undefined);
 type ScanAction = () => Promise<void>;
 
 export type ScanStatus = {
-  /** Whether the worker has a running or paused scan for these accounts. */
   readonly active: boolean;
-  /** Read from the worker's jobs, so it survives leaving the screen and reloads. */
   readonly paused: boolean;
-  /** 0 to 100; 0 while no total is known. */
   readonly percent: number;
   readonly processed: number;
-  /** `null` while any account cannot say how many emails it has. */
   readonly total: number | null;
-  /** The newest scan that finished: seen ending in this session, else the newer of the record in `last-scan-store` (localStorage) and the worker's `digest.get` `generatedAt`. */
   readonly lastRun: LastRun | null;
   pause: ScanAction;
   resume: ScanAction;
 };
 
-/**
- * One owner of the worker's live scan state for the whole shell. It reads `scan.status`, listens to `scan.progress`
- * once per account, and derives every screen's status from that shared state.
- */
 export function ScanStatusProvider({ children }: { children: ReactNode }) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
@@ -56,7 +45,6 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     enabled: accountIds.length > 0,
   });
 
-  // A new scan of an account that finished earlier counts from its own events, not from the old `done`.
   const live = [...new Set(jobs.data?.map((job) => job.accountId))];
   const [liveBefore, setLiveBefore] = useState<readonly string[]>([]);
   if (live.join("\u0000") !== liveBefore.join("\u0000")) {
@@ -87,7 +75,6 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
         "scan.progress",
         { accountId },
         (event) => {
-          // A finished account keeps its last event: the count it reached stays in the sum.
           const seen = { event, at: Date.now() };
           setProgress((all) => ({ ...all, [accountId]: seen }));
           if (event.phase === "done") {
@@ -107,7 +94,6 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     };
   }, [client, queryClient, key]);
 
-  // The worker's newest digest says when a scan ended even if this screen opened afterwards.
   const digest = useQuery({
     queryKey: queryKeys.digest(),
     queryFn: () => client.call("digest.get", {}),
@@ -133,24 +119,18 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   return <ScanStateContext.Provider value={value}>{children}</ScanStateContext.Provider>;
 }
 
-/** Each account's last scan event seen in this session, finished ones included. */
 export function useSeenProgress(): Readonly<Record<string, SeenProgress>> {
   const state = useContext(ScanStateContext);
   if (state === undefined) throw new Error("useSeenProgress requires ScanStatusProvider");
   return state.progress;
 }
 
-/** The accounts with a running or paused scan, whichever accounts are selected. */
 export function useLiveScanAccountIds(): readonly string[] {
   const state = useContext(ScanStateContext);
   if (state === undefined) throw new Error("useLiveScanAccountIds requires ScanStatusProvider");
   return [...new Set(state.jobs.map((job) => job.accountId))];
 }
 
-/**
- * The live scan state of the given accounts, derived from the shell's single subscription set. Pause and resume
- * still act through the worker, on the live jobs of these accounts only.
- */
 export function useScanStatus(accountIds: readonly string[]): ScanStatus {
   const state = useContext(ScanStateContext);
   const client = useWorkerClient();
@@ -158,8 +138,6 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
   if (state === undefined) throw new Error("useScanStatus requires ScanStatusProvider");
 
   const live = state.jobs.filter((job) => accountIds.includes(job.accountId));
-  // Every account of this scan: still live, or finished in this session. A finished account leaves the worker's live
-  // jobs but its count stays in the sum, so the number only ever goes up while the others carry on.
   const events = Object.values(state.progress)
     .map(({ event }) => event)
     .filter(

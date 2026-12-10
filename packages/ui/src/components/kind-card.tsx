@@ -1,7 +1,6 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
-/** One kind of document: its glyph, name and count, how much is saved and where it goes. The whole card selects the kind, so a card that can be shown answers hover and the shown one wears a 2 px ink border; the foot's own controls (the folder's Change) sit above it, so no control sits inside another. */
 function KindCard({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -15,7 +14,6 @@ function KindCard({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** The selecting part of a card: pass `aria-pressed`. Its children lay out the glyph, the name and the count; its click area covers the whole card. */
 function KindCardSelect({ className, ...props }: React.ComponentProps<"button">) {
   return (
     <button
@@ -31,12 +29,10 @@ function KindCardSelect({ className, ...props }: React.ComponentProps<"button">)
 }
 
 type KindCardBarProps = Omit<React.ComponentProps<"span">, "children"> & {
-  /** How much is saved, out of `max`. */
   value: number;
   max: number;
 };
 
-/** How much of a kind is saved, as a track and a fill. Decorative: the same numbers are written in text. */
 function KindCardBar({ value, max, className, ...props }: KindCardBarProps) {
   const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
@@ -57,7 +53,6 @@ function KindCardBar({ value, max, className, ...props }: KindCardBarProps) {
   );
 }
 
-/** Where a kind is saved to, with the control that changes it. */
 function KindCardDestination({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

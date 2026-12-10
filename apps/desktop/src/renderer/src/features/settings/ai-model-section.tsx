@@ -12,7 +12,6 @@ import { modelStateText } from "./model-state-text.ts";
 import { SettingsSection } from "./settings-section.tsx";
 import { useModelActions } from "./use-model-actions.ts";
 
-/** One model in use: what it is, how big it is on disk, its state, and what can be done to it. */
 function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus }) {
   const t = useT();
   const actions = useModelActions();
@@ -74,11 +73,6 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
   );
 }
 
-/**
- * Settings › AI model (#314): one plain row (the model in use, its state and size, the one action for its state);
- * everything technical (each model, the tier, delete, the choice of a smaller model) sits under Details. Hidden when
- * there is no model host (demo) or the tier is not known yet.
- */
 export function AiModelSection() {
   const t = useT();
   const status = useModelsStatus();

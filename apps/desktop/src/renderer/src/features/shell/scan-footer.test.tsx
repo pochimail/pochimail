@@ -25,7 +25,6 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
   port2.start();
   const state = {
     jobs: [...jobs],
-    /** When the worker's newest digest was generated: a scan ended then. */
     digestAt: undefined as string | undefined,
     calls: [] as string[],
     failStart: false,
@@ -304,7 +303,6 @@ describe("scan status line", () => {
     await waitFor(() => expect(statusOf()).toBe("offline"));
     state.appEvents({ type: "ScanCompleted", accountId: "a1", processed: 5 });
     state.jobs = [{ accountId: "a2", jobId: "job-a2", status: "paused", processed: 3 }];
-    // Events arrive in order, so the completion has been seen when this Online is.
     state.appEvents({ type: "Online" });
     await waitFor(() => expect(state.calls).toEqual(["start:a3"]));
     expect(state.calls).not.toContain("resume:job-a2");

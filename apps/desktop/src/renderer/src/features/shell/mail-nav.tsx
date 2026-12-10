@@ -27,10 +27,8 @@ const TYPE_NAV: Record<
   promotion: { label: TYPE_LABELS.promotion, icon: TagIcon },
 };
 
-/** An empty section stays listed and clickable; only its decorative icon is dimmed, so its label and its 0 keep full contrast, and its name says it is empty. */
 const DIMMED = "opacity-60";
 
-/** The inside of a sidebar link: icon, label, what is new since the last check (when any) and email count. */
 function RowContent({
   icon: Icon,
   label,
@@ -55,7 +53,6 @@ function RowContent({
   );
 }
 
-/** The cleanup types, each with its count (0 when it has no email), in the fixed order of ADR 0016. */
 export function TypeItems({
   counts,
   pathname,
@@ -64,9 +61,7 @@ export function TypeItems({
 }: {
   counts: Readonly<Partial<Record<EmailType, number>>> | undefined;
   pathname: string;
-  /** New since the last check and not opened yet, per type. */
   fresh: Readonly<Partial<Record<EmailType, number>>> | undefined;
-  /** Emails with no type yet: said plainly under the types, never counted as one of them. */
   unclassified?: number;
 }) {
   const t = useT();
@@ -107,7 +102,6 @@ export function TypeItems({
   );
 }
 
-/** Every topic that exists, with its count; the group is absent only while no topic exists. */
 export function TopicsGroup({
   topics,
   pathname,

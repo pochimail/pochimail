@@ -29,20 +29,16 @@ const poses = {
 
 export type MascotPose = keyof typeof poses;
 
-/** The dark-mode art of a pose, shown instead of the light art under `.dark` (same face, same glasses, same eye positions). `night` is the default pose's dark art, and also a pose of its own. Saving keeps its colour in both. */
 const darkPoses: Partial<Record<MascotPose, readonly [string, string]>> = {
   default: [nightPose, nightPose2x],
   happy: [nightHappyPose, nightHappyPose2x],
   reading: [nightReadingPose, nightReadingPose2x],
 };
 
-/** Alpha masks scaled by CSS (so no 1x) for charcoal poses, painted behind the art with the `mascot-rim` token in dark mode. Inlined as data URIs: Chromium fetches CSS masks in CORS mode, which fails from file://. */
 const rims: Partial<Record<MascotPose, string>> = { night: nightRim };
 
-/** Only these poses have open eyes; smiles and sleeping faces must never blink. */
 const OPEN_EYE_POSES: ReadonlySet<MascotPose> = new Set<MascotPose>(["default", "reading"]);
 
-/** Timings live in lib/motion.ts (Motion.dc.html is the source of truth). */
 export const MASCOT_BREATHING_DURATION_MS = MOTION.mascotBreathingMs;
 export const MASCOT_BLINK_DURATION_MS = MOTION.mascotBlinkMs;
 export const MASCOT_FOUND_DURATION_MS = MOTION.mascotFoundMs;
@@ -56,7 +52,6 @@ const idlePoseClasses: Record<MascotIdlePose, string> = {
   tilt: "animate-pochi-tilt",
 };
 
-/** One subtle flourish at a time, then a long randomized pause. No timers at all while disabled or hidden. */
 function useMascotIdle(enabled: boolean): MascotIdlePose | null {
   const [pose, setPose] = React.useState<MascotIdlePose | null>(null);
 
@@ -97,7 +92,6 @@ const artFor = (pose: MascotPose) => {
   return { light: poses[pose], dark, rim: rims[pose] ?? (dark ? nightRim : undefined) };
 };
 
-/** The pose's light art, plus its dark art when it has one: CSS (`.dark`) picks, so no theme state is read here. */
 function PoseImages({
   light,
   dark,
@@ -131,7 +125,6 @@ function PoseImages({
 
 const ShowPochiContext = React.createContext(true);
 
-/** "Show Pochi" setting. The Animations setting comes from MotionProvider (one writer); Pochi reads it through useMotionEnabled. */
 function MascotProvider({
   showPochi = true,
   children,
@@ -152,13 +145,9 @@ const mascotVariants = cva("block h-auto select-none", {
 type MascotProps = Omit<React.ComponentProps<"span">, "children"> &
   VariantProps<typeof mascotVariants> & {
     pose?: MascotPose;
-    /** Local override; hidden when this or the provider's `showPochi` is false. */
     show?: boolean;
-    /** Local override for the Animations preference (context default). */
     animations?: boolean;
-    /** One-shot "finds something" reaction (squish-bounce). */
     reaction?: "found";
-    /** Decorative by default; set when Pochi carries meaning. */
     alt?: string;
   };
 

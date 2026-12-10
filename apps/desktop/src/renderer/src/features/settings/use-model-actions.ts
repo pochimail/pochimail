@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
-/** What a person can do to the models; each asks the worker, then the status is read again. */
 export function useModelActions() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
@@ -18,12 +17,10 @@ export function useModelActions() {
     verify: () => run(() => client.call("models.verify")),
     retry: () => run(() => client.call("models.retry")),
     remove: (modelId: string) => run(() => client.call("models.delete", { modelId })),
-    /** `null`: back to the recommended model. */
     select: (modelId: string | null) =>
       run(async () => {
         if (!(await client.call("models.select", { modelId }))) throw new Error("refused");
       }),
-    /** Deletes the files, then downloads them again. */
     redownload: (modelId: string) =>
       run(async () => {
         await client.call("models.delete", { modelId });

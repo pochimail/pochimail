@@ -63,7 +63,6 @@ function NavItem({
   to: NavTarget;
   label: string;
   icon: ComponentType;
-  /** The current pathname. */
   active: string;
 }) {
   return (
@@ -78,7 +77,6 @@ function NavItem({
   );
 }
 
-/** The signed-in shell: sidebar/tabs, account switcher (`?account=`) and counts. */
 export function AppFrame({ pose }: { readonly pose: MascotPose }) {
   const t = useT();
   const navigate = useNavigate();

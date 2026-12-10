@@ -6,7 +6,6 @@ import type { PageContext } from "./context.ts";
 import { t } from "./i18n.ts";
 import { LANGUAGE_NAMES, pagePath, USER_LOCALES } from "./site.ts";
 
-/** The tokens switch to dark with a `.dark` class; the site follows the system. Runs before first paint, no network. */
 const DARK_CLASS = `const m=matchMedia("(prefers-color-scheme: dark)");const f=()=>document.documentElement.classList.toggle("dark",m.matches);f();m.addEventListener("change",f);`;
 
 const linkClass = "underline underline-offset-4 hover:text-muted-foreground";
@@ -66,7 +65,6 @@ function Header({ ctx }: { readonly ctx: PageContext }) {
   );
 }
 
-/** The document: head, skip link, header, main, footer. Pages fill `children`. */
 export function Shell({
   ctx,
   title,

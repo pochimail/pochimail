@@ -43,7 +43,6 @@ const openGallery = async () => {
     { getWorkerClient: () => Promise.resolve(client) },
     { initialEntries: ["/gallery"] },
   );
-  // The route is a lazy chunk: load it first so the wait below is on rendering, not on a cold module transform (slow on CI).
   await import("./dev-gallery-page.tsx");
   render(<App workerClient={client} router={router} />);
   await screen.findByRole("heading", { level: 1, name: "Dev gallery" });
@@ -54,7 +53,6 @@ const entries = (kind: "state" | "motion") =>
     el.getAttribute("data-gallery-entry")?.slice(kind.length + 1),
   );
 
-// The catalogs are the source of truth: docs/design.md › Motion catalog (moment names) and the required-states exports.
 const designMoments = (): string[] => {
   const doc = readFileSync(
     resolve(import.meta.dirname, "../../../../../../../docs/design.md"),
@@ -67,7 +65,6 @@ const designMoments = (): string[] => {
     .map((l) => l.split("|")[1]?.trim() ?? "");
 };
 
-// Catalog name → gallery entry. A new catalog row or state export fails the test until it is mapped (and so listed).
 const momentEntry: Record<string, string> = {
   "Live progress": "LiveProgress",
   "Numbers arrive": "NumbersArrive",
@@ -82,7 +79,6 @@ const momentEntry: Record<string, string> = {
   "Choices respond": "ChoicesRespond",
   "Screen to screen": "ScreenToScreen",
   Loading: "Loading",
-  // Panels and menus share the sheet's enter motion (fade + scale/slide from the trigger).
   "Panels and menus": "SheetArrives",
 };
 const stateEntry: Record<string, string> = {
@@ -121,7 +117,6 @@ describe("dev gallery", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Dark theme" }));
     await waitFor(() => expect(root.classList.contains("dark")).toBe(true));
 
-    // Behaviour, not just the attribute: the count-up rolls from 0 with motion on and shows its final value at once with it off.
     const figure = () =>
       document.querySelector(
         '[data-gallery-entry="motion:NumbersArrive"] [data-slot="count-up"] [aria-hidden]',

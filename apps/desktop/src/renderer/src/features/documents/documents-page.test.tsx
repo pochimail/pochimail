@@ -15,7 +15,6 @@ vi.mock("./render-thumbnail.ts", () => ({
   renderThumbnail: async () => "data:image/png;base64,AAAA",
 }));
 
-// Names are read in a second round after the list shows: under a coverage run that takes longer than the default second.
 configure({ asyncUtilTimeout: 5000 });
 
 afterEach(cleanup);
@@ -65,7 +64,6 @@ const shared = (folder: string) => ({ folder, own: false });
 interface Setup {
   readonly kinds?: Kinds;
   readonly issuers?: Issuers;
-  /** The worker's answer to the n-th save; throwing rejects the call. */
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly folderFails?: boolean;
   readonly failing?: boolean;
@@ -176,7 +174,6 @@ const setup = (options: Setup = {}) => {
   return { saves, asked, chosen, router };
 };
 
-/** The screen itself: the shell around it has its own small Pochi in the scan status line. */
 const page = () => screen.getByRole("main");
 
 describe("documents screen", () => {

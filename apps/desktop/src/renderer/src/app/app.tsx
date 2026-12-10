@@ -32,7 +32,6 @@ function AppShell({ router }: { router: AppRouter }) {
   );
 }
 
-/** The saved language replaces the OS language for every screen below the appearance controller. */
 function AppearanceI18n({ children }: { children: ReactNode }) {
   const { locale } = useAppearance();
   return <I18nProvider locale={locale}>{children}</I18nProvider>;
@@ -41,22 +40,12 @@ function AppearanceI18n({ children }: { children: ReactNode }) {
 export type AppProps = {
   queryClient?: QueryClient;
   router?: AppRouter;
-  /** Worker client injected via context (useful for tests and stories with a fake IPC). */
   workerClient?: RpcClient | Promise<RpcClient>;
-  /** The preload's storage calls: when given, the app asks how local data is protected before anything else (ADR 0005). */
   storage?: StorageApi;
-  /** The preload's update calls: when given, a newer release shows one toast and Settings gets an Updates row (#300). */
   updates?: UpdatesApi;
-  /** The preload's window-chrome call: when given, main learns the theme on screen for the title bar's buttons. */
   setWindowTheme?: (theme: WindowTheme) => Promise<void>;
 };
 
-/**
- * Renderer application shell: providers, one appearance controller, query client, worker connection,
- * event bridge and router. The viewport wrapper gives the shell a definite height, so the sidebar and
- * main screen scroll inside it instead of being clipped at the minimum window height. Accepts injectable
- * dependencies so behaviour can be tested through this public entry point with fake IPC.
- */
 export function App(props: AppProps = {}) {
   const osLocale = useAppLocale();
   const queryClient = useMemo(

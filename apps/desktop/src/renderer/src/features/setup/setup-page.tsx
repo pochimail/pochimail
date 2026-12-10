@@ -12,7 +12,6 @@ import { ModelsProgress } from "./models-progress.tsx";
 
 type Phase = "saving" | "reading";
 
-/** Setup: one question and one button (ADR 0021). The answer is saved, then the first scan starts. */
 export function SetupPage({ pose }: { pose: MascotPose }) {
   const t = useT();
   const client = useWorkerClient();
@@ -26,7 +25,6 @@ export function SetupPage({ pose }: { pose: MascotPose }) {
   });
   const address = accounts.data?.[0]?.displayName;
   const [phase, setPhase] = useState(null as Phase | null);
-  // The form starts from the saved answers, so it waits for them; the title stays put so focus is not lost.
   return (
     <div className="flex w-full flex-col gap-6 text-left">
       <header className="flex items-center gap-4">
@@ -68,9 +66,7 @@ function SetupForm({
   const navigate = useNavigate();
   const [capabilities, setCapabilities] = useState(initial);
 
-  // Accounts whose scan already runs: a retry after a partial failure must not start them twice.
   const started = useRef(new Set<string>());
-  // Set synchronously: a second click can land before the pending state has rendered.
   const inFlight = useRef(false);
   const noneChosen = !CAPABILITIES.some((capability) => capabilities[capability]);
 
@@ -80,7 +76,6 @@ function SetupForm({
       await client.call("settings.update", { capabilities });
       const accounts = await client.call("accounts.list");
       setPhase("reading");
-      // The scans run in the background; progress arrives on the Overview.
       const pending = accounts.filter(({ id }) => !started.current.has(id));
       const results = await Promise.allSettled(
         pending.map(async ({ id }) => {

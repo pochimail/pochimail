@@ -5,7 +5,6 @@ import type * as React from "react";
 
 type SparklineProps = Omit<React.ComponentProps<"figure">, "children"> & {
   data: ChartPoint[];
-  /** What the trend shows, read with its table. */
   children: React.ReactNode;
 };
 
@@ -13,7 +12,6 @@ const WIDTH = 200;
 const HEIGHT = 40;
 const DOT_RADIUS = 2;
 
-/** A small trend line with a faint area, no axes. Size it with a width class. One value is a dot, none is empty. */
 function Sparkline({ data, children, className, ...props }: SparklineProps) {
   const points = plotPoints(
     data.map((point) => point.value),

@@ -3,10 +3,6 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useEffect } from "react";
 import { useUpdates } from "./updates-context.tsx";
 
-/**
- * Shows the update toast. Main hands the version out at most once per launch (and never a dismissed one); this asks when the
- * window opens and again whenever main says it may have changed. Dismissing is remembered for that version.
- */
 export function UpdateNotice() {
   const updates = useUpdates();
   const t = useT();

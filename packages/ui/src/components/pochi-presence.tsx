@@ -16,7 +16,7 @@ type PochiPresenceProps = Omit<React.ComponentProps<"span">, "children"> &
   Pick<MascotProps, "size" | "animations"> &
   (
     | {
-        state: "lookToward" /** Degrees toward the thing Pochi talks about: positive leans right. */;
+        state: "lookToward";
         lean: number;
       }
     | { state?: Exclude<PochiState, "lookToward">; lean?: never }
@@ -42,17 +42,12 @@ const bodyAnimation: Record<PochiState, string | undefined> = {
 
 const MAX_LEAN = 11;
 
-/** The wrapper's transform for a state, or nothing when he stands upright. */
 function tiltOf(state: PochiState, lean: number | undefined): string | undefined {
   if (state === "sleepy") return "rotate(-4deg) translateY(2px)";
   if (state !== "lookToward") return undefined;
   return `rotate(${Math.max(-MAX_LEAN, Math.min(MAX_LEAN, lean ?? 0))}deg)`;
 }
 
-/**
- * Pochi, present on a screen: breathing at rest, leaning toward what he talks about, thinking, celebrating, sleepy. Poses cross-fade.
- * With Animations off or reduced motion he is upright and still, and only the pose fades. Decorative: his state is told in text.
- */
 function PochiPresence({
   state = "idle",
   lean,

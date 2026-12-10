@@ -15,7 +15,6 @@ import { BASE_PATH, PAGES, pageDir, USER_LOCALES } from "../src/site.ts";
 
 const WEBSITE = join(import.meta.dirname, "..");
 
-/** The ui components import every mascot pose; only the ones a page or the stylesheet refers to ship. */
 const pruneAssets = (outDir: string): void => {
   const pages = PAGES.flatMap((page) =>
     USER_LOCALES.map((locale) => join(outDir, pageDir(locale, page), "index.html")),
@@ -30,7 +29,6 @@ const pruneAssets = (outDir: string): void => {
 
 type Manifest = Record<string, { file: string }>;
 
-/** Vite bundles the stylesheet (tokens, fonts, utilities) and the mascot; React renders every page of every language to a static file. */
 export const buildSite = async (outDir: string): Promise<void> => {
   const config = JSON.parse(readFileSync(join(WEBSITE, "site.config.json"), "utf8")) as {
     contactEmail: string;
@@ -60,7 +58,6 @@ export const buildSite = async (outDir: string): Promise<void> => {
   for (const file of readdirSync(join(outDir, "assets")))
     if (file.endsWith(".js")) rmSync(join(outDir, "assets", file));
 
-  // Unique per run: `pnpm build` and `pnpm test` may build at the same time.
   const SSR_DIR = mkdtempSync(join(WEBSITE, "node_modules", ".ssr-"));
   await build({
     root: WEBSITE,

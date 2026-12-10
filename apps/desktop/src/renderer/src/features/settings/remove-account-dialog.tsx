@@ -16,17 +16,12 @@ import { dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
-/**
- * Says what removing does before it happens: access revoked at the provider, Pochimail's data for the account
- * deleted, the mailbox and saved documents untouched. When the provider could not be told, it says so afterwards.
- */
 export function RemoveAccountDialog({
   account,
   provider,
   onClose,
 }: {
   account: { readonly id: string; readonly displayName: string };
-  /** The provider's name as the person knows it, already translated. */
   provider: string;
   onClose: () => void;
 }) {

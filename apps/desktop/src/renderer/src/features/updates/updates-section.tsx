@@ -10,10 +10,6 @@ import { useUpdates } from "./updates-context.tsx";
 
 type Shown = CheckResult | { status: "checking" } | { status: "none" };
 
-/**
- * Settings › Updates: the running version, "Check now" and the switch for the automatic check. It never installs anything:
- * a newer version is a Download button that opens the releases page. Hidden in builds that do not check (dev, PR, smoke).
- */
 export function UpdatesSection() {
   const updates = useUpdates();
   const t = useT();

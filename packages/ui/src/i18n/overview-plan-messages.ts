@@ -1,4 +1,3 @@
-/** Overview: Pochi’s line, the plan rows and their buttons per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const overviewPlanMessages = {
   en: {
     "overview.plan.title": { text: "Pochi’s plan", params: [] },

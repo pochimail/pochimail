@@ -11,7 +11,6 @@ const Fresh = ({ text }: { readonly text: string }) => (
   <span className="font-medium text-pick-ink tabular-nums">{text}</span>
 );
 
-/** New since your last check: one row per type with new mail (its count now, then "+n"), and the mail still being sorted. */
 export function NewLedger({
   news,
   counts,
@@ -21,7 +20,6 @@ export function NewLedger({
 }: {
   readonly news: NewSince;
   readonly counts: TypeCounts;
-  /** Every email with no type yet: the unsorted row's count. */
   readonly unsorted: number;
   readonly t: T;
   readonly locale: UserLocale;

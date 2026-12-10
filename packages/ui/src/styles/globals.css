@@ -1,16 +1,11 @@
-/* @pochimail/ui global stylesheet: Tailwind v4 + shadcn/ui + Pochimail tokens.
-   tokens.css = CSS variables (light + .dark), source: tokens.json; theme.css = fonts + @theme mapping. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./tokens.css";
 @import "./theme.css";
 
-/* Let Tailwind scan both consumers and this package: component-only utilities (segment states, radii,
-   press states) live in packages/ui/src/components and are invisible in the app if they are not scanned. */
 @source "../";
 @source "../../../../apps/desktop/src";
 
-/* Everything that acts on a click shows the pointer; a disabled control does not. Components never set the cursor themselves. */
 @layer base {
   a[href],
   button:not(:disabled, [aria-disabled="true"]),
@@ -24,8 +19,6 @@
   }
 }
 
-/* Pochi motion (docs/design/screens/source/Motion.dc.html = source of truth): breathing 4.2s, blink 5.3s, found 620ms.
-   Glance/nod/tilt are one-shot idle flourishes triggered by JS at infrequent intervals; they never loop. */
 @theme {
   --animate-pochi-breathe: pochi-breathe 4.2s ease-in-out infinite;
   --animate-pochi-blink: pochi-blink 5.3s infinite;
@@ -70,7 +63,6 @@
   }
 }
 
-/* Pochi's presence (PochiPresence): softer and longer than the mascot above. Sine-like loops, one gentle overshoot on the hop. */
 @theme {
   --animate-presence-breathe: presence-breathe 5.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-presence-breathe-slow: presence-breathe-slow 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
@@ -103,7 +95,6 @@
 
 }
 
-/* ScanProgress without a known total: one short segment glides along the hairline. Static (dashed) with Animations off or reduced motion. */
 @theme {
   --animate-scan-glide: scan-glide 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 
@@ -113,8 +104,6 @@
   }
 }
 
-/* Skeleton: a soft highlight sweeps left to right where a value will land. Skeleton drops it with Animations off or reduced motion.
-   The highlight is always lighter than the skeleton: toward the card in light, toward the text in dark (the dark card is darker). */
 @theme {
   --animate-skeleton-shimmer: skeleton-shimmer 1.6s linear infinite;
 
@@ -132,16 +121,12 @@
   --skeleton-glint: color-mix(in srgb, var(--muted) 88%, var(--foreground));
 }
 
-/* The shell's small Pochi replays the found keyframes on hover; no new motion and no loop. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-animations="off"]) [data-hover-pochi]:hover {
     animation: var(--animate-pochi-found);
   }
 }
 
-/* The eye blink in the board targets Rive eye groups; the placeholder art is one flat PNG. Two lids
-   close over the bead eyes at the board's 5.3s cadence, so Pochi blinks without the body squashing.
-   Eye boxes come from the reference SVG's bead rects (140,193,28,40 / 232,193,28,40 of 400x340). */
 [data-slot="mascot"] {
   --mascot-lid: #d3ccc1;
 }
@@ -159,7 +144,6 @@
   transform-origin: 50% 0%;
 }
 
-/* Live progress: each new finding slides up 8px and fades in (220ms). Check mark draws itself (150ms). */
 @theme {
   --animate-finding-in: finding-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-check-draw: check-draw 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -175,13 +159,11 @@
   }
 }
 
-/* Undo toast (sonner) rises from below in 220ms, same easing. */
 [data-sonner-toast] {
   transition-duration: 220ms !important;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* Screen to screen (docs/design.md Motion): content slides in 16px from the right, 220ms. */
 @theme {
   --animate-screen-in: screen-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -191,7 +173,6 @@
   }
 }
 
-/* Sheet (docs/design.md Motion): scrim fades while the sheet slides in, ~250ms, one easing. Reduced motion and Animations off collapse them at the end of this file. */
 @theme {
   --animate-sheet-scrim-in: sheet-scrim-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-sheet-scrim-out: sheet-scrim-out 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -208,9 +189,6 @@
   @keyframes sheet-bottom-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(var(--motion-sheet-from, 100%)); } }
 }
 
-/* Reduced motion, and Settings › Animations off (MotionProvider sets data-animations="off" on <html>): every motion becomes an instant
-   (~120ms) opacity cross-fade. No transform moves: slide distances go to 0, scale/translate enter/exit vars go neutral, and only
-   opacity and colors may transition. Two identical blocks (media query / attribute), keep them in sync (motion.test.ts checks both). */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-shift-sm: 0px; --motion-shift-md: 0px; --motion-sheet-from: 0px;

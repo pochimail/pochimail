@@ -22,15 +22,12 @@ import { readLastChecks, writeLastChecks } from "./whats-new-store.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
 type WhatsNew = {
-  /** What is new over the selected accounts and not looked at yet; `null` when nothing is, or while a scan runs. */
   readonly news: NewSince | null;
-  /** When the newest check seen ending in this session ended, a first scan aside; `null` before one does. */
   readonly finishedAt: number | null;
 };
 
 const WhatsNewContext = createContext<WhatsNew | undefined>(undefined);
 
-/** Types with no section are seen on the Overview, so leaving it stops pointing out their new mail (ADR 0021). */
 const OVERVIEW = "/overview";
 const COUNTED_ONLY = EMAIL_TYPES.filter((type) => !isCleanupType(type));
 
@@ -39,11 +36,6 @@ const typeOfPath = (pathname: string): EmailType | undefined => {
   return parsed.success ? parsed.data : undefined;
 };
 
-/**
- * One owner of each account's last check: a finished scan moves what new mail counts from to that check's start,
- * opening a section (or leaving the Overview, for types with no section) stops pointing out its new mail, and a
- * removed account's record goes. Kept on this device.
- */
 export function WhatsNewProvider({ children }: { readonly children: ReactNode }) {
   const client = useWorkerClient();
   const progress = useSeenProgress();

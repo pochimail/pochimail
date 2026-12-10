@@ -8,7 +8,6 @@ import { NoFiguresState } from "./no-figures-state.tsx";
 import { OverviewContent } from "./overview-content.tsx";
 import { useToday } from "./use-today.ts";
 
-/** Overview, one screen: skeletons until its reads answer, a state when there are no figures, else its content. */
 export function OverviewPage() {
   const t = useT();
   const navigate = useNavigate();

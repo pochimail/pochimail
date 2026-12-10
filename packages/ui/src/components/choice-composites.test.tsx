@@ -72,7 +72,6 @@ describe("radio card", () => {
     render(modes);
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Suggest" }));
-    // Radix checks on the frame after focus moves, while the arrow key is still held: hold it, then release.
     await userEvent.keyboard("{ArrowDown>}");
     await waitFor(() =>
       expect(screen.getByRole("radio", { name: "Autopilot" }).getAttribute("aria-checked")).toBe(
@@ -157,7 +156,6 @@ it("speech bubble keeps its message when Pochi is hidden", () => {
   expect(document.querySelector("[data-slot=mascot]")).toBeNull();
 });
 
-// Let sonner mount the toast (RTL's waitFor does not drive vitest's fake timers).
 const flush = () => act(() => vi.advanceTimersByTimeAsync(50));
 
 type ShowUndo = (message: string, undo: () => void) => void;
@@ -172,7 +170,6 @@ function UndoHarness({ showRef }: { showRef: { current: ShowUndo } }) {
 }
 
 describe("undo toast", () => {
-  // RTL's default asyncWrapper waits on a real setTimeout, which never fires once vitest fakes it.
   const { asyncWrapper } = getConfig();
   beforeEach(() => configure({ asyncWrapper: (cb) => cb() }));
   afterEach(() => {
@@ -196,7 +193,6 @@ describe("undo toast", () => {
     await user.dblClick(screen.getByRole("button", { name: t("action.undo") }));
     expect(onUndo).toHaveBeenCalledTimes(1);
 
-    // Sonner pauses its timers while the pointer is over the toasts.
     await user.unhover(screen.getByRole("button", { name: t("action.undo") }));
     act(() => {
       showRef.current("Left alone", vi.fn());

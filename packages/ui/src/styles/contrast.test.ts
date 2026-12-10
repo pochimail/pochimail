@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Source of truth is read from disk (tokens.css = what ships, tokens.json = the design source); no values are copied here.
 const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8").replace(
   /\/\*[\s\S]*?\*\//g,
   "",
@@ -50,7 +49,6 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// [foreground token, background token] by CSS variable name, as used by components (brief §6, docs/design.md › Color).
 const surfaces = ["background", "card", "sidebar", "muted", "popover"];
 const textPairs: [string, string][] = [
   ...surfaces.flatMap((s): [string, string][] => [
@@ -59,22 +57,17 @@ const textPairs: [string, string][] = [
     ["foreground-tertiary", s],
   ]),
   ["primary-foreground", "primary"],
-  // Composites (M4-04): card text, the always-dark undo toast, the selected pill label.
   ["card-foreground", "card"],
   ["popover-foreground", "popover"],
   ["destructive", "background"],
   ["destructive", "card"],
-  ["background", "destructive"], // destructive button label
-  // Pochi's pick as text, on the surfaces and on its own soft fill.
+  ["background", "destructive"],
   ...["background", "card", "muted", "pick-soft"].map((s): [string, string] => ["pick-ink", s]),
-  // The "Start here" card: its title in the foreground on the soft fill, and its button's fill against the card.
   ["foreground", "pick-soft"],
-  // Text on the ink fills of the sender map and the document monogram (a card-colored letter on ink-1 or ink-2).
   ["foreground", "ink-5"],
   ["muted-foreground", "ink-5"],
   ["card", "ink-1"],
   ["card", "ink-2"],
-  // The shortcut hint in a ghost button on its hover fill.
   ["muted-foreground", "accent"],
 ];
 const types = Object.keys(json.color.type ?? {}).map((n) => `type-${n}`);
@@ -83,13 +76,10 @@ const graphicPairs: [string, string][] = [
   ["ring", "card"],
   ["primary", "background"],
   ["primary", "card"],
-  // Unchecked checkbox/radio outline (components use border-foreground-tertiary, see the source check below).
   ["foreground-tertiary", "background"],
   ["foreground-tertiary", "card"],
-  // Composites (M4-03): hatched storage segment and ledger bar fill on the muted track, progress fill on its track.
   ["foreground-tertiary", "muted"],
   ["primary", "muted"],
-  // Data views (WCAG 1.4.11): ink lines and borders, the pick's stripes and outline, and the focus ring, on every surface and fill they touch. ink-5 is a fill that a border or a label always names.
   ...["background", "card", "muted", "sidebar"].flatMap((s): [string, string][] => [
     ["ink-1", s],
     ["ink-2", s],
@@ -113,7 +103,6 @@ const graphicPairs: [string, string][] = [
   ]),
 ];
 
-// Pochi's rim light exists in dark only (the charcoal night pose is invisible there; see docs/design.md › Pochi).
 const rimPairs = surfaces.map((s): [string, string] => ["mascot-rim", s]);
 
 function failures(tokens: Tokens, pairs: [string, string][], min: number): string[] {

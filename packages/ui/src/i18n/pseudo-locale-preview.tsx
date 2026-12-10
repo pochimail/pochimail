@@ -6,10 +6,6 @@ import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import type { Locale } from "@pochimail/ui/i18n/messages.ts";
 import { useState } from "react";
 
-/**
- * Dev-only layout probe: the same catalog strings in the given locale. Stories render English,
- * French, Japanese and the long accented pseudo-locale side by side at 320px.
- */
 export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: Locale }) {
   const options = { locale };
   const device = deviceLabel("Mac", locale);

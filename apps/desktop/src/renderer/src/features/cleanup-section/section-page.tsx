@@ -6,7 +6,6 @@ import { PAGE_MAIN_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 
-/** A cleanup section: alerts, newsletters or promotions. Any other type has no list (ADR 0021). */
 export function SectionPage() {
   const t = useT();
   const navigate = useNavigate();

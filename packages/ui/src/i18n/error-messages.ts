@@ -1,4 +1,3 @@
-/** Error screen copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const errorMessages = {
   en: {
     "shell.error.title": { text: "Something went wrong", params: [] },

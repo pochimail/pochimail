@@ -4,6 +4,5 @@
   "file-too-long|packages/testing/src/in-memory-store.ts": 26,
   "file-too-long|packages/testing/src/logger-contract.ts": 69,
   "file-too-long|packages/testing/src/repositories-contract.ts": 21,
-  "file-too-long|packages/testing/src/sync-contract.ts": 10,
-  "file-too-long|packages/ui/src/components/sidebar.tsx": 8
+  "file-too-long|packages/testing/src/sync-contract.ts": 10
 }

@@ -1,4 +1,3 @@
-/** A cleanup plan's act and its inline confirmation per locale: the button, the title and the consequence lines say the same act and counts. Plain objects, so the catalogs can spread them in. */
 export const sectionConfirmMessages = {
   en: {
     "section.act.ask": { text: "{act}…", params: ["act"] },

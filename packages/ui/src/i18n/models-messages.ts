@@ -1,4 +1,3 @@
-/** Model download copy per locale (Setup). No model, tier or file name here: those live in Settings (#314). */
 export const modelsMessages = {
   en: {
     "models.title": { text: "Getting Pochi's brain ready", params: [] },

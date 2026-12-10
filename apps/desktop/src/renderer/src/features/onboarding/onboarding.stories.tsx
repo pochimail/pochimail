@@ -1,3 +1,4 @@
+import { callIsolated } from "@pochimail/kernel/common";
 import type { ReactElement } from "react";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -5,7 +6,6 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
-// Renders the real onboarding layout and pages against a fake worker.
 const fakeWorker = () => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -60,10 +60,6 @@ const darkFullscreen = (Story: () => ReactElement) => (
   </div>
 );
 
-/**
- * Chrome only matches :focus-visible after a trusted key event, which a Storybook play function cannot
- * synthesize. Checking the stylesheet as well lets a restored focus-visible ring rule fail the guard.
- */
 const focusVisibleH1Rule = () => {
   const selectors: string[] = [];
   const walk = (rules: CSSRuleList) => {
@@ -79,18 +75,14 @@ const focusVisibleH1Rule = () => {
     }
   };
   for (const sheet of Array.from(document.styleSheets)) {
-    try {
-      walk(sheet.cssRules);
-    } catch {
-      // Cross-origin sheets cannot affect the app's h1 and are irrelevant to this guard.
-    }
+    callIsolated(() => walk(sheet.cssRules));
   }
   return selectors[0] ?? null;
 };
 
 export default { title: "Screens/Onboarding", parameters: { layout: "fullscreen" } };
 
-// Guards the first step's title against a visible focus ring after the route change moves focus to it.
+// Guards: a visible focus ring on the first step's title after the route change moves focus to it.
 export const Connect = {
   render: () => <Onboarding path="/connect" />,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

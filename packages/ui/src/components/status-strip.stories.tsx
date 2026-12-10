@@ -13,7 +13,6 @@ const meta = {
     headline: "Sorting privately on this Mac",
     status: "Labeled 214 emails as Job search",
   },
-  // Holds the paused state so the Pause/Resume toggle works in the story.
   render: (args) => {
     const [paused, setPaused] = useState(false);
     return (

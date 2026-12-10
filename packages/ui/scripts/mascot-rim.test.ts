@@ -7,7 +7,6 @@ import { rimAlpha } from "./mascot-rim.ts";
 const assets = new URL("../src/assets/mascot/", import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, assets));
 
-/** Alpha channel of the grayscale+alpha mask PNG this tool writes (filter 0 on every row). */
 function maskAlpha(png: Buffer, width: number, height: number): Uint8Array {
   const idat: Buffer[] = [];
   for (let at = 8; at < png.length; ) {

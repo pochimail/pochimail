@@ -8,7 +8,6 @@ const THUMBNAIL_KEEP_MS = 10 * 60_000;
 const bytesOf = (base64: string): Uint8Array =>
   Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
-/** A picture saved on this device, drawn `width` pixels wide, or null while it is drawn, when there is none (a PDF is never drawn, ADR 0022), or when it could not be drawn. */
 export function useThumbnail(
   preview: { readonly accountId: string; readonly id: string } | null,
   width: number,

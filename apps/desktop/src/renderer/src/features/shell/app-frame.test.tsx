@@ -22,7 +22,6 @@ const zero: Counts = {
   newsletter: 0,
   promotion: 0,
 };
-/** Topics each account holds, by name; the worker lists every topic that exists, 0 when it has no email. */
 const TOPICS = ["Job search", "Kindergarten"];
 const topicsByAccount: Record<string, Record<string, number>> = {
   a1: { "Job search": 214, Kindergarten: 3 },
@@ -189,7 +188,6 @@ describe("app frame", () => {
       try {
         setup();
         await sidebar();
-        // jsdom has no layout engine: the guard is the class chain that bounds both scroll containers.
         expect(slotClasses("app-viewport")).toEqual(
           expect.arrayContaining(["h-dvh", "min-h-0", "w-full"]),
         );
@@ -213,7 +211,6 @@ describe("app frame", () => {
 
   const TYPE_NAMES = ["Alert emails", "Newsletters", "Promotions"];
   const DIMMED = /(^|\s)opacity-60(\s|$)/;
-  /** Muted means only the decorative icon is dimmed; the label, the 0 and the link keep full contrast. */
   const dimmed = (row: HTMLElement) => {
     const [icon, label, badge] = Array.from(row.children);
     return {
@@ -283,7 +280,6 @@ describe("app frame", () => {
     await waitFor(() =>
       expect(nav.getByRole("link", { name: /Alert emails/ }).textContent).toContain("2"),
     );
-    // One account lists the same sections as All accounts: the empty ones stay, muted.
     for (const name of TYPE_NAMES) expect(link(nav, name)).toBeTruthy();
     expect(link(nav, "Newsletters").getAttribute("aria-label")).toBe("Newsletters, empty");
     expect(screen.getByRole("main")).toBe(main);

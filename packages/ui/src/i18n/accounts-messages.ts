@@ -1,4 +1,3 @@
-/** Reconnect and remove-account copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const accountsMessages = {
   en: {
     "settings.accounts": { text: "Accounts", params: [] },

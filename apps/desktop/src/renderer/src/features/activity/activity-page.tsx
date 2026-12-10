@@ -25,10 +25,6 @@ type Show = NonNullable<InputOf<"activity.list">["show"]>;
 const SHOWS = ["all", "undo", "look"] as const;
 const isShow = (value: string): value is Show => value === "undo" || value === "look";
 
-/**
- * The action log as the person reads it: newest first, one row per confirmation across accounts, with its Undo,
- * the last 30 days as bars and two filters. The list refreshes when the worker reports an applied, failed or undone action.
- */
 export function ActivityPage() {
   const t = useT();
   const locale = useLocale();
@@ -48,7 +44,6 @@ export function ActivityPage() {
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
       }),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    // A filter change keeps the list on screen until its own answer arrives.
     placeholderData: (previous) => previous,
   });
   const undo = useMutation({
@@ -72,7 +67,6 @@ export function ActivityPage() {
     return dateFormat.format(new Date(iso));
   };
   const dayKeys = [...new Set(entries.map((entry) => dayKey(entry.at)))];
-  // A batch is undone only on the accounts the screen shows, so Undo puts back what the row counts.
   const undoTarget = (entry: ActivityEntry): InputOf<"cleanup.undo"> =>
     entry.batchId === undefined
       ? { actionId: entry.actionId }

@@ -23,10 +23,7 @@ const buttonVariants = cva(
         "icon-lg": "size-11 rounded-lg",
       },
     },
-    compoundVariants: [
-      // Brief §6: primary buttons are 44px tall; secondary and ghost keep the 32px minimum.
-      { variant: "primary", size: "default", class: "min-h-11" },
-    ],
+    compoundVariants: [{ variant: "primary", size: "default", class: "min-h-11" }],
     defaultVariants: {
       variant: "primary",
       size: "default",

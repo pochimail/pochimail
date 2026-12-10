@@ -18,8 +18,6 @@ import { Switch } from "@pochimail/ui/components/switch";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 
-// Every moment of the motion catalog (docs/design.md › Motion catalog), replayable. "Animations off" shows the instant version.
-// Pochi's own moments (breathing, found) live in Components/Mascot.
 const meta = {
   title: "Motion/Catalog",
   parameters: { layout: "padded" },
@@ -45,7 +43,6 @@ const findings = [
   "Archived 1,204 old promotions",
 ];
 
-/** Progress line glides (600ms); each finding slides up 8px (220ms). */
 export const LiveProgress: Story = {
   render: () => {
     const [run, setRun] = useState(0);
@@ -71,7 +68,6 @@ export const LiveProgress: Story = {
   },
 };
 
-/** Numbers roll up once from 0 (600ms, ease-out cubic), then stay still. */
 export const NumbersArrive: Story = {
   render: () => {
     const [run, setRun] = useState(0);
@@ -98,7 +94,6 @@ const settled = [
   { id: "clean", label: "Can clean", value: 31, size: "3.1 GB", pattern: "hatched" as const },
 ];
 
-/** Bar fills once (700ms): keep segment, then the hatched one 140ms later; after a cleanup the hatched part shrinks. */
 export const StorageSettles: Story = {
   render: () => {
     const [run, setRun] = useState(0);
@@ -129,7 +124,6 @@ export const StorageSettles: Story = {
   },
 };
 
-/** Row folds away (height 260ms + fade 200ms); the dark undo toast rises (220ms, 5s); Undo unfolds the row. */
 export const CleanUpThenUndo: Story = {
   render: () => {
     const [folded, setFolded] = useState(false);
@@ -165,7 +159,6 @@ export const CleanUpThenUndo: Story = {
   },
 };
 
-/** Standard sheet: scrim fades in and the sheet slides in (250ms, one easing). No stamp, overshoot or rotation. */
 export const SheetArrives: Story = {
   render: () => (
     <Sheet>
@@ -182,7 +175,6 @@ export const SheetArrives: Story = {
   ),
 };
 
-/** Check mark draws itself, ring cross-fades, switch thumb glides (150–220ms). */
 export const ChoicesRespond: Story = {
   render: () => (
     <div className="flex items-center gap-6">
@@ -192,7 +184,6 @@ export const ChoicesRespond: Story = {
   ),
 };
 
-/** Content slides in 16px from the right (220ms); the step indicator stretches to the active step. */
 export const ScreenToScreen: Story = {
   render: () => {
     const [step, setStep] = useState(0);

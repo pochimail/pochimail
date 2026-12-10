@@ -11,11 +11,6 @@ import { Library } from "./library.tsx";
 import { SaveDialog } from "./save-dialog.tsx";
 import { useDocuments } from "./use-documents.ts";
 
-/**
- * The Documents library: Pochi's one line and its one action, the six kinds with where each is saved, the issuers of
- * the shown kind by month, and the details of one. Counts, months and folders come from the store; a picture saved on
- * this device is drawn here, else the kind's glyph stands in (ADR 0022). The kind and the year are in the URL.
- */
 export function DocumentsPage() {
   const t = useT();
   const navigate = useNavigate();

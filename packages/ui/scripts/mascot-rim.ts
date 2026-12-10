@@ -1,12 +1,6 @@
 import { decodeRgbaPng, encodeMaskPng, type RgbaImage } from "./png.ts";
 
-/**
- * The rim is the pose's silhouette grown outward, as an alpha mask. Values are for the @2x art
- * (1024 px wide); the rim shows at RIM_RADIUS / 2 css px when the art is 512 px wide. The mask is painted behind the
- * art in the `mascot-rim` color (packages/ui Mascot), so the art's fuzzy felt edge reads on dark.
- */
 const RIM_RADIUS = 10;
-/** The felt edge is dithered noise: blur it, then cut at half coverage, for a clean outline. */
 const BLUR_RADIUS = 6;
 const BLUR_PASSES = 2;
 const SILHOUETTE_COVERAGE = 128 / 255;
@@ -52,7 +46,6 @@ function silhouette({ width, height, rgba }: RgbaImage): Uint8Array {
   return inside;
 }
 
-/** Distance of every cell of a span x span square centered on a pixel; Infinity beyond the rim's reach. */
 function discDistances(span: number): Float32Array {
   const reach = (span - 1) / 2;
   return Float32Array.from({ length: span * span }, (_, i) => {
@@ -84,7 +77,6 @@ function growMask(inside: Uint8Array, width: number, height: number): Uint8Array
     for (let x = 0; x < width; x++) {
       if (!isInside(x, y)) continue;
       nearest[y * width + x] = 0;
-      // Only the silhouette's border can be nearest to an outside pixel, so only it stamps a disc.
       if (isBorder(x, y)) stamp(x, y);
     }
   }
@@ -103,7 +95,6 @@ export type RimResult =
     }
   | { readonly ok: false; readonly reason: string };
 
-/** Alpha of the rim mask for a pose's RGBA PNG (@2x art). */
 export function rimAlpha(png: Buffer): RimResult {
   const decoded = decodeRgbaPng(png);
   if (!decoded.ok) return decoded;

@@ -8,7 +8,6 @@ import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
 import { SettingsSection } from "./settings-section.tsx";
 
-/** Settings: the reference's Accounts section, then Appearance (the Theme segmented radio plus the language row, JD's addition). Other sections are passed in by the route. */
 export function SettingsPage({ children }: { children?: ReactNode }) {
   const t = useT();
 

@@ -6,7 +6,6 @@ import type { OptimisticActionRegistry } from "./optimistic.ts";
 const INITIAL_BACKOFF_MS = 250;
 const MAX_BACKOFF_MS = 4000;
 
-/** The events that change which accounts are connected and in what state. */
 export type AccountEvent = Extract<
   EventOf<"app.events">,
   { type: "NeedsReauth" | "Reconnected" | "AccountRemoved" }
@@ -24,7 +23,6 @@ type AppEventHandlers = {
   readonly onScanCompleted: (accountId: string) => void;
 };
 
-/** Routes one global app event to the reconciliation or shell callback that owns it. */
 const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandlers): void => {
   switch (event.type) {
     case "ActionApplied":
@@ -66,24 +64,16 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
   }
 };
 
-/** Subscribes to global app events and reconciles optimistic mutations on ActionApplied/ActionFailed. */
 export const subscribeAppEvents = (
   client: RpcClient,
   registry: OptimisticActionRegistry,
   onScanFailed: (reason: ScanFailureReason, accountId: string) => void = () => {},
-  /** Emails were scanned or moved: counts derived from the mailbox are stale. */
   onMailboxChanged: () => void = () => {},
-  /** A scan ended without completing: the shell's progress state must be re-read. */
   onScanEnded: () => void = () => {},
-  /** A digest was tallied: the summary's counts must be re-read. */
   onDigestReady: () => void = () => {},
-  /** An account lost access, got it back or was removed. */
   onAccountChanged: AppEventHandlers["onAccountChanged"] = () => {},
-  /** A sync started or ended: the shell's Scan button state must be re-read, and the figures when it ended. */
   onSyncChanged: (finished: boolean) => void = () => {},
-  /** The network is back: a scan that stopped for lack of it can start again. */
   onOnline: () => void = () => {},
-  /** An account's scan ended well: a failure recorded for it is over. */
   onScanCompleted: (accountId: string) => void = () => {},
 ): (() => void) => {
   let closed = false;

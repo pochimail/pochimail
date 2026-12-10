@@ -1,7 +1,6 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { KindRow, Month, Says } from "./documents-view.ts";
 
-/** What Pochi says, in words: the page writes it once and places it in the header. */
 export function saysText(t: T, says: Says): string {
   switch (says.kind) {
     case "loading":
@@ -35,21 +34,18 @@ export function saysText(t: T, says: Says): string {
   }
 }
 
-/** The last two folder names of a path, on any platform: "/Users/me/Documents/Pochimail" reads Documents › Pochimail. */
 export const folderTrail = (path: string): string[] =>
   path
     .split(/[\\/]/u)
     .filter((name) => name !== "" && name !== "~")
     .slice(-2);
 
-/** Where a kind's documents go, in words: its own folder, the default one, or none yet. */
 export function destinationText(t: T, destination: KindRow["destination"]): string {
   if (destination === null) return t("documents.default.none");
   if (destination.own) return t("documents.folder.current", { folder: destination.folder });
   return t("documents.folder.default");
 }
 
-/** The short month names, January first, in the person's language: Jan Feb … Dec in English. */
 export function shortMonthNames(locale: string): string[] {
   const format = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
   return Array.from({ length: 12 }, (_, month) =>
@@ -57,7 +53,6 @@ export function shortMonthNames(locale: string): string[] {
   );
 }
 
-/** A month of a year in words: "March 2026". `month` is 1 for January. */
 export function monthOfYear(locale: string, year: string, month: number): string {
   return new Intl.DateTimeFormat(locale, {
     month: "long",
@@ -66,7 +61,6 @@ export function monthOfYear(locale: string, year: string, month: number): string
   }).format(new Date(Date.UTC(Number(year), month - 1, 1)));
 }
 
-/** One mark in words, for its tooltip and its accessible name: "March 2026 · 2 documents · 1 only in Gmail". */
 export function markText(t: T, locale: string, year: string, month: Month): string {
   const name = monthOfYear(locale, year, month.month);
   if (month.state === "none") return t("documents.months.mark.none", { month: name });

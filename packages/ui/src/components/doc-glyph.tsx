@@ -14,7 +14,6 @@ type DocKind = "invoice" | "payslip" | "contract" | "id" | "ticket" | "other";
 
 type DocGlyphProps = Omit<React.ComponentProps<"span">, "children"> & {
   kind: DocKind;
-  /** The issuer's name, as written: the monogram is drawn from it. Without one, only the kind glyph shows. */
   issuer?: string | undefined;
 };
 
@@ -27,13 +26,11 @@ const iconOf: Record<DocKind, React.ComponentType<{ className?: string | undefin
   other: FileIcon,
 };
 
-/** The glyph of a kind, drawn on its own: the same one a document tile and a kind card use. */
 function KindIcon({ kind, className }: { kind: DocKind; className?: string | undefined }) {
   const Icon = iconOf[kind];
   return <Icon className={className} />;
 }
 
-/** What a document is when its first page is not on this device: a dashed tile with a glyph for its kind and the issuer's monogram. Decorative. */
 function DocGlyph({ kind, issuer = "", className, ...props }: DocGlyphProps) {
   return (
     <span
