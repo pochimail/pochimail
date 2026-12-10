@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decide,
   decisionOf,
+  drifted,
   EMPTY_PLAN,
   pickSure,
   reconcile,
@@ -215,7 +216,7 @@ describe("section plan", () => {
     const a = row("a");
     const b = row("b");
     const kept = decide(EMPTY_PLAN, a, "keep", "promotion");
-    const after = settled(reconcile(kept, [b]));
+    const after = settled(reconcile(kept, [b]), null);
     expect(decisionOf(reconcile(after, [a, b]), a, "promotion")).toBeNull();
     expect(decisionOf(reconcile(after, [a, b]), b, "promotion")).toBe("trash");
   });
@@ -223,8 +224,46 @@ describe("section plan", () => {
   // Guards: a sender whose Keep was applied shown as "you took it out" in what stays.
   it("counts in what stays only the senders taken out that are still sure", () => {
     const a = row("a");
-    const after = settled(decide(EMPTY_PLAN, a, "keep", "promotion"));
+    const after = settled(decide(EMPTY_PLAN, a, "keep", "promotion"), null);
     const now = reconcile(after, [row("a", { confidence: "kept", kept: true }), row("b")]);
     expect(summarize(now, totals, "promotion").stays).toEqual({ senders: 0, emails: 0, one: null });
+  });
+
+  // Guards: a decision that already ran before a failure counted again, or its sender picked again for a stronger act.
+  it("takes a decision that ran out of the card after a failed run, and never picks its sender again", () => {
+    const a = row("a");
+    const plan = decide(EMPTY_PLAN, a, "archive", "promotion");
+    const after = settled(plan, new Set(["a1|a"]));
+    expect(stepsOf(after, "promotion").single).toEqual([]);
+    expect(stepsOf(after, "promotion").except.get("a1")).toEqual(["a"]);
+    const two = {
+      ...totals,
+      sure: { senders: 2, emails: 20, sizeBytes: 2_000, unsubscribable: 2 },
+    };
+    expect(summarize(reconcile(after, [row("b")]), two, "promotion").trash).toMatchObject({
+      senders: 2,
+      emails: 20,
+    });
+    expect(decisionOf(reconcile(after, [a]), a, "promotion")).toBeNull();
+    expect(summarize(reconcile(after, [a, row("b")]), two, "promotion").trash).toMatchObject({
+      senders: 1,
+      emails: 10,
+    });
+  });
+
+  // Guards: a decision dropped for a sender that turned protected coming back once its row unloads.
+  it("tells when a loaded row changes a decision, so it can be saved", () => {
+    const a = row("a");
+    const plan = decide(EMPTY_PLAN, a, "archive", "promotion");
+    expect(drifted(plan, reconcile(plan, [a]))).toBe(false);
+    const now = reconcile(plan, [row("a", { confidence: "protected" })]);
+    expect(drifted(plan, now)).toBe(true);
+    expect(stepsOf(reconcile(now, []), "promotion").single).toEqual([]);
+  });
+
+  // Guards: an unticked sure sender that is not loaded left out of the run but counted in the card.
+  it("counts an unticked sender out of the card whether it is loaded or not", () => {
+    const plan = reconcile(decide(EMPTY_PLAN, row("a"), null, "promotion"), [row("b")]);
+    expect(summarize(plan, totals, "promotion").trash).toMatchObject({ senders: 2, emails: 20 });
   });
 });

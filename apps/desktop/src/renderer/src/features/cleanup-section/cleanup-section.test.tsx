@@ -981,4 +981,42 @@ describe("a cleanup section", () => {
     expect(pick.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByRole("button", { name: /to the Trash$/u })).toBeNull();
   });
+
+  // Guards: a decision that ran before a later step failed, still counted in the card and run a second time.
+  it("takes a decision that ran out of the card when a later step fails", async () => {
+    const user = userEvent.setup();
+    const { applied } = setup("/type/promotion", {
+      "review.senderMessages": (input) => ({
+        messageIds: "senderKeys" in input ? input.senderKeys.map((key) => `m-${key}`) : [],
+        more: false,
+      }),
+      "cleanup.apply": (input) => {
+        if (input.messageIds.includes("m-d:call.example")) throw new Error("offline");
+        applied.push(input);
+        return {
+          batchId: "b1",
+          applied: input.messageIds.length,
+          queued: 0,
+          refused: 0,
+          failed: 0,
+        };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Pick none" }));
+    await user.click(await screen.findByRole("button", { name: "Sender sure1" }));
+    const panel = await screen.findByRole("region", { name: "Sender sure1" });
+    await user.click(within(panel).getByRole("button", { name: "Archive" }));
+    await user.click(screen.getByRole("button", { name: "Pick Sender call" }));
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    await confirmPlan(user, bar);
+    await waitFor(() => expect(applied.map((each) => each.kind)).toEqual(["archive"]));
+    await waitFor(() =>
+      expect(
+        within(bar).getByRole("heading", { name: "Move 6 emails from 1 sender to the Trash" }),
+      ).toBeTruthy(),
+    );
+    expect(
+      screen.getByRole("button", { name: "Pick Sender sure1" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
 });
