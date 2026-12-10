@@ -158,7 +158,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       <fieldset disabled={locked} className="contents">
         <div
           className={cn(
-            "grid min-w-0 gap-6",
+            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6",
             opened !== null && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
           )}
         >
