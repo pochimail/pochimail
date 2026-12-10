@@ -77,6 +77,17 @@ export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): Secti
   };
 }
 
+export const settled = (plan: SectionPlan): SectionPlan => ({
+  sure: plan.sure,
+  out: new Map([
+    ...plan.out,
+    ...[...plan.decided]
+      .filter(([, each]) => each.row.confidence === "sure")
+      .map(([key, each]) => [key, each.row] as const),
+  ]),
+  decided: new Map(),
+});
+
 export const pickSure = (plan: SectionPlan, sure: boolean): SectionPlan => ({
   sure,
   out: new Map(),
@@ -144,7 +155,11 @@ function staysOf(plan: SectionPlan, totals: SectionTotals): Stays {
   const kept = loadedDecisions(plan)
     .filter((each) => each.decision === "keep")
     .map((each) => each.row);
-  const out = plan.sure ? [...plan.out.values()].filter((row) => isLoaded(plan, rowKey(row))) : [];
+  const out = plan.sure
+    ? [...plan.out.values()].filter(
+        (row) => row.confidence === "sure" && isLoaded(plan, rowKey(row)),
+      )
+    : [];
   const rows = [...out, ...kept];
   const picked = loadedDecisions(plan)
     .map((each) => each.row)

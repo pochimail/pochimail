@@ -7,6 +7,7 @@ import {
   reconcile,
   type SectionRow,
   type SectionTotals,
+  settled,
   stepsOf,
   summarize,
   toggle,
@@ -203,5 +204,23 @@ describe("section plan", () => {
     const both = summarize(reconcile(kept, [a, b]), two, "promotion");
     expect(both.trash).toMatchObject({ senders: 1, emails: 25 });
     expect(both.stays).toEqual({ senders: 1, emails: 10, one: { row: b, kept: true } });
+  });
+
+  // Guards: a Keep that was not applied (its row not loaded at run time, or nothing kept) dropped after the run, so the sender is picked by default when it loads again.
+  it("leaves every sure sender decided by hand out of Pochi's picks after a run, Keep included", () => {
+    const a = row("a");
+    const b = row("b");
+    const kept = decide(EMPTY_PLAN, a, "keep", "promotion");
+    const after = settled(reconcile(kept, [b]));
+    expect(decisionOf(reconcile(after, [a, b]), a, "promotion")).toBeNull();
+    expect(decisionOf(reconcile(after, [a, b]), b, "promotion")).toBe("trash");
+  });
+
+  // Guards: a sender whose Keep was applied shown as "you took it out" in what stays.
+  it("counts in what stays only the senders taken out that are still sure", () => {
+    const a = row("a");
+    const after = settled(decide(EMPTY_PLAN, a, "keep", "promotion"));
+    const now = reconcile(after, [row("a", { confidence: "kept", kept: true }), row("b")]);
+    expect(summarize(now, totals, "promotion").stays).toEqual({ senders: 0, emails: 0, one: null });
   });
 });
