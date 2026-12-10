@@ -6,10 +6,11 @@ import { DetailsPane } from "./details-pane.tsx";
 import type { IssuerRow, Kinds } from "./documents-view.ts";
 import { IssuerSection } from "./issuer-section.tsx";
 import { KindCards } from "./kind-cards.tsx";
+import { OtherTypes } from "./other-types.tsx";
 import type { Selection } from "./save-batches.ts";
 import { useDocumentIssuers } from "./use-document-issuers.ts";
 
-/** The kinds, the issuers of the shown kind and the details of the shown issuer. Which issuer is shown is the one picked, else the newest. */
+/** The kinds, Other by type, the issuers of the shown kind and the details of the shown issuer. Which issuer is shown is the one picked, else the newest. */
 export function Library({
   found,
   accountIds,
@@ -46,6 +47,7 @@ export function Library({
     ...(issuers.year === undefined ? {} : { datePrefix: issuers.year }),
   });
   const kindRow = found.kinds.find((row) => row.kind === shown);
+  const otherEmpty = found.kinds.find((row) => row.kind === "other")?.count === 0;
 
   return (
     <>
@@ -56,6 +58,9 @@ export function Library({
         onChange={onChangeFolder}
         t={t}
       />
+      {(shown === "other" || otherEmpty) && (
+        <OtherTypes accountIds={accountIds} open={shown === "other"} t={t} />
+      )}
       {shown !== undefined && (
         <div className="grid gap-8 @min-desktop:grid-cols-[minmax(0,1fr)_20rem]">
           <IssuerSection

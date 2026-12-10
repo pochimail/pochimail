@@ -39,9 +39,9 @@ describe("t() (design › Writing, P13)", () => {
 
   // Guards: locale keys for the rounded boundaries (1023/1024 bytes and 999.96e6/1e9 bytes).
   it("formats the rounded unit boundaries per locale", () => {
-    expect(t("overview.size.underTenthMb")).toBe("< 0.1 MB");
-    expect(t("overview.size.underTenthMb", {}, { locale: "fr" })).toBe("< 0,1 Mo");
-    expect(t("overview.size.underTenthMb", {}, { locale: "ja" })).toBe("0.1 MB未満");
+    expect(t("overview.size.kb", { size: 42 })).toBe("42 kB");
+    expect(t("overview.size.kb", { size: 42 }, { locale: "fr" })).toBe("42 ko");
+    expect(t("overview.size.kb", { size: 42 }, { locale: "ja" })).toBe("42 KB");
     expect(t("overview.size.mb", { size: 0 })).toBe("0 MB");
     expect(t("overview.size.gb", { size: 1 })).toBe("1 GB");
   });

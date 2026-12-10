@@ -186,6 +186,61 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
       expect(unwrap(await s.catalog.unreadCount(ws, []))).toBe(0);
     },
   ),
+  check(
+    "Other counts by type, a hide leaves every read, and showing again restores exactly that hide (guards Save all or the counts still holding hidden pictures)",
+    async (s) => {
+      const { ws, account } = s;
+      const file = (messageId: string, kind: AttachmentRecord["kind"], sizeBytes: number) => ({
+        ...record(account, messageId, "other"),
+        kind,
+        sizeBytes,
+      });
+      const files = [
+        file("logo", "image", 4_000),
+        file("photo", "image", 900_000),
+        file("scan", "pdf", 70_000),
+        file("sheet", "spreadsheet", 9_000),
+      ];
+      for (const { messageId } of files)
+        await s.addMessage({ messageId, receivedAt: day(5), domain: "shop.example" });
+      const ids = files.map((f) => f.messageId);
+      unwrap(await s.catalog.record(ws, account, ids, files));
+      const types = async () => unwrap(await s.catalog.otherTypes(ws, [account], 50_000));
+      expect((await types()).counts).toEqual({
+        "small-picture": 1,
+        pdf: 1,
+        image: 1,
+        spreadsheet: 1,
+        archive: 0,
+        other: 0,
+      });
+
+      expect(unwrap(await s.catalog.hideSmallPictures(ws, [account], 50_000, "2026-12-01"))).toBe(
+        1,
+      );
+      expect((await types()).counts["small-picture"]).toBe(0);
+      const listed = unwrap(await s.catalog.files(ws, { accountIds: [account] }, page));
+      expect(listed.map((f) => f.messageId)).not.toContain("logo");
+      expect(unwrap(await s.catalog.kinds(ws, [account]))).toEqual([
+        { kind: "other", count: 3, saved: 0 },
+      ]);
+      unwrap(
+        await s.catalog.record(ws, account, ["logo" as MessageId], [file("logo", "image", 4_000)]),
+      );
+      expect((await types()).hidden).toBe(1);
+
+      await s.addMessage({ messageId: "icon", receivedAt: day(6), domain: "shop.example" });
+      unwrap(
+        await s.catalog.record(ws, account, ["icon" as MessageId], [file("icon", "image", 2_000)]),
+      );
+      unwrap(await s.catalog.hideSmallPictures(ws, [account], 50_000, "2026-12-02"));
+      expect(await types()).toMatchObject({ hidden: 2, lastHide: { at: "2026-12-02", count: 1 } });
+
+      expect(unwrap(await s.catalog.showHidden(ws, [account], "2026-12-02"))).toBe(1);
+      expect(await types()).toMatchObject({ hidden: 1, lastHide: { at: "2026-12-01", count: 1 } });
+      expect((await types()).counts["small-picture"]).toBe(1);
+    },
+  ),
 ];
 
 /** Contract for any `AttachmentCatalog`'s reads of kinds, years, issuers, files and unread messages. `make` returns a fresh, empty one. */

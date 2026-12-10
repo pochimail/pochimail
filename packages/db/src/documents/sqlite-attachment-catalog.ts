@@ -149,6 +149,30 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
           return { sha256: row.sha256, count: row.n, sizeBytes: row.bytes };
         }),
       ),
+    hideSmallPictures: (ws, accountIds, smallBelow, at) =>
+      exclusive(
+        () =>
+          run(
+            `UPDATE attachment SET hidden_at = ?
+             WHERE workspace_id = ? AND account_id IN (SELECT value FROM json_each(?))
+               AND document_kind = 'other' AND kind = 'image' AND size < ? AND hidden_at IS NULL`,
+            at,
+            ws,
+            JSON.stringify(accountIds),
+            smallBelow,
+          ).changes,
+      ),
+    showHidden: (ws, accountIds, at) =>
+      exclusive(
+        () =>
+          run(
+            `UPDATE attachment SET hidden_at = NULL
+             WHERE workspace_id = ? AND account_id IN (SELECT value FROM json_each(?)) AND hidden_at = ?`,
+            ws,
+            JSON.stringify(accountIds),
+            at,
+          ).changes,
+      ),
     factsOf: (ws, accountId, messageId, partId) =>
       exclusive(() => {
         const row = one(

@@ -16,6 +16,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "extension",
     "sha256",
     "document_kind",
+    "hidden_at",
   ],
   attachment_scan: ["workspace_id", "account_id", "message_id"],
   account: ["workspace_id", "id", "provider", "address", "connected_at", "granted_scopes"],

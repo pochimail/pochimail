@@ -5,11 +5,13 @@ import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { AttachmentRecord } from "../model/attachment-record.ts";
 import type { DocumentKind } from "../model/document-kind.ts";
 import { documentId } from "../model/saved-document.ts";
-import type {
-  AttachmentCatalog,
-  CatalogFilter,
-  CatalogIssuer,
-  FileCursor,
+import {
+  type AttachmentCatalog,
+  type CatalogFilter,
+  type CatalogIssuer,
+  type FileCursor,
+  OTHER_TYPES,
+  type OtherType,
 } from "../ports/attachment-catalog.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 import { createInMemorySavedDocumentStore } from "./in-memory-saved-document-store.ts";
@@ -29,7 +31,7 @@ export interface InMemoryAttachmentCatalog extends AttachmentCatalog {
 
 const MONTHS = 12;
 
-type StoredRecord = AttachmentRecord & { sha256: string | null };
+type StoredRecord = AttachmentRecord & { sha256: string | null; hiddenAt: string | null };
 
 interface Row {
   readonly record: StoredRecord;
@@ -44,6 +46,7 @@ const savedKey = (accountId: string, messageId: string, partId: string) =>
   `${accountId}/${documentId(messageId, partId)}`;
 
 const matches = (filter: CatalogFilter, { record, message, saved }: Row): boolean =>
+  record.hiddenAt === null &&
   filter.accountIds.includes(record.accountId) &&
   (filter.documentKinds?.includes(record.documentKind) ?? true) &&
   (filter.domain === undefined || (message.domain ?? "") === filter.domain) &&
@@ -66,6 +69,9 @@ const cursorOf = ({ record, message }: Row): FileCursor => ({
   ...record,
   receivedAt: message.receivedAt,
 });
+
+const isSmallPicture = (record: AttachmentRecord, smallBelow: number) =>
+  record.kind === "image" && record.sizeBytes < smallBelow;
 
 const newestFirst = (rows: Row[]) => rows.sort((a, b) => byCatalogOrder(cursorOf(a), cursorOf(b)));
 
@@ -147,7 +153,12 @@ export function createInMemoryAttachmentCatalog(
       if (failure) return err(failure);
       for (const record of added) {
         const at = recordKey(record.accountId, record.messageId, record.partId);
-        records.set(at, { ...record, sha256: records.get(at)?.sha256 ?? null });
+        const stored = records.get(at);
+        records.set(at, {
+          ...record,
+          sha256: stored?.sha256 ?? null,
+          hiddenAt: stored?.hiddenAt ?? null,
+        });
       }
       for (const id of messageIds) read.add(messageKey(accountId, id));
       return ok(undefined);
@@ -222,6 +233,46 @@ export function createInMemoryAttachmentCatalog(
       }
       const issuers = [...byDomain].map(([domain, same]) => issuerOf(domain, same));
       return ok(issuers.slice(offset, offset + limit));
+    },
+    async otherTypes(ws, accountIds, smallBelow) {
+      const counts = Object.fromEntries(OTHER_TYPES.map((type) => [type, 0])) as Record<
+        OtherType,
+        number
+      >;
+      for (const { record } of await match(ws, { accountIds, documentKinds: ["other"] }))
+        counts[isSmallPicture(record, smallBelow) ? "small-picture" : record.kind] += 1;
+      const hidden = [...records.values()].filter(
+        (r) => r.hiddenAt !== null && accountIds.includes(r.accountId),
+      );
+      const newest = hidden
+        .map((r) => r.hiddenAt ?? "")
+        .sort()
+        .at(-1);
+      return ok({
+        counts,
+        hidden: hidden.length,
+        lastHide:
+          newest === undefined
+            ? null
+            : { at: newest, count: hidden.filter((r) => r.hiddenAt === newest).length },
+      });
+    },
+    async hideSmallPictures(ws, accountIds, smallBelow, at) {
+      const failure = faults.take();
+      if (failure) return err(failure);
+      const shown = await match(ws, { accountIds, documentKinds: ["other"] });
+      const small = shown.filter(({ record }) => isSmallPicture(record, smallBelow));
+      for (const { record } of small) record.hiddenAt = at;
+      return ok(small.length);
+    },
+    async showHidden(_ws, accountIds, at) {
+      const failure = faults.take();
+      if (failure) return err(failure);
+      const hidden = [...records.values()].filter(
+        (r) => r.hiddenAt === at && accountIds.includes(r.accountId),
+      );
+      for (const record of hidden) record.hiddenAt = null;
+      return ok(hidden.length);
     },
     async duplicates() {
       return ok([]);

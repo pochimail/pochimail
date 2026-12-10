@@ -16,6 +16,7 @@ import senderDomainsSql from "./migrations/0012_sender_domains.sql?raw";
 import attachmentsSql from "./migrations/0013_attachments.sql?raw";
 import trashedSql from "./migrations/0014_message_trashed.sql?raw";
 import documentKindSql from "./migrations/0015_attachment_document_kind.sql?raw";
+import hiddenSql from "./migrations/0016_attachment_hidden.sql?raw";
 
 export interface Migration {
   /** 1, 2, 3…: the value `PRAGMA user_version` holds once it has run. */
@@ -45,6 +46,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 13, sql: attachmentsSql },
   { version: 14, sql: trashedSql },
   { version: 15, sql: documentKindSql },
+  { version: 16, sql: hiddenSql },
 ];
 
 /**
