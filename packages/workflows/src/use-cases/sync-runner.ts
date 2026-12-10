@@ -1,6 +1,11 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { Clock } from "@pochimail/kernel/clock";
-import { type CancelSignal, createCancelSource, type Unsubscribe } from "@pochimail/kernel/common";
+import {
+  type CancelSignal,
+  callIsolated,
+  createCancelSource,
+  type Unsubscribe,
+} from "@pochimail/kernel/common";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { DomainEventOf } from "../events.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
@@ -116,11 +121,7 @@ export class SyncRunner {
   }
 
   private notify(change: Parameters<SyncListener>[0]): void {
-    for (const listener of [...this.listeners]) {
-      try {
-        listener(change);
-      } catch {}
-    }
+    for (const listener of [...this.listeners]) callIsolated(() => listener(change));
   }
 
   private async firstScan(accountId: AccountId, manual: boolean): Promise<SyncResult | undefined> {

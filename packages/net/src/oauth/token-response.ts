@@ -34,7 +34,7 @@ export const scopeList = (
   return raw.split(/\s+/).filter((scope) => scope.length > 0);
 };
 
-export const addressFromIdToken = (response: TokenResponse): string | undefined => {
+export const addressFromTokenEndpointIdToken = (response: TokenResponse): string | undefined => {
   const payload = response.id_token?.split(".")[1];
   if (payload === undefined) return undefined;
   try {

@@ -4,6 +4,12 @@ export type AsyncResult<T, E> = Promise<Result<T, E>>;
 
 export type Unsubscribe = () => void;
 
+export const callIsolated = (call: () => void): void => {
+  try {
+    call();
+  } catch {}
+};
+
 export interface CancelSignal {
   readonly aborted: boolean;
   addEventListener(type: "abort", listener: () => void, options?: { once?: boolean }): void;
@@ -22,11 +28,7 @@ export function createCancelSource(): { signal: CancelSignal; abort: () => void 
     abort: () => {
       if (signal.aborted) return;
       signal.aborted = true;
-      for (const listener of [...listeners]) {
-        try {
-          listener();
-        } catch {}
-      }
+      for (const listener of [...listeners]) callIsolated(listener);
     },
   };
 }

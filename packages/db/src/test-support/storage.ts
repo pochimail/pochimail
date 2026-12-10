@@ -25,12 +25,13 @@ export function open(path = freshPath(), k = key(1)) {
   opened.push(storage);
   return storage;
 }
+function closeIfStillOpen(storage: Storage): void {
+  try {
+    storage.close();
+  } catch {}
+}
 afterEach(() => {
-  for (const s of opened.splice(0)) {
-    try {
-      s.close();
-    } catch {}
-  }
+  for (const s of opened.splice(0)) closeIfStillOpen(s);
   for (const d of dirs.splice(0))
     rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });

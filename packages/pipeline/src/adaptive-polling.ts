@@ -1,4 +1,9 @@
-import { type CancelSignal, createCancelSource, type Unsubscribe } from "@pochimail/kernel/common";
+import {
+  type CancelSignal,
+  callIsolated,
+  createCancelSource,
+  type Unsubscribe,
+} from "@pochimail/kernel/common";
 import type { PowerMonitor, PowerState } from "./power-monitor.ts";
 import type { Scheduler } from "./scheduler.ts";
 import type { WindowActivity, WindowActivityState } from "./window-activity.ts";
@@ -34,10 +39,8 @@ interface Watch {
 const isPaused = (state: PowerState): boolean =>
   state.asleep || !state.online || state.batterySaver;
 
-function report(onError: AdaptivePollingDeps["onError"], error: unknown): void {
-  try {
-    onError?.(error);
-  } catch {}
+function reportSafely(onError: AdaptivePollingDeps["onError"], error: unknown): void {
+  callIsolated(() => onError?.(error));
 }
 
 export function createAdaptivePolling(deps: AdaptivePollingDeps): AdaptivePolling {
@@ -61,7 +64,7 @@ export function createAdaptivePolling(deps: AdaptivePollingDeps): AdaptivePollin
     try {
       await watch.task(source.signal);
     } catch (error) {
-      if (!source.signal.aborted) report(onError, error);
+      if (!source.signal.aborted) reportSafely(onError, error);
     } finally {
       watch.running = false;
       watch.abort = null;

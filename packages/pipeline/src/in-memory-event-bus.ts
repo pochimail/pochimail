@@ -1,4 +1,4 @@
-import type { Unsubscribe } from "@pochimail/kernel/common";
+import { callIsolated, type Unsubscribe } from "@pochimail/kernel/common";
 import { EventError } from "@pochimail/kernel/errors";
 import type { EventEnvelope } from "@pochimail/kernel/event";
 import { err, ok } from "@pochimail/kernel/result";
@@ -27,10 +27,8 @@ export function createInMemoryEventBus<E extends EventEnvelope>(
   const timeoutMs = options.handlerTimeoutMs ?? DEFAULT_HANDLER_TIMEOUT_MS;
   const subscribers = new Set<Subscriber>();
 
-  function report(code: "event.handler_failed" | "event.handler_timeout"): void {
-    try {
-      options.logger.error("event handler did not complete", { code });
-    } catch {}
+  function reportSafely(code: "event.handler_failed" | "event.handler_timeout"): void {
+    callIsolated(() => options.logger.error("event handler did not complete", { code }));
   }
 
   async function deliver(subscriber: Subscriber, event: EventEnvelope): Promise<void> {
@@ -43,9 +41,9 @@ export function createInMemoryEventBus<E extends EventEnvelope>(
       const run = Promise.resolve().then(() => subscriber.handler(event));
       run.catch(() => {});
       const outcome = await Promise.race([run, timeout]);
-      if (outcome === TIMED_OUT) report("event.handler_timeout");
+      if (outcome === TIMED_OUT) reportSafely("event.handler_timeout");
     } catch {
-      report("event.handler_failed");
+      reportSafely("event.handler_failed");
     } finally {
       cancel();
     }

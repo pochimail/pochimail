@@ -16,7 +16,7 @@ import {
   scopesFor,
 } from "./providers.ts";
 import {
-  addressFromIdToken,
+  addressFromTokenEndpointIdToken,
   expiresAtFrom,
   parseTokenResponse,
   scopeList,
@@ -170,7 +170,7 @@ const exchangeCode = async (input: ExchangeInput): AsyncResult<SignInGrant, Sign
     provider: config.id,
     accountProvider: config.accountProvider,
     refreshToken: tokens.refresh_token,
-    address: addressFromIdToken(tokens),
+    address: addressFromTokenEndpointIdToken(tokens),
     accessToken: tokens.access_token,
     expiresAt: expiresAtFrom(tokens, input.now()),
     scopes: scopeList(tokens, input.scopes),
