@@ -38,7 +38,7 @@ type Appearance = {
   readonly selectLocale: (locale: UserLocale) => Persist;
 };
 
-async function saveKeepingTheVisibleChoice(client: RpcClient, patch: SettingsPatch): Promise<void> {
+async function saveKeepingTheVisibleChoice(client: RpcClient, patch: SettingsPatch): Persist {
   try {
     await client.call("settings.update", patch);
   } catch {}

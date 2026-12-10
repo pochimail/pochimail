@@ -82,6 +82,7 @@ const focusVisibleH1Rule = () => {
 
 export default { title: "Screens/Onboarding", parameters: { layout: "fullscreen" } };
 
+// Guards: a visible focus ring on the first step's title after the route change moves focus to it.
 export const Connect = {
   render: () => <Onboarding path="/connect" />,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
