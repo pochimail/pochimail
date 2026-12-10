@@ -11,6 +11,7 @@ import {
   rowKey,
   type SectionPlan,
   type SectionRow,
+  settled,
   toggle,
 } from "./section-plan.ts";
 
@@ -50,6 +51,10 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
       setPlan((now) => forget(now, key));
       setHistory((past) => past.map((each) => forget(each, key)));
       setConfirming((now) => (now === key ? null : now));
+    },
+    settle: () => {
+      setHistory([]);
+      setPlan(settled);
     },
     reset: () => {
       setHistory([]);

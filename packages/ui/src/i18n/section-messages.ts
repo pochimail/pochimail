@@ -11,7 +11,7 @@ export const sectionMessages = {
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "I’d leave the {senders, plural, one {# sender} other {# senders}} you never open: {emails, plural, one {# email} other {# emails}}, {size}.",
+      text: "I’d unsubscribe from the {senders, plural, one {# sender} other {# senders}} you never open and archive their mail: {emails, plural, one {# email} other {# emails}}, {size}.",
       params: ["senders", "emails", "size"],
     },
     "section.pochi.promotion": {
@@ -70,7 +70,7 @@ export const sectionMessages = {
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "Je quitterais les {senders, plural, one {# expéditeur} other {# expéditeurs}} que vous n’ouvrez jamais : {emails, plural, one {# email} other {# emails}}, {size}.",
+      text: "Je me désabonnerais des {senders, plural, one {# expéditeur} other {# expéditeurs}} que vous n’ouvrez jamais et j’archiverais leurs emails : {emails, plural, one {# email} other {# emails}}, {size}.",
       params: ["senders", "emails", "size"],
     },
     "section.pochi.promotion": {
@@ -126,7 +126,7 @@ export const sectionMessages = {
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "一度も開いていない{senders, number}人の送信者から離れます：{emails, number}件、{size}。",
+      text: "一度も開いていない{senders, number}人の送信者の配信を停止し、メールをアーカイブします：{emails, number}件、{size}。",
       params: ["senders", "emails", "size"],
     },
     "section.pochi.promotion": {

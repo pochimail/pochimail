@@ -1,6 +1,20 @@
 export const sectionConfirmMessages = {
   en: {
-    "section.act.ask": { text: "{act}…", params: ["act"] },
+    "section.impact.summary": { text: "What leaves and what stays", params: [] },
+    "section.impact.leave": { text: "leave your inbox", params: [] },
+    "section.impact.trash": { text: "go to the Trash", params: [] },
+    "section.impact.stay": { text: "stay", params: [] },
+    "section.impact.toArchive": { text: "to the Archive", params: [] },
+    "section.impact.toUnsubscribe": { text: "unsubscribe, then archive", params: [] },
+    "section.impact.toTrash": { text: "to the provider’s Trash", params: [] },
+    "section.impact.kept": { text: "{name}: you chose Keep", params: ["name"] },
+    "section.impact.out": { text: "{name}: you took it out", params: ["name"] },
+    "section.impact.stays": {
+      text: "{count, plural, one {# sender} other {# senders}} you kept or took out",
+      params: ["count"],
+    },
+    "section.impact.undo": { text: "Undo for 30 days, in Activity", params: [] },
+    "section.impact.searchable": { text: "Still searchable in your mail", params: [] },
     "section.act.archive": {
       text: "Archive {count, plural, one {# email} other {# emails}}",
       params: ["count"],
@@ -45,26 +59,23 @@ export const sectionConfirmMessages = {
       text: "I unsubscribe you from {count, plural, one {# sender} other {# senders}}. This part can’t be undone.",
       params: ["count"],
     },
-    "section.confirm.archive": {
-      text: "{count, plural, one {# email leaves} other {# emails leave}} your inbox and {count, plural, one {goes} other {go}} to the Archive. Nothing is deleted.",
-      params: ["count"],
-    },
-    "section.confirm.trash": {
-      text: "{count, plural, one {# email goes} other {# emails go}} to the Trash.",
-      params: ["count"],
-    },
-    "section.confirm.frees": { text: "This frees {size}.", params: ["size"] },
-    "section.confirm.keep": {
-      text: "Keep {count, plural, one {# sender} other {# senders}} and stop suggesting them.",
-      params: ["count"],
-    },
-    "section.confirm.undo": {
-      text: "Changed your mind? Undo here, or later from Activity.",
-      params: [],
-    },
   },
   fr: {
-    "section.act.ask": { text: "{act}…", params: ["act"] },
+    "section.impact.summary": { text: "Ce qui part et ce qui reste", params: [] },
+    "section.impact.leave": { text: "quittent la boîte de réception", params: [] },
+    "section.impact.trash": { text: "vont à la corbeille", params: [] },
+    "section.impact.stay": { text: "restent", params: [] },
+    "section.impact.toArchive": { text: "vers les archives", params: [] },
+    "section.impact.toUnsubscribe": { text: "se désabonner, puis archiver", params: [] },
+    "section.impact.toTrash": { text: "vers la corbeille du fournisseur", params: [] },
+    "section.impact.kept": { text: "{name} : vous avez choisi Conserver", params: ["name"] },
+    "section.impact.out": { text: "{name} : vous l’avez retiré", params: ["name"] },
+    "section.impact.stays": {
+      text: "{count, plural, one {# expéditeur conservé ou retiré} other {# expéditeurs conservés ou retirés}}",
+      params: ["count"],
+    },
+    "section.impact.undo": { text: "Annulable 30 jours, dans Activité", params: [] },
+    "section.impact.searchable": { text: "Toujours trouvables dans votre messagerie", params: [] },
     "section.act.archive": {
       text: "Archiver {count, plural, one {# email} other {# emails}}",
       params: ["count"],
@@ -109,26 +120,23 @@ export const sectionConfirmMessages = {
       text: "Je vous désabonne de {count, plural, one {# expéditeur} other {# expéditeurs}}. Cette partie est irréversible.",
       params: ["count"],
     },
-    "section.confirm.archive": {
-      text: "{count, plural, one {# email quitte} other {# emails quittent}} votre boîte de réception pour les archives. Rien n’est supprimé.",
-      params: ["count"],
-    },
-    "section.confirm.trash": {
-      text: "{count, plural, one {# email va} other {# emails vont}} à la corbeille.",
-      params: ["count"],
-    },
-    "section.confirm.frees": { text: "Cela libère {size}.", params: ["size"] },
-    "section.confirm.keep": {
-      text: "Conserver {count, plural, one {# expéditeur} other {# expéditeurs}} et ne plus les suggérer.",
-      params: ["count"],
-    },
-    "section.confirm.undo": {
-      text: "Vous changez d’avis ? Annulez ici, ou plus tard depuis l’activité.",
-      params: [],
-    },
   },
   ja: {
-    "section.act.ask": { text: "{act}…", params: ["act"] },
+    "section.impact.summary": { text: "移るものと残るもの", params: [] },
+    "section.impact.leave": { text: "受信トレイから移動", params: [] },
+    "section.impact.trash": { text: "ゴミ箱へ", params: [] },
+    "section.impact.stay": { text: "残る", params: [] },
+    "section.impact.toArchive": { text: "アーカイブへ", params: [] },
+    "section.impact.toUnsubscribe": { text: "配信停止してからアーカイブ", params: [] },
+    "section.impact.toTrash": { text: "プロバイダのゴミ箱へ", params: [] },
+    "section.impact.kept": { text: "{name}：残すと決めました", params: ["name"] },
+    "section.impact.out": { text: "{name}：外しました", params: ["name"] },
+    "section.impact.stays": {
+      text: "残すと決めた、または外した{count, number}人の送信者",
+      params: ["count"],
+    },
+    "section.impact.undo": { text: "30日間、アクティビティから元に戻せます", params: [] },
+    "section.impact.searchable": { text: "メールで引き続き検索できます", params: [] },
     "section.act.archive": {
       text: "{count, number}件のメールをアーカイブ",
       params: ["count"],
@@ -172,23 +180,6 @@ export const sectionConfirmMessages = {
     "section.confirm.unsubscribe": {
       text: "{count, number}人の送信者の配信を停止します。この部分は元に戻せません。",
       params: ["count"],
-    },
-    "section.confirm.archive": {
-      text: "{count, number}件のメールが受信トレイからアーカイブへ移ります。何も削除されません。",
-      params: ["count"],
-    },
-    "section.confirm.trash": {
-      text: "{count, number}件のメールがゴミ箱へ移ります。",
-      params: ["count"],
-    },
-    "section.confirm.frees": { text: "{size}の空きができます。", params: ["size"] },
-    "section.confirm.keep": {
-      text: "{count, number}人の送信者を残し、今後は提案しません。",
-      params: ["count"],
-    },
-    "section.confirm.undo": {
-      text: "気が変わったら、ここで、またはあとでアクティビティから元に戻せます。",
-      params: [],
     },
   },
 } as const;

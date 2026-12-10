@@ -135,7 +135,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       {
         onSuccess: (done) => {
           setOutcome(done);
-          shaped.reset();
+          if (!done.failed) shaped.settle();
           setOpened(null);
         },
       },
