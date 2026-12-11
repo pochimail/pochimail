@@ -34,7 +34,8 @@ function SenderPanel({
   readonly t: T;
 }) {
   const [accepted, setAccepted] = useState(false);
-  const confirmed = row.confidence !== "protected" || accepted || decision !== null;
+  const confirmed =
+    row.confidence !== "protected" || accepted || (decision !== null && decision !== "keep");
   const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
   const domain = row.domain;
   return (

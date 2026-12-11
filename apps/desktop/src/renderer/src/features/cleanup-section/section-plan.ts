@@ -27,6 +27,10 @@ const possible = (row: SectionRow, decision: Decision): Decision =>
 const without = <V>(map: ReadonlyMap<string, V>, keys: (key: string) => boolean) =>
   new Map([...map].filter(([key]) => !keys(key)));
 
+export const actsOf = (row: SectionRow, type: CleanupType): Decision[] => [
+  ...new Set([possible(row, SECTION_DECISION[type]), "archive" as const, "keep" as const]),
+];
+
 export function decisionOf(plan: SectionPlan, row: SectionRow, type: CleanupType): Decision | null {
   const key = rowKey(row);
   const own = plan.decided.get(key);
@@ -96,9 +100,6 @@ export const pickSure = (plan: SectionPlan, sure: boolean): SectionPlan => ({
   out: new Map(),
   decided: new Map([...plan.decided].filter(([, d]) => d.row.confidence !== "sure" || !sure)),
 });
-
-export const toggle = (plan: SectionPlan, row: SectionRow, type: CleanupType): SectionPlan =>
-  decide(plan, row, decisionOf(plan, row, type) === null ? SECTION_DECISION[type] : null, type);
 
 const reachOf = (row: SectionRow): { emails: number; bytes: number | null } =>
   row.confidence === "protected"

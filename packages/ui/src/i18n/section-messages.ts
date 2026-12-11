@@ -5,6 +5,13 @@ export const sectionMessages = {
       params: ["emails", "senders"],
     },
     "section.next": { text: "Next: {name}", params: ["name"] },
+    "section.allMoves": { text: "All moves", params: [] },
+    "section.moveNote": {
+      text: "Every sender here gets the move’s act. Change any row to Keep; the summary below follows.",
+      params: [],
+    },
+    "section.decision.none": { text: "Choose", params: [] },
+    "section.row.act": { text: "Act for {name}: {act}", params: ["name", "act"] },
     "section.pochi.working": { text: "I’m on it. Nothing else changes while I work.", params: [] },
     "section.pochi.notification": {
       text: "I’d archive the alerts of the {senders, plural, one {# sender} other {# senders}} you never open: {emails, plural, one {# email} other {# emails}}.",
@@ -61,6 +68,13 @@ export const sectionMessages = {
       params: ["emails", "senders"],
     },
     "section.next": { text: "Suivant : {name}", params: ["name"] },
+    "section.allMoves": { text: "Tous les rangements", params: [] },
+    "section.moveNote": {
+      text: "Chaque expéditeur ici reçoit l’action du rangement. Passez n’importe quelle ligne sur Conserver ; le résumé ci-dessous suit.",
+      params: [],
+    },
+    "section.decision.none": { text: "À choisir", params: [] },
+    "section.row.act": { text: "Action pour {name} : {act}", params: ["name", "act"] },
     "section.pochi.working": {
       text: "Je m’en occupe. Rien d’autre ne change pendant ce temps.",
       params: [],
@@ -120,6 +134,13 @@ export const sectionMessages = {
       params: ["emails", "senders"],
     },
     "section.next": { text: "次へ：{name}", params: ["name"] },
+    "section.allMoves": { text: "すべての片付け", params: [] },
+    "section.moveNote": {
+      text: "ここの送信者には、この片付けの操作が適用されます。どの行も「残す」に変えられ、下のまとめもそれに合わせて変わります。",
+      params: [],
+    },
+    "section.decision.none": { text: "選ぶ", params: [] },
+    "section.row.act": { text: "{name}の操作：{act}", params: ["name", "act"] },
     "section.pochi.working": { text: "処理中です。その間ほかは何も変わりません。", params: [] },
     "section.pochi.notification": {
       text: "一度も開いていない{senders, number}人の送信者のアラートをアーカイブします：{emails, number}件。",

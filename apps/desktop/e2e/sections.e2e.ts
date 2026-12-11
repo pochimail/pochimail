@@ -24,7 +24,7 @@ const openSection = async (page: Page, type: "newsletter" | "promotion") => {
     .getByRole("link", { name: copy("nav.cleanUp") })
     .click();
   await page.getByRole("main").locator(`a[href^="/type/${type}"]`).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: copy(`type.${type}`) })).toBeVisible();
+  await expect(page.getByRole("link", { name: copy("section.allMoves") })).toBeVisible();
 };
 
 // Guards: a section whose picks cannot be confirmed in one step, whose plan moves nothing, or whose Undo does not bring the mail back.

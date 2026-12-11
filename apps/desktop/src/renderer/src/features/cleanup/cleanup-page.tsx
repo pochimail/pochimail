@@ -12,14 +12,14 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react";
-import type { Act, Cleanup, Move } from "#renderer/lib/moves.ts";
-import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { moveCopy } from "#renderer/lib/move-copy.ts";
+import type { Act, Cleanup } from "#renderer/lib/moves.ts";
+import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import {
   PAGE_MAIN_CLASS,
   PageHeading,
   SECTION_TITLE_CLASS,
 } from "#renderer/lib/screen-heading.tsx";
-import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { MoveDetail, MoveFigure, MoveRow, MoveTitle, moveActionClass } from "./move-row.tsx";
 
@@ -28,37 +28,6 @@ const ACT_ICON: Readonly<Record<Act, LucideIcon>> = {
   unsubscribe: MailXIcon,
   trash: Trash2Icon,
 };
-
-function moveCopy(move: Move, t: T) {
-  const senders = t("section.plan.senders", { count: move.senders });
-  const rule = t("cleanup.move.rule");
-  switch (move.act) {
-    case "archive":
-      return {
-        title:
-          move.type === "newsletter"
-            ? t("cleanup.move.archiveNewsletters", { count: move.emails })
-            : t("cleanup.move.archive", { count: move.emails }),
-        detail: `${senders} · ${rule}`,
-      };
-    case "unsubscribe":
-      return {
-        title: t("cleanup.move.unsubscribe", { count: move.unsubscribable }),
-        detail: t("cleanup.move.unsubscribeThen", { count: move.emails }),
-      };
-    case "trash":
-      return {
-        title: t("cleanup.move.trash", { count: move.emails }),
-        detail: [
-          senders,
-          rule,
-          ...(move.sizeBytes
-            ? [t("section.plan.frees", { size: sizeLabel(move.sizeBytes, t) })]
-            : []),
-        ].join(" · "),
-      };
-  }
-}
 
 function Moves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
   const locale = useLocale();
@@ -120,6 +89,7 @@ function Moves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
               to="/type/$typeId"
               params={{ typeId: cleanup.yourCall.type }}
               search={carryAccount}
+              hash={YOUR_CALL}
               className={moveActionClass(false)}
             >
               {t("cleanup.call.start")}

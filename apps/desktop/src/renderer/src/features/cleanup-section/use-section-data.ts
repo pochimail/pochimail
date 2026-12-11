@@ -1,12 +1,6 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useIsFetching,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { holdSenderFill, SENDER_FILL } from "#renderer/lib/sender-fill.ts";
@@ -77,7 +71,7 @@ export function useOutsideTotals(
   const outside = useQuery({
     queryKey: [...queryKeys.section(type, accountIds), except],
     enabled: accountIds.length > 0 && narrowed,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous) => previous ?? all,
     queryFn: () => client.call("review.section", { accountIds: [...accountIds], type, except }),
   });
   const retry = () => void outside.refetch();

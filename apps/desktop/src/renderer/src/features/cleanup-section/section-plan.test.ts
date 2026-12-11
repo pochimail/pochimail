@@ -13,7 +13,6 @@ import {
   settled,
   stepsOf,
   summarize,
-  toggle,
 } from "./section-plan.ts";
 
 const row = (key: string, over: Partial<SectionRow> = {}): SectionRow => ({
@@ -63,9 +62,11 @@ describe("section plan", () => {
     expect(decisionOf(EMPTY_PLAN, row("s"), "promotion")).toBe("trash");
     expect(decisionOf(EMPTY_PLAN, row("c", { confidence: "call" }), "promotion")).toBeNull();
     expect(decisionOf(EMPTY_PLAN, row("p", { confidence: "protected" }), "promotion")).toBeNull();
-    const out = toggle(EMPTY_PLAN, row("s"), "promotion");
+    const out = decide(EMPTY_PLAN, row("s"), null, "promotion");
     expect(decisionOf(out, row("s"), "promotion")).toBeNull();
-    expect(decisionOf(toggle(out, row("s"), "promotion"), row("s"), "promotion")).toBe("trash");
+    expect(decisionOf(decide(out, row("s"), "trash", "promotion"), row("s"), "promotion")).toBe(
+      "trash",
+    );
   });
 
   // Guards: an unsubscribe sent to a sender with no link or one the person keeps (ADR 0013).
@@ -80,7 +81,7 @@ describe("section plan", () => {
 
   // Guards: a bar or confirmation whose numbers differ from what the actions move, or a protected pick counted short.
   it("sums the sure senders less the ones taken out, plus each sender decided by hand", () => {
-    let plan = toggle(EMPTY_PLAN, row("s1", { canUnsubscribe: false }), "newsletter");
+    let plan = decide(EMPTY_PLAN, row("s1", { canUnsubscribe: false }), null, "newsletter");
     plan = decide(
       plan,
       row("c", { confidence: "call", actionableEmails: 6, actionableBytes: 600 }),
@@ -102,7 +103,7 @@ describe("section plan", () => {
 
   // Guards: "every sure sender" reaching a sure sender the person took out or decided otherwise.
   it("leaves every changed sure sender out of the bulk call and acts on the decided ones alone", () => {
-    let plan = toggle(EMPTY_PLAN, row("s1"), "promotion");
+    let plan = decide(EMPTY_PLAN, row("s1"), null, "promotion");
     plan = decide(plan, row("s2"), "archive", "promotion");
     plan = decide(plan, row("c", { confidence: "call" }), "trash", "promotion");
     const steps = stepsOf(plan, "promotion");
@@ -121,7 +122,7 @@ describe("section plan", () => {
     expect(decisionOf(plan, row("s"), "promotion")).toBeNull();
     expect(stepsOf(plan, "promotion").bulk).toBeNull();
     expect(summarize(plan, totals, outsideOf(plan), "promotion").senders).toBe(1);
-    plan = toggle(plan, row("s"), "promotion");
+    plan = decide(plan, row("s"), "trash", "promotion");
     expect(stepsOf(plan, "promotion").single).toHaveLength(2);
     plan = pickSure(plan, true);
     expect(stepsOf(plan, "promotion").single.map((s) => s.row.senderKey)).toEqual(["c"]);

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 
 interface PlanKeys {
-  readonly decisionOf: (row: SectionRow) => Decision | null;
   readonly pick: (row: SectionRow) => void;
-  readonly decide: (row: SectionRow, decision: Decision) => void;
+  readonly choose: (row: SectionRow, decision: Decision) => void;
+  readonly openAct: (row: SectionRow) => void;
   readonly undo: () => void;
 }
 
@@ -39,11 +39,10 @@ function keyAction(
   if (key === "z") return plan.undo;
   if (current === undefined) return undefined;
   const decision = DECISION_KEYS[key];
-  const needsConfirm = current.confidence === "protected" && plan.decisionOf(current) === null;
-  if (decision !== undefined && needsConfirm) return () => plan.pick(current);
-  if (decision !== undefined) return () => plan.decide(current, decision);
+  if (decision !== undefined) return () => plan.choose(current, decision);
   if (key === "x" || (key === "h" && current.confidence === "protected"))
     return () => plan.pick(current);
+  if (key === "a") return () => plan.openAct(current);
   return undefined;
 }
 
