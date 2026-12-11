@@ -1,5 +1,6 @@
 import { buttonVariants } from "@pochimail/ui/components/button";
-import { ActSwatch, type SpaceSegment } from "@pochimail/ui/components/space-bar";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
+import { type ActPattern, ActSwatch } from "@pochimail/ui/components/space-bar";
 import { cn } from "@pochimail/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import type * as React from "react";
@@ -10,9 +11,9 @@ export function MoveRow({
   className,
   children,
 }: {
-  readonly edge: SpaceSegment["pattern"];
+  readonly edge: ActPattern;
   readonly icon: LucideIcon;
-  readonly className?: string;
+  readonly className?: string | undefined;
   readonly children: React.ReactNode;
 }) {
   return (
@@ -28,6 +29,22 @@ export function MoveRow({
         <Icon aria-hidden />
       </span>
       {children}
+    </li>
+  );
+}
+
+export function MoveShimmer() {
+  return (
+    <li
+      aria-hidden
+      className="relative grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 overflow-hidden rounded-xl border py-3.5 pr-4 pl-5 @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]"
+    >
+      <Skeleton className="absolute inset-y-0 left-0 w-1.5 rounded-none" />
+      <Skeleton className="col-start-1 row-span-2 row-start-1 size-8.5" />
+      <Skeleton className="col-start-2 row-start-1 h-3.5 w-3/5" />
+      <Skeleton className="col-start-2 row-start-2 h-3 w-2/5" />
+      <Skeleton className="col-start-3 row-span-2 row-start-1 hidden h-6 w-16 @tablet:block" />
+      <Skeleton className="col-start-3 row-span-2 row-start-1 h-8 w-24 rounded-lg @tablet:col-start-4" />
     </li>
   );
 }

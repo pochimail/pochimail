@@ -60,10 +60,12 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
       setConfirming((now) => (now?.key === key ? null : now));
     },
     ran: (done: readonly string[], whole: boolean) => {
+      setConfirming(null);
       setHistory([]);
       setPlan((now) => settled(now, whole ? null : new Set(done)));
     },
     reset: () => {
+      setConfirming(null);
       setHistory([]);
       setPlan(EMPTY_PLAN);
     },

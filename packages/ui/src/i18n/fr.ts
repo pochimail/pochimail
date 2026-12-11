@@ -1,6 +1,7 @@
 import { activityMessages } from "./activity-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
 import { cleanupMessages } from "./cleanup-messages.ts";
+import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
@@ -32,6 +33,7 @@ export const fr = {
   ...sectionPlanMessages.fr,
   ...sectionConfirmMessages.fr,
   ...cleanupMessages.fr,
+  ...cleanupReadingMessages.fr,
   ...waitingSheetMessages.fr,
   ...activityMessages.fr,
   ...documentsMessages.fr,

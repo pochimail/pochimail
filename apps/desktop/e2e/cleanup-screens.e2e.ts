@@ -89,3 +89,42 @@ test("a click on a move's title opens its section", async () => {
     await running.close();
   }
 });
+
+const READING_PACE_MS = 3000;
+
+// Guards: a move offered while the first read is paused, or a paused read with no Resume in a narrow window.
+test("clean up while the first read is paused", async () => {
+  const running = await launchApp({
+    firstRun: true,
+    exactSize: true,
+    colorScheme: "light",
+    size: SIZES[0],
+    scanPaceMs: READING_PACE_MS,
+  });
+  try {
+    const { app, page } = running;
+    await running.open("/connect");
+    await walkToSetup(page);
+    await startChecking(page);
+    await running.open("/cleanup");
+    await expect(page.getByText(copy("cleanup.reading.title", { count: 40 }))).toBeVisible();
+    await page.getByRole("button", { name: copy("scan.line.pause") }).click();
+    await expect(page.getByText(copy("cleanup.paused.title", { count: 40 }))).toBeVisible();
+    const moves = page.getByRole("region", { name: copy("cleanup.moves.shaping") });
+    await expect(moves.getByRole("link")).toHaveCount(0);
+    await expect(
+      moves.getByRole("button", { name: copy("cleanup.move.wait") }).first(),
+    ).toBeDisabled();
+    await expect.soft(page).toHaveScreenshot("cleanup-reading-light.png", {
+      mask: [page.locator('[data-slot="scan-status-line"]')],
+    });
+    await app.evaluate(({ BrowserWindow }, next) => {
+      BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
+    }, SIZES[1]);
+    await page.waitForFunction((width) => innerWidth === width, SIZES[1].width);
+    await expect(page.getByRole("button", { name: copy("scan.line.resume") })).toBeVisible();
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanupOf } from "./moves.ts";
+import { cleanupOf, holdsMoves, readingOf } from "./moves.ts";
 
 const line = (emails: number, senders: number, sizeBytes: number | null = null) => ({
   emails,
@@ -61,5 +61,30 @@ describe("cleanupOf", () => {
     expect(cleanup.moves.map((move) => [move.type, move.act])).toEqual([["newsletter", "archive"]]);
     expect(cleanup.bar.map((part) => part.pattern)).toEqual(["archive", "stays"]);
     expect(cleanup.yourCall).toBeNull();
+  });
+});
+
+describe("readingOf", () => {
+  const scan = { active: true, paused: false, processed: 41200, total: 104200, lastRun: null };
+
+  // Guards: a move offered before the read ends
+  it("holds every move while the first read runs or is paused", () => {
+    expect(readingOf(scan, undefined)).toEqual({ state: "reading", read: 41200, toGo: 63000 });
+    expect(holdsMoves(readingOf(scan, undefined))).toBe(true);
+    expect(holdsMoves(readingOf({ ...scan, paused: true }, undefined))).toBe(true);
+    expect(readingOf({ ...scan, total: null }, undefined)).toMatchObject({ toGo: null });
+  });
+
+  // Guards: a routine check of new mail that hides the moves of a mailbox already read
+  it("holds nothing once a read has finished", () => {
+    expect(readingOf({ ...scan, lastRun: { at: 1, processed: 104200 } }, undefined)).toBeNull();
+  });
+
+  // Guards: a first read that failed and leaves Clean up locked with no word of why
+  it("names a stopped first read and holds no move", () => {
+    const stopped = readingOf({ ...scan, active: false }, { reason: "auth-expired", at: 2 });
+    expect(stopped).toEqual({ state: "stopped", reason: "auth-expired" });
+    expect(holdsMoves(stopped)).toBe(false);
+    expect(readingOf({ ...scan, active: false }, undefined)).toBeNull();
   });
 });
