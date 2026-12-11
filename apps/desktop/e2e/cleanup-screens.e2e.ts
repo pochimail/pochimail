@@ -137,18 +137,16 @@ test("clean up with every move done", async () => {
   try {
     const { page } = running;
     const review = page.getByRole("main").getByRole("link", { name: /^Review/u });
+    const done = page.getByText(copy("cleanup.done.title"));
     await expect(review.first()).toBeVisible();
-    while ((await review.count()) > 0) {
+    while (!(await done.isVisible())) {
       await review.first().click();
       const plan = page.getByRole("region", { name: copy("section.plan.label") });
       await plan.getByRole("button").last().click();
       await expect(page.getByText(/^Done: /u)).toBeVisible();
       await running.open("/cleanup");
-      await expect(
-        page.getByRole("heading", { level: 1, name: copy("nav.cleanUp") }),
-      ).toBeVisible();
+      await expect(review.first().or(done)).toBeVisible();
     }
-    await expect(page.getByText(copy("cleanup.done.title"))).toBeVisible();
     await expect(page.getByRole("link", { name: copy("cleanup.done.activity") })).toBeVisible();
     await expect.soft(page).toHaveScreenshot("cleanup-done-light.png", {
       mask: [page.locator('[data-slot="scan-status-line"]')],
