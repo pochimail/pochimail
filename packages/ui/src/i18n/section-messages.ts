@@ -6,6 +6,7 @@ export const sectionMessages = {
     },
     "section.next": { text: "Next: {name}", params: ["name"] },
     "section.allMoves": { text: "All moves", params: [] },
+    "section.loading": { text: "Getting this move ready.", params: [] },
     "section.moveNote": {
       text: "Every sender here gets the move’s act. Change any row to Keep; the summary below follows.",
       params: [],
@@ -69,6 +70,7 @@ export const sectionMessages = {
     },
     "section.next": { text: "Suivant : {name}", params: ["name"] },
     "section.allMoves": { text: "Tous les rangements", params: [] },
+    "section.loading": { text: "Je prépare ce rangement.", params: [] },
     "section.moveNote": {
       text: "Chaque expéditeur ici reçoit l’action du rangement. Passez n’importe quelle ligne sur Conserver ; le résumé ci-dessous suit.",
       params: [],
@@ -135,6 +137,7 @@ export const sectionMessages = {
     },
     "section.next": { text: "次へ：{name}", params: ["name"] },
     "section.allMoves": { text: "すべての片付け", params: [] },
+    "section.loading": { text: "この片付けを準備しています。", params: [] },
     "section.moveNote": {
       text: "ここの送信者には、この片付けの操作が適用されます。どの行も「残す」に変えられ、下のまとめもそれに合わせて変わります。",
       params: [],

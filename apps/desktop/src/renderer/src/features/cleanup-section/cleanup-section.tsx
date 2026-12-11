@@ -1,17 +1,18 @@
 import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { moveCopy } from "#renderer/lib/move-copy.ts";
-import { moveOf } from "#renderer/lib/moves.ts";
+import { holdsMoves, moveOf, type Reading } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { PochiReading, PochiSays } from "#renderer/lib/pochi-reading.tsx";
 import { PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { PlanBar, PlanFailed } from "./plan-bar.tsx";
 import { SectionVoice } from "./pochi-line.tsx";
 import { SectionGroups } from "./section-groups.tsx";
@@ -65,27 +66,63 @@ function noteOf(type: CleanupType, totals: SectionTotals, t: T): string {
 
 type Nothing = "loading" | "failed" | "empty";
 
-const nothingState = (failed: boolean, totals: SectionTotals | undefined): Nothing => {
+const nothingState = (
+  waiting: boolean,
+  failed: boolean,
+  totals: SectionTotals | undefined,
+): Nothing => {
+  if (waiting) return "loading";
   if (failed) return "failed";
   return totals === undefined ? "loading" : "empty";
 };
+
+function Loading({ reading, t }: { readonly reading: Reading | null; readonly t: T }) {
+  return holdsMoves(reading) ? (
+    <PochiReading reading={reading} t={t} />
+  ) : (
+    <PochiSays thinking title={t("section.loading")} />
+  );
+}
+
+function AllMoves({ t }: { readonly t: T }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/cleanup" search={carryAccount}>
+          <ArrowLeftIcon aria-hidden="true" />
+          {t("section.allMoves")}
+        </Link>
+      </Button>
+      <p className="m-0 min-w-0 flex-[1_1_20rem] text-caption text-muted-foreground">
+        {t("section.moveNote")}
+      </p>
+    </div>
+  );
+}
 
 function NothingYet({
   title,
   state,
   onRetry,
   t,
+  children,
 }: {
   title: string;
   state: Nothing;
   onRetry: () => void;
   t: T;
+  children: ReactNode;
 }) {
   const navigate = useNavigate();
   return (
     <>
       <PageHeading title={title} />
-      {state === "loading" && <Skeleton className="h-40" />}
+      {state === "loading" && (
+        <>
+          <AllMoves t={t} />
+          {children}
+        </>
+      )}
       {state === "failed" && (
         <EmptyState
           role="alert"
@@ -112,6 +149,8 @@ function NothingYet({
 export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
   const data = useSectionData(type);
+  const reading = useReading(data.accountIds);
+  const waiting = holdsMoves(reading);
   const groups = useGroupPages(type, data.accountIds);
   const loaded = GROUP_ORDER.flatMap((confidence) => groups[confidence].rows);
   const shaped = useSectionPlan(type, loaded);
@@ -141,7 +180,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       openAct: (row) => setActOpen(rowKey(row)),
       undo: shaped.undo,
     },
-    enabled: !locked && totals !== undefined && actOpen === null,
+    enabled: !waiting && !locked && totals !== undefined && actOpen === null,
   });
   const firstCall = groups.call.rows[0];
   if (toFocus && firstCall !== undefined) {
@@ -150,14 +189,16 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   }
 
   const title = t(TYPE_LABELS[type]);
-  if (totals === undefined || (emails === 0 && outcome === null))
+  if (waiting || totals === undefined || (emails === 0 && outcome === null))
     return (
       <NothingYet
         title={title}
-        state={nothingState(data.totals.isError, totals)}
+        state={nothingState(waiting, data.totals.isError, totals)}
         onRetry={() => void data.totals.refetch()}
         t={t}
-      />
+      >
+        <Loading reading={reading} t={t} />
+      </NothingYet>
     );
   const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
@@ -179,17 +220,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   return (
     <>
       <PageHeading title={t("nav.cleanUp")} note={noteOf(type, totals, t)} />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/cleanup" search={carryAccount}>
-            <ArrowLeftIcon aria-hidden="true" />
-            {t("section.allMoves")}
-          </Link>
-        </Button>
-        <p className="m-0 min-w-0 flex-[1_1_20rem] text-caption text-muted-foreground">
-          {t("section.moveNote")}
-        </p>
-      </div>
+      <AllMoves t={t} />
       <SectionVoice
         type={type}
         totals={totals}

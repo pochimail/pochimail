@@ -3,13 +3,22 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
+import { writeLastScan } from "#renderer/lib/last-scan-store.ts";
+import { clearScanFailure, recordScanFailure } from "#renderer/lib/scan-failure.ts";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { InputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearScanFailure();
+  window.localStorage.clear();
+});
+
+type Jobs = OutputOf<"scan.status">;
+const READING: Jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 41_200 }];
 
 const line = (emails: number, senders: number, unsubscribable = senders) => ({
   emails,
@@ -23,7 +32,7 @@ const SURE = {
   promotion: [28, 11, 11],
 } as const;
 
-function setup() {
+function setup(path = "/cleanup", jobs: Jobs = []) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -38,7 +47,7 @@ function setup() {
         promotion: 28,
       }),
       "mailbox.unclassified": () => 0,
-      "scan.status": () => [],
+      "scan.status": () => jobs,
       "review.section": ({ type }: InputOf<"review.section">) => {
         const [emails, senders, unsubscribable] = SURE[type as keyof typeof SURE];
         return {
@@ -60,7 +69,7 @@ function setup() {
   const client = createRpcClient(fromDomPort(port1));
   const router = createAppRouter(
     { getWorkerClient: () => Promise.resolve(client) },
-    { initialEntries: ["/cleanup"] },
+    { initialEntries: [path] },
   );
   render(<App workerClient={client} router={router} />);
   return router;
@@ -86,5 +95,48 @@ describe("Clean up page", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Review 9 senders" }));
     expect(router.state.location.pathname).toBe("/type/newsletter");
+  });
+
+  // Guards: a move offered before the read ends
+  it("holds every move with Wait while the first read runs, and offers none by its URL", async () => {
+    setup("/cleanup", READING);
+    expect(
+      await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
+    ).toBeTruthy();
+    const moves = await screen.findByRole("region", { name: "Taking shape" });
+    expect(within(moves).queryAllByRole("link")).toEqual([]);
+    const waits = within(moves).getAllByRole("button", { name: "Wait" });
+    expect(waits.map((wait) => wait.hasAttribute("disabled"))).toEqual([true, true, true]);
+    cleanup();
+
+    setup("/type/newsletter", READING);
+    expect(
+      await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All moves" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  // Guards: a routine check of new mail that hides the moves of a mailbox already read
+  it("offers every move during a check once a read has finished", async () => {
+    writeLastScan({ at: 1, processed: 113 });
+    setup("/cleanup", READING);
+    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    expect(within(moves).getAllByRole("link")).toHaveLength(5);
+  });
+
+  // Guards: a first read that failed and leaves Clean up locked with no word of why
+  it("says the read stopped and offers what it read", async () => {
+    recordScanFailure("unknown", "a1");
+    setup();
+    expect(await screen.findByText("The read stopped before the end.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Something interrupted the scan. Nothing was changed. The moves below count only what I read.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Retry/ })).toBeTruthy();
+    const moves = screen.getByRole("region", { name: "Three moves, biggest first" });
+    expect(within(moves).getAllByRole("link")).toHaveLength(5);
   });
 });

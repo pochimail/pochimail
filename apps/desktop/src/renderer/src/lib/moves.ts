@@ -1,5 +1,7 @@
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { CLEANUP_TYPES, type CleanupType, SECTION_DECISION } from "./cleanup-types.ts";
+import type { ScanFailure, ScanFailureReason } from "./scan-failure.ts";
+import type { LastRun } from "./scan-status-types.ts";
 
 type SectionTotals = OutputOf<"review.section">;
 type DocumentKinds = OutputOf<"documents.kinds">["kinds"];
@@ -79,3 +81,31 @@ export function cleanupOf(
     bar: bar.filter((part) => part.emails > 0),
   };
 }
+
+interface ScanRead {
+  readonly active: boolean;
+  readonly paused: boolean;
+  readonly processed: number;
+  readonly total: number | null;
+  readonly lastRun: LastRun | null;
+}
+
+export type Reading =
+  | { readonly state: "reading" | "paused"; readonly read: number; readonly toGo: number | null }
+  | { readonly state: "stopped"; readonly reason: ScanFailureReason };
+
+export function readingOf(scan: ScanRead, failure: ScanFailure | undefined): Reading | null {
+  if (scan.lastRun !== null) return null;
+  if (scan.active)
+    return {
+      state: scan.paused ? "paused" : "reading",
+      read: scan.processed,
+      toGo: scan.total === null ? null : Math.max(0, scan.total - scan.processed),
+    };
+  return failure === undefined ? null : { state: "stopped", reason: failure.reason };
+}
+
+export const holdsMoves = (
+  reading: Reading | null,
+): reading is Extract<Reading, { readonly read: number }> =>
+  reading !== null && reading.state !== "stopped";
