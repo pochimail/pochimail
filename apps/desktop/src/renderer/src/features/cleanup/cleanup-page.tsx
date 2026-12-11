@@ -15,6 +15,7 @@ import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { moveCopy } from "#renderer/lib/move-copy.ts";
 import { type Act, type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PochiReading, PochiSays } from "#renderer/lib/pochi-reading.tsx";
 import {
   PAGE_MAIN_CLASS,
@@ -22,6 +23,8 @@ import {
   SECTION_TITLE_CLASS,
 } from "#renderer/lib/screen-heading.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { CleanupDone, isDone } from "./cleanup-done.tsx";
 import { MailBar } from "./mail-bar.tsx";
 import {
   MoveDetail,
@@ -31,6 +34,7 @@ import {
   MoveTitle,
   moveActionClass,
 } from "./move-row.tsx";
+import { SignedOutMoves } from "./signed-out-moves.tsx";
 
 const ACT_ICON: Readonly<Record<Act, LucideIcon>> = {
   archive: ArchiveIcon,
@@ -112,6 +116,7 @@ function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }
           </Link>
         </FoundMove>
       ))}
+      <SignedOutMoves t={t} />
       {cleanup.unsaved > 0 && (
         <MoveRow edge="kept" icon={PaperclipIcon}>
           <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
@@ -183,6 +188,7 @@ function Ready({
   readonly reading: Reading | null;
   readonly t: T;
 }) {
+  const signedOut = useSignedOut(useSelectedAccounts().accountIds);
   if (holdsMoves(reading)) {
     return (
       <Still when={reading.state === "paused"}>
@@ -195,6 +201,9 @@ function Ready({
         <WaitingMoves cleanup={cleanup} t={t} />
       </Still>
     );
+  }
+  if (reading === null && signedOut.length === 0 && isDone(cleanup)) {
+    return <CleanupDone cleanup={cleanup} t={t} />;
   }
   return (
     <>
@@ -255,12 +264,12 @@ export function CleanupPage() {
         />
       )}
       {moves.status === "pending" && (
-        <>
+        <Still when={held?.state === "paused"}>
           {held !== null && <PochiReading reading={held} t={t} />}
           <ul aria-hidden className="m-0 flex list-none flex-col gap-2.5 p-0">
             {shimmers(0)}
           </ul>
-        </>
+        </Still>
       )}
       {moves.status === "ready" && <Ready cleanup={moves.cleanup} reading={reading} t={t} />}
     </main>

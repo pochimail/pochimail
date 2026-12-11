@@ -93,6 +93,14 @@ const setup = (
       "mailbox.topics": () => [],
       "mailbox.unclassified": () => 0,
       "scan.status": () => [],
+      "digest.get": () => ({
+        ready: true,
+        itemCount: 0,
+        archived: 0,
+        saved: 0,
+        unsubscribed: 0,
+        generatedAt: NOW_ISO,
+      }),
       "review.section": ({ except = [] }) => {
         const outside = (rows: Row[]) =>
           totalsOf(rows.filter((r) => !except.some((out) => out.senderKey === r.senderKey)));
@@ -1247,5 +1255,16 @@ describe("a cleanup section", () => {
     });
     await confirmPlan(user, await screen.findByRole("region", { name: "Your plan" }));
     expect(await screen.findByRole("link", { name: "Next: Newsletters" })).toBeTruthy();
+  });
+
+  // Guards: a kind with nothing in it after a finished read, shown as a list, a plan or a read still running.
+  it("says there is nothing to clean in a kind left empty after a finished read", async () => {
+    const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+    setup("/type/newsletter", {
+      "review.section": () => ({ sure: none, call: none, kept: none, protected: none }),
+    });
+    expect(await screen.findByText("Nothing to clean here")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Your plan" })).toBeNull();
+    expect(screen.queryByText(/read so far/)).toBeNull();
   });
 });

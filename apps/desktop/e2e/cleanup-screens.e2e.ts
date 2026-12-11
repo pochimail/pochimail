@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { type ColorScheme, launchApp } from "./app.ts";
+import { type AppOptions, type ColorScheme, launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
@@ -14,8 +14,10 @@ const SIZES = [
 async function cleanupAfterScan(
   colorScheme: ColorScheme,
   size: { readonly width: number; readonly height: number },
+  options: AppOptions = {},
 ) {
   const running = await launchApp({
+    ...options,
     firstRun: true,
     exactSize: true,
     colorScheme,
@@ -124,6 +126,52 @@ test("clean up while the first read is paused", async () => {
     await page.waitForFunction((width) => innerWidth === width, SIZES[1].width);
     await expect(page.getByRole("button", { name: copy("scan.line.resume") })).toBeVisible();
     expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});
+
+// Guards: a cleared mailbox that reads as an empty page instead of what was done and what is left.
+test("clean up with every move done", async () => {
+  const running = await cleanupAfterScan("light", SIZES[0], { documents: 0 });
+  try {
+    const { page } = running;
+    const review = page.getByRole("main").getByRole("link", { name: /^Review/u });
+    const done = page.getByText(copy("cleanup.done.title"));
+    await expect(review.first()).toBeVisible();
+    while (!(await done.isVisible())) {
+      await review.first().click();
+      const plan = page.getByRole("region", { name: copy("section.plan.label") });
+      await plan.getByRole("button").last().click();
+      await expect(page.getByText(/^Done: /u)).toBeVisible();
+      await running.open("/cleanup");
+      await expect(review.first().or(done)).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: copy("cleanup.done.activity") })).toBeVisible();
+    await expect.soft(page).toHaveScreenshot("cleanup-done-light.png", {
+      mask: [page.locator('[data-slot="scan-status-line"]')],
+    });
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});
+
+// Guards: a signed-out account whose emails drop out of the moves without a word, or that blocks the other moves.
+test("clean up with a signed-out account", async () => {
+  const running = await cleanupAfterScan("light", SIZES[0], { signedOut: true });
+  try {
+    const { page } = running;
+    await expect(
+      page.getByRole("button", { name: copy("cleanup.signedOut.action") }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("link", { name: /^Review/u })
+        .first(),
+    ).toBeVisible();
+    await shot(running, "cleanup-signed-out-light.png");
   } finally {
     await running.close();
   }

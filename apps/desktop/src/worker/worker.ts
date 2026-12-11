@@ -6,6 +6,7 @@ import {
   demoFirstRun,
   demoScale,
   demoScanPaceMs,
+  demoSignedOut,
 } from "#shared/demo.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -141,7 +142,7 @@ const unavailableHandlers: Handlers = {
   },
 };
 
-const withDemoConnect = (demo: Handlers, firstRun: boolean): Handlers => {
+const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean): Handlers => {
   let connected = !firstRun;
   const removed = new Set<string>();
   const list = async (): Promise<
@@ -160,7 +161,11 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean): Handlers => {
       "app.state": async () => ({
         status: "ready" as const,
         hasConnectedAccount: (await list()).length > 0,
-        needsReauth: [],
+        needsReauth: signedOut
+          ? (await list())
+              .slice(-1)
+              .map((account) => ({ accountId: account.id, provider: account.provider }))
+          : [],
       }),
       "accounts.connect": async () => {
         connected = true;
@@ -233,6 +238,7 @@ const handlers: Promise<Handlers> =
             createWorkerApp({ ...adapters, power: power.monitor, activity: windowActivity })
               .handlers,
             demoFirstRun(process.env.POCHIMAIL_DEMO_FIRST_RUN),
+            demoSignedOut(process.env.POCHIMAIL_DEMO_SIGNED_OUT),
           ),
         )
         .catch(() => {

@@ -32,6 +32,11 @@ export const seedNeedsReauth = (queryClient: QueryClient, client: RpcClient): Pr
 export const useNeedsReauth = (): NeedsReauthAccounts =>
   useQuery(needsReauthQuery(useWorkerClient())).data ?? noRequiredStates.needsReauth;
 
+export const useSignedOut = (accountIds: readonly string[]): readonly string[] => {
+  const needsReauth = useNeedsReauth();
+  return accountIds.filter((id) => needsReauth.some((entry) => entry.accountId === id));
+};
+
 export function useReconnect(): (accountId: string) => Promise<void> {
   const client = useWorkerClient();
   const t = useT();

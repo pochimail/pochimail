@@ -14,6 +14,7 @@ export type ColorScheme = "light" | "dark";
 
 export interface AppOptions {
   readonly firstRun?: boolean;
+  readonly signedOut?: boolean;
   readonly scanPaceMs?: number;
   readonly documents?: number;
   readonly colorScheme?: ColorScheme;
@@ -62,6 +63,7 @@ const environment = (options: AppOptions): Record<string, string> => {
     env.POCHIMAIL_GOOGLE_CLIENT_ID = "e2e-client";
   }
   if (options.firstRun === true) env.POCHIMAIL_DEMO_FIRST_RUN = "1";
+  if (options.signedOut === true) env.POCHIMAIL_DEMO_SIGNED_OUT = "1";
   if (options.scanPaceMs !== undefined)
     env.POCHIMAIL_DEMO_SCAN_PACE_MS = String(options.scanPaceMs);
   if (options.documents !== undefined) env.POCHIMAIL_DEMO_DOCUMENTS = String(options.documents);
