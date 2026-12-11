@@ -1090,6 +1090,42 @@ describe("a cleanup section", () => {
     ).toBeTruthy();
   });
 
+  // Guards: the card vanishing and the page jumping while the first count without a changed sender is read.
+  it("keeps the card in place, unable to run, until the first count without a changed sender returns", async () => {
+    const user = userEvent.setup();
+    let release: (() => void) | undefined;
+    const outsideOf = (except: readonly { senderKey: string }[]) => {
+      const left = (rows: Row[]) =>
+        totalsOf(rows.filter((r) => !except.some((out) => out.senderKey === r.senderKey)));
+      return {
+        sure: left(GROUPS.sure),
+        call: left(GROUPS.call),
+        kept: left(GROUPS.kept),
+        protected: left(GROUPS.protected),
+      };
+    };
+    setup("/type/promotion", {
+      "review.section": ({ except = [] }) =>
+        except.length === 0
+          ? outsideOf(except)
+          : new Promise((resolve) => {
+              release = () => resolve(outsideOf(except));
+            }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Pick Sender sure1" }));
+    await waitFor(() => expect(release).toBeDefined());
+    const bar = screen.getByRole("region", { name: "Your plan" });
+    expect(
+      within(bar)
+        .getByRole("button", { name: /to the Trash$/u })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    release?.();
+    expect(
+      await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),
+    ).toHaveProperty("disabled", false);
+  });
+
   // Guards: a row's act changed in the menu but not in the card.
   it("recounts the card when a row's act changes in its menu", async () => {
     const user = userEvent.setup();
