@@ -59,7 +59,7 @@ for (const colorScheme of COLOR_SCHEMES) {
       const line = page.locator('[data-slot="scan-status-line"]');
       await expect.soft(page).toHaveScreenshot(`overview-${colorScheme}.png`);
       const screens: readonly [name: string, title: string][] = [
-        ["notifications", copy("type.notification")],
+        ["notifications", copy("nav.cleanUp")],
         ["documents", copy("documents.title")],
         ["activity", copy("activity.title")],
         ["settings", copy("settings.title")],
@@ -67,11 +67,15 @@ for (const colorScheme of COLOR_SCHEMES) {
       for (const [name, title] of screens) {
         await page
           .getByRole("navigation", { name: copy("nav.label") })
-          .getByRole("link", { name: name === "notifications" ? copy("nav.cleanUp") : title })
+          .getByRole("link", { name: title })
           .click();
         if (name === "notifications")
           await page.getByRole("main").locator('a[href^="/type/notification"]').first().click();
-        await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+        await expect(
+          name === "notifications"
+            ? page.getByRole("link", { name: copy("section.allMoves") })
+            : page.getByRole("heading", { level: 1, name: title }),
+        ).toBeVisible();
         if (name === "documents") await settledPages(page);
         if (name === "notifications") await settledSection(page);
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });

@@ -83,9 +83,7 @@ test("a click on a move's title opens its section", async () => {
     const box = await title.boundingBox();
     if (box === null) throw new Error("the move title has no box");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(
-      page.getByRole("heading", { level: 1, name: copy("type.newsletter") }),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: copy("section.allMoves") })).toBeVisible();
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();
