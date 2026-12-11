@@ -46,11 +46,19 @@ interface Mailbox {
   readonly read?: readonly string[];
   readonly lost?: readonly string[];
   readonly sure?: number;
+  readonly digest?: "read" | "pending" | "failed";
 }
 
 function setup(
   path = "/cleanup",
-  { jobs = [], accounts = 1, read = ["a1", "a2"], lost = [], sure = 1 }: Mailbox = {},
+  {
+    jobs = [],
+    accounts = 1,
+    read = ["a1", "a2"],
+    lost = [],
+    sure = 1,
+    digest = "read",
+  }: Mailbox = {},
 ) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -63,16 +71,20 @@ function setup(
         hasConnectedAccount: true,
         needsReauth: lost.map((accountId) => ({ accountId, provider: "google" })),
       }),
-      "digest.get": ({ accountId }: InputOf<"digest.get">) => ({
-        ready: true,
-        itemCount: 0,
-        archived: 0,
-        saved: 0,
-        unsubscribed: 0,
-        ...(accountId !== undefined && read.includes(accountId)
-          ? { generatedAt: "2026-12-01T10:00:00.000Z" }
-          : {}),
-      }),
+      "digest.get": async ({ accountId }: InputOf<"digest.get">) => {
+        if (digest === "pending") await new Promise(() => undefined);
+        if (digest === "failed") throw new Error("digest");
+        return {
+          ready: true,
+          itemCount: 0,
+          archived: 0,
+          saved: 0,
+          unsubscribed: 0,
+          ...(accountId !== undefined && read.includes(accountId)
+            ? { generatedAt: "2026-12-01T10:00:00.000Z" }
+            : {}),
+        };
+      },
       "activity.list": () => ({
         entries: [],
         nextCursor: null,
@@ -223,5 +235,36 @@ describe("Clean up page", () => {
     ).toBeTruthy();
     expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
     expect(within(moves).getAllByRole("link", { name: /^Review/ })).toHaveLength(3);
+  });
+
+  // Guards: "Every move is done" while a signed-out account still waits, with no way to sign in again
+  it("keeps the signed-out row instead of saying every move is done", async () => {
+    setup("/cleanup", { accounts: 2, lost: ["a2"], sure: 0 });
+    expect(await screen.findByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(screen.queryByText("Nothing to clear. Every move is done.")).toBeNull();
+  });
+
+  // Guards: an account signed out before its first read ended holding every move with no way out
+  it("leaves a signed-out account out of the hold, so the other moves stay ready", async () => {
+    setup("/cleanup", { accounts: 2, read: ["a1"], lost: ["a2"] });
+    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    expect(within(moves).getAllByRole("link", { name: /^Review/ })).toHaveLength(3);
+    expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Wait" })).toBeNull();
+  });
+
+  // Guards: moves offered while it is not yet known whether each account finished its read
+  it("offers no move until every account's read is known, and says so when it cannot be read", async () => {
+    setup("/cleanup", { digest: "pending" });
+    await screen.findByRole("heading", { level: 1, name: "Clean up" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
+    cleanup();
+
+    setup("/cleanup", { digest: "failed" });
+    expect(
+      await screen.findByText("I couldn’t read your moves.", {}, { timeout: 10_000 }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
   });
 });

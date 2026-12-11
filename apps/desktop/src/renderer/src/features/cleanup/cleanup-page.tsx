@@ -15,6 +15,7 @@ import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { moveCopy } from "#renderer/lib/move-copy.ts";
 import { type Act, type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PochiReading, PochiSays } from "#renderer/lib/pochi-reading.tsx";
 import {
   PAGE_MAIN_CLASS,
@@ -22,6 +23,7 @@ import {
   SECTION_TITLE_CLASS,
 } from "#renderer/lib/screen-heading.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupDone, isDone } from "./cleanup-done.tsx";
 import { MailBar } from "./mail-bar.tsx";
 import {
@@ -186,6 +188,7 @@ function Ready({
   readonly reading: Reading | null;
   readonly t: T;
 }) {
+  const signedOut = useSignedOut(useSelectedAccounts().accountIds);
   if (holdsMoves(reading)) {
     return (
       <Still when={reading.state === "paused"}>
@@ -199,7 +202,7 @@ function Ready({
       </Still>
     );
   }
-  if (reading === null && isDone(cleanup)) {
+  if (reading === null && signedOut.length === 0 && isDone(cleanup)) {
     return <CleanupDone cleanup={cleanup} t={t} />;
   }
   return (

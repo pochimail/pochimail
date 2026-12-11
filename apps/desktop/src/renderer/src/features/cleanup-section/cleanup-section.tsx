@@ -149,8 +149,9 @@ function NothingYet({
 export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
   const data = useSectionData(type);
-  const reading = useReading(data.accountIds);
-  const waiting = holdsMoves(reading);
+  const read = useReading(data.accountIds);
+  const waiting = holdsMoves(read.reading) || read.status === "pending";
+  const failed = data.totals.isError || read.status === "failed";
   const groups = useGroupPages(type, data.accountIds);
   const loaded = GROUP_ORDER.flatMap((confidence) => groups[confidence].rows);
   const shaped = useSectionPlan(type, loaded);
@@ -189,15 +190,18 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   }
 
   const title = t(TYPE_LABELS[type]);
-  if (waiting || totals === undefined || (emails === 0 && outcome === null))
+  if (waiting || failed || totals === undefined || (emails === 0 && outcome === null))
     return (
       <NothingYet
         title={title}
-        state={nothingState(waiting, data.totals.isError, totals)}
-        onRetry={() => void data.totals.refetch()}
+        state={nothingState(waiting, failed, totals)}
+        onRetry={() => {
+          read.retry();
+          void data.totals.refetch();
+        }}
         t={t}
       >
-        <Loading reading={reading} t={t} />
+        <Loading reading={read.reading} t={t} />
       </NothingYet>
     );
   const { plan } = shaped;

@@ -108,6 +108,14 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
         },
       }),
       "scan.status": () => [],
+      "digest.get": () => ({
+        ready: true,
+        itemCount: 0,
+        archived: 0,
+        saved: 0,
+        unsubscribed: 0,
+        generatedAt: "2026-12-01T10:00:00.000Z",
+      }),
       "settings.get": () => ({
         autonomy: "suggest" as const,
         capabilities: {

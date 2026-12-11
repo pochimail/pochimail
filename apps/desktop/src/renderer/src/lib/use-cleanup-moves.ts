@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { CLEANUP_TYPES } from "./cleanup-types.ts";
 import { type Cleanup, cleanupOf, type Reading, readingOf } from "./moves.ts";
+import { useSignedOut } from "./needs-reauth.tsx";
 import { digestQuery } from "./query/digest-query.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useScanFailure } from "./scan-failure.ts";
@@ -12,21 +13,38 @@ export type CleanupMoves =
   | { readonly status: "pending" | "error" | "noAccount" }
   | { readonly status: "ready"; readonly cleanup: Cleanup; readonly accounts: number };
 
-export function useReading(accountIds: readonly string[]): Reading | null {
+export interface ReadState {
+  readonly status: "pending" | "failed" | "settled";
+  readonly reading: Reading | null;
+  readonly retry: () => void;
+}
+
+export function useReading(accountIds: readonly string[]): ReadState {
   const client = useWorkerClient();
   const seen = useSeenProgress();
+  const signedOut = useSignedOut(accountIds);
+  const tracked = accountIds.filter((id) => !signedOut.includes(id));
   const digests = useQueries({
-    queries: accountIds.map((accountId) => digestQuery(client, accountId)),
+    queries: tracked.map((accountId) => digestQuery(client, accountId)),
   });
-  const unread = accountIds.filter((id, index) => {
-    const digest = digests[index];
-    return (
-      seen[id]?.event.phase !== "done" &&
-      digest?.isSuccess === true &&
-      digest.data.generatedAt === undefined
+  const unsettled = (state: "isPending" | "isError") =>
+    tracked.some(
+      (id, index) =>
+        seen[id]?.event.phase !== "done" &&
+        digests[index]?.[state] === true &&
+        digests[index]?.data === undefined,
     );
-  });
-  return readingOf(useScanStatus(unread), useScanFailure(), unread.length > 0);
+  const unread = tracked.filter(
+    (id, index) =>
+      seen[id]?.event.phase !== "done" && digests[index]?.data?.generatedAt === undefined,
+  );
+  const reading = readingOf(useScanStatus(unread), useScanFailure(), unread.length > 0);
+  const retry = () => {
+    for (const digest of digests) if (digest.isError) void digest.refetch();
+  };
+  if (unsettled("isError")) return { status: "failed", reading: null, retry };
+  if (unsettled("isPending")) return { status: "pending", reading: null, retry };
+  return { status: "settled", reading, retry };
 }
 
 export function useCleanupMoves(): CleanupMoves & {
@@ -35,7 +53,8 @@ export function useCleanupMoves(): CleanupMoves & {
 } {
   const client = useWorkerClient();
   const { accountIds, loaded } = useSelectedAccounts();
-  const reading = useReading(accountIds);
+  const read = useReading(accountIds);
+  const { reading } = read;
   const enabled = accountIds.length > 0;
   const [notification, newsletter, promotion] = useQueries({
     queries: CLEANUP_TYPES.map((type) => ({
@@ -51,11 +70,19 @@ export function useCleanupMoves(): CleanupMoves & {
   });
   const reads = [notification, newsletter, promotion, documents];
   const retry = () => {
-    for (const read of reads) if (read?.isError) void read.refetch();
+    read.retry();
+    for (const each of reads) if (each?.isError) void each.refetch();
   };
   if (loaded && !enabled) return { status: "noAccount", retry, reading };
-  if (reads.some((read) => read?.isError)) return { status: "error", retry, reading };
-  if (!notification?.data || !newsletter?.data || !promotion?.data || !documents.data)
+  if (read.status === "failed" || reads.some((each) => each?.isError))
+    return { status: "error", retry, reading };
+  if (
+    read.status === "pending" ||
+    !notification?.data ||
+    !newsletter?.data ||
+    !promotion?.data ||
+    !documents.data
+  )
     return { status: "pending", retry, reading };
   return {
     status: "ready",
