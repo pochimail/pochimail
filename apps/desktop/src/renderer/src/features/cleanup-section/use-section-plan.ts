@@ -22,11 +22,13 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
   if (drifted(stored, plan)) setPlan(plan);
   const [confirming, setConfirming] = useState<{ key: string; decision: Decision } | null>(null);
   const change = (next: SectionPlan) => {
+    setConfirming(null);
     setHistory((past) => [...past, plan]);
     setPlan(next);
   };
   const choose = (row: SectionRow, decision: Decision | null) => {
-    const unpicked = decisionOf(plan, row, type) === null;
+    const now = decisionOf(plan, row, type);
+    const unpicked = now === null || now === "keep";
     if (decision !== null && decision !== "keep" && row.confidence === "protected" && unpicked)
       setConfirming({ key: rowKey(row), decision });
     else change(decide(plan, row, decision, type));
@@ -39,7 +41,6 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
     pick: (row: SectionRow) =>
       choose(row, decisionOf(plan, row, type) === null ? SECTION_DECISION[type] : null),
     confirmProtected: (row: SectionRow) => {
-      setConfirming(null);
       if (confirming !== null) change(decide(plan, row, confirming.decision, type));
     },
     cancelProtected: () => setConfirming(null),
@@ -49,6 +50,7 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
     undo: () => {
       const last = history.at(-1);
       if (last === undefined) return;
+      setConfirming(null);
       setHistory(history.slice(0, -1));
       setPlan(last);
     },

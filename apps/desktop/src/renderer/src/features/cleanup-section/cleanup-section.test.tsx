@@ -1163,6 +1163,33 @@ describe("a cleanup section", () => {
     expect(applied[0]).toMatchObject({ kind: "archive", includeProtected: true });
   });
 
+  // Guards: a protected sender's pending confirm outliving a later choice, so Pick it anyway trashes a sender set to Keep.
+  it("drops a protected sender's pending confirm once another act is chosen", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion");
+    await user.click(await screen.findByRole("button", { name: "Show" }));
+    await user.click(await screen.findByRole("button", { name: "Act for Sender prot: Choose" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Trash" }));
+    await screen.findByRole("button", { name: "Pick it anyway" });
+    await user.click(screen.getByRole("button", { name: "Act for Sender prot: Choose" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Keep" }));
+    expect(await screen.findByRole("button", { name: "Act for Sender prot: Keep" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pick it anyway" })).toBeNull();
+  });
+
+  // Guards: a protected sender set to Keep then to Trash without the confirm, as if Keep had picked it.
+  it("asks again before a protected sender set to Keep gets a stronger act", async () => {
+    const user = userEvent.setup();
+    setup("/type/promotion");
+    await user.click(await screen.findByRole("button", { name: "Show" }));
+    await user.click(await screen.findByRole("button", { name: "Act for Sender prot: Choose" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Keep" }));
+    await user.click(await screen.findByRole("button", { name: "Act for Sender prot: Keep" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Trash" }));
+    expect(await screen.findByRole("button", { name: "Pick it anyway" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Act for Sender prot: Keep" })).toBeTruthy();
+  });
+
   // Guards: an act menu offering what the move cannot do here, or A doing nothing.
   it("offers the move's act, Archive and Keep, and A opens the focused row's menu", async () => {
     const user = userEvent.setup();
