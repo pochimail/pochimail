@@ -3,7 +3,6 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
-import { writeLastScan } from "#renderer/lib/last-scan-store.ts";
 import { clearScanFailure, recordScanFailure } from "#renderer/lib/scan-failure.ts";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -32,13 +31,57 @@ const SURE = {
   promotion: [28, 11, 11],
 } as const;
 
-function setup(path = "/cleanup", jobs: Jobs = []) {
+const ACCOUNTS = [
+  { id: "a1", provider: "google" as const, displayName: "Account" },
+  {
+    id: "a2",
+    provider: "google" as const,
+    displayName: "work-account@a-very-long-example-domain.example",
+  },
+];
+
+interface Mailbox {
+  readonly jobs?: Jobs;
+  readonly accounts?: number;
+  readonly read?: readonly string[];
+  readonly lost?: readonly string[];
+  readonly sure?: number;
+}
+
+function setup(
+  path = "/cleanup",
+  { jobs = [], accounts = 1, read = ["a1", "a2"], lost = [], sure = 1 }: Mailbox = {},
+) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   serveRpc(fromDomPort(port2), {
     procedures: {
-      "accounts.list": () => [{ id: "a1", provider: "google" as const, displayName: "Account" }],
+      "accounts.list": () => ACCOUNTS.slice(0, accounts),
+      "app.state": () => ({
+        status: "ready" as const,
+        hasConnectedAccount: true,
+        needsReauth: lost.map((accountId) => ({ accountId, provider: "google" })),
+      }),
+      "digest.get": ({ accountId }: InputOf<"digest.get">) => ({
+        ready: true,
+        itemCount: 0,
+        archived: 0,
+        saved: 0,
+        unsubscribed: 0,
+        ...(accountId !== undefined && read.includes(accountId)
+          ? { generatedAt: "2026-12-01T10:00:00.000Z" }
+          : {}),
+      }),
+      "activity.list": () => ({
+        entries: [],
+        nextCursor: null,
+        counts: { undo: 0, look: 0 },
+        days: Array.from({ length: 30 }, (_, i) => ({
+          date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+          emails: i === 29 ? 60_040 : 0,
+        })),
+      }),
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -51,14 +94,16 @@ function setup(path = "/cleanup", jobs: Jobs = []) {
       "review.section": ({ type }: InputOf<"review.section">) => {
         const [emails, senders, unsubscribable] = SURE[type as keyof typeof SURE];
         return {
-          sure: line(emails, senders, unsubscribable),
-          call: line(type === "newsletter" ? 31 : 0, 4),
+          sure: line(emails * sure, senders * sure, unsubscribable * sure),
+          call: type === "newsletter" ? line(31, 4) : line(0, 0),
           kept: line(0, 0),
           protected: line(46, 2),
         };
       },
       "documents.kinds": () => ({
-        kinds: [{ kind: "invoice" as const, count: 12, saved: 2, destination: null }],
+        kinds: [
+          { kind: "invoice" as const, count: 12, saved: sure === 0 ? 12 : 2, destination: null },
+        ],
         fallback: null,
         folders: { default: null, kinds: {} },
         unread: 0,
@@ -99,7 +144,7 @@ describe("Clean up page", () => {
 
   // Guards: a move offered before the read ends
   it("holds every move with Wait while the first read runs, and offers none by its URL", async () => {
-    setup("/cleanup", READING);
+    setup("/cleanup", { jobs: READING, read: [] });
     expect(
       await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
     ).toBeTruthy();
@@ -109,7 +154,7 @@ describe("Clean up page", () => {
     expect(waits.map((wait) => wait.hasAttribute("disabled"))).toEqual([true, true, true]);
     cleanup();
 
-    setup("/type/newsletter", READING);
+    setup("/type/newsletter", { jobs: READING, read: [] });
     expect(
       await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
     ).toBeTruthy();
@@ -119,8 +164,7 @@ describe("Clean up page", () => {
 
   // Guards: a routine check of new mail that hides the moves of a mailbox already read
   it("offers every move during a check once a read has finished", async () => {
-    writeLastScan({ at: 1, processed: 113 });
-    setup("/cleanup", READING);
+    setup("/cleanup", { jobs: READING });
     const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
     expect(within(moves).getAllByRole("link")).toHaveLength(5);
   });
@@ -128,7 +172,7 @@ describe("Clean up page", () => {
   // Guards: a first read that failed and leaves Clean up locked with no word of why
   it("says the read stopped and offers what it read", async () => {
     recordScanFailure("unknown", "a1");
-    setup();
+    setup("/cleanup", { read: [] });
     expect(await screen.findByText("The read stopped before the end.")).toBeTruthy();
     expect(
       screen.getByText(
@@ -138,5 +182,46 @@ describe("Clean up page", () => {
     expect(screen.getByRole("button", { name: /^Retry/ })).toBeTruthy();
     const moves = screen.getByRole("region", { name: "Three moves, biggest first" });
     expect(within(moves).getAllByRole("link")).toHaveLength(5);
+  });
+
+  // Guards: an account added after another finished, whose partial read is offered as moves
+  it("holds every move while a newly added account reads, even before its read starts", async () => {
+    setup("/cleanup", {
+      accounts: 2,
+      read: ["a1"],
+      jobs: [{ accountId: "a2", jobId: "j2", status: "running", processed: 900 }],
+    });
+    expect(await screen.findByText("Moves are taking shape: 900 emails read so far.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
+    cleanup();
+
+    setup("/cleanup", { accounts: 2, read: ["a1"] });
+    expect(await screen.findByText("Moves are taking shape: 0 emails read so far.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
+  });
+
+  // Guards: a cleared mailbox that reads as an empty page instead of what was done and what is left
+  it("says every move is done, with the month's cleared emails and the call left", async () => {
+    const router = setup("/cleanup", { sure: 0 });
+    expect(await screen.findByText("Nothing to clear. Every move is done.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "In the last 30 days you cleared 60,040 emails. New mail shows up here after each check.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Go through your call" }));
+    expect(router.state.location.pathname).toBe("/type/newsletter");
+  });
+
+  // Guards: a signed-out account whose emails silently drop out of the moves, or that blocks the others
+  it("names a signed-out account with Sign in again and keeps the other moves ready", async () => {
+    setup("/cleanup", { accounts: 2, lost: ["a2"] });
+    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    expect(
+      within(moves).getByText("work-account@a-very-long-example-domain.example signed out"),
+    ).toBeTruthy();
+    expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(within(moves).getAllByRole("link", { name: /^Review/ })).toHaveLength(3);
   });
 });

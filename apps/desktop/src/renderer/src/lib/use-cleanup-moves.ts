@@ -1,9 +1,10 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { CLEANUP_TYPES } from "./cleanup-types.ts";
 import { type Cleanup, cleanupOf, type Reading, readingOf } from "./moves.ts";
+import { digestQuery } from "./query/digest-query.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useScanFailure } from "./scan-failure.ts";
-import { useScanStatus } from "./scan-status.tsx";
+import { useScanStatus, useSeenProgress } from "./scan-status.tsx";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
@@ -12,7 +13,20 @@ export type CleanupMoves =
   | { readonly status: "ready"; readonly cleanup: Cleanup; readonly accounts: number };
 
 export function useReading(accountIds: readonly string[]): Reading | null {
-  return readingOf(useScanStatus(accountIds), useScanFailure());
+  const client = useWorkerClient();
+  const seen = useSeenProgress();
+  const digests = useQueries({
+    queries: accountIds.map((accountId) => digestQuery(client, accountId)),
+  });
+  const unread = accountIds.filter((id, index) => {
+    const digest = digests[index];
+    return (
+      seen[id]?.event.phase !== "done" &&
+      digest?.isSuccess === true &&
+      digest.data.generatedAt === undefined
+    );
+  });
+  return readingOf(useScanStatus(unread), useScanFailure(), unread.length > 0);
 }
 
 export function useCleanupMoves(): CleanupMoves & {

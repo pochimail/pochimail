@@ -65,26 +65,36 @@ describe("cleanupOf", () => {
 });
 
 describe("readingOf", () => {
-  const scan = { active: true, paused: false, processed: 41200, total: 104200, lastRun: null };
+  const scan = { active: true, paused: false, processed: 41200, total: 104200 };
 
   // Guards: a move offered before the read ends
   it("holds every move while the first read runs or is paused", () => {
-    expect(readingOf(scan, undefined)).toEqual({ state: "reading", read: 41200, toGo: 63000 });
-    expect(holdsMoves(readingOf(scan, undefined))).toBe(true);
-    expect(holdsMoves(readingOf({ ...scan, paused: true }, undefined))).toBe(true);
-    expect(readingOf({ ...scan, total: null }, undefined)).toMatchObject({ toGo: null });
+    expect(readingOf(scan, undefined, true)).toEqual({
+      state: "reading",
+      read: 41200,
+      toGo: 63000,
+    });
+    expect(holdsMoves(readingOf(scan, undefined, true))).toBe(true);
+    expect(holdsMoves(readingOf({ ...scan, paused: true }, undefined, true))).toBe(true);
+    expect(readingOf({ ...scan, total: null }, undefined, true)).toMatchObject({ toGo: null });
+  });
+
+  // Guards: an account added after another finished, offering moves from its partial read or before its first job exists
+  it("holds the moves while any account has not finished its first read, even before its job starts", () => {
+    const waiting = readingOf({ ...scan, active: false, processed: 0 }, undefined, true);
+    expect(waiting).toEqual({ state: "reading", read: 0, toGo: null });
+    expect(holdsMoves(waiting)).toBe(true);
   });
 
   // Guards: a routine check of new mail that hides the moves of a mailbox already read
-  it("holds nothing once a read has finished", () => {
-    expect(readingOf({ ...scan, lastRun: { at: 1, processed: 104200 } }, undefined)).toBeNull();
+  it("holds nothing once every account has finished a read", () => {
+    expect(readingOf(scan, undefined, false)).toBeNull();
   });
 
   // Guards: a first read that failed and leaves Clean up locked with no word of why
   it("names a stopped first read and holds no move", () => {
-    const stopped = readingOf({ ...scan, active: false }, { reason: "auth-expired", at: 2 });
+    const stopped = readingOf({ ...scan, active: false }, { reason: "auth-expired", at: 2 }, true);
     expect(stopped).toEqual({ state: "stopped", reason: "auth-expired" });
     expect(holdsMoves(stopped)).toBe(false);
-    expect(readingOf({ ...scan, active: false }, undefined)).toBeNull();
   });
 });

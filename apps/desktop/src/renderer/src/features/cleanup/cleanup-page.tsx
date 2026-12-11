@@ -22,6 +22,7 @@ import {
   SECTION_TITLE_CLASS,
 } from "#renderer/lib/screen-heading.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import { CleanupDone, isDone } from "./cleanup-done.tsx";
 import { MailBar } from "./mail-bar.tsx";
 import {
   MoveDetail,
@@ -31,6 +32,7 @@ import {
   MoveTitle,
   moveActionClass,
 } from "./move-row.tsx";
+import { SignedOutMoves } from "./signed-out-moves.tsx";
 
 const ACT_ICON: Readonly<Record<Act, LucideIcon>> = {
   archive: ArchiveIcon,
@@ -112,6 +114,7 @@ function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }
           </Link>
         </FoundMove>
       ))}
+      <SignedOutMoves t={t} />
       {cleanup.unsaved > 0 && (
         <MoveRow edge="kept" icon={PaperclipIcon}>
           <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
@@ -196,6 +199,9 @@ function Ready({
       </Still>
     );
   }
+  if (reading === null && isDone(cleanup)) {
+    return <CleanupDone cleanup={cleanup} t={t} />;
+  }
   return (
     <>
       <div className="flex flex-col gap-5">
@@ -255,12 +261,12 @@ export function CleanupPage() {
         />
       )}
       {moves.status === "pending" && (
-        <>
+        <Still when={held?.state === "paused"}>
           {held !== null && <PochiReading reading={held} t={t} />}
           <ul aria-hidden className="m-0 flex list-none flex-col gap-2.5 p-0">
             {shimmers(0)}
           </ul>
-        </>
+        </Still>
       )}
       {moves.status === "ready" && <Ready cleanup={moves.cleanup} reading={reading} t={t} />}
     </main>

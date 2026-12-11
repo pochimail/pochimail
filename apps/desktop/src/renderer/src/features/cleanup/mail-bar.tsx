@@ -20,7 +20,8 @@ export function MailBar({
             id: "unread",
             pattern: "unread",
             value: rest,
-            valueLabel: toGo === null ? "" : toGo.toLocaleString(locale),
+            valueLabel:
+              toGo === null ? t("cleanup.bar.unread.unknown") : toGo.toLocaleString(locale),
             label: t("cleanup.bar.unread"),
           },
         ]

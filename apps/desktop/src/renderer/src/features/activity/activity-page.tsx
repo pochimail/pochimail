@@ -8,7 +8,7 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { type ActivityShow, activityQuery } from "#renderer/lib/query/activity-query.ts";
 import {
   PAGE_MAIN_CLASS,
   PageHeading,
@@ -21,9 +21,8 @@ import { type ActivityEntry, ActivityRow } from "./activity-row.tsx";
 
 const dayKey = (iso: string) => new Date(iso).toDateString();
 
-type Show = NonNullable<InputOf<"activity.list">["show"]>;
 const SHOWS = ["all", "undo", "look"] as const;
-const isShow = (value: string): value is Show => value === "undo" || value === "look";
+const isShow = (value: string): value is ActivityShow => value === "undo" || value === "look";
 
 export function ActivityPage() {
   const t = useT();
@@ -32,18 +31,10 @@ export function ActivityPage() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const { account } = useSearch({ strict: false });
-  const [show, setShow] = useState<Show | undefined>(undefined);
+  const [show, setShow] = useState<ActivityShow | undefined>(undefined);
   const scope = account === undefined ? {} : { accountIds: [account] };
   const list = useInfiniteQuery({
-    queryKey: queryKeys.activity(account, show),
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      client.call("activity.list", {
-        ...scope,
-        ...(show === undefined ? {} : { show }),
-        ...(pageParam === undefined ? {} : { cursor: pageParam }),
-      }),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    ...activityQuery(client, account, show),
     placeholderData: (previous) => previous,
   });
   const undo = useMutation({

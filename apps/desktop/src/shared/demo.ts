@@ -6,6 +6,8 @@ export const demoScale = (value: string | undefined): DemoScale | undefined =>
 
 export const demoFirstRun = (value: string | undefined): boolean => value === "1";
 
+export const demoSignedOut = (value: string | undefined): boolean => value === "1";
+
 export const demoScanPaceMs = (value: string | undefined): number | undefined => {
   const ms = Number(value);
   return Number.isInteger(ms) && ms > 0 ? ms : undefined;
@@ -31,6 +33,9 @@ export const demoSwitches = (
   POCHIMAIL_DEMO: demo ?? "",
   ...(demo !== undefined && demoFirstRun(env.POCHIMAIL_DEMO_FIRST_RUN)
     ? { POCHIMAIL_DEMO_FIRST_RUN: "1" }
+    : {}),
+  ...(demo !== undefined && demoSignedOut(env.POCHIMAIL_DEMO_SIGNED_OUT)
+    ? { POCHIMAIL_DEMO_SIGNED_OUT: "1" }
     : {}),
   ...(demo !== undefined && demoScanPaceMs(env.POCHIMAIL_DEMO_SCAN_PACE_MS) !== undefined
     ? { POCHIMAIL_DEMO_SCAN_PACE_MS: env.POCHIMAIL_DEMO_SCAN_PACE_MS ?? "" }
