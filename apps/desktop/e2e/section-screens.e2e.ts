@@ -67,8 +67,8 @@ for (const colorScheme of COLOR_SCHEMES) {
   }
 }
 
-// Guards: an empty section that shows groups or a plan with nothing in them.
-test("an empty section", async () => {
+// Guards: an opened move that shows groups, a plan or an empty state before the first read ends.
+test("an opened move during the first read", async () => {
   const running = await connected({
     colorScheme: "light",
     size: SIZES[0],
@@ -76,8 +76,9 @@ test("an empty section", async () => {
     scanEnds: false,
   });
   try {
-    await expect(running.page.getByText(copy("state.emptyCategory.title"))).toBeVisible();
-    await expect(running.page).toHaveScreenshot("section-empty-light.png", {
+    await expect(running.page.getByText(copy("cleanup.reading.title", { count: 0 }))).toBeVisible();
+    await expect(running.page.getByRole("checkbox")).toHaveCount(0);
+    await expect(running.page).toHaveScreenshot("section-reading-light.png", {
       mask: [running.page.locator('[data-slot="scan-status-line"]')],
     });
     expect(running.problems).toEqual([]);
