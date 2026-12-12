@@ -43,7 +43,7 @@ Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reacha
 No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
-150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Loops: Pochi's breathing, blink and sways, the scan hairline, the skeleton shimmer, the reading ticker. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Motion share one rule: 200 ms cross-fades, final values shown, Pochi and scenes still. The system setting always wins.
+150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Loops: Pochi's breathing, blink and sways, the scan hairline, the skeleton shimmer, the reading ticker. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Motion share one rule: 200 ms cross-fades, final values shown, Pochi and scenes still. The system setting always wins. v5 adds Pochi's documents pose (flap 420ms, letter 520ms), a letter through the slot (900ms, once) and the reading ticker (1.6s loop); each joins the catalog with its gallery entry.
 
 ## Motion catalog
 | Moment | Motion |
@@ -57,8 +57,6 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 | Pochi present | Breathes (5.2s), blinks (5.3s); leans toward a row (700ms spring, back in 900ms); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
 | Pochi idle flourish | Glance, nod or tilt (800ms) every 9–18s |
 | Pochi finds something | Squish, bounce up 14px, settle (620ms) |
-| Pochi opens for documents | The flap folds open (420ms), a letter rises (520ms) |
-| Mail arrives | A letter drops through the slot once (900ms); reading: letters slide into slots (1.6s loop) |
 | Sheet arrives | Scrim fades, sheet slides in (about 250ms); no stamp, overshoot or rotation |
 | Choices respond | Checkmark draws itself; switch thumb glides (150–220ms) |
 | Screen to screen | Pochi stays; content slides in 16px (220–240ms) |
