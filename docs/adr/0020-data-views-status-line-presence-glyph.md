@@ -18,7 +18,7 @@ The component list in [design.md](../design.md) is closed. Screens must show a m
 - `SpaceBar` overlaps `StorageBar`; screens move over, then `StorageBar` is deleted.
 
 ## Consequences
-- The scan glide joins Pochi's four loops; a test pins the list.
+- The scan glide joins design.md's loops; a test pins the list.
 - Storybook fails a story on an axe error.
 
 ## Alternatives considered
