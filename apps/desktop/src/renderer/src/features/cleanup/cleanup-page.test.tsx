@@ -289,7 +289,7 @@ describe("Clean up page", () => {
       read: [],
       motion: "reduced",
     });
-    await screen.findByRole("region", { name: "Taking shape" });
+    await screen.findByText("Reading is paused: 41,200 emails read so far.");
     expect(screen.getByRole("main").querySelector('[class*="animate-"]')).toBeNull();
   });
 });
