@@ -449,3 +449,22 @@ describe("app frame", () => {
     await waitFor(() => expect(setWindowTheme).toHaveBeenLastCalledWith("dark"));
   });
 });
+
+describe("screen slide", () => {
+  const screenLayer = () =>
+    document.querySelector('[data-slot="sidebar-inset"]')?.firstElementChild;
+
+  // Guards: a route change that does not replay the slide.
+  it("replays the slide on a route change while the sidebar and its Pochi stay", async () => {
+    setup();
+    const nav = await sidebar();
+    const mascot = await brandMascot();
+    const before = screenLayer();
+    expect(before?.className).toContain("animate-screen-in");
+
+    await userEvent.click(nav.getByRole("link", { name: "Documents" }));
+    await waitFor(() => expect(screenLayer()).not.toBe(before));
+    expect(screenLayer()?.className).toContain("animate-screen-in");
+    expect(await brandMascot()).toBe(mascot);
+  });
+});
