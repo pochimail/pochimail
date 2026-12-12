@@ -158,7 +158,7 @@ describe("motion catalog timings", () => {
         block,
       );
     expect(Number(kept?.[2])).toBe(MOTION.reducedFadeMs);
-    expect(kept?.[1].split(", ").sort()).toEqual([
+    expect(kept?.[1]?.split(", ").sort()).toEqual([
       ".animate-pochi-breathe",
       ".animate-presence-breathe",
       ".animate-presence-breathe-slow",
