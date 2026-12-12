@@ -3,10 +3,11 @@
 Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/`; the light desktop ones are canonical, the rest show theme and layout only. A screen that differs from its reference is rejected.
 
 ## Direction
-Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Pochi is the only warm element.
+Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi (and, in v5, masthead scenes); data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
+- Planned in v5 ([ADR 0024](adr/0024-v5-identity.md)): thickness means pressable, flat means not; dashed means waiting on you; never a blank area, empty says what comes next.
 - Ledgers (rows, dotted leaders, tabular numbers), never stat tiles. Containers only where content needs one (list blocks).
 - **Catch what matters**: people waiting on you, deadlines, things to remember. Old conversations never count.
-- **Clean up**: recommendations ordered by impact, each a sentence ("Unsubscribe from 120 newsletters"), a one-line reason and one "Review" button. Space freed by deleting is shown apart from email you can archive ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
+- **Clean up**: a few moves, biggest first ([ADR 0023](adr/0023-cleanup-one-page-by-action.md)). Space freed by deleting is shown apart from email you can archive ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
 - **Saved attachments** go to the user's own storage ([ADR 0010](adr/0010-saved-attachments-go-to-user-storage.md)).
 - **Review lists** (proposed): label the emails in the provider and open that list in the user's mail app.
 - Every type and topic is listed, muted when empty ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
@@ -30,9 +31,9 @@ Resizable, minimum 720×560. One markup, restyled by width.
 - Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 
 ## Components
-shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar), scan status line, scan progress, Pochi presence, document glyph. Only these exist; screen pieces live in the app.
+shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, checkbox and radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar), scan status line, scan progress, Pochi presence, document glyph; planned in v5 ([ADR 0024](adr/0024-v5-identity.md)): masthead, next up (What comes next), stamp tag. Only these exist or are planned; screen pieces live in the app.
 Every component stays clear from 15 to 100,000+ emails, 1 to 60+ senders, 0 to 500 documents: long lists load in pages; extremes have stories.
-Data views are plain SVG with a hidden table. New components never build or format text, take no locale, and take children or formatted strings ([ADR 0020](adr/0020-data-views-status-line-presence-glyph.md)).
+Data views are plain SVG with a hidden table; new components take children or formatted strings, never a locale ([ADR 0020](adr/0020-data-views-status-line-presence-glyph.md)).
 Text field: muted label above, 44px high, 10px radius, 1px border; focus is a 2px primary ring.
 
 ## Interaction and accessibility
@@ -42,7 +43,7 @@ Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reacha
 No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
-150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Only Pochi's breathing, blink, thinking sway and sleepy breathing, the sidebar scan hairline's glide and the skeleton shimmer loop. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Motion share one rule: 200 ms cross-fades, final values shown, mascot still. The system setting always wins.
+150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Loops: Pochi's breathing, blink and sways, the scan hairline, the skeleton shimmer. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Motion share one rule: 200 ms cross-fades, final values shown, Pochi still. The system setting always wins. v5 will add Pochi's documents pose (flap 420ms, letter 520ms), a letter through the slot (900ms, once) and the reading ticker (1.6s loop); each joins the catalog with its gallery entry.
 
 ## Motion catalog
 | Moment | Motion |
@@ -53,13 +54,12 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 | Clean up, then undo | Row folds away (260ms); dark Undo toast for 5s; Undo unfolds the row |
 | Scan, total unknown | A short segment glides along the sidebar's scan hairline, the only scan bar (2.4s); dashed and still without motion |
 | Loading | A skeleton shimmers (1.6s sweep); still with reduced motion |
-| Pochi at rest | Breathing (4.2s), blink (5.3s) |
-| Pochi present | Breathes (5.2s); leans toward a row (700ms spring, back in 900ms); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
-| Pochi idle flourish | glance/nod/tilt, 800ms one-shot, randomized 9-18s gap; JS-triggered, not in the board |
+| Pochi present | Breathes (5.2s), blinks (5.3s); leans toward a row (700ms spring, back in 900ms); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
+| Pochi idle flourish | Glance, nod or tilt (800ms) every 9–18s |
 | Pochi finds something | Squish, bounce up 14px, settle (620ms) |
 | Sheet arrives | Scrim fades, sheet slides in (about 250ms); no stamp, overshoot or rotation |
 | Choices respond | Checkmark draws itself; switch thumb glides (150–220ms) |
-| Screen to screen | Mascot stays; content slides in 16px (220–240ms) |
+| Screen to screen | Pochi stays; content slides in 16px (220–240ms) |
 | Panels and menus | Fade and 4px scale-up (220ms) |
 
 ## Writing
@@ -69,10 +69,6 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 - Every empty, error, offline and update state, and every motion, is a feature with its own tests. Required states: sign-in cancelled, offline (a status line, never a pop-up), account needs reconnecting, model download failed (rules fallback), rate limit (auto-resume), empty list, update ready.
 
 ## Pochi
-A plush felt envelope: puffy body, stitched flap seam, two glossy bead eyes, no mouth. Cream by default; charcoal in dark mode, rimmed by `mascot-rim` (3:1, dark only); stone and sage exist. Poses (`Mascot`'s `pose` prop): default, happy, reading (glasses), saving (paperclip), sleepy, oops, night.
+A felt envelope, no mouth; charcoal in dark mode. Pochi mirrors the app state: reading while sorting, sleepy when paused. Never in a panel or a list. Settings can reduce Motion or hide Pochi.
 
-`PochiPresence` states: idle, lookToward (leans up to 11°), thinking, celebrate (hop, then happy), sleepy. Poses cross-fade.
-
-Pochi mirrors the app state, one pose at a time: curious at Welcome, patient during sign-in, happy on success and after a cleanup, calm when cancelled, reading while sorting, found on discoveries, sleepy when paused or offline, oops on errors.
-
-Mascot art is a PNG placeholder; the final art stays a 3D render. Settings lets people reduce Motion or hide Pochi.
+Planned in v5 ([ADR 0024](adr/0024-v5-identity.md)): one layered SVG build is the final art; a pose is a row of `POSES` (idle, reading, happy, sleepy, lean, signed out, offline, docs), `PochiPresence` states included; never in an empty state; Scenes can be turned off.

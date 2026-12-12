@@ -1,6 +1,6 @@
 # 0017 — Electron end-to-end and visual tests
 
-Status: Accepted (2026-11-25)
+Status: Accepted (2026-11-25) · Amended by [0024](0024-v5-identity.md) (the Welcome reference)
 
 ## Context
 Unit tests cannot show that onboarding runs in a real window, or that a token change moved a pixel. The app must be tried as a user meets it, without a real account or the network.
@@ -21,4 +21,4 @@ macOS and Windows are not checked pixel by pixel; their fonts may differ. CI gai
 
 ## Alternatives considered
 - Baselines per OS: three times the images and three times the review, for the same design.
-- Pixel-diffing the Welcome PNG: the reference is a design export with placeholder mascot art and its own window chrome.
+- Pixel-diffing the Welcome PNG: the reference is a design export with its own window chrome.

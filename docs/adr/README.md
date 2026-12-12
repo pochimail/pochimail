@@ -20,10 +20,11 @@ ADR | Decision | Status
 0014 | Reports only | Accepted
 0015 | Packages | Accepted
 0016 | Types | Accepted; amended 0021
-0017 | E2E tests | Accepted
+0017 | E2E tests | Accepted; amended 0024
 0018 | Llama build | Accepted
 0019 | CPU tiers | Accepted
-0020 | Data views | Accepted; amended 0023
+0020 | Data views | Accepted; amended 0023, 0024
 0021 | Autonomy as rules | Accepted; amended 0023
 0022 | Documents kinds and previews | Accepted
 0023 | Clean up by action | Accepted
+0024 | v5 identity | Accepted
