@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const board = read("../../../../docs/design/screens/source/Motion.dc.html");
 const css = read("../styles/globals.css");
+const design = read("../../../../docs/design.md");
 
 describe("motion catalog timings", () => {
   // Guards: a constant drifting from the design board (the P5 source of truth) without anyone noticing.
@@ -32,6 +33,13 @@ describe("motion catalog timings", () => {
     expect(board).toContain(`${MOTION.mascotFoundMs}ms`);
   });
 
+  // Guards: a v5 timing drifting from the design rules (the board has no v5 entries yet).
+  it("the v5 timings appear in design.md", () => {
+    expect(design).toContain(`flap ${MOTION.flapMs}ms, letter ${MOTION.letterMs}ms`);
+    expect(design).toContain(`(${MOTION.mailDropMs}ms, once)`);
+    expect(design).toContain(`(${MOTION.tickerSlotMs / 1000}s loop)`);
+  });
+
   // Guards: CSS keyframe durations drifting from the constants the tests above pin to the board.
   it("CSS animations use the catalog durations and one easing", () => {
     const anim = (name: string) =>
@@ -43,6 +51,10 @@ describe("motion catalog timings", () => {
     expect(Number(anim("screen-in"))).toBe(MOTION.screenMs);
     expect(Number(anim("finding-in"))).toBe(MOTION.panelMs);
     expect(Number(anim("pochi-found"))).toBe(MOTION.mascotFoundMs);
+    expect(Number(anim("mail-drop"))).toBe(MOTION.mailDropMs);
+    expect(Number(/--animate-slot: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000, "slot").toBe(
+      MOTION.tickerSlotMs,
+    );
     for (const name of ["pochi-glance", "pochi-nod", "pochi-tilt"])
       expect(Number(anim(name)), `${name} duration`).toBe(MOTION.mascotIdleMs);
     for (const [name, ms] of [
@@ -74,7 +86,7 @@ describe("motion catalog timings", () => {
     expect(css).toMatch(new RegExp(`\\[data-sonner-toast\\][^}]*${MOTION.toastMs}ms`));
   });
 
-  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide and the skeleton shimmer, may repeat, never an idle flourish or a hop.
+  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, the scan hairline's glide, the skeleton shimmer and the reading ticker's slot may repeat, never an idle flourish or a hop.
   it("only the mascot animations loop", () => {
     const loops = [...css.matchAll(/--animate-([\w-]+):[^;]*\binfinite\b/g)].map((m) => m[1]);
     expect(loops.sort()).toEqual([
@@ -85,6 +97,7 @@ describe("motion catalog timings", () => {
       "presence-sway",
       "scan-glide",
       "skeleton-shimmer",
+      "slot",
     ]);
   });
 
@@ -130,6 +143,9 @@ describe("motion catalog timings", () => {
       "--motion-shift-sm: 0px",
       "--motion-shift-md: 0px",
       "--motion-sheet-from: 0px",
+      "--motion-drop-from: 0px",
+      "--motion-slot-from: 0px",
+      "--motion-slot-to: 0px",
     ])
       expect(block).toContain(v);
     for (const v of [
