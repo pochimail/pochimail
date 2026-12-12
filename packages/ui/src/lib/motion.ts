@@ -25,6 +25,7 @@ export const MOTION = {
   presenceLookMs: 700,
   presenceLookReturnMs: 900,
   presencePoseFadeMs: 240,
+  reducedFadeMs: 200,
   scanGlideMs: 2400,
   skeletonShimmerMs: 1600,
 } as const;

@@ -100,8 +100,8 @@ function PochiPresence({
               opacity: each === pose ? 1 : 0,
               transition: transition({
                 property: "opacity",
-                ms: MOTION.presencePoseFadeMs,
-                ease: MOTION_FADE_EASE,
+                ms: motion ? MOTION.presencePoseFadeMs : MOTION.reducedFadeMs,
+                ease: motion ? MOTION_FADE_EASE : "linear",
               }),
             }}
           />

@@ -1,5 +1,6 @@
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { PochiPresence, type PochiPresenceProps } from "@pochimail/ui/components/pochi-presence";
+import { MOTION } from "@pochimail/ui/lib/motion";
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -46,12 +47,14 @@ describe("PochiPresence states", () => {
     expect(layers.every((layer) => layer.style.transition.startsWith("opacity "))).toBe(true);
   });
 
-  // Guards: the sleepy tilt or the celebrate hop playing for people who asked for no motion.
+  // Guards: the sleepy tilt, the celebrate hop or a slow eased pose swap playing for people who asked for no motion.
   it.each(["thinking", "celebrate", "sleepy"] as const)(
     "%s is upright and still with Animations off, and only the pose fades",
     (state) => {
-      const { root, body } = stage({ state }, false);
+      const { container, root, body } = stage({ state }, false);
       expect(body?.className).not.toMatch(/animate-/);
+      for (const layer of container.querySelectorAll<HTMLElement>('[data-slot="mascot"]'))
+        expect(layer.style.transition).toBe(`opacity ${MOTION.reducedFadeMs}ms linear 0ms`);
       expect(root?.style.transform).toBe("");
       expect(root?.dataset.animated).toBe("false");
     },

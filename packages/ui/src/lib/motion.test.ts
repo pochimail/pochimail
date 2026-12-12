@@ -121,7 +121,7 @@ describe("motion catalog timings", () => {
   const norm = (x: string) =>
     x.replace(/:root\[data-animations="off"\]\s*/g, "").replace(/\s+/g, " ");
 
-  // Guards: reduced motion or Animations off still moving things: slide distances must be 0, scale/translate vars neutral, only opacity/colors transition.
+  // Guards: reduced motion or Animations off still moving things: slide distances must be 0, scale/translate vars neutral, only opacity/colors transition, over the 200 ms cross-fade.
   it.each([
     ["prefers-reduced-motion", media],
     ["Animations off", attr],
@@ -137,12 +137,33 @@ describe("motion catalog timings", () => {
       "--tw-exit-scale: 1",
       "--tw-enter-translate-y: 0",
       "--tw-exit-translate-x: 0",
+      "scale: none !important",
     ])
       expect(block).toContain(v);
     expect(block).toContain("[data-sonner-toast]");
     expect(block).toMatch(/transition-property: opacity,/);
     expect(block).not.toMatch(/transition-property:[^;]*transform/);
-    expect(block).toContain("animation-duration: 120ms");
+    expect(block).toContain(`animation-duration: ${MOTION.reducedFadeMs}ms`);
+    expect(block).toContain(`transition-duration: ${MOTION.reducedFadeMs}ms`);
+  });
+
+  // Guards: reduced motion stopping Pochi's breathing, the unknown-total hairline or the skeleton shimmer, or letting the blink or the thinking sway loop.
+  it.each([
+    ["prefers-reduced-motion", media],
+    ["Animations off", attr],
+  ])("%s keeps only the breathing, the hairline and the shimmer looping", (_n, block) => {
+    const kept =
+      /:not\(([^)]*)\)[^{]*\{\s*animation-duration: (\d+)ms !important;\s*animation-iteration-count: 1 !important;/.exec(
+        block,
+      );
+    expect(Number(kept?.[2])).toBe(MOTION.reducedFadeMs);
+    expect(kept?.[1]?.split(", ").sort()).toEqual([
+      ".animate-pochi-breathe",
+      ".animate-presence-breathe",
+      ".animate-presence-breathe-slow",
+      ".animate-scan-glide",
+      ".animate-skeleton-shimmer",
+    ]);
   });
 
   // Guards: the two reduced-motion blocks (OS preference, Animations setting) diverging.
