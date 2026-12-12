@@ -17,14 +17,14 @@ allowBuilds:
   "@swc/core": false
 # osv-scanner: storybook's docgen plugin pulls glob 13.0.7 / minimatch 10.2.6 (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249); fixed in glob 14.0.2 / minimatch 11.0.1. Dev-only; drop once the plugin updates.
 # electron-builder 26 pins @electron/asar 3 and @electron/universal 2, which need glob 7 (GHSA-c6wh-w8c3-cv3g) and minimatch 3. The 4.x/3.x majors are ESM-only with the same API, which app-builder-lib already loads through dynamic import; drop once electron-builder 27 ships them.
-# tar 8 fixes GHSA-9239-v992-p74f; app-builder-lib, node-gyp and cmake-js still ask for tar 7. node-gyp and cmake-js piped Node streams into tar 7, so each carries a patch based on its open upstream tar 8 pull request (nodejs/node-gyp#3396, cmake-js/cmake-js#364). The node-gyp patch differs from #3396: tar 8 stops at the end marker and would tear down the download before the checksum step ends (AbortError on a late tail), so it reads through a non-destroying iterator and then drains the rest. Drop the override and the patches once they release.
+# tar 8 fixes GHSA-9239-v992-p74f; app-builder-lib still asks for tar 7. cmake-js 9 (cmake-js/cmake-js#364) and node-gyp 13.2 (nodejs/node-gyp#3396) moved to tar 8, but node-llama-cpp asks for cmake-js 8 and @electron/rebuild for node-gyp 12, so both are overridden. Drop each override once its dependent asks for the new major.
 overrides:
   "@electron/asar": 4.3.4
   "@electron/universal": 3.0.6
+  cmake-js: 9.0.0
   glob: 14.0.7
   minimatch: 11.0.10
-  tar: 8.1.2
+  node-gyp: 13.2.0
+  tar: 8.1.5
 patchedDependencies:
-  cmake-js@8.0.0: patches/cmake-js@8.0.0.patch
-  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   node-llama-cpp@3.22.3: patches/node-llama-cpp@3.22.3.patch
