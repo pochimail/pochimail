@@ -137,6 +137,8 @@ describe("motion catalog timings", () => {
       "--tw-exit-scale: 1",
       "--tw-enter-translate-y: 0",
       "--tw-exit-translate-x: 0",
+      "--tw-scale-x: 100%",
+      "--tw-scale-y: 100%",
     ])
       expect(block).toContain(v);
     expect(block).toContain("[data-sonner-toast]");
@@ -144,6 +146,25 @@ describe("motion catalog timings", () => {
     expect(block).not.toMatch(/transition-property:[^;]*transform/);
     expect(block).toContain(`animation-duration: ${MOTION.reducedFadeMs}ms`);
     expect(block).toContain(`transition-duration: ${MOTION.reducedFadeMs}ms`);
+  });
+
+  // Guards: reduced motion stopping Pochi's breathing, the unknown-total hairline or the skeleton shimmer, or letting the blink or the thinking sway loop.
+  it.each([
+    ["prefers-reduced-motion", media],
+    ["Animations off", attr],
+  ])("%s keeps only the breathing, the hairline and the shimmer looping", (_n, block) => {
+    const kept =
+      /:not\(([^)]*)\)[^{]*\{\s*animation-duration: (\d+)ms !important;\s*animation-iteration-count: 1 !important;/.exec(
+        block,
+      );
+    expect(Number(kept?.[2])).toBe(MOTION.reducedFadeMs);
+    expect(kept?.[1].split(", ").sort()).toEqual([
+      ".animate-pochi-breathe",
+      ".animate-presence-breathe",
+      ".animate-presence-breathe-slow",
+      ".animate-scan-glide",
+      ".animate-skeleton-shimmer",
+    ]);
   });
 
   // Guards: the two reduced-motion blocks (OS preference, Animations setting) diverging.
