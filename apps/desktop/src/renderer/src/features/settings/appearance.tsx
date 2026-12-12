@@ -22,20 +22,28 @@ import {
 } from "#renderer/lib/theme.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { type AppSettings, DEFAULT_APP_SETTINGS, type Theme } from "#shared/settings.ts";
+import {
+  type AppSettings,
+  DEFAULT_APP_SETTINGS,
+  type Motion,
+  type Theme,
+} from "#shared/settings.ts";
 
 type Persist = Promise<void>;
 type ThemePatch = { readonly theme: Theme };
 type LocalePatch = { readonly locale: UserLocale };
-type SettingsPatch = ThemePatch | LocalePatch;
-type PendingAppearance = Partial<Pick<AppSettings, "theme" | "locale">>;
+type MotionPatch = { readonly motion: Motion };
+type SettingsPatch = ThemePatch | LocalePatch | MotionPatch;
+type PendingAppearance = Partial<Pick<AppSettings, "theme" | "locale" | "motion">>;
 
 type Appearance = {
   readonly theme: Theme;
   readonly resolvedTheme: "light" | "dark";
   readonly locale: UserLocale;
+  readonly motion: Motion;
   readonly selectTheme: (theme: Theme) => Persist;
   readonly selectLocale: (locale: UserLocale) => Persist;
+  readonly selectMotion: (motion: Motion) => Persist;
 };
 
 async function saveKeepingTheVisibleChoice(client: RpcClient, patch: SettingsPatch): Persist {
@@ -57,6 +65,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingAppearance>({});
   const theme = pending.theme ?? settings.data?.theme ?? DEFAULT_APP_SETTINGS.theme;
   const locale = pending.locale ?? settings.data?.locale ?? systemLocale;
+  const motion = pending.motion ?? settings.data?.motion ?? DEFAULT_APP_SETTINGS.motion;
   const systemDark = useSyncExternalStore(subscribeSystemDark, prefersDark);
   const resolvedTheme = resolveTheme(theme, systemDark);
 
@@ -84,10 +93,12 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       theme,
       resolvedTheme,
       locale,
+      motion,
       selectTheme: (theme) => select({ theme }),
       selectLocale: (locale) => select({ locale }),
+      selectMotion: (motion) => select({ motion }),
     }),
-    [theme, resolvedTheme, locale, select],
+    [theme, resolvedTheme, locale, motion, select],
   );
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;

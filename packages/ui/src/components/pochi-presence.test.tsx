@@ -47,12 +47,16 @@ describe("PochiPresence states", () => {
     expect(layers.every((layer) => layer.style.transition.startsWith("opacity "))).toBe(true);
   });
 
-  // Guards: the sleepy tilt, the celebrate hop or a slow eased pose swap playing for people who asked for no motion.
-  it.each(["thinking", "celebrate", "sleepy"] as const)(
-    "%s is upright and still with Animations off, and only the pose fades",
-    (state) => {
+  // Guards: the sleepy tilt, the celebrate hop or a slow eased pose swap playing for people who asked for no motion, or Pochi no longer breathing.
+  it.each([
+    ["thinking", "animate-presence-breathe"],
+    ["celebrate", "animate-presence-breathe"],
+    ["sleepy", "animate-presence-breathe-slow"],
+  ] as const)(
+    "%s is upright with Animations off, only breathes, and only the pose fades",
+    (state, breath) => {
       const { container, root, body } = stage({ state }, false);
-      expect(body?.className).not.toMatch(/animate-/);
+      expect(body?.className.match(/animate-[\w-]+/g)).toEqual([breath]);
       for (const layer of container.querySelectorAll<HTMLElement>('[data-slot="mascot"]'))
         expect(layer.style.transition).toBe(`opacity ${MOTION.reducedFadeMs}ms linear 0ms`);
       expect(root?.style.transform).toBe("");
@@ -60,7 +64,7 @@ describe("PochiPresence states", () => {
     },
   );
 
-  it("is still under prefers-reduced-motion", () => {
+  it("only breathes under prefers-reduced-motion", () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
         ({
@@ -70,8 +74,8 @@ describe("PochiPresence states", () => {
           removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     );
-    const { root, body } = stage({ state: "sleepy" });
-    expect(body?.className).not.toMatch(/animate-/);
+    const { root, body } = stage({ state: "celebrate" });
+    expect(body?.className.match(/animate-[\w-]+/g)).toEqual(["animate-presence-breathe"]);
     expect(root?.style.transform).toBe("");
   });
 });

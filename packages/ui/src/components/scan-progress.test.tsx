@@ -48,23 +48,14 @@ it("announces only at the start, at each quarter and at the end", () => {
   expect(announcement()).toBe("Done");
 });
 
-// Guards: a looping glide under Animations off; the wait must be a still dashed line.
-it("is static and dashed without a total when Animations are off, and glides otherwise", () => {
-  const still = render(
-    <MotionProvider animations={false}>
+// Guards: the unknown-total hairline that stops gliding when Animations are off.
+it.each([true, false])("glides without a total when Animations are %s", (animations) => {
+  const { container } = render(
+    <MotionProvider animations={animations}>
       <ScanProgress>Reading</ScanProgress>
     </MotionProvider>,
   );
-  const wait = still.container.querySelector('[data-slot="scan-progress-wait"]');
-  expect(wait?.className).toContain("border-dashed");
-  expect(wait?.className).not.toContain("animate-");
-  still.unmount();
-  const moving = render(
-    <MotionProvider animations>
-      <ScanProgress>Reading</ScanProgress>
-    </MotionProvider>,
-  );
-  expect(moving.container.querySelector('[data-slot="scan-progress-wait"]')?.className).toContain(
+  expect(container.querySelector('[data-slot="scan-progress-wait"]')?.className).toContain(
     "animate-scan-glide",
   );
 });

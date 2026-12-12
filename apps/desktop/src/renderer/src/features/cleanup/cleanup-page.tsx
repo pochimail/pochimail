@@ -176,7 +176,7 @@ function WaitingMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T
 
 function Still({ when, children }: { readonly when: boolean; readonly children: ReactNode }) {
   const motion = use(AnimationsContext);
-  return <AnimationsContext value={motion && !when}>{children}</AnimationsContext>;
+  return <AnimationsContext value={when ? "still" : motion}>{children}</AnimationsContext>;
 }
 
 function Ready({

@@ -1,4 +1,4 @@
-import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
+import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
 import { MOTION, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
@@ -18,6 +18,7 @@ const milestoneOf = (value: number | undefined) =>
 function ScanProgress({ value, children, className, ...props }: ScanProgressProps) {
   const nameId = React.useId();
   const motion = useMotionEnabled();
+  const loops = useLoopsEnabled();
   const known = value !== undefined;
   const milestone = milestoneOf(value);
   const [announced, setAnnounced] = React.useState({ milestone, text: children });
@@ -53,9 +54,7 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
             data-slot="scan-progress-wait"
             className={cn(
               "absolute inset-y-0 left-0 border-t-2 forced-colors:border-[Highlight]",
-              motion
-                ? "w-1/4 animate-scan-glide border-ink-1"
-                : "w-full border-dashed border-ink-3",
+              loops ? "w-1/4 animate-scan-glide border-ink-1" : "w-full border-dashed border-ink-3",
             )}
           />
         )}

@@ -63,6 +63,7 @@ export class ManageSettings {
       capabilities: patch.capabilities ?? current.capabilities,
       notifications: patch.notifications ?? current.notifications,
       theme: patch.theme ?? current.theme,
+      motion: patch.motion ?? current.motion,
       locale: patch.locale !== undefined ? patch.locale : current.locale,
       tidyCadence: patch.tidyCadence ?? current.tidyCadence,
       summaryShown: patch.summaryShown ?? current.summaryShown,

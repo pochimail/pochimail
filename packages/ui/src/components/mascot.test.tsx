@@ -108,11 +108,10 @@ describe("Mascot public behavior", () => {
       </MotionProvider>,
     );
     expect(html).not.toContain("animate-pochi-found");
-    expect(html).not.toContain("animate-pochi-breathe");
     expect(html).not.toContain("animate-pochi-blink");
   });
 
-  it("guards still mascot when the real prefers-reduced-motion media query is active", () => {
+  it("guards a mascot that moves, or stops breathing, under the real prefers-reduced-motion media query", () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: true,
@@ -126,7 +125,8 @@ describe("Mascot public behavior", () => {
     })) as typeof window.matchMedia;
     try {
       const html = renderMarkup(<Mascot pose="default" />);
-      expect(html).not.toMatch(/animate-pochi-(breathe|blink|found)/);
+      expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+      expect(html).toContain("animate-pochi-breathe");
       expect(html).not.toContain('data-slot="mascot-lid"');
       expect(html).toContain('data-animated="false"');
       expect(html).not.toMatch(/data-idle=|animate-pochi-(glance|nod|tilt)/);

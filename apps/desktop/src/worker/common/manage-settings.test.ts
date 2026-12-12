@@ -77,6 +77,7 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
     },
     notifications: false,
     theme: DEFAULT_APP_SETTINGS.theme,
+    motion: DEFAULT_APP_SETTINGS.motion,
     locale: DEFAULT_APP_SETTINGS.locale,
     tidyCadence: DEFAULT_APP_SETTINGS.tidyCadence,
     summaryShown: DEFAULT_APP_SETTINGS.summaryShown,
