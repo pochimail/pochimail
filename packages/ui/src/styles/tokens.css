@@ -41,6 +41,33 @@
   --provider-microsoft-green: #7FBA00;
   --provider-microsoft-blue: #00A4EF;
   --provider-microsoft-yellow: #FFB900;
+  --tooltip: var(--foreground);
+  --tooltip-foreground: var(--background);
+  --stamp: var(--pick);
+  --lift: 0 var(--edge) 0 var(--edge-color);
+  --ink-4: #D5D5D6;
+  --edge-color: #15171A38;
+  --edge-color-strong: #090A0C;
+  --shadow-ink: #2822182E;
+  --stamp-paper: #FBFAF6;
+  --felt-lit: #FAF5EC;
+  --felt: #EFE7DA;
+  --felt-shade: #D8CCB9;
+  --felt-seam: #B9A88F;
+  --felt-eye: #1E2023;
+  --felt-rim: #B9A88F;
+  --paper-lit: #FFFFFF;
+  --paper: #F6F3EC;
+  --paper-shade: #DCD6CA;
+  --kraft: #CDB592;
+  --kraft-shade: #A98F6B;
+  --string: #8E7A5C;
+  --metal-lit: #C9CDD2;
+  --metal: #9EA3A9;
+  --metal-shade: #6E737A;
+  --obj-ink: #2A2C30;
+  --paper-shadow: 0 1px 0 #15171A0F, 0 3px 8px -4px #15171A38;
+  --float-shadow: 0 2px 0 #15171A0F, 0 14px 28px -14px #15171A66;
 }
 :root {
   --radius-sm: 6px; --radius-control: 10px; --radius: 12px; --radius-card: 16px;
@@ -48,6 +75,7 @@
   --font-sans: "Instrument Sans", system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-press: 150ms; --duration-panel: 220ms;
+  --edge: 2px;
 }
 .dark {
   --background: #121315;
@@ -93,4 +121,130 @@
   --provider-microsoft-green: #7FBA00;
   --provider-microsoft-blue: #00A4EF;
   --provider-microsoft-yellow: #FFB900;
+  --tooltip: var(--foreground);
+  --tooltip-foreground: var(--background);
+  --stamp: var(--pick);
+  --lift: 0 var(--edge) 0 var(--edge-color);
+  --felt-rim: var(--mascot-rim);
+  --ink-4: #494B4D;
+  --edge-color: #0000008C;
+  --edge-color-strong: #00000099;
+  --shadow-ink: #00000073;
+  --stamp-paper: #E9E4DA;
+  --felt-lit: #44474D;
+  --felt: #34363B;
+  --felt-shade: #25272B;
+  --felt-seam: #17181A;
+  --felt-eye: #F1EDE6;
+  --paper-lit: #4A4C50;
+  --paper: #3A3C40;
+  --paper-shade: #2A2C2F;
+  --kraft: #6B5D49;
+  --kraft-shade: #4D4234;
+  --string: #8C7B62;
+  --metal-lit: #7C8188;
+  --metal: #5E636A;
+  --metal-shade: #3E4248;
+  --obj-ink: #E4E0D8;
+  --paper-shadow: 0 1px 0 #00000066, 0 3px 8px -4px #000000B3;
+  --float-shadow: 0 2px 0 #00000066, 0 16px 32px -14px #000000CC;
+}
+[data-u="overview"] {
+  --u-wall: #F7F3EB;
+  --u-light: #FFFCF1;
+  --u-far: #EDE5D9;
+  --u-ground: #DECEBC;
+  --u-accent: #BC957B;
+}
+[data-u="cleanup"] {
+  --u-wall: #EBF5F1;
+  --u-light: #F4FDF7;
+  --u-far: #D7E7E1;
+  --u-ground: #C2D7CB;
+  --u-accent: #689081;
+}
+[data-u="documents"] {
+  --u-wall: #EDF3F9;
+  --u-light: #F4FBFF;
+  --u-far: #DBE4ED;
+  --u-ground: #C6D3DF;
+  --u-accent: #7289A1;
+}
+[data-u="activity"] {
+  --u-wall: #F8F1EA;
+  --u-light: #FFF9F0;
+  --u-far: #EDE1D5;
+  --u-ground: #DDCABB;
+  --u-accent: #9B776A;
+}
+[data-u="setup"] {
+  --u-wall: #FAF1EE;
+  --u-light: #FFFAF4;
+  --u-far: #EFE1DD;
+  --u-ground: #CBD5C3;
+  --u-accent: #77957C;
+}
+[data-u="settings"] {
+  --u-wall: #F0F2F5;
+  --u-light: #F8FAFD;
+  --u-far: #DEE1E7;
+  --u-ground: #C9CED6;
+  --u-accent: #707B8D;
+}
+[data-u="night"] {
+  --u-ink: #F1EEE7;
+  --u-ink-2: #B8BEC8;
+  --u-wall: #161F30;
+  --u-light: #283347;
+  --u-far: #0E1624;
+  --u-ground: #090F1A;
+  --u-accent: #D3C2A0;
+}
+.dark [data-u="overview"] {
+  --u-wall: #211D18;
+  --u-light: #2D2820;
+  --u-far: #1C1711;
+  --u-ground: #19120B;
+  --u-accent: #7A5C48;
+}
+.dark [data-u="cleanup"] {
+  --u-wall: #19201D;
+  --u-light: #232B27;
+  --u-far: #121A17;
+  --u-ground: #0D1612;
+  --u-accent: #43665A;
+}
+.dark [data-u="documents"] {
+  --u-wall: #1A1F24;
+  --u-light: #232A2F;
+  --u-far: #13191F;
+  --u-ground: #0E141B;
+  --u-accent: #4D6074;
+}
+.dark [data-u="activity"] {
+  --u-wall: #221D18;
+  --u-light: #2F2721;
+  --u-far: #1D1712;
+  --u-ground: #1A120C;
+  --u-accent: #715248;
+}
+.dark [data-u="setup"] {
+  --u-wall: #221D1B;
+  --u-light: #2E2724;
+  --u-far: #1D1714;
+  --u-ground: #11150E;
+  --u-accent: #516B56;
+}
+.dark [data-u="settings"] {
+  --u-wall: #1C1E21;
+  --u-light: #26282B;
+  --u-far: #17181B;
+  --u-ground: #121417;
+  --u-accent: #505966;
+}
+.dark [data-u="night"] {
+  --u-wall: #0E1624;
+  --u-light: #1D2638;
+  --u-far: #090F1A;
+  --u-ground: #060A13;
 }

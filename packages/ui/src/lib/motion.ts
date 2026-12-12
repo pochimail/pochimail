@@ -28,6 +28,10 @@ export const MOTION = {
   reducedFadeMs: 200,
   scanGlideMs: 2400,
   skeletonShimmerMs: 1600,
+  flapMs: 420,
+  letterMs: 520,
+  mailDropMs: 900,
+  tickerSlotMs: 1600,
 } as const;
 
 export const MOTION_FADE_EASE = "ease-out";
