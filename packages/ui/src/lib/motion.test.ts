@@ -137,8 +137,7 @@ describe("motion catalog timings", () => {
       "--tw-exit-scale: 1",
       "--tw-enter-translate-y: 0",
       "--tw-exit-translate-x: 0",
-      "--tw-scale-x: 100%",
-      "--tw-scale-y: 100%",
+      "scale: none !important",
     ])
       expect(block).toContain(v);
     expect(block).toContain("[data-sonner-toast]");

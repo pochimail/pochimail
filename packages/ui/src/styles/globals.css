@@ -197,7 +197,7 @@
     --tw-enter-scale: 1 !important; --tw-exit-scale: 1 !important;
     --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important;
     --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important;
-    --tw-scale-x: 100% !important; --tw-scale-y: 100% !important;
+    scale: none !important;
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
     transition-duration: 200ms !important;
     transition-delay: 0s !important;
@@ -214,7 +214,7 @@
   --tw-enter-scale: 1 !important; --tw-exit-scale: 1 !important;
   --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important;
   --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important;
-  --tw-scale-x: 100% !important; --tw-scale-y: 100% !important;
+  scale: none !important;
   transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
   transition-duration: 200ms !important;
   transition-delay: 0s !important;
