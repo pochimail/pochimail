@@ -42,7 +42,7 @@ Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reacha
 No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
-150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Only Pochi's breathing, blink, thinking sway and sleepy breathing, the sidebar scan hairline's glide and the skeleton shimmer loop. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Animations off share one rule: a 200 ms opacity cross-fade, final values shown, mascot still. The system setting always wins.
+150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressed buttons scale to 0.98. Only Pochi's breathing, blink, thinking sway and sleepy breathing, the sidebar scan hairline's glide and the skeleton shimmer loop. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Animations off share one rule: 200 ms cross-fades, final values shown, mascot still. The system setting always wins.
 
 ## Motion catalog
 | Moment | Motion |
