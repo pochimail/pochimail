@@ -14,7 +14,7 @@ function MotionProvider({
     else root.setAttribute("data-animations", "off");
     return () => root.removeAttribute("data-animations");
   }, [animations]);
-  return <AnimationsContext value={animations}>{children}</AnimationsContext>;
+  return <AnimationsContext value={animations ? "full" : "reduced"}>{children}</AnimationsContext>;
 }
 
 export { MotionProvider };

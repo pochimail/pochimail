@@ -1,5 +1,5 @@
 import { Mascot, type MascotPose, type MascotProps } from "@pochimail/ui/components/mascot";
-import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
+import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
 import {
   MOTION,
   MOTION_EASE,
@@ -40,6 +40,9 @@ const bodyAnimation: Record<PochiState, string | undefined> = {
   sleepy: "animate-presence-breathe-slow",
 };
 
+const stillBreath = (state: PochiState) =>
+  state === "sleepy" ? "animate-presence-breathe-slow" : "animate-presence-breathe";
+
 const MAX_LEAN = 11;
 
 function tiltOf(state: PochiState, lean: number | undefined): string | undefined {
@@ -58,6 +61,7 @@ function PochiPresence({
   ...props
 }: PochiPresenceProps) {
   const motion = useMotionEnabled(animations);
+  const breathing = useLoopsEnabled(animations);
   const pose = poseOf[state];
   const tilt = tiltOf(state, lean);
 
@@ -86,7 +90,10 @@ function PochiPresence({
     >
       <span
         data-slot="pochi-presence-body"
-        className={cn("relative block", motion && bodyAnimation[state])}
+        className={cn(
+          "relative block",
+          motion ? bodyAnimation[state] : breathing && stillBreath(state),
+        )}
         style={{ transformOrigin: "50% 100%" }}
       >
         {poses.map((each, index) => (

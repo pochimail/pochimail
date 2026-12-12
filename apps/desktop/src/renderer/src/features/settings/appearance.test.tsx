@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
@@ -18,13 +18,14 @@ afterEach(() => {
 type Stored = {
   readonly theme: "system" | "light" | "dark";
   readonly locale: "en" | "fr" | "ja" | null;
+  readonly motion: "system" | "reduced";
 };
 
-function fakeApp(initial: Stored) {
+function fakeApp(initial: Omit<Stored, "motion">) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  let stored: Stored = initial;
+  let stored: Stored = { motion: "system", ...initial };
   const updates: object[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -43,6 +44,7 @@ function fakeApp(initial: Stored) {
         updates.push(patch);
         stored = {
           theme: patch.theme ?? stored.theme,
+          motion: patch.motion ?? stored.motion,
           locale: "locale" in patch ? (patch.locale ?? null) : stored.locale,
         };
         return undefined;
@@ -80,7 +82,8 @@ const openSettings = (fake: ReturnType<typeof fakeApp>) =>
   render(<App workerClient={fake.client} router={fake.router} />);
 
 const chooseTheme = async (label: "System" | "Light" | "Dark") => {
-  await userEvent.click(screen.getByRole("radio", { name: label }));
+  const theme = screen.getByRole("radiogroup", { name: "Theme" });
+  await userEvent.click(within(theme).getByRole("radio", { name: label }));
 };
 
 describe("appearance controller", () => {
@@ -104,7 +107,7 @@ describe("appearance controller", () => {
     const changeOS = osAppearance(false);
     const fake = fakeApp({ theme: "system", locale: "en" });
     openSettings(fake);
-    await screen.findByRole("radio", { name: "System" });
+    await screen.findByRole("radiogroup", { name: "Theme" });
 
     await chooseTheme("Dark");
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
@@ -186,5 +189,37 @@ describe("appearance controller", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Settings"),
     );
     expect(fake.stored().locale).toBe("en");
+  });
+
+  // Guards: choosing Reduced leaving motion on.
+  it("Reduced turns motion off app-wide, keeps Pochi breathing, and is kept", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const fake = fakeApp({ theme: "system", locale: "en" });
+    const view = openSettings(fake);
+    const motion = await screen.findByRole("radiogroup", { name: "Motion" });
+    expect(screen.getByText("Follows your system’s reduced motion setting")).toBeTruthy();
+    expect(document.documentElement.hasAttribute("data-animations")).toBe(false);
+
+    await userEvent.click(within(motion).getByRole("radio", { name: "Reduced" }));
+
+    await waitFor(() =>
+      expect(document.documentElement.getAttribute("data-animations")).toBe("off"),
+    );
+    const pochi = document.querySelector<HTMLElement>('[data-slot="mascot"]');
+    expect(pochi?.dataset.animated).toBe("false");
+    expect(pochi?.querySelector(".animate-pochi-breathe")).not.toBeNull();
+    expect(fake.updates).toContainEqual({ motion: "reduced" });
+
+    view.unmount();
+    openSettings({ ...fake, router: fake.open() });
+    const again = await screen.findByRole("radiogroup", { name: "Motion" });
+    await waitFor(() =>
+      expect(within(again).getByRole("radio", { name: "Reduced" }).ariaChecked).toBe("true"),
+    );
+    expect(document.documentElement.getAttribute("data-animations")).toBe("off");
   });
 });

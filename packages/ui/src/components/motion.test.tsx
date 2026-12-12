@@ -51,13 +51,12 @@ describe.each(modes)("%s", (_name, setup, wrap) => {
     expect(seg?.style.transition).toBe("");
   });
 
-  // Guards: a skeleton that moves with reduced motion on.
-  it("Skeleton stands still", () => {
+  // Guards: a loading skeleton that stops shimmering with reduced motion on.
+  it("Skeleton keeps its shimmer", () => {
     setup();
     render(wrap(<Skeleton />));
     const skeleton = document.querySelector<HTMLElement>("[data-slot=skeleton]");
-    expect(skeleton?.className).not.toContain("animate-");
-    expect(skeleton?.hasAttribute("data-shimmer")).toBe(false);
+    expect(skeleton?.className).toContain("animate-skeleton-shimmer");
   });
 
   // Guards: the count-up rolling through intermediate values when motion is off.
@@ -86,7 +85,8 @@ describe("MotionProvider", () => {
         </MascotProvider>
       </MotionProvider>,
     );
-    expect(html).not.toMatch(/animate-pochi/);
+    expect(html).not.toMatch(/animate-pochi-(blink|found|glance|nod|tilt)|mascot-lid/);
+    expect(html).toContain('data-animated="false"');
   });
 });
 

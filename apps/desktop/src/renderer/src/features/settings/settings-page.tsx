@@ -4,7 +4,7 @@ import { PAGE_MAIN_CLASS, PageHeading } from "#renderer/lib/screen-heading.tsx";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { AccountsSection } from "./accounts-section.tsx";
 import { AiModelSection } from "./ai-model-section.tsx";
-import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";
+import { LanguageDropdown, MotionSegments, ThemeSegments } from "./appearance-controls.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
 import { SettingsSection } from "./settings-section.tsx";
 
@@ -29,6 +29,13 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
         <li className={SETTINGS_ROW}>
           <span className="flex-1 text-body font-medium">{t("appearance.language")}</span>
           <LanguageDropdown />
+        </li>
+        <li className={SETTINGS_ROW}>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-body font-medium">{t("appearance.motion")}</span>
+            <span className="text-ui text-muted-foreground">{t("appearance.motion.hint")}</span>
+          </span>
+          <MotionSegments />
         </li>
       </SettingsSection>
 

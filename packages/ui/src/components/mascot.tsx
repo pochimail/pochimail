@@ -13,7 +13,7 @@ import readingPose2x from "@pochimail/ui/assets/mascot/pochi-reading@2x.png";
 import readingPose from "@pochimail/ui/assets/mascot/pochi-reading.png";
 import savingPose2x from "@pochimail/ui/assets/mascot/pochi-saving@2x.png";
 import savingPose from "@pochimail/ui/assets/mascot/pochi-saving.png";
-import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
+import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
 import { MOTION } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -164,6 +164,7 @@ function Mascot({
 }: MascotProps) {
   const showPochi = React.use(ShowPochiContext);
   const animationsEnabled = useMotionEnabled(animations);
+  const breathing = useLoopsEnabled(animations);
   const idle = useMascotIdle(animationsEnabled && show && showPochi);
 
   if (!show || !showPochi) {
@@ -205,7 +206,7 @@ function Mascot({
       >
         <span
           data-slot="mascot-breathe"
-          className={cn("relative block", animationsEnabled && "animate-pochi-breathe")}
+          className={cn("relative block", breathing && "animate-pochi-breathe")}
           style={{ transformOrigin: "50% 92%" }}
         >
           {rim ? (

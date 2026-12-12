@@ -1,3 +1,4 @@
+import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { Toaster } from "@pochimail/ui/components/sonner";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -37,6 +38,11 @@ function AppearanceI18n({ children }: { children: ReactNode }) {
   return <I18nProvider locale={locale}>{children}</I18nProvider>;
 }
 
+function AppearanceMotion({ children }: { children: ReactNode }) {
+  const { motion } = useAppearance();
+  return <MotionProvider animations={motion === "system"}>{children}</MotionProvider>;
+}
+
 export type AppProps = {
   queryClient?: QueryClient;
   router?: AppRouter;
@@ -71,17 +77,19 @@ export function App(props: AppProps = {}) {
                 <WorkerClientProvider client={workerClient}>
                   <AppearanceProvider>
                     <AppearanceI18n>
-                      {props.setWindowTheme === undefined ? null : (
-                        <WindowThemeSync setWindowTheme={props.setWindowTheme} />
-                      )}
-                      <UpdatesProvider api={props.updates}>
-                        <AppShell router={router} />
-                        <UpdateNotice />
-                      </UpdatesProvider>
-                      {props.storage === undefined ? null : (
-                        <StoragePrompt storage={props.storage} />
-                      )}
-                      <Toaster />
+                      <AppearanceMotion>
+                        {props.setWindowTheme === undefined ? null : (
+                          <WindowThemeSync setWindowTheme={props.setWindowTheme} />
+                        )}
+                        <UpdatesProvider api={props.updates}>
+                          <AppShell router={router} />
+                          <UpdateNotice />
+                        </UpdatesProvider>
+                        {props.storage === undefined ? null : (
+                          <StoragePrompt storage={props.storage} />
+                        )}
+                        <Toaster />
+                      </AppearanceMotion>
                     </AppearanceI18n>
                   </AppearanceProvider>
                 </WorkerClientProvider>

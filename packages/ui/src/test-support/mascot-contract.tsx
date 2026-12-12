@@ -33,16 +33,17 @@ function stubReducedMotion(matches: boolean): () => void {
 }
 
 export function mascotBehaviorContract(render: MascotRender): void {
-  it("guards still mascot when Animations preference is off", () => {
+  it("guards a mascot that moves, or stops breathing, when Animations preference is off", () => {
     const html = render(
       <MotionProvider animations={false}>
         <Mascot pose="default" />
       </MotionProvider>,
     );
-    expect(html).not.toMatch(/animate-pochi-(breathe|blink|found)/);
+    expect(html).not.toMatch(/animate-pochi-(blink|found)|mascot-lid/);
+    expect(html).toContain("animate-pochi-breathe");
   });
 
-  it("guards still mascot when prefers-reduced-motion is active", () => {
+  it("guards a mascot that moves, or stops breathing, when prefers-reduced-motion is active", () => {
     const restore = stubReducedMotion(true);
     try {
       const html = render(
@@ -50,7 +51,8 @@ export function mascotBehaviorContract(render: MascotRender): void {
           <Mascot pose="default" />
         </MascotProvider>,
       );
-      expect(html).not.toMatch(/animate-pochi-(breathe|blink|found)/);
+      expect(html).not.toMatch(/animate-pochi-(blink|found)|mascot-lid/);
+      expect(html).toContain("animate-pochi-breathe");
     } finally {
       restore();
     }

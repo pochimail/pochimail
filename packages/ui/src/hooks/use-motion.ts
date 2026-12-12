@@ -1,6 +1,8 @@
 import * as React from "react";
 
-export const AnimationsContext = React.createContext(true);
+export type MotionLevel = "full" | "reduced" | "still";
+
+export const AnimationsContext = React.createContext<MotionLevel>("full");
 
 function usePrefersReducedMotion(): boolean {
   const subscribe = React.useCallback((onStoreChange: () => void) => {
@@ -16,8 +18,18 @@ function usePrefersReducedMotion(): boolean {
   return React.useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
-export function useMotionEnabled(local?: boolean): boolean {
+function useMotionLevel(local?: boolean): MotionLevel {
   const setting = React.use(AnimationsContext);
   const reduced = usePrefersReducedMotion();
-  return (local ?? setting) && !reduced;
+  if (local === false || setting === "still") return "still";
+  if (local === true || setting === "full") return reduced ? "reduced" : "full";
+  return setting;
+}
+
+export function useMotionEnabled(local?: boolean): boolean {
+  return useMotionLevel(local) === "full";
+}
+
+export function useLoopsEnabled(local?: boolean): boolean {
+  return useMotionLevel(local) !== "still";
 }
