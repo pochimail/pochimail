@@ -179,7 +179,9 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>
-          <Outlet />
+          <div key={pathname} className="animate-screen-in">
+            <Outlet />
+          </div>
         </SidebarInset>
       </SidebarLayout>
       <WhatsNewToast />
