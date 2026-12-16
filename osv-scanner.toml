@@ -2,5 +2,5 @@
 
 [[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
-ignoreUntil = 2026-12-18
-reason = "picomatch 4.0.7 ReDoS, no fixed version available. Only reachable through dev/build tooling (vite, vitest, knip, tinyglobby, rolldown plugins); not shipped in the app. Re-check when a patched picomatch is released."
+ignoreUntil = 2027-01-17
+reason = "picomatch 4.0.7 ReDoS, no fixed version available. Only reachable through dev/build tooling (vite, vitest, knip, tinyglobby, dependency-cruiser, node-gyp, rolldown and rollup plugins); not shipped in the app. Re-check when a patched picomatch is released."
