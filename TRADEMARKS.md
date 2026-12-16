@@ -6,7 +6,7 @@ The Pochimail **code** is licensed under [AGPL-3.0](LICENSE). The **brand** is s
 - the logo, wordmark and app icon,
 - the mascot artwork (the plush envelope character, in every pose and colorway).
 
-Brand and mascot assets are creative works of the project and are licensed under CC BY-NC-ND 4.0 (see `packages/ui/src/assets/brand/LICENSE`, `packages/ui/src/assets/mascot/LICENSE` and `apps/desktop/build/LICENSE`).
+Brand and mascot assets are creative works of the project and are licensed under CC BY-NC-ND 4.0 (see `packages/ui/src/assets/brand/LICENSE` and `apps/desktop/build/LICENSE`).
 
 ## What you can do
 - Use, study, modify and fork the code under the AGPL-3.0.

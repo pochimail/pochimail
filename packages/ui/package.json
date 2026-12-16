@@ -10,6 +10,7 @@
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
+    "./illustrations/*": "./src/illustrations/*.tsx",
     "./i18n/*": "./src/i18n/*",
     "./assets/*": "./src/assets/*"
   },
@@ -20,8 +21,7 @@
     "knip": "knip",
     "test": "vitest run",
     "storybook": "storybook dev -p 6006 --no-open",
-    "build": "storybook build -o dist/storybook",
-    "mascot:rim": "node scripts/make-mascot-rim.ts"
+    "build": "storybook build -o dist/storybook"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",

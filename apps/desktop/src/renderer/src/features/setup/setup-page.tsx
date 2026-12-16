@@ -1,7 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { Mascot } from "@pochimail/ui/components/mascot";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { PochiPose } from "@pochimail/ui/illustrations/pochi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -11,8 +12,9 @@ import { type AppSettings, CAPABILITIES, type Capability } from "#shared/setting
 import { ModelsProgress } from "./models-progress.tsx";
 
 type Phase = "saving" | "reading";
+const phasePose: Record<Phase, PochiPose> = { saving: "docs", reading: "reading" };
 
-export function SetupPage({ pose }: { pose: MascotPose }) {
+export function SetupPage() {
   const t = useT();
   const client = useWorkerClient();
   const settings = useQuery({
@@ -25,10 +27,11 @@ export function SetupPage({ pose }: { pose: MascotPose }) {
   });
   const address = accounts.data?.[0]?.displayName;
   const [phase, setPhase] = useState(null as Phase | null);
+  const restPose: PochiPose = accounts.isSuccess ? "happy" : "idle";
   return (
     <div className="flex w-full flex-col gap-6 text-left">
       <header className="flex items-center gap-4">
-        <Mascot size="sm" pose={phase ?? (accounts.isSuccess ? "happy" : pose)} />
+        <Mascot size="sm" pose={phase ? phasePose[phase] : restPose} />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-title-sm leading-heading break-words">
             {address === undefined ? t("setup.title") : t("setup.connected", { address })}

@@ -43,7 +43,7 @@ Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reacha
 No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
-150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressables sink 2 px onto their edge. Loops: Pochi's breathing, blink and sways, the scan hairline, the skeleton shimmer. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Motion share one rule: 200 ms cross-fades, final values shown, Pochi still. The system setting always wins. v5 will add Pochi's documents pose (flap 420ms, letter 520ms), a letter through the slot (900ms, once) and the reading ticker (1.6s loop); each joins the catalog with its gallery entry.
+150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressables sink 2 px onto their edge. Loops: Pochi's breathing, blink and sways, the scan hairline, the skeleton shimmer. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to `screens/source/Motion.dc.html`, the source of truth. Reduced motion and Settings › Motion share one rule: 200 ms cross-fades, final values shown, Pochi still. The system setting always wins. Documents pose: flap 420ms, letter 520ms. v5 will add a letter through the slot (900ms, once) and the reading ticker (1.6s loop); each joins the catalog with its gallery entry.
 
 ## Motion catalog
 | Moment | Motion |
@@ -71,4 +71,4 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 ## Pochi
 A felt envelope, no mouth; charcoal in dark mode. Pochi mirrors the app state: reading while sorting, sleepy when paused. Never in a panel or a list. Settings can reduce Motion or hide Pochi.
 
-Planned in v5 ([ADR 0024](adr/0024-v5-identity.md)): one layered SVG build is the final art; a pose is a row of `POSES` (idle, reading, happy, sleepy, lean, signed out, offline, docs), `PochiPresence` states included; never in an empty state; Scenes can be turned off.
+One layered SVG build ([ADR 0024](adr/0024-v5-identity.md)): a pose is a row of `POSES` (idle, reading, happy, sleepy, lean, signed out, offline, docs), `PochiPresence` included; under 40 px a baked still. Planned in v5: never in an empty state; Scenes can be turned off.

@@ -180,7 +180,7 @@ describe("Setup screen", () => {
     const h = harness({ holdSave: true, holdScan: true });
     const pose = () => document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose");
     fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
-    await waitFor(() => expect(pose()).toBe("saving"));
+    await waitFor(() => expect(pose()).toBe("docs"));
     h.releaseSave();
     await waitFor(() => expect(pose()).toBe("reading"));
     h.releaseScan();

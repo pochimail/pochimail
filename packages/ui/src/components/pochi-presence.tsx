@@ -1,12 +1,7 @@
-import { Mascot, type MascotPose, type MascotProps } from "@pochimail/ui/components/mascot";
+import { type MascotProps, mascotVariants } from "@pochimail/ui/components/mascot";
 import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
-import {
-  MOTION,
-  MOTION_EASE,
-  MOTION_FADE_EASE,
-  MOTION_SPRING,
-  transition,
-} from "@pochimail/ui/lib/motion";
+import { Pochi, type PochiPose } from "@pochimail/ui/illustrations/pochi";
+import { MOTION, MOTION_EASE, MOTION_SPRING, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
@@ -22,15 +17,13 @@ type PochiPresenceProps = Omit<React.ComponentProps<"span">, "children"> &
     | { state?: Exclude<PochiState, "lookToward">; lean?: never }
   );
 
-const poseOf: Record<PochiState, MascotPose> = {
-  idle: "default",
-  lookToward: "default",
+const poseOf: Record<PochiState, PochiPose> = {
+  idle: "idle",
+  lookToward: "lean",
   thinking: "reading",
   celebrate: "happy",
-  sleepy: "happy",
+  sleepy: "sleepy",
 };
-
-const poses = [...new Set(Object.values(poseOf))];
 
 const bodyAnimation: Record<PochiState, string | undefined> = {
   idle: "animate-presence-breathe",
@@ -46,7 +39,6 @@ const stillBreath = (state: PochiState) =>
 const MAX_LEAN = 11;
 
 function tiltOf(state: PochiState, lean: number | undefined): string | undefined {
-  if (state === "sleepy") return "rotate(-4deg) translateY(2px)";
   if (state !== "lookToward") return undefined;
   return `rotate(${Math.max(-MAX_LEAN, Math.min(MAX_LEAN, lean ?? 0))}deg)`;
 }
@@ -62,7 +54,6 @@ function PochiPresence({
 }: PochiPresenceProps) {
   const motion = useMotionEnabled(animations);
   const breathing = useLoopsEnabled(animations);
-  const pose = poseOf[state];
   const tilt = tiltOf(state, lean);
 
   return (
@@ -74,6 +65,7 @@ function PochiPresence({
       className={cn("relative inline-block", className)}
       style={{
         transformOrigin: "50% 100%",
+        ...(tilt || !motion ? { "--pochi-tilt": "none" } : {}),
         ...(motion
           ? {
               transform: tilt,
@@ -96,23 +88,11 @@ function PochiPresence({
         )}
         style={{ transformOrigin: "50% 100%" }}
       >
-        {poses.map((each, index) => (
-          <Mascot
-            key={each}
-            pose={each}
-            size={size}
-            animations={false}
-            className={index > 0 ? "absolute inset-0" : undefined}
-            style={{
-              opacity: each === pose ? 1 : 0,
-              transition: transition({
-                property: "opacity",
-                ms: motion ? MOTION.presencePoseFadeMs : MOTION.reducedFadeMs,
-                ease: motion ? MOTION_FADE_EASE : "linear",
-              }),
-            }}
-          />
-        ))}
+        <Pochi
+          pose={poseOf[state]}
+          lod={size === "mini" ? "mini" : "std"}
+          className={mascotVariants({ size })}
+        />
       </span>
     </span>
   );

@@ -1,12 +1,13 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { Mascot } from "@pochimail/ui/components/mascot";
+import type { PochiPose } from "@pochimail/ui/illustrations/pochi";
 import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
 type StateAction = { label: string; onClick: () => void };
 
 type EmptyStateProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
-  pose?: MascotPose;
+  pose?: PochiPose;
   title: React.ReactNode;
   description?: React.ReactNode;
   action?: StateAction | undefined;
@@ -15,7 +16,7 @@ type EmptyStateProps = Omit<React.ComponentProps<"section">, "title" | "children
 
 function EmptyState({
   className,
-  pose = "default",
+  pose = "idle",
   title,
   description,
   action,

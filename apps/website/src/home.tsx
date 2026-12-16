@@ -28,18 +28,7 @@ export function Home({ ctx }: { readonly ctx: PageContext }) {
           </p>
         </div>
         <div>
-          <Mascot
-            pose="default"
-            size="lg"
-            alt={t(locale, "home.mascotAlt")}
-            className="dark:hidden"
-          />
-          <Mascot
-            pose="night"
-            size="lg"
-            alt={t(locale, "home.mascotAlt")}
-            className="hidden dark:block"
-          />
+          <Mascot size="lg" alt={t(locale, "home.mascotAlt")} />
         </div>
       </div>
 

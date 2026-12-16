@@ -1,43 +1,9 @@
-import defaultPose2x from "@pochimail/ui/assets/mascot/pochi-default@2x.png";
-import defaultPose from "@pochimail/ui/assets/mascot/pochi-default.png";
-import happyPose2x from "@pochimail/ui/assets/mascot/pochi-happy@2x.png";
-import happyPose from "@pochimail/ui/assets/mascot/pochi-happy.png";
-import nightPose2x from "@pochimail/ui/assets/mascot/pochi-night@2x.png";
-import nightPose from "@pochimail/ui/assets/mascot/pochi-night.png";
-import nightHappyPose2x from "@pochimail/ui/assets/mascot/pochi-night-happy@2x.png";
-import nightHappyPose from "@pochimail/ui/assets/mascot/pochi-night-happy.png";
-import nightReadingPose2x from "@pochimail/ui/assets/mascot/pochi-night-reading@2x.png";
-import nightReadingPose from "@pochimail/ui/assets/mascot/pochi-night-reading.png";
-import nightRim from "@pochimail/ui/assets/mascot/pochi-night-rim@2x.png?inline";
-import readingPose2x from "@pochimail/ui/assets/mascot/pochi-reading@2x.png";
-import readingPose from "@pochimail/ui/assets/mascot/pochi-reading.png";
-import savingPose2x from "@pochimail/ui/assets/mascot/pochi-saving@2x.png";
-import savingPose from "@pochimail/ui/assets/mascot/pochi-saving.png";
 import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
+import { POCHI_ASPECT, Pochi, type PochiPose, PochiStill } from "@pochimail/ui/illustrations/pochi";
 import { MOTION } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
-
-const poses = {
-  default: [defaultPose, defaultPose2x],
-  happy: [happyPose, happyPose2x],
-  reading: [readingPose, readingPose2x],
-  saving: [savingPose, savingPose2x],
-  night: [nightPose, nightPose2x],
-} as const;
-
-export type MascotPose = keyof typeof poses;
-
-const darkPoses: Partial<Record<MascotPose, readonly [string, string]>> = {
-  default: [nightPose, nightPose2x],
-  happy: [nightHappyPose, nightHappyPose2x],
-  reading: [nightReadingPose, nightReadingPose2x],
-};
-
-const rims: Partial<Record<MascotPose, string>> = { night: nightRim };
-
-const OPEN_EYE_POSES: ReadonlySet<MascotPose> = new Set<MascotPose>(["default", "reading"]);
 
 export const MASCOT_BREATHING_DURATION_MS = MOTION.mascotBreathingMs;
 export const MASCOT_BLINK_DURATION_MS = MOTION.mascotBlinkMs;
@@ -87,42 +53,6 @@ function useMascotIdle(enabled: boolean): MascotIdlePose | null {
   return pose;
 }
 
-const artFor = (pose: MascotPose) => {
-  const dark = darkPoses[pose];
-  return { light: poses[pose], dark, rim: rims[pose] ?? (dark ? nightRim : undefined) };
-};
-
-function PoseImages({
-  light,
-  dark,
-  alt,
-}: {
-  light: readonly [string, string];
-  dark: readonly [string, string] | undefined;
-  alt: string;
-}) {
-  return (
-    <>
-      <img
-        data-slot="mascot-image"
-        src={light[0]}
-        srcSet={`${light[0]} 1x, ${light[1]} 2x`}
-        alt={alt}
-        className={cn("relative block h-auto w-full", dark && "dark:hidden")}
-      />
-      {dark ? (
-        <img
-          data-slot="mascot-image-dark"
-          src={dark[0]}
-          srcSet={`${dark[0]} 1x, ${dark[1]} 2x`}
-          alt={alt}
-          className="relative hidden h-auto w-full dark:block"
-        />
-      ) : null}
-    </>
-  );
-}
-
 const ShowPochiContext = React.createContext(true);
 
 function MascotProvider({
@@ -144,7 +74,7 @@ const mascotVariants = cva("block h-auto select-none", {
 
 type MascotProps = Omit<React.ComponentProps<"span">, "children"> &
   VariantProps<typeof mascotVariants> & {
-    pose?: MascotPose;
+    pose?: PochiPose;
     show?: boolean;
     animations?: boolean;
     reaction?: "found";
@@ -152,7 +82,7 @@ type MascotProps = Omit<React.ComponentProps<"span">, "children"> &
   };
 
 function Mascot({
-  pose = "default",
+  pose = "idle",
   size,
   show = true,
   animations,
@@ -172,16 +102,14 @@ function Mascot({
       <span
         data-slot="mascot-placeholder"
         aria-hidden="true"
-        className={cn(mascotVariants({ size }), "invisible aspect-[512/435]", className)}
-        style={style}
+        className={cn(mascotVariants({ size }), "invisible", className)}
+        style={{ aspectRatio: POCHI_ASPECT, ...style }}
         {...props}
       />
     );
   }
 
-  const { light, dark, rim } = artFor(pose);
   const found = reaction === "found" && animationsEnabled;
-  const blinking = animationsEnabled && OPEN_EYE_POSES.has(pose);
 
   return (
     <span
@@ -189,6 +117,7 @@ function Mascot({
       data-pose={pose}
       data-animated={animationsEnabled ? "true" : "false"}
       data-reaction={found ? "found" : undefined}
+      {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
       className={cn(
         mascotVariants({ size }),
         "relative inline-flex origin-bottom",
@@ -209,32 +138,15 @@ function Mascot({
           className={cn("relative block", breathing && "animate-pochi-breathe")}
           style={{ transformOrigin: "50% 92%" }}
         >
-          {rim ? (
-            <span
-              data-slot="mascot-rim"
-              aria-hidden="true"
-              className="absolute inset-0 hidden bg-mascot-rim dark:block"
-              style={{ maskImage: `url(${rim})`, maskSize: "100% 100%" }}
-            />
-          ) : null}
-          <PoseImages light={light} dark={dark} alt={alt} />
+          {size === "mini" ? (
+            <>
+              <PochiStill pose={pose} theme="light" className="dark:hidden" />
+              <PochiStill pose={pose} theme="dark" className="hidden dark:block" />
+            </>
+          ) : (
+            <Pochi pose={pose} />
+          )}
         </span>
-        {blinking ? (
-          <span
-            data-slot="mascot-lids"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-          >
-            {["35%", "58%"].map((left) => (
-              <span
-                key={left}
-                data-slot="mascot-lid"
-                className="absolute rounded-full bg-[var(--mascot-lid)]"
-                style={{ left, top: "55.9%", width: "7%", height: "11.8%" }}
-              />
-            ))}
-          </span>
-        ) : null}
       </span>
     </span>
   );
