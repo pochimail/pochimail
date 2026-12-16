@@ -33,6 +33,7 @@ import {
   MoveShimmer,
   MoveTitle,
   moveActionClass,
+  waitingMoveClass,
 } from "./move-row.tsx";
 import { SignedOutMoves } from "./signed-out-moves.tsx";
 
@@ -130,7 +131,7 @@ function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }
         </MoveRow>
       )}
       {cleanup.yourCall && (
-        <MoveRow edge="kept" icon={UsersIcon} className="border-dashed border-ink-3">
+        <MoveRow edge="kept" icon={UsersIcon} className={waitingMoveClass}>
           <MoveTitle>{t("cleanup.call.title", { count: cleanup.yourCall.emails })}</MoveTitle>
           <MoveDetail>{t("cleanup.call.detail")}</MoveDetail>
           <MoveFigure value={number(cleanup.yourCall.emails)}>
