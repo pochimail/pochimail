@@ -8,7 +8,7 @@ The design system in code, on shadcn/ui. Components render from props alone.
 - `styles/`: tokens (light and dark), the type, spacing and radius scale, named breakpoints, the Tailwind theme.
 - `components/`: shadcn primitives (wrapped, not forked) and the composites in `docs/design.md` (ledger row, recommendation row, status strip, sheet, sidebar, mascot…).
 - `i18n/`: message catalogs and locale formatting.
-- `illustrations/`: Pochi's SVG build and poses.
+- `illustrations/`: Pochi, the object kit and scenes.
 - `assets/`: fonts, brand (see `TRADEMARKS.md`). `assets/brand/social/`: the GitHub social preview; `app-icon-master.svg` is the app icon source, content in the centre 80%.
 
 ## May import
