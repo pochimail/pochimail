@@ -38,7 +38,7 @@ type StageSceneProps = SceneProps &
 
 function Scene({ light, children, className, ...props }: StageSceneProps) {
   return (
-    <Stage data-slot="scene" viewBox="0 0 540 196" className={cn("w-full", className)} {...props}>
+    <Stage data-slot="scene" viewBox="0 0 540 196" className={cn("w-full overflow-hidden", className)} {...props}>
       {light}
       <Floor />
       {children}
