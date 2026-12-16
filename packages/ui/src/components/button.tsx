@@ -4,15 +4,17 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-ui font-medium whitespace-nowrap outline-none transition-[color,background-color,border-color,transform] duration-(--duration-press) ease-(--ease-out) active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-ui font-medium whitespace-nowrap outline-none transition-[color,background-color,border-color,box-shadow,translate] duration-(--duration-press) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-        pick: "bg-pick-ink text-card hover:bg-pick-ink/90 forced-colors:border forced-colors:border-[ButtonText]",
-        secondary: "border border-border bg-transparent text-foreground hover:bg-accent",
+        primary:
+          "bg-primary text-primary-foreground shadow-[0_var(--edge)_0_var(--edge-color-strong)] hover:bg-primary/90",
+        pick: "bg-pick-ink text-card shadow-[0_var(--edge)_0_color-mix(in_srgb,var(--edge-color-strong)_35%,var(--pick-ink))] hover:bg-pick-ink/90 forced-colors:border forced-colors:border-[ButtonText]",
+        secondary: "border border-border bg-card text-foreground shadow-(--lift) hover:bg-accent",
         ghost: "text-foreground hover:bg-accent",
-        destructive: "bg-destructive text-background hover:bg-destructive/90",
+        destructive:
+          "bg-destructive text-background shadow-[0_var(--edge)_0_color-mix(in_srgb,var(--edge-color-strong)_35%,var(--destructive))] hover:bg-destructive/90",
         link: "text-foreground underline underline-offset-4 hover:text-muted-foreground",
       },
       size: {
@@ -23,7 +25,14 @@ const buttonVariants = cva(
         "icon-lg": "size-11 rounded-lg",
       },
     },
-    compoundVariants: [{ variant: "primary", size: "default", class: "min-h-11" }],
+    compoundVariants: [
+      { variant: "primary", size: "default", class: "min-h-11" },
+      {
+        variant: ["primary", "pick", "secondary", "destructive"],
+        class:
+          "active:translate-y-(--press-shift) active:shadow-none disabled:shadow-none aria-disabled:shadow-none",
+      },
+    ],
     defaultVariants: {
       variant: "primary",
       size: "default",

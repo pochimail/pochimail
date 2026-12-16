@@ -13,7 +13,7 @@ import { ConnectPromises } from "./connect-promises.tsx";
 import gmailLogo from "./gmail.svg";
 
 const providerButton =
-  "h-13 w-full justify-start gap-3.5 rounded-lg border-0 bg-card px-4 text-body text-foreground shadow-[inset_0_0_0_1px_var(--color-border)] transition-[color,background-color,box-shadow,transform] duration-(--duration-press) ease-(--ease-out) hover:bg-accent active:bg-secondary";
+  "h-13 w-full justify-start gap-3.5 rounded-lg border-0 px-4 text-body inset-ring inset-ring-border active:bg-secondary";
 
 type Outcome = OutputOf<"accounts.connect">;
 

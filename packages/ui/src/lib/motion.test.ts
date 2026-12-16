@@ -134,7 +134,7 @@ describe("motion catalog timings", () => {
   const norm = (x: string) =>
     x.replace(/:root\[data-animations="off"\]\s*/g, "").replace(/\s+/g, " ");
 
-  // Guards: reduced motion or Animations off still moving things: slide distances must be 0, scale/translate vars neutral, only opacity/colors transition, over the 200 ms cross-fade.
+  // Guards: reduced motion or Animations off still moving things: slide and press distances must be 0, scale/translate vars neutral, only opacity/colors transition, over the 200 ms cross-fade.
   it.each([
     ["prefers-reduced-motion", media],
     ["Animations off", attr],
@@ -146,6 +146,7 @@ describe("motion catalog timings", () => {
       "--motion-drop-from: 0px",
       "--motion-slot-from: 0px",
       "--motion-slot-to: 0px",
+      "--press-shift: 0px",
     ])
       expect(block).toContain(v);
     for (const v of [
@@ -153,7 +154,6 @@ describe("motion catalog timings", () => {
       "--tw-exit-scale: 1",
       "--tw-enter-translate-y: 0",
       "--tw-exit-translate-x: 0",
-      "scale: none !important",
     ])
       expect(block).toContain(v);
     expect(block).toContain("[data-sonner-toast]");
