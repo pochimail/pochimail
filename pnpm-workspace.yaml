@@ -18,6 +18,7 @@ allowBuilds:
 # osv-scanner: storybook's docgen plugin pulls glob 13.0.7 / minimatch 10.2.6 (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249); fixed in glob 14.0.2 / minimatch 11.0.1. Dev-only; drop once the plugin updates.
 # electron-builder 26 pins @electron/asar 3 and @electron/universal 2, which need glob 7 (GHSA-c6wh-w8c3-cv3g) and minimatch 3. The 4.x/3.x majors are ESM-only with the same API, which app-builder-lib already loads through dynamic import; drop once electron-builder 27 ships them.
 # tar 8 fixes GHSA-9239-v992-p74f; app-builder-lib still asks for tar 7. cmake-js 9 (cmake-js/cmake-js#364) and node-gyp 13.2 (nodejs/node-gyp#3396) moved to tar 8, but node-llama-cpp asks for cmake-js 8 and @electron/rebuild for node-gyp 12, so both are overridden. Drop each override once its dependent asks for the new major.
+# semver 7.8.6 fixes GHSA-rfgr-cjwv-66j6; app-builder-lib still pins ~7.7.3. Drop once it asks for 7.8.
 overrides:
   "@electron/asar": 4.3.4
   "@electron/universal": 3.0.6
@@ -25,6 +26,7 @@ overrides:
   glob: 14.0.7
   minimatch: 11.0.10
   node-gyp: 13.2.0
+  "semver@^7": 7.8.6
   tar: 8.1.5
 patchedDependencies:
   node-llama-cpp@3.22.3: patches/node-llama-cpp@3.22.3.patch
