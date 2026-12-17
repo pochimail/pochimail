@@ -114,6 +114,7 @@ function NothingYet({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
+  const toOverview = () => void navigate({ to: "/overview" });
   return (
     <>
       <PageHeading title={title} />
@@ -126,6 +127,7 @@ function NothingYet({
       {state === "failed" && (
         <EmptyState
           role="alert"
+          object="pigeonholes"
           title={t("section.error")}
           action={{ label: t("overview.retry"), onClick: onRetry }}
         />
@@ -133,13 +135,10 @@ function NothingYet({
       {state === "empty" && (
         <EmptyState
           role="status"
-          pose="happy"
+          object="pigeonholes"
           title={t("state.emptyCategory.title")}
           description={t("state.emptyCategory.body")}
-          action={{
-            label: t("action.backToOverview"),
-            onClick: () => void navigate({ to: "/overview" }),
-          }}
+          action={{ label: t("action.backToOverview"), onClick: toOverview }}
         />
       )}
     </>

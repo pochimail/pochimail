@@ -15,15 +15,18 @@ export function NoFiguresState({
 }) {
   const copy = {
     error: {
+      object: "door",
       title: t("overview.worker.unavailable"),
       action: { label: t("overview.retry"), onClick: onRetry },
     },
     empty: {
+      object: "mailbox",
       title: t("overview.empty.title"),
       description: t("overview.empty.description"),
       action: { label: t("overview.empty.action"), onClick: onConnect },
     },
     syncing: {
+      object: "pigeonholes",
       title: t("overview.syncing.title"),
       description: t("overview.syncing.description"),
     },
