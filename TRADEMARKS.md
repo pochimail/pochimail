@@ -8,6 +8,8 @@ The Pochimail **code** is licensed under [AGPL-3.0](LICENSE). The **brand** is s
 
 Brand and mascot assets are creative works of the project and are licensed under CC BY-NC-ND 4.0 (see `packages/ui/src/assets/brand/LICENSE` and `apps/desktop/build/LICENSE`).
 
+The one exception inside the source code is Pochi's artwork: `packages/ui/src/illustrations/pochi.tsx`, `pochi-layers.tsx` and `pochi-face.tsx` are CC BY-NC-ND 4.0, marked by an `SPDX-License-Identifier` line at the top of each file. Every other source file is AGPL-3.0.
+
 ## What you can do
 - Use, study, modify and fork the code under the AGPL-3.0.
 - Refer to the project by name to describe it accurately ("a fork of Pochimail").

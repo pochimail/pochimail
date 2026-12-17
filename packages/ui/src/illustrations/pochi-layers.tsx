@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: the Pochimail project
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// Pochi artwork: not covered by the AGPL-3.0. See TRADEMARKS.md and packages/ui/src/assets/brand/LICENSE.
+
 import type * as React from "react";
 
 type Prop = "glasses" | "key" | "cloud" | "nostamp";
