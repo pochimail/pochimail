@@ -17,7 +17,7 @@ export function SectionPage() {
         <EmptyState
           className="mt-4"
           role="status"
-          pose="happy"
+          object="pigeonholes"
           title={t("state.emptyCategory.title")}
           description={t("state.emptyCategory.body")}
           action={{

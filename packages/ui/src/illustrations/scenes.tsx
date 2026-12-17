@@ -30,6 +30,7 @@ import {
   Walk,
   WindowLight,
 } from "./objects-room";
+import type { Universe } from "./tones";
 
 type SceneProps = Omit<StageProps, "u" | "viewBox" | "children">;
 
@@ -161,13 +162,14 @@ function NightScene(props: SceneProps) {
   );
 }
 
-export {
-  ActivityScene,
-  CleanupScene,
-  DocumentsScene,
-  NightScene,
-  OverviewScene,
-  type SceneProps,
-  SettingsScene,
-  SetupScene,
+const SCENES: Record<Universe, (props: SceneProps) => React.ReactNode> = {
+  overview: OverviewScene,
+  cleanup: CleanupScene,
+  documents: DocumentsScene,
+  activity: ActivityScene,
+  setup: SetupScene,
+  settings: SettingsScene,
+  night: NightScene,
 };
+
+export { SCENES, type SceneProps };

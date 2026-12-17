@@ -22,6 +22,7 @@ export function ErrorScreen({
       className={`mx-auto flex w-full max-w-xl flex-col items-center justify-center gap-3 p-8 ${className}`}
     >
       <EmptyState
+        object="envelope"
         title={title}
         description={description}
         action={{ label: t("error.tryAgain"), onClick: onRetry }}
