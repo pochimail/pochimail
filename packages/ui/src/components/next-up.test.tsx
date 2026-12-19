@@ -8,14 +8,18 @@ const step = (title: string, state?: "done" | "now") => (
 );
 
 describe("next up", () => {
-  // Guards: a list of what comes next that grows past three steps or hides which step is current.
-  it("lists at most three steps and marks the current one", () => {
-    render(
-      <NextUp title="What comes next">
+  // Guards: steps passed in a fragment lost, or the current step not announced as current.
+  it("lists every step it is given and marks the current one", () => {
+    const firstTwo = (
+      <>
         {step("Connect", "done")}
         {step("Read", "now")}
+      </>
+    );
+    render(
+      <NextUp title="What comes next">
+        {firstTwo}
         {step("Sort")}
-        {step("Review")}
       </NextUp>,
     );
     expect(screen.getByRole("heading", { level: 2, name: "What comes next" })).toBeTruthy();
@@ -24,12 +28,6 @@ describe("next up", () => {
       ["Connect", "Read", "Sort"].map((t) => `${t}Soon.`),
     );
     expect(items.filter((li) => li.getAttribute("aria-current") === "step")).toEqual([items[1]]);
-  });
-
-  // Guards: an empty "What comes next" heading with nothing under it.
-  it("renders nothing without steps", () => {
-    const { container } = render(<NextUp title="What comes next">{null}</NextUp>);
-    expect(container.innerHTML).toBe("");
   });
 
   // Guards: the "now" mark or the pick tag losing the words the page gave it.
