@@ -3,19 +3,15 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { Check } from "lucide-react";
 import * as React from "react";
 
-const MAX_STEPS = 3;
-
 type NextUpProps = Omit<React.ComponentProps<"section">, "title"> & { title: React.ReactNode };
 
 function NextUp({ title, className, children, ...props }: NextUpProps) {
   const titleId = React.useId();
-  const steps = React.Children.toArray(children).slice(0, MAX_STEPS);
-  if (steps.length === 0) return null;
   return (
     <section
       data-slot="next-up"
       aria-labelledby={titleId}
-      className={cn("border-t pt-3.5", className)}
+      className={cn("hidden border-t pt-3.5 has-[li]:block", className)}
       {...props}
     >
       <h2
@@ -25,7 +21,7 @@ function NextUp({ title, className, children, ...props }: NextUpProps) {
         {title}
       </h2>
       <ol className="m-0 mt-2.5 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-x-5.5 gap-y-3.5 p-0">
-        {steps}
+        {children}
       </ol>
     </section>
   );
