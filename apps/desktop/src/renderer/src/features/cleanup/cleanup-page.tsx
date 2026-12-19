@@ -248,7 +248,7 @@ export function CleanupPage() {
       {moves.status === "noAccount" && (
         <EmptyState
           role="status"
-          pose="happy"
+          object="pigeonholes"
           title={t("state.emptyCategory.title")}
           description={t("state.emptyCategory.body")}
           action={{
@@ -260,6 +260,7 @@ export function CleanupPage() {
       {moves.status === "error" && (
         <EmptyState
           role="alert"
+          object="pigeonholes"
           title={t("cleanup.error")}
           action={{ label: t("overview.retry"), onClick: moves.retry }}
         />

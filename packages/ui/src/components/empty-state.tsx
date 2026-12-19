@@ -1,13 +1,34 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Mascot } from "@pochimail/ui/components/mascot";
-import type { PochiPose } from "@pochimail/ui/illustrations/pochi";
+import { ObjectIcon, type ObjectName, objectWorld } from "@pochimail/ui/illustrations/object-icon";
 import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
 
 type StateAction = { label: string; onClick: () => void };
 
+const LOOKS = {
+  panel: {
+    root: "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 bg-[color-mix(in_srgb,var(--u-wall)_70%,var(--card))] px-4.5 py-4 forced-colors:border",
+    object: "w-14",
+    text: "gap-0.5",
+    title: "text-body font-semibold",
+    description: "text-caption",
+    actions: "mt-1",
+    action: { variant: "link", size: "sm", className: "min-h-0 px-0" },
+  },
+  page: {
+    root: "flex flex-col items-center gap-4 px-6 py-8 text-center",
+    object: "w-30",
+    text: "items-center gap-2",
+    title: "font-display text-heading leading-heading font-title text-balance",
+    description: "max-w-115 text-ui leading-normal",
+    actions: "mt-2 justify-center",
+    action: { variant: "primary", size: "default", className: undefined },
+  },
+} as const;
+
 type EmptyStateProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
-  pose?: PochiPose;
+  size?: keyof typeof LOOKS;
+  object: ObjectName;
   title: React.ReactNode;
   description?: React.ReactNode;
   action?: StateAction | undefined;
@@ -16,7 +37,8 @@ type EmptyStateProps = Omit<React.ComponentProps<"section">, "title" | "children
 
 function EmptyState({
   className,
-  pose = "idle",
+  size = "page",
+  object,
   title,
   description,
   action,
@@ -24,41 +46,40 @@ function EmptyState({
   ...props
 }: EmptyStateProps) {
   const titleId = React.useId();
+  const look = LOOKS[size];
   return (
     <section
       data-slot="empty-state"
+      data-u={objectWorld(object)}
       aria-labelledby={titleId}
-      className={cn(
-        "flex flex-col items-center gap-2.5 rounded-xl bg-card px-5 py-6 text-center shadow-[inset_0_0_0_1px_var(--border)]",
-        className,
-      )}
+      className={cn("min-w-0 rounded-xl break-words", look.root, className)}
       {...props}
     >
-      <Mascot pose={pose} size="sm" />
-      <h2 id={titleId} className="m-0 text-section font-semibold break-words">
-        {title}
-      </h2>
-      {description ? (
-        <p className="m-0 max-w-65 text-ui leading-normal break-words text-muted-foreground">
-          {description}
-        </p>
-      ) : null}
-      <div className="mt-1 flex flex-wrap justify-center gap-1.5 empty:hidden">
-        {action ? (
-          <Button data-slot="empty-state-action" onClick={action.onClick}>
-            {action.label}
-          </Button>
+      <ObjectIcon name={object} className={cn("forced-colors:hidden", look.object)} />
+      <div className={cn("flex min-w-0 flex-col", look.text)}>
+        <h2 id={titleId} className={cn("m-0", look.title)}>
+          {title}
+        </h2>
+        {description ? (
+          <p className={cn("m-0 text-muted-foreground", look.description)}>{description}</p>
         ) : null}
-        {secondaryAction ? (
-          <Button
-            data-slot="empty-state-secondary"
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={secondaryAction.onClick}
-          >
-            {secondaryAction.label}
-          </Button>
-        ) : null}
+        <div className={cn("flex flex-wrap gap-1.5 empty:hidden", look.actions)}>
+          {action ? (
+            <Button data-slot="empty-state-action" {...look.action} onClick={action.onClick}>
+              {action.label}
+            </Button>
+          ) : null}
+          {secondaryAction ? (
+            <Button
+              data-slot="empty-state-secondary"
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={secondaryAction.onClick}
+            >
+              {secondaryAction.label}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </section>
   );

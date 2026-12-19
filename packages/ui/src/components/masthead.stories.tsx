@@ -1,0 +1,75 @@
+import { Mascot } from "@pochimail/ui/components/mascot";
+import {
+  Masthead,
+  MastheadSay,
+  MastheadTitle,
+  ScenesProvider,
+} from "@pochimail/ui/components/masthead";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+
+const meta = {
+  title: "Components/Masthead",
+  component: Masthead,
+  args: { u: "cleanup" },
+  render: (args) => (
+    <Masthead {...args}>
+      <MastheadTitle>Clean up</MastheadTitle>
+      <MastheadSay pochi={<Mascot pose="idle" size="sm" />}>
+        Three moves are ready, biggest first.
+      </MastheadSay>
+    </Masthead>
+  ),
+} satisfies Meta<typeof Masthead>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const width =
+  (px: number, dark = false): Decorator =>
+  (Story) => (
+    <div
+      className={dark ? "dark bg-background p-4 text-foreground" : "p-4"}
+      style={{ width: px, maxWidth: "100%" }}
+    >
+      <Story />
+    </div>
+  );
+
+export const Wide: Story = { decorators: [width(1100)] };
+export const WideDark: Story = { decorators: [width(1100, true)] };
+export const Medium: Story = { decorators: [width(860)] };
+export const Narrow: Story = { decorators: [width(420)] };
+export const NarrowDark: Story = { decorators: [width(420, true)] };
+export const Compact: Story = {
+  args: { u: "documents" },
+  decorators: [width(1100)],
+  render: (args) => (
+    <Masthead {...args}>
+      <MastheadTitle>Invoices from example.com</MastheadTitle>
+    </Masthead>
+  ),
+};
+export const CompactNarrow: Story = { ...Compact, decorators: [width(420)] };
+export const LongTitle: Story = {
+  args: { u: "activity" },
+  decorators: [width(1100)],
+  render: (args) => (
+    <Masthead {...args}>
+      <MastheadTitle>Tout ce que j’ai fait pour vous ces trente derniers jours</MastheadTitle>
+      <MastheadSay pochi={<Mascot pose="reading" size="sm" />}>
+        J’ai archivé 8 120 e-mails d’alertes et je n’ai rien mis à la corbeille sans vous.
+      </MastheadSay>
+    </Masthead>
+  ),
+};
+export const LongTitleNarrow: Story = { ...LongTitle, decorators: [width(420)] };
+export const ScenesOff: Story = {
+  decorators: [
+    (Story) => (
+      <ScenesProvider scenes={false}>
+        <Story />
+      </ScenesProvider>
+    ),
+    width(1100),
+  ],
+};

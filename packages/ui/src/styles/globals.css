@@ -125,6 +125,13 @@
   --skeleton-glint: color-mix(in srgb, var(--muted) 88%, var(--foreground));
 }
 
+.stamp-perforation {
+  --hole: 3px;
+  mask:
+    radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 51% 6px repeat-y,
+    radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 100% 0 / 51% 6px repeat-y;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-animations="off"]) [data-hover-pochi]:hover {
     animation: var(--animate-pochi-found);

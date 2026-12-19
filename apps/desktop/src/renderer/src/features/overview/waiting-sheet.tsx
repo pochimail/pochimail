@@ -142,7 +142,11 @@ export function WaitingSheet({
           ready={
             rows &&
             (asOf === undefined || rows.length === 0 ? (
-              <EmptyState title={t("waiting.empty.title")} description={t("waiting.empty.body")} />
+              <EmptyState
+                object="tray"
+                title={t("waiting.empty.title")}
+                description={t("waiting.empty.body")}
+              />
             ) : (
               <div className="flex min-w-0 flex-col gap-4">
                 <SenderGroups

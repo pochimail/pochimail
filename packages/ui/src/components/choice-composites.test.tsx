@@ -115,6 +115,7 @@ describe("empty state", () => {
     const onAction = vi.fn();
     const { rerender } = render(
       <EmptyState
+        object="pigeonholes"
         title="Nothing to clean here"
         action={{ label: "Back to overview", onClick: onAction }}
       />,
@@ -125,6 +126,7 @@ describe("empty state", () => {
 
     rerender(
       <EmptyState
+        object="mailbox"
         title="I lost access to your Gmail"
         action={{ label: "Reconnect", onClick: onAction }}
         secondaryAction={{ label: "Remove account", onClick: vi.fn() }}
@@ -139,9 +141,26 @@ describe("empty state", () => {
 
   // Guards: a second h1 per screen (brief §6) or a title that is not a heading.
   it("titles itself with an h2", () => {
-    render(<EmptyState title="You’re offline" action={{ label: "Got it", onClick: vi.fn() }} />);
+    render(
+      <EmptyState
+        object="plane"
+        title="You’re offline"
+        action={{ label: "Got it", onClick: vi.fn() }}
+      />,
+    );
     expect(screen.getByRole("heading", { level: 2, name: "You’re offline" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  // Guards: Pochi back in an empty state, or an object drawn in another section's colours.
+  it("shows its object in the object's world, never Pochi", () => {
+    render(<EmptyState object="ledger" title="Nothing done yet" />);
+    const state = document.querySelector("[data-slot=empty-state]");
+    expect(state?.getAttribute("data-u")).toBe("activity");
+    expect(state?.querySelector("[data-slot=object-icon]")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(document.querySelector("[data-slot=mascot]")).toBeNull();
   });
 });
 
