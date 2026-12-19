@@ -12,7 +12,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@pochimail/ui/components/dropdown-menu";
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { Mascot } from "@pochimail/ui/components/mascot";
 import {
   Sidebar,
   SidebarBrand,
@@ -76,7 +76,7 @@ function NavItem({
   );
 }
 
-export function AppFrame({ pose }: { readonly pose: MascotPose }) {
+export function AppFrame() {
   const t = useT();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -102,7 +102,7 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
         <Sidebar>
           <SidebarHeader>
             <SidebarBrand className="flex items-center gap-2">
-              <Mascot pose={pose} size="xs" className="w-8" data-hover-pochi="" />
+              <Mascot size="mini" className="w-8" data-hover-pochi="" />
               {t("nav.brand")}
             </SidebarBrand>
             <AccountSwitcher>

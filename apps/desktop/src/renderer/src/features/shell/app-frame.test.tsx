@@ -165,29 +165,21 @@ describe("Pochi in the signed-in shell", () => {
     expect(mascot?.hasAttribute("data-hover-pochi")).toBe(true);
   });
 
-  it("uses the night pose in dark mode (guards a theme-blind mascot)", async () => {
+  // Guards: a theme-blind mascot, a light Pochi drawn on the dark sidebar.
+  it("carries a baked still for each theme", async () => {
     setup("/overview", "dark");
-    const mascot = await brandMascot();
-    await waitFor(() => expect(mascot?.getAttribute("data-pose")).toBe("night"));
-  });
-
-  // Guards: System-dark users getting the cream pose because the pose read the preference, not the resolved theme.
-  it("uses the night pose when System resolves to the OS dark appearance", async () => {
-    vi.stubGlobal("matchMedia", () => ({
-      matches: true,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-    setup("/overview", "system");
-    const mascot = await brandMascot();
-    await waitFor(() => expect(mascot?.getAttribute("data-pose")).toBe("night"));
+    const stills = (await brandMascot())?.querySelectorAll('[data-slot="pochi-still"]') ?? [];
+    expect([...stills].map((still) => still.getAttribute("class"))).toEqual([
+      expect.stringContaining("dark:hidden"),
+      expect.stringContaining("hidden dark:block"),
+    ]);
   });
 
   // Guards: a second Pochi acting in the sidebar while the Documents header already carries him.
   it("keeps the logo at rest on Documents: the page header carries Pochi", async () => {
     setup("/documents");
     const mascot = await brandMascot();
-    expect(mascot?.getAttribute("data-pose")).toBe("default");
+    expect(mascot?.getAttribute("data-pose")).toBe("idle");
   });
 });
 

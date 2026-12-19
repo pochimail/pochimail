@@ -79,6 +79,20 @@ describe("motion catalog timings", () => {
         MOTION.presenceHopMs,
       );
     expect(css).toContain(`animation: pochi-lid ${MOTION.mascotBlinkMs / 1000}s infinite`);
+    // Guards: a Pochi pose layer moving on its own timing instead of the catalog's.
+    expect(css).toContain(`transition: opacity ${MOTION.presencePoseFadeMs}ms ease-out`);
+    expect(css).toContain(
+      `[data-layer="all"] {\n  transition: transform ${MOTION.presenceLookMs}ms`,
+    );
+    expect(css).toMatch(
+      new RegExp(`"flap-open"\\]\\) \\{\\n  transition: transform ${MOTION.flapMs}ms`),
+    );
+    expect(css).toContain(`[data-layer="letter"] {\n  transition: transform ${MOTION.letterMs}ms`);
+    expect(css).toMatch(
+      new RegExp(
+        `\\[data-animated="false"\\] \\[data-slot="pochi"\\] \\[data-layer\\] \\{\\n  transition: opacity ${MOTION.reducedFadeMs}ms linear;\\n  animation: none;`,
+      ),
+    );
     // Guards: the hover response invents a keyframe or fires when motion is disabled.
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?:root:not\(\[data-animations="off"\]\) \[data-hover-pochi\]:hover \{[\s\S]*?animation: var\(--animate-pochi-found\);/,

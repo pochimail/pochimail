@@ -13,13 +13,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const Happy: Story = { args: { pose: "happy" } };
 export const Reading: Story = { args: { pose: "reading" } };
-export const Saving: Story = { args: { pose: "saving" } };
-export const Night: Story = { args: { pose: "night" } };
+export const Happy: Story = { args: { pose: "happy" } };
+export const Sleepy: Story = { args: { pose: "sleepy" } };
+export const Lean: Story = { args: { pose: "lean" } };
+export const SignedOut: Story = { args: { pose: "signedout" } };
+export const Offline: Story = { args: { pose: "offline" } };
+export const Docs: Story = { args: { pose: "docs" } };
 
-export const NightDark: Story = { args: { pose: "night" }, decorators: [darkDecorator] };
+export const DefaultDark: Story = { decorators: [darkDecorator] };
+export const SignedOutDark: Story = { args: { pose: "signedout" }, decorators: [darkDecorator] };
 
+export const MiniStill: Story = { args: { size: "mini" } };
+export const MiniStillDark: Story = { args: { size: "mini" }, decorators: [darkDecorator] };
 export const Small: Story = { args: { size: "sm" } };
 export const Large: Story = { args: { size: "lg" } };
 

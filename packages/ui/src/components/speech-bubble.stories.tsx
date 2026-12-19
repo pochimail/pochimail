@@ -7,7 +7,7 @@ const meta = {
   component: SpeechBubble,
   decorators: [lightDecorator],
   args: {
-    pose: "default",
+    pose: "idle",
     children:
       "Hi, I’m Pochi. Tell me what to help with and how much I’m allowed to do. You can change this anytime in Settings.",
   },

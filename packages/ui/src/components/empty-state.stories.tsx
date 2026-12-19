@@ -13,7 +13,7 @@ const meta = {
     ),
   ],
   args: {
-    pose: "default",
+    pose: "idle",
     title: "Nothing to clean here",
     description: "This category is already tidy. I’ll let you know when that changes.",
     action: { label: "Back to overview", onClick: () => {} },
@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 export const Empty: Story = { args: { pose: "happy" } };
 export const ErrorWithSecondary: Story = {
   args: {
-    pose: "night",
+    pose: "signedout",
     title: "I lost access to your Gmail",
     description: "Google asked you to sign in again. Your sorting and settings are safe.",
     action: { label: "Reconnect", onClick: () => {} },

@@ -81,11 +81,11 @@ describe("MotionProvider", () => {
     const html = renderToStaticMarkup(
       <MotionProvider animations={false}>
         <MascotProvider>
-          <Mascot pose="default" />
+          <Mascot pose="idle" />
         </MascotProvider>
       </MotionProvider>,
     );
-    expect(html).not.toMatch(/animate-pochi-(blink|found|glance|nod|tilt)|mascot-lid/);
+    expect(html).not.toMatch(/animate-pochi-(blink|found|glance|nod|tilt)/);
     expect(html).toContain('data-animated="false"');
   });
 });

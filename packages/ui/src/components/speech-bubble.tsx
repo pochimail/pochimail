@@ -1,12 +1,13 @@
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { Mascot } from "@pochimail/ui/components/mascot";
+import type { PochiPose } from "@pochimail/ui/illustrations/pochi";
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 type SpeechBubbleProps = React.ComponentProps<"div"> & {
-  pose?: MascotPose;
+  pose?: PochiPose;
 };
 
-function SpeechBubble({ className, pose = "default", children, ...props }: SpeechBubbleProps) {
+function SpeechBubble({ className, pose = "idle", children, ...props }: SpeechBubbleProps) {
   return (
     <div
       data-slot="speech-bubble"

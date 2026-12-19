@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { Mascot } from "@pochimail/ui/components/mascot";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import { cn } from "@pochimail/ui/lib/utils";
@@ -90,7 +90,7 @@ const ProblemState = ({
   );
 };
 
-export function ConnectPage({ pose, adding }: { pose: MascotPose; adding: boolean }) {
+export function ConnectPage({ adding }: { adding: boolean }) {
   const t = useT();
   const locale = useLocale();
   const client = useWorkerClient();
@@ -128,7 +128,7 @@ export function ConnectPage({ pose, adding }: { pose: MascotPose; adding: boolea
     ? undefined
     : problemKey(connect.isError ? undefined : connect.data?.outcome, connect.isError);
   const mascotPose =
-    connect.isSuccess && connect.data?.outcome.status === "connected" ? "happy" : pose;
+    connect.isSuccess && connect.data?.outcome.status === "connected" ? "happy" : "idle";
   const retry = () => {
     connect.reset();
     connect.mutate();

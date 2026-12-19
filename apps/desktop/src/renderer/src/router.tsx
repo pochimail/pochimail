@@ -1,5 +1,4 @@
 import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/document-kind";
-import type { MascotPose } from "@pochimail/ui/components/mascot";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
   createMemoryHistory,
@@ -19,7 +18,6 @@ import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
-import { useAppearance } from "./features/settings/appearance.tsx";
 import { AppearanceControls } from "./features/settings/appearance-controls.tsx";
 import { SettingsPage } from "./features/settings/settings-page.tsx";
 import { SetupPage } from "./features/setup/setup-page.tsx";
@@ -35,11 +33,6 @@ import { WhatsNewProvider } from "./lib/whats-new-context.tsx";
 export type RouterContext = {
   getWorkerClient(): Promise<RpcClient>;
 };
-
-function useIdlePose(): MascotPose {
-  const { resolvedTheme } = useAppearance();
-  return resolvedTheme === "dark" ? "night" : "default";
-}
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
@@ -65,7 +58,7 @@ const shellRoute = createRoute({
     return (
       <ScanStatusProvider>
         <WhatsNewProvider>
-          <AppFrame pose={useIdlePose()} />
+          <AppFrame />
         </WhatsNewProvider>
       </ScanStatusProvider>
     );
@@ -97,7 +90,7 @@ const connectRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { add?: true } =>
     search.add === true ? { add: true } : {},
   component: function ConnectRoute() {
-    return <ConnectPage pose={useIdlePose()} adding={connectRoute.useSearch().add === true} />;
+    return <ConnectPage adding={connectRoute.useSearch().add === true} />;
   },
 });
 
@@ -105,7 +98,7 @@ const setupRoute = createRoute({
   getParentRoute: () => onboardingRoute,
   path: "/setup",
   component: function SetupRoute() {
-    return <SetupPage pose={useIdlePose()} />;
+    return <SetupPage />;
   },
 });
 

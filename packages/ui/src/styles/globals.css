@@ -131,21 +131,32 @@
   }
 }
 
-[data-slot="mascot"] {
-  --mascot-lid: #d3ccc1;
-}
-.dark [data-slot="mascot"],
-[data-slot="mascot"][data-pose="night"] {
-  --mascot-lid: #353535;
-}
 @keyframes pochi-lid {
   0%, 91%, 100% { transform: scaleY(0); }
   94%, 95% { transform: scaleY(1); }
   97% { transform: scaleY(0); }
 }
-[data-slot="mascot-lid"] {
+[data-slot="pochi"] [data-layer] {
+  transition: opacity 240ms ease-out, transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="pochi"] [data-layer="all"] {
+  transition: transform 700ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+[data-slot="pochi"] [data-layer="hand"] {
+  transition: transform 600ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+[data-slot="pochi"] :is([data-layer="flap"], [data-layer="flap-open"]) {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="pochi"] [data-layer="letter"] {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+}
+[data-slot="pochi"] [data-layer="lid"] {
   animation: pochi-lid 5.3s infinite;
-  transform-origin: 50% 0%;
+}
+[data-animated="false"] [data-slot="pochi"] [data-layer] {
+  transition: opacity 200ms linear;
+  animation: none;
 }
 
 @theme {
