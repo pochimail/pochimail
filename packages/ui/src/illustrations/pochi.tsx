@@ -168,16 +168,17 @@ function Pochi({ lod = "std", ...props }: PochiProps) {
 
 type PochiStillProps = Omit<FigureProps, "c" | "lod" | "edge" | "baked"> & {
   theme: keyof typeof FELT_HEX;
+  lod?: Lod;
 };
 
-function PochiStill({ theme, ...props }: PochiStillProps) {
+function PochiStill({ theme, lod = "mini", ...props }: PochiStillProps) {
   return (
     <Figure
       data-slot="pochi-still"
       c={FELT_HEX[theme]}
-      lod="mini"
+      lod={lod}
       baked
-      edge={theme === "light" ? 5 : 2.5}
+      edge={theme === "light" && lod === "mini" ? 5 : 2.5}
       {...props}
     />
   );

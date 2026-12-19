@@ -239,10 +239,12 @@ function Stamp({ c, row, mini }: LayerProps) {
 
 export {
   at,
+  BODY,
   Body,
   Defs,
   EYES,
   type Felt,
+  FLAP_V,
   Hands,
   has,
   type LayerProps,
