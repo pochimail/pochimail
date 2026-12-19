@@ -18,7 +18,7 @@ it("components use design tokens only, never literal colors", () => {
 it("illustrations use no colour literal", () => {
   const illustrations = new URL("../illustrations/", import.meta.url);
   const offenders = readdirSync(illustrations)
-    .filter((f) => f.endsWith(".tsx"))
+    .filter((f) => /\.tsx?$/.test(f))
     .filter((f) => {
       const source = readFileSync(new URL(f, illustrations), "utf8");
       return hardCoded.test(source) || /\b(?:white|black)\b/.test(source);

@@ -66,6 +66,7 @@
   --metal: #9EA3A9;
   --metal-shade: #6E737A;
   --obj-ink: #2A2C30;
+  --shade-ink: #000000;
   --paper-shadow: 0 1px 0 #15171A0F, 0 3px 8px -4px #15171A38;
   --float-shadow: 0 2px 0 #15171A0F, 0 14px 28px -14px #15171A66;
 }
@@ -146,6 +147,7 @@
   --metal: #5E636A;
   --metal-shade: #3E4248;
   --obj-ink: #E4E0D8;
+  --shade-ink: #000000;
   --paper-shadow: 0 1px 0 #00000066, 0 3px 8px -4px #000000B3;
   --float-shadow: 0 2px 0 #00000066, 0 16px 32px -14px #000000CC;
 }
