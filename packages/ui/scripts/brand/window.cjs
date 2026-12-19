@@ -4,7 +4,12 @@ const windows = [];
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch("force-device-scale-factor", "1");
 app.whenReady().then(() => {
-  const window = new BrowserWindow({ show: false, width: 1200, height: 630 });
+  const window = new BrowserWindow({
+    show: false,
+    width: 1200,
+    height: 630,
+    webPreferences: { offscreen: true },
+  });
   windows.push(window);
   return window.loadURL("about:blank");
 });
