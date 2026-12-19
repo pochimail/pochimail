@@ -1,5 +1,5 @@
 import { PochiStill } from "@pochimail/ui/illustrations/pochi";
-import { CleanupScene } from "@pochimail/ui/illustrations/scenes";
+import { SCENES } from "@pochimail/ui/illustrations/scenes";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const SOCIAL = { width: 1200, height: 630 };
@@ -26,7 +26,7 @@ function Card({ logo }: { logo: string }) {
       <body>
         <div className="card" data-u="cleanup">
           <div className="scene">
-            <CleanupScene />
+            <SCENES.cleanup />
           </div>
           <div className="txt">
             <img
