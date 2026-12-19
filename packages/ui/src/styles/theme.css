@@ -63,6 +63,8 @@
   --text-ui--line-height: calc(1.25 / 0.875);
   --text-body: 15px;
   --text-section: 17px;
+  --text-heading: 24px;
+  --text-say: 26px;
   --text-title-sm: 28px;
   --text-title: 32px;
   --text-figure: 34px;
@@ -82,6 +84,8 @@
   --container-compact: 640px;
   --container-tablet: 760px;
   --container-desktop: 960px;
+  --container-strip: 700px;
+  --container-scene: 1000px;
 }
 
 @layer base {
