@@ -1,0 +1,74 @@
+import { ObjectIcon, type ObjectName } from "@pochimail/ui/illustrations/object-icon";
+import { cn } from "@pochimail/ui/lib/utils";
+import { Check } from "lucide-react";
+import * as React from "react";
+
+type NextUpProps = Omit<React.ComponentProps<"section">, "title"> & { title: React.ReactNode };
+
+function NextUp({ title, className, children, ...props }: NextUpProps) {
+  const titleId = React.useId();
+  return (
+    <section
+      data-slot="next-up"
+      aria-labelledby={titleId}
+      className={cn("hidden border-t pt-3.5 has-[li]:block", className)}
+      {...props}
+    >
+      <h2
+        id={titleId}
+        className="m-0 text-overline font-semibold tracking-overline text-muted-foreground uppercase"
+      >
+        {title}
+      </h2>
+      <ol className="m-0 mt-2.5 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-x-5.5 gap-y-3.5 p-0">
+        {children}
+      </ol>
+    </section>
+  );
+}
+
+type NextUpStepProps = Omit<React.ComponentProps<"li">, "title"> & {
+  object: ObjectName;
+  state?: "done" | "now" | undefined;
+  title: React.ReactNode;
+  description: React.ReactNode;
+};
+
+function NextUpStep({ object, state, title, description, className, ...props }: NextUpStepProps) {
+  return (
+    <li
+      data-slot="next-up-step"
+      data-state={state}
+      aria-current={state === "now" ? "step" : undefined}
+      className={cn(
+        "grid grid-cols-[52px_minmax(0,1fr)] items-center gap-3 opacity-72 data-[state]:opacity-100",
+        className,
+      )}
+      {...props}
+    >
+      <ObjectIcon name={object} className="w-13 forced-colors:hidden" />
+      <div className="min-w-0 break-words">
+        <p className="m-0 flex flex-wrap items-center gap-1 text-ui font-semibold">
+          {state === "done" ? <Check aria-hidden className="size-3.5 text-pick-ink" /> : null}
+          {title}
+        </p>
+        <p className="m-0 text-caption text-muted-foreground">{description}</p>
+      </div>
+    </li>
+  );
+}
+
+function NextUpNow({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="next-up-now"
+      className={cn(
+        "ml-1 rounded-full bg-pick-soft px-1.75 text-overline font-semibold text-pick-ink",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { NextUp, NextUpNow, type NextUpProps, NextUpStep, type NextUpStepProps };

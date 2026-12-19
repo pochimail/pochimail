@@ -75,6 +75,7 @@ export function ActivityPage() {
       )}
       {list.isError && (
         <EmptyState
+          object="ledger"
           title={t("activity.error.title")}
           action={{ label: t("overview.retry"), onClick: () => void list.refetch() }}
         />
@@ -83,7 +84,7 @@ export function ActivityPage() {
         <EmptyState
           className="mt-4"
           role="status"
-          pose="happy"
+          object="ledger"
           title={t("state.emptyActivity.title")}
           description={t("state.emptyActivity.body")}
           action={{

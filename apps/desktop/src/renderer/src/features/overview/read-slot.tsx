@@ -17,6 +17,7 @@ export function ReadSlot({
   if (ready !== undefined) return ready;
   return failed ? (
     <EmptyState
+      object="door"
       title={t("overview.worker.unavailable")}
       action={{ label: t("overview.retry"), onClick: retry }}
     />

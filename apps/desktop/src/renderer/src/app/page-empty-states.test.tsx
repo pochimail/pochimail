@@ -85,28 +85,29 @@ const cases = [
     path: "/activity",
     title: "Nothing yet",
     body: "When I archive, delete or unsubscribe for you, it shows up here with an Undo where one is possible.",
-    pose: "happy",
+    world: "activity",
   },
   {
     name: "category",
     path: "/type/newsletter",
     title: "Nothing to clean here",
     body: "This category is already tidy. I’ll let you know when that changes.",
-    pose: "happy",
+    world: "cleanup",
   },
 ] as const;
 
 describe("page empty states", () => {
   for (const entry of cases) {
-    // Guards: an ad-hoc paragraph with no Pochi, no action or a dead-end action.
-    it(`${entry.name}: shows the shared Pochi state with its pose and one working way out`, async () => {
+    // Guards: an ad-hoc paragraph, Pochi in an empty state, an object from another world, or a dead-end action.
+    it(`${entry.name}: shows the shared empty state with its world's object and one working way out`, async () => {
       const router = setup(entry.path);
       const state = await screen.findByRole("status", { name: entry.title });
       expect(state.getAttribute("data-slot")).toBe("empty-state");
       expect(within(state).getByRole("heading", { level: 2, name: entry.title })).toBeTruthy();
       expect(within(state).getByText(entry.body)).toBeTruthy();
-      expect(state.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose")).toBe(
-        entry.pose,
+      expect(state.querySelector('[data-slot="mascot"]')).toBeNull();
+      expect(state.querySelector('[data-slot="object-icon"]')?.getAttribute("data-u")).toBe(
+        entry.world,
       );
       const actions = within(state).getAllByRole("button");
       expect(actions).toHaveLength(1);

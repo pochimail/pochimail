@@ -11,7 +11,7 @@ function SignInCancelledState({ onAction, onSecondary }: WithSecondary) {
   return (
     <EmptyState
       role="status"
-      pose="idle"
+      object="mailbox"
       title={t("state.signInCancelled.title")}
       description={t("state.signInCancelled.body")}
       action={{ label: t("state.signInCancelled.retry"), onClick: onAction }}
@@ -46,7 +46,7 @@ function NeedsReconnectState({
   return (
     <EmptyState
       role="alert"
-      pose="signedout"
+      object="mailbox"
       title={t("state.reconnect.title", { provider })}
       description={t("state.reconnect.body", { provider })}
       action={{ label: t("state.reconnect.action"), onClick: onAction }}
@@ -60,7 +60,7 @@ function ModelDownloadFailedState({ onAction, onSecondary }: WithSecondary) {
   return (
     <EmptyState
       role="status"
-      pose="offline"
+      object="plane"
       title={t("state.modelFailed.title")}
       description={t("state.modelFailed.body")}
       action={{ label: t("state.modelFailed.retry"), onClick: onAction }}
@@ -78,7 +78,7 @@ function RateLimitState({
   return (
     <EmptyState
       role="status"
-      pose="sleepy"
+      object="plane"
       title={t("state.rateLimit.title", { provider })}
       description={t("state.rateLimit.body", { provider, minutes })}
       action={{ label: t("state.rateLimit.dismiss"), onClick: onAction }}
@@ -91,7 +91,7 @@ function EmptyCategoryState({ onAction }: Handler) {
   return (
     <EmptyState
       role="status"
-      pose="happy"
+      object="pigeonholes"
       title={t("state.emptyCategory.title")}
       description={t("state.emptyCategory.body")}
       action={{ label: t("state.emptyCategory.action"), onClick: onAction }}
@@ -104,7 +104,7 @@ function NothingToDoState({ onAction }: Handler) {
   return (
     <EmptyState
       role="status"
-      pose="happy"
+      object="pigeonholes"
       title={t("state.nothingToDo.title")}
       description={t("state.nothingToDo.body")}
       action={{ label: t("state.nothingToDo.action"), onClick: onAction }}

@@ -2,27 +2,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
-import {
-  ActivityScene,
-  CleanupScene,
-  DocumentsScene,
-  NightScene,
-  OverviewScene,
-  SettingsScene,
-  SetupScene,
-} from "@pochimail/ui/illustrations/scenes";
+import { SCENES } from "@pochimail/ui/illustrations/scenes";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-const SCENES = {
-  overview: OverviewScene,
-  cleanup: CleanupScene,
-  documents: DocumentsScene,
-  activity: ActivityScene,
-  setup: SetupScene,
-  settings: SettingsScene,
-  night: NightScene,
-};
 const drawn = Object.entries(SCENES).map(([u, Scene]) => ({
   u,
   html: renderToStaticMarkup(<Scene />),
@@ -59,9 +42,9 @@ describe("scenes", () => {
   it("gives every instance its own ids", () => {
     const html = renderToStaticMarkup(
       <>
-        <OverviewScene />
-        <OverviewScene />
-        <ObjectIcon u="cleanup" />
+        <SCENES.overview />
+        <SCENES.overview />
+        <ObjectIcon name="pigeonholes" />
       </>,
     );
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
