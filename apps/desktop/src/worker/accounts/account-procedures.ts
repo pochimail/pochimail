@@ -33,7 +33,7 @@ export interface AccountProcedureDeps {
 }
 
 type ConnectOutcome = OutputOf<"accounts.connect">;
-type SignInFailure = Exclude<ConnectOutcome, { status: "connected" }>;
+type SignInFailure = Exclude<ConnectOutcome, { status: "connected" | "already-connected" }>;
 type ReconnectOutcome = OutputOf<"accounts.reconnect">;
 type RemoveOutcome = OutputOf<"accounts.remove">;
 
@@ -166,8 +166,9 @@ export const createAccountProcedures = (
           signal,
         );
         if (!connected.ok) return failureOfConnect(connected.error, signal.aborted);
-        await startScanWithoutFailingConnect(connected.value.account.id);
-        return { status: "connected", accountId: connected.value.account.id };
+        const accountId = connected.value.account.id;
+        await startScanWithoutFailingConnect(accountId);
+        return { status: connected.value.status, accountId };
       }),
     "accounts.remove": async ({ accountId }): Promise<RemoveOutcome> => {
       const id = AccountId(accountId);

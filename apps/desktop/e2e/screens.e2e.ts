@@ -23,11 +23,6 @@ for (const colorScheme of COLOR_SCHEMES) {
           "/connect",
           page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
         ],
-        [
-          "add-account",
-          "/connect?add=true",
-          page.getByRole("heading", { level: 1, name: copy("connect.title") }),
-        ],
         ["setup", "/setup", page.getByRole("button", { name: copy("setup.start") })],
       ];
       for (const [name, route, ready] of screens) {
@@ -80,6 +75,9 @@ for (const colorScheme of COLOR_SCHEMES) {
         if (name === "notifications") await settledSection(page);
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }
+      await page.getByRole("button", { name: copy("switcher.add") }).click();
+      await expect(page.getByRole("dialog", { name: copy("connect.title") })).toBeVisible();
+      await expect.soft(page).toHaveScreenshot(`add-account-${colorScheme}.png`, { mask: [line] });
       expect(problems).toEqual([]);
     } finally {
       await close();

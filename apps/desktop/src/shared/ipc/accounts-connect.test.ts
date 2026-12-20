@@ -35,3 +35,12 @@ it("accepts Google only until Microsoft sign-in lands", async () => {
     client.call("accounts.connect", { provider: "microsoft" } as never),
   ).rejects.toMatchObject({ code: "BAD_INPUT" });
 });
+
+// Guards: an address already connected reaching the renderer as a plain connect, or dropped as a bad answer.
+it("carries already-connected with the account id only", async () => {
+  const client = link([{ status: "already-connected", accountId: "acc_1", address: "a@b.test" }]);
+  expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    status: "already-connected",
+    accountId: "acc_1",
+  });
+});

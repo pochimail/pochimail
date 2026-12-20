@@ -2,15 +2,9 @@ import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import type { OutputOf } from "#shared/ipc/contract.ts";
 import {
   AccountActions,
   AccountGlyph,
@@ -18,7 +12,14 @@ import {
   AccountText,
   SignedOutGlyph,
   SignedOutRow,
-} from "./account-row.tsx";
+} from "#renderer/lib/account-row.tsx";
+import { AddAccountDialog } from "#renderer/lib/add-account-dialog.tsx";
+import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { RemoveAccountDialog } from "./remove-account-dialog.tsx";
 
 type SettingsAccount = OutputOf<"accounts.list">[number];
@@ -73,7 +74,8 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
 export function AccountsSection() {
   const client = useWorkerClient();
   const t = useT();
-  const navigate = useNavigate();
+  const opened = useSearch({ strict: false }).add === true;
+  const [adding, setAdding] = useState(opened);
   const needsReauth = useNeedsReauth();
   const accounts = useQuery({
     queryKey: queryKeys.accounts(),
@@ -84,11 +86,7 @@ export function AccountsSection() {
       id="settings-accounts"
       title={t("settings.accounts")}
       action={
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => void navigate({ to: "/connect", search: { add: true } })}
-        >
+        <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
           <PlusIcon aria-hidden="true" />
           {t("switcher.add")}
         </Button>
@@ -101,6 +99,7 @@ export function AccountsSection() {
           signedOut={needsReauth.some((entry) => entry.accountId === account.id)}
         />
       ))}
+      {adding && <AddAccountDialog onClose={() => setAdding(false)} />}
       {accounts.isError && (
         <li role="alert" className={SETTINGS_ROW}>
           <span className="min-w-48 flex-1 text-body font-medium">{t("shell.error.title")}</span>
