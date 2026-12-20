@@ -118,11 +118,10 @@ describe("Connect screen", () => {
     const logo = well?.querySelector("img");
     expect(logo?.getAttribute("width")).toBe("20");
     expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain("<title>Gmail</title>");
-    expect(provider.className).toContain("hover:bg-accent");
-    expect(provider.className).toContain("rounded-lg");
-    expect(provider.className).not.toContain("rounded-xl");
+    expect(provider.className).toContain("hover:bg-muted");
+    expect(provider.className).toContain("rounded-xl");
     expect(screen.getByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
-    expect(document.querySelector('[data-slot="mascot"]')).toBeTruthy();
+    expect(document.querySelector('[data-slot="pochi"]')).toBeTruthy();
     expect(await screen.findByText("Your email is only processed on this Mac.")).toBeTruthy();
     const promises = screen.getByRole("list", { name: "My promises" });
     expect(promises.querySelectorAll("li")).toHaveLength(3);
@@ -175,7 +174,7 @@ describe("Connect screen", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
     await waitFor(() =>
-      expect(document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose")).toBe(
+      expect(document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose")).toBe(
         "happy",
       ),
     );

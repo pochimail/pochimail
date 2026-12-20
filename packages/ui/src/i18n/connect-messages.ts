@@ -10,6 +10,15 @@ export const connectMessages = {
     },
     "connect.gmail": { text: "Continue with Gmail", params: [] },
     "connect.waiting": { text: "Waiting for you to sign in in your browser…", params: [] },
+    "connect.waiting.title": { text: "Over to your browser.", params: [] },
+    "connect.waiting.say": {
+      text: "I opened Google’s sign-in page. Approve there and come back; I’ll wait.",
+      params: [],
+    },
+    "connect.waiting.detail": {
+      text: "Your browser shows Google’s own page. When you approve, it comes back here by itself.",
+      params: [],
+    },
     "connect.cancelled": { text: "Sign-in was cancelled. Nothing was connected.", params: [] },
     "connect.failed": { text: "I couldn’t connect your account. Nothing was changed.", params: [] },
     "connect.notConfigured": { text: "This build has no Google sign-in set up.", params: [] },
@@ -58,6 +67,15 @@ export const connectMessages = {
     "connect.gmail": { text: "Continuer avec Gmail", params: [] },
     "connect.waiting": {
       text: "J’attends que vous vous connectiez dans votre navigateur…",
+      params: [],
+    },
+    "connect.waiting.title": { text: "À vous, dans le navigateur.", params: [] },
+    "connect.waiting.say": {
+      text: "J’ai ouvert la page de connexion de Google. Validez-y puis revenez ; je vous attends.",
+      params: [],
+    },
+    "connect.waiting.detail": {
+      text: "Votre navigateur affiche la page de Google. Quand vous validez, l’app reprend toute seule.",
       params: [],
     },
     "connect.cancelled": {
@@ -116,6 +134,15 @@ export const connectMessages = {
     },
     "connect.gmail": { text: "Gmailで続行", params: [] },
     "connect.waiting": { text: "ブラウザでのサインインをお待ちしています…", params: [] },
+    "connect.waiting.title": { text: "ブラウザで続けてください。", params: [] },
+    "connect.waiting.say": {
+      text: "Google のサインインページを開きました。そこで許可して戻ってきてください。お待ちしています。",
+      params: [],
+    },
+    "connect.waiting.detail": {
+      text: "ブラウザに Google のページが表示されます。許可すると自動でここに戻ります。",
+      params: [],
+    },
     "connect.cancelled": {
       text: "サインインはキャンセルされました。アカウントは接続されていません。",
       params: [],

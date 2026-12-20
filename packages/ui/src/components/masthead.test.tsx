@@ -39,4 +39,16 @@ describe("masthead", () => {
     expect(document.querySelector("[data-slot=scene]")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Clean up" })).toBeTruthy();
   });
+
+  // Guards: the front gate drawn at page size, or a page masthead drawn at the front gate's size.
+  it("draws the front gate larger than a page", () => {
+    render(
+      <Masthead u="setup" size="gate">
+        <MastheadTitle>Hi</MastheadTitle>
+      </Masthead>,
+    );
+    const gate = document.querySelector("[data-slot=masthead]");
+    expect(gate?.getAttribute("data-size")).toBe("gate");
+    expect(gate?.querySelector("[data-slot=scene]")?.parentElement?.className).toContain("w-190");
+  });
 });

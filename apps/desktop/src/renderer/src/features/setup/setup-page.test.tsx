@@ -150,20 +150,21 @@ describe("Setup screen", () => {
     expect(boxes).toHaveLength(4);
     for (const box of boxes) expect(box.getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Connected: a@example.test" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Connected." })).toBeTruthy();
+    expect(screen.getByText("a@example.test is ready.").getAttribute("title")).toBe(
+      "a@example.test",
+    );
     expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
     expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
     expect(screen.getByText("You can use the app while I read.")).toBeTruthy();
   });
 
   // Guards: step dots hidden from screen readers, so the step list has no label or current step.
-  it("reads the steps as a list labelled Step 2 of 3 with the current step marked", async () => {
+  it("reads the steps as a list labelled Step 2 of 2 with the current step marked", async () => {
     harness();
-    const steps = await screen.findByRole("list", { name: "Step 2 of 3" });
+    const steps = await screen.findByRole("list", { name: "Step 2 of 2" });
     const items = within(steps).getAllByRole("listitem");
-    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step", null]);
+    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step"]);
   });
 
   it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
@@ -178,7 +179,7 @@ describe("Setup screen", () => {
 
   it("shows saving, then reading while the real save and scan-start calls run (guards unused poses)", async () => {
     const h = harness({ holdSave: true, holdScan: true });
-    const pose = () => document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose");
+    const pose = () => document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose");
     fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
     await waitFor(() => expect(pose()).toBe("docs"));
     h.releaseSave();
@@ -251,7 +252,7 @@ describe("Setup screen", () => {
         models: [],
       },
     });
-    const region = await screen.findByRole("status");
+    const region = await screen.findByRole("status", { name: /brain ready/ });
     expect(region.textContent).toContain("Getting Pochi's brain ready");
     expect(region.textContent).toMatch(/1\.2 GB left/);
     expect(region.textContent).toContain("A few minutes");
@@ -277,7 +278,7 @@ describe("Setup screen", () => {
         models: [],
       },
     });
-    const region = await screen.findByRole("status");
+    const region = await screen.findByRole("status", { name: /brain ready/ });
     expect(region.textContent).toContain("Getting Pochi's brain ready");
     expect(region.textContent).not.toMatch(
       /small local model|stronger local model|uses simple rules on this computer/,
