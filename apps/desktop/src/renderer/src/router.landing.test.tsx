@@ -89,10 +89,10 @@ describe("first-run redirect from app.state", () => {
   });
 
   // Guards: a first step that does not say where the person is in the first run.
-  it("the first step reads Step 1 of 3", async () => {
+  it("the first step reads Step 1 of 2", async () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
-    expect(await screen.findByText("Step 1 of 3")).toBeTruthy();
+    expect(await screen.findByText("Step 1 of 2")).toBeTruthy();
     fake.close();
   });
 
@@ -123,15 +123,10 @@ describe("first-run redirect from app.state", () => {
       await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy());
 
       const wrapper = document.querySelector('[data-slot="appearance-controls"]')?.parentElement;
-      const header = wrapper?.parentElement;
       expect(wrapper?.classList.contains("absolute")).toBe(true);
-      expect(wrapper?.classList.contains("top-1/2")).toBe(true);
-      expect(wrapper?.classList.contains("-translate-y-1/2")).toBe(true);
+      expect(wrapper?.classList.contains("top-3")).toBe(true);
       expect(wrapper?.classList.contains("right-4")).toBe(true);
-      expect(wrapper?.classList.contains("@phone:right-8")).toBe(false);
-      expect(header?.tagName).toBe("HEADER");
-      expect(header?.nextElementSibling?.tagName).toBe("MAIN");
-      expect(header?.nextElementSibling?.className).toMatch(/\bpx-4\b.*@phone:px-8/);
+      expect(wrapper?.nextElementSibling?.tagName).toBe("MAIN");
     } finally {
       fake.close();
     }

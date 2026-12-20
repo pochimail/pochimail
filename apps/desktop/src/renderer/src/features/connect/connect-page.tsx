@@ -1,19 +1,28 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Mascot } from "@pochimail/ui/components/mascot";
-import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
-import { cn } from "@pochimail/ui/lib/utils";
+import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  ConnectStep,
+  GateMasthead,
+  GateNext,
+  GateStage,
+  GateSteps,
+  QuestionStep,
+  ReadStep,
+} from "#renderer/lib/onboarding-gate.tsx";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { ConnectPromises } from "./connect-promises.tsx";
 import gmailLogo from "./gmail.svg";
 
-const providerButton =
-  "h-13 w-full justify-start gap-3.5 rounded-lg border-0 px-4 text-body inset-ring inset-ring-border active:bg-secondary";
+const providerRow =
+  "h-13 w-full justify-start gap-3 rounded-xl border-0 bg-card px-4.5 text-body font-medium shadow-(--lift) inset-ring inset-ring-border hover:bg-muted active:translate-y-(--press-shift) active:shadow-none";
 
 type Outcome = OutputOf<"accounts.connect">;
 
@@ -30,65 +39,128 @@ const problemKey = (outcome: Outcome | undefined, threw: boolean) => {
 
 type ProblemKey = NonNullable<ReturnType<typeof problemKey>>;
 
-const SignInState = ({ onStart }: { onStart: () => void }) => {
-  const t = useT();
-  return (
-    <div className="flex flex-col gap-2.5">
-      <Button variant="secondary" size="lg" className={providerButton} onClick={onStart}>
-        <span aria-hidden="true" className="flex size-6.5 shrink-0 items-center justify-center">
-          <img src={gmailLogo} alt="" width={20} height={20} className="block size-5" />
-        </span>
-        <span className="min-w-0 flex-1 text-left">{t("connect.gmail")}</span>
-        <ChevronRightIcon className="size-4 shrink-0 text-foreground-tertiary" aria-hidden="true" />
-      </Button>
-    </div>
-  );
+type Gate = {
+  readonly title: MessageKey;
+  readonly says: MessageKey | undefined;
+  readonly pose: "thinking" | "signedOut" | "celebrate" | "idle";
 };
+
+const gateOf = (
+  waiting: boolean,
+  problem: ProblemKey | undefined,
+  adding: boolean,
+  connected: boolean,
+): Gate => {
+  if (waiting)
+    return { title: "connect.waiting.title", says: "connect.waiting.say", pose: "thinking" };
+  if (problem === "connect.cancelled")
+    return {
+      title: "state.signInCancelled.title",
+      says: "state.signInCancelled.body",
+      pose: "signedOut",
+    };
+  if (problem !== undefined)
+    return { title: "shell.error.title", says: problem, pose: "signedOut" };
+  return {
+    title: adding ? "connect.title" : "welcome.headline",
+    says: undefined,
+    pose: connected ? "celebrate" : "idle",
+  };
+};
+
+const GmailLogo = () => (
+  <span aria-hidden="true" className="flex size-6.5 shrink-0 items-center justify-center">
+    <img src={gmailLogo} alt="" width={20} height={20} className="block size-5" />
+  </span>
+);
+
+const GmailRow = ({ onStart, children }: { onStart: () => void; children: ReactNode }) => (
+  <Button variant="secondary" size="lg" className={providerRow} onClick={onStart}>
+    <GmailLogo />
+    <span className="min-w-0 flex-1 text-left">{children}</span>
+    <ChevronRightIcon className="size-4 shrink-0 text-foreground-tertiary" aria-hidden="true" />
+  </Button>
+);
 
 const WaitingState = ({ onCancel, disabled }: { onCancel: () => void; disabled: boolean }) => {
   const t = useT();
   return (
-    <div className="flex min-h-13 flex-col items-center gap-3">
-      <p role="status" aria-live="polite" className="text-body text-muted-foreground">
-        {t("connect.waiting")}
-      </p>
-      <Button variant="secondary" size="sm" disabled={disabled} onClick={onCancel}>
-        {t("connect.cancel")}
+    <div className="flex w-full flex-col items-center gap-4">
+      <div className="flex min-h-13 w-full items-center gap-3 rounded-xl bg-card px-4.5 text-body font-medium outline-2 outline-primary">
+        <GmailLogo />
+        <span className="min-w-0 flex-1 animate-pulse text-left motion-reduce:animate-none">
+          {t("connect.waiting")}
+        </span>
+        <Button variant="ghost" size="sm" disabled={disabled} onClick={onCancel}>
+          {t("connect.cancel")}
+        </Button>
+      </div>
+      <p className="m-0 text-ui text-muted-foreground">{t("connect.waiting.detail")}</p>
+    </div>
+  );
+};
+
+const ProblemState = ({ onRetry, onBack }: { onRetry: () => void; onBack: () => void }) => {
+  const t = useT();
+  return (
+    <div className="flex w-full flex-col items-center gap-3">
+      <GmailRow onStart={onRetry}>{t("connect.retry")}</GmailRow>
+      <Button variant="ghost" size="sm" onClick={onBack}>
+        <ArrowLeftIcon aria-hidden="true" />
+        {t("connect.back")}
       </Button>
     </div>
   );
 };
 
-const ProblemState = ({
-  problem,
-  onRetry,
-  onBack,
+const ConnectNext = ({ adding, t }: { adding: boolean; t: T }) => (
+  <GateNext t={t}>
+    <ConnectStep state="now" t={t} />
+    {adding ? null : <QuestionStep state={undefined} t={t} />}
+    <ReadStep state={undefined} t={t} />
+  </GateNext>
+);
+
+const BackButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <Button variant="ghost" size="sm" className="mb-2 -ml-3 self-start" onClick={onClick}>
+    <ArrowLeftIcon aria-hidden="true" />
+    {children}
+  </Button>
+);
+
+const ConnectMasthead = ({
+  gate,
+  adding,
+  alert,
+  onLeave,
+  t,
+  children,
 }: {
-  problem: ProblemKey;
-  onRetry: () => void;
-  onBack: () => void;
-}) => {
-  const t = useT();
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <p
-        role={problem === "connect.cancelled" ? "status" : "alert"}
-        aria-live="polite"
-        className="text-body"
-      >
-        {t(problem)}
-      </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button size="lg" onClick={onRetry}>
-          {t("connect.retry")}
-        </Button>
-        <Button variant="secondary" size="lg" onClick={onBack}>
-          {t("connect.back")}
-        </Button>
-      </div>
-    </div>
-  );
-};
+  gate: Gate;
+  adding: boolean;
+  alert: boolean;
+  onLeave: (() => void) | undefined;
+  t: T;
+  children: ReactNode;
+}) => (
+  <GateMasthead
+    back={
+      adding && onLeave !== undefined ? (
+        <BackButton onClick={onLeave}>{t("connect.back")}</BackButton>
+      ) : null
+    }
+    title={t(gate.title)}
+    step={adding ? null : <GateSteps current={1} t={t} />}
+    pose={gate.pose}
+    says={
+      gate.says === undefined ? (
+        children
+      ) : (
+        <span role={alert ? "alert" : undefined}>{t(gate.says)}</span>
+      )
+    }
+  />
+);
 
 export function ConnectPage({ adding }: { adding: boolean }) {
   const t = useT();
@@ -127,8 +199,7 @@ export function ConnectPage({ adding }: { adding: boolean }) {
   const key = waiting
     ? undefined
     : problemKey(connect.isError ? undefined : connect.data?.outcome, connect.isError);
-  const mascotPose =
-    connect.isSuccess && connect.data?.outcome.status === "connected" ? "happy" : "idle";
+  const connected = connect.isSuccess && connect.data?.outcome.status === "connected";
   const retry = () => {
     connect.reset();
     connect.mutate();
@@ -141,37 +212,40 @@ export function ConnectPage({ adding }: { adding: boolean }) {
     if (router.history.canGoBack()) router.history.back();
     else void navigate({ to: "/settings" });
   };
+  const signIn = !waiting && key === undefined;
   return (
-    <div className="flex w-full flex-col items-center gap-4">
-      {adding && !waiting && key === undefined ? (
-        <Button variant="ghost" size="sm" className="self-start" onClick={leave}>
-          <ArrowLeftIcon aria-hidden="true" />
-          {t("connect.back")}
-        </Button>
-      ) : null}
-      <Mascot size="md" pose={mascotPose} />
-      <h1 className="text-balance text-display leading-heading">
-        {t(adding ? "connect.title" : "welcome.headline")}
-      </h1>
-      <p
-        className={cn(
-          "max-w-narrow text-pretty text-base leading-copy text-muted-foreground",
-          !adding && deviceName.isPending && "invisible",
-        )}
+    <>
+      <ConnectMasthead
+        gate={gateOf(waiting, key, adding, connected)}
+        adding={adding}
+        alert={key !== undefined && key !== "connect.cancelled"}
+        onLeave={signIn ? leave : undefined}
+        t={t}
       >
-        {adding ? t("connect.description") : t("welcome.description", { device })}
-      </p>
-      <div className="mt-2 flex w-full flex-col gap-6">
-        {waiting && (
-          <WaitingState
-            onCancel={() => cancel.mutate()}
-            disabled={cancel.isPending || cancel.isSuccess}
-          />
-        )}
-        {key !== undefined && <ProblemState problem={key} onRetry={retry} onBack={back} />}
-        {!waiting && key === undefined && <SignInState onStart={retry} />}
-        <ConnectPromises device={device} />
-      </div>
-    </div>
+        <span className={adding || !deviceName.isPending ? undefined : "invisible"}>
+          {adding ? t("connect.description") : t("welcome.description", { device })}
+        </span>
+      </ConnectMasthead>
+      <GateStage>
+        <div className="flex w-full max-w-140 flex-col items-center gap-5">
+          {waiting ? (
+            <WaitingState
+              onCancel={() => cancel.mutate()}
+              disabled={cancel.isPending || cancel.isSuccess}
+            />
+          ) : (
+            <>
+              {key === undefined ? (
+                <GmailRow onStart={retry}>{t("connect.gmail")}</GmailRow>
+              ) : (
+                <ProblemState onRetry={retry} onBack={back} />
+              )}
+              <ConnectPromises device={device} />
+            </>
+          )}
+        </div>
+        <ConnectNext adding={adding} t={t} />
+      </GateStage>
+    </>
   );
 }

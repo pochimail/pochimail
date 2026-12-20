@@ -1,18 +1,30 @@
 import { Button } from "@pochimail/ui/components/button";
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
-import { Mascot } from "@pochimail/ui/components/mascot";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
+import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { PochiPose } from "@pochimail/ui/illustrations/pochi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import {
+  ConnectStep,
+  GateMasthead,
+  GateNext,
+  GateStage,
+  GateSteps,
+  QuestionStep,
+  ReadStep,
+} from "#renderer/lib/onboarding-gate.tsx";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, CAPABILITIES, type Capability } from "#shared/settings.ts";
 import { ModelsProgress } from "./models-progress.tsx";
 
 type Phase = "saving" | "reading";
-const phasePose: Record<Phase, PochiPose> = { saving: "docs", reading: "reading" };
+const phasePose = { saving: "docs", reading: "thinking" } as const satisfies Record<
+  Phase,
+  PochiState
+>;
 
 export function SetupPage() {
   const t = useT();
@@ -27,32 +39,48 @@ export function SetupPage() {
   });
   const address = accounts.data?.[0]?.displayName;
   const [phase, setPhase] = useState(null as Phase | null);
-  const restPose: PochiPose = accounts.isSuccess ? "happy" : "idle";
+  const restPose = accounts.isSuccess ? "celebrate" : "idle";
   return (
-    <div className="flex w-full flex-col gap-6 text-left">
-      <header className="flex items-center gap-4">
-        <Mascot size="sm" pose={phase ? phasePose[phase] : restPose} />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-title-sm leading-heading break-words">
-            {address === undefined ? t("setup.title") : t("setup.connected", { address })}
-          </h1>
-          <p id="setup-capabilities" className="text-body text-muted-foreground">
+    <>
+      <GateMasthead
+        title={address === undefined ? t("setup.title") : t("setup.connected")}
+        step={<GateSteps current={2} t={t} />}
+        pose={phase ? phasePose[phase] : restPose}
+        says={
+          address === undefined ? (
+            t("setup.capabilities.heading")
+          ) : (
+            <span title={address} className="line-clamp-3 break-all">
+              {t("setup.ready", { address })}
+            </span>
+          )
+        }
+      >
+        {address === undefined ? null : (
+          <p className="m-0 mt-2 text-body text-muted-foreground">
             {t("setup.capabilities.heading")}
           </p>
-        </div>
-      </header>
-      {settings.data ? <SetupForm initial={settings.data.capabilities} onPhase={setPhase} /> : null}
-      {settings.isError ? (
-        <div className="flex flex-col items-center gap-3">
-          <p role="alert" className="text-ui text-destructive">
-            {t("setup.settingsError")}
-          </p>
-          <Button variant="secondary" onClick={() => void settings.refetch()}>
-            {t("setup.retry")}
-          </Button>
-        </div>
-      ) : null}
-    </div>
+        )}
+      </GateMasthead>
+      <GateStage>
+        {settings.data ? (
+          <SetupForm initial={settings.data.capabilities} onPhase={setPhase} />
+        ) : null}
+        {settings.isError ? (
+          <EmptyState
+            role="alert"
+            object="envelope"
+            title={t("setup.settingsError")}
+            action={{ label: t("setup.retry"), onClick: () => void settings.refetch() }}
+          />
+        ) : null}
+        <GateNext t={t}>
+          <ConnectStep state="done" t={t} />
+          <QuestionStep state="now" t={t} />
+          <ReadStep state={phase === "reading" ? "now" : undefined} t={t} />
+        </GateNext>
+      </GateStage>
+    </>
   );
 }
 
@@ -113,8 +141,8 @@ function SetupForm({
     >
       <ModelsProgress />
       <fieldset
-        aria-labelledby="setup-capabilities"
-        className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0"
+        aria-label={t("setup.capabilities.heading")}
+        className="m-0 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-2.5 border-0 p-0"
       >
         {CAPABILITIES.map((capability) => (
           <CheckboxCard
@@ -126,9 +154,8 @@ function SetupForm({
           />
         ))}
       </fieldset>
-      <p className="text-ui text-muted-foreground">{t("setup.rules")}</p>
-
-      <div className="flex flex-col items-center gap-3">
+      <div className="mx-auto flex w-full max-w-140 flex-col items-center gap-3">
+        <p className="m-0 text-center text-ui text-muted-foreground">{t("setup.rules")}</p>
         <Button
           type="submit"
           size="lg"
@@ -138,7 +165,7 @@ function SetupForm({
         >
           {t("setup.start")}
         </Button>
-        <p id="setup-estimate" className="text-ui text-muted-foreground">
+        <p id="setup-estimate" className="m-0 text-ui text-muted-foreground">
           {noneChosen ? t("setup.capabilities.none") : t("setup.estimate")}
         </p>
         {start.isError ? (

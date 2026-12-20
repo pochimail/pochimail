@@ -73,3 +73,16 @@ export const ScenesOff: Story = {
     width(1100),
   ],
 };
+export const Gate: Story = {
+  args: { u: "setup", size: "gate" },
+  decorators: [width(1100)],
+  render: (args) => (
+    <Masthead {...args}>
+      <MastheadTitle>Hi, I’m Pochi.</MastheadTitle>
+      <MastheadSay pochi={<Mascot pose="idle" size="md" />}>
+        I tidy the email accounts you already have, right here on this computer.
+      </MastheadSay>
+    </Masthead>
+  ),
+};
+export const GateNarrow: Story = { ...Gate, decorators: [width(420)] };
