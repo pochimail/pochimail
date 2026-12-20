@@ -4,36 +4,63 @@ import { MOTION, MOTION_EASE } from "@pochimail/ui/lib/motion";
 import { describe, expect, it } from "vitest";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
-const board = read("../../../../docs/design/screens/source/Motion.dc.html");
+const clips = read("../../../../docs/design/screens/assets/s-motion.js");
+const kit = read("../../../../docs/design/screens/assets/kit.css");
 const css = read("../styles/globals.css");
 const design = read("../../../../docs/design.md");
 
 describe("motion catalog timings", () => {
-  // Guards: a constant drifting from the design board (the P5 source of truth) without anyone noticing.
-  it("every catalog timing and the easing appear in Motion.dc.html", () => {
-    const fromBoard = (re: RegExp) => Number(re.exec(board)?.[1]);
+  // Guards: a constant drifting from the screens reference without anyone noticing.
+  it("every catalog timing appears in the screens reference", () => {
+    const table = Object.fromEntries(
+      [...(/const M = \{([^}]+)\}/.exec(clips)?.[1] ?? "").matchAll(/(\w+): (\d+)/g)].map((m) => [
+        m[1],
+        Number(m[2]),
+      ]),
+    );
+    expect(table).toEqual({
+      press: MOTION.pressMs,
+      panel: MOTION.panelMs,
+      screen: MOTION.screenMs,
+      sheet: MOTION.sheetMs,
+      progress: MOTION.progressMs,
+      count: MOTION.countUpMs,
+      fold: MOTION.rowFoldMs,
+      toast: MOTION.toastMs,
+      undo: MOTION.undoMs,
+      hop: MOTION.presenceHopMs,
+      look: MOTION.presenceLookMs,
+      back: MOTION.presenceLookReturnMs,
+      pose: MOTION.presencePoseFadeMs,
+    });
+    const seconds = (name: string) =>
+      Number(new RegExp(`animation: ${name} ([\\d.]+)s`).exec(kit)?.[1]) * 1000;
+    expect(seconds("p-breathe")).toBe(MOTION.presenceBreathMs);
+    expect(seconds("p-breathe-slow")).toBe(MOTION.presenceSleepyBreathMs);
+    expect(seconds("p-sway")).toBe(MOTION.presenceSwayMs);
+    expect(seconds("p-blink")).toBe(MOTION.mascotBlinkMs);
+    expect(seconds("glide")).toBe(MOTION.scanGlideMs);
+    expect(seconds("shimmer")).toBe(MOTION.skeletonShimmerMs);
+    expect(kit).toContain(
+      `.space i { transition: width ${MOTION.storageBarMs}ms var(--ease-out); }`,
+    );
+    expect(kit).toContain(
+      `.space i.hatch { transition: width ${MOTION.storageBarMs}ms var(--ease-out) ${MOTION.storageBarHatchedDelayMs}ms; }`,
+    );
+    expect(Number(/opacity (\d+)ms, margin/.exec(clips)?.[1])).toBe(MOTION.rowFadeMs);
     expect(MOTION_EASE.replaceAll(" ", "")).toBe("cubic-bezier(0.22,1,0.36,1)");
-    expect(board).toContain(MOTION_EASE.replaceAll(" ", ""));
-    expect(fromBoard(/width: \{\{pct\}\}%; transition: width (\d+)ms/)).toBe(MOTION.progressMs);
-    expect(fromBoard(/\{\{bw0\}\}%[^"]*transition: width (\d+)ms/)).toBe(MOTION.storageBarMs);
-    expect(fromBoard(/transition: width \d+ms [^ ]+ (\d+)ms"/)).toBe(
-      MOTION.storageBarHatchedDelayMs,
+    expect(kit).toContain(`animation: p-found ${MOTION.mascotFoundMs}ms`);
+    expect(kit).toContain(`animation: drop ${MOTION.mailDropMs}ms`);
+    expect(kit).toContain(
+      `.p-flap-c { transform-origin: 120px 63px; transition: transform ${MOTION.flapMs}ms`,
     );
-    expect(fromBoard(/transition: max-height (\d+)ms/)).toBe(MOTION.rowFoldMs);
-    expect(fromBoard(/opacity (\d+)ms ease-out; \{\{rowStyle/)).toBe(MOTION.rowFadeMs);
-    expect(fromBoard(/transition: transform (\d+)ms/)).toBe(MOTION.switchMs);
-    expect(fromBoard(/const k = Math\.min\(1, \(Date\.now\(\) - t0\) \/ (\d+)\)/)).toBe(
-      MOTION.countUpMs,
+    expect(kit).toContain(
+      `.p-letter { transform: translateY(62px); transition: transform ${MOTION.letterMs}ms`,
     );
-    expect(fromBoard(/(\d+)ms<\/strong> summary sheet enter/)).toBe(MOTION.sheetMs);
-    expect(fromBoard(/(\d+)ms<\/strong> panels, steps, toasts/)).toBe(MOTION.panelMs);
-    expect(board).toContain(`${MOTION.pressMs}ms`);
-    expect(board).toContain(`${MOTION.mascotBreathingMs / 1000}s`);
-    expect(board).toContain(`${MOTION.mascotBlinkMs / 1000}s`);
-    expect(board).toContain(`${MOTION.mascotFoundMs}ms`);
+    expect(kit).toContain(`transition: left ${MOTION.switchMs}ms`);
   });
 
-  // Guards: a v5 timing drifting from the design rules (the board has no v5 entries yet).
+  // Guards: a v5 timing drifting from the design rules.
   it("the v5 timings appear in design.md", () => {
     expect(design).toContain(`flap ${MOTION.flapMs}ms, letter ${MOTION.letterMs}ms`);
     expect(design).toContain(`(${MOTION.mailDropMs}ms, once)`);
@@ -51,6 +78,10 @@ describe("motion catalog timings", () => {
     expect(Number(anim("screen-in"))).toBe(MOTION.screenMs);
     expect(Number(anim("finding-in"))).toBe(MOTION.panelMs);
     expect(Number(anim("pochi-found"))).toBe(MOTION.mascotFoundMs);
+    expect(
+      Number(/--animate-pochi-breathe: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
+      "pochi-breathe",
+    ).toBe(MOTION.mascotBreathingMs);
     expect(Number(anim("mail-drop"))).toBe(MOTION.mailDropMs);
     expect(Number(/--animate-slot: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000, "slot").toBe(
       MOTION.tickerSlotMs,

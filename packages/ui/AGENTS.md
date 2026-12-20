@@ -1,5 +1,5 @@
 # UI rules
-- Match `docs/design/screens/` at the same viewport (html/ has exact CSS). Attach the screenshot pair to the PR. Never invent a layout: open a design issue.
+- Match `docs/design/screens/index.html` at the same viewport. Attach the screenshot pair to the PR. Never invent a layout: open a design issue.
 - Composition over configuration: no boolean or mode props that change what a component is. Declare only APIs you honour (`asChild` only with one child). Render lists from data.
 - Wrap shadcn primitives, never fork them. `data-slot`, CVA variants, `cn()`, `focus-visible`.
 - Tokens and the named scale only: no `[..px]`, no color literals, named breakpoints.

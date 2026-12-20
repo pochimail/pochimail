@@ -11,7 +11,7 @@ Closes #…
 <!-- Code, files, options or dependencies removed. A PR that only adds should say why nothing could go. -->
 
 ## Design check (UI PRs)
-<!-- Screenshot pair: reference (docs/design/screens/…) vs implementation, same viewport. List any accepted difference. -->
+<!-- Screenshot pair: reference (docs/design/screens/index.html) vs implementation, same viewport. List any accepted difference. -->
 
 ## Verification
 <!-- Each acceptance criterion → the command or test that proves it, and its result. -->
