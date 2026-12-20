@@ -1220,8 +1220,12 @@ describe("a cleanup section", () => {
       ),
     );
     expect(
-      screen.getByText("Move 20 promotions you never open to the Trash · 2 senders"),
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Move 20 promotions you never open to the Trash",
+      }),
     ).toBeTruthy();
+    expect(screen.getByText("2 senders")).toBeTruthy();
     await user.click(screen.getByRole("link", { name: "All moves" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
   });

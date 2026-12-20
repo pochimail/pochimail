@@ -1,8 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
-import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -11,23 +10,19 @@ import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { SectionTotals } from "./section-plan.ts";
 import type { PlanOutcome } from "./use-section-actions.ts";
 
-function PochiLine({
-  state,
+function StatusLine({
   children,
   action,
-}: {
-  readonly state: "idle" | "thinking" | "celebrate";
-  readonly children: ReactNode;
-  readonly action: ReactNode;
-}) {
+  ...props
+}: ComponentProps<"section"> & { readonly action: ReactNode }) {
   return (
     <section
-      data-slot="pochi-line"
+      data-slot="section-status"
       aria-live="polite"
       className="flex flex-wrap items-center gap-x-4 gap-y-3"
+      {...props}
     >
-      <PochiPresence state={state} size="sm" className="shrink-0" />
-      <p className="m-0 min-w-0 flex-1 text-body leading-normal">{children}</p>
+      <p className="m-0 min-w-0 flex-[1_1_20rem] text-body leading-normal">{children}</p>
       {action}
     </section>
   );
@@ -82,7 +77,7 @@ function NextSection({ type, t }: { readonly type: CleanupType; readonly t: T })
   );
 }
 
-export function SectionVoice({
+export function SectionStatus({
   type,
   totals,
   busy,
@@ -103,15 +98,12 @@ export function SectionVoice({
 }) {
   if (busy || senders.preparing)
     return (
-      <PochiLine state="thinking" action={null}>
+      <StatusLine action={null} aria-busy="true">
         {t(busy ? "section.pochi.working" : "section.pochi.preparing")}
-      </PochiLine>
+      </StatusLine>
     );
   return (
-    <PochiLine
-      state={outcome === null ? "idle" : "celebrate"}
-      action={outcome === null ? null : <NextSection type={type} t={t} />}
-    >
+    <StatusLine action={outcome === null ? null : <NextSection type={type} t={t} />}>
       {outcome === null ? (
         pickSentence(type, totals, t)
       ) : (
@@ -122,6 +114,6 @@ export function SectionVoice({
           t={t}
         />
       )}
-    </PochiLine>
+    </StatusLine>
   );
 }

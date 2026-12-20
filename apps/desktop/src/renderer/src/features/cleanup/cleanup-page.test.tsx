@@ -137,10 +137,12 @@ function setup(
 }
 
 describe("Clean up page", () => {
-  // Guards: a move that opens another kind than the one it names, or moves out of order
-  it("lists one move per kind, biggest first, each opening its own section", async () => {
+  // Guards: a move that opens another kind than the one it names, moves out of order, or a second pick
+  it("lists one move per kind, biggest first, the first one Pochi's pick", async () => {
     const router = setup();
     const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
+    expect(within(moves).getAllByRole("listitem")[0]?.textContent).toContain("Pochi’s pick");
     const links = within(moves).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Review 6 senders",
@@ -158,12 +160,13 @@ describe("Clean up page", () => {
     expect(router.state.location.pathname).toBe("/type/newsletter");
   });
 
-  // Guards: a move offered before the read ends
+  // Guards: a move offered before the read ends, or a read with no word of what comes next
   it("holds every move with Wait while the first read runs, and offers none by its URL", async () => {
     setup("/cleanup", { jobs: READING, read: [] });
     expect(
       await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
     ).toBeTruthy();
+    expect(screen.getByRole("listitem", { current: "step" }).textContent).toContain("now");
     const moves = await screen.findByRole("region", { name: "Taking shape" });
     expect(within(moves).queryAllByRole("link")).toEqual([]);
     const waits = within(moves).getAllByRole("button", { name: "Wait" });
@@ -226,6 +229,8 @@ describe("Clean up page", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
+    expect(screen.getByRole("status", { name: /^New moves land here/ })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Next time" })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Go through your call" }));
     expect(router.state.location.pathname).toBe("/type/newsletter");
   });
