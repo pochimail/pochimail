@@ -77,7 +77,7 @@ export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
           size="sm"
           className={cn(
             compact &&
-              "h-8 border-0 bg-muted hover:bg-accent @max-phone:w-8 @max-phone:px-0 @max-phone:has-[>svg]:px-0",
+              "border-0 bg-muted hover:bg-accent @max-phone:w-7.5 @max-phone:px-0 @max-phone:has-[>svg]:px-0",
           )}
         >
           <span className="sr-only">{t("appearance.language")}</span>

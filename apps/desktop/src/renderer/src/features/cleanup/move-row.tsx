@@ -44,7 +44,7 @@ export function MoveShimmer() {
       <Skeleton className="col-start-2 row-start-1 h-3.5 w-3/5" />
       <Skeleton className="col-start-2 row-start-2 h-3 w-2/5" />
       <Skeleton className="col-start-3 row-span-2 row-start-1 hidden h-6 w-16 @tablet:block" />
-      <Skeleton className="col-start-3 row-span-2 row-start-1 h-8 w-24 rounded-lg @tablet:col-start-4" />
+      <Skeleton className="col-start-3 row-span-2 row-start-1 h-7.5 w-24 rounded-md @tablet:col-start-4" />
     </li>
   );
 }
@@ -85,5 +85,5 @@ export const waitingMoveClass = "border-dashed border-ink-3 shadow-none";
 export const moveActionClass = (suggested: boolean) =>
   cn(
     buttonVariants({ variant: suggested ? "pick" : "secondary", size: "sm" }),
-    "col-start-3 row-span-2 row-start-1 @tablet:col-start-4 active:translate-none focus-visible:ring-0 focus-visible:ring-offset-0 after:absolute after:inset-0 after:content-['']",
+    "col-start-3 row-span-2 row-start-1 @tablet:col-start-4 active:translate-none focus-visible:ring-0 focus-visible:ring-offset-0 static after:absolute after:inset-0 after:h-auto after:w-auto after:min-w-0 after:translate-none after:content-['']",
   );

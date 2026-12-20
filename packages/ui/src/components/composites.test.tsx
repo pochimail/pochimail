@@ -103,7 +103,7 @@ it("row actions keep a 32px target and focus-visible ring", () => {
     </>,
   );
   for (const m of html.matchAll(/<button[^>]*class="([^"]*)"/g)) {
-    expect(m[1]).toContain("min-h-8");
+    expect(m[1]).toContain("after:h-8");
     expect(m[1]).toContain("focus-visible:ring-2");
   }
   expect(html.match(/<button/g)).toHaveLength(3);

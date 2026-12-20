@@ -3,8 +3,11 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
+const hitArea =
+  "relative after:absolute after:top-1/2 after:left-1/2 after:h-8 after:w-full after:min-w-8 after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']";
+
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-ui font-medium whitespace-nowrap outline-none transition-[color,background-color,border-color,box-shadow,translate] duration-(--duration-press) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-ui font-medium whitespace-nowrap outline-none transition-[color,background-color,border-color,box-shadow,translate] duration-(--duration-press) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -18,15 +21,13 @@ const buttonVariants = cva(
         link: "text-foreground underline underline-offset-4 hover:text-muted-foreground",
       },
       size: {
-        default: "min-h-8 px-4 py-2 has-[>svg]:px-3",
-        sm: "min-h-8 gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "min-h-11 rounded-lg px-6 text-base has-[>svg]:px-4",
-        icon: "size-8",
-        "icon-lg": "size-11 rounded-lg",
+        default: "min-h-9 px-3.5",
+        sm: `${hitArea} min-h-7.5 gap-1.5 rounded-md px-2.5 text-caption`,
+        lg: "min-h-11 px-5 text-body",
+        icon: `${hitArea} size-7.5 rounded-md`,
       },
     },
     compoundVariants: [
-      { variant: "primary", size: "default", class: "min-h-11" },
       {
         variant: ["primary", "pick", "secondary", "destructive"],
         class:
