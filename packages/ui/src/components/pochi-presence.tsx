@@ -94,20 +94,12 @@ function PochiPresence({
       }}
       {...props}
     >
-      <span
-        data-slot="pochi-presence-body"
-        className={cn(
-          "relative block",
-          motion ? bodyAnimation[state] : breathing && stillBreath(state),
-        )}
-        style={{ transformOrigin: "50% 100%" }}
-      >
-        <Pochi
-          pose={poseOf[state]}
-          lod={size === "mini" ? "mini" : "std"}
-          className={mascotVariants({ size })}
-        />
-      </span>
+      <Pochi
+        pose={poseOf[state]}
+        lod={size === "mini" ? "mini" : "std"}
+        className={mascotVariants({ size })}
+        bodyClassName={cn(motion ? bodyAnimation[state] : breathing && stillBreath(state))}
+      />
     </span>
   );
 }
