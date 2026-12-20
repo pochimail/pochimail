@@ -17,6 +17,7 @@ export interface AppSettings {
   readonly notifications: boolean;
   readonly theme: Theme;
   readonly motion: Motion;
+  readonly scenes: boolean;
   readonly locale: UserLocale | null;
   readonly tidyCadence: TidyCadence;
   readonly summaryShown: boolean;
@@ -57,6 +58,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   notifications: true,
   theme: "system",
   motion: "system",
+  scenes: true,
   locale: null,
   tidyCadence: DEFAULT_TIDY_CADENCE,
   summaryShown: false,
@@ -96,6 +98,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
         : DEFAULT_APP_SETTINGS.notifications,
     theme: theme ?? DEFAULT_APP_SETTINGS.theme,
     motion: motion ?? DEFAULT_APP_SETTINGS.motion,
+    scenes: typeof row.scenes === "boolean" ? row.scenes : DEFAULT_APP_SETTINGS.scenes,
     locale,
     tidyCadence: tidyCadence ?? DEFAULT_TIDY_CADENCE,
     summaryShown: row.summaryShown === true,
