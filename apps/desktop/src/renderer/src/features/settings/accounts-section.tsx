@@ -5,12 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import type { OutputOf } from "#shared/ipc/contract.ts";
 import {
   AccountActions,
   AccountGlyph,
@@ -18,7 +12,13 @@ import {
   AccountText,
   SignedOutGlyph,
   SignedOutRow,
-} from "./account-row.tsx";
+} from "#renderer/lib/account-row.tsx";
+import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { RemoveAccountDialog } from "./remove-account-dialog.tsx";
 
 type SettingsAccount = OutputOf<"accounts.list">[number];

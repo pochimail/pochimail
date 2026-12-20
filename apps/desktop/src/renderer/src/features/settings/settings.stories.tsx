@@ -3,9 +3,6 @@ import { Masthead, MastheadTitle, ScenesProvider } from "@pochimail/ui/component
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { PaperclipIcon, PlusIcon, UserIcon } from "lucide-react";
 import type * as React from "react";
-import { FolderControl } from "#renderer/lib/folder-control.tsx";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import {
   AccountActions,
   AccountGlyph,
@@ -13,7 +10,10 @@ import {
   AccountText,
   SignedOutGlyph,
   SignedOutRow,
-} from "./account-row.tsx";
+} from "#renderer/lib/account-row.tsx";
+import { FolderControl } from "#renderer/lib/folder-control.tsx";
+import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { SettingsColumns, SettingsNav, SettingsNavItem } from "./settings-nav.tsx";
 
 type Account = { id: string; provider: "google" | "microsoft"; address: string; signedOut?: true };
