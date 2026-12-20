@@ -8,7 +8,7 @@ const GROUPS = [
   ["cleanup", "Clean up", "The sorting office. One page by action: the whole mailbox in one bar, a few moves, biggest first, an act per sender."],
   ["documents", "Documents", "The archive. Kinds as tabs, issuers as rows, one mark per month, the folder you choose."],
   ["activity", "Activity", "The postmark ledger. Everything Pochi did, one row per confirmation, with Undo."],
-  ["settings", "Settings", "The workbench. Accounts, folders and appearance (with Scenes)."],
+  ["settings", "Settings", "The workbench. Accounts, folders and appearance."],
   ["motion", "Motion", "Each clip loops. Reduced motion turns every move into a 200 ms cross-fade, Pochi stays still, scenes stop."],
 ];
 const STATE_LABEL = { populated: "Populated", scanning: "Reading", empty: "Empty", error: "Error", extreme: "Extreme", done: "Done", motion: "Live", board: "Rules" };
@@ -17,7 +17,7 @@ const read = (k) => { try { return localStorage.getItem("pm-v5-" + k); } catch {
 const save = (k, v) => { try { localStorage.setItem("pm-v5-" + k, v); } catch {} };
 function applyFlags() {
   const h = document.documentElement;
-  h.classList.toggle("dark", UI.dark); h.classList.toggle("rm", UI.rm); h.classList.toggle("scenes-off", !UI.scenes);
+  h.classList.toggle("dark", UI.dark); h.classList.toggle("rm", UI.rm);
   document.querySelectorAll("[data-ctl]").forEach((s) => s.querySelectorAll("button").forEach((b) => {
     const k = s.dataset.ctl; const v = k === "os" ? UI.os === b.dataset.v : UI[k] === (b.dataset.v === "1");
     b.setAttribute("aria-pressed", String(v));
@@ -74,13 +74,11 @@ UI.dark = read("dark") ? read("dark") === "1" : matchMedia("(prefers-color-schem
 UI.rm = read("rm") ? read("rm") === "1" : matchMedia("(prefers-reduced-motion: reduce)").matches;
 UI.narrow = read("narrow") === "1";
 UI.os = read("os") ?? (/Win/.test(navigator.platform) ? "win" : /Linux/.test(navigator.platform) ? "linux" : "mac");
-UI.scenes = read("scenes") !== "0";
 const q = new URLSearchParams(location.search);
 if (q.has("theme")) UI.dark = q.get("theme") === "dark";
 if (q.has("rm")) UI.rm = true;
 if (q.has("narrow")) UI.narrow = true;
 if (q.has("os")) UI.os = q.get("os");
-if (q.has("noscenes")) UI.scenes = false;
 const only = q.get("only");
 if (only) { const keep = only.split(","); for (let i = SCREENS.length - 1; i >= 0; i--) if (!keep.includes(SCREENS[i].group)) SCREENS.splice(i, 1); for (let i = GROUPS.length - 1; i >= 0; i--) if (!keep.includes(GROUPS[i][0])) GROUPS.splice(i, 1); }
 if (q.has("full")) document.documentElement.classList.add("full");

@@ -6,12 +6,7 @@ import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { AccountsSection } from "./accounts-section.tsx";
 import { AiModelSection } from "./ai-model-section.tsx";
-import {
-  LanguageDropdown,
-  MotionSegments,
-  ScenesSwitch,
-  ThemeSegments,
-} from "./appearance-controls.tsx";
+import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";
 import { DocumentsSection } from "./documents-section.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
 import { SettingsColumns, SettingsNav, SettingsNavItem } from "./settings-nav.tsx";
@@ -78,27 +73,6 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
                 {t("appearance.language")}
               </span>
               <LanguageDropdown />
-            </li>
-            <li className={SETTINGS_ROW}>
-              <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-                <span className="text-body font-medium">{t("appearance.motion")}</span>
-                <span className="text-ui text-muted-foreground">{t("appearance.motion.hint")}</span>
-              </span>
-              <MotionSegments />
-            </li>
-            <li className={SETTINGS_ROW}>
-              <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-                <span id="settings-scenes-label" className="text-body font-medium">
-                  {t("appearance.scenes")}
-                </span>
-                <span id="settings-scenes-hint" className="text-ui text-muted-foreground">
-                  {t("appearance.scenes.hint")}
-                </span>
-              </span>
-              <ScenesSwitch
-                aria-labelledby="settings-scenes-label"
-                aria-describedby="settings-scenes-hint"
-              />
             </li>
           </SettingsSection>
           {children}

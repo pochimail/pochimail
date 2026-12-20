@@ -4,7 +4,7 @@ Reference screens and design-tool fonts only. Tokens, fonts, brand and mascot li
 
 | Path | What |
 |---|---|
-| `screens/index.html` | Every screen and state, with switches for theme, motion, window width, platform and scenes. Opens offline from the repo; tokens and fonts load from `packages/ui` |
+| `screens/index.html` | Every screen and state, with switches for theme, motion, window width and platform. Opens offline from the repo; tokens and fonts load from `packages/ui` |
 | `screens/assets/` | The page's styles and scripts, one script per screen family |
 | `fonts/ttf/` | Full variable fonts for Figma and Sketch |
 

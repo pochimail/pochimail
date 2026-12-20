@@ -11,7 +11,6 @@ type Fake = {
   readonly connect?: () => Promise<OutputOf<"accounts.connect">>;
   readonly address?: string;
   readonly settingsFail?: boolean;
-  readonly scenes?: boolean;
   readonly locale?: "en" | "fr" | "ja";
   readonly models?: OutputOf<"models.status">;
 };
@@ -58,7 +57,6 @@ const fakeWorker = (fake: Fake = {}) => {
             "save-documents": true,
           },
           notifications: true,
-          scenes: fake.scenes ?? true,
           locale: fake.locale ?? "en",
         };
       },
@@ -185,9 +183,6 @@ export const Failed = {
 export const FailedDark = { ...Failed, decorators: [darkFullscreen] };
 export const ConnectNarrow = { ...Connect, decorators: [width(720)] };
 export const ConnectPhone = { ...Connect, decorators: [width(390)] };
-export const ConnectScenesOff = {
-  render: () => <Onboarding path="/connect" fake={{ scenes: false }} />,
-};
 export const SetupConnected = {
   render: () => <Onboarding path="/setup" fake={{ address: "me@example.com" }} />,
 };

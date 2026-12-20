@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Masthead, MastheadTitle, ScenesProvider } from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { PaperclipIcon, PlusIcon, UserIcon } from "lucide-react";
 import type * as React from "react";
@@ -172,16 +172,6 @@ export const Phone = {
       <div className="w-93.75">
         <Story />
       </div>
-    ),
-  ],
-};
-export const ScenesOff = {
-  ...Populated,
-  decorators: [
-    (Story: () => React.ReactElement) => (
-      <ScenesProvider scenes={false}>
-        <Story />
-      </ScenesProvider>
     ),
   ],
 };

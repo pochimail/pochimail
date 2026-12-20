@@ -4,13 +4,7 @@ import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
 import { DEVICE_NAMES } from "#shared/platform-port.ts";
-import {
-  CAPABILITIES,
-  MOTIONS,
-  SETTINGS_LOCALES,
-  THEMES,
-  TIDY_CADENCES,
-} from "#shared/settings.ts";
+import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
@@ -24,7 +18,6 @@ const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 const autonomySchema = z.enum(AUTONOMY_LEVELS);
 const themeSchema = z.enum(THEMES);
-const motionSchema = z.enum(MOTIONS);
 const localeSchema = z.enum(SETTINGS_LOCALES);
 const tidyCadenceSchema = z.enum(TIDY_CADENCES);
 const capabilitiesSchema = z.object(
@@ -83,8 +76,6 @@ const queries = {
       capabilities: capabilitiesSchema,
       notifications: z.boolean(),
       theme: themeSchema.optional(),
-      motion: motionSchema.optional(),
-      scenes: z.boolean().optional(),
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
@@ -176,8 +167,6 @@ const mutations = {
       capabilities: capabilitiesSchema.optional(),
       notifications: z.boolean().optional(),
       theme: themeSchema.optional(),
-      motion: motionSchema.optional(),
-      scenes: z.boolean().optional(),
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
       summaryShown: z.boolean().optional(),
