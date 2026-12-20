@@ -41,6 +41,14 @@ describe("motion catalog timings", () => {
     expect(seconds("p-blink")).toBe(MOTION.mascotBlinkMs);
     expect(seconds("glide")).toBe(MOTION.scanGlideMs);
     expect(seconds("shimmer")).toBe(MOTION.skeletonShimmerMs);
+    expect(kit).toContain(
+      `.space i { transition: width ${MOTION.storageBarMs}ms var(--ease-out); }`,
+    );
+    expect(kit).toContain(
+      `.space i.hatch { transition: width ${MOTION.storageBarMs}ms var(--ease-out) ${MOTION.storageBarHatchedDelayMs}ms; }`,
+    );
+    expect(Number(/opacity (\d+)ms, margin/.exec(clips)?.[1])).toBe(MOTION.rowFadeMs);
+    expect(MOTION_EASE.replaceAll(" ", "")).toBe("cubic-bezier(0.22,1,0.36,1)");
     expect(kit).toContain(`animation: p-found ${MOTION.mascotFoundMs}ms`);
     expect(kit).toContain(`animation: drop ${MOTION.mailDropMs}ms`);
     expect(kit).toContain(
@@ -70,6 +78,10 @@ describe("motion catalog timings", () => {
     expect(Number(anim("screen-in"))).toBe(MOTION.screenMs);
     expect(Number(anim("finding-in"))).toBe(MOTION.panelMs);
     expect(Number(anim("pochi-found"))).toBe(MOTION.mascotFoundMs);
+    expect(
+      Number(/--animate-pochi-breathe: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
+      "pochi-breathe",
+    ).toBe(MOTION.mascotBreathingMs);
     expect(Number(anim("mail-drop"))).toBe(MOTION.mailDropMs);
     expect(Number(/--animate-slot: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000, "slot").toBe(
       MOTION.tickerSlotMs,
