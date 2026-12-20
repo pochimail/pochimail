@@ -1,87 +1,84 @@
-import type { EmailType } from "@pochimail/classification/model/email-type";
-import { Button } from "@pochimail/ui/components/button";
-import { CountUp } from "@pochimail/ui/components/count-up";
-import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
+import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { Link } from "@tanstack/react-router";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "#renderer/lib/whats-new.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
+import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import { MailboxLedger } from "./mailbox-ledger.tsx";
-import { ledgerFigures, ledgerRows } from "./mailbox-view.ts";
-import { NewLedger } from "./new-ledger.tsx";
+import { canGoSize, ledgerFigures, ledgerRows } from "./mailbox-view.ts";
 import type { OverviewData } from "./overview-state.ts";
-import { headlineCopy, readingTitle, rowCopy } from "./plan-copy.ts";
 import { PlanList } from "./plan-list.tsx";
-import {
-  type AttentionFilter,
-  type PlanItem,
-  planItems,
-  pochiState,
-  type Today,
-} from "./plan-view.ts";
-import { PochiVoice, PochiVoiceDetail, PochiVoiceTitle } from "./pochi-voice.tsx";
+import type { AttentionFilter, PlanItem, Today } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
-import { WaitingSheet } from "./waiting-sheet.tsx";
+import { WaitingPreview } from "./waiting-preview.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
-function NewVoice({
+const READING = new Set(["reading", "sorting", "checking"]);
+
+function NewFigure({
   news,
-  onSee,
+  t,
+  locale,
 }: {
   readonly news: NewSince;
-  readonly onSee: (type: EmailType) => void;
+  readonly t: T;
+  readonly locale: string;
 }) {
-  const t = useT();
-  const next = busiestType(news);
+  const busiest = busiestType(news);
   const people = news.types.personal ?? 0;
+  const figure = (
+    <>
+      <GlanceValue>{news.total.toLocaleString(locale)}</GlanceValue>
+      <GlanceCaption>
+        {t("overview.glance.new")}
+        {people > 0 && ` · ${t("overview.glance.people", { count: people })}`}
+      </GlanceCaption>
+    </>
+  );
   return (
-    <PochiVoice state="celebrate">
-      <PochiVoiceTitle>{t("new.title", { count: news.total })}</PochiVoiceTitle>
-      {people > 0 && <PochiVoiceDetail>{t("new.people", { count: people })}</PochiVoiceDetail>}
-      {next !== undefined && (
-        <div className="mt-3">
-          <Button onClick={() => onSee(next)}>
-            {t("new.see", { count: news.types[next] ?? 0, section: t(TYPE_LABELS[next]) })}
-          </Button>
-        </div>
+    <GlanceItem>
+      {busiest === undefined ? (
+        figure
+      ) : (
+        <Link to="/type/$typeId" params={{ typeId: busiest }} search={carryAccount}>
+          {figure}
+        </Link>
       )}
-    </PochiVoice>
+    </GlanceItem>
   );
 }
 
-function TodayVoice({
-  today,
-  onOpen,
-}: {
-  readonly today: Today;
-  readonly onOpen: (item: PlanItem) => void;
-}) {
-  const t = useT();
-  const copy = headlineCopy(today, t);
-  const { action } = copy;
-  const { line } = today;
+function ReadNext({ t }: { readonly t: T }) {
   return (
-    <PochiVoice state={pochiState(line)}>
-      <PochiVoiceTitle>
-        {line.kind === "reading" ? (
-          <CountUp value={line.read} format={(read) => readingTitle(read, line.found, t)} />
-        ) : (
-          copy.title
-        )}
-      </PochiVoiceTitle>
-      {copy.detail === undefined ? null : <PochiVoiceDetail>{copy.detail}</PochiVoiceDetail>}
-      {action === undefined ? null : (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button size="sm" onClick={() => onOpen(action.target)}>
-            {action.label}
-          </Button>
-          <p className="m-0 text-ui text-muted-foreground">{action.note}</p>
-        </div>
-      )}
-    </PochiVoice>
+    <NextUp title={t("overview.next.title")}>
+      <NextUpStep
+        object="pigeonholes"
+        state="now"
+        title={
+          <>
+            {t("overview.next.plan.title")}
+            <NextUpNow>{t("overview.next.now")}</NextUpNow>
+          </>
+        }
+        description={t("overview.next.plan.body")}
+      />
+      <NextUpStep
+        object="tray"
+        title={t("overview.next.waiting.title")}
+        description={t("overview.next.waiting.body")}
+      />
+      <NextUpStep
+        object="folder"
+        title={t("overview.next.documents.title")}
+        description={t("overview.next.documents.body")}
+      />
+    </NextUp>
   );
 }
 
@@ -91,65 +88,115 @@ export function OverviewContent({
   account,
   accountIds,
   loaded,
-  unsorted,
+  sorted,
   scope,
+  onOpen,
+  onSheet,
 }: {
   readonly today: Today;
   readonly data: OverviewData;
   readonly account: string | undefined;
   readonly accountIds: readonly string[];
   readonly loaded: boolean;
-  readonly unsorted: number;
+  readonly sorted: number;
   readonly scope: string;
+  readonly onOpen: (item: PlanItem) => void;
+  readonly onSheet: (filter: AttentionFilter) => void;
 }) {
   const t = useT();
   const locale = useLocale();
-  const navigate = useNavigate();
   const mailbox = useMailboxQuery(account);
   const counts = useTypeCounts(accountIds, loaded);
+  const moves = useCleanupMoves();
   const { news } = useWhatsNew();
-  const quiet = news === null && today.line.kind === "quiet";
+  const quiet = today.line.kind === "quiet";
+  const reading = READING.has(today.line.kind);
   const week = useWeekQuery(account, quiet);
   const rows =
     mailbox.data === undefined || counts.data === undefined
       ? undefined
       : ledgerRows(mailbox.data, counts.data);
-  const accountSearch = account === undefined ? {} : { account };
-  const see = (type: EmailType) =>
-    void navigate({ to: "/type/$typeId", params: { typeId: type }, search: accountSearch });
-  const [sheet, setSheet] = useState<AttentionFilter | null>(null);
-  const open = (item: PlanItem) => (item.kind === "attention" ? setSheet(item.id) : see(item.id));
-  const sheetItem = planItems(data).find((item) => item.id === sheet);
+  const pick =
+    today.lead?.kind === "cleanup"
+      ? undefined
+      : today.items.find((item) => item.kind === "cleanup");
 
   return (
     <>
-      {news === null ? (
-        <TodayVoice today={today} onOpen={open} />
-      ) : (
-        <NewVoice news={news} onSee={see} />
-      )}
-      <div className="grid items-start gap-x-11 gap-y-10 @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)]">
-        {news !== null && counts.data !== undefined && (
-          <NewLedger news={news} counts={counts.data} unsorted={unsorted} t={t} locale={locale} />
+      <GlanceLine aria-label={t("overview.glance.title")}>
+        {news === null ? (
+          <GlanceItem>
+            <GlanceValue>{sorted.toLocaleString(locale)}</GlanceValue>
+            <GlanceCaption>{t("overview.glance.sorted", { count: sorted })}</GlanceCaption>
+          </GlanceItem>
+        ) : (
+          <NewFigure news={news} t={t} locale={locale} />
         )}
-        {news === null && today.items.length > 0 && (
-          <PlanList items={today.items} t={t} onOpen={open} />
+        <GlanceItem>
+          <button type="button" onClick={() => onSheet("waiting")}>
+            <GlanceValue>{data.waiting.toLocaleString(locale)}</GlanceValue>
+            <GlanceCaption>{t("overview.glance.waiting", { count: data.waiting })}</GlanceCaption>
+          </button>
+        </GlanceItem>
+        <GlanceItem>
+          <Link to="/cleanup" search={carryAccount}>
+            <GlanceValue>{sizeLabel(canGoSize(data), t)}</GlanceValue>
+            <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
+          </Link>
+        </GlanceItem>
+        {moves.status === "ready" && (
+          <GlanceItem>
+            <Link to="/documents" search={carryAccount}>
+              <GlanceValue>{moves.cleanup.unsaved.toLocaleString(locale)}</GlanceValue>
+              <GlanceCaption>
+                {t("overview.glance.documents", { count: moves.cleanup.unsaved })}
+              </GlanceCaption>
+            </Link>
+          </GlanceItem>
         )}
-        {quiet && (
-          <ReadSlot
-            ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}
-            failed={week.isError}
-            retry={() => void week.refetch()}
-            t={t}
-          />
-        )}
-        <div className="min-w-0 @tablet:col-start-2">
+      </GlanceLine>
+      <div className="grid items-start gap-x-11 gap-y-10 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
+        <div className="flex min-w-0 flex-col gap-8 [grid-area:plan]">
+          {today.items.length > 0 && (
+            <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
+          )}
+          {reading && <ReadNext t={t} />}
+          {quiet && (
+            <>
+              <ReadSlot
+                ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}
+                failed={week.isError}
+                retry={() => void week.refetch()}
+                t={t}
+              />
+              <EmptyState
+                size="panel"
+                object="pigeonholes"
+                title={t("overview.plan.quiet.title")}
+                description={t("overview.plan.quiet.body")}
+              />
+            </>
+          )}
+          {!quiet && !reading && today.items.length === 0 && (
+            <EmptyState
+              size="panel"
+              object="pigeonholes"
+              title={t("overview.plan.rest.title")}
+              description={t("overview.plan.rest.body")}
+            />
+          )}
+        </div>
+        <div className="min-w-0 [grid-area:wait]">
+          <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} t={t} />
+        </div>
+        <div className="min-w-0 [grid-area:mail]">
           <ReadSlot
             ready={
               rows && (
                 <MailboxLedger
                   figures={ledgerFigures(data, rows)}
                   rows={rows}
+                  fresh={news?.types ?? {}}
                   scope={scope}
                   t={t}
                   locale={locale}
@@ -165,11 +212,6 @@ export function OverviewContent({
           />
         </div>
       </div>
-      <WaitingSheet
-        filter={sheet}
-        description={sheetItem && rowCopy(sheetItem, t).sentence}
-        onClose={() => setSheet(null)}
-      />
     </>
   );
 }

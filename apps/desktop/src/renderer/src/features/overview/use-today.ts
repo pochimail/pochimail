@@ -34,5 +34,5 @@ export function useToday(
           unsorted,
           sorted,
         });
-  return { overview, view, today, unsorted: unsorted ?? 0 };
+  return { overview, view, today, sorted: sorted ?? 0, scan };
 }

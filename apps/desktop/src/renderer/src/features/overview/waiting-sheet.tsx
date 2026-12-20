@@ -21,7 +21,7 @@ type Account = { readonly id: string; readonly provider: string; readonly displa
 
 const GROUPS: readonly AgeGroup[] = ["older", "week", "today"];
 
-function SenderRow({
+export function SenderRow({
   row,
   account,
   showAccount,

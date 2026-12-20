@@ -18,6 +18,8 @@ export const LookToward: Story = { args: { state: "lookToward", lean: 8 } };
 export const Thinking: Story = { args: { state: "thinking" } };
 export const Celebrate: Story = { args: { state: "celebrate" } };
 export const Sleepy: Story = { args: { state: "sleepy" } };
+export const SignedOut: Story = { args: { state: "signedOut" } };
+export const Offline: Story = { args: { state: "offline" } };
 
 export const IdleDark: Story = { args: { state: "idle" }, decorators: [darkDecorator] };
 export const ThinkingDark: Story = { args: { state: "thinking" }, decorators: [darkDecorator] };

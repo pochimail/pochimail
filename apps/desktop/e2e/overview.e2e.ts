@@ -94,16 +94,21 @@ test("after a check with new mail: a toast elsewhere, sage badges until opened, 
     await expect(nav.locator('[data-slot="sidebar-menu-new"]').first()).toBeVisible();
     expect(await page.locator('[data-slot="scan-progress"]').count()).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: copy("new.toastAction") }).click();
-    await expect(page.getByRole("region", { name: copy("new.ledger") })).toBeVisible();
-    const title = await page
-      .getByText(/^Done\. \d+ emails? came in since your last check\.$/)
-      .textContent();
-    const rows = await page
-      .getByRole("region", { name: copy("new.ledger") })
-      .locator('[data-slot="ledger-trend"]')
+    const glance = page.getByRole("list", { name: copy("overview.glance.title") });
+    await expect(glance.getByText(copy("overview.glance.new"), { exact: false })).toBeVisible();
+    const total = Number(
+      (await glance.locator('[data-slot="glance-value"]').first().textContent())?.replace(
+        /\D/g,
+        "",
+      ),
+    );
+    const fresh = await page
+      .getByRole("region", { name: copy("overview.mailbox.title") })
+      .getByText(/^\+\d+$/)
       .allTextContents();
-    const sum = rows.reduce((total, row) => total + Number(row.replace(/\D/g, "")), 0);
-    expect(title).toContain(`${sum} `);
+    const sum = fresh.reduce((all, badge) => all + Number(badge.replace(/\D/g, "")), 0);
+    expect(sum).toBeGreaterThan(0);
+    expect(sum).toBeLessThanOrEqual(total);
     const screen = page.locator('[data-slot="sidebar-inset"]');
     for (const size of SIZES) {
       await app.evaluate(({ BrowserWindow }, next) => {

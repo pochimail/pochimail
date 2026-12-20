@@ -151,6 +151,9 @@ const setup = (
     failOverview: false,
     failMailbox: initial.failMailbox ?? false,
     noAccounts,
+    needsReauth: [] as { accountId: string; provider: string }[],
+    reconnected: [] as string[],
+    resumed: [] as string[],
     stopped: 0,
     emitters: new Map<string, ((e: EventOf<"scan.progress">) => void)[]>(),
     progress: async (event: EventOf<"scan.progress">) => {
@@ -172,7 +175,19 @@ const setup = (
           asOf: new Date().toISOString(),
         };
       },
-      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
+      "app.state": () => ({
+        status: "ready" as const,
+        hasConnectedAccount: true,
+        needsReauth: state.needsReauth,
+      }),
+      "accounts.reconnect": ({ accountId }) => {
+        state.reconnected.push(accountId);
+        return { status: "cancelled" as const };
+      },
+      "scan.resume": ({ jobId }) => {
+        state.resumed.push(jobId);
+        return undefined;
+      },
       "accounts.list": () =>
         state.noAccounts
           ? []
@@ -248,7 +263,7 @@ const setup = (
 const WAITING = "7 people are waiting on you";
 
 const main = () => within(screen.getByRole("main"));
-const voice = () => within(document.querySelector('[data-slot="pochi-voice"]') as HTMLElement);
+const voice = () => within(document.querySelector('[data-slot="masthead"]') as HTMLElement);
 const plan = () =>
   within(screen.getByRole("heading", { name: "Pochi’s plan" }).closest("section") as HTMLElement);
 const ledger = () =>
@@ -389,7 +404,7 @@ describe("one screen", () => {
     expect(await screen.findByText("Nothing needs you today.")).toBeTruthy();
     expect(
       document
-        .querySelector('[data-slot="pochi-voice"] [data-slot="pochi-presence"]')
+        .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
         ?.getAttribute("data-state"),
     ).toBe("sleepy");
     const week = within(
@@ -750,5 +765,110 @@ describe("Waiting on you", () => {
     setup({ overviews: { all: sorted } });
     const { sheet } = await openSheet();
     expect(await sheet.findByRole("heading", { name: "Nobody here needs you now." })).toBeTruthy();
+  });
+});
+
+describe("the v5 Overview", () => {
+  const glance = () => within(screen.getByRole("list", { name: "At a glance" }));
+  const preview = () =>
+    within(
+      screen.getByRole("heading", { name: "Waiting on you" }).closest("section") as HTMLElement,
+    );
+
+  // Guards: a glance figure that looks clickable but goes nowhere, or goes somewhere else than its place.
+  it("opens each glance figure's place: who waits in the sheet, what can go in Clean up", async () => {
+    const user = userEvent.setup();
+    const { router } = setup({ overviews: { all: sorted } });
+    const waiting = await screen.findByRole("button", { name: /7\s?people waiting on you/ });
+    expect(within(waiting).getByText("7")).toBeTruthy();
+    await user.click(waiting);
+    const sheet = await screen.findByRole("dialog", { name: "Waiting on you" });
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(glance().getByRole("link", { name: /can go/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+  });
+
+  // Guards: the preview losing the oldest, listing everyone, or See all opening anything but the sheet.
+  it("previews the three oldest waiting and opens the sheet from See all", async () => {
+    const user = userEvent.setup();
+    setup({
+      overviews: { all: sorted },
+      senders: {
+        "a1:personal:waiting": [1, 2, 3, 4, 5].map((n) =>
+          senderOf("a1", `s${n}.example`, 500 - n * 10),
+        ),
+      },
+    });
+    await screen.findByText("s1.example");
+    expect(
+      preview()
+        .getAllByRole("listitem")
+        .map((row) => row.textContent?.match(/s\d\.example/u)?.[0]),
+    ).toEqual(["s1.example", "s2.example", "s3.example"]);
+    await user.click(preview().getByRole("button", { name: "See all 7" }));
+    expect(await screen.findByRole("dialog", { name: "Waiting on you" })).toBeTruthy();
+  });
+
+  // Guards: a blank rail when nobody waits, or a search run for nobody.
+  it("says what will appear when nobody waits, without asking for senders", async () => {
+    const state = setup({ overviews: { all: quiet } });
+    await screen.findByRole("heading", { name: "Waiting on you" });
+    expect(preview().getByText("Nobody is waiting on you")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No plan today" })).toBeTruthy();
+    expect(state.sendersAsked).toEqual([]);
+  });
+
+  // Guards: an empty plan column when the lead was the only step.
+  it("says where new steps land when the lead was the whole plan", async () => {
+    setup({ overviews: { all: { ...quiet, waiting: 2, toReview: 2, oldestWaitingDays: 1 } } });
+    expect(await screen.findByRole("heading", { name: "Nothing else in the plan" })).toBeTruthy();
+  });
+
+  // Guards: two picks on one screen, or the pick on a step that needs a person.
+  it("stamps one step as Pochi's pick, the first clean-up", async () => {
+    setup({ overviews: { all: sorted } });
+    await screen.findByRole("heading", { name: "Pochi’s plan" });
+    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
+    expect(screen.getByText("Pochi’s pick").closest("li")?.textContent).toContain(
+      "Archive 120 alert emails",
+    );
+  });
+
+  // Guards: a read that ends the page early, with nothing saying what comes next.
+  it("says what comes when the read ends while it runs", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 40 }];
+    expect(await screen.findByRole("heading", { name: "When the read ends" })).toBeTruthy();
+    expect(screen.getByText("Your plan lands here")).toBeTruthy();
+  });
+
+  // Guards: a signed-out account the Overview never mentions, or Sign in again for another account.
+  it("says which account signed out and signs that one in again", async () => {
+    const user = userEvent.setup();
+    const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
+    state.needsReauth = [{ accountId: "a2", provider: "microsoft" }];
+    await screen.findByRole("heading", { name: "Waiting on you" });
+    expect(
+      await voice().findByText("ann@work.example.test signed out, so I can’t read it."),
+    ).toBeTruthy();
+    expect(
+      document
+        .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
+        ?.getAttribute("data-state"),
+    ).toBe("signedOut");
+    await user.click(voice().getByRole("button", { name: "Sign in again" }));
+    await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
+  });
+
+  // Guards: a paused read the Overview hides, or Go on that does not resume the paused job.
+  it("says a read is paused and goes on from the masthead", async () => {
+    const user = userEvent.setup();
+    const state = setup({ overviews: { all: sorted } });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "paused", processed: 2016 }];
+    await screen.findByRole("heading", { name: "Waiting on you" });
+    expect(await voice().findByText("Paused after 2,016 emails.")).toBeTruthy();
+    await user.click(voice().getByRole("button", { name: "Go on" }));
+    await waitFor(() => expect(state.resumed).toEqual(["j1"]));
   });
 });

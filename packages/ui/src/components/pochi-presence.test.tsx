@@ -24,6 +24,8 @@ describe("PochiPresence states", () => {
     ["thinking", "reading", "animate-presence-sway"],
     ["celebrate", "happy", "animate-presence-hop"],
     ["sleepy", "sleepy", "animate-presence-breathe-slow"],
+    ["signedOut", "signedout", "animate-presence-breathe"],
+    ["offline", "offline", "animate-presence-breathe-slow"],
   ] as const)("%s shows the %s pose and plays %s", (state, pose, animation) => {
     const { body, shown } = stage({ state });
     expect(shown).toBe(pose);

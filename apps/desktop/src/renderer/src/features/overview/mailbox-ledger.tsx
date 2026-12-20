@@ -1,3 +1,4 @@
+import type { EmailType } from "@pochimail/classification/model/email-type";
 import { LedgerRow } from "@pochimail/ui/components/ledger-row";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import { Sparkline } from "@pochimail/ui/components/sparkline";
@@ -41,12 +42,14 @@ function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t
 export function MailboxLedger({
   figures,
   rows,
+  fresh,
   scope,
   t,
   locale,
 }: {
   readonly figures: LedgerFigures;
   readonly rows: readonly Row[];
+  readonly fresh: Readonly<Partial<Record<EmailType, number>>>;
   readonly scope: string;
   readonly t: T;
   readonly locale: UserLocale;
@@ -86,18 +89,25 @@ export function MailboxLedger({
               locale={locale}
               count={row.emails}
               label={
-                isCleanupType(row.type) ? (
-                  <Link
-                    to="/type/$typeId"
-                    params={{ typeId: row.type }}
-                    search={carryAccount}
-                    className="font-normal outline-none after:absolute after:inset-0 after:content-['']"
-                  >
-                    {name}
-                  </Link>
-                ) : (
-                  <span className="font-normal">{name}</span>
-                )
+                <>
+                  {isCleanupType(row.type) ? (
+                    <Link
+                      to="/type/$typeId"
+                      params={{ typeId: row.type }}
+                      search={carryAccount}
+                      className="font-normal outline-none after:absolute after:inset-0 after:content-['']"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="font-normal">{name}</span>
+                  )}
+                  {(fresh[row.type] ?? 0) > 0 && (
+                    <span className="ml-2 text-caption font-medium text-pick-ink tabular-nums">
+                      {t("new.badge", { count: fresh[row.type] ?? 0 })}
+                    </span>
+                  )}
+                </>
               }
               trend={
                 row.trend.length > 1 ? (

@@ -71,7 +71,6 @@ const open = async (path: string) => {
 };
 
 const PAGES = [
-  ["/overview", "Overview"],
   ["/activity", "Activity"],
   ["/documents", "Documents"],
   ["/settings", "Settings"],
@@ -94,6 +93,16 @@ describe("screen titles", () => {
     expect(heading.className).toContain("text-title");
     expect(heading.className).toContain("leading-heading");
     expect(heading.className).not.toContain("text-4xl");
+  });
+
+  // Guards: the Overview title losing its masthead, or the masthead not opening the page.
+  it("titles /overview in the masthead that opens the page", async () => {
+    await open("/overview");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Overview" });
+    const masthead = heading.closest('[data-slot="masthead"]');
+    expect(masthead).not.toBeNull();
+    expect(heading.closest("main")?.firstElementChild).toBe(masthead);
+    expect(heading.className).toContain("text-title");
   });
 
   it.each([
