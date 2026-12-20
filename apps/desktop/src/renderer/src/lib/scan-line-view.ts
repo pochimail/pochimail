@@ -9,7 +9,7 @@ export type ScanLineAction = "scan" | "rescan" | "pause" | "resume" | "retry" | 
 export type ScanLineWords =
   | { kind: "never" }
   | { kind: "checked"; at: number }
-  | { kind: "done"; at: number; fresh: number | null }
+  | { kind: "done"; at: number; fresh: number }
   | { kind: "reading" }
   | { kind: "paused" }
   | { kind: "offline" }
@@ -32,7 +32,7 @@ type ScanLineInput = {
   };
   failure: ScanFailure | undefined;
   now: number;
-  fresh: number | null;
+  fresh: number;
   canStart: boolean;
   canReconnect: boolean;
 };

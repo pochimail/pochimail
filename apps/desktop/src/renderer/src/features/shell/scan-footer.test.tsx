@@ -49,6 +49,12 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
           displayName: `${id}@example.test`,
         })),
       "mailbox.types": () => zero,
+      "mailbox.arrivals": ({ windows }) =>
+        windows.map(({ accountId }) => ({
+          accountId,
+          types: { ...zero, newsletter: 12 },
+          unclassified: 0,
+        })),
       "digest.get": () => ({
         ready: false,
         itemCount: 0,
@@ -258,6 +264,25 @@ describe("scan status line", () => {
     expect(again.textContent).toContain("Ctrl+R");
     await userEvent.setup().click(again);
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+  });
+
+  it("says how many emails are new when a check ends", async () => {
+    // Guards: a done line that drops the new emails the check found, or shows a count no check found.
+    window.localStorage.setItem(
+      "pochimail.whatsNew",
+      JSON.stringify({ a1: { since: null, startedAt: 1000, opened: [] } }),
+    );
+    const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    state.jobs = [];
+    await state.progress({
+      accountId: "a1",
+      phase: "done",
+      processed: 12,
+      total: 12,
+      startedAt: 2000,
+    });
+    expect(await inLine().findByText("Checked just now · 12 new")).toBeTruthy();
   });
 
   it("offers Retry after an offline failure and starts the scan by itself when the network is back (guards a scan left stopped after the connection returned)", async () => {

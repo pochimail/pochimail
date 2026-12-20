@@ -123,7 +123,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
     scan,
     failure,
     now,
-    fresh: news?.total ?? null,
+    fresh: news?.total ?? 0,
     canStart: accountIds.length > 0,
     canReconnect: lost !== undefined,
   });

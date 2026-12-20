@@ -11,7 +11,7 @@ const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {
   scanLineView({
     failure: undefined,
     now: NOW,
-    fresh: null,
+    fresh: 0,
     canStart: true,
     canReconnect: false,
     ...input,
