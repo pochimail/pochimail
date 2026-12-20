@@ -85,5 +85,5 @@ export const waitingMoveClass = "border-dashed border-ink-3 shadow-none";
 export const moveActionClass = (suggested: boolean) =>
   cn(
     buttonVariants({ variant: suggested ? "pick" : "secondary", size: "sm" }),
-    "col-start-3 row-span-2 row-start-1 @tablet:col-start-4 active:translate-none focus-visible:ring-0 focus-visible:ring-offset-0 after:absolute after:inset-0 after:content-['']",
+    "col-start-3 row-span-2 row-start-1 @tablet:col-start-4 active:translate-none focus-visible:ring-0 focus-visible:ring-offset-0 static after:absolute after:inset-0 after:h-auto after:w-auto after:min-w-0 after:translate-none after:content-['']",
   );
