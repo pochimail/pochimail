@@ -70,7 +70,7 @@ export function mascotBehaviorContract(render: MascotRender): void {
     expect(html).toContain("invisible");
   });
 
-  it("guards wrong motion timings by exposing Motion.dc.html values as constants", () => {
+  it("guards wrong motion timings by exposing the catalog values as constants", () => {
     expect(MASCOT_BREATHING_DURATION_MS).toBe(4200);
     expect(MASCOT_BLINK_DURATION_MS).toBe(5300);
     expect(MASCOT_FOUND_DURATION_MS).toBe(620);

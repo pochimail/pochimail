@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pochimail v5</title>
+<link rel="stylesheet" href="../../../packages/ui/src/styles/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<link rel="stylesheet" href="assets/showcase.css">
+</head>
+<body>
+<div class="showcase">
+  <header class="top">
+    <span id="hero"></span>
+    <div>
+      <h1>Pochimail v5</h1>
+      <p>The letter world: Pochi, a felt envelope with a sage stamp, works in a paper post office in miniature. Every screen in its final state with every state, live motion, light and dark, wide and narrow. Click a window for full size.</p>
+    </div>
+  </header>
+  <nav class="bar-top" aria-label="View">
+    <span class="ctl">Theme <span class="pseg" data-ctl="dark"><button data-v="0">Light</button><button data-v="1">Dark</button></span></span>
+    <span class="ctl">Motion <span class="pseg" data-ctl="rm"><button data-v="0">Full</button><button data-v="1">Reduced</button></span></span>
+    <span class="ctl">Window <span class="pseg" data-ctl="narrow"><button data-v="0">Wide 1440</button><button data-v="1">Narrow 720</button></span></span>
+    <span class="ctl">Platform <span class="pseg" data-ctl="os"><button data-v="mac">macOS</button><button data-v="win">Windows</button><button data-v="linux">Linux</button></span></span>
+    <span class="ctl">Scenes <span class="pseg" data-ctl="scenes"><button data-v="1">On</button><button data-v="0">Off</button></span></span>
+    <span class="toc" id="toc"></span>
+  </nav>
+
+  <div class="rules">
+    <div><b>The letter world</b>Everything Pochi touches is post: envelopes, stamps, pigeonholes, folders, ledgers. No other metaphor.</div>
+    <div><b>Paper, lit from the top left</b>Flat shapes, three tones, a thickness and a contact shadow. No gradient, no gloss, no photo.</div>
+    <div><b>The stamp is the pick</b>Pochi wears a sage stamp; sage in the UI is still only what Pochi suggests. Missing stamp = needs you.</div>
+    <div><b>Thickness = pressable</b>Buttons, whole cards and tabs have a 2 px edge that collapses on press. Static things are flat.</div>
+    <div><b>Worlds behind, paper on top</b>Each feature has a scene behind its title; the page is a sheet laid over it. Content never sits on a scene.</div>
+    <div><b>Never a blank area</b>Empty places show a small object from their world, what will appear, and when.</div>
+  </div>
+
+  <main id="groups"></main>
+</div>
+<div class="lb" id="lb"><div class="lbcap" id="lbcap"></div><div class="vp" id="lbvp"><div class="scaler" id="lbsc"></div></div></div>
+
+<script src="assets/kit.js"></script>
+<script src="assets/s-identity.js"></script>
+<script src="assets/s-overview.js"></script>
+<script src="assets/s-setup.js"></script>
+<script src="assets/s-cleanup.js"></script>
+<script src="assets/s-documents.js"></script>
+<script src="assets/s-activity.js"></script>
+<script src="assets/s-settings.js"></script>
+<script src="assets/s-motion.js"></script>
+<script src="assets/showcase.js"></script>
+</body>
+</html>
