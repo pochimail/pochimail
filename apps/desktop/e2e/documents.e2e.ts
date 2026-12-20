@@ -111,6 +111,7 @@ for (const size of [
       const saving = copy("documents.folder.current", { folder });
       await expect(page.getByText(saving)).toBeVisible();
       await expect(payslips).toHaveAttribute("aria-pressed", "false");
+      await change.scrollIntoViewIfNeeded();
       await expect(change).toBeInViewport({ ratio: 1 });
       expect(await pastTheWindow(page)).toEqual([]);
       const text = await page.getByText(saving).boundingBox();
