@@ -7,7 +7,6 @@ import {
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
 import { RadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
-import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey, UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
@@ -19,8 +18,7 @@ import {
   MoonIcon,
   SunIcon,
 } from "lucide-react";
-import type { ComponentProps } from "react";
-import { MOTIONS, type Motion, SETTINGS_LOCALES, THEMES, type Theme } from "#shared/settings.ts";
+import { SETTINGS_LOCALES, THEMES, type Theme } from "#shared/settings.ts";
 import { useAppearance } from "./appearance.tsx";
 
 const THEME_ICONS: Record<Theme, LucideIcon> = {
@@ -32,11 +30,6 @@ const LOCALE_LABELS: Record<UserLocale, MessageKey> = {
   en: "appearance.locale.en",
   fr: "appearance.locale.fr",
   ja: "appearance.locale.ja",
-};
-
-const MOTION_LABELS: Record<Motion, MessageKey> = {
-  system: "appearance.theme.system",
-  reduced: "appearance.motion.reduced",
 };
 
 const GROUP = "flex shrink-0 gap-0.5 rounded-md bg-muted p-0.75";
@@ -71,35 +64,6 @@ export function ThemeSegments({ compact = false }: { compact?: boolean }) {
       })}
     </RadioGroup>
   );
-}
-
-export function MotionSegments() {
-  const { motion, selectMotion } = useAppearance();
-  const t = useT();
-  return (
-    <RadioGroup
-      value={motion}
-      aria-label={t("appearance.motion")}
-      onValueChange={(value) => {
-        const next = MOTIONS.find((item) => item === value);
-        if (next !== undefined) void selectMotion(next);
-      }}
-      className={GROUP}
-    >
-      {MOTIONS.map((value) => (
-        <SegmentedRadioItem key={value} value={value}>
-          {t(MOTION_LABELS[value])}
-        </SegmentedRadioItem>
-      ))}
-    </RadioGroup>
-  );
-}
-
-export function ScenesSwitch(
-  props: Pick<ComponentProps<typeof Switch>, "aria-labelledby" | "aria-describedby">,
-) {
-  const { scenes, selectScenes } = useAppearance();
-  return <Switch {...props} checked={scenes} onCheckedChange={(next) => void selectScenes(next)} />;
 }
 
 export function LanguageDropdown({ compact = false }: { compact?: boolean }) {

@@ -1,4 +1,3 @@
-import { ScenesProvider } from "@pochimail/ui/components/masthead";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
@@ -86,16 +85,6 @@ export const AlongsideLongAddress = of({ kind: "lead", item: waiting }, waiting,
   },
 });
 export const Offline = of({ kind: "lead", item: waiting }, waiting, { ...calm, offline: true });
-export const ScenesOff = {
-  ...Ready,
-  decorators: [
-    (Story: () => React.ReactElement) => (
-      <ScenesProvider scenes={false}>
-        <Story />
-      </ScenesProvider>
-    ),
-  ],
-};
 export const Narrow = {
   ...Ready,
   decorators: [

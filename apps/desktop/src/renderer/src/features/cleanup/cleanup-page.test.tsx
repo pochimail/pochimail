@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { clearScanFailure, recordScanFailure } from "#renderer/lib/scan-failure.ts";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   clearScanFailure();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 type Jobs = OutputOf<"scan.status">;
@@ -48,7 +49,6 @@ interface Mailbox {
   readonly lost?: readonly string[];
   readonly sure?: number;
   readonly digest?: "read" | "pending" | "failed";
-  readonly motion?: "system" | "reduced";
 }
 
 function setup(
@@ -60,7 +60,6 @@ function setup(
     lost = [],
     sure = 1,
     digest = "read",
-    motion = "system",
   }: Mailbox = {},
 ) {
   const { port1, port2 } = new MessageChannel();
@@ -105,7 +104,7 @@ function setup(
         promotion: 28,
       }),
       "mailbox.unclassified": () => 0,
-      "settings.get": () => ({ ...DEFAULT_APP_SETTINGS, motion }),
+      "settings.get": () => DEFAULT_APP_SETTINGS,
       "scan.status": () => jobs,
       "review.section": ({ type }: InputOf<"review.section">) => {
         const [emails, senders, unsubscribable] = SURE[type as keyof typeof SURE];
@@ -277,13 +276,15 @@ describe("Clean up page", () => {
     expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
   });
 
-  // Guards: reduced motion stopping Pochi's breathing and the shimmer, or a paused read that keeps them looping.
-  it("keeps the loops under Reduced while Pochi reads, and freezes them all when the read is paused", async () => {
-    setup("/cleanup", { jobs: READING, read: [], motion: "reduced" });
+  // Guards: the OS reduced-motion preference stopping Pochi's breathing and the shimmer, or a paused read that keeps them looping.
+  it("keeps the loops under the OS reduced-motion preference while Pochi reads, and freezes them all when the read is paused", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    setup("/cleanup", { jobs: READING, read: [] });
     await screen.findByRole("region", { name: "Taking shape" });
-    await waitFor(() =>
-      expect(document.documentElement.getAttribute("data-animations")).toBe("off"),
-    );
     const page = screen.getByRole("main");
     expect(page.querySelector(".animate-presence-breathe")).not.toBeNull();
     expect(page.querySelector(".animate-skeleton-shimmer")).not.toBeNull();
@@ -292,7 +293,6 @@ describe("Clean up page", () => {
     setup("/cleanup", {
       jobs: [{ accountId: "a1", jobId: "j1", status: "paused", processed: 41_200 }],
       read: [],
-      motion: "reduced",
     });
     await screen.findByText("Reading is paused: 41,200 emails read so far.");
     expect(screen.getByRole("main").querySelector('[class*="animate-"]')).toBeNull();

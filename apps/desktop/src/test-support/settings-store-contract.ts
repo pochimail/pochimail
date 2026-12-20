@@ -25,8 +25,6 @@ const settingsStoreChecks: readonly Check<SettingsStore>[] = [
         capabilities: { ...DEFAULT_APP_SETTINGS.capabilities, declutter: false },
         notifications: false,
         theme: "dark",
-        motion: "reduced",
-        scenes: false,
         locale: "ja",
         tidyCadence: "weekly",
         summaryShown: true,

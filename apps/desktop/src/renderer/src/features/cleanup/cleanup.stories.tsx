@@ -1,5 +1,4 @@
 import { Button } from "@pochimail/ui/components/button";
-import { ScenesProvider } from "@pochimail/ui/components/masthead";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ArrowLeftIcon } from "lucide-react";
@@ -115,16 +114,6 @@ export const OpenedMove = {
 };
 export const OpenedMoveLongName = {
   render: () => <Page title={`Archive 4,210 emails from ${LONG}`} note="1 sender" back />,
-};
-export const ScenesOff = {
-  ...Ready,
-  decorators: [
-    (Story: () => React.ReactElement) => (
-      <ScenesProvider scenes={false}>
-        <Story />
-      </ScenesProvider>
-    ),
-  ],
 };
 export const Narrow = {
   ...Ready,

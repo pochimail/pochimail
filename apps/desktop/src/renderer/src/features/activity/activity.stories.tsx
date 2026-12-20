@@ -1,5 +1,5 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { Masthead, MastheadTitle, ScenesProvider } from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
@@ -185,16 +185,6 @@ export const NothingYet = { render: () => <Empty /> };
 export const LoadFailed = { render: () => <Failed /> };
 export const RefreshFailed = { render: () => <Page rows={READY} stale /> };
 export const LongHistory = { render: () => <Page rows={MANY} scale={400} /> };
-export const ScenesOff = {
-  ...Ready,
-  decorators: [
-    (Story: () => React.ReactElement) => (
-      <ScenesProvider scenes={false}>
-        <Story />
-      </ScenesProvider>
-    ),
-  ],
-};
 export const Narrow = {
   ...Ready,
   decorators: [

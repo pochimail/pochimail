@@ -1,9 +1,4 @@
-import {
-  Masthead,
-  MastheadSay,
-  MastheadTitle,
-  ScenesProvider,
-} from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -31,13 +26,6 @@ describe("masthead", () => {
     expect(header?.getAttribute("data-u")).toBe("cleanup");
     expect(header?.querySelector("[data-slot=scene]")?.getAttribute("data-u")).toBe("cleanup");
     expect(header?.querySelectorAll("[data-far]").length).toBeGreaterThan(0);
-  });
-
-  // Guards: Scenes turned off in Settings still drawing a world, or losing the title with it.
-  it("drops the scene but keeps the title when scenes are off", () => {
-    render(<ScenesProvider scenes={false}>{page}</ScenesProvider>);
-    expect(document.querySelector("[data-slot=scene]")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "Clean up" })).toBeTruthy();
   });
 
   // Guards: the front gate drawn at page size, or a page masthead drawn at the front gate's size.

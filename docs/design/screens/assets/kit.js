@@ -1,4 +1,4 @@
-const UI = { dark: false, narrow: false, rm: false, os: "mac", scenes: true };
+const UI = { dark: false, narrow: false, rm: false, os: "mac" };
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const OS = {
   mac: { key: "⌘R", files: "Finder", label: "macOS" },

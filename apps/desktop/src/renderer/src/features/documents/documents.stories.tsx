@@ -1,5 +1,4 @@
 import { Button } from "@pochimail/ui/components/button";
-import { ScenesProvider } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
 import { actionText, saysText } from "./documents-copy.ts";
@@ -134,16 +133,6 @@ export const Narrow = {
       <div className="w-180">
         <Story />
       </div>
-    ),
-  ],
-};
-export const ScenesOff = {
-  ...Ready,
-  decorators: [
-    (Story: () => React.ReactElement) => (
-      <ScenesProvider scenes={false}>
-        <Story />
-      </ScenesProvider>
     ),
   ],
 };

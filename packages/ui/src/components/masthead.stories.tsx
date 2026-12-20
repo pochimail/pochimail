@@ -1,10 +1,5 @@
 import { Mascot } from "@pochimail/ui/components/mascot";
-import {
-  Masthead,
-  MastheadSay,
-  MastheadTitle,
-  ScenesProvider,
-} from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
 const meta = {
@@ -63,16 +58,6 @@ export const LongTitle: Story = {
   ),
 };
 export const LongTitleNarrow: Story = { ...LongTitle, decorators: [width(420)] };
-export const ScenesOff: Story = {
-  decorators: [
-    (Story) => (
-      <ScenesProvider scenes={false}>
-        <Story />
-      </ScenesProvider>
-    ),
-    width(1100),
-  ],
-};
 export const Gate: Story = {
   args: { u: "setup", size: "gate" },
   decorators: [width(1100)],

@@ -1,13 +1,7 @@
 import { SCENES } from "@pochimail/ui/illustrations/scenes";
 import type { Universe } from "@pochimail/ui/illustrations/tones";
 import { cn } from "@pochimail/ui/lib/utils";
-import * as React from "react";
-
-const ScenesContext = React.createContext(true);
-
-function ScenesProvider({ scenes, children }: { scenes: boolean; children: React.ReactNode }) {
-  return <ScenesContext value={scenes}>{children}</ScenesContext>;
-}
+import type * as React from "react";
 
 const DECKLE = Array.from(
   { length: 1200 / 14 + 1 },
@@ -65,24 +59,22 @@ function Scene({ u, size }: { u: Universe; size: MastheadSize }) {
 type MastheadProps = React.ComponentProps<"header"> & { u: Universe; size?: MastheadSize };
 
 function Masthead({ u, size = "page", className, children, ...props }: MastheadProps) {
-  const scenes = React.useContext(ScenesContext);
   return (
     <header
       data-slot="masthead"
       data-u={u}
       data-size={size}
-      data-scene={scenes ? "" : undefined}
       className={cn(
-        "group/masthead @container/masthead relative isolate overflow-hidden bg-card text-foreground data-scene:bg-(--u-wall) forced-colors:bg-[Canvas]",
+        "group/masthead @container/masthead relative isolate overflow-hidden bg-(--u-wall) text-foreground forced-colors:bg-[Canvas]",
         className,
       )}
       {...props}
     >
-      {scenes ? <Scene u={u} size={size} /> : null}
+      <Scene u={u} size={size} />
       <div
         className={cn(
           "relative flex max-w-160 flex-col px-10 pt-7 pb-8.5 @max-strip/masthead:max-w-none @max-strip/masthead:px-5 @max-strip/masthead:pb-7",
-          scenes && SIZES[size].body,
+          SIZES[size].body,
         )}
       >
         {children}
@@ -118,11 +110,4 @@ function MastheadSay({ pochi, className, children, ...props }: MastheadSayProps)
   );
 }
 
-export {
-  Masthead,
-  type MastheadProps,
-  MastheadSay,
-  type MastheadSayProps,
-  MastheadTitle,
-  ScenesProvider,
-};
+export { Masthead, type MastheadProps, MastheadSay, type MastheadSayProps, MastheadTitle };

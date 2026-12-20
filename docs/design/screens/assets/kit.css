@@ -181,9 +181,6 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .mast-scene .far-prop { display: inline; }
 .mast-body { max-width: none; }
 }
-.scenes-off .mast-scene { display: none; }
-.scenes-off .mast { padding-top: 28px; min-height: 0; background: var(--card); }
-.scenes-off .mast-edge { display: none; }
 
 .empty { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 18px; border-radius: 14px; background: color-mix(in srgb, var(--u-wall, var(--muted)) 70%, var(--card)); }
 .empty .obj { width: 56px; height: 56px; }
@@ -362,7 +359,6 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .mast::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: var(--u-far); z-index: -1; }
 @container (max-width: 699px) { .mast::before { display: none; } .mast-scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 11px; background: var(--u-far); z-index: -1; } .mast-scene svg { height: 104px; } }
 .mast-scene svg { height: 196px; }
-.scenes-off .mast::before { display: none; }
 .mast.compact { min-height: 128px; }
 .mast.compact .mast-scene svg { height: 128px; }
 .mast.compact::before { height: 13px; }

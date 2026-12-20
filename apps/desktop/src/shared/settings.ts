@@ -16,8 +16,6 @@ export interface AppSettings {
   readonly capabilities: Capabilities;
   readonly notifications: boolean;
   readonly theme: Theme;
-  readonly motion: Motion;
-  readonly scenes: boolean;
   readonly locale: UserLocale | null;
   readonly tidyCadence: TidyCadence;
   readonly summaryShown: boolean;
@@ -32,8 +30,6 @@ export const DEFAULT_TIDY_CADENCE: TidyCadence = "daily";
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
-export const MOTIONS = ["system", "reduced"] as const;
-export type Motion = (typeof MOTIONS)[number];
 export const SETTINGS_LOCALES = USER_LOCALES;
 
 export const CAPABILITIES = [
@@ -57,8 +53,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   capabilities: DEFAULT_CAPABILITIES,
   notifications: true,
   theme: "system",
-  motion: "system",
-  scenes: true,
   locale: null,
   tidyCadence: DEFAULT_TIDY_CADENCE,
   summaryShown: false,
@@ -79,7 +73,6 @@ export function normalizeSettings(raw: unknown): AppSettings {
   const row = isRecord(raw) ? raw : {};
   const autonomy = AUTONOMY_LEVELS.find((level) => level === row.autonomy);
   const theme = THEMES.find((value) => value === row.theme);
-  const motion = MOTIONS.find((value) => value === row.motion);
   const locale = SETTINGS_LOCALES.find((value) => value === row.locale) ?? null;
   const tidyCadence = TIDY_CADENCES.find((value) => value === row.tidyCadence);
   const saved = isRecord(row.capabilities) ? row.capabilities : {};
@@ -97,8 +90,6 @@ export function normalizeSettings(raw: unknown): AppSettings {
         ? row.notifications
         : DEFAULT_APP_SETTINGS.notifications,
     theme: theme ?? DEFAULT_APP_SETTINGS.theme,
-    motion: motion ?? DEFAULT_APP_SETTINGS.motion,
-    scenes: typeof row.scenes === "boolean" ? row.scenes : DEFAULT_APP_SETTINGS.scenes,
     locale,
     tidyCadence: tidyCadence ?? DEFAULT_TIDY_CADENCE,
     summaryShown: row.summaryShown === true,
