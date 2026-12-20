@@ -1,8 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
+import { ScanProgress } from "@pochimail/ui/components/scan-progress";
 import { segmentVariants } from "@pochimail/ui/components/storage-bar";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Archive, Lock, MailX, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
 export type ActivityEntry = OutputOf<"activity.list">["entries"][number];
@@ -103,7 +105,7 @@ function Trailing({
 function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
   const rest = entry.messageCount - entry.changedCount;
   return (
-    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @tablet:flex">
+    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @desktop:flex">
       {entry.changedCount > 0 ? (
         <span
           className={cn(segmentVariants({ pattern: "solid" }), "rounded-full")}
@@ -119,6 +121,36 @@ function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
     </span>
   );
 }
+
+function Glyph({ look, children }: { readonly look: boolean; readonly children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-md [&_svg]:size-4",
+        look ? "border border-dashed border-foreground-tertiary" : "bg-muted",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function When({ at, children }: { readonly at: string; readonly children: string }) {
+  return (
+    <time
+      dateTime={at}
+      className="hidden w-16 shrink-0 text-right text-ui tabular-nums text-muted-foreground @tablet:block"
+    >
+      {children}
+    </time>
+  );
+}
+
+const LINE = "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2";
+const TEXT = "flex min-w-0 flex-1 basis-56 items-center gap-4";
+const END = "flex flex-wrap items-center justify-end gap-x-3 gap-y-1 @tablet:min-w-60";
+const TITLE = "m-0 line-clamp-2 text-body font-semibold break-words";
 
 export function ActivityRow({
   entry,
@@ -137,43 +169,72 @@ export function ActivityRow({
   const detail = detailOf(entry, t);
   return (
     <li className="flex flex-col gap-2 border-b py-3">
-      <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-md",
-            look ? "border border-dashed border-foreground-tertiary" : "bg-muted",
-          )}
-        >
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="m-0 text-body font-semibold break-words">{titleOf(entry, t)}</p>
-          {look && entry.accounts < 2 ? null : (
-            <p className="m-0 text-ui text-muted-foreground">
-              {[
-                entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
-                look ? null : detail,
-              ]
-                .filter((part) => part !== null)
-                .join(" · ")}
-            </p>
-          )}
+      <div className={LINE}>
+        <div className={TEXT}>
+          <Glyph look={look}>
+            <Icon />
+          </Glyph>
+          <div className="min-w-0 flex-1">
+            <p className={TITLE}>{titleOf(entry, t)}</p>
+            {look && entry.accounts < 2 ? null : (
+              <p className="m-0 text-ui break-words text-muted-foreground">
+                {[
+                  entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
+                  look ? null : detail,
+                ]
+                  .filter((part) => part !== null)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
         </div>
-        <SplitMeter entry={entry} />
-        <time dateTime={entry.at} className="shrink-0 text-ui tabular-nums text-muted-foreground">
-          {time}
-        </time>
-        <div className="flex min-w-40 shrink-0 items-center justify-end gap-3">
-          <Trailing entry={entry} busy={busy} onUndo={onUndo} />
+        <div className="ml-auto flex shrink-0 items-center gap-4">
+          <SplitMeter entry={entry} />
+          <When at={entry.at}>{time}</When>
+          <div className={END}>
+            <Trailing entry={entry} busy={busy} onUndo={onUndo} />
+          </div>
         </div>
       </div>
       {look ? (
-        <p className="m-0 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-ui">
+        <p className="m-0 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-ui break-words">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           {detail}
         </p>
       ) : null}
+    </li>
+  );
+}
+
+export function UndoingRow({
+  entry,
+  time,
+}: {
+  readonly entry: ActivityEntry;
+  readonly time: string;
+}) {
+  const t = useT();
+  const title = t("activity.undoing.title", { count: entry.changedCount });
+  return (
+    <li aria-busy="true" className="flex flex-col gap-2 border-b py-3">
+      <div className={LINE}>
+        <div className={TEXT}>
+          <Glyph look={false}>
+            <Undo2 />
+          </Glyph>
+          <div className="min-w-0 flex-1">
+            <p className={TITLE}>{title}</p>
+            <p className="m-0 text-ui break-words text-muted-foreground">
+              {t("activity.undoing.detail")}
+            </p>
+          </div>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-4">
+          <ScanProgress className="w-30">{title}</ScanProgress>
+          <When at={entry.at}>{time}</When>
+          <div className={END} />
+        </div>
+      </div>
     </li>
   );
 }
