@@ -70,10 +70,7 @@ const open = async (path: string) => {
   render(<App workerClient={client} router={router} />);
 };
 
-const PAGES = [
-  ["/activity", "Activity"],
-  ["/settings", "Settings"],
-] as const;
+const PAGES = [["/activity", "Activity"]] as const;
 
 describe("screen titles", () => {
   it.each(PAGES)("puts one token h1 at the same inset on %s", async (path, title) => {
@@ -99,6 +96,7 @@ describe("screen titles", () => {
     ["/cleanup", "Clean up"],
     ["/type/notification", "Alert emails"],
     ["/documents", "Documents"],
+    ["/settings", "Settings"],
   ])("titles %s in the masthead that opens the page", async (path, title) => {
     await open(path);
     const heading = await screen.findByRole("heading", { level: 1, name: title });

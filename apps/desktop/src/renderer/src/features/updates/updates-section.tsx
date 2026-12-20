@@ -1,10 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
 import { useEffect, useState } from "react";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import type { CheckResult, UpdateState } from "#shared/update-calls.ts";
 import { useUpdates } from "./updates-context.tsx";
 
@@ -38,39 +37,34 @@ export function UpdatesSection() {
   };
 
   return (
-    <section aria-labelledby="settings-updates" className="flex flex-col gap-2">
-      <h2 id="settings-updates" className={cn("mx-1", SECTION_TITLE_CLASS)}>
-        {t("settings.updates")}
-      </h2>
-      <ul className="m-0 list-none rounded-2xl border border-border bg-card p-0">
-        <li className={SETTINGS_ROW}>
-          <span className="flex-1 text-body font-medium" aria-live="polite">
-            {statusText()}
-          </span>
-          {available === null ? (
-            <Button variant="secondary" size="sm" onClick={() => void checkNow()}>
-              {t("update.checkNow")}
-            </Button>
-          ) : (
-            <Button size="sm" onClick={() => void updates.download()}>
-              {t("update.download")}
-            </Button>
-          )}
-        </li>
-        <li className={SETTINGS_ROW}>
-          <span id="updates-auto-label" className="flex-1 text-body font-medium">
-            {t("update.auto")}
-          </span>
-          <Switch
-            aria-labelledby="updates-auto-label"
-            checked={state.autoCheck}
-            onCheckedChange={(autoCheck) => {
-              setState({ ...state, autoCheck });
-              void updates.setAutoCheck(autoCheck);
-            }}
-          />
-        </li>
-      </ul>
-    </section>
+    <SettingsSection id="settings-updates" title={t("settings.updates")}>
+      <li className={SETTINGS_ROW}>
+        <span className="min-w-48 flex-1 text-body font-medium" aria-live="polite">
+          {statusText()}
+        </span>
+        {available === null ? (
+          <Button variant="secondary" size="sm" onClick={() => void checkNow()}>
+            {t("update.checkNow")}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => void updates.download()}>
+            {t("update.download")}
+          </Button>
+        )}
+      </li>
+      <li className={SETTINGS_ROW}>
+        <span id="updates-auto-label" className="min-w-48 flex-1 text-body font-medium">
+          {t("update.auto")}
+        </span>
+        <Switch
+          aria-labelledby="updates-auto-label"
+          checked={state.autoCheck}
+          onCheckedChange={(autoCheck) => {
+            setState({ ...state, autoCheck });
+            void updates.setAutoCheck(autoCheck);
+          }}
+        />
+      </li>
+    </SettingsSection>
   );
 }
