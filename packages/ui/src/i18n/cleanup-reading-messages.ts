@@ -26,6 +26,17 @@ export const cleanupReadingMessages = {
     "cleanup.bar.unread.unknown": { text: "the rest", params: [] },
     "cleanup.moves.shaping": { text: "Taking shape", params: [] },
     "cleanup.move.wait": { text: "Wait", params: [] },
+    "cleanup.mast.loading": { text: "Looking over your moves.", params: [] },
+    "cleanup.next.read": { text: "When the read ends", params: [] },
+    "cleanup.next.read.settled": { text: "Moves are settled", params: [] },
+    "cleanup.next.read.settled.detail": {
+      text: "Biggest first, each one act on many senders",
+      params: [],
+    },
+    "cleanup.next.read.review": { text: "You review a move", params: [] },
+    "cleanup.next.read.review.detail": { text: "Every sender listed; set any to Keep", params: [] },
+    "cleanup.next.read.undo": { text: "You confirm, then Undo is there", params: [] },
+    "cleanup.next.read.undo.detail": { text: "For 30 days, in Activity", params: [] },
   },
   fr: {
     "cleanup.read": {
@@ -57,6 +68,23 @@ export const cleanupReadingMessages = {
     "cleanup.bar.unread.unknown": { text: "le reste", params: [] },
     "cleanup.moves.shaping": { text: "En train de prendre forme", params: [] },
     "cleanup.move.wait": { text: "Patienter", params: [] },
+    "cleanup.mast.loading": { text: "Je regarde vos rangements.", params: [] },
+    "cleanup.next.read": { text: "Quand la lecture se termine", params: [] },
+    "cleanup.next.read.settled": { text: "Les rangements sont prêts", params: [] },
+    "cleanup.next.read.settled.detail": {
+      text: "Les plus gros d’abord, un geste sur beaucoup d’expéditeurs",
+      params: [],
+    },
+    "cleanup.next.read.review": { text: "Vous passez un rangement en revue", params: [] },
+    "cleanup.next.read.review.detail": {
+      text: "Chaque expéditeur listé ; passez-en sur Conserver",
+      params: [],
+    },
+    "cleanup.next.read.undo": {
+      text: "Vous confirmez, puis l’annulation reste possible",
+      params: [],
+    },
+    "cleanup.next.read.undo.detail": { text: "Pendant 30 jours, dans Activité", params: [] },
   },
   ja: {
     "cleanup.read": { text: "これまでに{count, number}件を読みました", params: ["count"] },
@@ -82,5 +110,19 @@ export const cleanupReadingMessages = {
     "cleanup.bar.unread.unknown": { text: "残り", params: [] },
     "cleanup.moves.shaping": { text: "まとめ中", params: [] },
     "cleanup.move.wait": { text: "待機中", params: [] },
+    "cleanup.mast.loading": { text: "片付けの候補を確認しています。", params: [] },
+    "cleanup.next.read": { text: "読み終わったら", params: [] },
+    "cleanup.next.read.settled": { text: "片付けが決まります", params: [] },
+    "cleanup.next.read.settled.detail": {
+      text: "大きい順に、多くの送信者へひとつの操作",
+      params: [],
+    },
+    "cleanup.next.read.review": { text: "片付けを確認します", params: [] },
+    "cleanup.next.read.review.detail": {
+      text: "送信者をすべて表示。どれでも「残す」にできます",
+      params: [],
+    },
+    "cleanup.next.read.undo": { text: "確認したあとも取り消せます", params: [] },
+    "cleanup.next.read.undo.detail": { text: "30日間、アクティビティから", params: [] },
   },
 } as const;

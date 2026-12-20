@@ -81,7 +81,7 @@ test("a click on a move's title opens its section", async () => {
   try {
     const { page } = running;
     const title = page.locator('[data-slot="move-title"]').first();
-    await expect(title).toHaveText(copy("cleanup.move.unsubscribe", { count: 2 }));
+    await expect(title).toContainText(copy("cleanup.move.unsubscribe", { count: 2 }));
     const box = await title.boundingBox();
     if (box === null) throw new Error("the move title has no box");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

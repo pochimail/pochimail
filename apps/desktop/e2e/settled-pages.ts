@@ -13,12 +13,6 @@ export async function settledPages(page: Page): Promise<void> {
 }
 
 export async function settledSection(page: Page): Promise<void> {
-  await page.locator('[data-slot="pochi-line"]').waitFor();
-  await page.waitForFunction(
-    () =>
-      document
-        .querySelector('[data-slot="pochi-line"] [data-slot="pochi-presence"]')
-        ?.getAttribute("data-state") !== "thinking",
-  );
+  await page.locator('[data-slot="section-status"]:not([aria-busy="true"])').waitFor();
   await page.waitForFunction(() => document.querySelector("li[data-row] .animate-pulse") === null);
 }

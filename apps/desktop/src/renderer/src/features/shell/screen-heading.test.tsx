@@ -73,7 +73,6 @@ const open = async (path: string) => {
 const PAGES = [
   ["/activity", "Activity"],
   ["/settings", "Settings"],
-  ["/type/notification", "Alert emails"],
 ] as const;
 
 describe("screen titles", () => {
@@ -97,6 +96,8 @@ describe("screen titles", () => {
   // Guards: a v5 title losing its masthead, or the masthead not opening the page.
   it.each([
     ["/overview", "Overview"],
+    ["/cleanup", "Clean up"],
+    ["/type/notification", "Alert emails"],
     ["/documents", "Documents"],
   ])("titles %s in the masthead that opens the page", async (path, title) => {
     await open(path);
