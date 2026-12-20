@@ -3,6 +3,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { FolderControl } from "#renderer/lib/folder-control.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { actionText, saysText } from "./documents-copy.ts";
 import { DocumentsMasthead } from "./documents-masthead.tsx";
@@ -16,7 +17,6 @@ import {
   shownKind,
   summaryOf,
 } from "./documents-view.ts";
-import { FolderControl } from "./folder-control.tsx";
 import { Library } from "./library.tsx";
 import { SaveDialog } from "./save-dialog.tsx";
 import { useDocuments } from "./use-documents.ts";
