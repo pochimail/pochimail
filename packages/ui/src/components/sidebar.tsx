@@ -258,7 +258,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-inset"
       className={cn(
-        "min-h-0 min-w-0 overflow-y-auto bg-card shadow-(--paper-shadow) @min-phone:my-2 @min-phone:me-2 @min-phone:rounded-2xl @max-phone:row-start-2",
+        "min-h-0 min-w-0 overflow-y-auto bg-card shadow-(--paper-shadow) @min-phone:me-2 @min-phone:mb-2 @min-phone:rounded-2xl @max-phone:row-start-2",
         className,
       )}
       {...props}

@@ -68,7 +68,7 @@ export function SectionGroups({
     protected: fold("protected"),
   };
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {GROUP_ORDER.filter((confidence) => totals[confidence].senders > 0).map((confidence) => {
         const { pages, rows } = groups[confidence];
         return (

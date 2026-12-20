@@ -117,12 +117,12 @@ it("steps full sidebar, rail, edge-to-edge rail, tabs at 960/760/560 without rem
   }
 });
 
-it("lets the content sheet meet the sidebar with a gutter above, right and below (guards the old gap left of the sheet)", () => {
+it("lets the content sheet meet the sidebar and the title bar with a gutter only right and below (guards a gap left of or above the sheet)", () => {
   const { container } = render(<Frame />);
   const inset = container.querySelector("[data-slot=sidebar-inset]");
-  expect(inset?.className).toContain("@min-phone:my-2");
   expect(inset?.className).toContain("@min-phone:me-2");
-  expect(inset?.className).not.toMatch(/\bm-2\b|ms-2/);
+  expect(inset?.className).toContain("@min-phone:mb-2");
+  expect(inset?.className).not.toMatch(/\bm-2\b|ms-2|my-2|mt-2/);
   expect(inset?.className).toContain("@min-phone:rounded-2xl");
   expect(inset?.className).toContain("@max-phone:row-start-2");
   expect(inset?.className).toContain("overflow-y-auto");

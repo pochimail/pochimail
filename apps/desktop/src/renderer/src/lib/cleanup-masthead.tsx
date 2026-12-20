@@ -7,32 +7,29 @@ export function CleanupMasthead({
   title,
   note,
   words,
-  children,
+  aside,
 }: {
   readonly title: string;
   readonly note?: string | undefined;
   readonly words?: PochiWords | undefined;
-  readonly children?: ReactNode;
+  readonly aside?: ReactNode;
 }) {
   return (
     <Masthead u="cleanup">
-      <MastheadTitle>{title}</MastheadTitle>
-      {note !== undefined && (
-        <p className="m-0 mt-1 text-ui break-words text-muted-foreground">{note}</p>
-      )}
+      <MastheadTitle sub={note} aside={aside}>
+        {title}
+      </MastheadTitle>
       {words !== undefined && (
         <div aria-live="polite">
-          <MastheadSay pochi={<PochiPresence state={words.pose} size="sm" />}>
+          <MastheadSay
+            size="sm"
+            pochi={<PochiPresence state={words.pose} size="sm" />}
+            lead={words.detail}
+          >
             {words.title}
           </MastheadSay>
-          {words.detail !== undefined && (
-            <p className="m-0 mt-2 text-body break-words text-muted-foreground">{words.detail}</p>
-          )}
         </div>
       )}
-      {children}
     </Masthead>
   );
 }
-
-export const CLEANUP_BODY_CLASS = "flex min-w-0 flex-col gap-8 px-5 pt-6 pb-16 @tablet:px-10";

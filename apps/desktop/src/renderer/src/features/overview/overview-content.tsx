@@ -159,8 +159,8 @@ export function OverviewContent({
           </GlanceItem>
         )}
       </GlanceLine>
-      <div className="grid items-start gap-x-11 gap-y-10 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
-        <div className="flex min-w-0 flex-col gap-8 [grid-area:plan]">
+      <div className="grid items-start gap-x-10 gap-y-6.5 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
+        <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
           {today.items.length > 0 && (
             <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
           )}
@@ -191,7 +191,7 @@ export function OverviewContent({
             />
           )}
         </div>
-        <div className="flex min-w-0 flex-col gap-8 [grid-area:wait]">
+        <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
           <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} t={t} />
           {alongside !== undefined && <AlongsideAccounts t={t} />}
         </div>

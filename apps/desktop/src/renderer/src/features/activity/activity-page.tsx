@@ -8,6 +8,7 @@ import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { type ActivityShow, activityQuery } from "#renderer/lib/query/activity-query.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -86,14 +87,11 @@ export function ActivityPage() {
   return (
     <main className="@container flex w-full flex-col">
       <Masthead u="activity">
-        <MastheadTitle>{t("activity.title")}</MastheadTitle>
-        <p className="m-0 mt-1 text-ui break-words text-muted-foreground">
-          {t("activity.subtitle")}
-        </p>
+        <MastheadTitle sub={t("activity.subtitle")}>{t("activity.title")}</MastheadTitle>
       </Masthead>
-      <div className="flex min-w-0 flex-col gap-8 px-5 pt-6 pb-16 @tablet:px-10">
+      <PageBody page="activity">
         {list.isPending && (
-          <div role="status" aria-label={t("activity.loading")} className="flex flex-col gap-8">
+          <div role="status" aria-label={t("activity.loading")} className="flex flex-col gap-6">
             <Skeleton className="h-24 w-full max-w-88" />
             <RowsLoading />
           </div>
@@ -181,7 +179,7 @@ export function ActivityPage() {
             )}
           </>
         )}
-      </div>
+      </PageBody>
     </main>
   );
 }
