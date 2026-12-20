@@ -1,8 +1,7 @@
 import { SCENES } from "@pochimail/ui/illustrations/scenes";
+import type { Universe } from "@pochimail/ui/illustrations/tones";
 import { cn } from "@pochimail/ui/lib/utils";
 import * as React from "react";
-
-type Universe = keyof typeof SCENES;
 
 const ScenesContext = React.createContext(true);
 

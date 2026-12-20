@@ -24,7 +24,7 @@ export function GlanceItem({ className, children, ...props }: GlanceItemProps) {
     <li
       data-slot="glance-item"
       className={cn(
-        "group/glance relative flex min-w-0 items-start gap-2 border-border px-4 py-3 even:border-l max-@tablet:nth-[n+3]:border-t @tablet:not-first:border-l",
+        "group/glance relative flex min-w-0 items-start gap-2 border-border px-4 py-3 even:border-l max-@tablet:nth-[n+3]:border-t max-@tablet:odd:last:col-span-2 @tablet:not-first:border-l",
         "has-[a,button]:cursor-pointer has-[a,button]:hover:bg-accent has-focus-visible:ring-2 has-focus-visible:ring-ring",
         "[&_:is(a,button)]:block [&_button]:w-full [&_button]:text-left [&_:is(a,button)]:outline-none [&_:is(a,button)]:after:absolute [&_:is(a,button)]:after:inset-0 [&_:is(a,button)]:after:content-['']",
         className,
