@@ -71,7 +71,6 @@ const open = async (path: string) => {
 };
 
 const PAGES = [
-  ["/activity", "Activity"],
   ["/documents", "Documents"],
   ["/settings", "Settings"],
 ] as const;
@@ -99,6 +98,7 @@ describe("screen titles", () => {
     ["/overview", "Overview"],
     ["/cleanup", "Clean up"],
     ["/type/notification", "Alert emails"],
+    ["/activity", "Activity"],
   ])("titles %s in the masthead that opens the page", async (path, title) => {
     await open(path);
     const heading = await screen.findByRole("heading", { level: 1, name: title });

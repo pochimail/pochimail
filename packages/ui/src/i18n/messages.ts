@@ -1,3 +1,4 @@
+import { activityLogMessages } from "./activity-log-messages.ts";
 import { activityMessages } from "./activity-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
 import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
@@ -52,6 +53,7 @@ export const messages = {
   ...cleanupReadingMessages.en,
   ...waitingSheetMessages.en,
   ...activityMessages.en,
+  ...activityLogMessages.en,
   ...documentsMessages.en,
   ...documentsIssuerMessages.en,
   ...overviewMessages.en,
