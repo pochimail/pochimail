@@ -90,21 +90,16 @@ type MastheadTitleProps = React.ComponentProps<"h1"> & {
 
 function MastheadTitle({ sub, aside, className, ...props }: MastheadTitleProps) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3.5 gap-y-2">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1">
-        <h1
-          data-slot="masthead-title"
-          className={cn(
-            "m-0 min-w-0 text-title leading-heading text-balance break-words",
-            className,
-          )}
-          {...props}
-        />
-        {sub !== undefined && (
-          <span className="min-w-0 text-ui break-words text-muted-foreground">{sub}</span>
-        )}
-      </div>
-      {aside}
+    <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+      <h1
+        data-slot="masthead-title"
+        className={cn("m-0 min-w-0 text-title leading-heading text-balance break-words", className)}
+        {...props}
+      />
+      {sub !== undefined && (
+        <span className="min-w-0 text-ui break-words text-muted-foreground">{sub}</span>
+      )}
+      {aside !== undefined && <div className="ms-auto">{aside}</div>}
     </div>
   );
 }
