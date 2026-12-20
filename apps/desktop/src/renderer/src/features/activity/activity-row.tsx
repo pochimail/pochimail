@@ -105,7 +105,7 @@ function Trailing({
 function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
   const rest = entry.messageCount - entry.changedCount;
   return (
-    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @tablet:flex">
+    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @desktop:flex">
       {entry.changedCount > 0 ? (
         <span
           className={cn(segmentVariants({ pattern: "solid" }), "rounded-full")}
