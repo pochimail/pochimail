@@ -52,7 +52,7 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 | Numbers arrive | Count up once from 0 (600ms) |
 | Storage settles | The bar shows what stays against what can be deleted ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)) |
 | Clean up, then undo | Row folds away (260ms); dark Undo toast for 5s; Undo unfolds the row |
-| Scan, total unknown | A short segment glides along the sidebar's scan hairline, the only scan bar (2.4s); dashed and still without motion |
+| Scan, total unknown | A short segment glides along the sidebar's 3px scan bar, the only scan bar (2.4s); dashed and still without motion |
 | Loading | A skeleton shimmers (1.6s sweep); still with reduced motion |
 | Pochi present | Breathes (5.2s), blinks (5.3s); leans toward a row (700ms spring, back in 900ms); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
 | Pochi idle flourish | Glance, nod or tilt (800ms) every 9–18s |

@@ -74,7 +74,9 @@ function Frame({
         <SidebarLayout>
           <Sidebar>
             <SidebarHeader>
-              <SidebarBrand>Pochimail</SidebarBrand>
+              <SidebarBrand>
+                <span className="@min-phone:@max-desktop:sr-only">Pochimail</span>
+              </SidebarBrand>
               <AccountSwitcher>
                 <AccountSwitcherTrigger aria-label={`Account: ${current}`}>
                   <UsersIcon aria-hidden="true" />
@@ -97,7 +99,7 @@ function Frame({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
                     <PlusIcon aria-hidden="true" />
-                    Add another account
+                    Add an account…
                   </DropdownMenuItem>
                 </AccountSwitcherContent>
               </AccountSwitcher>

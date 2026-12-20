@@ -8,8 +8,12 @@ export const scanWords = (words: ScanLineWords, now: number, locale: string, t: 
       return t("scan.line.never");
     case "checked":
       return t("scan.line.checked", { when: sinceLabel(words.at, now, locale, t) });
-    case "done":
-      return t("scan.line.done", { count: words.count });
+    case "done": {
+      const when = sinceLabel(words.at, now, locale, t);
+      return words.fresh === null || words.fresh === 0
+        ? t("scan.line.checked", { when })
+        : t("scan.line.done", { when, count: words.fresh });
+    }
     case "reading":
       return t("scan.line.reading");
     case "paused":

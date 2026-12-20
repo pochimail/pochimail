@@ -56,7 +56,7 @@ function SidebarLayout({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-layout"
       className={cn(
-        "grid h-full min-h-0 grid-cols-[4.5rem_minmax(0,1fr)] bg-background text-foreground @min-desktop:grid-cols-[16rem_minmax(0,1fr)] @max-phone:grid-cols-[minmax(0,1fr)] @max-phone:grid-rows-[auto_minmax(0,1fr)_auto]",
+        "grid h-full min-h-0 grid-cols-[4rem_minmax(0,1fr)] bg-background text-foreground @min-desktop:grid-cols-[16rem_minmax(0,1fr)] @max-phone:grid-cols-[minmax(0,1fr)] @max-phone:grid-rows-[auto_minmax(0,1fr)_auto]",
         className,
       )}
       {...props}
@@ -69,7 +69,7 @@ function Sidebar({ className, ...props }: React.ComponentProps<"aside">) {
     <aside
       data-slot="sidebar"
       className={cn(
-        "flex min-h-0 flex-col bg-sidebar text-sidebar-foreground border-e border-border @max-phone:contents",
+        "flex min-h-0 flex-col bg-sidebar text-sidebar-foreground @max-phone:contents",
         className,
       )}
       {...props}
@@ -82,7 +82,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-header"
       className={cn(
-        "flex flex-col gap-3 p-3 @max-phone:row-start-1 @max-phone:flex-row @max-phone:items-center @max-phone:justify-between @max-phone:border-b @max-phone:border-border @max-phone:bg-sidebar",
+        "flex flex-col gap-3 p-3 @max-desktop:px-2.5 @max-phone:row-start-1 @max-phone:flex-row @max-phone:items-center @max-phone:justify-between @max-phone:border-b @max-phone:border-border @max-phone:bg-sidebar",
         className,
       )}
       {...props}
@@ -94,7 +94,10 @@ function SidebarBrand({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="sidebar-brand"
-      className={cn("px-2 font-semibold text-section @min-phone:@max-desktop:hidden", className)}
+      className={cn(
+        "flex items-center gap-2.5 px-2 font-semibold text-body @max-desktop:justify-center @max-desktop:px-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -105,7 +108,7 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"nav">) {
     <nav
       data-slot="sidebar-content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @min-desktop:[@media(max-height:45rem)]:gap-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
+        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @max-desktop:px-2.5 @min-desktop:[@media(max-height:45rem)]:gap-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
         className,
       )}
       {...props}
@@ -177,7 +180,7 @@ function SidebarMenuItem({
 }
 
 const sidebarMenuButtonVariants = cva(
-  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-3 rounded-md px-2 text-start text-body outline-hidden transition-colors duration-(--duration-press) hover:bg-background/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-background aria-[current=page]:font-medium aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
+  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-ui outline-hidden transition-[background-color,box-shadow] duration-(--duration-press) hover:bg-card/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:shadow-(--paper-shadow) aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground aria-[current=page]:[&_svg]:text-foreground @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
   {
     variants: {
       tone: {
@@ -255,7 +258,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-inset"
       className={cn(
-        "min-h-0 min-w-0 overflow-y-auto bg-card @min-tablet:m-2 @min-tablet:rounded-2xl @max-phone:row-start-2",
+        "min-h-0 min-w-0 overflow-y-auto bg-card shadow-(--paper-shadow) @min-phone:my-2 @min-phone:me-2 @min-phone:rounded-2xl @max-phone:row-start-2",
         className,
       )}
       {...props}

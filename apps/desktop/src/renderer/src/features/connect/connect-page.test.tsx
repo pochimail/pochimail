@@ -320,7 +320,7 @@ describe("Connect screen", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Manage accounts" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/settings"));
     await userEvent.click(await screen.findByRole("button", { name: /Account:/ }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Add another account" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add an account…" }));
     expect(await screen.findByRole("dialog", { name: "Add an account" })).toBeTruthy();
   });
 

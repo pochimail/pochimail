@@ -2,7 +2,7 @@ export const scanMessages = {
   en: {
     "scan.line.never": { text: "Nothing checked yet", params: [] },
     "scan.line.checked": { text: "Checked {when}", params: ["when"] },
-    "scan.line.done": { text: "Done · {count, number} emails", params: ["count"] },
+    "scan.line.done": { text: "Checked {when} · {count, number} new", params: ["when", "count"] },
     "scan.line.reading": { text: "Reading", params: [] },
     "scan.line.paused": { text: "Paused", params: [] },
     "scan.line.offline": { text: "Offline. I’ll pick up when you’re back.", params: [] },
@@ -39,7 +39,10 @@ export const scanMessages = {
   fr: {
     "scan.line.never": { text: "Rien n’a encore été vérifié", params: [] },
     "scan.line.checked": { text: "Vérifié {when}", params: ["when"] },
-    "scan.line.done": { text: "Terminé · {count, number} emails", params: ["count"] },
+    "scan.line.done": {
+      text: "Vérifié {when} · {count, number} nouveaux",
+      params: ["when", "count"],
+    },
     "scan.line.reading": { text: "Lecture en cours", params: [] },
     "scan.line.paused": { text: "En pause", params: [] },
     "scan.line.offline": { text: "Hors ligne. Je reprendrai à votre retour.", params: [] },
@@ -76,7 +79,7 @@ export const scanMessages = {
   ja: {
     "scan.line.never": { text: "まだ確認していません", params: [] },
     "scan.line.checked": { text: "{when}に確認", params: ["when"] },
-    "scan.line.done": { text: "完了 · {count, number}件", params: ["count"] },
+    "scan.line.done": { text: "{when}に確認 · 新着{count, number}件", params: ["when", "count"] },
     "scan.line.reading": { text: "読み込み中", params: [] },
     "scan.line.paused": { text: "一時停止中", params: [] },
     "scan.line.offline": { text: "オフラインです。接続が戻ったら再開します。", params: [] },
