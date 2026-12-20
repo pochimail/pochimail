@@ -12,6 +12,7 @@ type Fake = {
   readonly address?: string;
   readonly settingsFail?: boolean;
   readonly scenes?: boolean;
+  readonly locale?: "en" | "fr" | "ja";
   readonly models?: OutputOf<"models.status">;
 };
 
@@ -58,6 +59,7 @@ const fakeWorker = (fake: Fake = {}) => {
           },
           notifications: true,
           scenes: fake.scenes ?? true,
+          locale: fake.locale ?? "en",
         };
       },
       "settings.update": () => undefined,
@@ -224,3 +226,11 @@ export const SetupSettingsError = {
   ),
 };
 export const SetupPhone = { ...SetupConnected, decorators: [width(390)] };
+export const ConnectFrench = {
+  render: () => <Onboarding path="/connect" fake={{ locale: "fr" }} />,
+  decorators: [width(720)],
+};
+export const SetupJapanese = {
+  render: () => <Onboarding path="/setup" fake={{ address: "me@example.com", locale: "ja" }} />,
+  decorators: [width(720)],
+};

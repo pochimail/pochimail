@@ -1,5 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -66,14 +67,12 @@ export function SetupPage() {
           <SetupForm initial={settings.data.capabilities} onPhase={setPhase} />
         ) : null}
         {settings.isError ? (
-          <div className="flex flex-col items-center gap-3">
-            <p role="alert" className="m-0 text-ui text-destructive">
-              {t("setup.settingsError")}
-            </p>
-            <Button variant="secondary" onClick={() => void settings.refetch()}>
-              {t("setup.retry")}
-            </Button>
-          </div>
+          <EmptyState
+            role="alert"
+            object="envelope"
+            title={t("setup.settingsError")}
+            action={{ label: t("setup.retry"), onClick: () => void settings.refetch() }}
+          />
         ) : null}
         <GateNext t={t}>
           <ConnectStep state="done" t={t} />
