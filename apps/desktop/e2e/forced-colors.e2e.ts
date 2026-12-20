@@ -15,7 +15,7 @@ const marks: Mark[] = [
     property: "fill",
     system: "CanvasText",
   },
-  ...(["archive", "unsubscribe", "trash"] as const).map(
+  ...(["archive", "unsubscribe", "trash", "canGo"] as const).map(
     (act): Mark => ({
       entry: "data:SpaceBar",
       selector: `pattern[id$="-${act}"] rect >> nth=-1`,

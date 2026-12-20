@@ -28,6 +28,8 @@ export function MailBar({
       : [];
   return (
     <SpaceBar
+      size="lg"
+      keys="columns"
       total={cleanup.emails + rest}
       segments={[
         ...cleanup.bar.map((part) => ({

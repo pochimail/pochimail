@@ -51,13 +51,15 @@ export const Dark: Story = { decorators: [darkDecorator] };
 export const EveryAct: Story = {
   args: {
     total: 106762,
-    segments: [...mailbox, segment("kept", "Kept", 1880)],
+    segments: [...mailbox, segment("kept", "Kept", 1880), segment("canGo", "Can go", 940)],
     children: "Every act, each with its own pattern.",
   },
 };
 export const EveryActDark: Story = { ...EveryAct, decorators: [darkDecorator] };
 export const WithNotes: Story = {
   args: {
+    size: "lg",
+    keys: "columns",
     segments: mailbox.map((each, index) => ({
       ...each,
       note:

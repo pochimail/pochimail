@@ -92,7 +92,7 @@ it("GrowthLine labels both ends, rings today and marks a pick with a diamond", (
 
 // Guards: two acts drawn alike, so the bar cannot be read without color.
 it("SpaceBar draws every act its own way, on screen and in forced colors, sized by its share", () => {
-  const acts = ["archive", "unsubscribe", "trash", "call", "stays", "kept"] as const;
+  const acts = ["archive", "unsubscribe", "trash", "canGo", "call", "stays", "kept"] as const;
   const { container } = render(
     <SpaceBar
       total={1000}
@@ -126,7 +126,7 @@ it("SpaceBar draws every act its own way, on screen and in forced colors, sized 
   expect(segments.map((rect) => rect.getAttribute("data-pattern"))).toEqual([...acts]);
   expect(new Set(segments.map((rect) => look(rect, false))).size).toBe(acts.length);
   expect(new Set(segments.map((rect) => look(rect, true))).size).toBe(acts.length);
-  expect(segments[0]?.getAttribute("width")).toBe("40");
+  expect(segments[0]?.closest<HTMLElement>("[data-segment]")?.style.flexBasis).toBe("10%");
 });
 
 const extremes = [
@@ -204,25 +204,34 @@ it("BarChart keeps a small value visible and every bar wide enough", () => {
   expect(bars.every((bar) => Number(bar.getAttribute("width")) > 0)).toBe(true);
 });
 
-// Guards: a sliver of space disappearing, or a dominant share pushing the other segment past the end of the bar.
-it("SpaceBar keeps a tiny segment visible and never overflows the bar", () => {
+// Guards: a sliver of space disappearing, a dominant share pushing the rest past the end, or an empty mailbox drawing NaN.
+it("SpaceBar keeps a tiny segment visible, never overflows and stays valid when empty", () => {
   const { container } = render(
     <SpaceBar
       total={100}
       segments={[
         { id: "s", label: "Stays", value: 0.01, valueLabel: "1 MB", pattern: "stays" },
-        { id: "g", label: "Can go", value: 99.99, valueLabel: "99 GB", pattern: "trash" },
+        { id: "g", label: "Can go", value: 99.99, valueLabel: "99 GB", pattern: "canGo" },
         { id: "o", label: "Over", value: 500, valueLabel: "x", pattern: "stays" },
       ]}
     >
       Space
     </SpaceBar>,
   );
-  const [, ...segments] = container.querySelectorAll("svg > rect");
-  const widths = segments.map((r) => Number(r.getAttribute("width")));
-  const ends = segments.map((r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width")));
-  expect(Math.min(...widths)).toBeGreaterThan(7);
-  expect(Math.max(...ends)).toBeLessThanOrEqual(400.001);
+  const segments = [...container.querySelectorAll<HTMLElement>("[data-segment]")];
+  const shares = segments.map((segment) => Number.parseFloat(segment.style.flexBasis));
+  expect(segments.every((segment) => segment.classList.contains("min-w-0.75"))).toBe(true);
+  expect(shares.reduce((sum, share) => sum + share, 0)).toBeLessThanOrEqual(100.001);
+  const empty = render(
+    <SpaceBar
+      total={0}
+      segments={[{ id: "z", label: "Stays", value: 0, valueLabel: "0", pattern: "stays" }]}
+    >
+      Space
+    </SpaceBar>,
+  );
+  expect(empty.container.querySelectorAll("[data-segment]")).toHaveLength(0);
+  expect(empty.container.innerHTML).not.toMatch(/NaN|Infinity/);
 });
 
 // Guards: Pochi's pick told apart by sage alone (WCAG 1.4.1): a stripe, a diamond or an outline must come with it.
