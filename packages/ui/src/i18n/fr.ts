@@ -6,6 +6,7 @@ import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
+import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
@@ -41,6 +42,7 @@ export const fr = {
   ...activityMessages.fr,
   ...documentsMessages.fr,
   ...documentsIssuerMessages.fr,
+  ...documentsStatesMessages.fr,
   ...overviewMessages.fr,
   ...overviewPlanMessages.fr,
   ...overviewGlanceMessages.fr,

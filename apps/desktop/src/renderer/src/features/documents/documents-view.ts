@@ -83,11 +83,28 @@ export function pochiSays(input: {
   if (unsaved === 0) return pochi({ kind: "all-saved", count }, "sleepy");
   return needsFolder
     ? pochi({ kind: "choose-folder", count: unsaved }, "idle", "choose-folder")
-    : pochi({ kind: "unsaved", count: unsaved }, "idle", "save");
+    : pochi({ kind: "unsaved", count: unsaved }, "docs", "save");
+}
+
+export type Sheet = "loading" | "error" | "no-account" | "reading" | "empty" | "library";
+
+export function sheetOf(input: {
+  readonly status: ReturnType<typeof loadStatus>;
+  readonly found: Kinds | undefined;
+}): Sheet {
+  if (input.status !== "ready") return input.status;
+  if (input.found === undefined) return "loading";
+  const { count, unread } = summaryOf(input.found);
+  if (count > 0) return "library";
+  return unread > 0 ? "reading" : "empty";
+}
+
+export function pickedKind(kinds: readonly KindRow[]): DocumentKind | undefined {
+  return kinds.find((kind) => unsavedIn(kind) > 0)?.kind;
 }
 
 export function firstKind(kinds: readonly KindRow[]): DocumentKind | undefined {
-  return (kinds.find((kind) => unsavedIn(kind) > 0) ?? kinds.find((kind) => kind.count > 0))?.kind;
+  return pickedKind(kinds) ?? kinds.find((kind) => kind.count > 0)?.kind;
 }
 
 export function shownKind(kinds: readonly KindRow[], asked: DocumentKind | undefined) {

@@ -72,7 +72,6 @@ const open = async (path: string) => {
 
 const PAGES = [
   ["/activity", "Activity"],
-  ["/documents", "Documents"],
   ["/settings", "Settings"],
   ["/type/notification", "Alert emails"],
 ] as const;
@@ -95,10 +94,13 @@ describe("screen titles", () => {
     expect(heading.className).not.toContain("text-4xl");
   });
 
-  // Guards: the Overview title losing its masthead, or the masthead not opening the page.
-  it("titles /overview in the masthead that opens the page", async () => {
-    await open("/overview");
-    const heading = await screen.findByRole("heading", { level: 1, name: "Overview" });
+  // Guards: a v5 title losing its masthead, or the masthead not opening the page.
+  it.each([
+    ["/overview", "Overview"],
+    ["/documents", "Documents"],
+  ])("titles %s in the masthead that opens the page", async (path, title) => {
+    await open(path);
+    const heading = await screen.findByRole("heading", { level: 1, name: title });
     const masthead = heading.closest('[data-slot="masthead"]');
     expect(masthead).not.toBeNull();
     expect(heading.closest("main")?.firstElementChild).toBe(masthead);

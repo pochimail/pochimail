@@ -362,6 +362,30 @@ describe("documents screen", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Save all/u })).toBeNull();
+    const next = screen.getByRole("region", { name: "When the read ends" });
+    expect(within(next).getByText("1,200 emails with a document left")).toBeTruthy();
+    expect(within(next).getByRole("listitem", { current: "step" }).textContent).toContain(
+      "I read your email",
+    );
+  });
+
+  // Guards: a page that ends blank before the first document, or a second way on beside the folder control.
+  it("shows what will appear when nothing is found yet", async () => {
+    setup({ kinds: library([]) });
+    const empty = await screen.findByRole("region", { name: "Issuers appear here, one row each" });
+    expect(within(empty).queryByRole("button")).toBeNull();
+    expect(page().querySelector('[data-slot="masthead"]')?.getAttribute("data-u")).toBe(
+      "documents",
+    );
+  });
+
+  // Guards: Pochi's pick on a kind with nothing left to save, or on more than one kind.
+  it("stamps only the first kind with something left to save", async () => {
+    setup();
+    await screen.findByRole("button", { name: /^Invoices \d/u });
+    const stamps = page().querySelectorAll('[data-slot="stamp-tag"]');
+    expect(stamps).toHaveLength(1);
+    expect(stamps[0]?.closest('[data-slot="kind-card"]')?.textContent).toContain("Invoices");
   });
 
   it("sleeps when everything is saved and when there is nothing yet", async () => {
@@ -435,6 +459,9 @@ describe("documents screen", () => {
     await user.click(await screen.findByRole("button", { name: "Change the folder for Tickets" }));
     expect(await screen.findByText("I could not keep that folder. Choose it again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Choose again…" }).parentElement?.className,
+    ).toContain("border-dashed");
     await user.click(screen.getByRole("button", { name: /^Invoices \d/u }));
     await vi.waitFor(() =>
       expect(screen.queryByText("I could not keep that folder. Choose it again.")).toBeNull(),

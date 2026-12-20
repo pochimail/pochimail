@@ -1,5 +1,6 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { MonthStrip, MonthStripLabel, MonthStripMark } from "@pochimail/ui/components/month-strip";
 import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
@@ -16,6 +17,7 @@ const LEGEND = [
 ] as const;
 
 const QUARTERS = [0, 3, 6, 9] as const;
+const LOADING_ROWS = ["first", "second", "third"] as const;
 
 export function IssuerSection({
   kind,
@@ -80,7 +82,13 @@ export function IssuerSection({
           </PillRadioGroup>
         )}
       </header>
-      {loading && <Skeleton role="status" aria-label={t("documents.loading")} className="h-40" />}
+      {loading && (
+        <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-3">
+          {LOADING_ROWS.map((row) => (
+            <Skeleton key={row} className="h-16" />
+          ))}
+        </div>
+      )}
       {failed && (
         <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
           {t("documents.error.title")}
@@ -141,13 +149,17 @@ export function IssuerSection({
                 {t(key)}
               </li>
             ))}
+            <li className="basis-full">{t("documents.legend.how")}</li>
           </ul>
         </>
       )}
       {!loading && !failed && issuers.length === 0 && year !== undefined && (
-        <p className="m-0 text-ui text-muted-foreground">
-          {t("documents.issuers.empty", { year })}
-        </p>
+        <EmptyState
+          size="panel"
+          object="cabinet"
+          title={t("documents.issuers.empty", { year })}
+          description={t("documents.issuers.empty.body")}
+        />
       )}
     </section>
   );

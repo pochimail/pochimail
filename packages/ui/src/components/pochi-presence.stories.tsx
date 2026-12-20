@@ -20,6 +20,7 @@ export const Celebrate: Story = { args: { state: "celebrate" } };
 export const Sleepy: Story = { args: { state: "sleepy" } };
 export const SignedOut: Story = { args: { state: "signedOut" } };
 export const Offline: Story = { args: { state: "offline" } };
+export const Docs: Story = { args: { state: "docs" } };
 
 export const IdleDark: Story = { args: { state: "idle" }, decorators: [darkDecorator] };
 export const ThinkingDark: Story = { args: { state: "thinking" }, decorators: [darkDecorator] };

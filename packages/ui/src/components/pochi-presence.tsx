@@ -12,7 +12,8 @@ type PochiState =
   | "celebrate"
   | "sleepy"
   | "signedOut"
-  | "offline";
+  | "offline"
+  | "docs";
 
 type PochiPresenceProps = Omit<React.ComponentProps<"span">, "children"> &
   Pick<MascotProps, "size" | "animations"> &
@@ -32,6 +33,7 @@ const poseOf: Record<PochiState, PochiPose> = {
   sleepy: "sleepy",
   signedOut: "signedout",
   offline: "offline",
+  docs: "docs",
 };
 
 const bodyAnimation: Record<PochiState, string | undefined> = {
@@ -42,6 +44,7 @@ const bodyAnimation: Record<PochiState, string | undefined> = {
   sleepy: "animate-presence-breathe-slow",
   signedOut: "animate-presence-breathe",
   offline: "animate-presence-breathe-slow",
+  docs: "animate-presence-breathe",
 };
 
 const stillBreath = (state: PochiState) =>
