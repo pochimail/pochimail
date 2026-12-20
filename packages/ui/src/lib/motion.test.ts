@@ -105,7 +105,7 @@ describe("motion catalog timings", () => {
       Number(/--animate-skeleton-shimmer: [\w-]+ ([\d.]+)s linear /.exec(css)?.[1]) * 1000,
       "skeleton-shimmer",
     ).toBe(MOTION.skeletonShimmerMs);
-    for (const name of ["presence-hop"])
+    for (const name of ["presence-hop", "presence-shadow-hop"])
       expect(Number(new RegExp(`--animate-${name}: [\\w-]+ (\\d+)ms `).exec(css)?.[1]), name).toBe(
         MOTION.presenceHopMs,
       );
@@ -119,6 +119,9 @@ describe("motion catalog timings", () => {
       new RegExp(`"flap-open"\\]\\) \\{\\n  transition: transform ${MOTION.flapMs}ms`),
     );
     expect(css).toContain(`[data-layer="letter"] {\n  transition: transform ${MOTION.letterMs}ms`);
+    expect(css).toContain(
+      `[data-state="celebrate"][data-animated="true"] [data-slot="pochi"] [data-layer="shadow"] {\n  animation: var(--animate-presence-shadow-hop);`,
+    );
     expect(css).toMatch(
       new RegExp(
         `\\[data-animated="false"\\] \\[data-slot="pochi"\\] \\[data-layer\\] \\{\\n  transition: opacity ${MOTION.reducedFadeMs}ms linear;\\n  animation: none;`,

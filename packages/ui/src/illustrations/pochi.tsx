@@ -113,9 +113,10 @@ type FigureProps = Omit<React.ComponentProps<"svg">, "children"> & {
   lod: Lod;
   edge: number;
   baked: boolean;
+  bodyClassName?: string | undefined;
 };
 
-function Figure({ pose, c, lod, edge, baked, className, ...props }: FigureProps) {
+function Figure({ pose, c, lod, edge, baked, bodyClassName, className, ...props }: FigureProps) {
   const row: PoseRow = POSES[pose];
   const layer: LayerProps = {
     c,
@@ -134,6 +135,7 @@ function Figure({ pose, c, lod, edge, baked, className, ...props }: FigureProps)
     >
       <Defs id={layer.id} />
       <ellipse
+        data-layer="shadow"
         cx="120"
         cy="204"
         rx="80"
@@ -149,12 +151,18 @@ function Figure({ pose, c, lod, edge, baked, className, ...props }: FigureProps)
           baked ? (row.tilt ?? "none") : `var(--pochi-tilt, ${row.tilt ?? "none"})`,
         )}
       >
-        <Hands {...layer} />
-        <OpenFlap {...layer} />
-        <Body {...layer} edge={edge} />
-        <Stamp {...layer} />
-        <Face {...layer} />
-        <Props {...layer} />
+        <g
+          data-slot="pochi-body"
+          className={bodyClassName}
+          style={{ transformBox: "view-box", transformOrigin: "120px 204px" }}
+        >
+          <Hands {...layer} />
+          <OpenFlap {...layer} />
+          <Body {...layer} edge={edge} />
+          <Stamp {...layer} />
+          <Face {...layer} />
+          <Props {...layer} />
+        </g>
       </g>
     </svg>
   );
@@ -166,7 +174,7 @@ function Pochi({ lod = "std", ...props }: PochiProps) {
   return <Figure data-slot="pochi" c={FELT_VAR} lod={lod} edge={2.5} baked={false} {...props} />;
 }
 
-type PochiStillProps = Omit<FigureProps, "c" | "lod" | "edge" | "baked"> & {
+type PochiStillProps = Omit<FigureProps, "c" | "lod" | "edge" | "baked" | "bodyClassName"> & {
   theme: keyof typeof FELT_HEX;
   lod?: Lod;
 };

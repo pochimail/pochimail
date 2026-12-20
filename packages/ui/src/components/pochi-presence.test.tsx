@@ -12,9 +12,11 @@ function stage(props: PochiPresenceProps, animations = true) {
     </MotionProvider>,
   );
   const root = container.querySelector<HTMLElement>('[data-slot="pochi-presence"]');
-  const body = container.querySelector<HTMLElement>('[data-slot="pochi-presence-body"]');
+  const body = container.querySelector('[data-slot="pochi-body"]');
+  const loops = body?.getAttribute("class")?.match(/animate-[\w-]+/g) ?? [];
+  const shadow = container.querySelector('[data-layer="shadow"]');
   const shown = container.querySelector<SVGElement>('[data-slot="pochi"]')?.dataset.pose;
-  return { container, root, body, shown };
+  return { container, root, body, loops, shadow, shown };
 }
 
 describe("PochiPresence states", () => {
@@ -28,9 +30,18 @@ describe("PochiPresence states", () => {
     ["offline", "offline", "animate-presence-breathe-slow"],
     ["docs", "docs", "animate-presence-breathe"],
   ] as const)("%s shows the %s pose and plays %s", (state, pose, animation) => {
-    const { body, shown } = stage({ state });
+    const { loops, shown } = stage({ state });
     expect(shown).toBe(pose);
-    expect(body?.className).toContain(animation);
+    expect(loops).toEqual([animation]);
+  });
+
+  // Guards: the ground shadow hopping and breathing with the body instead of staying on the ground.
+  it("keeps the shadow on the ground while the body hops", () => {
+    const { root, body, shadow } = stage({ state: "celebrate" });
+    expect(shadow).not.toBeNull();
+    expect(body?.contains(shadow ?? null)).toBe(false);
+    expect(root?.contains(shadow ?? null)).toBe(true);
+    expect(root?.dataset.animated).toBe("true");
   });
 
   it("rests as idle without a state", () => {
@@ -68,8 +79,8 @@ describe("PochiPresence states", () => {
   ] as const)(
     "%s is upright with Animations off, only breathes, and only the pose fades",
     (state, breath) => {
-      const { root, body } = stage({ state }, false);
-      expect(body?.className.match(/animate-[\w-]+/g)).toEqual([breath]);
+      const { root, loops } = stage({ state }, false);
+      expect(loops).toEqual([breath]);
       expect(root?.style.transform).toBe("");
       expect(root?.style.getPropertyValue("--pochi-tilt")).toBe("none");
       expect(root?.dataset.animated).toBe("false");
@@ -86,8 +97,8 @@ describe("PochiPresence states", () => {
           removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     );
-    const { root, body } = stage({ state: "celebrate" });
-    expect(body?.className.match(/animate-[\w-]+/g)).toEqual(["animate-presence-breathe"]);
+    const { root, loops } = stage({ state: "celebrate" });
+    expect(loops).toEqual(["animate-presence-breathe"]);
     expect(root?.style.transform).toBe("");
   });
 });
