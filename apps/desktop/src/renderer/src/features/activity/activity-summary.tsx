@@ -58,7 +58,7 @@ export function ActivitySummary({
           <span>{t("activity.today")}</span>
         </p>
       </div>
-      <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground @tablet:col-span-2">
+      <p className="m-0 hidden flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground @tablet:col-span-2 @desktop:flex">
         <span className="inline-flex items-center gap-1.5">
           <Swatch pattern="solid" />
           {t("activity.legend.changed")}
