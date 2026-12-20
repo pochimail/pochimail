@@ -1,8 +1,8 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { CLEANUP_BODY_CLASS, CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
-import { PAGE_MAIN_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 
@@ -12,19 +12,23 @@ export function SectionPage() {
   const { typeId } = useParams({ from: "/shell/gate/type/$typeId" });
   const { accountIds, loaded } = useSelectedAccounts();
   return (
-    <main className={`${PAGE_MAIN_CLASS} @container`}>
+    <main className="@container flex w-full flex-col">
       {!isCleanupType(typeId) || (loaded && accountIds.length === 0) ? (
-        <EmptyState
-          className="mt-4"
-          role="status"
-          object="pigeonholes"
-          title={t("state.emptyCategory.title")}
-          description={t("state.emptyCategory.body")}
-          action={{
-            label: t("action.backToOverview"),
-            onClick: () => void navigate({ to: "/overview" }),
-          }}
-        />
+        <>
+          <CleanupMasthead title={t("nav.cleanUp")} />
+          <div className={CLEANUP_BODY_CLASS}>
+            <EmptyState
+              role="status"
+              object="pigeonholes"
+              title={t("state.emptyCategory.title")}
+              description={t("state.emptyCategory.body")}
+              action={{
+                label: t("action.backToOverview"),
+                onClick: () => void navigate({ to: "/overview" }),
+              }}
+            />
+          </div>
+        </>
       ) : (
         <CleanupSection key={`${typeId}:${accountIds.join(",")}`} type={typeId} />
       )}
