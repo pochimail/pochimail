@@ -620,9 +620,9 @@ describe("Your mailbox", () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
     const key = (text: string) => (_: string, element: Element | null) =>
-      element?.tagName === "SPAN" && element.textContent === text;
-    expect(ledger().getByText(key("55 MB Can go"))).toBeTruthy();
-    expect(ledger().getByText(key("585 MB Stays"))).toBeTruthy();
+      element?.tagName === "LI" && element.textContent === text;
+    expect(ledger().getByText(key("55 MBCan go"))).toBeTruthy();
+    expect(ledger().getByText(key("585 MBStays"))).toBeTruthy();
   });
 
   // Guards: a cleanup row that cannot open its section, or Personal and Transactional still offering a list (ADR 0021).

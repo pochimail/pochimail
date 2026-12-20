@@ -13,7 +13,8 @@ export const sectionConfirmMessages = {
       text: "{count, plural, one {# sender} other {# senders}} you kept or took out",
       params: ["count"],
     },
-    "section.impact.undo": { text: "Undo for 30 days, in Activity", params: [] },
+    "section.impact.undo": { text: "Undo {days}, in Activity", params: ["days"] },
+    "section.impact.undo.days": { text: "30 days", params: [] },
     "section.impact.searchable": { text: "Still searchable in your mail", params: [] },
     "section.act.archive": {
       text: "Archive {count, plural, one {# email} other {# emails}}",
@@ -74,7 +75,8 @@ export const sectionConfirmMessages = {
       text: "{count, plural, one {# expéditeur conservé ou retiré} other {# expéditeurs conservés ou retirés}}",
       params: ["count"],
     },
-    "section.impact.undo": { text: "Annulable 30 jours, dans Activité", params: [] },
+    "section.impact.undo": { text: "Annulable {days}, dans Activité", params: ["days"] },
+    "section.impact.undo.days": { text: "30 jours", params: [] },
     "section.impact.searchable": { text: "Toujours trouvables dans votre messagerie", params: [] },
     "section.act.archive": {
       text: "Archiver {count, plural, one {# email} other {# emails}}",
@@ -135,7 +137,8 @@ export const sectionConfirmMessages = {
       text: "残すと決めた、または外した{count, number}人の送信者",
       params: ["count"],
     },
-    "section.impact.undo": { text: "30日間、アクティビティから元に戻せます", params: [] },
+    "section.impact.undo": { text: "{days}、アクティビティから元に戻せます", params: ["days"] },
+    "section.impact.undo.days": { text: "30日間", params: [] },
     "section.impact.searchable": { text: "メールで引き続き検索できます", params: [] },
     "section.act.archive": {
       text: "{count, number}件のメールをアーカイブ",

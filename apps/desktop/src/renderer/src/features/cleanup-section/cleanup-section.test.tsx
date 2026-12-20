@@ -843,7 +843,7 @@ describe("a cleanup section", () => {
       within(bar).getByRole("heading", { name: "Archive 6 emails from 1 sender" }),
     ).toBeTruthy();
     expect(impactOf(bar)).toEqual(["leave your inbox61 sender · to the Archive"]);
-    expect(within(bar).getByText("Undo for 30 days, in Activity")).toBeTruthy();
+    expect(within(bar).getByText("30 days")).toBeTruthy();
     expect(within(bar).getByText("Still searchable in your mail")).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Archive 6 emails" })).toBeTruthy();
   });

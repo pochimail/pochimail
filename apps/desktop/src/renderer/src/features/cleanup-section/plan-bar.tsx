@@ -101,16 +101,28 @@ function FootLine({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
   );
 }
 
+function UndoLine({ t }: { readonly t: T }) {
+  const days = t("section.impact.undo.days");
+  const [before = "", after = ""] = t("section.impact.undo", { days }).split(days);
+  return (
+    <FootLine icon={Undo2Icon}>
+      {before}
+      <strong className="font-semibold text-foreground">{days}</strong>
+      {after}
+    </FootLine>
+  );
+}
+
 function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) {
   return (
-    <ul className="m-0 flex min-w-0 flex-[1_1_18rem] list-none flex-wrap gap-x-5 gap-y-2 p-0 text-caption">
-      {emailsOf(summary) > 0 && <FootLine icon={Undo2Icon}>{t("section.impact.undo")}</FootLine>}
+    <ul className="m-0 flex min-w-0 flex-[1_1_18rem] list-none flex-wrap gap-x-5.5 gap-y-2 p-0 text-caption text-muted-foreground">
+      {emailsOf(summary) > 0 && <UndoLine t={t} />}
       {summary.archive.emails > 0 && (
         <FootLine icon={ArchiveIcon}>{t("section.impact.searchable")}</FootLine>
       )}
       {summary.unsubscribe.senders > 0 && (
         <FootLine icon={MailXIcon}>
-          <strong className="font-semibold">
+          <strong className="font-semibold text-foreground">
             {t("section.confirm.unsubscribe", { count: summary.unsubscribe.senders })}
           </strong>
         </FootLine>
@@ -123,7 +135,7 @@ export function PlanFailed({ onRetry, t }: { readonly onRetry: () => void; reado
   return (
     <section
       aria-label={t("section.plan.label")}
-      className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4 shadow-lg"
+      className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow)"
     >
       <p role="alert" className="m-0 min-w-0 flex-1 text-body">
         {t("section.plan.failed")}
@@ -156,7 +168,7 @@ export function PlanBar({
   return (
     <section
       aria-label={t("section.plan.label")}
-      className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-lg"
+      className="sticky bottom-4 z-10 flex flex-col gap-2.5 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow)"
     >
       <h2 className="m-0 text-section font-semibold text-balance" aria-live="polite">
         {busy ? t("section.plan.moving", { moved, total }) : actTitle(act, t)}
@@ -171,7 +183,7 @@ export function PlanBar({
       ) : (
         <>
           <Impact summary={summary} t={t} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="mt-1 flex flex-wrap items-center gap-x-5.5 gap-y-3 border-t pt-3">
             <Foot summary={summary} t={t} />
             <div className="ml-auto flex flex-wrap gap-2">
               <Button asChild variant="ghost">

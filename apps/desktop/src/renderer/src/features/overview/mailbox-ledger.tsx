@@ -29,11 +29,15 @@ function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t
       label: t("overview.mailbox.space.canGo"),
       value: figures.canGoSize,
       valueLabel: sizeLabel(figures.canGoSize, t),
-      pattern: "trash",
+      pattern: "canGo",
     },
   ];
   return (
-    <SpaceBar total={figures.size} segments={segments.filter((segment) => segment.value > 0)}>
+    <SpaceBar
+      size="sm"
+      total={figures.size}
+      segments={segments.filter((segment) => segment.value > 0)}
+    >
       {t("overview.mailbox.space.summary")}
     </SpaceBar>
   );
