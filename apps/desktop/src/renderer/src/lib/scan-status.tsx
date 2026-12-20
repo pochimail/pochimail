@@ -125,10 +125,14 @@ export function useSeenProgress(): Readonly<Record<string, SeenProgress>> {
   return state.progress;
 }
 
-export function useLiveScanAccountIds(): readonly string[] {
+export function useLiveScanJobs(): readonly ScanJob[] {
   const state = useContext(ScanStateContext);
-  if (state === undefined) throw new Error("useLiveScanAccountIds requires ScanStatusProvider");
-  return [...new Set(state.jobs.map((job) => job.accountId))];
+  if (state === undefined) throw new Error("useLiveScanJobs requires ScanStatusProvider");
+  return state.jobs;
+}
+
+export function useLiveScanAccountIds(): readonly string[] {
+  return [...new Set(useLiveScanJobs().map((job) => job.accountId))];
 }
 
 export function useScanStatus(accountIds: readonly string[]): ScanStatus {

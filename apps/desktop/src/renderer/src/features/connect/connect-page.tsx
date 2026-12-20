@@ -1,10 +1,8 @@
-import { Button } from "@pochimail/ui/components/button";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { GmailRow, ProblemState, WaitingState } from "#renderer/lib/connect-choices.tsx";
 import {
@@ -27,12 +25,7 @@ type Gate = {
   readonly pose: "thinking" | "signedOut" | "celebrate" | "idle";
 };
 
-const gateOf = (
-  waiting: boolean,
-  problem: ProblemKey | undefined,
-  adding: boolean,
-  connected: boolean,
-): Gate => {
+const gateOf = (waiting: boolean, problem: ProblemKey | undefined, connected: boolean): Gate => {
   if (waiting)
     return { title: "connect.waiting.title", says: "connect.waiting.say", pose: "thinking" };
   if (problem === "connect.cancelled")
@@ -44,50 +37,34 @@ const gateOf = (
   if (problem !== undefined)
     return { title: "shell.error.title", says: problem, pose: "signedOut" };
   return {
-    title: adding ? "connect.title" : "welcome.headline",
+    title: "welcome.headline",
     says: undefined,
     pose: connected ? "celebrate" : "idle",
   };
 };
 
-const ConnectNext = ({ adding, t }: { adding: boolean; t: T }) => (
+const ConnectNext = ({ t }: { t: T }) => (
   <GateNext t={t}>
     <ConnectStep state="now" t={t} />
-    {adding ? null : <QuestionStep state={undefined} t={t} />}
+    <QuestionStep state={undefined} t={t} />
     <ReadStep state={undefined} t={t} />
   </GateNext>
 );
 
-const BackButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
-  <Button variant="ghost" size="sm" className="mb-2 -ml-3 self-start" onClick={onClick}>
-    <ArrowLeftIcon aria-hidden="true" />
-    {children}
-  </Button>
-);
-
 const ConnectMasthead = ({
   gate,
-  adding,
   alert,
-  onLeave,
   t,
   children,
 }: {
   gate: Gate;
-  adding: boolean;
   alert: boolean;
-  onLeave: (() => void) | undefined;
   t: T;
   children: ReactNode;
 }) => (
   <GateMasthead
-    back={
-      adding && onLeave !== undefined ? (
-        <BackButton onClick={onLeave}>{t("connect.back")}</BackButton>
-      ) : null
-    }
     title={t(gate.title)}
-    step={adding ? null : <GateSteps current={1} t={t} />}
+    step={<GateSteps current={1} t={t} />}
     pose={gate.pose}
     says={
       gate.says === undefined ? (
@@ -99,39 +76,31 @@ const ConnectMasthead = ({
   />
 );
 
-export function ConnectPage({ adding }: { adding: boolean }) {
+export function ConnectPage() {
   const t = useT();
   const locale = useLocale();
   const client = useWorkerClient();
   const navigate = useNavigate();
-  const router = useRouter();
   const deviceName = useQuery({
     queryKey: queryKeys.deviceName(),
     queryFn: () => client.call("device.name"),
   });
   const device = deviceLabel(deviceName.data ?? "device", locale);
 
-  const connect = useConnectAccount(({ firstAccount }) =>
-    navigate({ to: firstAccount ? "/setup" : "/overview" }),
+  const connect = useConnectAccount(({ outcome, firstAccount }) =>
+    navigate({ to: firstAccount && outcome.status === "connected" ? "/setup" : "/overview" }),
   );
   const { waiting, problem: key } = connect;
-  const connected = connect.outcome?.status === "connected";
-  const leave = () => {
-    if (router.history.canGoBack()) router.history.back();
-    else void navigate({ to: "/settings" });
-  };
-  const signIn = !waiting && key === undefined;
+  const connected = connect.outcome !== undefined && connect.problem === undefined;
   return (
     <>
       <ConnectMasthead
-        gate={gateOf(waiting, key, adding, connected)}
-        adding={adding}
+        gate={gateOf(waiting, key, connected)}
         alert={key !== undefined && key !== "connect.cancelled"}
-        onLeave={signIn ? leave : undefined}
         t={t}
       >
-        <span className={adding || !deviceName.isPending ? undefined : "invisible"}>
-          {adding ? t("connect.description") : t("welcome.description", { device })}
+        <span className={deviceName.isPending ? "invisible" : undefined}>
+          {t("welcome.description", { device })}
         </span>
       </ConnectMasthead>
       <GateStage>
@@ -149,7 +118,7 @@ export function ConnectPage({ adding }: { adding: boolean }) {
             </>
           )}
         </div>
-        <ConnectNext adding={adding} t={t} />
+        <ConnectNext t={t} />
       </GateStage>
     </>
   );

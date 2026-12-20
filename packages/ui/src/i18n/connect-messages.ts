@@ -36,6 +36,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.retry": { text: "Try again", params: [] },
+    "connect.already": {
+      text: "{address} is already connected. Pick another account, or open it.",
+      params: ["address"],
+    },
+    "connect.already.open": { text: "Open it", params: [] },
+    "connect.connected": { text: "Connected", params: [] },
     "connect.back": { text: "Back", params: [] },
     "connect.promises.heading": { text: "My promises", params: [] },
     "connect.promise.local.title": {
@@ -104,6 +110,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.retry": { text: "Réessayer", params: [] },
+    "connect.already": {
+      text: "{address} est déjà connecté. Choisissez un autre compte, ou ouvrez-le.",
+      params: ["address"],
+    },
+    "connect.already.open": { text: "L’ouvrir", params: [] },
+    "connect.connected": { text: "Connectés", params: [] },
     "connect.back": { text: "Retour", params: [] },
     "connect.promises.heading": { text: "Mes promesses", params: [] },
     "connect.promise.local.title": {
@@ -169,6 +181,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.retry": { text: "もう一度試す", params: [] },
+    "connect.already": {
+      text: "{address} はすでに接続されています。別のアカウントを選ぶか、開いてください。",
+      params: ["address"],
+    },
+    "connect.already.open": { text: "開く", params: [] },
+    "connect.connected": { text: "接続済み", params: [] },
     "connect.back": { text: "戻る", params: [] },
     "connect.promises.heading": { text: "お約束", params: [] },
     "connect.promise.local.title": {

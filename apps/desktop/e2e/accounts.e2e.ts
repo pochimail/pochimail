@@ -46,3 +46,28 @@ test("a user removes an account from Settings, and Welcome returns after the las
     await running.close();
   }
 });
+
+// Guards: adding an account that is already connected adding it twice, or leaving no way to open it.
+test("adding an account that is already connected says so and opens it", async () => {
+  const running = await launchApp({ firstRun: true });
+  const { page } = running;
+  try {
+    await walkToSetup(page);
+    await running.open("/settings");
+    await page.getByRole("button", { name: copy("switcher.add") }).click();
+    const dialog = page.getByRole("dialog", { name: copy("connect.title") });
+    await dialog.getByRole("button", { name: copy("connect.gmail") }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await dialog.getByRole("button", { name: copy("connect.already.open") }).click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole("heading", { level: 1, name: copy("overview.title") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `${copy("switcher.menu")}: ${copy("switcher.all")}` }),
+    ).toBeHidden();
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});

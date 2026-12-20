@@ -89,9 +89,15 @@ const connectRoute = createRoute({
   path: "/connect",
   validateSearch: (search: Record<string, unknown>): { add?: true } =>
     search.add === true ? { add: true } : {},
-  component: function ConnectRoute() {
-    return <ConnectPage adding={connectRoute.useSearch().add === true} />;
+  beforeLoad: async ({ context, search }) => {
+    if (search.add !== true) return;
+    const client = await context.getWorkerClient();
+    const state = await client.call("app.state");
+    throw state.hasConnectedAccount
+      ? redirect({ to: "/settings", search: { add: true } })
+      : redirect({ to: "/connect" });
   },
+  component: ConnectPage,
 });
 
 const setupRoute = createRoute({
@@ -154,6 +160,8 @@ const activityRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/settings",
+  validateSearch: (search: Record<string, unknown>): { add?: true } =>
+    search.add === true ? { add: true } : {},
   component: () => (
     <SettingsPage>
       <UpdatesSection />
