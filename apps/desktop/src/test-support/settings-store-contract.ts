@@ -26,6 +26,7 @@ const settingsStoreChecks: readonly Check<SettingsStore>[] = [
         notifications: false,
         theme: "dark",
         motion: "reduced",
+        scenes: false,
         locale: "ja",
         tidyCadence: "weekly",
         summaryShown: true,

@@ -33,17 +33,20 @@ type Persist = Promise<void>;
 type ThemePatch = { readonly theme: Theme };
 type LocalePatch = { readonly locale: UserLocale };
 type MotionPatch = { readonly motion: Motion };
-type SettingsPatch = ThemePatch | LocalePatch | MotionPatch;
-type PendingAppearance = Partial<Pick<AppSettings, "theme" | "locale" | "motion">>;
+type ScenesPatch = { readonly scenes: boolean };
+type SettingsPatch = ThemePatch | LocalePatch | MotionPatch | ScenesPatch;
+type PendingAppearance = Partial<Pick<AppSettings, "theme" | "locale" | "motion" | "scenes">>;
 
 type Appearance = {
   readonly theme: Theme;
   readonly resolvedTheme: "light" | "dark";
   readonly locale: UserLocale;
   readonly motion: Motion;
+  readonly scenes: boolean;
   readonly selectTheme: (theme: Theme) => Persist;
   readonly selectLocale: (locale: UserLocale) => Persist;
   readonly selectMotion: (motion: Motion) => Persist;
+  readonly selectScenes: (scenes: boolean) => Persist;
 };
 
 async function saveKeepingTheVisibleChoice(client: RpcClient, patch: SettingsPatch): Persist {
@@ -66,6 +69,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const theme = pending.theme ?? settings.data?.theme ?? DEFAULT_APP_SETTINGS.theme;
   const locale = pending.locale ?? settings.data?.locale ?? systemLocale;
   const motion = pending.motion ?? settings.data?.motion ?? DEFAULT_APP_SETTINGS.motion;
+  const scenes = pending.scenes ?? settings.data?.scenes ?? DEFAULT_APP_SETTINGS.scenes;
   const systemDark = useSyncExternalStore(subscribeSystemDark, prefersDark);
   const resolvedTheme = resolveTheme(theme, systemDark);
 
@@ -94,11 +98,13 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       resolvedTheme,
       locale,
       motion,
+      scenes,
       selectTheme: (theme) => select({ theme }),
       selectLocale: (locale) => select({ locale }),
       selectMotion: (motion) => select({ motion }),
+      selectScenes: (scenes) => select({ scenes }),
     }),
-    [theme, resolvedTheme, locale, motion, select],
+    [theme, resolvedTheme, locale, motion, scenes, select],
   );
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;

@@ -10,6 +10,7 @@
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
+    "./illustrations/tones": "./src/illustrations/tones.ts",
     "./illustrations/*": "./src/illustrations/*.tsx",
     "./i18n/*": "./src/i18n/*",
     "./assets/*": "./src/assets/*"

@@ -19,13 +19,14 @@ type Stored = {
   readonly theme: "system" | "light" | "dark";
   readonly locale: "en" | "fr" | "ja" | null;
   readonly motion: "system" | "reduced";
+  readonly scenes: boolean;
 };
 
-function fakeApp(initial: Omit<Stored, "motion">) {
+function fakeApp(initial: Omit<Stored, "motion" | "scenes">) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  let stored: Stored = { motion: "system", ...initial };
+  let stored: Stored = { motion: "system", scenes: true, ...initial };
   const updates: object[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -45,6 +46,7 @@ function fakeApp(initial: Omit<Stored, "motion">) {
         stored = {
           theme: patch.theme ?? stored.theme,
           motion: patch.motion ?? stored.motion,
+          scenes: patch.scenes ?? stored.scenes,
           locale: "locale" in patch ? (patch.locale ?? null) : stored.locale,
         };
         return undefined;
@@ -221,5 +223,27 @@ describe("appearance controller", () => {
       expect(within(again).getByRole("radio", { name: "Reduced" }).ariaChecked).toBe("true"),
     );
     expect(document.documentElement.getAttribute("data-animations")).toBe("off");
+  });
+
+  // Guards: Scenes turned off in Settings coming back on after a restart, or turning motion off with it.
+  it("Scenes Off is saved and kept, and leaves Motion alone", async () => {
+    osAppearance(false);
+    const fake = fakeApp({ theme: "system", locale: "en" });
+    const view = openSettings(fake);
+    const scenes = await screen.findByRole("switch", { name: "Scenes" });
+    expect(scenes.getAttribute("aria-checked")).toBe("true");
+    expect(scenes.getAttribute("aria-describedby")).toBe("settings-scenes-hint");
+
+    scenes.focus();
+    await userEvent.keyboard(" ");
+
+    await waitFor(() => expect(fake.updates).toContainEqual({ scenes: false }));
+    expect(fake.stored()).toMatchObject({ scenes: false, motion: "system" });
+    expect(document.documentElement.hasAttribute("data-animations")).toBe(false);
+
+    view.unmount();
+    openSettings({ ...fake, router: fake.open() });
+    const again = await screen.findByRole("switch", { name: "Scenes" });
+    await waitFor(() => expect(again.getAttribute("aria-checked")).toBe("false"));
   });
 });

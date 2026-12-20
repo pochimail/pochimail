@@ -1,3 +1,4 @@
+import { ScenesProvider } from "@pochimail/ui/components/masthead";
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { Toaster } from "@pochimail/ui/components/sonner";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -43,6 +44,11 @@ function AppearanceMotion({ children }: { children: ReactNode }) {
   return <MotionProvider animations={motion === "system"}>{children}</MotionProvider>;
 }
 
+function AppearanceScenes({ children }: { children: ReactNode }) {
+  const { scenes } = useAppearance();
+  return <ScenesProvider scenes={scenes}>{children}</ScenesProvider>;
+}
+
 export type AppProps = {
   queryClient?: QueryClient;
   router?: AppRouter;
@@ -82,7 +88,9 @@ export function App(props: AppProps = {}) {
                           <WindowThemeSync setWindowTheme={props.setWindowTheme} />
                         )}
                         <UpdatesProvider api={props.updates}>
-                          <AppShell router={router} />
+                          <AppearanceScenes>
+                            <AppShell router={router} />
+                          </AppearanceScenes>
                           <UpdateNotice />
                         </UpdatesProvider>
                         {props.storage === undefined ? null : (

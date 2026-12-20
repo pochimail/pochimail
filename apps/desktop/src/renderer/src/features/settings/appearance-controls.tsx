@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
 import { RadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
+import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey, UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
@@ -18,6 +19,7 @@ import {
   MoonIcon,
   SunIcon,
 } from "lucide-react";
+import type { ComponentProps } from "react";
 import { MOTIONS, type Motion, SETTINGS_LOCALES, THEMES, type Theme } from "#shared/settings.ts";
 import { useAppearance } from "./appearance.tsx";
 
@@ -91,6 +93,13 @@ export function MotionSegments() {
       ))}
     </RadioGroup>
   );
+}
+
+export function ScenesSwitch(
+  props: Pick<ComponentProps<typeof Switch>, "aria-labelledby" | "aria-describedby">,
+) {
+  const { scenes, selectScenes } = useAppearance();
+  return <Switch {...props} checked={scenes} onCheckedChange={(next) => void selectScenes(next)} />;
 }
 
 export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
