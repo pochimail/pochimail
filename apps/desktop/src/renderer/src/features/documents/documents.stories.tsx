@@ -124,6 +124,7 @@ export const SaveFailed = of({ found: READY, answer: { status: "failed" } });
 export const FolderFailed = of({ found: READY, folderFailed: true });
 export const Empty = of({ found: kinds([]) });
 export const Failed = of({ found: undefined, status: "error" });
+export const RefreshFailed = of({ found: READY, status: "error" });
 export const NoAccount = of({ found: undefined, status: "no-account" });
 export const Extreme = of({ found: HUGE });
 export const Narrow = {

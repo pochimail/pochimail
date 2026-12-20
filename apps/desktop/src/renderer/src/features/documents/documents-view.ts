@@ -92,8 +92,8 @@ export function sheetOf(input: {
   readonly status: ReturnType<typeof loadStatus>;
   readonly found: Kinds | undefined;
 }): Sheet {
-  if (input.status !== "ready") return input.status;
-  if (input.found === undefined) return "loading";
+  if (input.status === "no-account") return "no-account";
+  if (input.found === undefined) return input.status === "error" ? "error" : "loading";
   const { count, unread } = summaryOf(input.found);
   if (count > 0) return "library";
   return unread > 0 ? "reading" : "empty";

@@ -67,6 +67,7 @@ interface Setup {
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly folderFails?: boolean;
   readonly failing?: boolean;
+  readonly failingRead?: number;
   readonly accounts?: boolean;
 }
 
@@ -86,6 +87,7 @@ const setup = (options: Setup = {}) => {
   const saves: InputOf<"documents.save">[] = [];
   const asked: InputOf<"documents.issuers">[] = [];
   const chosen: InputOf<"documents.chooseFolder">[] = [];
+  let reads = 0;
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () =>
@@ -102,7 +104,8 @@ const setup = (options: Setup = {}) => {
       "scan.status": () => [],
       "device.name": () => "Mac" as const,
       "documents.kinds": () => {
-        if (options.failing) throw new Error("failed");
+        reads += 1;
+        if (options.failing || reads === options.failingRead) throw new Error("failed");
         return current.kinds;
       },
       "documents.issuers": (input) => {
@@ -405,8 +408,28 @@ describe("documents screen", () => {
   // Guards: a failed read shown as an empty library, or a failed save looking like success.
   it("offers a retry when the counts cannot be read", async () => {
     setup({ failing: true });
-    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "I could not load your documents." }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  // Guards: a failed refresh hiding the library already on screen, or a Retry that does not bring the counts back.
+  it("keeps the library when a refresh fails, and Try again reads the counts again", async () => {
+    const user = userEvent.setup();
+    setup({
+      failingRead: 2,
+      save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Save 2 from Harbor Energy" }));
+    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Invoices \d/u })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByText("I could not load your documents.")).toBeNull(),
+    );
+    expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
   });
 
   it("says what went wrong when a save fails or has no folder", async () => {

@@ -19,6 +19,16 @@ const LEGEND = [
 const QUARTERS = [0, 3, 6, 9] as const;
 const LOADING_ROWS = ["first", "second", "third"] as const;
 
+export function IssuerRowsLoading() {
+  return (
+    <div className="flex flex-col gap-3">
+      {LOADING_ROWS.map((row) => (
+        <Skeleton key={row} className="h-16" />
+      ))}
+    </div>
+  );
+}
+
 export function IssuerSection({
   kind,
   years,
@@ -83,10 +93,8 @@ export function IssuerSection({
         )}
       </header>
       {loading && (
-        <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-3">
-          {LOADING_ROWS.map((row) => (
-            <Skeleton key={row} className="h-16" />
-          ))}
+        <div role="status" aria-label={t("documents.loading")}>
+          <IssuerRowsLoading />
         </div>
       )}
       {failed && (

@@ -67,7 +67,7 @@ export function KindCards({
               <KindCardDestination>
                 <span className="flex min-w-0 basis-full items-start gap-1.5 @max-compact:flex-1 @max-compact:basis-0">
                   <FolderIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                  <span className="min-w-0 line-clamp-2 break-words">{destination}</span>
+                  <span className="min-w-0 line-clamp-3 wrap-anywhere">{destination}</span>
                 </span>
                 <Button
                   variant="link"

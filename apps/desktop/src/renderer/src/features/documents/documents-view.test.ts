@@ -132,14 +132,15 @@ describe("which kind is shown", () => {
 });
 
 describe("what the page shows under the masthead", () => {
-  // Guards: a first read shown as an empty library, an error shown as nothing found, or a library before the counts.
+  // Guards: a first read shown as an empty library, a failed refresh hiding the library it already has, or a library before the counts.
   it("follows the counts: loading, reading, empty, then the library", () => {
     const ready = (found?: Kinds) => sheetOf({ status: "ready", found });
     expect(ready()).toBe("loading");
     expect(ready(library([], { unread: 40 }))).toBe("reading");
     expect(ready(library([]))).toBe("empty");
     expect(ready(library([kind("invoice", 1, 0)], { unread: 40 }))).toBe("library");
-    expect(sheetOf({ status: "error", found: library([]) })).toBe("error");
+    expect(sheetOf({ status: "error", found: undefined })).toBe("error");
+    expect(sheetOf({ status: "error", found: library([kind("invoice", 1, 0)]) })).toBe("library");
     expect(sheetOf({ status: "no-account", found: undefined })).toBe("no-account");
   });
 });

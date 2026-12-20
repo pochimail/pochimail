@@ -3,9 +3,9 @@ import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up"
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { Sheet } from "./documents-view.ts";
+import { IssuerRowsLoading } from "./issuer-section.tsx";
 
 const KIND_SLOTS = ["invoice", "payslip", "id", "contract", "ticket", "other"] as const;
-const ROW_SLOTS = ["first", "second", "third"] as const;
 
 function LoadingSheet({ t }: { readonly t: T }) {
   return (
@@ -15,11 +15,7 @@ function LoadingSheet({ t }: { readonly t: T }) {
           <Skeleton key={slot} className="h-28 @max-compact:h-12" />
         ))}
       </div>
-      <div className="flex flex-col gap-3">
-        {ROW_SLOTS.map((slot) => (
-          <Skeleton key={slot} className="h-16" />
-        ))}
-      </div>
+      <IssuerRowsLoading />
     </div>
   );
 }
@@ -67,22 +63,29 @@ export function DocumentsStates({
   if (sheet === "reading") {
     return <ReadingNext unread={unread} t={t} />;
   }
-  const empty = {
-    "no-account": {
-      object: "mailbox",
-      title: t("documents.noAccount.title"),
-      description: t("documents.noAccount.body"),
-    },
-    error: {
-      object: "cabinet",
-      title: t("documents.empty.title"),
-      description: t("documents.error.body"),
-    },
-    empty: {
-      object: "cabinet",
-      title: t("documents.empty.title"),
-      description: t("documents.empty.body"),
-    },
-  } as const;
-  return <EmptyState {...empty[sheet]} />;
+  if (sheet === "no-account") {
+    return (
+      <EmptyState
+        object="mailbox"
+        title={t("documents.noAccount.title")}
+        description={t("documents.noAccount.body")}
+      />
+    );
+  }
+  if (sheet === "error") {
+    return (
+      <EmptyState
+        object="cabinet"
+        title={t("documents.error.title")}
+        description={t("documents.error.body")}
+      />
+    );
+  }
+  return (
+    <EmptyState
+      object="cabinet"
+      title={t("documents.empty.title")}
+      description={t("documents.empty.body")}
+    />
+  );
 }
