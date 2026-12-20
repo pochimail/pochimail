@@ -67,6 +67,7 @@ interface Setup {
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly folderFails?: boolean;
   readonly failing?: boolean;
+  readonly failingRead?: number;
   readonly accounts?: boolean;
 }
 
@@ -86,6 +87,7 @@ const setup = (options: Setup = {}) => {
   const saves: InputOf<"documents.save">[] = [];
   const asked: InputOf<"documents.issuers">[] = [];
   const chosen: InputOf<"documents.chooseFolder">[] = [];
+  let reads = 0;
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () =>
@@ -102,7 +104,8 @@ const setup = (options: Setup = {}) => {
       "scan.status": () => [],
       "device.name": () => "Mac" as const,
       "documents.kinds": () => {
-        if (options.failing) throw new Error("failed");
+        reads += 1;
+        if (options.failing || reads === options.failingRead) throw new Error("failed");
         return current.kinds;
       },
       "documents.issuers": (input) => {
@@ -362,6 +365,30 @@ describe("documents screen", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Save all/u })).toBeNull();
+    const next = screen.getByRole("region", { name: "When the read ends" });
+    expect(within(next).getByText("1,200 emails with a document left")).toBeTruthy();
+    expect(within(next).getByRole("listitem", { current: "step" }).textContent).toContain(
+      "I read your email",
+    );
+  });
+
+  // Guards: a page that ends blank before the first document, or a second way on beside the folder control.
+  it("shows what will appear when nothing is found yet", async () => {
+    setup({ kinds: library([]) });
+    const empty = await screen.findByRole("region", { name: "Issuers appear here, one row each" });
+    expect(within(empty).queryByRole("button")).toBeNull();
+    expect(page().querySelector('[data-slot="masthead"]')?.getAttribute("data-u")).toBe(
+      "documents",
+    );
+  });
+
+  // Guards: Pochi's pick on a kind with nothing left to save, or on more than one kind.
+  it("stamps only the first kind with something left to save", async () => {
+    setup();
+    await screen.findByRole("button", { name: /^Invoices \d/u });
+    const stamps = page().querySelectorAll('[data-slot="stamp-tag"]');
+    expect(stamps).toHaveLength(1);
+    expect(stamps[0]?.closest('[data-slot="kind-card"]')?.textContent).toContain("Invoices");
   });
 
   it("sleeps when everything is saved and when there is nothing yet", async () => {
@@ -381,8 +408,28 @@ describe("documents screen", () => {
   // Guards: a failed read shown as an empty library, or a failed save looking like success.
   it("offers a retry when the counts cannot be read", async () => {
     setup({ failing: true });
-    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "I could not load your documents." }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  // Guards: a failed refresh hiding the library already on screen, or a Retry that does not bring the counts back.
+  it("keeps the library when a refresh fails, and Try again reads the counts again", async () => {
+    const user = userEvent.setup();
+    setup({
+      failingRead: 2,
+      save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Save 2 from Harbor Energy" }));
+    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Invoices \d/u })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByText("I could not load your documents.")).toBeNull(),
+    );
+    expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
   });
 
   it("says what went wrong when a save fails or has no folder", async () => {
@@ -435,6 +482,9 @@ describe("documents screen", () => {
     await user.click(await screen.findByRole("button", { name: "Change the folder for Tickets" }));
     expect(await screen.findByText("I could not keep that folder. Choose it again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Choose again…" }).parentElement?.className,
+    ).toContain("border-dashed");
     await user.click(screen.getByRole("button", { name: /^Invoices \d/u }));
     await vi.waitFor(() =>
       expect(screen.queryByText("I could not keep that folder. Choose it again.")).toBeNull(),

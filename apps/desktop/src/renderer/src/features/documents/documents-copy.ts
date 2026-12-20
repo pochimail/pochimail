@@ -1,5 +1,5 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { KindRow, Month, Says } from "./documents-view.ts";
+import type { Action, KindRow, Month, Says } from "./documents-view.ts";
 
 export function saysText(t: T, says: Says): string {
   switch (says.kind) {
@@ -32,6 +32,11 @@ export function saysText(t: T, says: Says): string {
     case "folder-failed":
       return t("documents.says.folderFailed");
   }
+}
+
+export function actionText(t: T, action: Exclude<Action, "none">, unsaved: number): string {
+  if (action === "save") return t("documents.save", { count: unsaved });
+  return t(action === "choose-folder" ? "documents.folder.choose" : "documents.retry");
 }
 
 export const folderTrail = (path: string): string[] =>

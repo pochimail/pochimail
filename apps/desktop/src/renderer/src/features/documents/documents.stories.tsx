@@ -1,0 +1,149 @@
+import { Button } from "@pochimail/ui/components/button";
+import { ScenesProvider } from "@pochimail/ui/components/masthead";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type * as React from "react";
+import { actionText, saysText } from "./documents-copy.ts";
+import { DocumentsMasthead } from "./documents-masthead.tsx";
+import { DocumentsStates } from "./documents-states.tsx";
+import { type KindRow, type Kinds, pochiSays, type SaveAnswer, sheetOf } from "./documents-view.ts";
+import { KindCards } from "./kind-cards.tsx";
+
+const LONG_PATH =
+  "/Volumes/Shared drives/Household administration and paperwork/Finance/Invoices and receipts from utility companies/2026";
+
+const row = (
+  kind: KindRow["kind"],
+  count: number,
+  saved: number,
+  folder: string | null = "/Users/me/Documents/Pochimail",
+): KindRow => ({
+  kind,
+  count,
+  saved,
+  destination: folder === null ? null : { folder, own: folder !== "/Users/me/Documents/Pochimail" },
+});
+
+const kinds = (
+  rows: KindRow[],
+  unread = 0,
+  fallback: string | null = "/Users/me/Documents",
+): Kinds => ({
+  kinds: (["invoice", "payslip", "id", "contract", "ticket", "other"] as const).map(
+    (name) => rows.find((each) => each.kind === name) ?? row(name, 0, 0),
+  ),
+  fallback,
+  folders: { default: fallback, kinds: {} },
+  unread,
+});
+
+const READY = kinds([
+  row("invoice", 1359, 462, LONG_PATH),
+  row("payslip", 309, 93),
+  row("id", 75, 30),
+  row("contract", 163, 59),
+  row("ticket", 296, 92),
+  row("other", 198, 69),
+]);
+const HUGE = kinds([
+  row("invoice", 10_412, 2291, LONG_PATH),
+  row("payslip", 1309, 785),
+  row("id", 275, 110),
+  row("contract", 863, 311),
+  row("ticket", 2296, 253),
+  row("other", 3085, 154),
+]);
+const noop = () => {};
+
+function Page({
+  found,
+  status = "ready",
+  answer,
+  folderFailed = false,
+}: {
+  readonly found: Kinds | undefined;
+  readonly status?: "ready" | "error" | "no-account";
+  readonly answer?: SaveAnswer;
+  readonly folderFailed?: boolean;
+}) {
+  const t = useT();
+  const pochi = pochiSays({ status, found, answer, folderFailed });
+  const sheet = sheetOf({ status, found });
+  return (
+    <main className="@container flex w-full flex-col bg-card">
+      <DocumentsMasthead
+        title={t("documents.title")}
+        note={found === undefined ? undefined : t("documents.found", { count: 2400 })}
+        pose={pochi.state}
+        says={saysText(t, pochi.says)}
+      >
+        {pochi.action === "none" ? undefined : (
+          <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>
+        )}
+      </DocumentsMasthead>
+      <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
+        {sheet !== "library" ? (
+          <DocumentsStates sheet={sheet} unread={found?.unread ?? 0} t={t} />
+        ) : (
+          found !== undefined && (
+            <KindCards kinds={found.kinds} shown="invoice" onShow={noop} onChange={noop} t={t} />
+          )
+        )}
+      </div>
+    </main>
+  );
+}
+
+const of = (props: React.ComponentProps<typeof Page>) => ({ render: () => <Page {...props} /> });
+
+export default {
+  title: "Screens/Documents",
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story: () => React.ReactElement) => (
+      <div className="w-full max-w-300">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const Loading = of({ found: undefined });
+export const FirstRead = of({ found: kinds([], 1200) });
+export const Ready = of({ found: READY });
+export const NeedsFolder = of({ found: kinds([row("invoice", 34, 0, null)], 0, null) });
+export const AllSaved = of({ found: kinds([row("invoice", 34, 34)]) });
+export const Saved = of({
+  found: kinds([row("invoice", 34, 34)]),
+  answer: { status: "done", saved: 34, alreadySaved: 0, failed: 0 },
+});
+export const SavedSome = of({
+  found: READY,
+  answer: { status: "done", saved: 30, alreadySaved: 0, failed: 4 },
+});
+export const SaveFailed = of({ found: READY, answer: { status: "failed" } });
+export const FolderFailed = of({ found: READY, folderFailed: true });
+export const Empty = of({ found: kinds([]) });
+export const Failed = of({ found: undefined, status: "error" });
+export const RefreshFailed = of({ found: READY, status: "error" });
+export const NoAccount = of({ found: undefined, status: "no-account" });
+export const Extreme = of({ found: HUGE });
+export const Narrow = {
+  ...Ready,
+  decorators: [
+    (Story: () => React.ReactElement) => (
+      <div className="w-180">
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const ScenesOff = {
+  ...Ready,
+  decorators: [
+    (Story: () => React.ReactElement) => (
+      <ScenesProvider scenes={false}>
+        <Story />
+      </ScenesProvider>
+    ),
+  ],
+};

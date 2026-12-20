@@ -1,15 +1,31 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
-import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
+import { Button } from "@pochimail/ui/components/button";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { PAGE_MAIN_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
-import { DocumentsHeader } from "./documents-header.tsx";
-import { loadStatus, pochiSays, saveGroups, shownKind, summaryOf } from "./documents-view.ts";
+import { actionText, saysText } from "./documents-copy.ts";
+import { DocumentsMasthead } from "./documents-masthead.tsx";
+import { DocumentsStates } from "./documents-states.tsx";
+import {
+  type Action,
+  loadStatus,
+  pochiSays,
+  saveGroups,
+  sheetOf,
+  shownKind,
+  summaryOf,
+} from "./documents-view.ts";
+import { FolderControl } from "./folder-control.tsx";
 import { Library } from "./library.tsx";
 import { SaveDialog } from "./save-dialog.tsx";
 import { useDocuments } from "./use-documents.ts";
+
+const noteOf = (t: T, summary: ReturnType<typeof summaryOf> | undefined) => {
+  if (summary === undefined || summary.count === 0) return undefined;
+  const unread = summary.unread > 0 ? [t("documents.unread", { count: summary.unread })] : [];
+  return [t("documents.found", { count: summary.count }), ...unread].join(" · ");
+};
 
 export function DocumentsPage() {
   const t = useT();
@@ -22,12 +38,23 @@ export function DocumentsPage() {
   const found = d.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
   const shown = found === undefined ? undefined : shownKind(found.kinds, search.kind);
+  const status = loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError });
+  const sheet = sheetOf({ status, found });
   const pochi = pochiSays({
-    status: loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError }),
+    status,
     found,
     answer: d.lastSave,
     folderFailed: d.chooseFolder.isError,
   });
+  const busy = d.save.isPending || d.chooseFolder.isPending;
+  const chooseDefault = () => d.chooseFolder.mutate(null);
+  const on: Record<Exclude<Action, "none">, () => void> = {
+    save: () => setConfirming(true),
+    "choose-folder": chooseDefault,
+    retry: () => void d.kinds.refetch(),
+    "retry-save": d.retrySave,
+  };
+  const action = pochi.action === "none" ? undefined : pochi.action;
   const scope = (next: { kind?: DocumentKind; year?: string }) => {
     d.save.reset();
     if (!d.chooseFolder.isPending) d.chooseFolder.reset();
@@ -35,34 +62,46 @@ export function DocumentsPage() {
   };
 
   return (
-    <main className={cn(PAGE_MAIN_CLASS, "@container")}>
-      <DocumentsHeader
-        found={found}
-        summary={summary}
-        pochi={pochi}
-        busy={d.save.isPending || d.chooseFolder.isPending}
-        on={{
-          save: () => setConfirming(true),
-          "choose-folder": () => d.chooseFolder.mutate(null),
-          retry: () => void d.kinds.refetch(),
-          "retry-save": d.retrySave,
-        }}
-        onChangeDefault={() => d.chooseFolder.mutate(null)}
-        t={t}
-      />
-      {found !== undefined && summary !== undefined && summary.count > 0 && (
-        <Library
-          found={found}
-          accountIds={d.accountIds}
-          shown={shown}
-          year={search.kind === shown ? search.year : undefined}
-          saving={d.save.isPending}
-          onScope={scope}
-          onSave={(selection) => d.save.mutate(selection)}
-          onChangeFolder={(kind) => d.chooseFolder.mutate(kind)}
-          t={t}
-        />
-      )}
+    <main className="@container flex w-full flex-col">
+      <DocumentsMasthead
+        title={t("documents.title")}
+        note={noteOf(t, summary)}
+        pose={pochi.state}
+        says={saysText(t, pochi.says)}
+      >
+        {action === undefined ? undefined : (
+          <Button disabled={busy} onClick={on[action]}>
+            {actionText(t, action, summary?.unsaved ?? 0)}
+          </Button>
+        )}
+      </DocumentsMasthead>
+      <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
+        {found !== undefined && (
+          <FolderControl
+            folder={found.fallback}
+            failed={d.chooseFolder.isError}
+            busy={busy}
+            onChoose={chooseDefault}
+            t={t}
+          />
+        )}
+        {sheet !== "library" && (
+          <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} t={t} />
+        )}
+        {sheet === "library" && found !== undefined && (
+          <Library
+            found={found}
+            accountIds={d.accountIds}
+            shown={shown}
+            year={search.kind === shown ? search.year : undefined}
+            saving={d.save.isPending}
+            onScope={scope}
+            onSave={(selection) => d.save.mutate(selection)}
+            onChangeFolder={(kind) => d.chooseFolder.mutate(kind)}
+            t={t}
+          />
+        )}
+      </div>
       {confirming && found !== undefined && summary !== undefined && (
         <SaveDialog
           groups={saveGroups(found.kinds)}
