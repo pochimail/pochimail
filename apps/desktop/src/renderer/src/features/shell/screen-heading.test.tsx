@@ -70,26 +70,7 @@ const open = async (path: string) => {
   render(<App workerClient={client} router={router} />);
 };
 
-const PAGES = [["/settings", "Settings"]] as const;
-
 describe("screen titles", () => {
-  it.each(PAGES)("puts one token h1 at the same inset on %s", async (path, title) => {
-    await open(path);
-    const heading = await screen.findByRole("heading", { level: 1, name: title });
-    const main = heading.closest("main");
-    expect(main).not.toBeNull();
-    expect(main?.firstElementChild).toBe(heading.parentElement);
-    expect(main?.className).toContain("px-8");
-    expect(main?.className).toContain("pt-8");
-    expect(main?.className).toContain("w-full");
-    expect(main?.className).not.toContain("max-w-");
-    expect(main?.className).not.toContain("mx-auto");
-    expect(heading.tagName).toBe("H1");
-    expect(heading.className).toContain("text-title");
-    expect(heading.className).toContain("leading-heading");
-    expect(heading.className).not.toContain("text-4xl");
-  });
-
   // Guards: a v5 title losing its masthead, or the masthead not opening the page.
   it.each([
     ["/overview", "Overview"],
@@ -97,6 +78,7 @@ describe("screen titles", () => {
     ["/type/notification", "Alert emails"],
     ["/documents", "Documents"],
     ["/activity", "Activity"],
+    ["/settings", "Settings"],
   ])("titles %s in the masthead that opens the page", async (path, title) => {
     await open(path);
     const heading = await screen.findByRole("heading", { level: 1, name: title });

@@ -113,7 +113,8 @@ export const fr = {
   "activity.title": entry("Activité", []),
 
   "settings.title": entry("Réglages", []),
-  "settings.description": entry("Vos comptes, notifications et apparence.", []),
+  "settings.description": entry("Tout ici reste sur cet ordinateur", []),
+  "settings.sections": entry("Sections", []),
   ...settingsMessages.fr,
   ...pochimailNotificationMessages.fr,
 

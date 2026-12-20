@@ -3,7 +3,12 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { ChevronRightIcon, FolderIcon } from "lucide-react";
 import { Fragment } from "react";
-import { folderTrail } from "./documents-copy.ts";
+
+const folderTrail = (path: string): string[] =>
+  path
+    .split(/[\\/]/u)
+    .filter((name) => name !== "" && name !== "~")
+    .slice(-2);
 
 export function FolderControl({
   folder,

@@ -30,7 +30,7 @@ export function AiModelSummary({ status }: { status: ModelsStatus }) {
   const action = primaryAction(model, status, t, actions);
   return (
     <li className={SETTINGS_ROW}>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-48 flex-1 flex-col gap-0.5">
         <span className="text-body font-medium">
           {t("ai.summary", { device: deviceLabel(deviceName.data ?? "device", locale) })}
         </span>

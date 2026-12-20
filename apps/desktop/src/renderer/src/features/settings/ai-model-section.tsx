@@ -2,6 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
+import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useModelsStatus } from "#renderer/lib/use-models-status.ts";
 import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
@@ -9,7 +10,6 @@ import { AdvancedModels } from "./advanced-models.tsx";
 import { AiModelSummary } from "./ai-model-summary.tsx";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";
 import { modelStateText } from "./model-state-text.ts";
-import { SettingsSection } from "./settings-section.tsx";
 import { useModelActions } from "./use-model-actions.ts";
 
 function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus }) {
@@ -19,7 +19,7 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
   const mismatch = model.state === "failed" && status.failure === "hash-mismatch";
   return (
     <li className={SETTINGS_ROW}>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-48 flex-1 flex-col gap-0.5">
         <span className="text-body font-medium">{model.name}</span>
         <span className="text-ui text-muted-foreground">{t(`ai.role.${model.role}`)}</span>
         <span className="text-ui text-muted-foreground">
@@ -81,7 +81,7 @@ export function AiModelSection() {
   return (
     <SettingsSection id="settings-ai" title={t("settings.ai")}>
       <AiModelSummary status={status} />
-      <li className="border-b border-border px-4.5 py-2.5 last:border-b-0">
+      <li className="border-t border-border py-2.5 first:border-t-0">
         <details>
           <summary className="text-body font-medium">{t("ai.details")}</summary>
           <ul className="m-0 mt-1 list-none p-0">
@@ -89,7 +89,7 @@ export function AiModelSection() {
               <ModelRow key={model.id} model={model} status={status} />
             ))}
             <li className={SETTINGS_ROW}>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex min-w-48 flex-1 flex-col gap-0.5">
                 <span className="text-body font-medium">{t("ai.runsLocal")}</span>
                 <span className="text-ui text-muted-foreground">
                   {t(`explain.tier.${status.tier}`)}

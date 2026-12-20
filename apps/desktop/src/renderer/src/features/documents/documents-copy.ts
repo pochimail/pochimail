@@ -39,12 +39,6 @@ export function actionText(t: T, action: Exclude<Action, "none">, unsaved: numbe
   return t(action === "choose-folder" ? "documents.folder.choose" : "documents.retry");
 }
 
-export const folderTrail = (path: string): string[] =>
-  path
-    .split(/[\\/]/u)
-    .filter((name) => name !== "" && name !== "~")
-    .slice(-2);
-
 export function destinationText(t: T, destination: KindRow["destination"]): string {
   if (destination === null) return t("documents.default.none");
   if (destination.own) return t("documents.folder.current", { folder: destination.folder });
