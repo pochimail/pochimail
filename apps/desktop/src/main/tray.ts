@@ -3,7 +3,7 @@ import type { Menu, NativeImage, Tray } from "electron";
 
 export const trayImageFile = (platform: NodeJS.Platform, dark: boolean): string => {
   if (platform === "darwin") return "trayTemplate.png";
-  return `tray-${dark ? "light" : "dark"}.${platform === "win32" ? "ico" : "png"}`;
+  return `tray-${dark ? "dark" : "light"}-theme.${platform === "win32" ? "ico" : "png"}`;
 };
 
 type TrayLike = Pick<Tray, "setImage" | "setToolTip" | "setContextMenu" | "destroy">;

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="packages/ui/src/assets/brand/lockup-light-text.svg">
-    <img src="packages/ui/src/assets/brand/lockup-dark-text.svg" alt="Pochimail" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="packages/ui/src/assets/brand/logo-dark.svg">
+    <img src="packages/ui/src/assets/brand/logo-light.svg" alt="Pochimail" width="420">
   </picture>
 </p>
 
