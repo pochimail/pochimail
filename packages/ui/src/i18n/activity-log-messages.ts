@@ -1,0 +1,113 @@
+export const activityLogMessages = {
+  en: {
+    "activity.summary.handled": {
+      text: "{count, plural, one {email} other {emails}} handled in 30 days",
+      params: ["count"],
+    },
+    "activity.legend.changed": { text: "Changed", params: [] },
+    "activity.legend.kept": { text: "Didn’t change", params: [] },
+    "activity.undoing.title": {
+      text: "Putting back {count, plural, one {# email} other {# emails}}…",
+      params: ["count"],
+    },
+    "activity.undoing.detail": { text: "Back to where they were before.", params: [] },
+    "activity.putBack": {
+      text: "Put back {count, plural, one {# email} other {# emails}}. They’re where they were before.",
+      params: ["count"],
+    },
+    "activity.error.stale": {
+      text: "I couldn’t refresh your activity. What you see may be out of date.",
+      params: [],
+    },
+    "activity.empty.plan": { text: "See Pochi’s plan", params: [] },
+    "activity.next.title": { text: "How a line gets here", params: [] },
+    "activity.next.confirm": { text: "You confirm a move", params: [] },
+    "activity.next.confirm.detail": {
+      text: "In Clean up, or from the plan on Overview",
+      params: [],
+    },
+    "activity.next.write": { text: "I write it down", params: [] },
+    "activity.next.write.detail": {
+      text: "What changed, on how many accounts, and when",
+      params: [],
+    },
+    "activity.next.undo": { text: "Undo while the Trash keeps them", params: [] },
+    "activity.next.undo.detail": {
+      text: "About 30 days. Unsubscribe is the one act that is final.",
+      params: [],
+    },
+  },
+  fr: {
+    "activity.summary.handled": {
+      text: "{count, plural, one {email traité} other {emails traités}} en 30 jours",
+      params: ["count"],
+    },
+    "activity.legend.changed": { text: "Modifiés", params: [] },
+    "activity.legend.kept": { text: "Pas modifiés", params: [] },
+    "activity.undoing.title": {
+      text: "Je remets {count, plural, one {# email} other {# emails}} en place…",
+      params: ["count"],
+    },
+    "activity.undoing.detail": { text: "Là où ils étaient avant.", params: [] },
+    "activity.putBack": {
+      text: "{count, plural, one {# email remis} other {# emails remis}} en place. Ils sont là où ils étaient avant.",
+      params: ["count"],
+    },
+    "activity.error.stale": {
+      text: "Je n’ai pas pu actualiser votre activité. Ce que vous voyez n’est peut-être plus à jour.",
+      params: [],
+    },
+    "activity.empty.plan": { text: "Voir le plan de Pochi", params: [] },
+    "activity.next.title": { text: "Comment une ligne arrive ici", params: [] },
+    "activity.next.confirm": { text: "Vous confirmez un rangement", params: [] },
+    "activity.next.confirm.detail": {
+      text: "Dans Nettoyer, ou depuis le plan de la vue d’ensemble",
+      params: [],
+    },
+    "activity.next.write": { text: "Je le note", params: [] },
+    "activity.next.write.detail": {
+      text: "Ce qui a changé, sur combien de comptes, et quand",
+      params: [],
+    },
+    "activity.next.undo": { text: "Annuler tant que la corbeille les garde", params: [] },
+    "activity.next.undo.detail": {
+      text: "Environ 30 jours. Le désabonnement est le seul acte définitif.",
+      params: [],
+    },
+  },
+  ja: {
+    "activity.summary.handled": {
+      text: "{count, plural, other {件のメール}}を30日間で処理",
+      params: ["count"],
+    },
+    "activity.legend.changed": { text: "変更済み", params: [] },
+    "activity.legend.kept": { text: "変更なし", params: [] },
+    "activity.undoing.title": {
+      text: "{count, plural, other {#件のメール}}を元に戻しています…",
+      params: ["count"],
+    },
+    "activity.undoing.detail": { text: "以前の場所に戻ります。", params: [] },
+    "activity.putBack": {
+      text: "{count, plural, other {#件のメール}}を元に戻しました。以前の場所にあります。",
+      params: ["count"],
+    },
+    "activity.error.stale": {
+      text: "アクティビティを更新できませんでした。表示が古い可能性があります。",
+      params: [],
+    },
+    "activity.empty.plan": { text: "Pochiのプランを見る", params: [] },
+    "activity.next.title": { text: "ここに記録されるまで", params: [] },
+    "activity.next.confirm": { text: "整理を確定する", params: [] },
+    "activity.next.confirm.detail": { text: "「整理する」または概要のプランから", params: [] },
+    "activity.next.write": { text: "私が記録します", params: [] },
+    "activity.next.write.detail": {
+      text: "何が、いくつのアカウントで、いつ変わったか",
+      params: [],
+    },
+    "activity.next.undo": { text: "ゴミ箱にある間は元に戻せます", params: [] },
+    "activity.next.undo.detail": {
+      text: "約30日間。配信停止だけは取り消せません。",
+      params: [],
+    },
+  },
+} as const;

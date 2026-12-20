@@ -25,7 +25,12 @@ const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry =
   ...over,
 });
 
-const setup = (entries: Entry[]) => {
+type Server = { failList: boolean; undoGate: Promise<void> };
+
+const setup = (
+  entries: Entry[],
+  server: Server = { failList: false, undoGate: Promise.resolve() },
+) => {
   const shown: InputOf<"activity.list">[] = [];
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -43,6 +48,7 @@ const setup = (entries: Entry[]) => {
       }),
       "scan.status": () => [],
       "activity.list": (input) => {
+        if (server.failList) throw new Error("worker unavailable");
         shown.push(input);
         return {
           entries: input.show === undefined ? entries : entries.filter((e) => e.undoFailed),
@@ -54,7 +60,8 @@ const setup = (entries: Entry[]) => {
           })),
         };
       },
-      "cleanup.undo": (input) => {
+      "cleanup.undo": async (input) => {
+        await server.undoGate;
         undone.push(input);
         return { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
       },
@@ -174,9 +181,45 @@ describe("activity screen (#138)", () => {
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
   });
 
-  it("shows the empty state when nothing was done yet", async () => {
-    // Guards: an empty log that renders a blank page.
+  // Guards: an empty log that renders a blank page, or one that does not say what will appear there.
+  it("shows the empty state with how a line gets here", async () => {
     setup([]);
     expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "See Pochi’s plan" })).toBeTruthy();
+    expect(screen.getByText("How a line gets here")).toBeTruthy();
+  });
+
+  // Guards: an Undo with no sign it is running, invented progress, or no word on where the emails went.
+  it("shows the row being undone, then says the emails are back", async () => {
+    let open = () => {};
+    const undoGate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    setup([entry({ actionId: "act-1", kind: "trash", messageCount: 742 })], {
+      failList: false,
+      undoGate,
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    const bar = await screen.findByRole("progressbar", { name: "Putting back 742 emails…" });
+    expect(bar.getAttribute("aria-valuenow")).toBeNull();
+    open();
+    expect(
+      await screen.findByText("Put back 742 emails. They’re where they were before."),
+    ).toBeTruthy();
+  });
+
+  // Guards: a failed refresh that wipes the list already on screen.
+  it("keeps the list next to the error when a refresh fails, and Retry brings it back", async () => {
+    const server = { failList: false, undoGate: Promise.resolve() };
+    setup([entry({ actionId: "act-1", kind: "archive", messageCount: 2 })], server);
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    server.failList = true;
+    await userEvent.click(undo);
+    expect(await screen.findByText(/couldn’t refresh your activity/)).toBeTruthy();
+    expect(screen.getByText("Archived 2 emails")).toBeTruthy();
+    server.failList = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByText(/couldn’t refresh your activity/)).toBeNull());
+    expect(screen.getByText("Archived 2 emails")).toBeTruthy();
   });
 });

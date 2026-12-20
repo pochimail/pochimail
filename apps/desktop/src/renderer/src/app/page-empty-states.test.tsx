@@ -86,6 +86,7 @@ const cases = [
     title: "Nothing yet",
     body: "When I archive, delete or unsubscribe for you, it shows up here with an Undo where one is possible.",
     world: "activity",
+    action: "See Pochi’s plan",
   },
   {
     name: "category",
@@ -93,6 +94,7 @@ const cases = [
     title: "Nothing to clean here",
     body: "This category is already tidy. I’ll let you know when that changes.",
     world: "cleanup",
+    action: "Back to overview",
   },
 ] as const;
 
@@ -111,7 +113,7 @@ describe("page empty states", () => {
       );
       const actions = within(state).getAllByRole("button");
       expect(actions).toHaveLength(1);
-      expect(actions[0]?.textContent).toBe("Back to overview");
+      expect(actions[0]?.textContent).toBe(entry.action);
       await userEvent.click(actions[0] as HTMLElement);
       await waitFor(() => expect(router.state.location.pathname).toBe("/overview"));
       expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
