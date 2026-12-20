@@ -1,5 +1,6 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -35,7 +36,12 @@ export function DetailsPane({
         <h2 id="details-title" className={SECTION_TITLE_CLASS}>
           {t("documents.pane.title")}
         </h2>
-        <p className="m-0 text-ui text-muted-foreground">{t("documents.pane.pick")}</p>
+        <EmptyState
+          size="panel"
+          object="folder"
+          title={t("documents.pane.empty.title")}
+          description={t("documents.pane.empty.body")}
+        />
       </aside>
     );
   const missing = issuer.count - issuer.saved;
