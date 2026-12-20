@@ -1,15 +1,18 @@
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
+import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { rowCopy, sizeOf } from "./plan-copy.ts";
 import type { PlanItem } from "./plan-view.ts";
 
 type PlanProps = {
+  readonly items: readonly PlanItem[];
+  readonly pick: PlanItem | undefined;
   readonly t: T;
   readonly onOpen: (item: PlanItem) => void;
 };
 
-function PlanRows({ items, t, onOpen }: PlanProps & { readonly items: readonly PlanItem[] }) {
+function PlanRows({ items, pick, t, onOpen }: PlanProps) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y p-0">
       {items.map((item) => {
@@ -18,7 +21,16 @@ function PlanRows({ items, t, onOpen }: PlanProps & { readonly items: readonly P
         return (
           <RecommendationRow
             key={item.id}
-            sentence={copy.sentence}
+            sentence={
+              item === pick ? (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {copy.sentence}
+                  <StampTag>{t("overview.plan.pick")}</StampTag>
+                </span>
+              ) : (
+                copy.sentence
+              )
+            }
             reason={copy.reason}
             {...(size === undefined ? {} : { size })}
             reviewLabel={copy.action}
@@ -30,11 +42,7 @@ function PlanRows({ items, t, onOpen }: PlanProps & { readonly items: readonly P
   );
 }
 
-export function PlanList({
-  items,
-  t,
-  onOpen,
-}: PlanProps & { readonly items: readonly PlanItem[] }) {
+export function PlanList({ items, pick, t, onOpen }: PlanProps) {
   return (
     <section aria-labelledby="plan-title" data-slot="pochi-plan" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -43,7 +51,7 @@ export function PlanList({
         </h2>
         <p className="m-0 text-caption text-muted-foreground">{t("overview.clean.never")}</p>
       </div>
-      <PlanRows items={items} t={t} onOpen={onOpen} />
+      <PlanRows items={items} pick={pick} t={t} onOpen={onOpen} />
     </section>
   );
 }

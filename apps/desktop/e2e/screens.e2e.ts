@@ -100,9 +100,11 @@ for (const colorScheme of COLOR_SCHEMES) {
       await startChecking(page);
       await waitForScan(page);
       await checkWithNewMail(page, open, "/overview");
-      await expect(page.getByRole("region", { name: copy("new.ledger") })).toBeVisible({
-        timeout: 30_000,
-      });
+      await expect(
+        page
+          .getByRole("list", { name: copy("overview.glance.title") })
+          .getByText(copy("overview.glance.new"), { exact: false }),
+      ).toBeVisible({ timeout: 30_000 });
       const line = page.locator('[data-slot="scan-status-line"]');
       await expect.soft(page).toHaveScreenshot(`overview-new-${colorScheme}.png`, { mask: [line] });
       expect(problems).toEqual([]);

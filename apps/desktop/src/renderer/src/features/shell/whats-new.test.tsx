@@ -147,9 +147,15 @@ describe("what is new after a check", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "See what’s new" }));
     expect(screen.getByText("Check done: 7 new emails")).toBeTruthy();
-    expect(await screen.findByText("Done. 7 emails came in since your last check.")).toBeTruthy();
-    const ledger = within(screen.getByRole("region", { name: "New since your last check" }));
-    expect(ledger.getAllByRole("listitem")).toHaveLength(3);
+    const glance = within(await screen.findByRole("list", { name: "At a glance" }));
+    expect(glance.getByRole("link", { name: /new since your last check/ }).textContent).toBe(
+      "7new since your last check",
+    );
+    const ledger = within(await screen.findByRole("region", { name: "Your mailbox" }));
+    expect((await ledger.findAllByText(/^\+\d+$/)).map((badge) => badge.textContent)).toEqual([
+      "+4",
+      "+2",
+    ]);
     expect(document.querySelectorAll('[data-slot="scan-progress"]').length).toBeLessThanOrEqual(1);
 
     await userEvent.click(nav.getByRole("link", { name: /^Clean up/ }));
@@ -169,14 +175,16 @@ describe("what is new after a check", () => {
       total: 6,
       startedAt: 5_000,
     });
-    expect(await screen.findByText("5 are from people.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "See the 1 new in Newsletters" })).toBeTruthy();
+    const fresh = await screen.findByRole("link", { name: /new since your last check/ });
+    expect(fresh.textContent).toBe("6new since your last check · 5 from people");
+    expect(fresh.getAttribute("href")).toBe("/type/newsletter");
 
     const nav = await sidebar();
     await userEvent.click(nav.getByRole("link", { name: "Activity" }));
     await userEvent.click(nav.getByRole("link", { name: "Overview" }));
-    expect(await screen.findByText("Done. 1 email came in since your last check.")).toBeTruthy();
-    expect(screen.queryByText(/from people/u)).toBeNull();
+    expect(
+      (await screen.findByRole("link", { name: /new since your last check/ })).textContent,
+    ).toBe("1new since your last check");
   });
 
   // Guards: a first scan, or a check with nothing new, announcing "Done. 0 emails" or a toast.

@@ -5,7 +5,14 @@ import { MOTION, MOTION_EASE, MOTION_SPRING, transition } from "@pochimail/ui/li
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
-type PochiState = "idle" | "lookToward" | "thinking" | "celebrate" | "sleepy";
+type PochiState =
+  | "idle"
+  | "lookToward"
+  | "thinking"
+  | "celebrate"
+  | "sleepy"
+  | "signedOut"
+  | "offline";
 
 type PochiPresenceProps = Omit<React.ComponentProps<"span">, "children"> &
   Pick<MascotProps, "size" | "animations"> &
@@ -23,6 +30,8 @@ const poseOf: Record<PochiState, PochiPose> = {
   thinking: "reading",
   celebrate: "happy",
   sleepy: "sleepy",
+  signedOut: "signedout",
+  offline: "offline",
 };
 
 const bodyAnimation: Record<PochiState, string | undefined> = {
@@ -31,6 +40,8 @@ const bodyAnimation: Record<PochiState, string | undefined> = {
   thinking: "animate-presence-sway",
   celebrate: "animate-presence-hop",
   sleepy: "animate-presence-breathe-slow",
+  signedOut: "animate-presence-breathe",
+  offline: "animate-presence-breathe-slow",
 };
 
 const stillBreath = (state: PochiState) =>

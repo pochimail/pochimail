@@ -10,6 +10,7 @@ import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewGlanceMessages } from "./overview-glance-messages.ts";
 import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
@@ -42,6 +43,7 @@ export const ja = {
   ...documentsIssuerMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
+  ...overviewGlanceMessages.ja,
   ...whatsNewMessages.ja,
   ...overviewMailboxMessages.ja,
 

@@ -1,50 +1,91 @@
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { PAGE_MAIN_CLASS, PageHeading } from "#renderer/lib/screen-heading.tsx";
+import { useState } from "react";
+import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
+import { useScanFailure } from "#renderer/lib/scan-failure.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { type MastheadAction, mastheadView } from "./masthead-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
 import { OverviewContent } from "./overview-content.tsx";
+import { OverviewMasthead } from "./overview-masthead.tsx";
+import { rowCopy } from "./plan-copy.ts";
+import { type AttentionFilter, type PlanItem, planItems } from "./plan-view.ts";
 import { useToday } from "./use-today.ts";
+import { WaitingSheet } from "./waiting-sheet.tsx";
 
 export function OverviewPage() {
   const t = useT();
   const navigate = useNavigate();
   const { account } = useSearch({ strict: false });
   const { list, selected, accountIds, loaded } = useSelectedAccounts();
-  const { overview, view, today, unsorted } = useToday(account, accountIds, loaded);
+  const { overview, view, today, sorted, scan } = useToday(account, accountIds, loaded);
+  const signedOut = useSignedOut(accountIds);
+  const reconnect = useReconnect();
+  const failure = useScanFailure();
+  const [sheet, setSheet] = useState<AttentionFilter | null>(null);
   const scope =
     list.find((item) => item.id === selected)?.displayName ??
     t("overview.accounts", { count: accountIds.length });
+  const lost = list.find((item) => signedOut.includes(item.id));
+  const masthead =
+    today &&
+    mastheadView(today, {
+      paused: scan.paused ? { read: scan.processed, total: scan.total } : undefined,
+      offline: failure?.reason === "offline",
+      signedOut: lost && { accountId: lost.id, name: lost.displayName },
+    });
+  const open = (item: PlanItem) =>
+    item.kind === "attention"
+      ? setSheet(item.id)
+      : void navigate({
+          to: "/type/$typeId",
+          params: { typeId: item.id },
+          search: account === undefined ? {} : { account },
+        });
+  const act = (action: MastheadAction) => {
+    if (action.kind === "open") open(action.target);
+    else if (action.kind === "signIn") void reconnect(action.accountId);
+    else void scan.resume();
+  };
+  const sheetItem = overview.data && planItems(overview.data).find((item) => item.id === sheet);
 
   return (
-    <main className={cn(PAGE_MAIN_CLASS, "@container")}>
-      <PageHeading title={t("overview.title")} />
-      {(view === "loading" || (view === "content" && today === undefined)) && (
-        <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-          <Skeleton className="h-40" />
-        </div>
-      )}
-      <NoFiguresState
-        view={view}
-        t={t}
-        onRetry={() => void overview.refetch()}
-        onConnect={() => void navigate({ to: "/connect" })}
-      />
-      {today !== undefined && overview.data !== undefined && (
-        <OverviewContent
-          today={today}
-          data={overview.data}
-          account={account}
-          accountIds={accountIds}
-          loaded={loaded}
-          unsorted={unsorted}
-          scope={scope}
+    <main className="@container flex w-full flex-col">
+      <OverviewMasthead view={masthead} onAct={act} t={t} />
+      <div className="flex min-w-0 flex-col gap-8 px-5 pt-6 pb-16 @tablet:px-10">
+        {(view === "loading" || (view === "content" && today === undefined)) && (
+          <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+            <Skeleton className="h-40" />
+          </div>
+        )}
+        <NoFiguresState
+          view={view}
+          t={t}
+          onRetry={() => void overview.refetch()}
+          onConnect={() => void navigate({ to: "/connect" })}
         />
-      )}
+        {today !== undefined && overview.data !== undefined && (
+          <OverviewContent
+            today={today}
+            data={overview.data}
+            account={account}
+            accountIds={accountIds}
+            loaded={loaded}
+            sorted={sorted}
+            scope={scope}
+            onOpen={open}
+            onSheet={setSheet}
+          />
+        )}
+      </div>
+      <WaitingSheet
+        filter={sheet}
+        description={sheetItem && rowCopy(sheetItem, t).sentence}
+        onClose={() => setSheet(null)}
+      />
     </main>
   );
 }

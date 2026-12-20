@@ -48,14 +48,17 @@ export const ledgerRows = (mailbox: MailboxData, counts: TypeCounts): LedgerRow[
   );
 };
 
+export const canGoSize = (overview: OverviewData): number =>
+  Math.min(
+    overview.figures.mailboxSize,
+    overview.cleanable.reduce((sum, item) => sum + item.size, 0),
+  );
+
 export const ledgerFigures = (
   overview: OverviewData,
   rows: readonly LedgerRow[],
 ): LedgerFigures => ({
   emails: rows.reduce((sum, row) => sum + row.emails, 0),
   size: overview.figures.mailboxSize,
-  canGoSize: Math.min(
-    overview.figures.mailboxSize,
-    overview.cleanable.reduce((sum, item) => sum + item.size, 0),
-  ),
+  canGoSize: canGoSize(overview),
 });

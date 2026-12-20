@@ -9,6 +9,7 @@ import { documentsMessages } from "./documents-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewGlanceMessages } from "./overview-glance-messages.ts";
 import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
@@ -55,6 +56,7 @@ export const messages = {
   ...documentsIssuerMessages.en,
   ...overviewMessages.en,
   ...overviewPlanMessages.en,
+  ...overviewGlanceMessages.en,
   ...whatsNewMessages.en,
   ...overviewMailboxMessages.en,
   ...explainMessages.en,

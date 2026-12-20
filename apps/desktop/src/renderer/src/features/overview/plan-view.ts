@@ -101,12 +101,3 @@ export const todayPlan = (
     items: all.filter((item) => item !== lead),
   };
 };
-
-export type PochiMood = "idle" | "thinking" | "sleepy" | "celebrate";
-
-export const pochiState = (line: PochiLine): PochiMood => {
-  if (line.kind === "quiet") return "sleepy";
-  if (line.kind === "checking" || line.kind === "sorting" || line.kind === "reading")
-    return "thinking";
-  return "idle";
-};
