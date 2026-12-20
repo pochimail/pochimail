@@ -1,18 +1,59 @@
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { AccountState } from "#renderer/lib/account-states.ts";
 import { headlineCopy } from "./plan-copy.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
+
+export type Alongside = {
+  readonly accountId: string;
+  readonly address: string;
+  readonly read: number;
+  readonly total: number | null;
+};
+
+export const alongsideOf = (
+  selected: string | undefined,
+  accounts: readonly {
+    readonly id: string;
+    readonly address: string;
+    readonly state: AccountState;
+    readonly total: number | null;
+  }[],
+): Alongside | undefined => {
+  if (selected !== undefined) return undefined;
+  const readers = accounts.filter((account) => account.state.kind === "reading");
+  const [reader] = readers;
+  if (readers.length !== 1 || reader?.state.kind !== "reading") return undefined;
+  if (!accounts.some((account) => account.state.kind === "ready")) return undefined;
+  return {
+    accountId: reader.id,
+    address: reader.address,
+    read: reader.state.read,
+    total: reader.total,
+  };
+};
+
+export const alongsideTitle = (alongside: Alongside, read: number, t: T): string =>
+  alongside.total === null
+    ? t("overview.mast.alongside.unknown", { address: alongside.address, read })
+    : t("overview.mast.alongside.title", {
+        address: alongside.address,
+        read,
+        total: alongside.total,
+      });
 
 export type MastheadView =
   | { readonly kind: "paused"; readonly read: number; readonly total: number | null }
   | { readonly kind: "offline" }
   | { readonly kind: "signedOut"; readonly accountId: string; readonly name: string }
+  | { readonly kind: "alongside"; readonly alongside: Alongside }
   | { readonly kind: "today"; readonly today: Today };
 
 export type MastheadContext = {
   readonly paused: { readonly read: number; readonly total: number | null } | undefined;
   readonly offline: boolean;
   readonly signedOut: { readonly accountId: string; readonly name: string } | undefined;
+  readonly alongside: Alongside | undefined;
 };
 
 export const mastheadView = (today: Today, context: MastheadContext): MastheadView => {
@@ -20,6 +61,7 @@ export const mastheadView = (today: Today, context: MastheadContext): MastheadVi
   if (context.offline) return { kind: "offline" };
   if (context.signedOut !== undefined && today.lead?.id !== "waiting")
     return { kind: "signedOut", ...context.signedOut };
+  if (context.alongside !== undefined) return { kind: "alongside", alongside: context.alongside };
   return { kind: "today", today };
 };
 
@@ -31,6 +73,8 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
       return "offline";
     case "signedOut":
       return "signedOut";
+    case "alongside":
+      return "thinking";
     case "today": {
       const { kind } = view.today.line;
       if (kind === "quiet") return "sleepy";
@@ -80,6 +124,13 @@ export const mastheadCopy = (view: MastheadView, t: T): MastheadCopy => {
           label: t("overview.mast.signedOut.action"),
           accountId: view.accountId,
         },
+        note: undefined,
+      };
+    case "alongside":
+      return {
+        title: alongsideTitle(view.alongside, view.alongside.read, t),
+        detail: t("overview.mast.alongside.detail"),
+        action: undefined,
         note: undefined,
       };
     case "today": {

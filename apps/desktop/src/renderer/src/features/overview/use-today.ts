@@ -8,6 +8,7 @@ export function useToday(
   account: string | undefined,
   accountIds: readonly string[],
   loaded: boolean,
+  alongside: boolean,
 ) {
   const overview = useOverviewQuery(account);
   const started = useStartedQuery(account);
@@ -29,9 +30,9 @@ export function useToday(
       ? undefined
       : todayPlan(data, {
           returning,
-          scanning: scan.active,
+          scanning: scan.active && !alongside,
           read: scan.processed,
-          unsorted,
+          unsorted: alongside ? 0 : unsorted,
           sorted,
         });
   return { overview, view, today, sorted: sorted ?? 0, scan };

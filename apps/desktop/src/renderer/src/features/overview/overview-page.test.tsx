@@ -387,6 +387,37 @@ describe("one screen", () => {
     expect(screen.queryByText(/Sorting your emails/)).toBeNull();
   });
 
+  // Guards: a second account's read replacing the first account's plan, or read without naming it.
+  it("names the account being read next to one that is ready, and keeps the plan", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
+    state.jobs = [{ accountId: "a2", jobId: "j2", status: "running", processed: 3120 }];
+    expect(
+      (await screen.findAllByText("Reading ann@work.example.test: 3,120 so far.")).length,
+    ).toBeGreaterThan(0);
+    expect(plan().getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/still sorting/)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "When ann@work.example.test is read" }),
+    ).toBeTruthy();
+    const accounts = within(screen.getByRole("region", { name: "Accounts" }));
+    expect(accounts.getByText("Reading · 3,120 so far")).toBeTruthy();
+    expect(accounts.getByText(/^Ready · /)).toBeTruthy();
+
+    await state.progress({ accountId: "a2", phase: "fetching", processed: 4000, total: 12_904 });
+    expect(
+      (await screen.findAllByText("Reading ann@work.example.test: 4,000 of 12,904.")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  // Guards: the account being read named on a screen scoped to one account.
+  it("keeps one selected account to its own view while another account is read", async () => {
+    const state = setup({ overviews: { all: sorted, a1: sorted } }, "/overview?account=a1");
+    state.jobs = [{ accountId: "a2", jobId: "j2", status: "running", processed: 3120 }];
+    expect((await screen.findAllByText(WAITING)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Reading ann@work/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Accounts" })).toBeNull();
+  });
+
   // Guards: a failed read of the log claiming "nothing has changed yet".
   it("falls back to the returning view, not the first-time line, when the log cannot be read", async () => {
     const state = setup({ overviews: { all: sorted } });

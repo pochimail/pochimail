@@ -1,6 +1,12 @@
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { describe, expect, it } from "vitest";
-import { type MastheadContext, mastheadCopy, mastheadView, pochiOf } from "./masthead-view.ts";
+import {
+  alongsideOf,
+  type MastheadContext,
+  mastheadCopy,
+  mastheadView,
+  pochiOf,
+} from "./masthead-view.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 3 };
@@ -12,7 +18,12 @@ const reading: Today = {
   lead: undefined,
   items: [promotions],
 };
-const calm: MastheadContext = { paused: undefined, offline: false, signedOut: undefined };
+const calm: MastheadContext = {
+  paused: undefined,
+  offline: false,
+  signedOut: undefined,
+  alongside: undefined,
+};
 const lost = { accountId: "a2", name: "me@work.example" };
 
 describe("mastheadView", () => {
@@ -80,5 +91,60 @@ describe("mastheadView", () => {
     const copy = mastheadCopy(mastheadView(lead(promotions), calm), t);
     expect(copy.action).toMatchObject({ kind: "open", target: promotions });
     expect(copy.note).toBe("Sales and marketing · 9 MB");
+  });
+});
+
+const ready = { kind: "ready", emails: 48210 } as const;
+const reading3120 = { kind: "reading", read: 3120 } as const;
+const first = { id: "a1", address: "me@example.com", state: ready, total: null };
+const second = { id: "a2", address: "me@work.example", state: reading3120, total: 12904 };
+
+describe("alongsideOf", () => {
+  // Guards: a second account's first read hidden behind the first account's plan, or claimed where it does not apply.
+  it("names the one account being read while another is ready, on All accounts only", () => {
+    expect(alongsideOf(undefined, [first, second])).toEqual({
+      accountId: "a2",
+      address: "me@work.example",
+      read: 3120,
+      total: 12904,
+    });
+    expect(alongsideOf("a1", [first, second])).toBeUndefined();
+    expect(alongsideOf(undefined, [second])).toBeUndefined();
+  });
+
+  // Guards: one account named while two are read, or a ready account claimed when none is.
+  it("falls back when two accounts read, or when no other account is ready", () => {
+    const third = { ...second, id: "a3", address: "shop@example.org" };
+    expect(alongsideOf(undefined, [first, second, third])).toBeUndefined();
+    const signedOut = { ...first, state: { kind: "signedOut" } as const };
+    expect(alongsideOf(undefined, [signedOut, second])).toBeUndefined();
+    const neverLoaded = { ...first, state: { kind: "unread" } as const };
+    expect(alongsideOf(undefined, [neverLoaded, second])).toBeUndefined();
+  });
+
+  // Guards: an invented total said for a read whose total is not known yet.
+  it("says only what was read when the total is unknown", () => {
+    const alongside = alongsideOf(undefined, [first, { ...second, total: null }]);
+    const view = mastheadView(quiet, { ...calm, alongside });
+    expect(pochiOf(view)).toBe("thinking");
+    expect(mastheadCopy(view, t).title).toBe("Reading me@work.example: 3,120 so far.");
+  });
+
+  // Guards: a signed-out account or a paused read hidden behind the account being read.
+  it("comes after paused, offline and signed out, and before today's line", () => {
+    const alongside = alongsideOf(undefined, [first, second]);
+    expect(mastheadView(lead(promotions), { ...calm, alongside, signedOut: lost }).kind).toBe(
+      "signedOut",
+    );
+    expect(mastheadView(lead(promotions), { ...calm, alongside, offline: true }).kind).toBe(
+      "offline",
+    );
+    const view = mastheadView(lead(promotions), { ...calm, alongside });
+    const copy = mastheadCopy(view, t);
+    expect(copy.title).toBe("Reading me@work.example: 3,120 of 12,904.");
+    expect(copy.detail).toBe(
+      "Its moves join your plan when I finish reading it. Nothing changes on it until you say so.",
+    );
+    expect(copy.action).toBeUndefined();
   });
 });
