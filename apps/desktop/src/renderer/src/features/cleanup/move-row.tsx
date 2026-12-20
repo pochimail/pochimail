@@ -44,7 +44,7 @@ export function MoveShimmer() {
       <Skeleton className="col-start-2 row-start-1 h-3.5 w-3/5" />
       <Skeleton className="col-start-2 row-start-2 h-3 w-2/5" />
       <Skeleton className="col-start-3 row-span-2 row-start-1 hidden h-6 w-16 @tablet:block" />
-      <Skeleton className="col-start-3 row-span-2 row-start-1 h-8 w-24 rounded-lg @tablet:col-start-4" />
+      <Skeleton className="col-start-3 row-span-2 row-start-1 h-7.5 w-24 rounded-md @tablet:col-start-4" />
     </li>
   );
 }
