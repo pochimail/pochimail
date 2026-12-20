@@ -11,7 +11,7 @@ import {
 import { SidebarMenuNew } from "@pochimail/ui/components/sidebar-menu-new";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import { ArchiveIcon, HashIcon } from "lucide-react";
+import { ArchiveIcon, HashIcon, PaperclipIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
@@ -74,6 +74,22 @@ export function CleanupItem({
             count={count}
             fresh={CLEANUP_TYPES.reduce((total, type) => total + (fresh?.[type] ?? 0), 0)}
           />
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+export function DocumentsItem({ pathname }: { pathname: string }) {
+  const t = useT();
+  const moves = useCleanupMoves();
+  const label = t("documents.title");
+  const count = moves.status === "ready" ? moves.cleanup.unsaved : undefined;
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={pathname === "/documents"} tooltip={label}>
+        <Link to="/documents" search={carryAccount}>
+          <RowContent icon={PaperclipIcon} label={label} count={count} />
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>

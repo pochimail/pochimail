@@ -5,7 +5,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarLayout,
@@ -17,19 +16,19 @@ import {
 } from "@pochimail/ui/components/sidebar";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { LayoutGridIcon, PaperclipIcon, SettingsIcon, Undo2Icon } from "lucide-react";
+import { LayoutGridIcon, SettingsIcon, Undo2Icon } from "lucide-react";
 import type { ComponentType } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { AccountMenu } from "./account-menu.tsx";
-import { CleanupItem, TopicsGroup } from "./mail-nav.tsx";
+import { CleanupItem, DocumentsItem, TopicsGroup } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
 
-type NavTarget = "/overview" | "/documents" | "/activity" | "/settings";
+type NavTarget = "/overview" | "/activity" | "/settings";
 
 function NavItem({
   to,
@@ -68,9 +67,9 @@ export function AppFrame() {
       <SidebarLayout>
         <Sidebar>
           <SidebarHeader>
-            <SidebarBrand className="flex items-center gap-2">
-              <Mascot size="mini" className="w-8" data-hover-pochi="" />
-              {t("nav.brand")}
+            <SidebarBrand>
+              <Mascot size="mini" className="w-7" data-hover-pochi="" />
+              <span className="@min-phone:@max-desktop:sr-only">{t("nav.brand")}</span>
             </SidebarBrand>
             <AccountMenu />
           </SidebarHeader>
@@ -84,18 +83,7 @@ export function AppFrame() {
                   active={pathname}
                 />
                 <CleanupItem pathname={pathname} fresh={fresh} />
-              </SidebarMenu>
-            </SidebarGroup>
-            <TopicsGroup topics={topics} pathname={pathname} />
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.tools")}</SidebarGroupLabel>
-              <SidebarMenu>
-                <NavItem
-                  to="/documents"
-                  label={t("documents.title")}
-                  icon={PaperclipIcon}
-                  active={pathname}
-                />
+                <DocumentsItem pathname={pathname} />
                 <NavItem
                   to="/activity"
                   label={t("activity.title")}
@@ -110,6 +98,7 @@ export function AppFrame() {
                 />
               </SidebarMenu>
             </SidebarGroup>
+            <TopicsGroup topics={topics} pathname={pathname} />
           </SidebarContent>
           <SidebarFooter>
             <ScanFooter accountIds={accountIds} />

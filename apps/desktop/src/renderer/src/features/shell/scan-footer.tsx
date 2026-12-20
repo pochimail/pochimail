@@ -15,6 +15,7 @@ import { type ScanLineAction, scanLineView } from "#renderer/lib/scan-line-view.
 import { useLiveScanAccountIds, useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { readWords, scanWords } from "#renderer/lib/scan-words.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
+import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const ACTIONS: Record<
@@ -81,6 +82,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const selectedScanning = useScanStatus(accountIds).active;
   const failure = useScanFailure();
   const now = useNow();
+  const { news } = useWhatsNew();
   const hint = isMacDesktop() ? "⌘R" : "Ctrl+R";
   const failed = () => toast.error(t("scan.line.actionFailed"));
 
@@ -121,6 +123,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
     scan,
     failure,
     now,
+    fresh: news?.total ?? 0,
     canStart: accountIds.length > 0,
     canReconnect: lost !== undefined,
   });

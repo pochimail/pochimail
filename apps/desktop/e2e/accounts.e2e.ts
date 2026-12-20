@@ -64,7 +64,9 @@ test("adding an account that is already connected says so and opens it", async (
       page.getByRole("heading", { level: 1, name: copy("overview.title") }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: `${copy("switcher.menu")}: ${copy("switcher.all")}` }),
+      page.getByRole("button", {
+        name: new RegExp(`^${copy("switcher.menu")}: ${copy("switcher.all")}`),
+      }),
     ).toBeHidden();
     expect(running.problems).toEqual([]);
   } finally {

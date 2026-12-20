@@ -35,13 +35,13 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={known ? Math.round(clamp(value)) : undefined}
-        className="relative h-0.5 w-full overflow-hidden"
+        className="relative h-0.75 w-full overflow-hidden rounded-bar"
       >
-        <div className="absolute inset-0 border-t-2 border-ink-5 forced-colors:border-[GrayText]" />
+        <div className="absolute inset-0 border-t-3 border-ink-5 forced-colors:border-[GrayText]" />
         {known ? (
           <div
             data-slot="scan-progress-fill"
-            className="absolute inset-y-0 left-0 border-t-2 border-ink-1 forced-colors:border-[Highlight]"
+            className="absolute inset-y-0 left-0 border-t-3 border-ink-1 forced-colors:border-[Highlight]"
             style={{
               width: `${clamp(value)}%`,
               ...(motion
@@ -53,7 +53,7 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
           <div
             data-slot="scan-progress-wait"
             className={cn(
-              "absolute inset-y-0 left-0 border-t-2 forced-colors:border-[Highlight]",
+              "absolute inset-y-0 left-0 border-t-3 forced-colors:border-[Highlight]",
               loops ? "w-1/4 animate-scan-glide border-ink-1" : "w-full border-dashed border-ink-3",
             )}
           />
@@ -79,7 +79,7 @@ function ScanProgressPaused({ value, children, className, ...props }: ScanProgre
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={value === undefined ? undefined : Math.round(clamp(value))}
-        className="h-0.5 w-full border-t-2 border-ink-3 forced-colors:border-[GrayText]"
+        className="h-0.75 w-full rounded-bar border-t-3 border-ink-3 forced-colors:border-[GrayText]"
       />
       <span role="status" aria-live="polite" className="sr-only">
         {children}

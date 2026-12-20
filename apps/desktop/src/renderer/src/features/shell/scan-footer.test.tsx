@@ -49,6 +49,12 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
           displayName: `${id}@example.test`,
         })),
       "mailbox.types": () => zero,
+      "mailbox.arrivals": ({ windows }) =>
+        windows.map(({ accountId }) => ({
+          accountId,
+          types: { ...zero, newsletter: 12 },
+          unclassified: 0,
+        })),
       "digest.get": () => ({
         ready: false,
         itemCount: 0,
@@ -246,18 +252,37 @@ describe("scan status line", () => {
     expect(await inLine().findByText("2,016 of 4,800")).toBeTruthy();
   });
 
-  it("says done with the count when the scan ends and offers Check again, which starts a new scan (guards a stale scanning line, or a done line with no way to check again)", async () => {
-    // Guards: a status line that stays on "scanning" after the scan ended, loses the count, or offers nothing right after a scan.
+  it("says it checked just now when the scan ends and offers Check again, which starts a new scan (guards a stale scanning line, or a done line with no way to check again)", async () => {
+    // Guards: a status line that stays on "scanning" after the scan ended, or offers nothing right after a scan.
     const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
     await waitFor(() => expect(statusOf()).toBe("scanning"));
     state.jobs = [];
     await state.progress({ accountId: "a1", phase: "done", processed: 200, total: 200 });
     await waitFor(() => expect(statusOf()).toBe("done"));
-    expect(inLine().getByText("Done · 200 emails")).toBeTruthy();
+    expect(inLine().getByText("Checked just now")).toBeTruthy();
     const again = inLine().getByRole("button", { name: /^Check again/ });
     expect(again.textContent).toContain("Ctrl+R");
     await userEvent.setup().click(again);
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
+  });
+
+  it("says how many emails are new when a check ends", async () => {
+    // Guards: a done line that drops the new emails the check found, or shows a count no check found.
+    window.localStorage.setItem(
+      "pochimail.whatsNew",
+      JSON.stringify({ a1: { since: null, startedAt: 1000, opened: [] } }),
+    );
+    const state = setup([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
+    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    state.jobs = [];
+    await state.progress({
+      accountId: "a1",
+      phase: "done",
+      processed: 12,
+      total: 12,
+      startedAt: 2000,
+    });
+    expect(await inLine().findByText("Checked just now · 12 new")).toBeTruthy();
   });
 
   it("offers Retry after an offline failure and starts the scan by itself when the network is back (guards a scan left stopped after the connection returned)", async () => {

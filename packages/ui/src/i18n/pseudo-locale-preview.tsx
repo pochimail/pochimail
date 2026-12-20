@@ -31,7 +31,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
         />
       </ul>
       <p className="m-0 min-w-0 text-ui break-words text-foreground-tertiary">
-        {t("scan.line.done", { count: 1240 }, options)}
+        {t("scan.line.done", { when: t("scan.justNow", {}, options), count: 1240 }, options)}
       </p>
     </div>
   );

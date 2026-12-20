@@ -117,12 +117,13 @@ it("steps full sidebar, rail, edge-to-edge rail, tabs at 960/760/560 without rem
   }
 });
 
-it("insets the content panel evenly above tablet width (guards a panel stuck to the sidebar)", () => {
+it("lets the content sheet meet the sidebar with a gutter above, right and below (guards the old gap left of the sheet)", () => {
   const { container } = render(<Frame />);
   const inset = container.querySelector("[data-slot=sidebar-inset]");
-  expect(inset?.className).toContain("@min-tablet:m-2");
-  expect(inset?.className).not.toContain("ms-0");
-  expect(inset?.className).toContain("@min-tablet:rounded-2xl");
+  expect(inset?.className).toContain("@min-phone:my-2");
+  expect(inset?.className).toContain("@min-phone:me-2");
+  expect(inset?.className).not.toMatch(/\bm-2\b|ms-2/);
+  expect(inset?.className).toContain("@min-phone:rounded-2xl");
   expect(inset?.className).toContain("@max-phone:row-start-2");
   expect(inset?.className).toContain("overflow-y-auto");
 });
