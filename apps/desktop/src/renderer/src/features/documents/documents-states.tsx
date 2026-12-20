@@ -10,7 +10,7 @@ const ROW_SLOTS = ["first", "second", "third"] as const;
 function LoadingSheet({ t }: { readonly t: T }) {
   return (
     <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-6">
-      <div className="grid grid-cols-6 gap-3 @max-desktop:grid-cols-3 @max-compact:grid-cols-1">
+      <div className="grid grid-cols-6 gap-3 @max-scene:grid-cols-3 @max-compact:grid-cols-1">
         {KIND_SLOTS.map((slot) => (
           <Skeleton key={slot} className="h-28 @max-compact:h-12" />
         ))}

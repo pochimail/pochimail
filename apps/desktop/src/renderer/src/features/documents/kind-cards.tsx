@@ -29,7 +29,7 @@ export function KindCards({
   const locale = useLocale();
   const picked = pickedKind(kinds);
   return (
-    <ul className="m-0 grid list-none grid-cols-6 @max-desktop:grid-cols-3 gap-3 p-0 @max-compact:grid-cols-1 @max-compact:gap-0 @max-compact:divide-y @max-compact:divide-border">
+    <ul className="m-0 grid list-none grid-cols-6 @max-scene:grid-cols-3 gap-3 p-0 @max-compact:grid-cols-1 @max-compact:gap-0 @max-compact:divide-y @max-compact:divide-border">
       {kinds.map((row) => {
         const name = t(`documents.kind.${row.kind}`);
         const destination = destinationText(t, row.destination);
@@ -48,7 +48,7 @@ export function KindCards({
                 onClick={() => onShow(row.kind)}
               >
                 <KindIcon kind={row.kind} className="size-4 shrink-0 text-ink-2" />
-                <span className="min-w-0 flex-1 truncate font-medium">{name}</span>{" "}
+                <span className="min-w-0 flex-1 line-clamp-2 font-medium break-words">{name}</span>{" "}
                 <span className="basis-full font-display text-section tabular-nums @max-compact:order-last @max-compact:basis-auto">
                   {row.count.toLocaleString(locale)}
                 </span>
