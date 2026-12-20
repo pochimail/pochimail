@@ -8,9 +8,11 @@ import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "#renderer/lib/whats-new.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
+import { AlongsideAccounts, AlongsideNext } from "./alongside.tsx";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { canGoSize, ledgerFigures, ledgerRows } from "./mailbox-view.ts";
+import type { Alongside } from "./masthead-view.ts";
 import type { OverviewData } from "./overview-state.ts";
 import { PlanList } from "./plan-list.tsx";
 import type { AttentionFilter, PlanItem, Today } from "./plan-view.ts";
@@ -90,6 +92,7 @@ export function OverviewContent({
   loaded,
   sorted,
   scope,
+  alongside,
   onOpen,
   onSheet,
 }: {
@@ -100,6 +103,7 @@ export function OverviewContent({
   readonly loaded: boolean;
   readonly sorted: number;
   readonly scope: string;
+  readonly alongside: Alongside | undefined;
   readonly onOpen: (item: PlanItem) => void;
   readonly onSheet: (filter: AttentionFilter) => void;
 }) {
@@ -161,6 +165,7 @@ export function OverviewContent({
             <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
           )}
           {reading && <ReadNext t={t} />}
+          {alongside !== undefined && <AlongsideNext alongside={alongside} t={t} />}
           {quiet && (
             <>
               <ReadSlot
@@ -186,8 +191,9 @@ export function OverviewContent({
             />
           )}
         </div>
-        <div className="min-w-0 [grid-area:wait]">
+        <div className="flex min-w-0 flex-col gap-8 [grid-area:wait]">
           <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} t={t} />
+          {alongside !== undefined && <AlongsideAccounts t={t} />}
         </div>
         <div className="min-w-0 [grid-area:mail]">
           <ReadSlot

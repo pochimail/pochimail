@@ -2,10 +2,12 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { useAccountStates } from "#renderer/lib/account-states.ts";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { useScanFailure } from "#renderer/lib/scan-failure.ts";
+import { useSeenProgress } from "#renderer/lib/scan-status.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
-import { type MastheadAction, mastheadView } from "./masthead-view.ts";
+import { alongsideOf, type MastheadAction, mastheadView } from "./masthead-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
 import { OverviewContent } from "./overview-content.tsx";
 import { OverviewMasthead } from "./overview-masthead.tsx";
@@ -19,7 +21,23 @@ export function OverviewPage() {
   const navigate = useNavigate();
   const { account } = useSearch({ strict: false });
   const { list, selected, accountIds, loaded } = useSelectedAccounts();
-  const { overview, view, today, sorted, scan } = useToday(account, accountIds, loaded);
+  const stateOf = useAccountStates();
+  const progress = useSeenProgress();
+  const alongside = alongsideOf(
+    selected ?? undefined,
+    list.map((item) => ({
+      id: item.id,
+      address: item.displayName,
+      state: stateOf(item.id),
+      total: progress[item.id]?.event.total ?? null,
+    })),
+  );
+  const { overview, view, today, sorted, scan } = useToday(
+    account,
+    accountIds,
+    loaded,
+    alongside !== undefined,
+  );
   const signedOut = useSignedOut(accountIds);
   const reconnect = useReconnect();
   const failure = useScanFailure();
@@ -34,6 +52,7 @@ export function OverviewPage() {
       paused: scan.paused ? { read: scan.processed, total: scan.total } : undefined,
       offline: failure?.reason === "offline",
       signedOut: lost && { accountId: lost.id, name: lost.displayName },
+      alongside,
     });
   const open = (item: PlanItem) =>
     item.kind === "attention"
@@ -76,6 +95,7 @@ export function OverviewPage() {
             loaded={loaded}
             sorted={sorted}
             scope={scope}
+            alongside={alongside}
             onOpen={open}
             onSheet={setSheet}
           />

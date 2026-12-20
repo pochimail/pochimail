@@ -53,6 +53,38 @@ const fakeWorker = (fake: Fake) => {
       "scan.status": () => [
         { accountId: "acc-2", jobId: "job-1", status: "running" as const, processed: 3120 },
       ],
+      "overview.get": () => ({
+        scanned: 48210,
+        toReview: 10,
+        waiting: 0,
+        deadlines: 1,
+        important: 2,
+        oldestWaitingDays: 0,
+        cleanable: [
+          { category: "promotion" as const, count: 1960, size: 600_000_000 },
+          { category: "notification" as const, count: 2830, size: 90_000_000 },
+        ],
+        figures: {
+          archived: 0,
+          savedCount: 0,
+          savedSize: 0,
+          deletableSize: 0,
+          unsubscribed: 0,
+          totalSize: 2_400_000_000,
+          mailboxSize: 1_900_000_000,
+        },
+      }),
+      "activity.started": () => ({ started: true }),
+      "review.senders": () => ({ total: 0, items: [], nextCursor: null, asOf: "" }),
+      "mailbox.unclassified": () => 0,
+      "mailbox.topics": () => [],
+      "mailbox.types": () => ({
+        personal: 9000,
+        transactional: 7000,
+        notification: 12_000,
+        newsletter: 9000,
+        promotion: 11_210,
+      }),
       "overview.mailbox": () => ({
         months: [],
         types: [],
@@ -168,4 +200,24 @@ export const SwitcherFrench = {
 };
 export const AddAccountJapanese = {
   render: () => <Accounts path="/settings?add=true" fake={{ accounts: SIX, locale: "ja" }} />,
+};
+export const OverviewAlongside = { render: () => <Accounts path="/overview" /> };
+export const OverviewAlongsideDark = {
+  render: () => <Accounts path="/overview" fake={{ dark: true }} />,
+};
+export const OverviewAlongsideNarrow = {
+  render: () => (
+    <Accounts
+      path="/overview"
+      fake={{ accounts: [TWO[0] as Account, { ...(SIX[3] as Account), id: "acc-2" }] }}
+    />
+  ),
+  decorators: [width(720)],
+};
+export const OverviewAlongsidePhone = { ...OverviewAlongsideNarrow, decorators: [width(390)] };
+export const OverviewAlongsideFrench = {
+  render: () => <Accounts path="/overview" fake={{ locale: "fr" }} />,
+};
+export const OverviewAlongsideJapanese = {
+  render: () => <Accounts path="/overview" fake={{ locale: "ja" }} />,
 };

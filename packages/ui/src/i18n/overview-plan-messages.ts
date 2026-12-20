@@ -1,5 +1,31 @@
 export const overviewPlanMessages = {
   en: {
+    "overview.mast.alongside.title": {
+      text: "Reading {address}: {read, number} of {total, number}.",
+      params: ["address", "read", "total"],
+    },
+    "overview.mast.alongside.unknown": {
+      text: "Reading {address}: {read, number} so far.",
+      params: ["address", "read"],
+    },
+    "overview.mast.alongside.detail": {
+      text: "Its moves join your plan when I finish reading it. Nothing changes on it until you say so.",
+      params: [],
+    },
+    "overview.alongside.next.title": { text: "When {address} is read", params: ["address"] },
+    "overview.alongside.next.moves": { text: "Its moves join the plan", params: [] },
+    "overview.alongside.next.moves.detail": {
+      text: "With the others, in the same order",
+      params: [],
+    },
+    "overview.alongside.next.waiting": { text: "Who waits on you there", params: [] },
+    "overview.alongside.next.waiting.detail": { text: "Added to Waiting on you", params: [] },
+    "overview.alongside.next.documents": { text: "Its documents", params: [] },
+    "overview.alongside.next.documents.detail": {
+      text: "Listed with the others in Documents",
+      params: [],
+    },
+    "overview.alongside.accounts": { text: "Accounts", params: [] },
     "overview.plan.title": { text: "Pochi’s plan", params: [] },
     "overview.lead.note": { text: "{reason} · {size}", params: ["reason", "size"] },
     "overview.pochi.first.title": {
@@ -66,6 +92,35 @@ export const overviewPlanMessages = {
     "overview.see.newsletters": { text: "Review newsletters", params: [] },
   },
   fr: {
+    "overview.mast.alongside.title": {
+      text: "Lecture de {address} : {read, number} sur {total, number}.",
+      params: ["address", "read", "total"],
+    },
+    "overview.mast.alongside.unknown": {
+      text: "Lecture de {address} : {read, number} pour l’instant.",
+      params: ["address", "read"],
+    },
+    "overview.mast.alongside.detail": {
+      text: "Ses rangements rejoignent votre plan quand j’ai fini de le lire. Rien n’y change sans votre accord.",
+      params: [],
+    },
+    "overview.alongside.next.title": { text: "Quand {address} sera lu", params: ["address"] },
+    "overview.alongside.next.moves": { text: "Ses rangements rejoignent le plan", params: [] },
+    "overview.alongside.next.moves.detail": {
+      text: "Avec les autres, dans le même ordre",
+      params: [],
+    },
+    "overview.alongside.next.waiting": { text: "Qui vous attend là-bas", params: [] },
+    "overview.alongside.next.waiting.detail": {
+      text: "Ajouté à « Ils attendent votre réponse »",
+      params: [],
+    },
+    "overview.alongside.next.documents": { text: "Ses documents", params: [] },
+    "overview.alongside.next.documents.detail": {
+      text: "Listés avec les autres dans Documents",
+      params: [],
+    },
+    "overview.alongside.accounts": { text: "Comptes", params: [] },
     "overview.plan.title": { text: "Le plan de Pochi", params: [] },
     "overview.lead.note": { text: "{reason} · {size}", params: ["reason", "size"] },
     "overview.pochi.first.title": {
@@ -138,6 +193,29 @@ export const overviewPlanMessages = {
     "overview.see.newsletters": { text: "Voir les newsletters", params: [] },
   },
   ja: {
+    "overview.mast.alongside.title": {
+      text: "{address} を読み込み中：{total, number}通中{read, number}通。",
+      params: ["address", "read", "total"],
+    },
+    "overview.mast.alongside.unknown": {
+      text: "{address} を読み込み中：これまで{read, number}通。",
+      params: ["address", "read"],
+    },
+    "overview.mast.alongside.detail": {
+      text: "読み終わったら、このアカウントの整理がプランに加わります。あなたが決めるまで何も変わりません。",
+      params: [],
+    },
+    "overview.alongside.next.title": { text: "{address} を読み終わったら", params: ["address"] },
+    "overview.alongside.next.moves": { text: "整理がプランに加わります", params: [] },
+    "overview.alongside.next.moves.detail": { text: "ほかと同じ順番で", params: [] },
+    "overview.alongside.next.waiting": { text: "返事を待っている人", params: [] },
+    "overview.alongside.next.waiting.detail": { text: "「返信待ち」に追加されます", params: [] },
+    "overview.alongside.next.documents": { text: "ドキュメント", params: [] },
+    "overview.alongside.next.documents.detail": {
+      text: "「ドキュメント」にほかと一緒に表示されます",
+      params: [],
+    },
+    "overview.alongside.accounts": { text: "アカウント", params: [] },
     "overview.plan.title": { text: "Pochiのプラン", params: [] },
     "overview.lead.note": { text: "{reason} · {size}", params: ["reason", "size"] },
     "overview.pochi.first.title": {

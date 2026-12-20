@@ -10,7 +10,12 @@ import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 2 };
 const promotions: PlanItem = { kind: "cleanup", id: "promotion", count: 1960, size: 600_000_000 };
-const calm: MastheadContext = { paused: undefined, offline: false, signedOut: undefined };
+const calm: MastheadContext = {
+  paused: undefined,
+  offline: false,
+  signedOut: undefined,
+  alongside: undefined,
+};
 const today = (line: Today["line"], lead?: PlanItem): Today => ({ line, lead, items: [] });
 const noop = () => {};
 
@@ -62,6 +67,24 @@ export const PausedUnknownTotal = of({ kind: "quiet" }, undefined, {
   ...calm,
   paused: { read: 41_200, total: null },
 });
+const alongside = {
+  accountId: "a2",
+  address: "me@work.example",
+  read: 3120,
+  total: 12_904,
+};
+export const Alongside = of({ kind: "lead", item: waiting }, waiting, { ...calm, alongside });
+export const AlongsideUnknownTotal = of({ kind: "lead", item: waiting }, waiting, {
+  ...calm,
+  alongside: { ...alongside, total: null },
+});
+export const AlongsideLongAddress = of({ kind: "lead", item: waiting }, waiting, {
+  ...calm,
+  alongside: {
+    ...alongside,
+    address: "accounts-payable-department-and-receipts@long-company-name.example",
+  },
+});
 export const Offline = of({ kind: "lead", item: waiting }, waiting, { ...calm, offline: true });
 export const ScenesOff = {
   ...Ready,
@@ -83,6 +106,8 @@ export const Narrow = {
     ),
   ],
 };
+
+export const AlongsideNarrow = { ...AlongsideLongAddress, decorators: Narrow.decorators };
 
 export const Glance = {
   render: () => (
@@ -130,4 +155,5 @@ export const ReadyDark = { ...Ready, decorators: dark };
 export const QuietDayDark = { ...QuietDay, decorators: dark };
 export const SignedOutDark = { ...SignedOut, decorators: dark };
 export const OfflineDark = { ...Offline, decorators: dark };
+export const AlongsideDark = { ...Alongside, decorators: dark };
 export const GlanceDark = { ...Glance, decorators: dark };
