@@ -150,7 +150,8 @@ export async function createSyncKit(accounts = 1) {
         status: string;
         accountId: string;
       };
-      if (outcome.status !== "connected") throw new Error(`connect ${outcome.status}`);
+      if (outcome.status !== "connected" && outcome.status !== "already-connected")
+        throw new Error(`connect ${outcome.status}`);
       if (options.waitForScan === false) return outcome.accountId;
       await runtime.idle();
       await vi.waitFor(() =>

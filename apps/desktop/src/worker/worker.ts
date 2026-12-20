@@ -168,12 +168,13 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
           : [],
       }),
       "accounts.connect": async () => {
+        const status = connected && removed.size === 0 ? "already-connected" : "connected";
         connected = true;
         removed.clear();
         const [first] = await list();
         return first === undefined
           ? { status: "failed" as const, reason: "unknown" as const }
-          : { status: "connected" as const, accountId: first.id };
+          : { status, accountId: first.id };
       },
       "accounts.remove": async ({ accountId }) => {
         if (!(await list()).some((account) => account.id === accountId))

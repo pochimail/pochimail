@@ -24,13 +24,28 @@ const problemKey = (outcome: Outcome | undefined, threw: boolean): ProblemKey | 
   return "connect.failed";
 };
 
-export type Connected = { readonly outcome: Outcome; readonly firstAccount: boolean };
+type Settled = Extract<Outcome, { status: "connected" | "already-connected" }>;
+
+const settledOf = (outcome: Outcome): Settled | undefined => {
+  switch (outcome.status) {
+    case "connected":
+    case "already-connected":
+      return outcome;
+    case "cancelled":
+    case "failed":
+      return undefined;
+    default:
+      return outcome satisfies never;
+  }
+};
+
+export type Connected = { readonly outcome: Settled; readonly firstAccount: boolean };
 
 export function useConnectAccount(onConnected: (connected: Connected) => Promise<void>) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const connect = useMutation({
-    mutationFn: async (): Promise<Connected> => {
+    mutationFn: async () => {
       const listing = client.call("accounts.list");
       const connecting = client.call("accounts.connect", { provider: "google" });
       const [existing, outcome] = await Promise.allSettled([listing, connecting]);
@@ -40,11 +55,12 @@ export function useConnectAccount(onConnected: (connected: Connected) => Promise
         firstAccount: existing.status === "rejected" || existing.value.length === 0,
       };
     },
-    onSuccess: async (connected) => {
-      if (connected.outcome.status !== "connected") return;
+    onSuccess: async ({ outcome, firstAccount }) => {
+      const settled = settledOf(outcome);
+      if (settled === undefined) return;
       await queryClient.invalidateQueries({ queryKey: queryKeys.accounts() });
       await queryClient.invalidateQueries({ queryKey: queryKeys.appState() });
-      await onConnected(connected);
+      await onConnected({ outcome: settled, firstAccount });
     },
   });
   const cancel = useMutation({ mutationFn: () => client.call("accounts.cancelConnect") });

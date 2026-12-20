@@ -128,6 +128,7 @@ const mutations = {
     input: z.object({ provider: z.literal("google") }),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("connected"), accountId }),
+      z.object({ status: z.literal("already-connected"), accountId }),
       z.object({ status: z.literal("cancelled") }),
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
