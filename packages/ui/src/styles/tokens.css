@@ -71,7 +71,7 @@
   --float-shadow: 0 2px 0 #15171A0F, 0 14px 28px -14px #15171A66;
 }
 :root {
-  --radius-sm: 6px; --radius-control: 10px; --radius: 12px; --radius-card: 16px;
+  --radius-sm: 6px; --radius-control: 10px; --radius: 12px; --radius-card: 16px; --radius-dialog: 20px;
   --font-display: "Newsreader", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

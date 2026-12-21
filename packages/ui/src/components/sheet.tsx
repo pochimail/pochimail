@@ -1,8 +1,11 @@
+import { Button } from "@pochimail/ui/components/button";
+import { useReturnFocus } from "@pochimail/ui/hooks/use-return-focus";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
+import { usePageLayer } from "./page-layer";
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -24,7 +27,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-frame/80 data-[state=closed]:animate-sheet-scrim-out data-[state=open]:animate-sheet-scrim-in",
+        "absolute inset-0 bg-foreground/18 data-[state=closed]:animate-sheet-scrim-out data-[state=open]:animate-sheet-scrim-in",
         className,
       )}
       {...props}
@@ -32,42 +35,46 @@ function SheetOverlay({
   );
 }
 
-const sheetContentClass = cn(
-  "pointer-events-auto relative grid max-h-full min-w-0 gap-4 overflow-y-auto bg-background p-6 text-foreground shadow-lg outline-none",
-  "@max-phone:w-full @max-phone:rounded-t-2xl @max-phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
-  "@min-phone:m-4 @min-phone:w-full @min-phone:max-w-lg @min-phone:self-center @min-phone:rounded-2xl",
-);
-const sheetMotionClass =
-  "@max-phone:data-[state=closed]:animate-sheet-bottom-out @max-phone:data-[state=open]:animate-sheet-bottom-in @min-phone:data-[state=closed]:animate-sheet-out @min-phone:data-[state=open]:animate-sheet-in";
+const sheetContentClass =
+  "absolute inset-y-0 right-0 flex w-130 max-w-full min-w-0 flex-col gap-4 overflow-y-auto border-l bg-card px-7 py-6.5 text-foreground shadow-(--float-shadow) outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in";
 
 type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   container?: React.ComponentProps<typeof SheetPrimitive.Portal>["container"];
 };
 
-function SheetContent({ className, children, container, ...props }: SheetContentProps) {
+function SheetContent({
+  className,
+  children,
+  container,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  ...props
+}: SheetContentProps) {
   const t = useT();
+  const layer = usePageLayer();
+  const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
   return (
-    <SheetPrimitive.Portal container={container}>
+    <SheetPrimitive.Portal container={container ?? layer}>
       <SheetOverlay />
-      <div
-        data-slot="sheet-layer"
-        className="@container pointer-events-none fixed inset-0 z-50 flex items-end justify-center"
+      <SheetPrimitive.Content
+        data-slot="sheet-content"
+        className={cn(sheetContentClass, className)}
+        {...props}
+        {...focus}
       >
-        <SheetPrimitive.Content
-          data-slot="sheet-content"
-          className={cn(sheetContentClass, sheetMotionClass, className)}
-          {...props}
-        >
-          {children}
-          <SheetPrimitive.Close
+        {children}
+        <SheetPrimitive.Close asChild>
+          <Button
             data-slot="sheet-close-button"
-            className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors duration-(--duration-press) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden motion-reduce:transition-none [&_svg]:size-4"
+            variant="ghost"
+            size="icon"
+            className="absolute top-6.5 right-7"
+            aria-label={t("action.close")}
           >
             <XIcon aria-hidden="true" />
-            <span className="sr-only">{t("action.close")}</span>
-          </SheetPrimitive.Close>
-        </SheetPrimitive.Content>
-      </div>
+          </Button>
+        </SheetPrimitive.Close>
+      </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );
 }

@@ -130,7 +130,7 @@ export function WaitingSheet({
   const { pages, rows, asOf } = useWaitingSenders(shown, accountIds, filter !== null);
   return (
     <Sheet open={filter !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="@min-phone:max-w-xl">
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>{t(`waiting.title.${shown}`)}</SheetTitle>
           <SheetDescription>{description ?? t("waiting.note")}</SheetDescription>
