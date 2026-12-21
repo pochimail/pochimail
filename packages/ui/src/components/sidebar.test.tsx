@@ -119,13 +119,13 @@ it("steps full sidebar, rail, edge-to-edge rail, tabs at 960/760/560 without rem
 
 it("lets the content sheet meet the sidebar and the title bar with a gutter only right and below (guards a gap left of or above the sheet)", () => {
   const { container } = render(<Frame />);
-  const inset = container.querySelector("[data-slot=sidebar-inset]");
-  expect(inset?.className).toContain("@min-phone:me-2");
-  expect(inset?.className).toContain("@min-phone:mb-2");
-  expect(inset?.className).not.toMatch(/\bm-2\b|ms-2|my-2|mt-2/);
-  expect(inset?.className).toContain("@min-phone:rounded-2xl");
-  expect(inset?.className).toContain("@max-phone:row-start-2");
-  expect(inset?.className).toContain("overflow-y-auto");
+  const sheet = container.querySelector("[data-slot=page-sheet]");
+  expect(sheet?.className).toContain("@min-phone:me-2");
+  expect(sheet?.className).toContain("@min-phone:mb-2");
+  expect(sheet?.className).not.toMatch(/\bm-2\b|ms-2|my-2|mt-2/);
+  expect(sheet?.className).toContain("@min-phone:rounded-2xl");
+  expect(sheet?.className).toContain("@max-phone:row-start-2");
+  expect(sheet?.querySelector("[data-slot=sidebar-inset]")?.className).toContain("overflow-y-auto");
 });
 
 it("sets aria-current only on the active item (guards a tab bar that cannot tell where you are)", () => {

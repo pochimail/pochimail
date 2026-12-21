@@ -89,7 +89,7 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
   };
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : close())}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <div className="flex items-center gap-3.5">
           <ObjectIcon name="mailbox" className="w-14 shrink-0 forced-colors:hidden" />
           <DialogHeader className="min-w-0 flex-1 text-left">

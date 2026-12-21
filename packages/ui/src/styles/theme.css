@@ -52,6 +52,7 @@
   --radius-md: var(--radius-control);
   --radius-lg: var(--radius);
   --radius-xl: var(--radius-card);
+  --radius-dialog: var(--radius-dialog);
 
   --ease-out: var(--ease-out);
 }

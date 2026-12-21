@@ -1,6 +1,8 @@
+import { useReturnFocus } from "@pochimail/ui/hooks/use-return-focus";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
+import { usePageLayer } from "./page-layer";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -26,7 +28,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-frame/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "absolute inset-0 bg-foreground/18 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className,
       )}
       {...props}
@@ -37,18 +39,25 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const layer = usePageLayer();
+  const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
+  const onTop = layer === undefined ? "z-50" : undefined;
   return (
-    <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+    <DialogPortal data-slot="dialog-portal" container={layer}>
+      <DialogOverlay className={onTop} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border bg-card p-6 duration-(--duration-panel) outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "absolute top-24 left-1/2 grid max-h-[calc(100%-7.5rem)] w-130 max-w-[calc(100%-2.5rem)] -translate-x-1/2 gap-4 overflow-y-auto rounded-dialog border bg-card px-7 py-6.5 shadow-(--float-shadow) duration-(--duration-panel) outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          onTop,
           className,
         )}
         {...props}
+        {...focus}
       >
         {children}
       </DialogPrimitive.Content>
