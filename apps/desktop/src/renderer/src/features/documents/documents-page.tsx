@@ -17,6 +17,7 @@ import {
   saveGroups,
   sheetOf,
   shownKind,
+  showsMeanwhile,
   summaryOf,
 } from "./documents-view.ts";
 import { Library } from "./library.tsx";
@@ -50,8 +51,17 @@ export function DocumentsPage() {
     reading: d.scanning,
   });
   const busy = d.save.isPending || d.chooseFolder.isPending;
-  const meanwhile = sheet === "library" && (d.scanning || (found?.unread ?? 0) > 0);
+  const meanwhile = showsMeanwhile({ sheet, found, scanning: d.scanning });
   const chooseDefault = () => d.chooseFolder.mutate(null);
+  const folder = found !== undefined && (
+    <FolderControl
+      folder={found.fallback}
+      failed={d.chooseFolder.isError}
+      busy={busy}
+      onChoose={chooseDefault}
+      t={t}
+    />
+  );
   const mailbox =
     d.provider === undefined ? t("documents.mailbox.any") : t(`accounts.provider.${d.provider}`);
   const on: Record<Exclude<Action, "none">, () => void> = {
@@ -82,15 +92,7 @@ export function DocumentsPage() {
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
-        {found !== undefined && !meanwhile && (
-          <FolderControl
-            folder={found.fallback}
-            failed={d.chooseFolder.isError}
-            busy={busy}
-            onChoose={chooseDefault}
-            t={t}
-          />
-        )}
+        {!meanwhile && folder}
         {sheet !== "library" && (
           <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} t={t} />
         )}
@@ -110,13 +112,7 @@ export function DocumentsPage() {
                   <p className="m-0 text-ui text-muted-foreground">
                     {t("documents.meanwhile.body")}
                   </p>
-                  <FolderControl
-                    folder={found.fallback}
-                    failed={d.chooseFolder.isError}
-                    busy={busy}
-                    onChoose={chooseDefault}
-                    t={t}
-                  />
+                  {folder}
                 </aside>
               ) : undefined
             }

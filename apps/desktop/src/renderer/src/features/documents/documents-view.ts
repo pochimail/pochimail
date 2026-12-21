@@ -102,6 +102,14 @@ export function sheetOf(input: {
   return unread > 0 ? "reading" : "empty";
 }
 
+export function showsMeanwhile(input: {
+  readonly sheet: Sheet;
+  readonly found: Kinds | undefined;
+  readonly scanning: boolean;
+}): boolean {
+  return input.sheet === "library" && (input.scanning || (input.found?.unread ?? 0) > 0);
+}
+
 export function firstKind(kinds: readonly KindRow[]): DocumentKind | undefined {
   return (
     kinds.find((kind) => unsavedIn(kind) > 0)?.kind ?? kinds.find((kind) => kind.count > 0)?.kind
