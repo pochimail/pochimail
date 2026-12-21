@@ -37,6 +37,7 @@ export type Says =
   | { readonly kind: "no-account" }
   | { readonly kind: "empty" }
   | { readonly kind: "reading"; readonly unread: number }
+  | { readonly kind: "finding"; readonly count: number }
   | { readonly kind: "unsaved" | "choose-folder" | "all-saved"; readonly count: number }
   | { readonly kind: "saved"; readonly count: number }
   | { readonly kind: "saved-some"; readonly saved: number; readonly failed: number }
@@ -71,6 +72,7 @@ export function pochiSays(input: {
   readonly found?: Kinds | undefined;
   readonly answer?: SaveAnswer | undefined;
   readonly folderFailed?: boolean;
+  readonly reading?: boolean;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
   if (input.status === "no-account") return pochi({ kind: "no-account" }, "sleepy");
@@ -80,6 +82,7 @@ export function pochiSays(input: {
   const { count, unsaved, unread, needsFolder } = summaryOf(input.found);
   if (count === 0 && unread > 0) return pochi({ kind: "reading", unread }, "thinking");
   if (count === 0) return pochi({ kind: "empty" }, "sleepy");
+  if (unread > 0 || input.reading === true) return pochi({ kind: "finding", count }, "thinking");
   if (unsaved === 0) return pochi({ kind: "all-saved", count }, "sleepy");
   return needsFolder
     ? pochi({ kind: "choose-folder", count: unsaved }, "idle", "choose-folder")
@@ -99,12 +102,18 @@ export function sheetOf(input: {
   return unread > 0 ? "reading" : "empty";
 }
 
-export function pickedKind(kinds: readonly KindRow[]): DocumentKind | undefined {
-  return kinds.find((kind) => unsavedIn(kind) > 0)?.kind;
+export function showsMeanwhile(input: {
+  readonly sheet: Sheet;
+  readonly found: Kinds | undefined;
+  readonly scanning: boolean;
+}): boolean {
+  return input.sheet === "library" && (input.scanning || (input.found?.unread ?? 0) > 0);
 }
 
 export function firstKind(kinds: readonly KindRow[]): DocumentKind | undefined {
-  return pickedKind(kinds) ?? kinds.find((kind) => kind.count > 0)?.kind;
+  return (
+    kinds.find((kind) => unsavedIn(kind) > 0)?.kind ?? kinds.find((kind) => kind.count > 0)?.kind
+  );
 }
 
 export function shownKind(kinds: readonly KindRow[], asked: DocumentKind | undefined) {

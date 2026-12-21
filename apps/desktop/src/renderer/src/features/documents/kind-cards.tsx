@@ -7,11 +7,10 @@ import {
   KindCardDestination,
   KindCardSelect,
 } from "@pochimail/ui/components/kind-card";
-import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { FolderIcon } from "lucide-react";
 import { destinationText } from "./documents-copy.ts";
-import { type KindRow, pickedKind } from "./documents-view.ts";
+import type { KindRow } from "./documents-view.ts";
 
 export function KindCards({
   kinds,
@@ -27,7 +26,6 @@ export function KindCards({
   readonly t: T;
 }) {
   const locale = useLocale();
-  const picked = pickedKind(kinds);
   return (
     <ul className="m-0 grid list-none grid-cols-6 @max-scene:grid-cols-3 gap-3 p-0 @max-compact:grid-cols-1 @max-compact:gap-0 @max-compact:divide-y @max-compact:divide-border">
       {kinds.map((row) => {
@@ -36,11 +34,6 @@ export function KindCards({
         return (
           <li key={row.kind} className="flex">
             <KindCard className="flex-1" title={destination}>
-              {picked === row.kind && (
-                <StampTag className="absolute -top-2.5 left-3 @max-compact:static @max-compact:order-last">
-                  {t("overview.plan.pick")}
-                </StampTag>
-              )}
               <KindCardSelect
                 className="flex-wrap @max-compact:flex-nowrap"
                 aria-pressed={shown === row.kind}

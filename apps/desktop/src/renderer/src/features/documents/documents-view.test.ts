@@ -5,7 +5,6 @@ import {
   type KindRow,
   type Kinds,
   monthsOf,
-  pickedKind,
   pochiSays,
   saveGroups,
   sheetOf,
@@ -75,6 +74,14 @@ describe("what Pochi says", () => {
     });
   });
 
+  // Guards: Save all offered while the mailbox or its documents are still being read, which would save some twice.
+  it("offers no save until the read ends", () => {
+    const found = library([kind("invoice", 5, 1, "/docs")]);
+    const finding = { says: { kind: "finding", count: 5 }, state: "thinking", action: "none" };
+    expect(pochiSays({ status: "ready", found, reading: true })).toEqual(finding);
+    expect(pochiSays({ status: "ready", found: { ...found, unread: 40 } })).toEqual(finding);
+  });
+
   it("tells loading, an error, and no account", () => {
     expect(pochiSays({ status: "loading" })).toMatchObject({ says: { kind: "loading" } });
     expect(pochiSays({ status: "error" })).toMatchObject({
@@ -122,12 +129,6 @@ describe("which kind is shown", () => {
     expect(shownKind(rows, "payslip")).toBe("payslip");
     expect(shownKind(rows, "invoice")).toBe("ticket");
     expect(shownKind(rows, undefined)).toBe("ticket");
-  });
-
-  // Guards: a stamp on a kind with nothing left to save, or on more than one kind.
-  it("picks only the first kind with something left to save", () => {
-    expect(pickedKind(rows)).toBe("ticket");
-    expect(pickedKind(library([kind("payslip", 3, 3)]).kinds)).toBeUndefined();
   });
 });
 

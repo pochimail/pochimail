@@ -5,6 +5,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { FolderControl } from "#renderer/lib/folder-control.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
+import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { actionText, saysText } from "./documents-copy.ts";
 import { DocumentsMasthead } from "./documents-masthead.tsx";
@@ -16,6 +17,7 @@ import {
   saveGroups,
   sheetOf,
   shownKind,
+  showsMeanwhile,
   summaryOf,
 } from "./documents-view.ts";
 import { Library } from "./library.tsx";
@@ -46,9 +48,22 @@ export function DocumentsPage() {
     found,
     answer: d.lastSave,
     folderFailed: d.chooseFolder.isError,
+    reading: d.scanning,
   });
   const busy = d.save.isPending || d.chooseFolder.isPending;
+  const meanwhile = showsMeanwhile({ sheet, found, scanning: d.scanning });
   const chooseDefault = () => d.chooseFolder.mutate(null);
+  const folder = found !== undefined && (
+    <FolderControl
+      folder={found.fallback}
+      failed={d.chooseFolder.isError}
+      busy={busy}
+      onChoose={chooseDefault}
+      t={t}
+    />
+  );
+  const mailbox =
+    d.provider === undefined ? t("documents.mailbox.any") : t(`accounts.provider.${d.provider}`);
   const on: Record<Exclude<Action, "none">, () => void> = {
     save: () => setConfirming(true),
     "choose-folder": chooseDefault,
@@ -77,15 +92,7 @@ export function DocumentsPage() {
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
-        {found !== undefined && (
-          <FolderControl
-            folder={found.fallback}
-            failed={d.chooseFolder.isError}
-            busy={busy}
-            onChoose={chooseDefault}
-            t={t}
-          />
-        )}
+        {!meanwhile && folder}
         {sheet !== "library" && (
           <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} t={t} />
         )}
@@ -95,6 +102,20 @@ export function DocumentsPage() {
             accountIds={d.accountIds}
             shown={shown}
             year={search.kind === shown ? search.year : undefined}
+            mailbox={mailbox}
+            meanwhile={
+              meanwhile ? (
+                <aside aria-labelledby="meanwhile-title" className="flex min-w-0 flex-col gap-3">
+                  <h2 id="meanwhile-title" className={SECTION_TITLE_CLASS}>
+                    {t("documents.meanwhile.title")}
+                  </h2>
+                  <p className="m-0 text-ui text-muted-foreground">
+                    {t("documents.meanwhile.body")}
+                  </p>
+                  {folder}
+                </aside>
+              ) : undefined
+            }
             saving={d.save.isPending}
             onScope={scope}
             onSave={(selection) => d.save.mutate(selection)}

@@ -1,5 +1,4 @@
-import { DocGlyph } from "@pochimail/ui/components/doc-glyph";
-import { DocPreview, DocPreviewStack } from "@pochimail/ui/components/doc-preview";
+import { DocPreview } from "@pochimail/ui/components/doc-preview";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator, lightDecorator } from "./story-utils";
 
@@ -12,14 +11,6 @@ const previews = () => (
     <DocPreview>
       <img src={PAGE} alt="" />
     </DocPreview>
-    <DocPreviewStack>
-      <DocPreview>
-        <img src={PAGE} alt="" />
-      </DocPreview>
-    </DocPreviewStack>
-    <DocPreviewStack>
-      <DocGlyph kind="invoice" issuer="Harbor Energy" />
-    </DocPreviewStack>
   </div>
 );
 

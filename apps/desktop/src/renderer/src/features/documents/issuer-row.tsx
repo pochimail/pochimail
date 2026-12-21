@@ -1,101 +1,134 @@
-import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
-import { DocPreviewStack } from "@pochimail/ui/components/doc-preview";
+import { Monogram } from "@pochimail/ui/components/monogram";
 import { MonthStrip, MonthStripMark } from "@pochimail/ui/components/month-strip";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ChevronRightIcon } from "lucide-react";
-import { Fragment } from "react";
-import { DocumentSheet } from "./document-sheet.tsx";
+import { useId } from "react";
 import { markText } from "./documents-copy.ts";
 import { type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
 
-const ROW_PAGE_WIDTH = 112;
-
 export const ISSUER_COLUMNS =
-  "grid-cols-[3.5rem_minmax(0,1fr)_14rem_6rem] @max-desktop:grid-cols-[3.5rem_minmax(0,1fr)_11rem_6rem] @max-compact:grid-cols-[3.5rem_minmax(0,1fr)_auto]";
+  "grid-cols-[2rem_minmax(10rem,1fr)_minmax(0,18.5rem)_6rem_1rem] @max-compact:grid-cols-[2rem_minmax(0,1fr)_auto_1rem]";
+
+export const MONTH_COLUMNS = "gap-0.75 @max-compact:hidden";
 
 export function IssuerRow({
   issuer,
   name,
-  kind,
   year,
+  mailbox,
   selected,
+  reading,
+  saving,
   onSelect,
   onSave,
-  saving,
   t,
 }: {
   readonly issuer: Issuer;
   readonly name: string;
-  readonly kind: DocumentKind;
   readonly year: string;
+  readonly mailbox: string;
   readonly selected: boolean;
+  readonly reading: boolean;
+  readonly saving: boolean;
   readonly onSelect: () => void;
   readonly onSave: () => void;
-  readonly saving: boolean;
   readonly t: T;
 }) {
   const locale = useLocale();
   const months = monthsOf(issuer.months);
   const missing = issuer.count - issuer.saved;
-  const Pile = issuer.count > 1 ? DocPreviewStack : Fragment;
+  const id = useId();
   return (
     <li
-      className={`grid items-center gap-x-4 gap-y-1 border-b border-border py-4 ${ISSUER_COLUMNS}`}
+      className={`relative -mx-2.5 grid items-center gap-x-3.5 rounded-xl p-2.5 transition-colors hover:bg-muted has-[[aria-pressed=true]]:bg-muted motion-reduce:transition-none ${ISSUER_COLUMNS}`}
     >
+      <Monogram issuer={name} />
       <button
+        id={id}
         type="button"
         aria-pressed={selected}
         aria-label={t("documents.issuer.pick", { issuer: name })}
         onClick={onSelect}
-        className="col-span-2 -mx-2 -my-1 flex min-w-0 items-center gap-4 rounded-lg px-2 py-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-pressed:bg-accent"
+        className="flex min-w-0 flex-col gap-0.5 text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring"
       >
-        <Pile>
-          <DocumentSheet
-            preview={issuer.preview}
-            kind={kind}
-            issuer={name}
-            width={ROW_PAGE_WIDTH}
-            className="w-14"
-          />
-        </Pile>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-body font-medium">{name}</span>
-          <span className="text-ui text-muted-foreground">
-            {t("documents.issuer.meta", { count: issuer.count })}
-            {missing > 0 && ` · ${t("documents.issuer.onlyInGmail", { count: missing })}`}
-          </span>
+        <span className="truncate text-body font-medium" title={name}>
+          {name}
         </span>
-        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <span className="text-ui text-muted-foreground">
+          {t("documents.issuer.meta", { count: issuer.count })}
+          {missing > 0 && ` · ${t("documents.issuer.onlyIn", { count: missing, mailbox })}`}
+        </span>
       </button>
-      <MonthStrip
-        role="group"
-        className="@max-compact:hidden"
-        aria-label={t("documents.months.header", { year })}
-      >
-        {months.map((month) => {
-          const text = markText(t, locale, year, month);
-          return (
-            <MonthStripMark key={month.month} state={month.state} aria-label={text} title={text} />
-          );
-        })}
-      </MonthStrip>
-      {missing > 0 ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="justify-self-end"
-          disabled={saving}
-          aria-label={t("documents.issuer.save.for", { count: missing, issuer: name })}
-          onClick={onSave}
+      <label htmlFor={id} className="relative cursor-pointer @max-compact:hidden">
+        <MonthStrip
+          role="group"
+          className={MONTH_COLUMNS}
+          aria-label={t("documents.months.header", { year })}
         >
-          {t("documents.issuer.save", { count: missing })}
-        </Button>
-      ) : (
-        <span className="justify-self-end text-ui text-muted-foreground">
-          {t("documents.issuer.allSaved")}
-        </span>
-      )}
+          {months.map((month) => {
+            const text = markText(t, locale, year, mailbox, month);
+            return (
+              <MonthStripMark
+                key={month.month}
+                state={month.state}
+                aria-label={text}
+                title={text}
+              />
+            );
+          })}
+        </MonthStrip>
+      </label>
+      <IssuerAction
+        missing={missing}
+        name={name}
+        reading={reading}
+        saving={saving}
+        onSave={onSave}
+        t={t}
+      />
+      <ChevronRightIcon aria-hidden="true" className="size-4 text-ink-3" />
     </li>
+  );
+}
+
+function IssuerAction({
+  missing,
+  name,
+  reading,
+  saving,
+  onSave,
+  t,
+}: {
+  readonly missing: number;
+  readonly name: string;
+  readonly reading: boolean;
+  readonly saving: boolean;
+  readonly onSave: () => void;
+  readonly t: T;
+}) {
+  if (reading)
+    return (
+      <Button variant="secondary" size="sm" className="relative justify-self-end" disabled>
+        {t("documents.issuer.wait")}
+      </Button>
+    );
+  if (missing === 0)
+    return (
+      <span className="justify-self-end text-ui text-muted-foreground">
+        {t("documents.issuer.allSaved")}
+      </span>
+    );
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="relative justify-self-end"
+      disabled={saving}
+      aria-label={t("documents.issuer.save.for", { count: missing, issuer: name })}
+      onClick={onSave}
+    >
+      {t("documents.issuer.save", { count: missing })}
+    </Button>
   );
 }

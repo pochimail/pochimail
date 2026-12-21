@@ -38,7 +38,7 @@ test("Documents shows the kinds, confirms by destination, saves and says they ar
 });
 
 // Guards: a saved scan never drawn under the strict CSP, or a PDF drawn at all.
-test("Documents draws a saved scan on this device and shows a PDF's glyph", async () => {
+test("Documents draws a saved scan on this device and never a PDF", async () => {
   const running = await launchApp();
   const { page } = running;
   try {
@@ -47,7 +47,9 @@ test("Documents draws a saved scan on this device and shows a PDF's glyph", asyn
     await expect(drawn).toBeVisible({ timeout: 15_000 });
     expect(await drawn.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole("button", { name: /^Invoices \d/u }).click();
-    await expect(page.locator('[data-slot="doc-glyph"]').first()).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: copy("documents.pane.title") }),
+    ).toBeVisible();
     await expect(page.locator('[data-slot="doc-preview"] img')).toHaveCount(0);
     expect(running.problems).toEqual([]);
   } finally {

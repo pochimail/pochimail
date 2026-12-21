@@ -1,4 +1,4 @@
-import { DocPreview, DocPreviewStack } from "@pochimail/ui/components/doc-preview";
+import { DocPreview } from "@pochimail/ui/components/doc-preview";
 import {
   KindCard,
   KindCardBar,
@@ -69,15 +69,27 @@ it.each([
   );
 });
 
-// Guards: a page that a screen reader announces as an image of nothing, or a stack that is read as content.
-it("keeps previews and stacks decorative, and draws no monogram without a name", () => {
+// Guards: a tile that is not the issuer's, or that overflows on a long name.
+it.each([
+  ["Harbor Energy", "HE"],
+  ["northwind telecom ltd", "NT"],
+  ["Atlas", "AT"],
+  ["山田 商店", "山"],
+  ["김민수", "김"],
+  ["ヤマダ電機", "ヤ"],
+  ["The Northern Regional Electricity and Gas Distribution Company", "TN"],
+])("draws %s as %s", (issuer, letters) => {
+  const { container } = render(<Monogram issuer={issuer} />);
+  expect(container.querySelector('[data-slot="monogram"]')?.textContent).toBe(letters);
+});
+
+// Guards: a page that a screen reader announces as an image of nothing.
+it("keeps previews decorative, and draws no monogram without a name", () => {
   const { container } = render(
     <>
-      <DocPreviewStack>
-        <DocPreview>
-          <img alt="" src="data:," />
-        </DocPreview>
-      </DocPreviewStack>
+      <DocPreview>
+        <img alt="" src="data:," />
+      </DocPreview>
       <Monogram issuer="  " />
       <Monogram issuer="Harbor Energy" />
     </>,
@@ -85,9 +97,6 @@ it("keeps previews and stacks decorative, and draws no monogram without a name",
   expect(container.querySelector('[data-slot="doc-preview"]')?.getAttribute("aria-hidden")).toBe(
     "true",
   );
-  expect(
-    container.querySelector('[data-slot="doc-preview-stack"]')?.getAttribute("aria-hidden"),
-  ).toBe("true");
   expect(
     [...container.querySelectorAll('[data-slot="monogram"]')].map((m) => m.textContent),
   ).toEqual(["HE"]);
