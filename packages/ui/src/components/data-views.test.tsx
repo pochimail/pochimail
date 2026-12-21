@@ -64,13 +64,13 @@ it.each(views)(
   },
 );
 
-// Guards: bars scaled to the wrong baseline, or a pick that looks like any other bar.
-it("BarChart draws the largest bar at full height and a pick striped and outlined", () => {
+// Guards: bars scaled to the wrong baseline, an empty period that disappears instead of keeping a tick, or a pick that looks like any other bar.
+it("BarChart draws the largest bar at full height, a tick for zero, and a pick striped and outlined", () => {
   const { container } = render(
     <BarChart data={points.map((p, i) => ({ ...p, pick: i === 1 }))}>Emails by kind</BarChart>,
   );
   const bars = [...container.querySelectorAll("svg > rect")];
-  expect(bars.map((bar) => Number(bar.getAttribute("height")))).toEqual([96, 48, 0]);
+  expect(bars.map((bar) => Number(bar.getAttribute("height")))).toEqual([96, 48, 3]);
   expect(bars.map((bar) => bar.getAttribute("class")?.split(" ")[0])).toEqual([
     "fill-ink-2",
     "stroke-pick",

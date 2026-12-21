@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "./keys.ts";
@@ -20,4 +20,12 @@ export const activityQuery = (
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
       }),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+
+export const activityStartedQuery = (client: RpcClient, account: string | undefined) =>
+  queryOptions({
+    queryKey: queryKeys.activityStarted(account),
+    queryFn: () =>
+      client.call("activity.started", account === undefined ? {} : { accountIds: [account] }),
+    select: (answer) => answer.started,
   });
