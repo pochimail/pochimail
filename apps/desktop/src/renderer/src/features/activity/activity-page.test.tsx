@@ -25,7 +25,13 @@ const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry =
   ...over,
 });
 
-type Server = { failList: boolean; undoGate: Promise<void> };
+type Server = {
+  failList: boolean;
+  undoGate: Promise<void>;
+  listGate?: Promise<void>;
+  started?: boolean;
+  look?: number;
+};
 
 const setup = (
   entries: Entry[],
@@ -47,13 +53,15 @@ const setup = (
         promotion: 0,
       }),
       "scan.status": () => [],
-      "activity.list": (input) => {
+      "activity.started": () => ({ started: server.started ?? entries.length > 0 }),
+      "activity.list": async (input) => {
+        await server.listGate;
         if (server.failList) throw new Error("worker unavailable");
         shown.push(input);
         return {
           entries: input.show === undefined ? entries : entries.filter((e) => e.undoFailed),
           nextCursor: null,
-          counts: { undo: 2, look: 1 },
+          counts: { undo: 2, look: server.look ?? 1 },
           days: Array.from({ length: 30 }, (_, i) => ({
             date: `2026-11-${String(i + 1).padStart(2, "0")}`,
             emails: i,
@@ -88,8 +96,8 @@ const setup = (
 };
 
 describe("activity screen (#138)", () => {
-  // Guards: a confirmation on two accounts shown as two rows, an Undo that bypasses cleanup.undo, or an unsubscribe with an Undo button.
-  it("shows one confirmation as one row, undoes it as one batch, and offers no undo for an unsubscribe", async () => {
+  // Guards: a confirmation on two accounts shown as two rows, an Undo that bypasses cleanup.undo, or an unsubscribe with an Undo button or a loud warning.
+  it("shows one confirmation as one row, undoes its archive as one batch, and says unsubscribe is final", async () => {
     const { undone } = setup([
       entry({
         actionId: "act-1",
@@ -105,15 +113,14 @@ describe("activity screen (#138)", () => {
     ]);
     expect(await screen.findByText("Left 3 senders and archived 28 emails")).toBeTruthy();
     expect(screen.getByText(/^2 accounts · /)).toBeTruthy();
-    expect(screen.getByText("Unsubscribe is final")).toBeTruthy();
+    expect(screen.getAllByText("Unsubscribe is final")).toHaveLength(2);
     expect(screen.getByText("Unsubscribed from 5 senders")).toBeTruthy();
-    expect(screen.getByText("Can’t be undone")).toBeTruthy();
     expect(screen.getByText("Undone")).toBeTruthy();
     expect(screen.getByText("Undo unavailable")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.getByRole("table", { name: /changed in 30 days/ })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Undo archive" }));
     await waitFor(() => expect(undone).toEqual([{ batchId: "b1" }]));
   });
 
@@ -179,6 +186,36 @@ describe("activity screen (#138)", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo 1" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+  });
+
+  // Guards: a skeleton with no value coming while the first read keeps the worker busy and nothing was done yet.
+  it("shows Nothing done yet while the list is still loading and nothing was done", async () => {
+    setup([], {
+      failList: false,
+      undoGate: Promise.resolve(),
+      listGate: new Promise(() => {}),
+      started: false,
+    });
+    expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading your activity" })).toBeNull();
+  });
+
+  // Guards: full dates for recent days, or a Needs a look filter offered with nothing in it.
+  it("heads days as Today, Yesterday and Earlier this month, and hides Needs a look at 0", async () => {
+    const now = new Date();
+    const daysAgo = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString();
+    setup(
+      [
+        entry({ actionId: "act-1", kind: "archive", messageCount: 2 }),
+        entry({ actionId: "act-2", kind: "trash", messageCount: 5, at: daysAgo(1) }),
+      ],
+      { failList: false, undoGate: Promise.resolve(), look: 0 },
+    );
+    expect(await screen.findByRole("heading", { level: 2, name: "Today" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Yesterday" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: /Needs a look/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Can undo 2" })).toBeTruthy();
   });
 
   // Guards: an empty log that renders a blank page, or one that does not say what will appear there.

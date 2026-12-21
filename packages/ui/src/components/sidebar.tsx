@@ -8,6 +8,7 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import * as React from "react";
+import { PageLayer, PageLayerProvider } from "./page-layer";
 
 const SIDEBAR_BREAKPOINTS = { full: 960, rail: 760, tabs: 560 } as const;
 
@@ -39,13 +40,15 @@ function SidebarProvider({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <SidebarLayoutContext.Provider value={mode}>
       <TooltipProvider delayDuration={300}>
-        <div
-          ref={ref}
-          data-slot="sidebar-provider"
-          data-layout={mode}
-          className={cn("@container h-full min-h-0 w-full", className)}
-          {...props}
-        />
+        <PageLayerProvider>
+          <div
+            ref={ref}
+            data-slot="sidebar-provider"
+            data-layout={mode}
+            className={cn("@container h-full min-h-0 w-full", className)}
+            {...props}
+          />
+        </PageLayerProvider>
       </TooltipProvider>
     </SidebarLayoutContext.Provider>
   );
@@ -256,13 +259,16 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<"span">)
 function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-inset"
-      className={cn(
-        "min-h-0 min-w-0 overflow-y-auto bg-card shadow-(--paper-shadow) @min-phone:me-2 @min-phone:mb-2 @min-phone:rounded-2xl @max-phone:row-start-2",
-        className,
-      )}
-      {...props}
-    />
+      data-slot="page-sheet"
+      className="relative min-h-0 min-w-0 overflow-hidden bg-card shadow-(--paper-shadow) @min-phone:me-2 @min-phone:mb-2 @min-phone:rounded-2xl @max-phone:row-start-2"
+    >
+      <div
+        data-slot="sidebar-inset"
+        className={cn("h-full min-h-0 min-w-0 overflow-y-auto", className)}
+        {...props}
+      />
+      <PageLayer />
+    </div>
   );
 }
 

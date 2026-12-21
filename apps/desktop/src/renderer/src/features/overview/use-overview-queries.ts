@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { activityStartedQuery } from "#renderer/lib/query/activity-query.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
@@ -31,11 +32,5 @@ export function useWeekQuery(accountId: string | undefined, enabled: boolean) {
 }
 
 export function useStartedQuery(accountId: string | undefined) {
-  const client = useWorkerClient();
-  return useQuery({
-    queryKey: queryKeys.activityStarted(accountId),
-    queryFn: () =>
-      client.call("activity.started", accountId === undefined ? {} : { accountIds: [accountId] }),
-    select: (answer) => answer.started,
-  });
+  return useQuery(activityStartedQuery(useWorkerClient(), accountId));
 }

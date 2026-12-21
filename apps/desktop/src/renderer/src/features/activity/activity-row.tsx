@@ -62,6 +62,43 @@ const detailOf = (entry: ActivityEntry, t: T): string => {
     : t("activity.restored.detail");
 };
 
+function Final({ children }: { readonly children: string }) {
+  return (
+    <span className="flex items-center gap-1 text-caption whitespace-nowrap text-muted-foreground">
+      <Lock aria-hidden="true" className="size-3.5" />
+      {children}
+    </span>
+  );
+}
+
+function UndoEnd({
+  entry,
+  busy,
+  onUndo,
+}: {
+  readonly entry: ActivityEntry;
+  readonly busy: boolean;
+  readonly onUndo: () => void;
+}) {
+  const t = useT();
+  const undoArchive = entry.unsubscribed > 0 && entry.kind === "archive";
+  return (
+    <>
+      {entry.unsubscribed > 0 ? <Final>{t("activity.unsubscribeFinal")}</Final> : null}
+      <Button
+        variant={undoArchive ? "ghost" : "secondary"}
+        size="sm"
+        disabled={busy}
+        onClick={onUndo}
+      >
+        {entry.outcome === "partial"
+          ? t("activity.undoCount", { count: entry.changedCount })
+          : t(undoArchive ? "activity.undoArchive" : "action.undo")}
+      </Button>
+    </>
+  );
+}
+
 function Trailing({
   entry,
   busy,
@@ -72,34 +109,19 @@ function Trailing({
   readonly onUndo: () => void;
 }) {
   const t = useT();
-  if (entry.undo === "available")
-    return (
-      <>
-        {entry.unsubscribed > 0 ? (
-          <span className="flex items-center gap-1.5 text-ui text-muted-foreground">
-            <Lock aria-hidden="true" className="size-3.5" />
-            {t("activity.unsubscribeFinal")}
-          </span>
-        ) : null}
-        <Button variant="secondary" size="sm" disabled={busy} onClick={onUndo}>
-          {entry.outcome === "partial"
-            ? t("activity.undoCount", { count: entry.changedCount })
-            : t("action.undo")}
-        </Button>
-      </>
-    );
   if (entry.undo === "irreversible")
     return (
-      <span className="flex items-center gap-1.5 text-ui font-semibold">
-        <Lock aria-hidden="true" className="size-3.5" />
-        {t("activity.cantUndo")}
-      </span>
+      <Final>
+        {t(entry.kind === "unsubscribe" ? "activity.unsubscribeFinal" : "activity.cantUndo")}
+      </Final>
     );
   if (entry.outcome === "undone")
     return <span className="text-ui font-semibold">{t("activity.undone")}</span>;
-  if (entry.outcome === "applied")
-    return <span className="text-ui text-muted-foreground">{t("activity.undoUnavailable")}</span>;
-  return null;
+  if (entry.undo === "unavailable")
+    return entry.outcome === "applied" ? (
+      <span className="text-ui text-muted-foreground">{t("activity.undoUnavailable")}</span>
+    ) : null;
+  return <UndoEnd entry={entry} busy={busy} onUndo={onUndo} />;
 }
 
 function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {

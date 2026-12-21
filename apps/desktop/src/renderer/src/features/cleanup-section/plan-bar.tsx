@@ -1,4 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
+import { useToastLift } from "@pochimail/ui/components/sonner";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
@@ -132,8 +133,10 @@ function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) 
 }
 
 export function PlanFailed({ onRetry, t }: { readonly onRetry: () => void; readonly t: T }) {
+  const lift = useToastLift();
   return (
     <section
+      ref={lift}
       aria-label={t("section.plan.label")}
       className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow)"
     >
@@ -162,11 +165,13 @@ export function PlanBar({
   readonly onConfirm: () => void;
   readonly t: T;
 }) {
+  const lift = useToastLift();
   const total = emailsOf(summary);
   const act = actOf(summary);
   if (summary.senders === 0 && !busy) return null;
   return (
     <section
+      ref={lift}
       aria-label={t("section.plan.label")}
       className="sticky bottom-4 z-10 flex flex-col gap-2.5 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow)"
     >
