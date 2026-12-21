@@ -389,7 +389,7 @@ describe("documents screen", () => {
     expect(atlas.getAttribute("aria-pressed")).toBe("true");
   });
 
-  // Guards: a save started while documents are still being read, which would save some twice.
+  // Guards: a save started while documents are still being read, which would save some twice, or the folder control shown twice.
   it("waits for the read before any save, and shows where files go meanwhile", async () => {
     setup({ kinds: library([kind("invoice", 3, 1, own("/finance"))], { unread: 1200 }) });
     expect(
@@ -402,6 +402,7 @@ describe("documents screen", () => {
     expect(screen.queryByRole("button", { name: /^Save/u })).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
     expect(screen.getByRole("complementary", { name: "Meanwhile" })).toBeTruthy();
+    expect(screen.getAllByText("Files go to")).toHaveLength(1);
     expect(
       screen.getByText("Saving waits until I finish reading, so nothing is saved twice."),
     ).toBeTruthy();

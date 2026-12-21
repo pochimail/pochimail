@@ -55,7 +55,7 @@ export function IssuerRow({
         <span className="truncate text-body font-medium" title={name}>
           {name}
         </span>
-        <span className="truncate text-ui text-muted-foreground">
+        <span className="text-ui text-muted-foreground">
           {t("documents.issuer.meta", { count: issuer.count })}
           {missing > 0 && ` · ${t("documents.issuer.onlyIn", { count: missing, mailbox })}`}
         </span>

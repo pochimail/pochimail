@@ -50,6 +50,7 @@ export function DocumentsPage() {
     reading: d.scanning,
   });
   const busy = d.save.isPending || d.chooseFolder.isPending;
+  const meanwhile = sheet === "library" && (d.scanning || (found?.unread ?? 0) > 0);
   const chooseDefault = () => d.chooseFolder.mutate(null);
   const mailbox =
     d.provider === undefined ? t("documents.mailbox.any") : t(`accounts.provider.${d.provider}`);
@@ -81,7 +82,7 @@ export function DocumentsPage() {
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
-        {found !== undefined && (
+        {found !== undefined && !meanwhile && (
           <FolderControl
             folder={found.fallback}
             failed={d.chooseFolder.isError}
@@ -101,7 +102,7 @@ export function DocumentsPage() {
             year={search.kind === shown ? search.year : undefined}
             mailbox={mailbox}
             meanwhile={
-              d.scanning || found.unread > 0 ? (
+              meanwhile ? (
                 <aside aria-labelledby="meanwhile-title" className="flex min-w-0 flex-col gap-3">
                   <h2 id="meanwhile-title" className={SECTION_TITLE_CLASS}>
                     {t("documents.meanwhile.title")}
