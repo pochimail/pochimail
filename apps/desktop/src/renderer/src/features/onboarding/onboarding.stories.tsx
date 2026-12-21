@@ -38,7 +38,6 @@ const fakeWorker = (fake: Fake = {}) => {
         hasConnectedAccount: false,
         needsReauth: [],
       }),
-      "device.name": () => "device" as const,
       "accounts.list": () =>
         fake.address === undefined
           ? []

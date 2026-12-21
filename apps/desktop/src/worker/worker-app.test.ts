@@ -40,7 +40,6 @@ const connect = async (options: { classifier?: Classifier; adapters?: WorkerAdap
       scale: "small",
       timer: createFakeTimer(),
       logger: silent,
-      deviceName: () => "Mac",
       classifier: options.classifier ?? groundTruth(),
       newJobId: () => `job-${++jobs}`,
     }));
@@ -310,7 +309,6 @@ describe("worker app over the real IPC layer", () => {
         classifier: createFakeClassifier(),
         providerFor: () => createFakeMailProvider(),
         activity: ALWAYS_VISIBLE,
-        deviceName: () => "PC",
       },
     });
     expect(await offline.client.call("review.get", {})).toEqual({
@@ -346,10 +344,8 @@ describe("worker app over the real IPC layer", () => {
         classifier: createFakeClassifier(),
         providerFor: () => provider,
         activity: ALWAYS_VISIBLE,
-        deviceName: () => "PC",
       },
     });
-    expect(await client.call("device.name")).toBe("PC");
     expect(await client.call("accounts.list")).toEqual([
       { id: ACCOUNT_1, provider: "google", displayName: account.address },
     ]);
@@ -382,7 +378,6 @@ describe("worker app over the real IPC layer", () => {
         classifier: createFakeClassifier(),
         providerFor: () => provider,
         activity: ALWAYS_VISIBLE,
-        deviceName: () => "Mac",
       },
     });
     await client.call("scan.start", { accountId: ACCOUNT_1 });

@@ -13,7 +13,6 @@ import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
 
 export interface HandlerDeps {
@@ -28,7 +27,6 @@ export interface HandlerDeps {
   readonly scans: ScanRunner;
   readonly syncs: Pick<SyncRunner, "now" | "status" | "onChange" | "settled">;
   readonly events: Pick<EventBus<DomainEvent>, "subscribe">;
-  readonly deviceName: () => DeviceName;
 }
 
 const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["provider"]> = {
@@ -103,7 +101,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           needsReauth: [...needsReauth].map(([accountId, provider]) => ({ accountId, provider })),
         };
       },
-      "device.name": () => deps.deviceName(),
       "accounts.list": async () =>
         unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => ({
           id: account.id,

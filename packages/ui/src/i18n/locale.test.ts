@@ -28,10 +28,8 @@ describe("locale resolution from the OS/app language list (P13)", () => {
   });
 
   it("labels the unnamed host in the active language (guards an English word in French copy)", () => {
-    expect(deviceLabel("device", "fr")).toBe("appareil");
-    expect(deviceLabel("device", "ja")).toBe("デバイス");
-    expect(deviceLabel("device", "en")).toBe("device");
-    expect(deviceLabel("Mac", "ja")).toBe("Mac");
-    expect(deviceLabel("PC", "fr")).toBe("PC");
+    expect(deviceLabel("fr")).toBe("ordinateur");
+    expect(deviceLabel("ja")).toBe("パソコン");
+    expect(deviceLabel("en")).toBe("computer");
   });
 });

@@ -15,7 +15,6 @@ const createFakeAppClient = (hasConnectedAccount: boolean) => {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount, needsReauth: [] }),
-      "device.name": () => "Mac" as const,
       "accounts.list": () => [],
       "overview.get": () => ({
         scanned: 0,

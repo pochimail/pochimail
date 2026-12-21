@@ -34,7 +34,6 @@ export const queryKeys = {
   documentKinds: (accountIds: readonly string[]) => ["documents", "kinds", accountIds] as const,
   settings: () => ["settings"] as const,
   modelsStatus: () => ["models", "status"] as const,
-  deviceName: () => ["device", "name"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,
   syncStatus: (accountIds: readonly string[]) => ["sync", "status", accountIds] as const,
   scanProgress: (accountId: string) => ["scan", "progress", accountId] as const,

@@ -32,7 +32,9 @@ const ExampleSheet = ({
     </SheetTrigger>
     <SheetContent container={container}>
       <SheetHeader>
-        <p className="text-ui text-muted-foreground">From Pochi · 19 November 2026 · on this Mac</p>
+        <p className="text-ui text-muted-foreground">
+          From Pochi · 19 November 2026 · on this computer
+        </p>
         <SheetTitle>While you were away</SheetTitle>
         <SheetDescription>I checked 128 new emails.</SheetDescription>
       </SheetHeader>

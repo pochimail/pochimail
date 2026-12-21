@@ -59,7 +59,6 @@ const harness = (opts: Options = {}) => {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
-      "device.name": () => "Mac" as const,
       "models.status": () => opts.models ?? UNAVAILABLE_STATUS,
       "models.retry": () => {
         calls.push("models.retry");

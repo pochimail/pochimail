@@ -23,7 +23,6 @@ import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/port
 import type { EventOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 import type { SettingsStore } from "#shared/settings.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
@@ -65,7 +64,6 @@ export interface WorkerAdapters {
   readonly clearClassifierCache?: () => void;
   readonly providerFor: (account: Account) => MailProvider;
   readonly displayFor?: (account: Account) => DisplayReader;
-  readonly deviceName: () => DeviceName;
   readonly documents?: DocumentAdapters;
   readonly models?: ModelsControl;
 }
@@ -143,7 +141,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     scans,
     syncs,
     events: bus,
-    deviceName: adapters.deviceName,
   });
   announce = base.emitAppEvent;
   const ids = { next: (prefix: string) => `${prefix}_${crypto.randomUUID()}` };

@@ -71,7 +71,6 @@ it("connecting starts the first scan on the real database, tells the renderer an
         },
       },
       logger: createLogger({ sink: { write: () => undefined } }),
-      deviceName: () => "Mac",
       activity: ALWAYS_VISIBLE,
       classifier: createFakeClassifier(),
       network: {
