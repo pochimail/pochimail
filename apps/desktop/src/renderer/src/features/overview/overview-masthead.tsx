@@ -1,6 +1,11 @@
 import { Button } from "@pochimail/ui/components/button";
 import { CountUp } from "@pochimail/ui/components/count-up";
-import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
+import {
+  Masthead,
+  MastheadActs,
+  MastheadSay,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
@@ -50,19 +55,16 @@ export function OverviewMasthead({
       <MastheadTitle>{t("overview.title")}</MastheadTitle>
       {view !== undefined && copy !== undefined && (
         <>
-          <MastheadSay pochi={<PochiPresence state={pochiOf(view)} size="sm" />}>
+          <MastheadSay pochi={<PochiPresence state={pochiOf(view)} size="sm" />} lead={copy.detail}>
             <SayText view={view} title={copy.title} t={t} />
           </MastheadSay>
-          {copy.detail !== undefined && (
-            <p className="m-0 mt-2 text-body break-words text-muted-foreground">{copy.detail}</p>
-          )}
           {action !== undefined && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <MastheadActs>
               <Button onClick={() => onAct(action)}>{action.label}</Button>
               {copy.note !== undefined && (
                 <p className="m-0 min-w-0 text-ui break-words text-muted-foreground">{copy.note}</p>
               )}
-            </div>
+            </MastheadActs>
           )}
         </>
       )}

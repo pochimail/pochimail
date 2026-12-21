@@ -65,6 +65,8 @@
   --text-section: 17px;
   --text-heading: 24px;
   --text-say: 26px;
+  --text-say-sm: 20px;
+  --text-say-sm--line-height: 1.25;
   --text-title-sm: 28px;
   --text-title: 32px;
   --text-figure: 34px;

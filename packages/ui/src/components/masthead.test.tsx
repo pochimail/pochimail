@@ -39,4 +39,23 @@ describe("masthead", () => {
     expect(gate?.getAttribute("data-size")).toBe("gate");
     expect(gate?.querySelector("[data-slot=scene]")?.parentElement?.className).toContain("w-190");
   });
+
+  // Guards: the subtitle or the side action read as part of the page title, or a 26 px sentence where the 20 px one is asked for.
+  it("keeps the subtitle and side action out of the heading and draws the small sentence", () => {
+    render(
+      <Masthead u="cleanup">
+        <MastheadTitle sub="2 senders" aside={<button type="button">All moves</button>}>
+          Archive alerts
+        </MastheadTitle>
+        <MastheadSay size="sm" pochi={<span />} lead="One act on many senders.">
+          Three moves are ready.
+        </MastheadSay>
+      </Masthead>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Archive alerts");
+    expect(screen.getByRole("button", { name: "All moves" })).toBeTruthy();
+    const sentence = document.querySelector("[data-slot=masthead-sentence]");
+    expect(sentence?.className).toContain("text-say-sm");
+    expect(sentence?.parentElement?.textContent).toContain("One act on many senders.");
+  });
 });

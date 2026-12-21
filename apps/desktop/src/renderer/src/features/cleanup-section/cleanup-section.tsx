@@ -2,11 +2,12 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
-import { CLEANUP_BODY_CLASS, CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
+import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { moveCopy } from "#renderer/lib/move-copy.ts";
 import { holdsMoves, moveOf } from "#renderer/lib/moves.ts";
 import { YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { PlanBar, PlanFailed } from "./plan-bar.tsx";
@@ -143,11 +144,9 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
 
   return (
     <>
-      <CleanupMasthead {...headOf(type, totals, t)}>
-        <AllMoves t={t} />
-      </CleanupMasthead>
-      <div className={CLEANUP_BODY_CLASS}>
-        <p className="m-0 -mb-4 text-caption text-muted-foreground">{t("section.moveNote")}</p>
+      <CleanupMasthead {...headOf(type, totals, t)} aside={<AllMoves t={t} />} />
+      <PageBody page="cleanup">
+        <p className="m-0 text-caption text-muted-foreground">{t("section.moveNote")}</p>
         <SectionStatus
           type={type}
           totals={totals}
@@ -217,7 +216,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
             />
           )}
         </fieldset>
-      </div>
+      </PageBody>
     </>
   );
 }

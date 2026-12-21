@@ -4,6 +4,7 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { FolderControl } from "#renderer/lib/folder-control.tsx";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { actionText, saysText } from "./documents-copy.ts";
 import { DocumentsMasthead } from "./documents-masthead.tsx";
@@ -75,7 +76,7 @@ export function DocumentsPage() {
           </Button>
         )}
       </DocumentsMasthead>
-      <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
+      <PageBody page="documents">
         {found !== undefined && (
           <FolderControl
             folder={found.fallback}
@@ -101,7 +102,7 @@ export function DocumentsPage() {
             t={t}
           />
         )}
-      </div>
+      </PageBody>
       {confirming && found !== undefined && summary !== undefined && (
         <SaveDialog
           groups={saveGroups(found.kinds)}

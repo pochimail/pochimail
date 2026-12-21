@@ -4,6 +4,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAccountStates } from "#renderer/lib/account-states.ts";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { useScanFailure } from "#renderer/lib/scan-failure.ts";
 import { useSeenProgress } from "#renderer/lib/scan-status.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -72,7 +73,7 @@ export function OverviewPage() {
   return (
     <main className="@container flex w-full flex-col">
       <OverviewMasthead view={masthead} onAct={act} t={t} />
-      <div className="flex min-w-0 flex-col gap-8 px-5 pt-6 pb-16 @tablet:px-10">
+      <PageBody page="overview">
         {(view === "loading" || (view === "content" && today === undefined)) && (
           <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
             <Skeleton className="h-16" />
@@ -100,7 +101,7 @@ export function OverviewPage() {
             onSheet={setSheet}
           />
         )}
-      </div>
+      </PageBody>
       <WaitingSheet
         filter={sheet}
         description={sheetItem && rowCopy(sheetItem, t).sentence}

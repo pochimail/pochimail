@@ -83,19 +83,41 @@ function Masthead({ u, size = "page", className, children, ...props }: MastheadP
   );
 }
 
-function MastheadTitle({ className, ...props }: React.ComponentProps<"h1">) {
+type MastheadTitleProps = React.ComponentProps<"h1"> & {
+  sub?: React.ReactNode;
+  aside?: React.ReactNode;
+};
+
+function MastheadTitle({ sub, aside, className, ...props }: MastheadTitleProps) {
   return (
-    <h1
-      data-slot="masthead-title"
-      className={cn("m-0 text-title leading-heading text-balance break-words", className)}
-      {...props}
-    />
+    <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+      <h1
+        data-slot="masthead-title"
+        className={cn("m-0 min-w-0 text-title leading-heading text-balance break-words", className)}
+        {...props}
+      />
+      {sub !== undefined && (
+        <span className="min-w-0 text-ui break-words text-muted-foreground">{sub}</span>
+      )}
+      {aside !== undefined && <div className="ms-auto">{aside}</div>}
+    </div>
   );
 }
 
-type MastheadSayProps = React.ComponentProps<"div"> & { pochi: React.ReactNode };
+type MastheadSayProps = React.ComponentProps<"div"> & {
+  pochi: React.ReactNode;
+  size?: "md" | "sm";
+  lead?: React.ReactNode;
+};
 
-function MastheadSay({ pochi, className, children, ...props }: MastheadSayProps) {
+function MastheadSay({
+  pochi,
+  size = "md",
+  lead,
+  className,
+  children,
+  ...props
+}: MastheadSayProps) {
   return (
     <div
       data-slot="masthead-say"
@@ -103,11 +125,40 @@ function MastheadSay({ pochi, className, children, ...props }: MastheadSayProps)
       {...props}
     >
       <div className="-mb-1.5 shrink-0">{pochi}</div>
-      <p className="m-0 min-w-0 pb-1 font-display text-say leading-tight font-title tracking-tight text-pretty break-words">
-        {children}
-      </p>
+      <div className="min-w-0 pb-1">
+        <p
+          data-slot="masthead-sentence"
+          className={cn(
+            "m-0 font-display font-title text-pretty break-words",
+            size === "md" ? "text-say leading-tight tracking-tight" : "text-say-sm",
+          )}
+        >
+          {children}
+        </p>
+        {lead !== undefined && (
+          <p className="m-0 mt-1.5 text-body break-words text-muted-foreground">{lead}</p>
+        )}
+      </div>
     </div>
   );
 }
 
-export { Masthead, type MastheadProps, MastheadSay, type MastheadSayProps, MastheadTitle };
+function MastheadActs({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="masthead-acts"
+      className={cn("mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 pl-20.5", className)}
+      {...props}
+    />
+  );
+}
+
+export {
+  Masthead,
+  MastheadActs,
+  type MastheadProps,
+  MastheadSay,
+  type MastheadSayProps,
+  MastheadTitle,
+  type MastheadTitleProps,
+};

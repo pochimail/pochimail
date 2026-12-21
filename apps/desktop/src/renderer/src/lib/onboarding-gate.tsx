@@ -31,7 +31,7 @@ export function GateMasthead({
       </div>
       <div role="status" aria-live="polite">
         <MastheadSay
-          className="[&>p]:text-heading"
+          className="[&_[data-slot=masthead-sentence]]:text-heading"
           pochi={
             <PochiPresence
               state={pose}

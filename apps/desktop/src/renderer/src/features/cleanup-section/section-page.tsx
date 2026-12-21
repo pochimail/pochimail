@@ -1,8 +1,9 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { CLEANUP_BODY_CLASS, CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
+import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 
@@ -16,7 +17,7 @@ export function SectionPage() {
       {!isCleanupType(typeId) || (loaded && accountIds.length === 0) ? (
         <>
           <CleanupMasthead title={t("nav.cleanUp")} />
-          <div className={CLEANUP_BODY_CLASS}>
+          <PageBody page="cleanup">
             <EmptyState
               role="status"
               object="pigeonholes"
@@ -27,7 +28,7 @@ export function SectionPage() {
                 onClick: () => void navigate({ to: "/overview" }),
               }}
             />
-          </div>
+          </PageBody>
         </>
       ) : (
         <CleanupSection key={`${typeId}:${accountIds.join(",")}`} type={typeId} />

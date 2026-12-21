@@ -27,14 +27,19 @@ function Page({
   const t = useT();
   return (
     <div className="@container bg-card">
-      <CleanupMasthead title={title} note={note} words={words?.(t)}>
-        {back && (
-          <Button variant="secondary" size="sm" className="mt-4 self-start">
-            <ArrowLeftIcon aria-hidden="true" />
-            {t("section.allMoves")}
-          </Button>
-        )}
-      </CleanupMasthead>
+      <CleanupMasthead
+        title={title}
+        note={note}
+        words={words?.(t)}
+        aside={
+          back && (
+            <Button variant="secondary" size="sm">
+              <ArrowLeftIcon aria-hidden="true" />
+              {t("section.allMoves")}
+            </Button>
+          )
+        }
+      />
       {next !== undefined && <div className="px-5 pt-6 pb-8 @tablet:px-10">{next(t)}</div>}
     </div>
   );

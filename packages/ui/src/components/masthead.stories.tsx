@@ -1,5 +1,11 @@
+import { Button } from "@pochimail/ui/components/button";
 import { Mascot } from "@pochimail/ui/components/mascot";
-import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
+import {
+  Masthead,
+  MastheadActs,
+  MastheadSay,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
 const meta = {
@@ -8,10 +14,17 @@ const meta = {
   args: { u: "cleanup" },
   render: (args) => (
     <Masthead {...args}>
-      <MastheadTitle>Clean up</MastheadTitle>
-      <MastheadSay pochi={<Mascot pose="idle" size="sm" />}>
+      <MastheadTitle sub="33,726 emails from 6 senders">Clean up</MastheadTitle>
+      <MastheadSay
+        size="sm"
+        pochi={<Mascot pose="idle" size="sm" />}
+        lead="Each move is one act you already know, on many senders."
+      >
         Three moves are ready, biggest first.
       </MastheadSay>
+      <MastheadActs>
+        <Button>Review the first move</Button>
+      </MastheadActs>
     </Masthead>
   ),
 } satisfies Meta<typeof Masthead>;
@@ -40,7 +53,16 @@ export const Compact: Story = {
   decorators: [width(1100)],
   render: (args) => (
     <Masthead {...args}>
-      <MastheadTitle>Invoices from example.com</MastheadTitle>
+      <MastheadTitle
+        sub="2 senders"
+        aside={
+          <Button variant="secondary" size="sm">
+            All moves
+          </Button>
+        }
+      >
+        Archive 4,790 alert emails
+      </MastheadTitle>
     </Masthead>
   ),
 };

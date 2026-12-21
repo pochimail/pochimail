@@ -7,6 +7,7 @@ import { type ReactNode, use } from "react";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { activityQuery } from "#renderer/lib/query/activity-query.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
@@ -116,7 +117,7 @@ export function CleanupPage() {
     <Still when={held?.state === "paused"}>
       <main className="@container flex w-full flex-col">
         <CleanupMasthead title={t("nav.cleanUp")} note={note} words={words} />
-        <div className="flex min-w-0 flex-col gap-8 px-5 pt-6 pb-16 @tablet:px-10">
+        <PageBody page="cleanup">
           {moves.status === "noAccount" && (
             <EmptyState
               role="status"
@@ -145,7 +146,7 @@ export function CleanupPage() {
           {moves.status === "ready" && (
             <Ready cleanup={moves.cleanup} reading={reading} done={done} t={t} />
           )}
-        </div>
+        </PageBody>
       </main>
     </Still>
   );

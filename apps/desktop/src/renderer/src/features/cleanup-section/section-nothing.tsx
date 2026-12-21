@@ -4,9 +4,10 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "lucide-react";
-import { CLEANUP_BODY_CLASS, CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
+import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { readingWords } from "#renderer/lib/reading-copy.ts";
 import type { SectionTotals } from "./section-plan.ts";
 
@@ -24,7 +25,7 @@ export const nothingState = (
 
 export function AllMoves({ t }: { readonly t: T }) {
   return (
-    <Button asChild variant="secondary" size="sm" className="mt-4 self-start">
+    <Button asChild variant="secondary" size="sm">
       <Link to="/cleanup" search={carryAccount}>
         <ArrowLeftIcon aria-hidden="true" />
         {t("section.allMoves")}
@@ -53,10 +54,12 @@ export function SectionNothing({
     : { pose: "thinking" as const, title: t("section.loading") };
   return (
     <>
-      <CleanupMasthead title={title} words={state === "loading" ? loading : undefined}>
-        <AllMoves t={t} />
-      </CleanupMasthead>
-      <div className={CLEANUP_BODY_CLASS}>
+      <CleanupMasthead
+        title={title}
+        words={state === "loading" ? loading : undefined}
+        aside={<AllMoves t={t} />}
+      />
+      <PageBody page="cleanup">
         {state === "loading" && (
           <div aria-hidden className="flex flex-col gap-2">
             <Skeleton className="h-12" />
@@ -81,7 +84,7 @@ export function SectionNothing({
             action={{ label: t("action.backToOverview"), onClick: toOverview }}
           />
         )}
-      </div>
+      </PageBody>
     </>
   );
 }
