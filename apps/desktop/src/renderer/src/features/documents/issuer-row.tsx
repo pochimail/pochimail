@@ -8,10 +8,9 @@ import { markText } from "./documents-copy.ts";
 import { type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
 
 export const ISSUER_COLUMNS =
-  "grid-cols-[2rem_minmax(0,1fr)_auto_6rem_1rem] @max-compact:grid-cols-[2rem_minmax(0,1fr)_auto_1rem]";
+  "grid-cols-[2rem_minmax(10rem,1fr)_minmax(0,18.5rem)_6rem_1rem] @max-compact:grid-cols-[2rem_minmax(0,1fr)_auto_1rem]";
 
-export const MONTH_COLUMNS =
-  "grid-cols-[repeat(12,1.375rem)] gap-0.75 @max-desktop:grid-cols-[repeat(12,0.875rem)] @max-compact:hidden";
+export const MONTH_COLUMNS = "gap-0.75 @max-compact:hidden";
 
 export function IssuerRow({
   issuer,
