@@ -16,8 +16,8 @@ export const activityMessages = {
     "activity.undoCount": { text: "Undo {count, number}", params: ["count"] },
     "activity.filter.label": { text: "Show", params: [] },
     "activity.filter.all": { text: "All", params: [] },
-    "activity.filter.undo": { text: "Can undo {count, number}", params: ["count"] },
-    "activity.filter.look": { text: "Needs a look {count, number}", params: ["count"] },
+    "activity.filter.undo": { text: "Can undo", params: [] },
+    "activity.filter.look": { text: "Needs a look", params: [] },
     "activity.filter.empty": { text: "Nothing here right now.", params: [] },
     "activity.days.caption": {
       text: "{count, plural, one {# email} other {# emails}} changed in 30 days",
@@ -115,8 +115,8 @@ export const activityMessages = {
     "activity.undoCount": { text: "Annuler {count, number}", params: ["count"] },
     "activity.filter.label": { text: "Afficher", params: [] },
     "activity.filter.all": { text: "Tout", params: [] },
-    "activity.filter.undo": { text: "Annulables {count, number}", params: ["count"] },
-    "activity.filter.look": { text: "À vérifier {count, number}", params: ["count"] },
+    "activity.filter.undo": { text: "Annulables", params: [] },
+    "activity.filter.look": { text: "À vérifier", params: [] },
     "activity.filter.empty": { text: "Rien ici pour l’instant.", params: [] },
     "activity.days.caption": {
       text: "{count, plural, one {# email modifié} other {# emails modifiés}} en 30 jours",
@@ -214,8 +214,8 @@ export const activityMessages = {
     "activity.undoCount": { text: "{count, number}件を元に戻す", params: ["count"] },
     "activity.filter.label": { text: "表示", params: [] },
     "activity.filter.all": { text: "すべて", params: [] },
-    "activity.filter.undo": { text: "元に戻せる {count, number}", params: ["count"] },
-    "activity.filter.look": { text: "確認が必要 {count, number}", params: ["count"] },
+    "activity.filter.undo": { text: "元に戻せる", params: [] },
+    "activity.filter.look": { text: "確認が必要", params: [] },
     "activity.filter.empty": { text: "今は何もありません。", params: [] },
     "activity.days.caption": {
       text: "30日間で{count, plural, other {#件のメール}}を変更しました",

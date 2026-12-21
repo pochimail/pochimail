@@ -1,12 +1,12 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
-import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { ActivityEmpty } from "./activity-empty.tsx";
+import { ActivityFilters } from "./activity-filters.tsx";
 import { type ActivityEntry, ActivityRow, UndoingRow } from "./activity-row.tsx";
 import { ActivitySummary } from "./activity-summary.tsx";
 
@@ -96,15 +96,13 @@ function Page({
               />
             )}
             <ActivitySummary days={days(scale)} locale={locale} t={t} />
-            <PillRadioGroup aria-label={t("activity.filter.label")} value="all">
-              <PillRadioGroupItem value="all">{t("activity.filter.all")}</PillRadioGroupItem>
-              <PillRadioGroupItem value="undo">
-                {t("activity.filter.undo", { count: 1_240 * scale })}
-              </PillRadioGroupItem>
-              <PillRadioGroupItem value="look">
-                {t("activity.filter.look", { count: 2 })}
-              </PillRadioGroupItem>
-            </PillRadioGroup>
+            <ActivityFilters
+              counts={{ undo: 1_240 * scale, look: 2 }}
+              show={undefined}
+              onShow={() => undefined}
+              locale={locale}
+              t={t}
+            />
             <section className="flex min-w-0 flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <h2 className={SECTION_TITLE_CLASS}>{t("activity.today")}</h2>

@@ -16,7 +16,7 @@ const WIDTH = 320;
 const HEIGHT = 96;
 const GAP = 4;
 const RADIUS = 3;
-const MIN_BAR = 2;
+const MIN_BAR = 3;
 const MAX_BAR_WIDTH = 64;
 
 function BarChart({ data, children, className, ...props }: BarChartProps) {
@@ -43,7 +43,7 @@ function BarChart({ data, children, className, ...props }: BarChartProps) {
         </defs>
         {data.map((point, index) => {
           const value = values[index] ?? 0;
-          const height = value > 0 ? Math.max((value / max) * HEIGHT, MIN_BAR) : 0;
+          const height = Math.max((value / max) * HEIGHT, MIN_BAR);
           return (
             <rect
               key={point.id}

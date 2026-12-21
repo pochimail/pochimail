@@ -1,11 +1,11 @@
 export const activityLogMessages = {
   en: {
+    "activity.undoArchive": { text: "Undo archive", params: [] },
+    "activity.earlierThisMonth": { text: "Earlier this month", params: [] },
     "activity.summary.handled": {
       text: "{count, plural, one {email} other {emails}} handled in 30 days",
       params: ["count"],
     },
-    "activity.legend.changed": { text: "Changed", params: [] },
-    "activity.legend.kept": { text: "Didn’t change", params: [] },
     "activity.undoing.title": {
       text: "Putting back {count, plural, one {# email} other {# emails}}…",
       params: ["count"],
@@ -38,12 +38,12 @@ export const activityLogMessages = {
     },
   },
   fr: {
+    "activity.undoArchive": { text: "Annuler l’archivage", params: [] },
+    "activity.earlierThisMonth": { text: "Plus tôt ce mois-ci", params: [] },
     "activity.summary.handled": {
       text: "{count, plural, one {email traité} other {emails traités}} en 30 jours",
       params: ["count"],
     },
-    "activity.legend.changed": { text: "Modifiés", params: [] },
-    "activity.legend.kept": { text: "Pas modifiés", params: [] },
     "activity.undoing.title": {
       text: "Je remets {count, plural, one {# email} other {# emails}} en place…",
       params: ["count"],
@@ -76,12 +76,12 @@ export const activityLogMessages = {
     },
   },
   ja: {
+    "activity.undoArchive": { text: "アーカイブを取り消す", params: [] },
+    "activity.earlierThisMonth": { text: "今月", params: [] },
     "activity.summary.handled": {
       text: "{count, plural, other {件のメール}}を30日間で処理",
       params: ["count"],
     },
-    "activity.legend.changed": { text: "変更済み", params: [] },
-    "activity.legend.kept": { text: "変更なし", params: [] },
     "activity.undoing.title": {
       text: "{count, plural, other {#件のメール}}を元に戻しています…",
       params: ["count"],
