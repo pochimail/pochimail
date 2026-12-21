@@ -52,13 +52,15 @@ function SheetContent({
 }: SheetContentProps) {
   const t = useT();
   const layer = usePageLayer();
+  const target = container ?? layer;
   const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
+  const onTop = target === undefined ? "z-50" : undefined;
   return (
-    <SheetPrimitive.Portal container={container ?? layer}>
-      <SheetOverlay />
+    <SheetPrimitive.Portal container={target}>
+      <SheetOverlay className={onTop} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
-        className={cn(sheetContentClass, className)}
+        className={cn(sheetContentClass, onTop, className)}
         {...props}
         {...focus}
       >

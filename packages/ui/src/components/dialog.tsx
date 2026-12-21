@@ -45,13 +45,15 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   const layer = usePageLayer();
   const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
+  const onTop = layer === undefined ? "z-50" : undefined;
   return (
     <DialogPortal data-slot="dialog-portal" container={layer}>
-      <DialogOverlay />
+      <DialogOverlay className={onTop} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
           "absolute top-24 left-1/2 grid max-h-[calc(100%-7.5rem)] w-130 max-w-[calc(100%-2.5rem)] -translate-x-1/2 gap-4 overflow-y-auto rounded-dialog border bg-card px-7 py-6.5 shadow-(--float-shadow) duration-(--duration-panel) outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          onTop,
           className,
         )}
         {...props}
