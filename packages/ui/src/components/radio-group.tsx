@@ -39,6 +39,19 @@ function RadioGroupItem({
   );
 }
 
+function SegmentedRadioGroup({
+  className,
+  ...props
+}: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
+  return (
+    <RadioGroupPrimitive.Root
+      data-slot="segmented-radio-group"
+      className={cn("flex shrink-0 gap-0.5 rounded-md bg-muted p-0.75", className)}
+      {...props}
+    />
+  );
+}
+
 function SegmentedRadioItem({
   className,
   children,
@@ -58,4 +71,4 @@ function SegmentedRadioItem({
   );
 }
 
-export { RadioGroup, RadioGroupItem, SegmentedRadioItem };
+export { RadioGroup, RadioGroupItem, SegmentedRadioGroup, SegmentedRadioItem };

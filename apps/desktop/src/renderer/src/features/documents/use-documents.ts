@@ -2,6 +2,7 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
@@ -28,8 +29,12 @@ async function readDocuments(
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const { accountIds, loaded } = useSelectedAccounts();
+  const { accountIds, list, loaded } = useSelectedAccounts();
+  const providers = new Set(
+    list.filter((account) => accountIds.includes(account.id)).map((account) => account.provider),
+  );
   const key = queryKeys.documentKinds(accountIds);
+  const scanning = useScanStatus(accountIds).active;
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() });
 
   const kinds = useQuery({
@@ -63,6 +68,8 @@ export function useDocuments() {
 
   return {
     accountIds,
+    scanning,
+    provider: providers.size === 1 ? [...providers][0] : undefined,
     kinds,
     chooseFolder,
     save,

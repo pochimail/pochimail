@@ -6,7 +6,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
-import { RadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
+import { SegmentedRadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey, UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
@@ -32,20 +32,18 @@ const LOCALE_LABELS: Record<UserLocale, MessageKey> = {
   ja: "appearance.locale.ja",
 };
 
-const GROUP = "flex shrink-0 gap-0.5 rounded-md bg-muted p-0.75";
-
 export function ThemeSegments({ compact = false }: { compact?: boolean }) {
   const { theme, selectTheme } = useAppearance();
   const t = useT();
   return (
-    <RadioGroup
+    <SegmentedRadioGroup
       value={theme}
       aria-label={t("appearance.theme")}
       onValueChange={(value) => {
         const next = THEMES.find((item) => item === value);
         if (next !== undefined) void selectTheme(next);
       }}
-      className={cn(GROUP, compact && "p-0.5")}
+      className={cn(compact && "p-0.5")}
     >
       {THEMES.map((value) => {
         const label = t(`appearance.theme.${value}`);
@@ -62,7 +60,7 @@ export function ThemeSegments({ compact = false }: { compact?: boolean }) {
           </SegmentedRadioItem>
         );
       })}
-    </RadioGroup>
+    </SegmentedRadioGroup>
   );
 }
 

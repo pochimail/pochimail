@@ -47,6 +47,10 @@ export const documentsMessages = {
       text: "All {count, number} documents are saved. Nothing needs you.",
       params: ["count"],
     },
+    "documents.says.finding": {
+      text: "I’m finding documents as I read: {count, number} so far. Saving waits until I finish.",
+      params: ["count"],
+    },
     "documents.says.reading": {
       text: "I’m reading {count, plural, one {# email} other {# emails}} with a document. They show up here as I go.",
       params: ["count"],
@@ -128,6 +132,10 @@ export const documentsMessages = {
       text: "Les {count, number} documents sont enregistrés. Rien ne vous attend.",
       params: ["count"],
     },
+    "documents.says.finding": {
+      text: "Je trouve des documents en lisant : {count, number} pour l’instant. L’enregistrement attend la fin.",
+      params: ["count"],
+    },
     "documents.says.reading": {
       text: "Je lis {count, plural, one {# email} other {# emails}} avec un document. Ils apparaissent ici au fur et à mesure.",
       params: ["count"],
@@ -207,6 +215,10 @@ export const documentsMessages = {
     },
     "documents.says.allSaved": {
       text: "{count, number}件の書類はすべて保存済みです。対応は不要です。",
+      params: ["count"],
+    },
+    "documents.says.finding": {
+      text: "読みながら書類を見つけています。いまのところ{count, number}件。保存は読み終えてからです。",
       params: ["count"],
     },
     "documents.says.reading": {

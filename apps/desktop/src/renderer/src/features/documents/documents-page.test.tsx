@@ -69,6 +69,7 @@ interface Setup {
   readonly failing?: boolean;
   readonly failingRead?: number;
   readonly accounts?: boolean;
+  readonly provider?: "google" | "microsoft";
 }
 
 const setup = (options: Setup = {}) => {
@@ -93,7 +94,7 @@ const setup = (options: Setup = {}) => {
       "accounts.list": () =>
         options.accounts === false
           ? []
-          : [{ id: "a1", provider: "google" as const, displayName: "Account" }],
+          : [{ id: "a1", provider: options.provider ?? "google", displayName: "Account" }],
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -233,7 +234,6 @@ describe("documents screen", () => {
     expect(screen.getByRole("button", { name: "Save 2 from Harbor Energy" })).toBeTruthy();
     expect(screen.getByText("All saved")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
-    expect(screen.getByText("2026 by month")).toBeTruthy();
     for (const month of ["Jan", "Apr", "Jul", "Oct"]) expect(screen.getByText(month)).toBeTruthy();
   });
 
@@ -332,13 +332,10 @@ describe("documents screen", () => {
         nextOffset: null,
       },
     });
-    const harbor = await screen.findByRole("button", {
-      name: "Show the details of Harbor Energy",
-    });
-    await vi.waitFor(() => expect(harbor.querySelector("img")).not.toBeNull());
-    expect(harbor.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    await screen.findByRole("button", { name: "Show the details of Harbor Energy" });
     const details = screen.getByRole("complementary", { name: "Details" });
-    expect(details.querySelector("img")).not.toBeNull();
+    await vi.waitFor(() => expect(details.querySelector("img")).not.toBeNull());
+    expect(details.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
     const fact = (label: string) =>
       within(details).getByText(label).nextElementSibling?.textContent;
     expect(fact("Kind")).toBe("Invoices");
@@ -347,10 +344,7 @@ describe("documents screen", () => {
     expect(fact("Saved")).toBe("1 of 3 saved · 2 only in Gmail");
     expect(fact("Folder")).toBe("Saving to /finance");
     expect(screen.queryByText(/preview/iu)).toBeNull();
-    const atlas = screen.getByRole("button", { name: "Show the details of Atlas Water" });
-    expect(atlas.querySelector("img")).toBeNull();
-    expect(atlas.querySelector('[data-slot="doc-glyph"]')).not.toBeNull();
-    await user.click(atlas);
+    await user.click(screen.getByRole("button", { name: "Show the details of Atlas Water" }));
     expect(within(details).queryByRole("img")).toBeNull();
     expect(details.querySelector('[data-slot="doc-glyph"]')).toBeNull();
     expect(fact("Saved")).toBe("0 of 1 saved · 1 only in Gmail");
@@ -382,13 +376,45 @@ describe("documents screen", () => {
     );
   });
 
-  // Guards: Pochi's pick on a kind with nothing left to save, or on more than one kind.
-  it("stamps only the first kind with something left to save", async () => {
-    setup();
-    await screen.findByRole("button", { name: /^Invoices \d/u });
-    const stamps = page().querySelectorAll('[data-slot="stamp-tag"]');
-    expect(stamps).toHaveLength(1);
-    expect(stamps[0]?.closest('[data-slot="kind-card"]')?.textContent).toContain("Invoices");
+  // Guards: a row that selects only from its name, or a Save that also changes the issuer shown.
+  it("selects an issuer from anywhere on its row, and Save keeps the selection", async () => {
+    const user = userEvent.setup();
+    const { saves } = setup();
+    const atlas = await screen.findByRole("button", { name: "Show the details of Atlas Water" });
+    const strip = within(atlas.closest("li") as HTMLElement).getByRole("group");
+    await user.click(within(strip).getAllByRole("img")[5] as HTMLElement);
+    expect(atlas.getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save 2 from Harbor Energy" }));
+    await vi.waitFor(() => expect(saves).toHaveLength(1));
+    expect(atlas.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  // Guards: a save started while documents are still being read, which would save some twice.
+  it("waits for the read before any save, and shows where files go meanwhile", async () => {
+    setup({ kinds: library([kind("invoice", 3, 1, own("/finance"))], { unread: 1200 }) });
+    expect(
+      await screen.findByText(
+        "I’m finding documents as I read: 3 so far. Saving waits until I finish.",
+      ),
+    ).toBeTruthy();
+    const waits = await screen.findAllByRole("button", { name: "Wait" });
+    expect(waits.every((wait) => wait.hasAttribute("disabled"))).toBe(true);
+    expect(screen.queryByRole("button", { name: /^Save/u })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Meanwhile" })).toBeTruthy();
+    expect(
+      screen.getByText("Saving waits until I finish reading, so nothing is saved twice."),
+    ).toBeTruthy();
+  });
+
+  // Guards: an Outlook account told its documents are only in Gmail.
+  it("names the account's own provider for documents not saved yet", async () => {
+    setup({ provider: "microsoft" });
+    const harbor = await screen.findByRole("button", {
+      name: "Show the details of Harbor Energy",
+    });
+    expect(within(harbor).getByText("3 documents · 2 only in Outlook")).toBeTruthy();
+    expect(screen.getByText("Only in Outlook")).toBeTruthy();
   });
 
   it("sleeps when everything is saved and when there is nothing yet", async () => {

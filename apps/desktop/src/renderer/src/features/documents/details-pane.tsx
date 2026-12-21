@@ -16,6 +16,7 @@ export function DetailsPane({
   kind,
   year,
   destination,
+  mailbox,
   saving,
   onSave,
   t,
@@ -25,6 +26,7 @@ export function DetailsPane({
   readonly kind: DocumentKind;
   readonly year: string;
   readonly destination: KindRow["destination"];
+  readonly mailbox: string;
   readonly saving: boolean;
   readonly onSave: () => void;
   readonly t: T;
@@ -54,7 +56,7 @@ export function DetailsPane({
       "documents.details.saved",
       missing === 0
         ? t("documents.issuer.allSaved")
-        : `${t("documents.progress", { saved: issuer.saved, count: issuer.count })} · ${t("documents.issuer.onlyInGmail", { count: missing })}`,
+        : `${t("documents.progress", { saved: issuer.saved, count: issuer.count })} · ${t("documents.issuer.onlyIn", { count: missing, mailbox })}`,
     ],
   ] as const;
   const folder = destinationText(t, destination);
@@ -70,7 +72,6 @@ export function DetailsPane({
         <DocumentSheet
           preview={issuer.preview}
           kind={kind}
-          issuer={name}
           width={PANE_PAGE_WIDTH}
           className="w-44"
         />

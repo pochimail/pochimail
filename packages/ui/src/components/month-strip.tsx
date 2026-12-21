@@ -13,7 +13,7 @@ function MonthStrip({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-const markVariants = cva("block h-2.5 min-w-1.5 rounded-bar", {
+const markVariants = cva("block h-3 min-w-1.5 rounded-bar", {
   variants: {
     state: {
       saved: "bg-ink-2 forced-colors:bg-[CanvasText]",

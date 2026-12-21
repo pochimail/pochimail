@@ -13,6 +13,8 @@ export function saysText(t: T, says: Says): string {
       return t("documents.says.empty");
     case "reading":
       return t("documents.says.reading", { count: says.unread });
+    case "finding":
+      return t("documents.says.finding", { count: says.count });
     case "unsaved":
       return t("documents.says.unsaved", { count: says.count });
     case "choose-folder":
@@ -60,7 +62,13 @@ export function monthOfYear(locale: string, year: string, month: number): string
   }).format(new Date(Date.UTC(Number(year), month - 1, 1)));
 }
 
-export function markText(t: T, locale: string, year: string, month: Month): string {
+export function markText(
+  t: T,
+  locale: string,
+  year: string,
+  mailbox: string,
+  month: Month,
+): string {
   const name = monthOfYear(locale, year, month.month);
   if (month.state === "none") return t("documents.months.mark.none", { month: name });
   if (month.state === "saved")
@@ -69,5 +77,6 @@ export function markText(t: T, locale: string, year: string, month: Month): stri
     month: name,
     count: month.count,
     missing: month.count - month.saved,
+    mailbox,
   });
 }

@@ -26,7 +26,17 @@ export const documentsStatesMessages = {
     },
     "documents.default.again": { text: "Choose again…", params: [] },
     "documents.legend.how": {
-      text: "One mark per month. Dashed ones are only in Gmail: Save keeps a copy in your folder.",
+      text: "One mark per month. Dashed ones are only in {mailbox}: Save keeps a copy in your folder.",
+      params: ["mailbox"],
+    },
+    "documents.mailbox.any": { text: "your email", params: [] },
+    "documents.reading.note": {
+      text: "Saving waits until I finish reading, so nothing is saved twice.",
+      params: [],
+    },
+    "documents.meanwhile.title": { text: "Meanwhile", params: [] },
+    "documents.meanwhile.body": {
+      text: "Check where files go. You can change it before I save.",
       params: [],
     },
     "documents.pane.empty.title": { text: "A document opens here", params: [] },
@@ -69,7 +79,17 @@ export const documentsStatesMessages = {
     },
     "documents.default.again": { text: "Choisir à nouveau…", params: [] },
     "documents.legend.how": {
-      text: "Une marque par mois. En pointillé : seulement dans Gmail ; Enregistrer en garde une copie dans votre dossier.",
+      text: "Une marque par mois. En pointillé : seulement dans {mailbox} ; Enregistrer en garde une copie dans votre dossier.",
+      params: ["mailbox"],
+    },
+    "documents.mailbox.any": { text: "vos emails", params: [] },
+    "documents.reading.note": {
+      text: "L’enregistrement attend la fin de ma lecture, pour ne rien enregistrer deux fois.",
+      params: [],
+    },
+    "documents.meanwhile.title": { text: "En attendant", params: [] },
+    "documents.meanwhile.body": {
+      text: "Vérifiez où vont les fichiers. Vous pouvez le changer avant que j’enregistre.",
       params: [],
     },
     "documents.pane.empty.title": { text: "Un document s’ouvre ici", params: [] },
@@ -103,7 +123,17 @@ export const documentsStatesMessages = {
     "documents.noAccount.body": { text: "読んだメールごとに添付ファイルを探します。", params: [] },
     "documents.default.again": { text: "もう一度選ぶ…", params: [] },
     "documents.legend.how": {
-      text: "1か月に1つの印。点線はGmailにだけあるもの。保存するとフォルダにコピーが残ります。",
+      text: "1か月に1つの印。点線は{mailbox}にだけあるもの。保存するとフォルダにコピーが残ります。",
+      params: ["mailbox"],
+    },
+    "documents.mailbox.any": { text: "メール", params: [] },
+    "documents.reading.note": {
+      text: "読み終えるまで保存は待ちます。同じものを二度保存しないためです。",
+      params: [],
+    },
+    "documents.meanwhile.title": { text: "その間に", params: [] },
+    "documents.meanwhile.body": {
+      text: "保存先を確認してください。保存する前に変更できます。",
       params: [],
     },
     "documents.pane.empty.title": { text: "ここに書類が開きます", params: [] },
