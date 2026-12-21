@@ -19,10 +19,12 @@ function useToastLift(): React.RefCallback<HTMLElement> {
         `${innerHeight - element.getBoundingClientRect().top + LIFT_GAP}px`,
       );
     const observer = new ResizeObserver(lift);
-    observer.observe(element);
-    observer.observe(root);
+    for (let node: HTMLElement | null = element; node !== null; node = node.parentElement)
+      observer.observe(node);
+    document.addEventListener("scroll", lift, { capture: true, passive: true });
     return () => {
       observer.disconnect();
+      document.removeEventListener("scroll", lift, { capture: true });
       root.style.removeProperty("--toast-lift");
     };
   }, []);
