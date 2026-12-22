@@ -1,7 +1,7 @@
-import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
+import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { useQuery } from "@tanstack/react-query";
+import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { GmailRow, ProblemState, WaitingState } from "#renderer/lib/connect-choices.tsx";
@@ -14,9 +14,8 @@ import {
   QuestionStep,
   ReadStep,
 } from "#renderer/lib/onboarding-gate.tsx";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { ConnectPromises } from "./connect-promises.tsx";
 
 type Gate = {
@@ -78,14 +77,9 @@ const ConnectMasthead = ({
 
 export function ConnectPage() {
   const t = useT();
-  const locale = useLocale();
-  const client = useWorkerClient();
   const navigate = useNavigate();
-  const deviceName = useQuery({
-    queryKey: queryKeys.deviceName(),
-    queryFn: () => client.call("device.name"),
-  });
-  const device = deviceLabel(deviceName.data ?? "device", locale);
+  const device = useDeviceLabel();
+  const sway = useMotionEnabled();
 
   const connect = useConnectAccount(({ outcome, firstAccount }) =>
     navigate({ to: firstAccount && outcome.status === "connected" ? "/setup" : "/overview" }),
@@ -99,14 +93,18 @@ export function ConnectPage() {
         alert={key !== undefined && key !== "connect.cancelled"}
         t={t}
       >
-        <span className={deviceName.isPending ? "invisible" : undefined}>
-          {t("welcome.description", { device })}
-        </span>
+        {t("welcome.description", { device })}
       </ConnectMasthead>
       <GateStage>
         <div className="flex w-full max-w-140 flex-col items-center gap-5">
           {waiting ? (
-            <WaitingState onCancel={connect.cancel} disabled={connect.cancelling} />
+            <>
+              <ObjectIcon
+                name="mailbox"
+                className={`w-20 origin-bottom forced-colors:hidden ${sway ? "animate-presence-sway" : ""}`}
+              />
+              <WaitingState onCancel={connect.cancel} disabled={connect.cancelling} />
+            </>
           ) : (
             <>
               {key === undefined ? (

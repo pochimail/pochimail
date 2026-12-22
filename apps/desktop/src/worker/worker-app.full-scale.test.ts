@@ -27,7 +27,6 @@ describe("worker app at the brief §6 mock dataset size", () => {
       scale: "full",
       timer: createFakeTimer(),
       logger: createLogger({ sink: { write: () => {} } }),
-      deviceName: () => "Mac",
       classifier: createGroundTruthClassifier(labels),
       newJobId: () => `job-${++jobs}`,
       pageSize: 1_000,

@@ -57,7 +57,7 @@ export const LiveProgress: Story = {
       <div className="flex flex-col gap-4">
         <StatusStrip
           progress={step * 33}
-          headline="Sorting privately on this Mac"
+          headline="Sorting privately on this computer"
           status={findings[Math.max(0, step - 1)] ?? ""}
         />
         <Button variant="secondary" size="sm" onClick={() => setRun((r) => r + 1)}>

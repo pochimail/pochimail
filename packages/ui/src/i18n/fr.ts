@@ -61,7 +61,7 @@ export const fr = {
 
   "welcome.headline": entry("Bonjour, je suis Pochi.", []),
   "welcome.description": entry(
-    "Je range les comptes email que vous avez déjà, ici même sur votre {device}. Connectez-en un pour commencer ; ajoutez-en d’autres quand vous voulez.",
+    "Je range vos comptes email ici, sur votre {device}. Connectez-en un pour commencer, d’autres plus tard.",
     ["device"],
   ),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
@@ -77,11 +77,8 @@ export const fr = {
   ...storageMessages.fr,
   "setup.title": entry("Configuration", []),
   "setup.connected": entry("Connecté.", []),
-  "setup.ready": entry("{address} est prêt.", ["address"]),
-  "setup.capabilities.heading": entry(
-    "Que dois-je faire pour vous ? Plusieurs choix possibles ; modifiable plus tard dans les réglages.",
-    [],
-  ),
+  "setup.ready": entry("{address} est prêt. Que dois-je faire pour vous ?", ["address"]),
+  "setup.capabilities.heading": entry("Que dois-je faire pour vous ?", []),
   "setup.capability.catch-what-matters.title": entry("Repérer l'essentiel", []),
   "setup.capability.catch-what-matters.description": entry(
     "Signaler les personnes qui vous attendent, les échéances et les expéditeurs importants.",
@@ -107,7 +104,7 @@ export const fr = {
     [],
   ),
   "setup.rules": entry(
-    "Pas de pilote automatique à choisir maintenant. Quand je repère une habitude, je vous propose une règle ; vous l’acceptez ou non.",
+    "Plusieurs choix possibles ; modifiable plus tard dans les réglages. Pas de pilote automatique à choisir maintenant : quand je repère une habitude, je vous propose une règle ; vous l’acceptez ou non.",
     [],
   ),
   "setup.estimate": entry("Vous pouvez utiliser l’app pendant que je lis.", []),

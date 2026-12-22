@@ -103,7 +103,6 @@ const setup = (options: Setup = {}) => {
         promotion: 0,
       }),
       "scan.status": () => [],
-      "device.name": () => "Mac" as const,
       "documents.kinds": () => {
         reads += 1;
         if (options.failing || reads === options.failingRead) throw new Error("failed");
@@ -249,7 +248,7 @@ describe("documents screen", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Save all 45" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Save 45 documents to this Mac?")).toBeTruthy();
+    expect(within(dialog).getByText("Save 45 documents to this computer?")).toBeTruthy();
     expect(within(dialog).getByText("/finance")).toBeTruthy();
     expect(within(dialog).getByText("Invoices 34")).toBeTruthy();
     expect(within(dialog).getByText("Contracts 2 · Tickets 9")).toBeTruthy();

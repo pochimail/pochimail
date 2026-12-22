@@ -1,11 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
-import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
-import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
 import { primaryAction } from "./model-action.ts";
 import { modelStateText } from "./model-state-text.ts";
@@ -18,22 +15,15 @@ const modelInUse = (status: ModelsStatus): ModelInfo | undefined => {
 
 export function AiModelSummary({ status }: { status: ModelsStatus }) {
   const t = useT();
-  const locale = useLocale();
-  const client = useWorkerClient();
   const actions = useModelActions();
-  const deviceName = useQuery({
-    queryKey: queryKeys.deviceName(),
-    queryFn: () => client.call("device.name"),
-  });
+  const device = useDeviceLabel();
   const model = modelInUse(status);
   if (model === undefined) return null;
   const action = primaryAction(model, status, t, actions);
   return (
     <li className={SETTINGS_ROW}>
       <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-        <span className="text-body font-medium">
-          {t("ai.summary", { device: deviceLabel(deviceName.data ?? "device", locale) })}
-        </span>
+        <span className="text-body font-medium">{t("ai.summary", { device })}</span>
         <span
           className={
             model.state === "failed" ? "text-ui text-destructive" : "text-ui text-muted-foreground"

@@ -34,7 +34,6 @@ import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { createAccountProcedures } from "#worker/accounts/account-procedures.ts";
 import { createWorkerApp, type WorkerApp } from "#worker/app.ts";
@@ -51,7 +50,6 @@ export interface AccountsRuntimeOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly timer: Timer;
   readonly logger: Logger;
-  readonly deviceName: () => DeviceName;
   readonly classifier: Classifier;
   readonly power?: PowerMonitor;
   readonly sendNotification?: (message: NotifyMessage) => void;
@@ -157,7 +155,6 @@ export const createAccountsRuntime = (
       : { clearClassifierCache: options.clearClassifierCache }),
     providerFor: (account) => providerFactories[account.provider](account),
     displayFor: gmailFor,
-    deviceName: options.deviceName,
     documents: {
       store: documentStore,
       catalog: attachmentCatalog,

@@ -38,7 +38,6 @@ export const makeAdapters = async (): Promise<{
     scale: "small",
     timer,
     logger: silent,
-    deviceName: () => "Mac",
     classifier: createGroundTruthClassifier(labels),
     newJobId: () => `job-${++jobs}`,
   });

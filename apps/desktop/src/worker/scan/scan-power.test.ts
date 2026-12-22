@@ -65,7 +65,6 @@ const start = async (classifier: Classifier, power?: PowerMonitor) => {
     scale: "small",
     timer: createFakeTimer(),
     logger: silent,
-    deviceName: () => "Mac",
     classifier,
     newJobId: () => `job-${++jobs}`,
     pageSize: PAGE,

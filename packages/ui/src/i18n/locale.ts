@@ -9,10 +9,10 @@ export const localeFromLanguages = (languages: readonly string[] | undefined): U
 };
 
 const DEVICE_LABEL: Readonly<Record<UserLocale, string>> = {
-  en: "device",
-  fr: "appareil",
-  ja: "デバイス",
+  en: "computer",
+  fr: "ordinateur",
+  ja: "パソコン",
 };
 
-export const deviceLabel = (device: string, locale: Locale): string =>
-  device === "device" ? DEVICE_LABEL[locale === "pseudo" ? "en" : locale] : device;
+export const deviceLabel = (locale: Locale): string =>
+  DEVICE_LABEL[locale === "pseudo" ? "en" : locale];

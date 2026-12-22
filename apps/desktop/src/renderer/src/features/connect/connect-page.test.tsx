@@ -4,16 +4,18 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const harness = (
   outcomes: OutputOf<"accounts.connect">[],
@@ -22,7 +24,6 @@ const harness = (
   listFails: boolean | "after-first" = false,
   throwFirst = false,
   initialEntries = ["/connect"],
-  device: DeviceName = "Mac",
 ) => {
   let release: (() => void) | undefined;
   const { port1, port2 } = new MessageChannel();
@@ -37,7 +38,6 @@ const harness = (
         hasConnectedAccount: existing > 0,
         needsReauth: [],
       }),
-      "device.name": () => device,
       "accounts.list": () => {
         lists += 1;
         if (listFails === true || (listFails === "after-first" && lists > 1))
@@ -130,19 +130,40 @@ describe("Connect screen", () => {
     expect(provider.className).toContain("rounded-xl");
     expect(screen.getByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
     expect(document.querySelector('[data-slot="pochi"]')).toBeTruthy();
-    expect(await screen.findByText("Your email is only processed on this Mac.")).toBeTruthy();
+    expect(await screen.findByText("Your email is only processed on this computer.")).toBeTruthy();
     const promises = screen.getByRole("list", { name: "My promises" });
     expect(promises.querySelectorAll("li")).toHaveLength(3);
     expect(promises.textContent).toContain("I start read-only.");
     expect(promises.textContent).toContain("I never see your password.");
   });
 
-  // Guards: wording that assumes a Mac on Windows or Linux.
-  it("names the device the app runs on, never a Mac by default", async () => {
-    harness([], 0, false, false, false, ["/connect"], "PC");
-    expect(await screen.findByText(/right here on this PC/)).toBeTruthy();
-    expect(screen.getByText("Your email is only processed on this PC.")).toBeTruthy();
-    expect(screen.queryByText(/Mac/)).toBeNull();
+  // Guards: a blank stage while the browser sign-in runs, or a mailbox that keeps swaying with reduced motion.
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "fills the waiting stage with a mailbox; reduced motion %s sways %s",
+    async (reduced, sways) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: reduced && query.includes("reduce"),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      harness([], 0, true);
+      fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+      await screen.findByRole("button", { name: "Cancel" });
+      const objects = [...document.querySelectorAll('[data-slot="object-icon"]')];
+      const mailbox = objects.filter((icon) => icon.classList.contains("w-20"));
+      expect(mailbox).toHaveLength(1);
+      expect(mailbox[0]?.classList.contains("animate-presence-sway")).toBe(sways);
+    },
+  );
+
+  // Guards: wording that names a platform, such as Mac, instead of the computer.
+  it("says this computer, never a platform name", async () => {
+    harness([]);
+    expect(await screen.findByText(/right here on this computer/)).toBeTruthy();
+    expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
   });
 
   it("a first account goes to Setup", async () => {
