@@ -133,3 +133,30 @@ export function docProblems(docs: readonly DocFile[]): string[] {
     return words > budget[1] ? [`${path} has ${words} words (budget ${budget[1]})`] : [];
   });
 }
+
+const ROOT_DIRS = new Set([".github", "apps", "docs", "packages", "patches"]);
+const MEDIA = /\.(png|jpe?g|gif|webp|mp4|webm|mov)$/i;
+const MEDIA_HOMES = [
+  /^apps\/desktop\/e2e\/__screenshots__\//,
+  /^apps\/desktop\/build\//,
+  /^apps\/desktop\/resources\//,
+  /^docs\/design\//,
+  /^packages\/[^/]+\/(?:src\/)?assets\//,
+];
+const ASSETS_BRANCH = "PR screenshots go on an assets/<issue>-<name> branch, not in the tree";
+
+export function strayFileProblems(trackedPaths: readonly string[]): string[] {
+  const strayDirs = new Set(
+    trackedPaths
+      .filter((path) => path.includes("/"))
+      .map((path) => path.slice(0, path.indexOf("/")))
+      .filter((dir) => !ROOT_DIRS.has(dir)),
+  );
+  const strayMedia = trackedPaths.filter(
+    (path) => MEDIA.test(path) && !MEDIA_HOMES.some((home) => home.test(path)),
+  );
+  return [
+    ...[...strayDirs].map((dir) => `${dir}/ is not an allowed root folder. ${ASSETS_BRANCH}`),
+    ...strayMedia.map((path) => `${path} is outside the allowed media folders. ${ASSETS_BRANCH}`),
+  ];
+}
