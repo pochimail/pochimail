@@ -21,7 +21,7 @@ export function FolderRow(props: FolderProps) {
           {props.t("documents.default.inside")}
         </span>
       </span>
-      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-ui">
+      <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-ui">
         <FolderTrail {...props} />
       </span>
     </li>
