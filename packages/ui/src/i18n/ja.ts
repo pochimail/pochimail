@@ -77,11 +77,8 @@ export const ja = {
   ...storageMessages.ja,
   "setup.title": entry("設定", []),
   "setup.connected": entry("接続しました。", []),
-  "setup.ready": entry("{address} の準備ができました。", ["address"]),
-  "setup.capabilities.heading": entry(
-    "何をお手伝いしましょうか？複数選べます。あとから設定で変更できます。",
-    [],
-  ),
+  "setup.ready": entry("{address} の準備ができました。何をお手伝いしましょうか？", ["address"]),
+  "setup.capabilities.heading": entry("何をお手伝いしましょうか？", []),
   "setup.capability.catch-what-matters.title": entry("大事なメールを見つける", []),
   "setup.capability.catch-what-matters.description": entry(
     "返信を待っている人、期限、重要な送信者をお知らせします。",
@@ -104,7 +101,7 @@ export const ja = {
   ),
   "setup.capabilities.none": entry("お手伝いすることを1つ以上選んでください。", []),
   "setup.rules": entry(
-    "いま自動操縦を選ぶ必要はありません。パターンに気づいたらルールを提案します。使うかどうかはあなたが決めます。",
+    "複数選べます。あとから設定で変更できます。いま自動操縦を選ぶ必要はありません。パターンに気づいたらルールを提案します。使うかどうかはあなたが決めます。",
     [],
   ),
   "setup.estimate": entry("読み込み中もアプリを使えます。", []),

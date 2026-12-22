@@ -1,5 +1,7 @@
+import { useLoopsEnabled } from "@pochimail/ui/hooks/use-motion";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
+import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { GmailRow, ProblemState, WaitingState } from "#renderer/lib/connect-choices.tsx";
@@ -77,6 +79,7 @@ export function ConnectPage() {
   const t = useT();
   const navigate = useNavigate();
   const device = useDeviceLabel();
+  const loops = useLoopsEnabled();
 
   const connect = useConnectAccount(({ outcome, firstAccount }) =>
     navigate({ to: firstAccount && outcome.status === "connected" ? "/setup" : "/overview" }),
@@ -95,7 +98,13 @@ export function ConnectPage() {
       <GateStage>
         <div className="flex w-full max-w-140 flex-col items-center gap-5">
           {waiting ? (
-            <WaitingState onCancel={connect.cancel} disabled={connect.cancelling} />
+            <>
+              <ObjectIcon
+                name="mailbox"
+                className={`w-20 origin-bottom forced-colors:hidden ${loops ? "animate-presence-sway" : ""}`}
+              />
+              <WaitingState onCancel={connect.cancel} disabled={connect.cancelling} />
+            </>
           ) : (
             <>
               {key === undefined ? (

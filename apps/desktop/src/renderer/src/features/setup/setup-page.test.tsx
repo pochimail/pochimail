@@ -150,9 +150,9 @@ describe("Setup screen", () => {
     for (const box of boxes) expect(box.getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
     expect(await screen.findByRole("heading", { level: 1, name: "Connected." })).toBeTruthy();
-    expect(screen.getByText("a@example.test is ready.").getAttribute("title")).toBe(
-      "a@example.test",
-    );
+    expect(
+      screen.getByText("a@example.test is ready. What should I help with?").getAttribute("title"),
+    ).toBe("a@example.test");
     expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
     expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
     expect(screen.getByText("You can use the app while I read.")).toBeTruthy();

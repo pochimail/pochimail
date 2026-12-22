@@ -11,6 +11,7 @@ type Fake = {
   readonly connect?: () => Promise<OutputOf<"accounts.connect">>;
   readonly address?: string;
   readonly settingsFail?: boolean;
+  readonly settingsPending?: boolean;
   readonly locale?: "en" | "fr" | "ja";
   readonly models?: OutputOf<"models.status">;
 };
@@ -46,6 +47,7 @@ const fakeWorker = (fake: Fake = {}) => {
       "accounts.cancelConnect": () => undefined,
       "models.status": () => fake.models ?? IDLE_MODELS,
       "settings.get": () => {
+        if (fake.settingsPending === true) return never();
         if (fake.settingsFail === true) throw new Error("settings");
         return {
           autonomy: "suggest" as const,
@@ -217,6 +219,11 @@ export const SetupModels = {
 export const SetupSettingsError = {
   render: () => (
     <Onboarding path="/setup" fake={{ address: "me@example.com", settingsFail: true }} />
+  ),
+};
+export const SetupLoading = {
+  render: () => (
+    <Onboarding path="/setup" fake={{ address: "me@example.com", settingsPending: true }} />
   ),
 };
 export const SetupPhone = { ...SetupConnected, decorators: [width(390)] };
