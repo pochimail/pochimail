@@ -124,6 +124,7 @@ type Fixtures = {
   unclassified?: number;
   week?: Week;
   failMailbox?: boolean;
+  sections?: Record<string, readonly [emails: number, senders: number, unsubscribable: number]>;
 };
 
 const setup = (
@@ -163,6 +164,31 @@ const setup = (
   };
   serveRpc(fromDomPort(port2), {
     procedures: {
+      "digest.get": () => ({
+        ready: true,
+        itemCount: 0,
+        archived: 0,
+        saved: 0,
+        unsubscribed: 0,
+        generatedAt: NOW.toISOString(),
+      }),
+      "review.section": async ({ type }) => {
+        if (initial.sections === undefined) await new Promise(() => undefined);
+        const [emails, senders, unsubscribable] = initial.sections?.[type] ?? [0, 0, 0];
+        const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+        return {
+          sure: { senders, emails, sizeBytes: null, unsubscribable },
+          call: none,
+          kept: none,
+          protected: none,
+        };
+      },
+      "documents.kinds": () => ({
+        kinds: [],
+        fallback: null,
+        folders: { default: null, kinds: {} },
+        unread: 0,
+      }),
       "review.senders": ({ accountIds, type, review, sort, cursor }) => {
         state.sendersAsked.push(`${accountIds.join(",")}:${type}:${review}:${sort}`);
         const all = initial.senders?.[`${accountIds[0]}:${type}:${review}`] ?? [];
@@ -316,6 +342,29 @@ describe("one screen", () => {
     expect(rows[2]).toContain("Archive 120 alert emails");
     expect(rows[2]).toContain("3 MB");
     expect(rows[3]).toContain("Unsubscribe from 300 newsletters");
+  });
+
+  // Guards: a cleanup step that does not say how many senders to review, or an icon that ignores the move's own act.
+  it("names the senders and the move's act on cleanup steps once the moves are read", async () => {
+    setup({
+      overviews: { all: sorted },
+      sections: { newsletter: [300, 12, 0], notification: [120, 0, 0] },
+    });
+    const newsletters = await screen.findByRole("button", { name: "Review 12 senders" });
+    const row = newsletters.closest("li") as HTMLElement;
+    expect(row.textContent).toContain("Unsubscribe from 300 newsletters");
+    expect(row.querySelector("svg.lucide-archive")).not.toBeNull();
+    expect(rowButton("1 email mentions a deadline").textContent).toBe("See deadlines");
+    expect(rowButton("Archive 120 alert emails").textContent).toBe("Review alerts");
+  });
+
+  // Guards: a blank or wrong label while the moves are still being read.
+  it("keeps each step's own label and the section's act while the moves load", async () => {
+    setup({ overviews: { all: sorted } });
+    await screen.findByText(WAITING);
+    const newsletters = rowButton("Unsubscribe from 300 newsletters");
+    expect(newsletters.textContent).toBe("Review newsletters");
+    expect(newsletters.closest("li")?.querySelector("svg.lucide-mail-x")).not.toBeNull();
   });
 
   // Guards: the old "What I've done" ledger staying on Overview, now that Activity owns history.

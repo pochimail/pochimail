@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FolderProps, FolderTrail } from "#renderer/lib/folder-control.tsx";
+import { type FolderProps, FolderTrail, folderLabel } from "#renderer/lib/folder-control.tsx";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
@@ -12,11 +12,7 @@ export function FolderRow(props: FolderProps) {
   return (
     <li className={SETTINGS_ROW}>
       <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-        <span className="text-body font-medium">
-          {props.folder === null
-            ? props.t("documents.default.none")
-            : props.t("documents.default.to")}
-        </span>
+        <span className="text-body font-medium">{folderLabel(props.folder, props.t)}</span>
         <span className="text-caption text-muted-foreground">
           {props.t("documents.default.inside")}
         </span>

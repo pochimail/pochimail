@@ -10,6 +10,9 @@ const folderTrail = (path: string): string[] =>
     .filter((name) => name !== "" && name !== "~")
     .slice(-2);
 
+export const folderLabel = (folder: string | null, t: T): string =>
+  folder === null ? t("documents.default.none") : t("documents.default.to");
+
 export type FolderProps = {
   readonly folder: string | null;
   readonly failed: boolean;
@@ -51,11 +54,7 @@ export function FolderControl(props: FolderProps) {
         (props.failed || props.folder === null) && "border-dashed border-ink-3",
       )}
     >
-      <span className="text-muted-foreground">
-        {props.folder === null
-          ? props.t("documents.default.none")
-          : props.t("documents.default.to")}
-      </span>
+      <span className="text-muted-foreground">{folderLabel(props.folder, props.t)}</span>
       <FolderTrail {...props} />
     </div>
   );
