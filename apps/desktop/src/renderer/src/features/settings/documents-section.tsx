@@ -1,12 +1,32 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderControl } from "#renderer/lib/folder-control.tsx";
+import { type FolderProps, FolderTrail } from "#renderer/lib/folder-control.tsx";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+
+export function FolderRow(props: FolderProps) {
+  return (
+    <li className={SETTINGS_ROW}>
+      <span className="flex min-w-48 flex-1 flex-col gap-0.5">
+        <span className="text-body font-medium">
+          {props.folder === null
+            ? props.t("documents.default.none")
+            : props.t("documents.default.to")}
+        </span>
+        <span className="text-caption text-muted-foreground">
+          {props.t("documents.default.inside")}
+        </span>
+      </span>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-ui">
+        <FolderTrail {...props} />
+      </span>
+    </li>
+  );
+}
 
 export function DocumentsSection() {
   const t = useT();
@@ -26,15 +46,13 @@ export function DocumentsSection() {
   return (
     <SettingsSection id="settings-documents" title={t("documents.title")}>
       {kinds.data !== undefined && (
-        <li className={SETTINGS_ROW}>
-          <FolderControl
-            folder={kinds.data.fallback}
-            failed={chooseFolder.isError}
-            busy={chooseFolder.isPending}
-            onChoose={() => chooseFolder.mutate()}
-            t={t}
-          />
-        </li>
+        <FolderRow
+          folder={kinds.data.fallback}
+          failed={chooseFolder.isError}
+          busy={chooseFolder.isPending}
+          onChoose={() => chooseFolder.mutate()}
+          t={t}
+        />
       )}
       {kinds.isError && (
         <li role="alert" className={SETTINGS_ROW}>

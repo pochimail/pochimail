@@ -86,11 +86,12 @@ describe("mastheadView", () => {
     expect(mastheadCopy(view, t).action).toBeUndefined();
   });
 
-  // Guards: the biggest move losing its size note when it leads.
-  it("leads with the biggest move and its size", () => {
+  // Guards: the biggest move losing its size line, or showing it beside the button.
+  it("leads with the biggest move and its size under the sentence", () => {
     const copy = mastheadCopy(mastheadView(lead(promotions), calm), t);
     expect(copy.action).toMatchObject({ kind: "open", target: promotions });
-    expect(copy.note).toBe("Sales and marketing · 9 MB");
+    expect(copy.detail).toBe("Sales and marketing · 9 MB");
+    expect(copy.note).toBeUndefined();
   });
 });
 

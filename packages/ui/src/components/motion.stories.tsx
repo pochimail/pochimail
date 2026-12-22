@@ -16,6 +16,7 @@ import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
 import { Switch } from "@pochimail/ui/components/switch";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MailXIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const meta = {
@@ -133,12 +134,14 @@ export const CleanUpThenUndo: Story = {
         <ul className="m-0 list-none p-0">
           <RecommendationRow
             folded={folded}
+            icon={<Trash2Icon />}
             sentence="Archive 1,204 old promotions"
             reason="You haven’t opened them in a year"
             size="1.2 GB"
             reviewLabel="Review"
           />
           <RecommendationRow
+            icon={<MailXIcon />}
             sentence="Unsubscribe from 120 newsletters"
             size="640 MB"
             reviewLabel="Review"

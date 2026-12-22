@@ -11,9 +11,9 @@ import {
   SignedOutGlyph,
   SignedOutRow,
 } from "#renderer/lib/account-row.tsx";
-import { FolderControl } from "#renderer/lib/folder-control.tsx";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { FolderRow } from "./documents-section.tsx";
 import { SettingsColumns, SettingsNav, SettingsNavItem } from "./settings-nav.tsx";
 
 type Account = { id: string; provider: "google" | "microsoft"; address: string; signedOut?: true };
@@ -125,9 +125,7 @@ function Page({
             )}
           </SettingsSection>
           <SettingsSection id="settings-documents" title={t("documents.title")}>
-            <li className={SETTINGS_ROW}>
-              <FolderControl folder={folder} failed={false} busy={false} onChoose={noop} t={t} />
-            </li>
+            <FolderRow folder={folder} failed={false} busy={false} onChoose={noop} t={t} />
           </SettingsSection>
         </div>
       </SettingsColumns>

@@ -14,7 +14,12 @@ it.each([
   [
     "recommendation row",
     (onReview: () => void) => (
-      <RecommendationRow sentence="Unsubscribe" onReview={onReview} reviewLabel="Review" />
+      <RecommendationRow
+        icon={null}
+        sentence="Unsubscribe"
+        onReview={onReview}
+        reviewLabel="Review"
+      />
     ),
   ],
 ])("%s: clicking Review calls onReview once", async (_name, row) => {
@@ -93,7 +98,7 @@ it("ledger counts use the locale and tabular numbers", () => {
 it("row actions keep a 32px target and focus-visible ring", () => {
   const html = renderToStaticMarkup(
     <>
-      <RecommendationRow sentence="b" reviewLabel="Review" />
+      <RecommendationRow icon={null} sentence="b" reviewLabel="Review" />
       <StatusStrip progress={1} headline="c">
         <Button variant="secondary" size="sm">
           Pause

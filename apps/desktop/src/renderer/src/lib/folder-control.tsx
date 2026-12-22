@@ -10,29 +10,17 @@ const folderTrail = (path: string): string[] =>
     .filter((name) => name !== "" && name !== "~")
     .slice(-2);
 
-export function FolderControl({
-  folder,
-  failed,
-  busy,
-  onChoose,
-  t,
-}: {
+export type FolderProps = {
   readonly folder: string | null;
   readonly failed: boolean;
   readonly busy: boolean;
   readonly onChoose: () => void;
   readonly t: T;
-}) {
+};
+
+export function FolderTrail({ folder, failed, busy, onChoose, t }: FolderProps) {
   return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 self-end rounded-xl border px-3 py-2 text-ui @max-compact:self-stretch",
-        (failed || folder === null) && "border-dashed border-ink-3",
-      )}
-    >
-      <span className="text-muted-foreground">
-        {folder === null ? t("documents.default.none") : t("documents.default.to")}
-      </span>
+    <>
       {folder !== null && (
         <span title={folder} className="flex min-w-0 items-center gap-1.5">
           <FolderIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -51,6 +39,24 @@ export function FolderControl({
       <Button variant="secondary" size="sm" disabled={busy} onClick={onChoose}>
         {failed ? t("documents.default.again") : t("documents.default.pick")}
       </Button>
+    </>
+  );
+}
+
+export function FolderControl(props: FolderProps) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 self-end rounded-xl border px-3 py-2 text-ui @max-compact:self-stretch",
+        (props.failed || props.folder === null) && "border-dashed border-ink-3",
+      )}
+    >
+      <span className="text-muted-foreground">
+        {props.folder === null
+          ? props.t("documents.default.none")
+          : props.t("documents.default.to")}
+      </span>
+      <FolderTrail {...props} />
     </div>
   );
 }

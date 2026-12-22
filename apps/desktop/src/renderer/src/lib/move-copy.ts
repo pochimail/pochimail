@@ -1,6 +1,13 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { Move } from "./moves.ts";
+import { ArchiveIcon, type LucideIcon, MailXIcon, Trash2Icon } from "lucide-react";
+import type { Act, Move } from "./moves.ts";
 import { sizeLabel } from "./size-label.ts";
+
+export const ACT_ICON: Readonly<Record<Act, LucideIcon>> = {
+  archive: ArchiveIcon,
+  unsubscribe: MailXIcon,
+  trash: Trash2Icon,
+};
 
 export function moveCopy(move: Move, t: T) {
   const senders = t("section.plan.senders", { count: move.senders });

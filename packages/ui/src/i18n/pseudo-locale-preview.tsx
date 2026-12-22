@@ -4,6 +4,7 @@ import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
 import type { Locale } from "@pochimail/ui/i18n/messages.ts";
+import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: Locale }) {
@@ -24,6 +25,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
       </StatusStrip>
       <ul className="m-0 min-w-0 p-0">
         <RecommendationRow
+          icon={<Trash2Icon />}
           sentence={t("overview.rec.promotions.sentence", { count: 92 }, options)}
           reason={t("overview.promise.device", { device }, options)}
           size="3.1 GB"

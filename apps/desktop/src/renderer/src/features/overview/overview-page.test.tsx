@@ -521,10 +521,10 @@ describe("one screen", () => {
     await screen.findByText("2 people are waiting on you");
     expect(state.asked).toEqual(["a2"]);
     expect(screen.queryByText(/Unsubscribe from/)).toBeNull();
-    expect(await (await ledgerReady()).findByText("ann@work.example.test")).toBeTruthy();
+    expect(await (await ledgerReady()).findByText(/· ann@work\.example\.test$/u)).toBeTruthy();
     cleanup();
     setup({ overviews: { all: sorted } });
-    expect(await (await ledgerReady()).findByText("2 accounts")).toBeTruthy();
+    expect(await (await ledgerReady()).findByText(/· 2 accounts$/u)).toBeTruthy();
   });
 
   it("changes figures in place when a progress event arrives, without going back to a loading state (guards flicker and stale numbers)", async () => {
@@ -607,22 +607,18 @@ describe("Your mailbox", () => {
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
-    expect(
-      ledger()
-        .getAllByRole("definition")
-        .map((node) => node.textContent),
-    ).toEqual(["900", "640 MB"]);
+    expect(ledger().getByText("900 emails · 2 accounts")).toBeTruthy();
     expect(screen.queryByText("1,500")).toBeNull();
   });
 
-  // Guards: archived or trashed mail shown as space that stays (900 MB stored, 640 MB still in the mailbox).
+  // Guards: archived or trashed mail shown as space that stays (900 MB stored, 640 MB still in the mailbox), or the total missing.
   it("sizes only the mail still in the mailbox, and shows how much of it can go", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
     const key = (text: string) => (_: string, element: Element | null) =>
       element?.tagName === "LI" && element.textContent === text;
-    expect(ledger().getByText(key("55 MBCan go"))).toBeTruthy();
     expect(ledger().getByText(key("585 MBStays"))).toBeTruthy();
+    expect(ledger().getByText(key("55 MBCan goof 640 MB"))).toBeTruthy();
   });
 
   // Guards: a cleanup row that cannot open its section, or Personal and Transactional still offering a list (ADR 0021).
