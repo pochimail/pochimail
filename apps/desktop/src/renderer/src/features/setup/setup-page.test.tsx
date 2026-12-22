@@ -25,6 +25,7 @@ type Options = {
   holdSave?: boolean;
   holdScan?: boolean;
   models?: ModelsStatus;
+  address?: string;
 };
 
 const harness = (opts: Options = {}) => {
@@ -65,7 +66,7 @@ const harness = (opts: Options = {}) => {
         return undefined;
       },
       "accounts.list": () => [
-        { id: "acc-1", provider: "google" as const, displayName: "a@example.test" },
+        { id: "acc-1", provider: "google" as const, displayName: opts.address ?? "a@example.test" },
         { id: "acc-2", provider: "microsoft" as const, displayName: "b@example.test" },
       ],
       "overview.get": () => ({
@@ -156,6 +157,15 @@ describe("Setup screen", () => {
     expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
     expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
     expect(screen.getByText("You can use the app while I read.")).toBeTruthy();
+  });
+
+  // Guards: a 70-character address that runs out of the masthead instead of wrapping.
+  it("wraps a 70-character address anywhere inside the greeting", async () => {
+    const address = `${"a".repeat(57)}@example.test`;
+    harness({ address });
+    const greeting = await screen.findByTitle(address);
+    expect(address).toHaveLength(70);
+    expect(greeting.className).toContain("wrap-anywhere");
   });
 
   // Guards: step dots hidden from screen readers, so the step list has no label or current step.

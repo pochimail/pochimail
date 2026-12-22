@@ -4,7 +4,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -12,7 +12,10 @@ import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const harness = (
   outcomes: OutputOf<"accounts.connect">[],
@@ -133,6 +136,28 @@ describe("Connect screen", () => {
     expect(promises.textContent).toContain("I start read-only.");
     expect(promises.textContent).toContain("I never see your password.");
   });
+
+  // Guards: a blank stage while the browser sign-in runs, or a mailbox that keeps swaying with reduced motion.
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "fills the waiting stage with a mailbox; reduced motion %s sways %s",
+    async (reduced, sways) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: reduced && query.includes("reduce"),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      harness([], 0, true);
+      fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+      await screen.findByRole("button", { name: "Cancel" });
+      const objects = [...document.querySelectorAll('[data-slot="object-icon"]')];
+      const mailbox = objects.filter((icon) => icon.classList.contains("w-20"));
+      expect(mailbox).toHaveLength(1);
+      expect(mailbox[0]?.classList.contains("animate-presence-sway")).toBe(sways);
+    },
+  );
 
   // Guards: wording that names a platform, such as Mac, instead of the computer.
   it("says this computer, never a platform name", async () => {

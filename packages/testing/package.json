@@ -6,7 +6,6 @@
   "type": "module",
   "exports": {
     "./contract": "./src/contract.ts",
-    "./device-name-contract": "./src/device-name-contract.ts",
     "./domain-samples": "./src/domain-samples.ts",
     "./entity-contract": "./src/entity-contract.ts",
     "./eval/compare": "./src/eval/compare.ts",

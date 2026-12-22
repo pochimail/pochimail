@@ -1,4 +1,4 @@
-import { useLoopsEnabled } from "@pochimail/ui/hooks/use-motion";
+import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
@@ -79,7 +79,7 @@ export function ConnectPage() {
   const t = useT();
   const navigate = useNavigate();
   const device = useDeviceLabel();
-  const loops = useLoopsEnabled();
+  const sway = useMotionEnabled();
 
   const connect = useConnectAccount(({ outcome, firstAccount }) =>
     navigate({ to: firstAccount && outcome.status === "connected" ? "/setup" : "/overview" }),
@@ -101,7 +101,7 @@ export function ConnectPage() {
             <>
               <ObjectIcon
                 name="mailbox"
-                className={`w-20 origin-bottom forced-colors:hidden ${loops ? "animate-presence-sway" : ""}`}
+                className={`w-20 origin-bottom forced-colors:hidden ${sway ? "animate-presence-sway" : ""}`}
               />
               <WaitingState onCancel={connect.cancel} disabled={connect.cancelling} />
             </>

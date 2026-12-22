@@ -61,7 +61,7 @@ export const ja = {
 
   "welcome.headline": entry("こんにちは、Pochiです。", []),
   "welcome.description": entry(
-    "今お使いのメールアカウントを、この{device}の中で整理します。まずは1つ接続してください。あとからいつでも追加できます。",
+    "お使いのメールを、この{device}の中で整理します。まず1つ接続しましょう。あとから追加もできます。",
     ["device"],
   ),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),

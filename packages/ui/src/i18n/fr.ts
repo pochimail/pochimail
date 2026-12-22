@@ -61,7 +61,7 @@ export const fr = {
 
   "welcome.headline": entry("Bonjour, je suis Pochi.", []),
   "welcome.description": entry(
-    "Je range les comptes email que vous avez déjà, ici même sur votre {device}. Connectez-en un pour commencer ; ajoutez-en d’autres quand vous voulez.",
+    "Je range vos comptes email ici, sur votre {device}. Connectez-en un pour commencer, d’autres plus tard.",
     ["device"],
   ),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
