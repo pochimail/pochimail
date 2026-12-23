@@ -1,18 +1,11 @@
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import {
-  ArchiveIcon,
-  type LucideIcon,
-  MailXIcon,
-  PaperclipIcon,
-  Trash2Icon,
-  UsersIcon,
-} from "lucide-react";
+import { PaperclipIcon, UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
-import { moveCopy } from "#renderer/lib/move-copy.ts";
-import type { Act, Cleanup } from "#renderer/lib/moves.ts";
+import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
+import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import {
@@ -25,12 +18,6 @@ import {
   waitingMoveClass,
 } from "./move-row.tsx";
 import { SignedOutMoves } from "./signed-out-moves.tsx";
-
-const ACT_ICON: Readonly<Record<Act, LucideIcon>> = {
-  archive: ArchiveIcon,
-  unsubscribe: MailXIcon,
-  trash: Trash2Icon,
-};
 
 function Moves({
   title,

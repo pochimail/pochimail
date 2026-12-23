@@ -1,5 +1,6 @@
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MailXIcon } from "lucide-react";
 import { darkDecorator, lightDecorator, narrowDecorator } from "./story-utils";
 
 const meta = {
@@ -7,6 +8,7 @@ const meta = {
   component: RecommendationRow,
   decorators: [lightDecorator],
   args: {
+    icon: <MailXIcon />,
     sentence: "Unsubscribe from 120 newsletters",
     reason: "You haven’t opened any of them in 6 months. 10,410 emails.",
     size: "1.2 GB",

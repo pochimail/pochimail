@@ -140,7 +140,7 @@ describe("with motion on", () => {
 
   // Guards: the folded row staying reachable by keyboard or screen reader, or folding with a guessed max-height instead of its real height.
   it("a folded row is inert, hidden, and transitions its measured height", () => {
-    render(<RecommendationRow sentence="Archive" reviewLabel="Review" folded />);
+    render(<RecommendationRow icon={null} sentence="Archive" reviewLabel="Review" folded />);
     const row = document.querySelector<HTMLElement>("[data-slot=recommendation-row]");
     expect(row?.hasAttribute("inert")).toBe(true);
     expect(row?.getAttribute("aria-hidden")).toBe("true");

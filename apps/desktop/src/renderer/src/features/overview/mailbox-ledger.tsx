@@ -10,7 +10,6 @@ import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
-import { Figure, FigureLabel, FigureValue } from "./dashboard-figure.tsx";
 import type { LedgerFigures, LedgerRow as Row } from "./mailbox-view.ts";
 import { monthLabel } from "./month-label.ts";
 
@@ -32,12 +31,12 @@ function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t
       pattern: "canGo",
     },
   ];
+  const of = t("overview.mailbox.space.of", { size: sizeLabel(figures.size, t) });
+  const shown = segments
+    .filter((segment) => segment.value > 0)
+    .map((segment, index, all) => (index === all.length - 1 ? { ...segment, note: of } : segment));
   return (
-    <SpaceBar
-      size="sm"
-      total={figures.size}
-      segments={segments.filter((segment) => segment.value > 0)}
-    >
+    <SpaceBar size="sm" total={figures.size} segments={shown}>
       {t("overview.mailbox.space.summary")}
     </SpaceBar>
   );
@@ -64,20 +63,10 @@ export function MailboxLedger({
         <h2 id="mailbox-title" className={SECTION_TITLE_CLASS}>
           {t("overview.mailbox.title")}
         </h2>
-        <p className="m-0 min-w-0 truncate text-caption text-muted-foreground">{scope}</p>
+        <p className="m-0 min-w-0 truncate text-caption text-muted-foreground">
+          {t("overview.mailbox.scope", { count: figures.emails, scope })}
+        </p>
       </div>
-      <dl className="m-0 flex flex-wrap gap-x-7 gap-y-3">
-        <Figure className="min-w-0">
-          <FigureLabel>{t("overview.mailbox.emails", { count: figures.emails })}</FigureLabel>
-          <FigureValue>{figures.emails.toLocaleString(locale)}</FigureValue>
-        </Figure>
-        {figures.size > 0 && (
-          <Figure className="min-w-0">
-            <FigureLabel>{t("overview.mailbox.size")}</FigureLabel>
-            <FigureValue>{sizeLabel(figures.size, t)}</FigureValue>
-          </Figure>
-        )}
-      </dl>
       {figures.size > 0 && <SpaceLine figures={figures} t={t} />}
       <ul className="m-0 flex flex-col p-0">
         {rows.map((row) => {

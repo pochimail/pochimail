@@ -79,6 +79,7 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
       const { kind } = view.today.line;
       if (kind === "quiet") return "sleepy";
       if (kind === "checking" || kind === "sorting" || kind === "reading") return "thinking";
+      if (kind === "first") return "celebrate";
       return "idle";
     }
   }
@@ -137,12 +138,12 @@ export const mastheadCopy = (view: MastheadView, t: T): MastheadCopy => {
       const copy = headlineCopy(view.today, t);
       return {
         title: copy.title,
-        detail: copy.detail,
+        detail: copy.detail ?? copy.action?.note,
         action:
           copy.action === undefined
             ? undefined
             : { kind: "open", label: copy.action.label, target: copy.action.target },
-        note: copy.action?.note,
+        note: copy.detail === undefined ? undefined : copy.action?.note,
       };
     }
   }

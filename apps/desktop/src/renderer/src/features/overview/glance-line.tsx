@@ -45,7 +45,7 @@ export function GlanceValue({ className, ...props }: React.ComponentProps<"span"
     <span
       data-slot="glance-value"
       className={cn(
-        "block truncate font-display text-figure leading-none font-title tracking-title tabular-nums",
+        "block truncate font-display text-title-sm leading-none font-title tracking-title tabular-nums",
         className,
       )}
       {...props}

@@ -124,6 +124,7 @@ type Fixtures = {
   unclassified?: number;
   week?: Week;
   failMailbox?: boolean;
+  sections?: Record<string, readonly [emails: number, senders: number, unsubscribable: number]>;
 };
 
 const setup = (
@@ -163,6 +164,32 @@ const setup = (
   };
   serveRpc(fromDomPort(port2), {
     procedures: {
+      "digest.get": () => ({
+        ready: true,
+        itemCount: 0,
+        archived: 0,
+        saved: 0,
+        unsubscribed: 0,
+        generatedAt: NOW.toISOString(),
+      }),
+      "review.section": async ({ type }) => {
+        if (initial.sections === undefined) await new Promise(() => undefined);
+        const [emails, senders, unsubscribable] = initial.sections?.[type] ?? [0, 0, 0];
+        const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+        return {
+          sure: { senders, emails, sizeBytes: null, unsubscribable },
+          call: none,
+          kept: none,
+          protected: none,
+        };
+      },
+      "documents.kinds": () => ({
+        kinds: [],
+        fallback: null,
+        folders: { default: null, kinds: {} },
+        unread: 0,
+        unreachable: null,
+      }),
       "review.senders": ({ accountIds, type, review, sort, cursor }) => {
         state.sendersAsked.push(`${accountIds.join(",")}:${type}:${review}:${sort}`);
         const all = initial.senders?.[`${accountIds[0]}:${type}:${review}`] ?? [];
@@ -318,6 +345,29 @@ describe("one screen", () => {
     expect(rows[3]).toContain("Unsubscribe from 300 newsletters");
   });
 
+  // Guards: a cleanup step that does not say how many senders to review, or an icon that ignores the move's own act.
+  it("names the senders and the move's act on cleanup steps once the moves are read", async () => {
+    setup({
+      overviews: { all: sorted },
+      sections: { newsletter: [300, 12, 0], notification: [120, 0, 0] },
+    });
+    const newsletters = await screen.findByRole("button", { name: "Review 12 senders" });
+    const row = newsletters.closest("li") as HTMLElement;
+    expect(row.textContent).toContain("Unsubscribe from 300 newsletters");
+    expect(row.querySelector("svg.lucide-archive")).not.toBeNull();
+    expect(rowButton("1 email mentions a deadline").textContent).toBe("See deadlines");
+    expect(rowButton("Archive 120 alert emails").textContent).toBe("Review alerts");
+  });
+
+  // Guards: a blank or wrong label while the moves are still being read.
+  it("keeps each step's own label and the section's act while the moves load", async () => {
+    setup({ overviews: { all: sorted } });
+    await screen.findByText(WAITING);
+    const newsletters = rowButton("Unsubscribe from 300 newsletters");
+    expect(newsletters.textContent).toBe("Review newsletters");
+    expect(newsletters.closest("li")?.querySelector("svg.lucide-mail-x")).not.toBeNull();
+  });
+
   // Guards: the old "What I've done" ledger staying on Overview, now that Activity owns history.
   it("no longer shows what Pochi has done", async () => {
     setup({ overviews: { all: sorted } });
@@ -337,6 +387,28 @@ describe("one screen", () => {
     const rows = plan().getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     expect(rows.map((row) => row.textContent).join()).not.toContain("alert emails");
+  });
+
+  // Guards: a first read that ends without Pochi's hop, or a hop under the OS reduced-motion preference.
+  it("hops Pochi once when the first read ends, and only swaps the pose under reduced motion", async () => {
+    const pochi = () =>
+      document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
+    const state = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
+    state.history = false;
+    await screen.findByText("I read all 900 emails. Nothing has changed yet.");
+    expect(pochi()?.getAttribute("data-state")).toBe("celebrate");
+    expect(pochi()?.querySelector(".animate-presence-hop")).not.toBeNull();
+    cleanup();
+
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }).history = false;
+    await screen.findByText("I read all 900 emails. Nothing has changed yet.");
+    expect(pochi()?.getAttribute("data-state")).toBe("celebrate");
+    expect(pochi()?.querySelector(".animate-presence-hop")).toBeNull();
   });
 
   // Guards: "Nothing needs you today" or a lead while mail has no type.
@@ -521,10 +593,10 @@ describe("one screen", () => {
     await screen.findByText("2 people are waiting on you");
     expect(state.asked).toEqual(["a2"]);
     expect(screen.queryByText(/Unsubscribe from/)).toBeNull();
-    expect(await (await ledgerReady()).findByText("ann@work.example.test")).toBeTruthy();
+    expect(await (await ledgerReady()).findByText(/· ann@work\.example\.test$/u)).toBeTruthy();
     cleanup();
     setup({ overviews: { all: sorted } });
-    expect(await (await ledgerReady()).findByText("2 accounts")).toBeTruthy();
+    expect(await (await ledgerReady()).findByText(/· 2 accounts$/u)).toBeTruthy();
   });
 
   it("changes figures in place when a progress event arrives, without going back to a loading state (guards flicker and stale numbers)", async () => {
@@ -607,22 +679,18 @@ describe("Your mailbox", () => {
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
-    expect(
-      ledger()
-        .getAllByRole("definition")
-        .map((node) => node.textContent),
-    ).toEqual(["900", "640 MB"]);
+    expect(ledger().getByText("900 emails · 2 accounts")).toBeTruthy();
     expect(screen.queryByText("1,500")).toBeNull();
   });
 
-  // Guards: archived or trashed mail shown as space that stays (900 MB stored, 640 MB still in the mailbox).
+  // Guards: archived or trashed mail shown as space that stays (900 MB stored, 640 MB still in the mailbox), or the total missing.
   it("sizes only the mail still in the mailbox, and shows how much of it can go", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
     const key = (text: string) => (_: string, element: Element | null) =>
       element?.tagName === "LI" && element.textContent === text;
-    expect(ledger().getByText(key("55 MBCan go"))).toBeTruthy();
     expect(ledger().getByText(key("585 MBStays"))).toBeTruthy();
+    expect(ledger().getByText(key("55 MBCan goof 640 MB"))).toBeTruthy();
   });
 
   // Guards: a cleanup row that cannot open its section, or Personal and Transactional still offering a list (ADR 0021).
@@ -892,13 +960,16 @@ describe("the v5 Overview", () => {
     await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
   });
 
-  // Guards: a paused read the Overview hides, or Go on that does not resume the paused job.
-  it("says a read is paused and goes on from the masthead", async () => {
+  // Guards: a paused read the Overview hides or keeps moving, or Go on that does not resume the paused job.
+  it("says a read is paused, holds the page still and goes on from the masthead", async () => {
     const user = userEvent.setup();
     const state = setup({ overviews: { all: sorted } });
     state.jobs = [{ accountId: "a1", jobId: "j1", status: "paused", processed: 2016 }];
     await screen.findByRole("heading", { name: "Waiting on you" });
     expect(await voice().findByText("Paused after 2,016 emails.")).toBeTruthy();
+    const pochi = document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
+    expect(pochi?.getAttribute("data-animated")).toBe("false");
+    expect(pochi?.querySelector('[class*="animate-"]')).toBeNull();
     await user.click(voice().getByRole("button", { name: "Go on" }));
     await waitFor(() => expect(state.resumed).toEqual(["j1"]));
   });

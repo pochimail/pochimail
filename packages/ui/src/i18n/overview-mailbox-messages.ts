@@ -1,11 +1,11 @@
 export const overviewMailboxMessages = {
   en: {
     "overview.mailbox.title": { text: "Your mailbox", params: [] },
-    "overview.mailbox.emails": {
-      text: "{count, plural, one {email} other {emails}}",
-      params: ["count"],
+    "overview.mailbox.scope": {
+      text: "{count, plural, one {# email} other {# emails}} · {scope}",
+      params: ["count", "scope"],
     },
-    "overview.mailbox.size": { text: "in your mailbox", params: [] },
+    "overview.mailbox.space.of": { text: "of {size}", params: ["size"] },
     "overview.mailbox.space.stays": { text: "Stays", params: [] },
     "overview.mailbox.space.canGo": { text: "Can go", params: [] },
     "overview.mailbox.space.summary": {
@@ -23,11 +23,11 @@ export const overviewMailboxMessages = {
   },
   fr: {
     "overview.mailbox.title": { text: "Votre boîte mail", params: [] },
-    "overview.mailbox.emails": {
-      text: "{count, plural, one {email} other {emails}}",
-      params: ["count"],
+    "overview.mailbox.scope": {
+      text: "{count, plural, one {# email} other {# emails}} · {scope}",
+      params: ["count", "scope"],
     },
-    "overview.mailbox.size": { text: "dans votre boîte mail", params: [] },
+    "overview.mailbox.space.of": { text: "sur {size}", params: ["size"] },
     "overview.mailbox.space.stays": { text: "Reste", params: [] },
     "overview.mailbox.space.canGo": { text: "À retirer", params: [] },
     "overview.mailbox.space.summary": {
@@ -45,8 +45,11 @@ export const overviewMailboxMessages = {
   },
   ja: {
     "overview.mailbox.title": { text: "メールボックス", params: [] },
-    "overview.mailbox.emails": { text: "{count, plural, other {件のメール}}", params: ["count"] },
-    "overview.mailbox.size": { text: "メールボックスの容量", params: [] },
+    "overview.mailbox.scope": {
+      text: "{count, plural, other {#件のメール}} · {scope}",
+      params: ["count", "scope"],
+    },
+    "overview.mailbox.space.of": { text: "全体 {size}", params: ["size"] },
     "overview.mailbox.space.stays": { text: "残すもの", params: [] },
     "overview.mailbox.space.canGo": { text: "整理できるもの", params: [] },
     "overview.mailbox.space.summary": {

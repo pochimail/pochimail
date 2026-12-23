@@ -86,11 +86,19 @@ describe("mastheadView", () => {
     expect(mastheadCopy(view, t).action).toBeUndefined();
   });
 
-  // Guards: the biggest move losing its size note when it leads.
-  it("leads with the biggest move and its size", () => {
+  // Guards: a first read that ends without Pochi's hop, or a hop on every later visit.
+  it("hops once when the first read ends, and rests on later days", () => {
+    const firstRead: Today = { line: { kind: "first", emails: 900 }, lead: promotions, items: [] };
+    expect(pochiOf(mastheadView(firstRead, calm))).toBe("celebrate");
+    expect(pochiOf(mastheadView(lead(promotions), calm))).toBe("idle");
+  });
+
+  // Guards: the biggest move losing its size line, or showing it beside the button.
+  it("leads with the biggest move and its size under the sentence", () => {
     const copy = mastheadCopy(mastheadView(lead(promotions), calm), t);
     expect(copy.action).toMatchObject({ kind: "open", target: promotions });
-    expect(copy.note).toBe("Sales and marketing · 9 MB");
+    expect(copy.detail).toBe("Sales and marketing · 9 MB");
+    expect(copy.note).toBeUndefined();
   });
 });
 

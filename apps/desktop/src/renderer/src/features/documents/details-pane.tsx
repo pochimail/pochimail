@@ -8,7 +8,7 @@ import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { FolderTrail } from "#renderer/lib/folder-control.tsx";
+import { FolderPath } from "#renderer/lib/folder-control.tsx";
 import { issuerFilesQuery } from "#renderer/lib/query/document-queries.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -167,7 +167,7 @@ export function IssuerDetails({
           {destination === null ? (
             t("documents.default.none")
           ) : (
-            <FolderTrail folder={destination.folder} />
+            <FolderPath folder={destination.folder} />
           )}
         </dd>
         {newest !== undefined && (
