@@ -79,6 +79,7 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
       const { kind } = view.today.line;
       if (kind === "quiet") return "sleepy";
       if (kind === "checking" || kind === "sorting" || kind === "reading") return "thinking";
+      if (kind === "first") return "celebrate";
       return "idle";
     }
   }

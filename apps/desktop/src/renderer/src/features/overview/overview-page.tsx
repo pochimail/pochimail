@@ -7,6 +7,7 @@ import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { useScanFailure } from "#renderer/lib/scan-failure.ts";
 import { useSeenProgress } from "#renderer/lib/scan-status.tsx";
+import { Still } from "#renderer/lib/still.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { alongsideOf, type MastheadAction, mastheadView } from "./masthead-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
@@ -71,42 +72,44 @@ export function OverviewPage() {
   const sheetItem = overview.data && planItems(overview.data).find((item) => item.id === sheet);
 
   return (
-    <main className="@container flex w-full flex-col">
-      <OverviewMasthead view={masthead} onAct={act} t={t} />
-      <PageBody page="overview">
-        {(view === "loading" || (view === "content" && today === undefined)) && (
-          <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
-            <Skeleton className="h-16" />
-            <Skeleton className="h-16" />
-            <Skeleton className="h-40" />
-          </div>
-        )}
-        <NoFiguresState
-          view={view}
-          t={t}
-          onRetry={() => void overview.refetch()}
-          onConnect={() => void navigate({ to: "/connect" })}
-        />
-        {today !== undefined && overview.data !== undefined && (
-          <OverviewContent
-            today={today}
-            data={overview.data}
-            account={account}
-            accountIds={accountIds}
-            loaded={loaded}
-            sorted={sorted}
-            scope={scope}
-            alongside={alongside}
-            onOpen={open}
-            onSheet={setSheet}
+    <Still when={masthead?.kind === "paused"}>
+      <main className="@container flex w-full flex-col">
+        <OverviewMasthead view={masthead} onAct={act} t={t} />
+        <PageBody page="overview">
+          {(view === "loading" || (view === "content" && today === undefined)) && (
+            <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-40" />
+            </div>
+          )}
+          <NoFiguresState
+            view={view}
+            t={t}
+            onRetry={() => void overview.refetch()}
+            onConnect={() => void navigate({ to: "/connect" })}
           />
-        )}
-      </PageBody>
-      <WaitingSheet
-        filter={sheet}
-        description={sheetItem && rowCopy(sheetItem, t).sentence}
-        onClose={() => setSheet(null)}
-      />
-    </main>
+          {today !== undefined && overview.data !== undefined && (
+            <OverviewContent
+              today={today}
+              data={overview.data}
+              account={account}
+              accountIds={accountIds}
+              loaded={loaded}
+              sorted={sorted}
+              scope={scope}
+              alongside={alongside}
+              onOpen={open}
+              onSheet={setSheet}
+            />
+          )}
+        </PageBody>
+        <WaitingSheet
+          filter={sheet}
+          description={sheetItem && rowCopy(sheetItem, t).sentence}
+          onClose={() => setSheet(null)}
+        />
+      </main>
+    </Still>
   );
 }
