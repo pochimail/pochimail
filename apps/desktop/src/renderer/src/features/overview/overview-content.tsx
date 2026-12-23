@@ -1,3 +1,4 @@
+import { CountUp } from "@pochimail/ui/components/count-up";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -36,7 +37,9 @@ function NewFigure({
   const people = news.types.personal ?? 0;
   const figure = (
     <>
-      <GlanceValue>{news.total.toLocaleString(locale)}</GlanceValue>
+      <GlanceValue>
+        <CountUp value={news.total} format={(total) => total.toLocaleString(locale)} />
+      </GlanceValue>
       <GlanceCaption>
         {t("overview.glance.new")}
         {people > 0 && ` · ${t("overview.glance.people", { count: people })}`}

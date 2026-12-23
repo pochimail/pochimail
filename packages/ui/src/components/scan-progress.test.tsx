@@ -22,9 +22,17 @@ it("is indeterminate without a value, and the fill follows the value otherwise",
   expect(screen.getByRole("progressbar").hasAttribute("aria-valuenow")).toBe(false);
   expect(document.querySelector('[data-slot="scan-progress-wait"]')).not.toBeNull();
   rerender(<ScanProgress value={30}>Reading</ScanProgress>);
-  expect(document.querySelector<HTMLElement>('[data-slot="scan-progress-fill"]')?.style.width).toBe(
-    "30%",
-  );
+  expect(
+    document.querySelector<HTMLElement>('[data-slot="scan-progress-fill"]')?.style.transform,
+  ).toBe("scaleX(0.3)");
+});
+
+// Guards: a fill that animates layout (width) instead of gliding on the compositor.
+it("glides the fill by transform alone", () => {
+  render(<ScanProgress value={10}>Reading</ScanProgress>);
+  const fill = document.querySelector<HTMLElement>('[data-slot="scan-progress-fill"]');
+  expect(fill?.style.transition).toContain("transform 600ms");
+  expect(fill?.style.width).toBe("");
 });
 
 // Guards: a screen reader reading every percent of a ten-hour scan; only the start, 25%, 50%, 75% and the end are announced.
@@ -60,6 +68,7 @@ it.each([true, false])("glides without a total when Animations are %s", (animati
   );
 });
 
+// Guards: a bar that still glides under reduced motion.
 it("does not transition the fill when Animations are off", () => {
   render(
     <MotionProvider animations={false}>
