@@ -6,7 +6,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { isCleanupType } from "./cleanup-types.ts";
+import { CLEANUP_TYPES, isCleanupType } from "./cleanup-types.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useScanStatus, useSeenProgress } from "./scan-status.tsx";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";
@@ -22,28 +22,21 @@ import { readLastChecks, writeLastChecks } from "./whats-new-store.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
 type WhatsNew = {
-  /** What is new over the selected accounts and not looked at yet; `null` when nothing is, or while a scan runs. */
   readonly news: NewSince | null;
-  /** When the newest check seen ending in this session ended, a first scan aside; `null` before one does. */
   readonly finishedAt: number | null;
 };
 
 const WhatsNewContext = createContext<WhatsNew | undefined>(undefined);
 
-/** Types with no section are seen on the Overview, so leaving it stops pointing out their new mail (ADR 0021). */
 const OVERVIEW = "/overview";
 const COUNTED_ONLY = EMAIL_TYPES.filter((type) => !isCleanupType(type));
 
-const typeOfPath = (pathname: string): EmailType | undefined => {
+const typesOfPath = (pathname: string): readonly EmailType[] => {
+  if (pathname === "/cleanup") return CLEANUP_TYPES;
   const parsed = emailTypeSchema.safeParse(/^\/type\/([^/]+)$/.exec(pathname)?.[1]);
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success ? [parsed.data] : [];
 };
 
-/**
- * One owner of each account's last check: a finished scan moves what new mail counts from to that check's start,
- * opening a section (or leaving the Overview, for types with no section) stops pointing out its new mail, and a
- * removed account's record goes. Kept on this device.
- */
 export function WhatsNewProvider({ children }: { readonly children: ReactNode }) {
   const client = useWorkerClient();
   const progress = useSeenProgress();
@@ -60,8 +53,7 @@ export function WhatsNewProvider({ children }: { readonly children: ReactNode })
   const finished =
     recorded.finishedAt === null ? finishedAt : Math.max(finishedAt ?? 0, recorded.finishedAt);
   if (known !== undefined) next = keepAccounts(next, known);
-  const opened = typeOfPath(pathname);
-  if (opened !== undefined) next = markOpened(next, accountIds, opened);
+  for (const opened of typesOfPath(pathname)) next = markOpened(next, accountIds, opened);
   if (pathname !== shownPath) {
     if (shownPath === OVERVIEW)
       for (const type of COUNTED_ONLY) next = markOpened(next, accountIds, type);

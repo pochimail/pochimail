@@ -2,7 +2,6 @@ import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { SIGNAL_KINDS } from "@pochimail/classification/model/signal";
 import type { EvalReport } from "./report.ts";
 
-/** A class may lose at most this much precision or recall before the gate fails. */
 export const DEFAULT_TOLERANCE = 0.02;
 
 export interface Regression {
@@ -16,14 +15,9 @@ export interface Regression {
 export interface Comparison {
   readonly ok: boolean;
   readonly regressions: readonly Regression[];
-  /** Set when the two reports do not measure the same fixture, so the numbers are not comparable. */
   readonly mismatch?: string;
 }
 
-/**
- * Compares a run to the committed baseline. Only drops beyond `tolerance` fail; improvements
- * pass (refresh the baseline to lock them in).
- */
 export function compareToBaseline(
   current: EvalReport,
   baseline: EvalReport,
@@ -49,7 +43,6 @@ export function compareToBaseline(
       for (const metric of ["precision", "recall"] as const) {
         const was = from[name]?.[metric] ?? 0;
         const now = to[name]?.[metric] ?? 0;
-        // Epsilon: 4-decimal ratios must not trip on floating-point noise at the boundary.
         if (was - now > tolerance + 1e-9)
           regressions.push({ group, name, metric, baseline: was, current: now });
       }

@@ -3,7 +3,6 @@ import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { Message } from "@pochimail/mailbox/model/message";
 import { copy, type Data, key } from "../in-memory-store-data.ts";
 
-/** The action log in insertion order, each entry with its 1-based sequence number. */
 export const sequenced = (log: Map<string, ActionLog>, ws: WorkspaceId) =>
   [...log.values()]
     .map((entry, seq) => ({ seq: seq + 1, entry }))

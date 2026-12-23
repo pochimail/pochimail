@@ -1,8 +1,3 @@
-/* Tailwind CSS v4 entry for packages/ui (shadcn/ui compatible).
-   Import after tokens.css. Fonts are self-hosted from ../fonts/woff2 (do not load Google Fonts at runtime: privacy). */
-
-
-
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face { font-family: "Newsreader"; font-style: normal; font-display: swap; font-weight: 200 800;
@@ -37,7 +32,6 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-frame: var(--frame);
-  --color-mascot-rim: var(--mascot-rim);
   --color-ink-1: var(--ink-1);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -58,12 +52,11 @@
   --radius-md: var(--radius-control);
   --radius-lg: var(--radius);
   --radius-xl: var(--radius-card);
+  --radius-dialog: var(--radius-dialog);
 
   --ease-out: var(--ease-out);
 }
 
-/* One design scale (docs/design.md: Typography, Shape and space). Components use these names, never `text-[15px]`
-   or `@max-[560px]`. Type steps set the size only, except `ui`, which keeps the line height the old `text-sm` had. */
 @theme {
   --text-overline: 12px;
   --text-caption: 13px;
@@ -71,6 +64,10 @@
   --text-ui--line-height: calc(1.25 / 0.875);
   --text-body: 15px;
   --text-section: 17px;
+  --text-heading: 24px;
+  --text-say: 26px;
+  --text-say-sm: 20px;
+  --text-say-sm--line-height: 1.25;
   --text-title-sm: 28px;
   --text-title: 32px;
   --text-figure: 34px;
@@ -85,12 +82,13 @@
   --radius-bar: 3px;
   --radius-check: 4px;
 
-  /* Named container widths: `@max-phone:`, `@min-desktop:`, `@tablet:`. "Narrower than" pairs with "from" with no gap. */
   --container-narrow: 480px;
   --container-phone: 560px;
   --container-compact: 640px;
   --container-tablet: 760px;
   --container-desktop: 960px;
+  --container-strip: 700px;
+  --container-scene: 1000px;
 }
 
 @layer base {

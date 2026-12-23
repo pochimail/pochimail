@@ -10,7 +10,6 @@ import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
-// Sonner drags toasts with pointer capture, which jsdom lacks.
 Element.prototype.setPointerCapture ??= () => undefined;
 
 afterEach(() => {
@@ -111,7 +110,6 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
   return state;
 };
 
-/** a1 finished a check that began at 1,000 before; a2 has never finished one. */
 const seedPreviousCheck = () =>
   window.localStorage.setItem(
     "pochimail.whatsNew",
@@ -144,20 +142,24 @@ describe("what is new after a check", () => {
     });
 
     const nav = await sidebar();
-    expect(await nav.findByText("+4")).toBeTruthy();
-    expect(nav.getByText("+2")).toBeTruthy();
+    expect(await nav.findByText("+6")).toBeTruthy();
     expect(state.asked.at(-1)).toEqual([{ accountId: "a1", since: 1_000 }]);
 
     await userEvent.click(await screen.findByRole("button", { name: "See what’s new" }));
     expect(screen.getByText("Check done: 7 new emails")).toBeTruthy();
-    expect(await screen.findByText("Done. 7 emails came in since your last check.")).toBeTruthy();
-    const ledger = within(screen.getByRole("region", { name: "New since your last check" }));
-    expect(ledger.getAllByRole("listitem")).toHaveLength(3);
+    const glance = within(await screen.findByRole("list", { name: "At a glance" }));
+    expect(glance.getByRole("link", { name: /new since your last check/ }).textContent).toBe(
+      "7new since your last check",
+    );
+    const ledger = within(await screen.findByRole("region", { name: "Your mailbox" }));
+    expect((await ledger.findAllByText(/^\+\d+$/)).map((badge) => badge.textContent)).toEqual([
+      "+4",
+      "+2",
+    ]);
     expect(document.querySelectorAll('[data-slot="scan-progress"]').length).toBeLessThanOrEqual(1);
 
-    await userEvent.click(nav.getByRole("link", { name: /Newsletters/ }));
-    await waitFor(() => expect(nav.queryByText("+4")).toBeNull());
-    expect(nav.getByText("+2")).toBeTruthy();
+    await userEvent.click(nav.getByRole("link", { name: /^Clean up/ }));
+    await waitFor(() => expect(nav.queryByText("+6")).toBeNull());
   });
 
   // Guards: new people mail pointed out forever because it has no section to open, or a next step to a list that is gone (ADR 0021).
@@ -173,14 +175,16 @@ describe("what is new after a check", () => {
       total: 6,
       startedAt: 5_000,
     });
-    expect(await screen.findByText("5 are from people.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "See the 1 new in Newsletters" })).toBeTruthy();
+    const fresh = await screen.findByRole("link", { name: /new since your last check/ });
+    expect(fresh.textContent).toBe("6new since your last check · 5 from people");
+    expect(fresh.getAttribute("href")).toBe("/type/newsletter");
 
     const nav = await sidebar();
     await userEvent.click(nav.getByRole("link", { name: "Activity" }));
     await userEvent.click(nav.getByRole("link", { name: "Overview" }));
-    expect(await screen.findByText("Done. 1 email came in since your last check.")).toBeTruthy();
-    expect(screen.queryByText(/from people/u)).toBeNull();
+    expect(
+      (await screen.findByRole("link", { name: /new since your last check/ })).textContent,
+    ).toBe("1new since your last check");
   });
 
   // Guards: a first scan, or a check with nothing new, announcing "Done. 0 emails" or a toast.

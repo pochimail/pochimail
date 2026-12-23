@@ -23,7 +23,6 @@ const secretOf = async (h: RuntimeHarness, accountId: string) => {
   return stored.ok ? stored.value : null;
 };
 
-/** One account whose Gmail refuses every page after the first: the first page is scanned, then the grant "dies". */
 const expiredMidScan = async () => {
   const h = await startRuntimeHarness();
   h.fill(FIRST, MAILBOX);
@@ -46,7 +45,6 @@ describe("token expiry and reconnect over the real worker", () => {
       { type: "NeedsReauth", accountId, provider: "Gmail" },
     ]);
     expect(h.events).toContainEqual({ type: "ScanFailed", accountId, reason: "auth-expired" });
-    // The first 401 forced one refresh; the second 401 is what condemned the grant.
     expect(h.oauth.refreshRequests()).toBeGreaterThanOrEqual(2);
     expect(await h.client.call("scan.status", { accountIds: [accountId] })).toEqual([]);
     expect(JSON.stringify(h.events)).not.toMatch(/refresh-|access-/);
@@ -56,7 +54,6 @@ describe("token expiry and reconnect over the real worker", () => {
     const { h, accountId } = await expiredMidScan();
     await h.idle();
     const scannedBefore = (await h.client.call("overview.get", { accountId })).scanned;
-    // The first page is scanned and kept; the rest waits for the reconnect.
     expect(scannedBefore).toBeGreaterThan(0);
     expect(scannedBefore).toBeLessThan(MAILBOX);
     const oldToken = await secretOf(h, accountId);

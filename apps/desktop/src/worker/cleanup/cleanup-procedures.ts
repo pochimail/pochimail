@@ -16,7 +16,6 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import type { AppSettings } from "#shared/settings.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
-import { withTidyUndo } from "#worker/common/tidy-commands.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
 export interface CleanupProcedureDeps {
@@ -25,18 +24,11 @@ export interface CleanupProcedureDeps {
   readonly ids: IdGenerator;
   readonly uow: WorkflowUnitOfWork;
   readonly propose: ProposeSuggestions;
-  /** Keep also teaches Pochi to leave the sender where it is filed (#287). */
   readonly learn?: RecordCorrection;
-  /** Moves emails to another type and teaches their senders (#287). */
   readonly move?: MoveToType;
   readonly providerFor: (account: Account) => MailProvider;
-  /** Puts the files of one Tidy run back: how Undo reaches a move that no provider knows about (#365). */
-  readonly untidy?: (run: string) => Promise<boolean>;
-  /** The autonomy the person chose, read when an action is applied, never taken from the renderer. */
   readonly autonomy: () => Promise<AppSettings["autonomy"]>;
-  /** Delivers the events the action just committed (ActionApplied, ActionFailed, ActionUndone) to the screens. */
   readonly flush: () => Promise<void>;
-  /** An action was queued because the provider was unreachable. */
   readonly onQueued: () => void;
 }
 
@@ -56,21 +48,16 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-/** The cleanup answers (#270): thin parsing, one use case each, answers with ids, enums and counts only. */
 export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures {
   const { uow, workspaceId } = deps;
   const apply = createApplyProcedure(deps);
   const undoerFor = (account: Account) =>
     new UndoAction({
       uow,
-      provider:
-        deps.untidy === undefined
-          ? deps.providerFor(account)
-          : withTidyUndo(deps.providerFor(account), deps.untidy),
+      provider: deps.providerFor(account),
       clock: deps.clock,
       ids: deps.ids,
     });
-  /** One action undone through its account; one of a removed account has no message to reach the provider with. */
   const undoOne = async (
     actionId: ActionId,
     account: Account | undefined,
@@ -137,7 +124,6 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
         ) {
           hashes.add(message.value.senderHash);
           const type = emailTypeSchema.safeParse(message.value.category);
-          // Learning never gets in the way of Keep: a failure here changes nothing for the person.
           if (type.success) await deps.learn?.execute(workspaceId, message.value.id, type.data);
         }
       }
@@ -167,7 +153,6 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       };
       const scope = "accountIds" in input ? input.accountIds : undefined;
       const firstOfAction = new Map(logs.map((entry) => [entry.actionId, entry] as const));
-      // Newest action first; a batch may span accounts, so each action is undone through its own account.
       for (const entry of [...firstOfAction.values()].reverse()) {
         const account = await accountOfEntry(uow, workspaceId, entry);
         if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;

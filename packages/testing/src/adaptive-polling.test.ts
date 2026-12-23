@@ -36,7 +36,6 @@ function harness(
   return { scheduler, power, activity, polling };
 }
 
-/** A poll that blocks until the test releases it, and reports when the task body finished. */
 function blockedTask() {
   let release: () => void = () => {};
   let finished: () => void = () => {};

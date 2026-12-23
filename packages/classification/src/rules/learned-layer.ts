@@ -14,7 +14,6 @@ type Deps = {
   readonly senders: SenderHashSource;
 };
 
-/** The sender hash stored with each message; a message whose sender is unknown or unreadable is left out. */
 async function hashesOf(deps: Deps, messages: readonly ClassifiableMessage[]) {
   const hashOf = new Map<string, string>();
   for (const m of messages) {
@@ -24,7 +23,6 @@ async function hashesOf(deps: Deps, messages: readonly ClassifiableMessage[]) {
   return hashOf;
 }
 
-/** The rule type of each sender hash of one account; storage trouble means no rules. */
 async function typesOf(
   deps: Deps,
   accountId: ClassifiableMessage["accountId"],
@@ -34,10 +32,6 @@ async function typesOf(
   return new Map(found.ok ? found.value.map((r) => [r.senderHash, r.type] as const) : []);
 }
 
-/**
- * The first layer: a sender the person corrected is decided by their rule, whatever the heuristics or models would say.
- * It answers only those messages; storage trouble means no answer, so the layers after it still decide.
- */
 export const createLearnedClassifier = (deps: Deps): Classifier => ({
   async classify(messages, signal) {
     if (signal.aborted) return err(new Cancelled());
@@ -66,10 +60,6 @@ export const createLearnedClassifier = (deps: Deps): Classifier => ({
   },
 });
 
-/**
- * Puts the learned layer in front of `next`: `next` sees only the mail no rule decided, and the answers come back in
- * the order asked. `next` failing (a model that is down) fails the call only when some mail still needed it.
- */
 export const putLearnedFirst = (learned: Classifier, next: Classifier): Classifier => ({
   async classify(messages, signal) {
     const first = await learned.classify(messages, signal);

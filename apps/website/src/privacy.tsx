@@ -10,7 +10,6 @@ import { Shell } from "./shell.tsx";
 
 const policies: Readonly<Record<UserLocale, Policy>> = { en: policyEn, fr: policyFr, ja: policyJa };
 
-/** Where the policy's own history lives: the source of the policy, which the public repository versions. */
 const HISTORY_PATH = "commits/main/apps/website/src/policy/en.ts";
 
 function BlockView({

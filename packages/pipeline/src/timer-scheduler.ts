@@ -2,7 +2,6 @@ import { createCancelSource } from "@pochimail/kernel/common";
 import type { Timer } from "./event-batching.ts";
 import type { Scheduler } from "./scheduler.ts";
 
-/** The production `Scheduler`: runs on a platform `Timer`; a cancelled schedule aborts the task it is running, and a task that throws is dropped (its owner reports). */
 export function createTimerScheduler(timer: Timer): Scheduler {
   const schedule = (delayMs: number, repeat: boolean, task: Parameters<Scheduler["after"]>[1]) => {
     const source = createCancelSource();

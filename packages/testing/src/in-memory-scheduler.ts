@@ -3,9 +3,7 @@ import type { Scheduler } from "@pochimail/pipeline/scheduler";
 import type { FakeClock } from "./fake-clock.ts";
 
 export interface FakeScheduler extends Scheduler {
-  /** Moves the clock forward, running every task that comes due, in time order. */
   advance(ms: number): Promise<void>;
-  /** Tasks that threw; the scheduler keeps running either way. */
   taskFailures(): readonly unknown[];
 }
 
@@ -16,7 +14,6 @@ interface Slot {
   readonly controller: AbortController;
 }
 
-/** Virtual-time scheduler: nothing runs until a test calls `advance`. */
 export function createFakeScheduler(clock: FakeClock): FakeScheduler {
   const slots = new Set<Slot>();
   const failures: unknown[] = [];

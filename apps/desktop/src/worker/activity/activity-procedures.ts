@@ -18,7 +18,6 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
 interface Settled {
   readonly applied: readonly ActionLog[];
   readonly reversed: boolean;
-  /** The provider refused part or all of the action itself, not of an undo of it. */
   readonly failed: boolean;
 }
 
@@ -40,11 +39,6 @@ function undoOf({ applied, reversed }: Settled): Entry["undo"] {
     : "available";
 }
 
-/**
- * One action's rows (a `pending` row, then its final ones) as one entry. An action that only has its
- * `pending` row is still running or waits for crash recovery (#249): it is not an entry yet. A failed undo
- * logs its inverse command as `failed` under the same action: it says the undo failed, not the action.
- */
 function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | undefined {
   const first = rows[0];
   const last = rows.at(-1);
@@ -73,7 +67,6 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
 
 type Uow = WorkflowUnitOfWork;
 
-/** Every log row grouped by action, in write order. */
 async function rowsByAction(uow: Uow, workspaceId: WorkspaceId): Promise<ActionLog[][]> {
   const byAction = new Map<string, ActionLog[]>();
   let next: string | undefined;
@@ -96,7 +89,6 @@ const newestFirst = (a: Entry, b: Entry): number => {
   return a.at < b.at ? 1 : -1;
 };
 
-/** Every action in write order, with its account (none once the account was removed, so with no undo). */
 async function allActions(
   uow: Uow,
   workspaceId: WorkspaceId,
@@ -119,7 +111,6 @@ async function allActions(
   return actions;
 }
 
-/** The local calendar day of a moment, as `YYYY-MM-DD`. */
 const dayOf = (date: Date): string =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part) => String(part).padStart(2, "0"))
@@ -127,35 +118,27 @@ const dayOf = (date: Date): string =>
 
 const DAYS = 30;
 
-/** `activity.days`: emails each action changed and kept changed, per local day, the last 30 days. */
-const days =
-  (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow; readonly clock: Clock }) =>
-  async ({ accountIds }: { accountIds?: string[] | undefined }) => {
-    const now = deps.clock.now();
-    const emails = new Map<string, number>();
-    for (const action of await allActions(deps.uow, deps.workspaceId, accountIds)) {
-      if (action.outcome === "undone") continue;
-      const day = dayOf(new Date(action.at));
-      emails.set(day, (emails.get(day) ?? 0) + action.changedCount);
-    }
-    return {
-      days: Array.from({ length: DAYS }, (_, index) => {
-        const date = dayOf(
-          new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1 - index)),
-        );
-        return { date, emails: emails.get(date) ?? 0 };
-      }),
-    };
-  };
+function daysOf(actions: readonly ActionEntry[], now: Date) {
+  const emails = new Map<string, number>();
+  for (const action of actions) {
+    if (action.outcome === "undone" || action.kind === "unsubscribe") continue;
+    const day = dayOf(new Date(action.at));
+    emails.set(day, (emails.get(day) ?? 0) + action.changedCount);
+  }
+  return Array.from({ length: DAYS }, (_, index) => {
+    const date = dayOf(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1 - index)),
+    );
+    return { date, emails: emails.get(date) ?? 0 };
+  });
+}
 
-/** `activity.started`: one read that stops at the first applied action. */
 const started =
   (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow }) =>
   async ({ accountIds }: { accountIds?: string[] | undefined }) => ({
     started: unwrapOrThrow(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
   });
 
-/** `activity.list` (#138): one entry per confirmation, newest first, filtered and paged by offset. */
 export function createActivityProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: Uow;
@@ -164,10 +147,10 @@ export function createActivityProcedures(deps: {
   const { uow, workspaceId } = deps;
   return {
     "activity.started": started(deps),
-    "activity.days": days(deps),
     "activity.list": async ({ accountIds, show, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
-      const all = groupByConfirmation(await allActions(uow, workspaceId, accountIds));
-      all.reverse(); // newest write first among equal times
+      const actions = await allActions(uow, workspaceId, accountIds);
+      const all = groupByConfirmation(actions);
+      all.reverse();
       all.sort(newestFirst);
       const entries = show === undefined ? all : all.filter(FILTERS[show]);
       const start = cursor === undefined ? 0 : Number.parseInt(cursor, 10);
@@ -177,6 +160,7 @@ export function createActivityProcedures(deps: {
         entries: entries.slice(start, end),
         nextCursor: end < entries.length ? String(end) : null,
         counts: { undo: all.filter(FILTERS.undo).length, look: all.filter(FILTERS.look).length },
+        days: daysOf(actions, deps.clock.now()),
       };
     },
   };

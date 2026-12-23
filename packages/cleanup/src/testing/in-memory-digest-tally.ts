@@ -9,7 +9,6 @@ const empty = (): DigestStatus => ({
   unsubscribed: 0,
 });
 
-/** Counts in memory: each account's newest digest only; nothing survives the process. */
 export function createInMemoryDigestTally(): DigestTally {
   const seen = new Set<string>();
   const byAccount = new Map<AccountId, DigestStatus>();

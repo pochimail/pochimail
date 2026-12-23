@@ -8,8 +8,7 @@ import {
 } from "@pochimail/documents/use-cases/list-duplicates";
 import type { ListOtherTypes } from "@pochimail/documents/use-cases/list-other-types";
 import type { ShowHiddenPictures } from "@pochimail/documents/use-cases/show-hidden-pictures";
-import type { TidyDocuments } from "@pochimail/documents/use-cases/tidy-documents";
-import { AccountId, type MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountIdsOf } from "./account-ids.ts";
 
@@ -18,7 +17,6 @@ type Procedures = Pick<
   | "documents.files"
   | "documents.duplicates"
   | "documents.index"
-  | "documents.tidy"
   | "documents.otherTypes"
   | "documents.hideSmallPictures"
   | "documents.showHidden"
@@ -29,13 +27,9 @@ export interface LibraryDeps {
   readonly files: Pick<ListDocumentFiles, "execute">;
   readonly duplicates: Pick<ListDuplicates, "execute">;
   readonly index: Pick<IndexAttachments, "execute">;
-  readonly tidy: Pick<TidyDocuments, "execute">;
   readonly otherTypes: Pick<ListOtherTypes, "execute">;
   readonly hide: Pick<HideSmallPictures, "execute">;
   readonly show: Pick<ShowHiddenPictures, "execute">;
-  /** Logs a finished Tidy as an action so Activity lists it and Undo reverses it. */
-  readonly recordTidy: (run: string, messageIds: readonly MessageId[]) => Promise<boolean>;
-  readonly newRun: () => string;
 }
 
 const filterOf = (input: {
@@ -48,13 +42,8 @@ const filterOf = (input: {
   ...(input.datePrefix === undefined ? {} : { datePrefix: input.datePrefix }),
 });
 
-/** The RPC client stops waiting after five seconds: stop reading live names soon after, never keep 100 reads going. */
 const FILE_PAGE_BUDGET_MS = 5_000;
 
-/**
- * Documents listed, de-duplicated and tidied. Reads come from the store and, for names, live from
- * the provider; nothing here keeps a file name (ADR 0014).
- */
 export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
   const { workspaceId } = deps;
   const live = () => new AbortController().signal;
@@ -72,7 +61,7 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       if (!page.ok) throw page.error;
       return {
         nextOffset: page.value.nextOffset,
-        files: page.value.files.map((file) => ({ ...file, versions: [...file.versions] })),
+        files: [...page.value.files],
       };
     },
     "documents.duplicates": async ({ accountIds, offset }) => {
@@ -104,16 +93,6 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       const done = await deps.index.execute(workspaceId, id.value, live());
       if (!done.ok) throw done.error;
       return done.value;
-    },
-    "documents.tidy": async () => {
-      const run = deps.newRun();
-      const moved = await deps.tidy.execute(workspaceId, run, live());
-      if (!moved.ok)
-        return moved.error.code === "domain.invalid_state"
-          ? { status: "no-folder" as const }
-          : { status: "failed" as const };
-      const logged = await deps.recordTidy(run, moved.value.messageIds);
-      return { status: "done" as const, moved: moved.value.moved, logged };
     },
   };
 }

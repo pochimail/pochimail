@@ -14,7 +14,6 @@ export const DEFAULT_LEASE_MS = 30_000;
 
 export interface InMemoryJobQueue extends JobQueue {
   readonly faults: Faults<StorageError>;
-  /** Jobs waiting to be claimed (due or not), in enqueue order. */
   pending(): readonly Job[];
   deadLetters(): readonly DeadLetter[];
 }
@@ -25,7 +24,6 @@ type Entry = {
   leaseExpiresAt: number;
 };
 
-/** Due-ness follows the injected clock, so tests advance time instead of sleeping. */
 export function createInMemoryJobQueue(
   clock: Clock,
   options: { leaseMs?: number } = {},
@@ -41,14 +39,9 @@ export function createInMemoryJobQueue(
   const due = (job: Job) =>
     job.runAt === undefined || Date.parse(job.runAt) <= clock.now().getTime();
   const runAt = (e: Entry) => (e.job.runAt ? Date.parse(e.job.runAt) : 0);
-  /** A lease that ran out makes a claimed job claimable again (crashed consumer). */
   const claimable = (e: Entry) =>
     (e.state === "pending" && due(e.job)) ||
     (e.state === "claimed" && e.leaseExpiresAt <= clock.now().getTime());
-  /**
-   * The claimed job whose lease is still valid. With a `lease` token it must be the current
-   * one, so a consumer whose lease expired and was redelivered cannot ack the new holder's work.
-   */
   const held = (id: string, lease: string | undefined) => {
     const e = entries.find((x) => x.job.id === id);
     if (e?.state !== "claimed" || e.leaseExpiresAt <= clock.now().getTime()) return undefined;

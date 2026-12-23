@@ -1,4 +1,3 @@
-/** Activity screen copy per locale. Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const activityMessages = {
   en: {
     "activity.leftAndArchived.title": {
@@ -14,11 +13,11 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.unsubscribeFinal": { text: "Unsubscribe is final", params: [] },
-    "activity.undoCount": { text: "Undo {count}", params: ["count"] },
+    "activity.undoCount": { text: "Undo {count, number}", params: ["count"] },
     "activity.filter.label": { text: "Show", params: [] },
     "activity.filter.all": { text: "All", params: [] },
-    "activity.filter.undo": { text: "Can undo {count}", params: ["count"] },
-    "activity.filter.look": { text: "Needs a look {count}", params: ["count"] },
+    "activity.filter.undo": { text: "Can undo", params: [] },
+    "activity.filter.look": { text: "Needs a look", params: [] },
     "activity.filter.empty": { text: "Nothing here right now.", params: [] },
     "activity.days.caption": {
       text: "{count, plural, one {# email} other {# emails}} changed in 30 days",
@@ -71,11 +70,11 @@ export const activityMessages = {
       params: [],
     },
     "activity.partial.title": {
-      text: "Changed {changed} of {count, plural, one {# email} other {# emails}}",
+      text: "Changed {changed, number} of {count, plural, one {# email} other {# emails}}",
       params: ["changed", "count"],
     },
     "activity.partial.detail": {
-      text: "The other {rest} didn’t change. Undo puts back only the {changed} that did.",
+      text: "The other {rest, number} didn’t change. Undo puts back only the {changed, number} that did.",
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {
@@ -113,11 +112,11 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.unsubscribeFinal": { text: "Le désabonnement est définitif", params: [] },
-    "activity.undoCount": { text: "Annuler {count}", params: ["count"] },
+    "activity.undoCount": { text: "Annuler {count, number}", params: ["count"] },
     "activity.filter.label": { text: "Afficher", params: [] },
     "activity.filter.all": { text: "Tout", params: [] },
-    "activity.filter.undo": { text: "Annulables {count}", params: ["count"] },
-    "activity.filter.look": { text: "À vérifier {count}", params: ["count"] },
+    "activity.filter.undo": { text: "Annulables", params: [] },
+    "activity.filter.look": { text: "À vérifier", params: [] },
     "activity.filter.empty": { text: "Rien ici pour l’instant.", params: [] },
     "activity.days.caption": {
       text: "{count, plural, one {# email modifié} other {# emails modifiés}} en 30 jours",
@@ -173,11 +172,11 @@ export const activityMessages = {
       params: [],
     },
     "activity.partial.title": {
-      text: "{changed} sur {count, plural, one {# email modifié} other {# emails modifiés}}",
+      text: "{changed, number} sur {count, plural, one {# email modifié} other {# emails modifiés}}",
       params: ["changed", "count"],
     },
     "activity.partial.detail": {
-      text: "Les {rest} autres n’ont pas changé. Annuler ne remet en place que les {changed} modifiés.",
+      text: "Les {rest, number} autres n’ont pas changé. Annuler ne remet en place que les {changed, number} modifiés.",
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {
@@ -212,11 +211,11 @@ export const activityMessages = {
     },
     "activity.accounts": { text: "{count, plural, other {#アカウント}}", params: ["count"] },
     "activity.unsubscribeFinal": { text: "配信停止は取り消せません", params: [] },
-    "activity.undoCount": { text: "{count}件を元に戻す", params: ["count"] },
+    "activity.undoCount": { text: "{count, number}件を元に戻す", params: ["count"] },
     "activity.filter.label": { text: "表示", params: [] },
     "activity.filter.all": { text: "すべて", params: [] },
-    "activity.filter.undo": { text: "元に戻せる {count}", params: ["count"] },
-    "activity.filter.look": { text: "確認が必要 {count}", params: ["count"] },
+    "activity.filter.undo": { text: "元に戻せる", params: [] },
+    "activity.filter.look": { text: "確認が必要", params: [] },
     "activity.filter.empty": { text: "今は何もありません。", params: [] },
     "activity.days.caption": {
       text: "30日間で{count, plural, other {#件のメール}}を変更しました",
@@ -266,11 +265,11 @@ export const activityMessages = {
       params: [],
     },
     "activity.partial.title": {
-      text: "{count, plural, other {#件中{changed}件のメールを変更しました}}",
+      text: "{count, plural, other {#件中{changed, number}件のメールを変更しました}}",
       params: ["changed", "count"],
     },
     "activity.partial.detail": {
-      text: "残りの{rest}件は変更されていません。元に戻すと、変更した{changed}件だけが戻ります。",
+      text: "残りの{rest, number}件は変更されていません。元に戻すと、変更した{changed, number}件だけが戻ります。",
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {

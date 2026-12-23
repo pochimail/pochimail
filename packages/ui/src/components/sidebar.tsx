@@ -8,23 +8,12 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import * as React from "react";
-
-/*
- * Responsive frame (brief §6 › Responsive layout). One markup, restyled by the width of the
- * SidebarProvider box (container queries, not the viewport, so Storybook and tests can resize it):
- *   >= 960px  full sidebar
- *   760-959   icon rail, content in a rounded panel
- *   560-759   icon rail, edge to edge (the ledger drops its bar, secondary hints hide)
- *   < 560     top bar (SidebarHeader) + bottom tabs (the nav); the content never remounts.
- * The widths are the named containers in theme.css. `@max-phone` means "narrower than phone", so it pairs with
- * `@min-phone` with no gap. Page content hides its own secondary hints with `@max-tablet:hidden`.
- */
+import { PageLayer, PageLayerProvider } from "./page-layer";
 
 const SIDEBAR_BREAKPOINTS = { full: 960, rail: 760, tabs: 560 } as const;
 
 type SidebarLayoutMode = "full" | "rail" | "compact" | "tabs";
 
-/** Mirrors the container-query steps above; used for behaviour that CSS cannot express (tooltips). */
 const sidebarLayoutFor = (width: number): SidebarLayoutMode =>
   width >= SIDEBAR_BREAKPOINTS.full
     ? "full"
@@ -51,13 +40,15 @@ function SidebarProvider({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <SidebarLayoutContext.Provider value={mode}>
       <TooltipProvider delayDuration={300}>
-        <div
-          ref={ref}
-          data-slot="sidebar-provider"
-          data-layout={mode}
-          className={cn("@container h-full min-h-0 w-full", className)}
-          {...props}
-        />
+        <PageLayerProvider>
+          <div
+            ref={ref}
+            data-slot="sidebar-provider"
+            data-layout={mode}
+            className={cn("@container h-full min-h-0 w-full", className)}
+            {...props}
+          />
+        </PageLayerProvider>
       </TooltipProvider>
     </SidebarLayoutContext.Provider>
   );
@@ -68,7 +59,7 @@ function SidebarLayout({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-layout"
       className={cn(
-        "grid h-full min-h-0 grid-cols-[4.5rem_minmax(0,1fr)] bg-background text-foreground @min-desktop:grid-cols-[16rem_minmax(0,1fr)] @max-phone:grid-cols-[minmax(0,1fr)] @max-phone:grid-rows-[auto_minmax(0,1fr)_auto]",
+        "grid h-full min-h-0 grid-cols-[4rem_minmax(0,1fr)] bg-background text-foreground @min-desktop:grid-cols-[16rem_minmax(0,1fr)] @max-phone:grid-cols-[minmax(0,1fr)] @max-phone:grid-rows-[auto_minmax(0,1fr)_auto]",
         className,
       )}
       {...props}
@@ -81,7 +72,7 @@ function Sidebar({ className, ...props }: React.ComponentProps<"aside">) {
     <aside
       data-slot="sidebar"
       className={cn(
-        "flex min-h-0 flex-col bg-sidebar text-sidebar-foreground border-e border-border @max-phone:contents",
+        "flex min-h-0 flex-col bg-sidebar text-sidebar-foreground @max-phone:contents",
         className,
       )}
       {...props}
@@ -94,7 +85,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-header"
       className={cn(
-        "flex flex-col gap-3 p-3 @max-phone:row-start-1 @max-phone:flex-row @max-phone:items-center @max-phone:justify-between @max-phone:border-b @max-phone:border-border @max-phone:bg-sidebar",
+        "flex flex-col gap-3 p-3 @max-desktop:px-2.5 @max-phone:row-start-1 @max-phone:flex-row @max-phone:items-center @max-phone:justify-between @max-phone:border-b @max-phone:border-border @max-phone:bg-sidebar",
         className,
       )}
       {...props}
@@ -102,24 +93,25 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** The app name: shown in the full sidebar and the phone top bar, hidden in the rail. */
 function SidebarBrand({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="sidebar-brand"
-      className={cn("px-2 font-semibold text-section @min-phone:@max-desktop:hidden", className)}
+      className={cn(
+        "flex items-center gap-2.5 px-2 font-semibold text-body @max-desktop:justify-center @max-desktop:px-0",
+        className,
+      )}
       {...props}
     />
   );
 }
 
-/** The navigation landmark. Pass `aria-label`. The bottom tab bar under 560px wide; tighter under 720px tall. */
 function SidebarContent({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
       data-slot="sidebar-content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @min-desktop:[@media(max-height:45rem)]:gap-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
+        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 @max-desktop:px-2.5 @min-desktop:[@media(max-height:45rem)]:gap-2 @max-phone:row-start-3 @max-phone:flex-none @max-phone:flex-row @max-phone:items-stretch @max-phone:justify-around @max-phone:gap-0 @max-phone:overflow-visible @max-phone:border-t @max-phone:border-border @max-phone:bg-sidebar @max-phone:p-1",
         className,
       )}
       {...props}
@@ -168,7 +160,6 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
 
 const sidebarMenuItemVariants = cva("list-none @max-phone:flex-1", {
   variants: {
-    // "wide" items (categories, topics) only exist in the full sidebar; "always" items survive to the tabs.
     reach: {
       always: "",
       wide: "@max-desktop:hidden",
@@ -192,7 +183,7 @@ function SidebarMenuItem({
 }
 
 const sidebarMenuButtonVariants = cva(
-  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-3 rounded-md px-2 text-start text-body outline-hidden transition-colors duration-(--duration-press) hover:bg-background/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-background aria-[current=page]:font-medium aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
+  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-ui outline-hidden transition-[background-color,box-shadow] duration-(--duration-press) hover:bg-card/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:shadow-(--paper-shadow) aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground aria-[current=page]:[&_svg]:text-foreground @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
   {
     variants: {
       tone: {
@@ -207,9 +198,7 @@ const sidebarMenuButtonVariants = cva(
 type SidebarMenuButtonProps = React.ComponentProps<"a"> &
   VariantProps<typeof sidebarMenuButtonVariants> & {
     asChild?: boolean;
-    /** Marks the current page: sets `aria-current="page"`. */
     isActive?: boolean;
-    /** The item's name as a tooltip; shown only while the label is hidden (icon rail). */
     tooltip?: string;
   };
 
@@ -233,7 +222,6 @@ function SidebarMenuButton({
     />
   );
   if (tooltip === undefined) return button;
-  // Always wrapped (so a resize never remounts the item); only the rail opens it.
   return (
     <Tooltip {...(mode === "rail" || mode === "compact" ? {} : { open: false })}>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
@@ -242,7 +230,6 @@ function SidebarMenuButton({
   );
 }
 
-/** The visible name of an item. Hidden (but still read aloud) in the rail; shown again on the phone tab bar. */
 function SidebarMenuLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -256,7 +243,6 @@ function SidebarMenuLabel({ className, ...props }: React.ComponentProps<"span">)
   );
 }
 
-/** A count or a short note ("Soon"). Hidden below 960px. */
 function SidebarMenuBadge({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -270,18 +256,19 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<"span">)
   );
 }
 
-/** The content column. Stays mounted across every layout swap. */
 function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-inset"
-      className={cn(
-        // >= 760px the content sits in a rounded panel; below it, it runs edge to edge, on the same card colour.
-        "min-h-0 min-w-0 overflow-y-auto bg-card @min-tablet:m-2 @min-tablet:rounded-2xl @max-phone:row-start-2",
-        className,
-      )}
-      {...props}
-    />
+      data-slot="page-sheet"
+      className="relative min-h-0 min-w-0 overflow-hidden bg-card shadow-(--paper-shadow) @min-phone:me-2 @min-phone:mb-2 @min-phone:rounded-2xl @max-phone:row-start-2"
+    >
+      <div
+        data-slot="sidebar-inset"
+        className={cn("h-full min-h-0 min-w-0 overflow-y-auto", className)}
+        {...props}
+      />
+      <PageLayer />
+    </div>
   );
 }
 

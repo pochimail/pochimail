@@ -8,11 +8,9 @@ import type { UnitOfWork } from "./uow-types.ts";
 
 export interface UnitOfWorkHarness {
   readonly uow: UnitOfWork;
-  /** Everything committed to the outbox so far, in order. */
   committedOutbox(): Promise<readonly OutboxEntry[]>;
 }
 
-/** Writes through a committed transaction, the only way rows get in. */
 export async function writeThrough(
   h: UnitOfWorkHarness,
   work: (tx: Parameters<Parameters<UnitOfWork["run"]>[0]>[0]) => Promise<unknown>,
@@ -118,10 +116,6 @@ export const unitOfWorkChecks: readonly Check<UnitOfWorkHarness>[] = [
   ),
 ];
 
-/**
- * Contract for any `UnitOfWork` (in-memory, SQLite). Exported so M2 adapters reuse it unchanged.
- * `make` must return a fresh, empty store for each test.
- */
 export function unitOfWorkContract(
   make: () => UnitOfWorkHarness | Promise<UnitOfWorkHarness>,
 ): void {

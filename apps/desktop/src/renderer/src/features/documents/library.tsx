@@ -1,6 +1,6 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { DetailsPane } from "./details-pane.tsx";
 import type { IssuerRow, Kinds } from "./documents-view.ts";
@@ -10,12 +10,13 @@ import { OtherTypes } from "./other-types.tsx";
 import type { Selection } from "./save-batches.ts";
 import { useDocumentIssuers } from "./use-document-issuers.ts";
 
-/** The kinds, Other by type, the issuers of the shown kind and the details of the shown issuer. Which issuer is shown is the one picked, else the newest. */
 export function Library({
   found,
   accountIds,
   shown,
   year,
+  mailbox,
+  meanwhile,
   saving,
   onScope,
   onSave,
@@ -26,6 +27,8 @@ export function Library({
   readonly accountIds: readonly string[];
   readonly shown: DocumentKind | undefined;
   readonly year: string | undefined;
+  readonly mailbox: string;
+  readonly meanwhile: ReactNode;
   readonly saving: boolean;
   readonly onScope: (scope: { kind?: DocumentKind; year?: string }) => void;
   readonly onSave: (selection: Omit<Selection, "accountIds">) => void;
@@ -69,7 +72,9 @@ export function Library({
             year={issuers.year}
             issuers={issuers.issuers}
             nameOf={nameOf}
-            selected={current}
+            selected={meanwhile === undefined ? current : undefined}
+            mailbox={mailbox}
+            reading={meanwhile !== undefined}
             loading={issuers.query.isPending}
             failed={issuers.query.isError}
             hasMore={issuers.query.hasNextPage}
@@ -82,16 +87,19 @@ export function Library({
             onRetry={() => void issuers.query.refetch()}
             t={t}
           />
-          <DetailsPane
-            issuer={current}
-            name={current === undefined ? "" : nameOf(current)}
-            kind={shown}
-            year={issuers.year ?? ""}
-            destination={kindRow?.destination ?? null}
-            saving={saving}
-            onSave={() => (current === undefined ? undefined : onSave(selectionOf(current)))}
-            t={t}
-          />
+          {meanwhile ?? (
+            <DetailsPane
+              issuer={current}
+              name={current === undefined ? "" : nameOf(current)}
+              kind={shown}
+              year={issuers.year ?? ""}
+              destination={kindRow?.destination ?? null}
+              mailbox={mailbox}
+              saving={saving}
+              onSave={() => (current === undefined ? undefined : onSave(selectionOf(current)))}
+              t={t}
+            />
+          )}
         </div>
       )}
     </>

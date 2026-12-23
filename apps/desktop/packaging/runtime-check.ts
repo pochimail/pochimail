@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 const RUNTIMES = ["onnx", "transformers", "llama"] as const;
 
-/** Reads the `smoke:runtimes` line the packaged app prints and fails unless each native runtime loaded. */
 export const checkRuntimesOutput = (output: string): string[] => {
   const line = output.split("\n").find((l) => l.startsWith("smoke:runtimes "));
   if (line === undefined)
@@ -21,14 +20,12 @@ export const checkRuntimesOutput = (output: string): string[] => {
   return RUNTIMES.map((name) => `${name}: ${proof[name]?.detail}`);
 };
 
-/** onnxruntime-node folders the target OS ships: one per CPU it supports (macOS has no x64 build upstream). */
 const onnxFolders: Record<string, string[]> = {
   darwin: ["darwin/arm64"],
   win32: ["win32/x64"],
   linux: ["linux/x64"],
 };
 
-/** The native files must sit in `app.asar.unpacked` (dlopen cannot read inside the asar), and no other OS's runtime may ship. */
 export const checkUnpackedRuntimes = (resourcesDir: string, platform: string): string[] => {
   const modules = join(resourcesDir, "app.asar.unpacked", "node_modules");
   const problems: string[] = [];

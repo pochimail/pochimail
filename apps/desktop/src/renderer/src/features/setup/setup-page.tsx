@@ -1,19 +1,44 @@
 import { Button } from "@pochimail/ui/components/button";
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
+import type { PochiState } from "@pochimail/ui/components/pochi-presence";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { ArchiveIcon, type LucideIcon, PaperclipIcon, TagsIcon, UsersIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import {
+  ConnectStep,
+  GateMasthead,
+  GateNext,
+  GateStage,
+  GateSteps,
+  QuestionStep,
+  ReadStep,
+} from "#renderer/lib/onboarding-gate.tsx";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, CAPABILITIES, type Capability } from "#shared/settings.ts";
 import { ModelsProgress } from "./models-progress.tsx";
 
 type Phase = "saving" | "reading";
+const phasePose = { saving: "docs", reading: "thinking" } as const satisfies Record<
+  Phase,
+  PochiState
+>;
 
-/** Setup: one question and one button (ADR 0021). The answer is saved, then the first scan starts. */
-export function SetupPage({ pose }: { pose: MascotPose }) {
+const CAPABILITY_ICON = {
+  "catch-what-matters": UsersIcon,
+  declutter: ArchiveIcon,
+  organize: TagsIcon,
+  "save-documents": PaperclipIcon,
+} as const satisfies Record<Capability, LucideIcon>;
+
+const CARD_GRID =
+  "m-0 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-2.5 border-0 p-0";
+
+export function SetupPage() {
   const t = useT();
   const client = useWorkerClient();
   const settings = useQuery({
@@ -26,32 +51,49 @@ export function SetupPage({ pose }: { pose: MascotPose }) {
   });
   const address = accounts.data?.[0]?.displayName;
   const [phase, setPhase] = useState(null as Phase | null);
-  // The form starts from the saved answers, so it waits for them; the title stays put so focus is not lost.
+  const restPose = accounts.isSuccess ? "celebrate" : "idle";
   return (
-    <div className="flex w-full flex-col gap-6 text-left">
-      <header className="flex items-center gap-4">
-        <Mascot size="sm" pose={phase ?? (accounts.isSuccess ? "happy" : pose)} />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-title-sm leading-heading break-words">
-            {address === undefined ? t("setup.title") : t("setup.connected", { address })}
-          </h1>
-          <p id="setup-capabilities" className="text-body text-muted-foreground">
-            {t("setup.capabilities.heading")}
-          </p>
-        </div>
-      </header>
-      {settings.data ? <SetupForm initial={settings.data.capabilities} onPhase={setPhase} /> : null}
-      {settings.isError ? (
-        <div className="flex flex-col items-center gap-3">
-          <p role="alert" className="text-ui text-destructive">
-            {t("setup.settingsError")}
-          </p>
-          <Button variant="secondary" onClick={() => void settings.refetch()}>
-            {t("setup.retry")}
-          </Button>
-        </div>
-      ) : null}
-    </div>
+    <>
+      <GateMasthead
+        title={address === undefined ? t("setup.title") : t("setup.connected")}
+        step={<GateSteps current={2} t={t} />}
+        pose={phase ? phasePose[phase] : restPose}
+        says={
+          address === undefined ? (
+            t("setup.capabilities.heading")
+          ) : (
+            <span title={address} className="line-clamp-3 wrap-anywhere">
+              {t("setup.ready", { address })}
+            </span>
+          )
+        }
+      />
+      <GateStage>
+        {settings.data ? (
+          <SetupForm initial={settings.data.capabilities} onPhase={setPhase} />
+        ) : null}
+        {settings.isPending ? (
+          <div aria-hidden="true" className={`w-full ${CARD_GRID}`}>
+            {CAPABILITIES.map((capability) => (
+              <Skeleton key={capability} className="h-16 rounded-xl" />
+            ))}
+          </div>
+        ) : null}
+        {settings.isError ? (
+          <EmptyState
+            role="alert"
+            object="envelope"
+            title={t("setup.settingsError")}
+            action={{ label: t("setup.retry"), onClick: () => void settings.refetch() }}
+          />
+        ) : null}
+        <GateNext t={t}>
+          <ConnectStep state="done" t={t} />
+          <QuestionStep state="now" t={t} />
+          <ReadStep state={phase === "reading" ? "now" : undefined} t={t} />
+        </GateNext>
+      </GateStage>
+    </>
   );
 }
 
@@ -68,9 +110,7 @@ function SetupForm({
   const navigate = useNavigate();
   const [capabilities, setCapabilities] = useState(initial);
 
-  // Accounts whose scan already runs: a retry after a partial failure must not start them twice.
   const started = useRef(new Set<string>());
-  // Set synchronously: a second click can land before the pending state has rendered.
   const inFlight = useRef(false);
   const noneChosen = !CAPABILITIES.some((capability) => capabilities[capability]);
 
@@ -80,7 +120,6 @@ function SetupForm({
       await client.call("settings.update", { capabilities });
       const accounts = await client.call("accounts.list");
       setPhase("reading");
-      // The scans run in the background; progress arrives on the Overview.
       const pending = accounts.filter(({ id }) => !started.current.has(id));
       const results = await Promise.allSettled(
         pending.map(async ({ id }) => {
@@ -114,23 +153,23 @@ function SetupForm({
       }}
     >
       <ModelsProgress />
-      <fieldset
-        aria-labelledby="setup-capabilities"
-        className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0"
-      >
-        {CAPABILITIES.map((capability) => (
-          <CheckboxCard
-            key={capability}
-            checked={capabilities[capability]}
-            onCheckedChange={(checked) => toggle(capability, checked === true)}
-            title={t(`setup.capability.${capability}.title`)}
-            description={t(`setup.capability.${capability}.description`)}
-          />
-        ))}
+      <fieldset aria-label={t("setup.capabilities.heading")} className={CARD_GRID}>
+        {CAPABILITIES.map((capability) => {
+          const Icon = CAPABILITY_ICON[capability];
+          return (
+            <CheckboxCard
+              key={capability}
+              icon={<Icon />}
+              checked={capabilities[capability]}
+              onCheckedChange={(checked) => toggle(capability, checked === true)}
+              title={t(`setup.capability.${capability}.title`)}
+              description={t(`setup.capability.${capability}.description`)}
+            />
+          );
+        })}
       </fieldset>
-      <p className="text-ui text-muted-foreground">{t("setup.rules")}</p>
-
-      <div className="flex flex-col items-center gap-3">
+      <div className="mx-auto flex w-full max-w-140 flex-col items-center gap-3">
+        <p className="m-0 w-full text-ui text-muted-foreground">{t("setup.rules")}</p>
         <Button
           type="submit"
           size="lg"
@@ -140,7 +179,7 @@ function SetupForm({
         >
           {t("setup.start")}
         </Button>
-        <p id="setup-estimate" className="text-ui text-muted-foreground">
+        <p id="setup-estimate" className="m-0 text-ui text-muted-foreground">
           {noneChosen ? t("setup.capabilities.none") : t("setup.estimate")}
         </p>
         {start.isError ? (

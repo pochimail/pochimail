@@ -18,7 +18,7 @@ import { useState } from "react";
 import { lightDecorator } from "./story-utils";
 
 type Copy = { menu: string; all: string; add: string };
-const EN: Copy = { menu: "Account", all: "All accounts", add: "Add another account" };
+const EN: Copy = { menu: "Account", all: "All accounts", add: "Add an account…" };
 
 function Demo({
   accounts,

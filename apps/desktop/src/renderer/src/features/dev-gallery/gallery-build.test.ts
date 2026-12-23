@@ -8,7 +8,6 @@ import { galleryDefine } from "#shared/gallery-build.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
-/** Builds the renderer from the real electron.vite.config.ts (same define, plugins and input), into a temp dir. */
 const buildRenderer = async (): Promise<{ files: string[]; code: string }> => {
   const config =
     typeof electronViteConfig === "function"
@@ -53,7 +52,6 @@ describe("dev gallery in built renderers", () => {
   }, 120_000);
 });
 
-/** The workspace root: the nearest parent holding pnpm-workspace.yaml. */
 const workspaceRoot = (from: string): string => {
   for (let dir = from; ; dir = dirname(dir)) {
     if (existsSync(join(dir, "pnpm-workspace.yaml"))) return dir;
@@ -70,13 +68,11 @@ describe("Storybook builds of the renderer", () => {
       .split("\n")
       .flatMap((line) => /^declare const (__\w+__):/.exec(line)?.[1] ?? []);
     expect(declared).toContain("__POCHIMAIL_GALLERY__");
-    // Storybook's config lives in packages/ui and must not import apps/desktop, so read it as text.
     const config = readFileSync(join(root, "packages/ui/.storybook/main.ts"), "utf8");
     const defined = Object.fromEntries(
       [...config.matchAll(/(__\w+__):\s*"([^"]*)"/g)].map(([, name, value]) => [name, value]),
     );
     for (const name of declared) expect(Object.keys(defined), name).toContain(name);
-    // The gallery is on in Storybook: the value is the one galleryDefine(true) gives the app.
     expect(defined).toEqual(galleryDefine(true));
   });
 });

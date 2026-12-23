@@ -14,9 +14,7 @@ import { windowActivityChecks } from "./window-activity-contract.ts";
 
 const noopStop = (_real: () => void) => () => {};
 
-// Named mutation tests: each deliberately broken adapter must fail the contract that guards it.
 describe("contract suites catch broken adapters", () => {
-  /** Repository that loses every earlier write when a transaction rolls back. */
   function lossyRollbackUnitOfWork() {
     let inner = createInMemoryUnitOfWork();
     const uow: UnitOfWork = {
@@ -32,7 +30,6 @@ describe("contract suites catch broken adapters", () => {
     return { uow, committedOutbox: () => inner.committedOutbox() };
   }
 
-  /** Commits even when the work returns an Err. */
   function commitsOnErrUnitOfWork() {
     const inner = createInMemoryUnitOfWork();
     const uow: UnitOfWork = {

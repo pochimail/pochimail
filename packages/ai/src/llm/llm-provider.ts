@@ -17,23 +17,17 @@ import {
 
 export interface LlmProviderOptions {
   runtime: LlmRuntime;
-  /** The model file to load, or `undefined` when it is not on disk (the provider then answers `AiUnavailable`). */
   modelPath: () => Promise<string | undefined>;
-  /** Generations that run at once on the one context. Default 1. */
   concurrency?: number;
-  /** The model is unloaded after this long without a request. Default 5 minutes. */
   idleMs?: number;
-  /** A generation that runs longer is stopped and answers `AiUnavailable`. Default 2 minutes. */
   timeoutMs?: number;
 }
 
 export interface LocalLlm extends JsonLlmProvider {
-  /** Frees the model now (idle or memory pressure). Does nothing, and answers false, while a request is running. */
   unload(): Promise<boolean>;
 }
 
 const DEFAULT_MAX_TOKENS = 256;
-/** How long a generation gets to react to an abort before the model is given up as hung. */
 const ABORT_GRACE_MS = 5000;
 const HUNG = Symbol("hung");
 
@@ -44,10 +38,6 @@ const toGeneration = (request: LlmRequest, jsonSchema: JsonSchema | undefined): 
   ...(jsonSchema === undefined ? {} : { jsonSchema }),
 });
 
-/**
- * One generation under the caller's cancel and a deadline: both abort the runtime's signal. A runtime that has not
- * stopped `ABORT_GRACE_MS` after that is hung: `hung` tells the caller to discard the model.
- */
 const decode = async (
   model: LoadedLlm,
   generation: Generation,
@@ -74,7 +64,6 @@ const decode = async (
   signal.addEventListener("abort", stop, { once: true });
   try {
     const running = model.generate(generation, controller.signal);
-    // Nobody awaits a generation we gave up on.
     running.catch(() => {});
     const text = await Promise.race([running, grace]);
     return text === HUNG ? { text: "", timedOut, hung: true } : { text, timedOut, hung: false };
@@ -85,10 +74,6 @@ const decode = async (
   }
 };
 
-/**
- * The generative layer (ADR 0006): lazy load, one context, bounded concurrency, unload on idle. Nothing here logs or keeps
- * a prompt or an answer; a missing model, a crash and a timeout all answer `AiUnavailable`.
- */
 export const createLlmProvider = (options: LlmProviderOptions): LocalLlm => {
   const concurrency = options.concurrency ?? 1;
   const idleMs = options.idleMs ?? 300_000;
@@ -101,7 +86,6 @@ export const createLlmProvider = (options: LlmProviderOptions): LocalLlm => {
   const load = (): Promise<LoadedLlm | undefined> => {
     if (loaded !== undefined) return loaded;
     const started: Promise<LoadedLlm | undefined> = (async () => {
-      // Never two models at once: wait for the one being freed.
       await disposing;
       const path = await options.modelPath();
       if (path === undefined) return undefined;
@@ -123,9 +107,7 @@ export const createLlmProvider = (options: LlmProviderOptions): LocalLlm => {
     const freed = (async () => {
       try {
         await (await previous)?.dispose();
-      } catch {
-        // A model that fails to unload is already gone for our purposes.
-      }
+      } catch {}
     })();
     disposing = Promise.all([disposing, freed]).then(() => undefined);
     return freed;
@@ -142,7 +124,6 @@ export const createLlmProvider = (options: LlmProviderOptions): LocalLlm => {
 
   const failed = (error: unknown, signal: CancelSignal): Result<string, AiError> => {
     if (signal.aborted) return err(new Cancelled());
-    // A request the runtime cannot serve says nothing about the model; anything else may have broken the context.
     if (!(error instanceof RequestRejected)) void discard();
     return err(new AiUnavailable());
   };

@@ -11,15 +11,10 @@ export type UpdateCallDeps = {
   ipc: { handle: IpcHandle };
   service: UpdateService;
   openExternal: (url: string) => Promise<void>;
-  /** Tells every window that the announcement may have changed. */
   broadcastChanged: () => void;
   isAppUrl: (url: string) => boolean;
 };
 
-/**
- * The update notice's `ipcMain` handlers. Arguments are validated again here; the Download call takes no argument and
- * opens the app's own constant URL. Calls from any frame that is not the app's own page are refused.
- */
 export const registerUpdateCalls = ({
   ipc,
   service,

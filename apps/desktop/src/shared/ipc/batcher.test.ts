@@ -4,7 +4,6 @@ import { createEventBatcher } from "./batcher.ts";
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
-/** Pushes `rate` events/s for `seconds` and acks each batch after `consumerMs`; returns batch sizes and event order. */
 const simulate = (rate: number, seconds: number, consumerMs: number) => {
   const sizes: number[] = [];
   const seen: number[] = [];
@@ -48,7 +47,7 @@ describe("event batcher", () => {
     const batcher = createEventBatcher<number>((events) => void sizes.push(events.length));
     for (let i = 0; i < 2000; i++) batcher.push(0, i);
     vi.advanceTimersByTime(1000);
-    expect(sizes).toEqual([500, 500]); // window full, 1000 still buffered
+    expect(sizes).toEqual([500, 500]);
     batcher.ack();
     expect(sizes).toEqual([500, 500, 500]);
     batcher.ack();

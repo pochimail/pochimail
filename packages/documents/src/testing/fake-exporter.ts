@@ -7,7 +7,6 @@ export interface FakeExporter extends Exporter {
   readonly faults: Faults<StorageError>;
 }
 
-/** Writes only the request itself, which is enough to prove callers handle files and failures. */
 export function createFakeExporter(): FakeExporter {
   const faults = createFaults<StorageError>();
   return {

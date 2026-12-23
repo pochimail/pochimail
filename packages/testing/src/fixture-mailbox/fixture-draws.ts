@@ -5,9 +5,6 @@ import type { Rng } from "./prng.ts";
 
 export const DAY = 86_400_000;
 
-// Seeded draws that fill the generator's templates. Each call consumes the generator's random
-// stream in a fixed order, so changing one changes every fixture.
-
 export function pickLanguage(rng: Rng): Language {
   const roll = rng.next();
   if (roll < 0.7) return "en";

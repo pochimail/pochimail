@@ -5,19 +5,15 @@ import { ok } from "@pochimail/kernel/result";
 import type { DocumentKind } from "../model/document-kind.ts";
 import type { AttachmentCatalog, CatalogIssuer, CatalogYear } from "../ports/attachment-catalog.ts";
 
-/** Issuers read per page; the screen asks again with `nextOffset` for the rest. */
 export const ISSUER_PAGE_SIZE = 25;
 
 export interface IssuerPage {
   readonly years: readonly CatalogYear[];
-  /** The year the issuers are of: the one asked for, else the newest with documents; null without documents. */
   readonly year: string | null;
   readonly issuers: readonly CatalogIssuer[];
-  /** Where the next page starts, or null at the end. */
   readonly nextOffset: number | null;
 }
 
-/** The issuers of one kind in one year with their months: stored counts only, one page at a time. */
 export class ListDocumentIssuers {
   constructor(
     private readonly deps: { readonly catalog: Pick<AttachmentCatalog, "years" | "issuers"> },

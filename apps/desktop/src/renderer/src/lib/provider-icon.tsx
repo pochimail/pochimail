@@ -1,10 +1,5 @@
 import { MailIcon } from "lucide-react";
 
-/**
- * The provider marks from the account-switcher reference (docs/design/screens/html); any other
- * provider gets a generic mail icon.
- * Decorative: the account name beside it stays the accessible name of the row.
- */
 export function ProviderIcon({ provider }: { provider: string }) {
   if (provider === "google") {
     return (

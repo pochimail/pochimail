@@ -7,20 +7,15 @@ import type { Transport } from "#shared/ipc/transport.ts";
 
 const startSchema = z.object({
   type: z.literal("start"),
-  /** The per-user database file, chosen by main from Electron's userData (never read from the ambient environment). */
   databasePath: z.string().min(1),
-  /** Raw key bytes, as main holds them; the worker zeroes them once the database is open. */
   databaseKey: z.instanceof(Uint8Array).optional(),
 });
 
 export type WorkerStart = {
   readonly databasePath: string;
-  /** Undefined when main could not protect a key; the worker must not open the database then. Zeroed after the database is opened. */
   databaseKey: Buffer | undefined;
   secrets: SecretStore & { protection: () => Promise<ProtectionState> };
-  /** Asks main to open a provider consent page in the system browser (never in an app window). */
   openBrowser: (url: string) => Promise<void>;
-  /** Asks main to show the folder dialog: the picked folder, or null when the person cancelled. */
   chooseFolder: () => Promise<string | null>;
 };
 
@@ -30,16 +25,13 @@ type SecretsPort = {
   start: () => void;
 };
 
-/** The worker's private channels need only two methods; RPC teardown hooks are not part of them. */
 type WorkerTransport = Pick<Transport, "post" | "onMessage">;
 
-/** Adapter: a `SecretStore` whose every call is answered by the main process (the only place `safeStorage` works). */
 const createWorkerSecretStore = (transport: WorkerTransport, timeoutMs?: number) => {
   const client = createSecretsClient(transport, timeoutMs);
   return client;
 };
 
-/** Receives main's `start` message (the only message that carries the secrets port). */
 export const acceptStart = (
   parent: {
     on: (

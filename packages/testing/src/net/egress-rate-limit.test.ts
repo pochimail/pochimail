@@ -53,9 +53,9 @@ describe("a wait that is pending when the caller aborts", () => {
       cost: 20,
       signal: controller.signal,
     });
-    await vi.advanceTimersByTimeAsync(50); // part-way through the 200 ms wait
+    await vi.advanceTimersByTimeAsync(50);
     controller.abort();
-    const result = await pending; // settles without advancing time further
+    const result = await pending;
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(RequestCancelledError);
     await vi.advanceTimersByTimeAsync(10_000);
@@ -70,7 +70,7 @@ describe("a wait that is pending when the caller aborts", () => {
       account,
       signal: controller.signal,
     });
-    await vi.advanceTimersByTimeAsync(100); // first call answered 429, now backing off
+    await vi.advanceTimersByTimeAsync(100);
     controller.abort();
     const result = await pending;
     expect(result.ok).toBe(false);
@@ -99,7 +99,6 @@ it("RunIncrementalSync pauses the account at Retry-After and resumes once the pr
   const account = connected.account;
   await fake.deliver(makeIncomingMessage(1, { accountId: account.id, workspaceId: WS_A }));
 
-  // The provider adapter's only network call goes through the rate-limited client.
   let throttle = true;
   const inner: HttpClient = {
     async request() {

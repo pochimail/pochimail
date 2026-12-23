@@ -4,7 +4,6 @@ import type { AccountsRuntimeOptions } from "./accounts-runtime.ts";
 
 const GMAIL_HOST = "https://gmail.googleapis.com";
 
-/** The real-mode E2E's network: the OAuth and Gmail clients talk to the fake servers a test started. Undefined in every other build. */
 export const e2eNetwork = (
   env: Readonly<Record<string, string | undefined>>,
 ): AccountsRuntimeOptions["network"] | undefined => {
@@ -28,7 +27,6 @@ export const e2eNetwork = (
   };
 };
 
-/** Opens the fake consent page like a browser that approves at once: no window, and the redirect lands on the sign-in's loopback. Undefined in every other build. */
 export const e2eOpenBrowser = (
   env: Readonly<Record<string, string | undefined>>,
 ): ((url: string) => Promise<void>) | undefined => {

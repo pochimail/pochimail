@@ -21,7 +21,6 @@ export interface SignalFactsReads {
 }
 type Reads = SignalFactsReads;
 
-/** Threads are optional context: a message without a stored thread is a thread of one. */
 async function endsThread(
   reads: Reads,
   ws: WorkspaceId,
@@ -63,10 +62,6 @@ async function factsOf(
   });
 }
 
-/**
- * Classification's plain-data view of a message, read from
- * the accounts, mailbox and sender rows. Built from the stored rows; the in-memory test store builds the same view.
- */
 export function signalFactsOver(reads: Reads): SignalFactsSource {
   return {
     async listDecided(ws, accountId, after, limit) {

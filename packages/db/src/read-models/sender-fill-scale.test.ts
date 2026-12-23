@@ -5,7 +5,6 @@ import { harness, mail, put, sender } from "../test-support/harness.ts";
 
 const MESSAGES = 100_000;
 const SENDERS = 10_000;
-/** The senders one `review.indexSenders` call fills. */
 const BATCH = 100;
 
 describe("the background fill on 100,000 messages", () => {
@@ -25,7 +24,6 @@ describe("the background fill on 100,000 messages", () => {
           "INSERT INTO derived (workspace_id, message_id, account_id, category, reason_code, confidence, model_version, derived_at) SELECT workspace_id, id, account_id, 'newsletter', '', 0.9, 'test', ? FROM message WHERE workspace_id = ?",
         )
         .run(new Date(0).toISOString(), WS_A);
-      // Senders scanned before sync kept their domain.
       writer.prepare("DELETE FROM sender_domain").run();
     })();
 

@@ -11,10 +11,7 @@ import { DisplayFieldsCache } from "./shared/display-fields-cache.ts";
 import type { Storage } from "./shared/storage.ts";
 import { createSqliteCore } from "./sqlite-repositories.ts";
 
-// Entities stored by a repository go through a real (in-memory) encrypted-free SQLite round trip;
-// attachments and actions have no table by design (D11: attachments go to the blob store, M6).
 function sqliteRoundTrip() {
-  // One database for the whole entity suite, closed once it is done (Windows holds file locks).
   let shared:
     | { storage: Storage; core: ReturnType<typeof createSqliteCore>; dir: string }
     | undefined;
@@ -52,7 +49,7 @@ function sqliteRoundTrip() {
       "suggestionId" in v ||
       ("command" in v && "idempotencyKey" in v && !("outcome" in v))
     )
-      return JSON.parse(JSON.stringify(value)); // not persisted by any repository
+      return JSON.parse(JSON.stringify(value));
     if ("provider" in v) {
       done(core.accounts.save(v as never));
       return done(core.accounts.get(String(v.workspaceId), String(v.id)));
@@ -63,7 +60,6 @@ function sqliteRoundTrip() {
       if (m.category !== undefined)
         done(core.messages.setCategory(m.workspaceId, m.id, m.category));
       const stored = done(core.messages.get(m.workspaceId, m.id));
-      // The sample carries a fake digest; the real one is checked here, then swapped in for the comparison.
       if (stored.senderHash !== shared?.storage.senderHasher.hash(m.accountId, m.from))
         throw new Error("The stored message lost its sender hash");
       return { ...stored, senderHash: (v as { senderHash?: string }).senderHash };

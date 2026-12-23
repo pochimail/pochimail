@@ -1,6 +1,5 @@
 import type { DomainEvent } from "@pochimail/workflows/events";
 
-// Fake data only. Cast once: branded IDs are validated by the catalog schema on publish.
 const base = (id: string) => ({
   id,
   version: 1 as const,

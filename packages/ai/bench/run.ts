@@ -1,5 +1,3 @@
-// Usage: node packages/ai/bench/run.ts --task embed|llm|all [--models id,id] [--limit N] [--cpu-only] [--out file.json]
-// Run from the repo root with the pinned Node. Models are downloaded into packages/ai/bench/.models (git-ignored).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform, totalmem } from "node:os";
 import { join } from "node:path";
@@ -29,11 +27,9 @@ const pick = <T extends { id: string }>(all: T[]): T[] =>
   wanted ? all.filter((m) => wanted.includes(m.id)) : all;
 const limit = values.limit ? Number(values.limit) : undefined;
 const all = buildDataset();
-// --limit takes an evenly spaced sample so every category and language stays represented.
 const emails = limit ? all.filter((_, i) => i % Math.ceil(all.length / limit) === 0) : all;
 const task = values.task ?? "all";
 
-/** What the app's own probe sees on this machine, to set the tier thresholds against the real numbers. */
 async function cpuProbe(): Promise<{ avx2: boolean | null; probeTokensPerSecond: number }> {
   const llama = await getLlama({ gpu: false, progressLogs: false });
   const avx2 = avx2Of(llama.systemInfo);
@@ -58,7 +54,7 @@ const report: Record<string, unknown> = {
 };
 
 if (task === "embed" || task === "all") {
-  const { benchEmbedding } = await import("./embed.ts"); // onnxruntime-node has no darwin-x64 binary
+  const { benchEmbedding } = await import("./embed.ts");
   for (const model of pick(embeddingModels)) {
     console.error(`embedding: ${model.id}`);
     (report.embeddings as unknown[]).push(await benchEmbedding(model, emails));

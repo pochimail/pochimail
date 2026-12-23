@@ -12,7 +12,6 @@ import { FolderIcon } from "lucide-react";
 import { destinationText } from "./documents-copy.ts";
 import type { KindRow } from "./documents-view.ts";
 
-/** The six kinds as cards: count, how many are saved, where each goes and Change; the shown kind is pressed and says Showing. */
 export function KindCards({
   kinds,
   shown,
@@ -28,20 +27,22 @@ export function KindCards({
 }) {
   const locale = useLocale();
   return (
-    <ul className="m-0 grid list-none grid-cols-6 @max-desktop:grid-cols-3 gap-3 p-0 @max-compact:grid-cols-1 @max-compact:gap-0 @max-compact:divide-y @max-compact:divide-border">
+    <ul className="m-0 grid list-none grid-cols-6 @max-scene:grid-cols-3 gap-3 p-0 @max-compact:grid-cols-1 @max-compact:gap-0 @max-compact:divide-y @max-compact:divide-border">
       {kinds.map((row) => {
         const name = t(`documents.kind.${row.kind}`);
+        const destination = destinationText(t, row.destination);
         return (
           <li key={row.kind} className="flex">
-            <KindCard className="flex-1">
+            <KindCard className="flex-1" title={destination}>
               <KindCardSelect
+                className="flex-wrap @max-compact:flex-nowrap"
                 aria-pressed={shown === row.kind}
                 disabled={row.count === 0}
                 onClick={() => onShow(row.kind)}
               >
                 <KindIcon kind={row.kind} className="size-4 shrink-0 text-ink-2" />
-                <span className="min-w-0 flex-1 truncate font-medium">{name}</span>{" "}
-                <span className="font-display text-section tabular-nums @max-compact:order-last">
+                <span className="min-w-0 flex-1 line-clamp-2 font-medium break-words">{name}</span>{" "}
+                <span className="basis-full font-display text-section tabular-nums @max-compact:order-last @max-compact:basis-auto">
                   {row.count.toLocaleString(locale)}
                 </span>
               </KindCardSelect>
@@ -57,9 +58,9 @@ export function KindCards({
                 )}
               </p>
               <KindCardDestination>
-                <span className="inline-flex min-w-0 items-start gap-1.5">
+                <span className="flex min-w-0 basis-full items-start gap-1.5 @max-compact:flex-1 @max-compact:basis-0">
                   <FolderIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                  <span className="min-w-0 break-words">{destinationText(t, row.destination)}</span>
+                  <span className="min-w-0 line-clamp-3 wrap-anywhere">{destination}</span>
                 </span>
                 <Button
                   variant="link"

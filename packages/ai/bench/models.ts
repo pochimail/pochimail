@@ -1,8 +1,5 @@
-// The shortlist benchmarked for ADR 0006 (verified on Hugging Face model cards, 2026-11-17).
-
 export interface GenerativeModel {
   id: string;
-  /** node-llama-cpp model URI: hf:<repo>:<quant>. */
   uri: string;
   license: string;
   approxParams: string;
@@ -10,11 +7,9 @@ export interface GenerativeModel {
 
 export interface EmbeddingModel {
   id: string;
-  /** Transformers.js model id (ONNX weights on the Hub). */
   hubId: string;
   dtype: "fp32" | "q8" | "q4";
   pooling: "mean" | "cls" | "last_token";
-  /** Instruction prefix the model expects on every input text. */
   prefix: string;
   license: string;
   approxParams: string;

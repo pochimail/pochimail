@@ -13,13 +13,8 @@ import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
 
-/**
- * What the handlers may touch: domain use cases and the event bus, nothing else. No repositories, no adapters, no
- * business rules here (ADR 0002 / M4-02): a handler parses its input, calls one use case and shapes the answer.
- */
 export interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
   readonly listAccounts: ListAccounts;
@@ -32,7 +27,6 @@ export interface HandlerDeps {
   readonly scans: ScanRunner;
   readonly syncs: Pick<SyncRunner, "now" | "status" | "onChange" | "settled">;
   readonly events: Pick<EventBus<DomainEvent>, "subscribe">;
-  readonly deviceName: () => DeviceName;
 }
 
 const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["provider"]> = {
@@ -40,7 +34,6 @@ const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["
   graph: "microsoft",
 };
 
-/** The provider's name as the person knows it; the screen puts it in "I lost access to your … account". */
 const PROVIDER_NAMES: Record<Account["provider"], string> = { gmail: "Gmail", graph: "Outlook" };
 
 type FailureReason = Extract<EventOf<"app.events">, { type: "ActionFailed" }>["reason"];
@@ -70,22 +63,18 @@ const failureReason = (code: string): FailureReason => {
   return "unknown";
 };
 
-/** A failed use case becomes a thrown error: the RPC layer answers HANDLER_FAILED without forwarding the cause. */
 const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
   if (!result.ok) throw result.error;
   return result.value;
 };
 
-/** The handlers, plus the way to tell every `app.events` subscriber something that has no domain event. */
 export interface WorkerHandlers extends Handlers {
   emitAppEvent(event: EventOf<"app.events">): void;
 }
 
 export function createHandlers(deps: HandlerDeps): WorkerHandlers {
   const { workspaceId } = deps;
-  // UI-only events have no domain counterpart: tell every app.events subscriber when a scan is cancelled.
   const appEventEmitters = new Set<(event: EventOf<"app.events">) => void>();
-  // The accounts that lost access, kept here (not per subscriber) so a screen that reloads is told again.
   const needsReauth = new Map<string, string>();
   const emitAppEvent = (event: EventOf<"app.events">) => {
     if (event.type === "NeedsReauth") needsReauth.set(event.accountId, event.provider);
@@ -112,7 +101,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           needsReauth: [...needsReauth].map(([accountId, provider]) => ({ accountId, provider })),
         };
       },
-      "device.name": () => deps.deviceName(),
       "accounts.list": async () =>
         unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => ({
           id: account.id,
@@ -133,8 +121,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           input.accountId === undefined ? undefined : unwrapOrThrow(AccountId(input.accountId));
         const overview = unwrapOrThrow(await deps.getOverview.execute(workspaceId, account));
         const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
-        // This only knows whether an account is stored for the selection; there is no session probe
-        // here, so say so plainly instead of claiming a connection is needed or missing (ADR 0002).
         const hasAccount = accounts.some((item) => account === undefined || item.id === account);
         return {
           toReview: overview.toReview,
@@ -199,7 +185,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
       },
       "scan.start": async ({ accountId }) => {
         const id = unwrapOrThrow(AccountId(accountId));
-        // A sync in flight holds the account's cursor: the scan starts after it, never beside it.
         await deps.syncs.settled(id);
         return unwrapOrThrow(await deps.scans.start(id));
       },

@@ -8,7 +8,6 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-/** `mailbox.arrivals`: what each account received since its own instant, per type, for what is new since the last check. */
 export function createArrivalsProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: ClassificationUnitOfWork;

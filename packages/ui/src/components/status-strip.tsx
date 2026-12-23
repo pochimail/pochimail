@@ -5,11 +5,6 @@ import type * as React from "react";
 
 type StatusRegionProps = Omit<React.ComponentProps<"div">, "role" | "aria-live">;
 
-/**
- * The one quiet, polite live region (and its text style) that both renderings below compose. It
- * stays mounted: render it always and change its children, because a region inserted on demand is
- * often not announced.
- */
 function StatusRegion({ className, ...props }: StatusRegionProps) {
   return (
     <div
@@ -26,7 +21,6 @@ function StatusRegion({ className, ...props }: StatusRegionProps) {
 
 type StatusLineProps = StatusRegionProps;
 
-/** A quiet line in the page flow (never a pop-up): the live region alone, framed while it has content. */
 function StatusLine({ className, children, ...props }: StatusLineProps) {
   return (
     <StatusRegion
@@ -40,13 +34,9 @@ function StatusLine({ className, children, ...props }: StatusLineProps) {
 }
 
 type StatusStripProps = React.ComponentProps<"div"> & {
-  /** 0 to 100. */
   progress: number;
-  /** Privacy reassurance, e.g. "Sorting privately on this Mac". */
   headline: string;
-  /** What Pochi just did, e.g. "Labeled 214 emails as Job search". */
   status?: string;
-  /** Action buttons rendered by the caller (e.g. Pause/Resume, View summary). */
   children?: React.ReactNode;
 };
 
@@ -80,7 +70,6 @@ function StatusStrip({
           </span>
           <span className="tabular-nums">{pct}%</span>
           {status ? (
-            // Keyed so each new finding slides up 8px and fades in, replacing the previous one.
             <span
               key={status}
               data-slot="status-finding"

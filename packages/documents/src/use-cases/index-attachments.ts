@@ -8,20 +8,13 @@ import { isRealDocument } from "../policies/real-document.ts";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 
-/** Messages read from the provider in one batch. */
 export const INDEX_BATCH = 25;
 
 export interface IndexProgress {
   readonly indexed: number;
-  /** More messages wait: run it again. */
   readonly more: boolean;
 }
 
-/**
- * Backfills the attachment metadata of mail already stored: one bounded batch of messages with a document is
- * read live from the provider and only the MIME type, size, extension and the kind told from the name are kept (ADR 0014 addendum). It
- * resumes where it stopped, since a read message is marked; a batch the provider failed on is left unmarked.
- */
 export class IndexAttachments {
   constructor(
     private readonly deps: {

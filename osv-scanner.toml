@@ -2,5 +2,10 @@
 
 [[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
-ignoreUntil = 2026-12-18
-reason = "picomatch 4.0.7 ReDoS, no fixed version available. Only reachable through dev/build tooling (vite, vitest, knip, tinyglobby, rolldown plugins); not shipped in the app. Re-check when a patched picomatch is released."
+ignoreUntil = 2027-01-17
+reason = "picomatch 4.0.7 ReDoS, no fixed version available. Only reachable through dev/build tooling (vite, vitest, knip, tinyglobby, dependency-cruiser, node-gyp, rolldown and rollup plugins); not shipped in the app. Re-check when a patched picomatch is released."
+
+[[IgnoredVulns]]
+id = "GHSA-rwwr-mcmf-whxp"
+ignoreUntil = 2027-01-19
+reason = "plist 3.1.0 binary-parser recursion, fixed in 5.0.1. Only reachable through electron-builder (app-builder-lib, @electron/osx-sign, @electron/universal) at packaging time; not shipped in the app. app-builder-lib 26.18.0 pins plist 3.1.0, and an override to plist 5 breaks @electron/universal, which imports a default export plist 5 no longer has. Re-check when electron-builder moves to plist 5."

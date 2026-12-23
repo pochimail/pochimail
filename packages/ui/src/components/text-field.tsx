@@ -4,13 +4,10 @@ import * as React from "react";
 
 type TextFieldProps = Omit<React.ComponentProps<"input">, "id"> & {
   label: React.ReactNode;
-  /** The reason the value is not accepted; shown under the field and announced. */
   error?: React.ReactNode;
-  /** A line that is always shown under the field and tied to it with `aria-describedby`. */
   hint?: React.ReactNode;
 };
 
-/** A labelled single-line field (docs/design.md, Text field): the label sits above, the message below. */
 function TextField({ className, label, error, hint, ...props }: TextFieldProps) {
   const id = React.useId();
   const messageId = `${id}-message`;

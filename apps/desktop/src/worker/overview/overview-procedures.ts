@@ -11,7 +11,6 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-/** `overview.mailbox`: the Your mailbox ledger's counts, with every type listed (zeros when it holds no mail); `overview.week`: the quiet day's This week. */
 export function createOverviewProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: CleanupUnitOfWork;

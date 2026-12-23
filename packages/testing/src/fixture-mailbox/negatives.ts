@@ -4,13 +4,6 @@ import type { Language } from "./content-types.ts";
 import { DAY } from "./fixture-draws.ts";
 import type { SignalPlan } from "./signal-labels.ts";
 
-// FAKE DATA ONLY. Hard cases whose labels are decided here, from how the case is built, never by
-// running the rules: a recent unopened statement with no deadline is not time-sensitive, a recent
-// thread that ends with a thank-you needs no reply, and a legitimate domain with a digit is not
-// phishing. The rules cannot tell these from the real thing without reading text (ADR 0014), so
-// they score as false alarms: the eval is a regression guard, not an accuracy estimate.
-
-/** How many cases of each kind are planted; fixed, so the labels never depend on the scale. */
 const CASES = 3;
 
 type Plan = SignalPlan & {
@@ -43,7 +36,6 @@ const SPOOFED: readonly Sender[] = [
   { name: "Accounts", address: "no-reply@acc0unt-verify.example.net" },
   { name: "Support", address: "help@secure-m1crosoft.example.net" },
 ];
-/** Legitimate senders whose domain has a digit: the rule must not flag `web3` or `s3`. */
 const LEGIT_DIGITS: readonly Sender[] = [
   { name: "Web3 Updates", address: "no-reply@web3.example.net" },
   { name: "Storage Status", address: "alerts@s3-status.example.net" },
@@ -61,12 +53,6 @@ const byThread = (plans: readonly Plan[], category: EmailType) => {
 const lastOf = (thread: readonly Plan[]) =>
   thread.reduce((a, b) => (b.at > a.at || (b.at === a.at && b.pos > a.pos) ? b : a));
 
-/**
- * Plants the hard cases in place and returns the thread keys that need no reply, which the thread
- * labels must skip. Off (`enabled` false), nothing changes: the demo mock keeps the design's
- * figures (7 people waiting, 3 deadlines). Deterministic and free of random draws, so the rest of
- * the mailbox keeps its shape. Picks only threads nothing else has labelled.
- */
 export function plantNegatives(
   plans: readonly Plan[],
   now: number,

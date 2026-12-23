@@ -71,7 +71,6 @@ it("connecting starts the first scan on the real database, tells the renderer an
         },
       },
       logger: createLogger({ sink: { write: () => undefined } }),
-      deviceName: () => "Mac",
       activity: ALWAYS_VISIBLE,
       classifier: createFakeClassifier(),
       network: {
@@ -101,7 +100,6 @@ it("connecting starts the first scan on the real database, tells the renderer an
   expect(events.find((e) => e.type === "ScanCompleted")).toMatchObject({ processed: 3 });
   expect(await runtime.handlers.procedures["overview.get"]?.({})).toMatchObject({ scanned: 3 });
 
-  // Only metadata was requested, and no row of the database holds mail text.
   expect(JSON.stringify(gmail.requests().map((r) => r.query.toString()))).not.toMatch(
     /Subject|snippet/i,
   );

@@ -19,7 +19,6 @@ describe("worker architecture", () => {
         path === "@pochimail/workflows/events" ||
         path === "@pochimail/kernel/ids" ||
         path === "@pochimail/pipeline/event-bus" ||
-        path === "#shared/platform-port.ts" ||
         path === "#shared/models-status.ts" ||
         path === "./models/model-host-client.ts" ||
         path === "#shared/ipc/contract.ts" ||
@@ -42,7 +41,6 @@ describe("worker architecture", () => {
       "../model-host/model-host.ts",
     ])
       expect(testing(file), `${file} must not import the testing package`).toBe(false);
-    // These two are the fixture code; everything else reaches them only through a dynamic import().
     expect(testing("./fixture-adapters.ts")).toBe(true);
     expect(testing("../model-host/fixture-engine.ts")).toBe(true);
     const staticImports = (file: string) =>

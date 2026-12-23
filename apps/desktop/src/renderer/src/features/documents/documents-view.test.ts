@@ -7,6 +7,7 @@ import {
   monthsOf,
   pochiSays,
   saveGroups,
+  sheetOf,
   shownKind,
   summaryOf,
 } from "./documents-view.ts";
@@ -46,7 +47,7 @@ describe("what Pochi says", () => {
     const ready = (found: Kinds) => pochiSays({ status: "ready", found });
     expect(ready(library([kind("invoice", 5, 2, "/docs")]))).toEqual({
       says: { kind: "unsaved", count: 3 },
-      state: "idle",
+      state: "docs",
       action: "save",
     });
     expect(ready(library([kind("invoice", 5, 2)]))).toMatchObject({
@@ -71,6 +72,14 @@ describe("what Pochi says", () => {
       says: { kind: "empty" },
       state: "sleepy",
     });
+  });
+
+  // Guards: Save all offered while the mailbox or its documents are still being read, which would save some twice.
+  it("offers no save until the read ends", () => {
+    const found = library([kind("invoice", 5, 1, "/docs")]);
+    const finding = { says: { kind: "finding", count: 5 }, state: "thinking", action: "none" };
+    expect(pochiSays({ status: "ready", found, reading: true })).toEqual(finding);
+    expect(pochiSays({ status: "ready", found: { ...found, unread: 40 } })).toEqual(finding);
   });
 
   it("tells loading, an error, and no account", () => {
@@ -120,6 +129,20 @@ describe("which kind is shown", () => {
     expect(shownKind(rows, "payslip")).toBe("payslip");
     expect(shownKind(rows, "invoice")).toBe("ticket");
     expect(shownKind(rows, undefined)).toBe("ticket");
+  });
+});
+
+describe("what the page shows under the masthead", () => {
+  // Guards: a first read shown as an empty library, a failed refresh hiding the library it already has, or a library before the counts.
+  it("follows the counts: loading, reading, empty, then the library", () => {
+    const ready = (found?: Kinds) => sheetOf({ status: "ready", found });
+    expect(ready()).toBe("loading");
+    expect(ready(library([], { unread: 40 }))).toBe("reading");
+    expect(ready(library([]))).toBe("empty");
+    expect(ready(library([kind("invoice", 1, 0)], { unread: 40 }))).toBe("library");
+    expect(sheetOf({ status: "error", found: undefined })).toBe("error");
+    expect(sheetOf({ status: "error", found: library([kind("invoice", 1, 0)]) })).toBe("library");
+    expect(sheetOf({ status: "no-account", found: undefined })).toBe("no-account");
   });
 });
 

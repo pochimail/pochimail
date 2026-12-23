@@ -19,17 +19,11 @@ import documentKindSql from "./migrations/0015_attachment_document_kind.sql?raw"
 import hiddenSql from "./migrations/0016_attachment_hidden.sql?raw";
 
 export interface Migration {
-  /** 1, 2, 3…: the value `PRAGMA user_version` holds once it has run. */
   readonly version: number;
   readonly sql: string;
-  /** The migration drops clear-text data: the freed pages and WAL frames must be scrubbed too (ADR 0014). */
   readonly scrub?: true;
 }
 
-/**
- * The SQL files are imported into the bundle: the worker runs from a built file with no `migrations/` next to it,
- * so reading them from disk at runtime would make every database open fail there (ADR 0005).
- */
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, sql: coreSql },
   { version: 2, sql: mailSql },
@@ -49,11 +43,6 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 16, sql: hiddenSql },
 ];
 
-/**
- * Brings the database to the newest version. Each migration runs in its own transaction and bumps
- * `user_version` with it, so a crash leaves the previous version intact; running it again does
- * nothing. A database written by a newer build is refused rather than guessed at.
- */
 export function migrate(
   db: Database,
   migrations: readonly Migration[] = MIGRATIONS,
@@ -84,19 +73,10 @@ export function migrate(
   return ok({ from, to: latest });
 }
 
-/**
- * Runs on every open until it has succeeded once for the newest `scrub` migration, so a crash or
- * failure after that migration committed is retried instead of leaving clear-text on disk. The
- * marker is `application_id` (a header integer nothing else here uses), set only after success.
- * VACUUM cannot run inside a transaction; the TRUNCATE checkpoint drops the WAL frames that
- * still hold the pre-migration rows.
- */
 function scrubFreedData(db: Database, migrations: readonly Migration[], from: number): void {
   const target = migrations.filter((m) => m.scrub).at(-1)?.version ?? 0;
   if (target === 0 || Number(db.pragma("application_id", { simple: true })) >= target) return;
-  // A database created by this run holds no older clear text: skip the VACUUM and the WAL truncation, whose syncs cost seconds on Windows.
   if (from > 0) {
-    db.pragma("secure_delete = ON");
     db.exec("VACUUM");
     const [checkpoint] = db.pragma("wal_checkpoint(TRUNCATE)") as { busy: number }[];
     if (checkpoint?.busy) throw new Error("The WAL could not be truncated");

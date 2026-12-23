@@ -5,10 +5,6 @@ import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { NeedsReconnectState } from "./required-states.tsx";
 
-/**
- * Stands in for a screen whose every account (the one selected, or all of them) lost access: there is
- * nothing to show but the way back. While another account in the selection still syncs, its screen stays.
- */
 export function ReconnectGate() {
   const client = useWorkerClient();
   const navigate = useNavigate();

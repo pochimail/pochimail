@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
@@ -20,7 +20,6 @@ type Stored = {
   readonly locale: "en" | "fr" | "ja" | null;
 };
 
-/** A real RPC server behind the public App entry point: every selection goes through the typed contract. */
 function fakeApp(initial: Stored) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -60,7 +59,6 @@ function fakeApp(initial: Stored) {
   return { client, router: open(), open, updates, stored: () => stored };
 }
 
-/** Stubs the OS appearance with a change event, so "System" can be observed resuming OS changes. */
 function osAppearance(initial: boolean) {
   let dark = initial;
   const listeners = new Set<() => void>();
@@ -81,9 +79,9 @@ function osAppearance(initial: boolean) {
 const openSettings = (fake: ReturnType<typeof fakeApp>) =>
   render(<App workerClient={fake.client} router={fake.router} />);
 
-// One radio per choice on the whole screen: a second set in the frame makes this fail.
 const chooseTheme = async (label: "System" | "Light" | "Dark") => {
-  await userEvent.click(screen.getByRole("radio", { name: label }));
+  const theme = screen.getByRole("radiogroup", { name: "Theme" });
+  await userEvent.click(within(theme).getByRole("radio", { name: label }));
 };
 
 describe("appearance controller", () => {
@@ -107,7 +105,7 @@ describe("appearance controller", () => {
     const changeOS = osAppearance(false);
     const fake = fakeApp({ theme: "system", locale: "en" });
     openSettings(fake);
-    await screen.findByRole("radio", { name: "System" });
+    await screen.findByRole("radiogroup", { name: "Theme" });
 
     await chooseTheme("Dark");
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
@@ -144,7 +142,7 @@ describe("appearance controller", () => {
 
     screen.getByRole("radio", { name: "Dark" }).focus();
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Dark");
-    await userEvent.keyboard(" "); // Radios activate with Space (arrow keys move between them).
+    await userEvent.keyboard(" ");
 
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
     expect(fake.updates).toContainEqual({ theme: "dark" });
@@ -189,5 +187,24 @@ describe("appearance controller", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Settings"),
     );
     expect(fake.stored().locale).toBe("en");
+  });
+
+  // Guards: Appearance keeping a Motion or Scenes control, or the app ignoring the OS reduced-motion preference once no provider sets it.
+  it("shows only Theme and Language, and the OS reduced-motion preference stills Pochi", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    openSettings(fakeApp({ theme: "system", locale: "en" }));
+    const appearance = await screen.findByRole("region", { name: "Appearance" });
+
+    expect(within(appearance).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(appearance).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(within(appearance).queryByRole("switch")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-animations")).toBe(false);
+    const pochi = document.querySelector<HTMLElement>('[data-slot="mascot"]');
+    expect(pochi?.dataset.animated).toBe("false");
+    expect(pochi?.querySelector(".animate-pochi-breathe")).not.toBeNull();
   });
 });

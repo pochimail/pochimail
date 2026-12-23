@@ -1,5 +1,6 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -7,16 +8,15 @@ import { DocumentSheet } from "./document-sheet.tsx";
 import { destinationText, monthOfYear } from "./documents-copy.ts";
 import type { IssuerRow, KindRow } from "./documents-view.ts";
 
-/** Pixels a saved picture is drawn at in the pane: twice the 176 it is shown at. */
 const PANE_PAGE_WIDTH = 352;
 
-/** What is known about the shown issuer's documents, from what is stored: kind, newest month, size, saved, folder; a saved picture when there is one. */
 export function DetailsPane({
   issuer,
   name,
   kind,
   year,
   destination,
+  mailbox,
   saving,
   onSave,
   t,
@@ -26,6 +26,7 @@ export function DetailsPane({
   readonly kind: DocumentKind;
   readonly year: string;
   readonly destination: KindRow["destination"];
+  readonly mailbox: string;
   readonly saving: boolean;
   readonly onSave: () => void;
   readonly t: T;
@@ -37,7 +38,12 @@ export function DetailsPane({
         <h2 id="details-title" className={SECTION_TITLE_CLASS}>
           {t("documents.pane.title")}
         </h2>
-        <p className="m-0 text-ui text-muted-foreground">{t("documents.pane.pick")}</p>
+        <EmptyState
+          size="panel"
+          object="folder"
+          title={t("documents.pane.empty.title")}
+          description={t("documents.pane.empty.body")}
+        />
       </aside>
     );
   const missing = issuer.count - issuer.saved;
@@ -50,10 +56,10 @@ export function DetailsPane({
       "documents.details.saved",
       missing === 0
         ? t("documents.issuer.allSaved")
-        : `${t("documents.progress", { saved: issuer.saved, count: issuer.count })} · ${t("documents.issuer.onlyInGmail", { count: missing })}`,
+        : `${t("documents.progress", { saved: issuer.saved, count: issuer.count })} · ${t("documents.issuer.onlyIn", { count: missing, mailbox })}`,
     ],
-    ["documents.details.folder", destinationText(t, destination)],
   ] as const;
+  const folder = destinationText(t, destination);
   return (
     <aside
       aria-labelledby="details-title"
@@ -66,7 +72,6 @@ export function DetailsPane({
         <DocumentSheet
           preview={issuer.preview}
           kind={kind}
-          issuer={name}
           width={PANE_PAGE_WIDTH}
           className="w-44"
         />
@@ -80,6 +85,10 @@ export function DetailsPane({
               <dd className="m-0 break-words">{value}</dd>
             </div>
           ))}
+          <dt className="text-muted-foreground">{t("documents.details.folder")}</dt>
+          <dd className="m-0 truncate" title={folder}>
+            {folder}
+          </dd>
         </dl>
         {missing > 0 && (
           <Button

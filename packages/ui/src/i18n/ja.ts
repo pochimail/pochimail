@@ -1,13 +1,19 @@
+import { activityLogMessages } from "./activity-log-messages.ts";
 import { activityMessages } from "./activity-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
+import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
+import { cleanupMessages } from "./cleanup-messages.ts";
+import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
+import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewGlanceMessages } from "./overview-glance-messages.ts";
 import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
@@ -23,10 +29,6 @@ import { storageMessages } from "./storage-messages.ts";
 import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
-/**
- * Japanese catalog. Polite です・ます register, natural product Japanese, no machine-literal
- * phrasing. "Pochimail" and "Pochi" stay untranslated. Typed against the English keys.
- */
 export const ja = {
   ...sizeMessages.ja,
   ...errorMessages.ja,
@@ -35,13 +37,19 @@ export const ja = {
   ...sectionMessages.ja,
   ...sectionPlanMessages.ja,
   ...sectionConfirmMessages.ja,
+  ...cleanupMessages.ja,
+  ...cleanupDoneMessages.ja,
+  ...cleanupReadingMessages.ja,
   ...waitingSheetMessages.ja,
   ...activityMessages.ja,
+  ...activityLogMessages.ja,
   ...documentsMessages.ja,
   ...documentsIssuerMessages.ja,
   ...documentsOtherMessages.ja,
+  ...documentsStatesMessages.ja,
   ...overviewMessages.ja,
   ...overviewPlanMessages.ja,
+  ...overviewGlanceMessages.ja,
   ...whatsNewMessages.ja,
   ...overviewMailboxMessages.ja,
 
@@ -55,19 +63,24 @@ export const ja = {
 
   "welcome.headline": entry("こんにちは、Pochiです。", []),
   "welcome.description": entry(
-    "今お使いのメールアカウントを、この{device}の中で整理します。まずは1つ接続してください。あとからいつでも追加できます。",
+    "お使いのメールを、この{device}の中で整理します。まず1つ接続しましょう。あとから追加もできます。",
     ["device"],
   ),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
+  "onboarding.next.title": entry("このあと", []),
+  "onboarding.next.connect": entry("アカウントを接続", []),
+  "onboarding.next.connect.detail": entry("Google のページで", []),
+  "onboarding.next.question": entry("質問はひとつ", []),
+  "onboarding.next.question.detail": entry("何を手伝うか。いつでも変更できます", []),
+  "onboarding.next.read": entry("メールボックスを読みます", []),
+  "onboarding.next.read.detail": entry("プランが「概要」に表示されます", []),
 
   ...connectMessages.ja,
   ...storageMessages.ja,
   "setup.title": entry("設定", []),
-  "setup.connected": entry("接続しました：{address}", ["address"]),
-  "setup.capabilities.heading": entry(
-    "何をお手伝いしましょうか？複数選べます。あとから設定で変更できます。",
-    [],
-  ),
+  "setup.connected": entry("接続しました。", []),
+  "setup.ready": entry("{address} の準備ができました。何をお手伝いしましょうか？", ["address"]),
+  "setup.capabilities.heading": entry("何をお手伝いしましょうか？", []),
   "setup.capability.catch-what-matters.title": entry("大事なメールを見つける", []),
   "setup.capability.catch-what-matters.description": entry(
     "返信を待っている人、期限、重要な送信者をお知らせします。",
@@ -90,7 +103,7 @@ export const ja = {
   ),
   "setup.capabilities.none": entry("お手伝いすることを1つ以上選んでください。", []),
   "setup.rules": entry(
-    "いま自動操縦を選ぶ必要はありません。パターンに気づいたらルールを提案します。使うかどうかはあなたが決めます。",
+    "複数選べます。あとから設定で変更できます。いま自動操縦を選ぶ必要はありません。パターンに気づいたらルールを提案します。使うかどうかはあなたが決めます。",
     [],
   ),
   "setup.estimate": entry("読み込み中もアプリを使えます。", []),
@@ -104,17 +117,24 @@ export const ja = {
   "activity.title": entry("アクティビティ", []),
 
   "settings.title": entry("設定", []),
-  "settings.description": entry("アカウント、通知、外観の設定です。", []),
+  "settings.description": entry("ここにあるものはすべてこのコンピューターに残ります", []),
+  "settings.sections": entry("セクション", []),
   ...settingsMessages.ja,
   ...pochimailNotificationMessages.ja,
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("メインナビゲーション", []),
   "nav.cleanUp": entry("整理する", []),
-  "nav.tools": entry("ツール", []),
   "switcher.menu": entry("アカウント", []),
   "switcher.all": entry("すべてのアカウント", []),
-  "switcher.add": entry("別のアカウントを追加", []),
+  "switcher.allCount": entry("すべてのアカウント · {count, number}", ["count"]),
+  "switcher.add": entry("アカウントを追加…", []),
+  "switcher.manage": entry("アカウントを管理", []),
+  "switcher.state.signedOut": entry("サインアウト済み", []),
+  "switcher.state.reading": entry("読み込み中 · これまで{count, number}通", ["count"]),
+  "switcher.state.readingStart": entry("読み込み中…", []),
+  "switcher.state.ready": entry("準備完了 · {count, number}通", ["count"]),
+  "switcher.state.unread": entry("まだ読んでいません", []),
   "nav.empty": entry("{name}、空", ["name"]),
   "nav.topics": entry("トピック", []),
   "type.personal": entry("個人", []),

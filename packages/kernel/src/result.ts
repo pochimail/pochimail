@@ -16,7 +16,6 @@ export function andThen<T, U, E, F>(
   return result.ok ? fn(result.value) : result;
 }
 
-/** Unwraps an `Ok`; throws for an `Err`. Reserved for tests and bug-level invariants. */
 export function unwrap<T, E>(result: Result<T, E>): T {
   if (result.ok) return result.value;
   throw new Error("unwrap called on an Err result");

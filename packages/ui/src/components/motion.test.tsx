@@ -2,6 +2,7 @@ import { CountUp } from "@pochimail/ui/components/count-up";
 import { Mascot, MascotProvider } from "@pochimail/ui/components/mascot";
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { Toaster, undoToast } from "@pochimail/ui/components/sonner";
 import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { StorageBar } from "@pochimail/ui/components/storage-bar";
@@ -50,6 +51,14 @@ describe.each(modes)("%s", (_name, setup, wrap) => {
     expect(seg?.style.transition).toBe("");
   });
 
+  // Guards: a loading skeleton that stops shimmering with reduced motion on.
+  it("Skeleton keeps its shimmer", () => {
+    setup();
+    render(wrap(<Skeleton />));
+    const skeleton = document.querySelector<HTMLElement>("[data-slot=skeleton]");
+    expect(skeleton?.className).toContain("animate-skeleton-shimmer");
+  });
+
   // Guards: the count-up rolling through intermediate values when motion is off.
   it("CountUp shows the final number at once", () => {
     setup();
@@ -72,11 +81,12 @@ describe("MotionProvider", () => {
     const html = renderToStaticMarkup(
       <MotionProvider animations={false}>
         <MascotProvider>
-          <Mascot pose="default" />
+          <Mascot pose="idle" />
         </MascotProvider>
       </MotionProvider>,
     );
-    expect(html).not.toMatch(/animate-pochi/);
+    expect(html).not.toMatch(/animate-pochi-(blink|found|glance|nod|tilt)/);
+    expect(html).toContain('data-animated="false"');
   });
 });
 
@@ -112,6 +122,14 @@ describe("with motion on", () => {
       .getAllByText(/\d/)
       .filter((el) => el.getAttribute("aria-hidden") !== "true");
     expect(readable.map((el) => el.textContent)).toEqual(["12940"]);
+  });
+
+  // Guards: a loading skeleton that sits flat while motion is on.
+  it("Skeleton sweeps its highlight", () => {
+    render(<Skeleton />);
+    const skeleton = document.querySelector<HTMLElement>("[data-slot=skeleton]");
+    expect(skeleton?.className).toContain("animate-skeleton-shimmer");
+    expect(skeleton?.hasAttribute("data-shimmer")).toBe(true);
   });
 
   // Guards: the finding changing without the slide-up (live progress reads as a flicker).

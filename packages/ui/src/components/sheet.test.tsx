@@ -9,8 +9,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@pochimail/ui/components/sheet";
+import {
+  Sidebar,
+  SidebarInset,
+  SidebarLayout,
+  SidebarProvider,
+} from "@pochimail/ui/components/sidebar";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { expect, it } from "vitest";
 
 function Harness() {
@@ -80,15 +87,47 @@ it("traps Tab inside the open sheet and labels it by its title and sentence (gua
   expect(dialog.contains(document.activeElement)).toBe(true);
 });
 
-it("sizes by container query on one layer: bottom below 560px, centred from 560px (guards a desktop sheet on phones; jsdom cannot lay out, Storybook and M4-19 check the pixels)", async () => {
-  render(<Harness />);
+function Controlled() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent>
+          <SheetTitle>Title</SheetTitle>
+          <SheetDescription>Sentence</SheetDescription>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+it("returns focus to the button that opened a sheet without a trigger (guards focus lost to the page body)", async () => {
+  render(<Controlled />);
+  const opener = await open();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(opener);
+});
+
+it("opens with its scrim inside the page sheet, not over the sidebar (guards a scrim that dims the whole window)", async () => {
+  render(
+    <SidebarProvider>
+      <SidebarLayout>
+        <Sidebar>
+          <button type="button">Nav</button>
+        </Sidebar>
+        <SidebarInset>
+          <Harness />
+        </SidebarInset>
+      </SidebarLayout>
+    </SidebarProvider>,
+  );
   await open();
-  const layer = document.querySelector("[data-slot=sheet-layer]");
-  const content = screen.getByRole("dialog");
-  expect(layer?.classList.contains("@container")).toBe(true);
-  expect(layer?.contains(content)).toBe(true);
-  expect(content.className).toContain("@max-phone:rounded-t-2xl");
-  expect(content.className).toContain("@min-phone:self-center");
+  const layer = document.querySelector("[data-slot=page-sheet] [data-slot=page-layer]");
+  expect(layer?.contains(screen.getByRole("dialog"))).toBe(true);
+  expect(layer?.querySelector("[data-slot=sheet-overlay]")).toBeTruthy();
+  expect(document.querySelector("[data-slot=sidebar] [data-slot=sheet-overlay]")).toBeNull();
 });
 
 it("mounts inside a given container (guards a sheet that cannot be framed in stories and tests)", async () => {

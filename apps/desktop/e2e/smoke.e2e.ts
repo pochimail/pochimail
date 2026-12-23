@@ -3,7 +3,6 @@ import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 
-// A scan of the small fixture is 483 messages; 20 per 200 ms page keeps it running for several seconds.
 const SCAN_PACE_MS = 200;
 
 // Guards: a screen of the first-run path that throws, a scan bar that is not app-wide, a second scan bar, a Pause/Resume that does not reach the scan, or a done line with no way to check again.
@@ -21,7 +20,6 @@ test("a new user gets from the first step to the first finished scan, and can pa
     await test.step("Connect the fixture account, then Setup", () => walkToSetup(page));
     await test.step("The status line reads and holds the only progress bar", async () => {
       await startChecking(page);
-      // Every percentage the bar shows from here on, in order: it must never go down.
       await page.evaluate(() => {
         const seen: number[] = [];
         Object.assign(window, { barValues: seen });

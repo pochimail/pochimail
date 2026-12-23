@@ -14,7 +14,6 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { FolderIcon } from "lucide-react";
 import type { SaveGroup } from "./documents-view.ts";
 
-/** A file name as a save would give it, for the confirmation to show the pattern: the one rule that names files. */
 const exampleName = (kind: DocumentKind) =>
   placementOf({
     layout: DEFAULT_DOCUMENT_LAYOUT,
@@ -25,7 +24,6 @@ const exampleName = (kind: DocumentKind) =>
     accountFolder: "",
   }).fileName;
 
-/** The one confirmation before documents are copied: by destination, with Change per destination, and what the files will be called. */
 export function SaveDialog({
   groups,
   count,
@@ -44,7 +42,6 @@ export function SaveDialog({
   readonly device: string;
   readonly saving: boolean;
   readonly onSave: () => void;
-  /** Change the folder of a kind, or the default folder for `null`. */
   readonly onChange: (kind: DocumentKind | null) => void;
   readonly onCancel: () => void;
   readonly t: T;
@@ -57,15 +54,17 @@ export function SaveDialog({
           <span className="text-caption text-muted-foreground">{t("documents.confirm.from")}</span>
           <DialogTitle>{t("documents.confirm.title", { count, device })}</DialogTitle>
         </DialogHeader>
-        <ul className="m-0 flex list-none flex-col divide-y divide-border border-y border-border p-0">
+        <ul className="m-0 flex min-w-0 list-none flex-col divide-y divide-border border-y border-border p-0">
           {groups.map((group) => (
             <li key={group.kind ?? "default"} className="flex items-start gap-3 py-3">
               <FolderIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-2" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="break-words font-medium">
-                  {group.folder}
+                <span className="flex min-w-0 items-baseline gap-2 font-medium">
+                  <span className="truncate" title={group.folder}>
+                    {group.folder}
+                  </span>
                   {group.kind === null && (
-                    <span className="ml-2 text-caption font-normal text-muted-foreground">
+                    <span className="shrink-0 text-caption font-normal text-muted-foreground">
                       {t("documents.confirm.default")}
                     </span>
                   )}

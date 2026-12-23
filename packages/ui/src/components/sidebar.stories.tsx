@@ -59,7 +59,6 @@ const TYPES = [
   ["Promotions", TagIcon, 9206],
 ] as const;
 
-/** The whole frame in plain markup: only the width of the box around it decides rail, tabs or sidebar. */
 function Frame({
   width,
   types = TYPES,
@@ -75,7 +74,9 @@ function Frame({
         <SidebarLayout>
           <Sidebar>
             <SidebarHeader>
-              <SidebarBrand>Pochimail</SidebarBrand>
+              <SidebarBrand>
+                <span className="@min-phone:@max-desktop:sr-only">Pochimail</span>
+              </SidebarBrand>
               <AccountSwitcher>
                 <AccountSwitcherTrigger aria-label={`Account: ${current}`}>
                   <UsersIcon aria-hidden="true" />
@@ -98,7 +99,7 @@ function Frame({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
                     <PlusIcon aria-hidden="true" />
-                    Add another account
+                    Add an account…
                   </DropdownMenuItem>
                 </AccountSwitcherContent>
               </AccountSwitcher>
@@ -184,12 +185,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FullSidebar: Story = { args: { width: 1100 } };
-/** 760-960: rail, content in a rounded panel. */
 export const IconRail: Story = { args: { width: 860 } };
-/** 560-760: rail, edge to edge (the desktop window minimum is 720). */
 export const IconRailEdgeToEdge: Story = { args: { width: 720 } };
 export const BottomTabs: Story = { args: { width: 420 } };
-/** Empty types stay listed with a count of 0 at full contrast; only the icon is dimmed: here only Personal and Newsletters have mail. */
 export const EmptyTypesMuted: Story = {
   args: {
     width: 1100,

@@ -8,32 +8,26 @@ import type { AttachmentCatalog, CatalogFilter, FileCursor } from "../ports/atta
 import type { ResolveDestinations } from "./resolve-destinations.ts";
 import type { SaveDocuments, SaveOutcome } from "./save-documents.ts";
 
-/** The most documents saved in one go, each downloaded in turn: small enough to answer well within the caller's wait. */
 export const SAVE_LIMIT = 50;
 
-/** What to save: every unsaved document that matches. Nothing named means everything. */
 export interface SaveSelection {
   readonly accountIds: readonly AccountId[];
   readonly kind?: DocumentKind | undefined;
   readonly domain?: string | undefined;
   readonly datePrefix?: string | undefined;
-  /** The `next` of the previous go: documents tried then, saved or failed, are not tried again. */
   readonly after?: FileCursor | undefined;
 }
 
 export interface SaveBatch extends SaveOutcome {
-  /** Where the next go starts; null when no document is left to try. */
   readonly next: FileCursor | null;
 }
 
-/** Another save is still running: two at once could write the same content twice. */
 export class SaveInProgress extends InvalidStateError {
   constructor() {
     super("A save is already running");
   }
 }
 
-/** Saves the documents of a selection that are not saved yet, each into the folder of its kind, one save at a time. */
 export class SaveUnsavedDocuments {
   private running = false;
 

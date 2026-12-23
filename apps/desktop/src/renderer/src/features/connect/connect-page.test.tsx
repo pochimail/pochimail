@@ -2,33 +2,35 @@
 // Guards: a Connect screen that keeps Microsoft, traps the person in an error or waiting state, skips Setup on a first
 // account, shows Setup again when adding one, drops the three promises, or assumes a Mac.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const harness = (
   outcomes: OutputOf<"accounts.connect">[],
   existing = 0,
   hang = false,
-  listFails = false,
+  listFails: boolean | "after-first" = false,
   throwFirst = false,
   initialEntries = ["/connect"],
-  device: DeviceName = "Mac",
 ) => {
   let release: (() => void) | undefined;
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   let connects = 0;
+  let lists = 0;
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({
@@ -36,9 +38,10 @@ const harness = (
         hasConnectedAccount: existing > 0,
         needsReauth: [],
       }),
-      "device.name": () => device,
       "accounts.list": () => {
-        if (listFails) throw new Error("list failed");
+        lists += 1;
+        if (listFails === true || (listFails === "after-first" && lists > 1))
+          throw new Error("list failed");
         return Array.from({ length: existing }, (_, n) => ({
           id: `acc-${n}`,
           provider: "google" as const,
@@ -90,6 +93,11 @@ const harness = (
         },
       }),
       "scan.status": () => [],
+      "overview.mailbox": () => ({
+        months: [],
+        types: [],
+        accounts: [{ accountId: "acc-0", emails: 48210, size: 0 }],
+      }),
     },
     subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
   });
@@ -113,45 +121,49 @@ describe("Connect screen", () => {
     expect(screen.queryByText(/IMAP/)).toBeNull();
     expect(screen.queryByText(/version 1\.1/)).toBeNull();
     expect(provider.querySelectorAll("svg")).toHaveLength(1);
-    // The logo sits in its own 26px well, the label is a flex child, and the chevron is pinned right.
     const well = provider.querySelector("span[aria-hidden='true']");
     expect(well?.className).toContain("size-6.5");
     const logo = well?.querySelector("img");
     expect(logo?.getAttribute("width")).toBe("20");
-    // Vitest inlines the SVG as a data URI; the asset's title identifies the Gmail mark.
     expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain("<title>Gmail</title>");
-    expect(provider.className).toContain("cursor-pointer");
-    expect(provider.className).toContain("hover:bg-accent");
-    // The row uses the 12px control radius (rounded-lg), not the 16px card radius.
-    expect(provider.className).toContain("rounded-lg");
-    expect(provider.className).not.toContain("rounded-xl");
+    expect(provider.className).toContain("hover:bg-muted");
+    expect(provider.className).toContain("rounded-xl");
     expect(screen.getByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
-    expect(document.querySelector('[data-slot="mascot"]')).toBeTruthy();
-    expect(await screen.findByText("Your email is only processed on this Mac.")).toBeTruthy();
+    expect(document.querySelector('[data-slot="pochi"]')).toBeTruthy();
+    expect(await screen.findByText("Your email is only processed on this computer.")).toBeTruthy();
     const promises = screen.getByRole("list", { name: "My promises" });
     expect(promises.querySelectorAll("li")).toHaveLength(3);
     expect(promises.textContent).toContain("I start read-only.");
     expect(promises.textContent).toContain("I never see your password.");
   });
 
-  // Guards: wording that assumes a Mac on Windows or Linux.
-  it("names the device the app runs on, never a Mac by default", async () => {
-    harness([], 0, false, false, false, ["/connect"], "PC");
-    expect(await screen.findByText(/right here on this PC/)).toBeTruthy();
-    expect(screen.getByText("Your email is only processed on this PC.")).toBeTruthy();
-    expect(screen.queryByText(/Mac/)).toBeNull();
-  });
+  // Guards: a blank stage while the browser sign-in runs, or a mailbox that keeps swaying with reduced motion.
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "fills the waiting stage with a mailbox; reduced motion %s sways %s",
+    async (reduced, sways) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: reduced && query.includes("reduce"),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      harness([], 0, true);
+      fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+      await screen.findByRole("button", { name: "Cancel" });
+      const objects = [...document.querySelectorAll('[data-slot="object-icon"]')];
+      const mailbox = objects.filter((icon) => icon.classList.contains("w-20"));
+      expect(mailbox).toHaveLength(1);
+      expect(mailbox[0]?.classList.contains("animate-presence-sway")).toBe(sways);
+    },
+  );
 
-  // Guards: Add account opening a different screen, or the first run's welcome and steps showing while adding.
-  it("Add account reuses the screen with the short intro and no steps", async () => {
-    harness([], 1, false, false, false, ["/connect?add=true"]);
-    expect(await screen.findByRole("heading", { level: 1, name: "Add an account" })).toBeTruthy();
-    expect(
-      screen.getByText("Your other accounts keep working while I read this one."),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Continue with Gmail/ })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "My promises" })).toBeTruthy();
-    expect(screen.queryByText(/Step \d of 3/)).toBeNull();
+  // Guards: wording that names a platform, such as Mac, instead of the computer.
+  it("says this computer, never a platform name", async () => {
+    harness([]);
+    expect(await screen.findByText(/right here on this computer/)).toBeTruthy();
+    expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
   });
 
   it("a first account goes to Setup", async () => {
@@ -179,7 +191,7 @@ describe("Connect screen", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
     await waitFor(() =>
-      expect(document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose")).toBe(
+      expect(document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose")).toBe(
         "happy",
       ),
     );
@@ -272,6 +284,13 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
   });
 
+  // Guards: the first page ignoring an address that is already connected and leaving the person on sign-in.
+  it("an address already connected opens Overview instead of Setup", async () => {
+    const h = harness([{ status: "already-connected", accountId: "acc-1" }], 0, false, true);
+    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    await waitFor(() => expect(h.router.state.location.pathname).toBe("/overview"));
+  });
+
   it("a failing account list does not hide a connect: it goes to Setup as a first account", async () => {
     const h = harness([{ status: "connected", accountId: "acc-1" }], 0, false, true);
     fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
@@ -295,39 +314,84 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
   });
 
-  // Guards: the add-account exit competing with the title as a large, bordered or full-width button.
-  it("add-account Back is a quiet, arrow-led control above the title and still leaves", async () => {
+  // Guards: an old Add account link landing on the first-run page while accounts exist.
+  it("an old Add account link opens Settings with the Add an account dialog", async () => {
     const h = harness([], 1, false, false, false, ["/connect?add=true"]);
-    const back = await screen.findByRole("button", { name: "Back" });
-    const title = screen.getByRole("heading", { name: "Add an account" });
-    expect(title.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(back.getAttribute("data-variant")).toBe("ghost");
-    expect(back.getAttribute("data-size")).toBe("sm");
-    expect(back.className).toContain("self-start");
-    expect(back.className).not.toContain("w-full");
-    expect(back.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    await userEvent.click(back);
-    await waitFor(() => expect(h.router.state.location.pathname).toBe("/settings"));
+    expect(await screen.findByRole("dialog", { name: "Add an account" })).toBeTruthy();
+    expect(h.router.state.location.pathname).toBe("/settings");
   });
 
-  // Guards: the add-account redirect losing the app frame and leaving no way back to Settings.
-  it("Back from the add-account redirect returns through history to the previous screen", async () => {
-    const h = harness([], 1, false, false, false, ["/settings"]);
+  // Guards: an old Add account link with no account left showing nothing to sign in with.
+  it("an old Add account link with no account opens the first page", async () => {
+    const h = harness([], 0, false, false, false, ["/connect?add=true"]);
+    expect(await screen.findByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
+    expect(h.router.state.location.search).toEqual({});
+  });
+
+  // Guards: the switcher hiding each account's state, or Add and Manage doing nothing.
+  it("the switcher says each account's state and opens Add an account and Settings", async () => {
+    const h = harness([], 1, false, false, false, ["/overview"]);
     await userEvent.click(await screen.findByRole("button", { name: /Account:/ }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Add another account" }));
-    await waitFor(() => expect(h.router.state.location.pathname).toBe("/connect"));
-
-    await userEvent.click(await screen.findByRole("button", { name: "Back" }));
+    const row = await screen.findByRole("menuitemradio", { name: "a@example.test" });
+    await waitFor(() =>
+      expect(row.getAttribute("aria-describedby") && row.textContent).toContain(
+        "Ready · 48,210 emails",
+      ),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Manage accounts" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/settings"));
-    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: /Account:/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add an account…" }));
+    expect(await screen.findByRole("dialog", { name: "Add an account" })).toBeTruthy();
   });
 
-  // Guards: a cold Add account with no history offering no escape from the onboarding frame.
-  it("Back falls back to Settings when the redirect has no history", async () => {
-    const h = harness([], 1, false, false, false, ["/connect?add=true"]);
-    await userEvent.click(await screen.findByRole("button", { name: "Back" }));
-    await waitFor(() => expect(h.router.state.location.pathname).toBe("/settings"));
-    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
+  // Guards: an address already connected added again silently, or no way to reach it.
+  it("the dialog says an address is already connected and opens it", async () => {
+    const h = harness(
+      [{ status: "already-connected", accountId: "acc-0" }],
+      1,
+      false,
+      false,
+      false,
+      ["/settings?add=true"],
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Add an account" });
+    await userEvent.click(within(dialog).getByRole("button", { name: /Continue with Gmail/ }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      "a@example.test is already connected",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Open it" }));
+    await waitFor(() => expect(h.router.state.location.pathname).toBe("/overview"));
+    expect(h.router.state.location.search).toEqual({ account: "acc-0" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  // Guards: a failed accounts refresh emptying the dialog's list instead of keeping it next to Try again.
+  it("a failed accounts refresh keeps the connected rows next to Try again", async () => {
+    harness([{ status: "already-connected", accountId: "acc-0" }], 1, false, "after-first", false, [
+      "/settings?add=true",
+    ]);
+    const dialog = await screen.findByRole("dialog", { name: "Add an account" });
+    await within(dialog).findByText("a@example.test");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Continue with Gmail/ }));
+    const retry = await within(dialog).findByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 5000 },
+    );
+    expect(within(dialog).getAllByText("a@example.test").length).toBeGreaterThan(0);
+    expect(retry.closest("li")?.getAttribute("role")).toBe("alert");
+  });
+
+  // Guards: a new account connected from the dialog leaving the dialog open or the new account unselected.
+  it("the dialog closes on a new account and opens it", async () => {
+    const h = harness([{ status: "connected", accountId: "acc-9" }], 1, false, false, false, [
+      "/settings?add=true",
+    ]);
+    const dialog = await screen.findByRole("dialog", { name: "Add an account" });
+    await userEvent.click(within(dialog).getByRole("button", { name: /Continue with Gmail/ }));
+    await waitFor(() => expect(h.router.state.location.search).toEqual({ account: "acc-9" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   // Guards: the first step offering an exit that leads nowhere.

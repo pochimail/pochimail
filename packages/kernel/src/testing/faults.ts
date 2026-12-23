@@ -1,12 +1,6 @@
-/**
- * Switch for forcing a fake to fail on demand. Each fake owns one and exposes it as `faults`;
- * tests call `failWith` to simulate a storage failure, `Offline`, `RateLimited`, `AiUnavailable`…
- */
 export interface Faults<E extends Error> {
-  /** The next `times` calls fail with `error` (default: every call until `clear`). */
   failWith(error: E, options?: { times?: number }): void;
   clear(): void;
-  /** For fakes: returns the error the current call must fail with, or `null`. */
   take(): E | null;
 }
 

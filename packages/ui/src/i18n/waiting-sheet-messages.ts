@@ -1,4 +1,3 @@
-/** The Waiting on you sheet: who an attention row counts, oldest first, per locale. Plain objects, so the catalogs can spread it in. */
 export const waitingSheetMessages = {
   en: {
     "waiting.title.waiting": { text: "Waiting on you", params: [] },

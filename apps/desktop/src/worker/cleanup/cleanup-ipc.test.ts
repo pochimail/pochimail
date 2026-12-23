@@ -162,7 +162,6 @@ describe("cleanup over the real IPC layer", () => {
     expect(three.batchId).toBe(one.batchId);
     first.close();
 
-    // A restart on the same database: undo still works from the log, and re-applying after it is a new action.
     const second = open(adapters);
     expect(await second.client.call("cleanup.undo", { batchId: one.batchId })).toMatchObject({
       undone: 1,

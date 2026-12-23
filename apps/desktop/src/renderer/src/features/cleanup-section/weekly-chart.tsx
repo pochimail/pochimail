@@ -6,7 +6,6 @@ import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
 
-/** One sender's emails per week over half a year: ink bars, read with their table. */
 export function WeeklyChart({ row, type, t }: { row: SectionRow; type: EmailType; t: T }) {
   const client = useWorkerClient();
   const volume = useQuery({

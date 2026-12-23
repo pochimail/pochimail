@@ -1,4 +1,3 @@
-/** Storage-protection prompt copy per locale (ADR 0005). Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const storageMessages = {
   en: {
     "storage.passphrase.title": { text: "Lock your local data", params: [] },

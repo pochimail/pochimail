@@ -1,60 +1,44 @@
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { type CleanupType, type Decision, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
-/** One sender group of a section, as the worker lists it. */
 export type SectionRow = OutputOf<"review.senders">["items"][number];
-/** Senders, emails, bytes and unsubscribable senders per confidence. */
 export type SectionTotals = OutputOf<"review.section">;
 
-/** What can be decided for a sender: archive, unsubscribe (and archive, ADR 0013), Trash (ADR 0012) or Keep. */
-export type Decision = "archive" | "unsubscribe" | "trash" | "keep";
+export type { CleanupType, Decision };
 
-export type { CleanupType };
-
-/** Pochi's pre-pick per section: alerts are archived, newsletters left, promotions moved to the Trash to free space. */
-const SECTION_DECISION: Record<CleanupType, Decision> = {
-  notification: "archive",
-  newsletter: "unsubscribe",
-  promotion: "trash",
-};
-
-/** One key per sender across accounts: a sender key is only unique inside an account. */
 export const rowKey = (row: Pick<SectionRow, "accountId" | "senderKey">): string =>
   `${row.accountId}|${row.senderKey}`;
 
-/**
- * The person's changes to Pochi's picks. While `sure` holds, every sure sender is picked with the section's decision unless it is `out`;
- * `decided` holds a sender with any other decision, sure or not. Nothing else is stored: the rest follows from the totals.
- */
 export interface SectionPlan {
   readonly sure: boolean;
   readonly out: ReadonlyMap<string, SectionRow>;
   readonly decided: ReadonlyMap<string, { readonly row: SectionRow; readonly decision: Decision }>;
-  /**
-   * The senders on a loaded list, set by `reconcile`; unset, every sender counts. Lists are paged, so a sender not
-   * loaded is not gone: it is still left out of the bulk, but neither counted nor acted on one by one.
-   */
-  readonly loaded?: ReadonlySet<string>;
 }
 
-const isLoaded = (plan: SectionPlan, key: string): boolean =>
-  plan.loaded === undefined || plan.loaded.has(key);
+export const EMPTY_PLAN: SectionPlan = {
+  sure: true,
+  out: new Map(),
+  decided: new Map(),
+};
 
-export const EMPTY_PLAN: SectionPlan = { sure: true, out: new Map(), decided: new Map() };
-
-/** A sender with no unsubscribe link, or one the person keeps, is archived instead (ADR 0013). */
 const possible = (row: SectionRow, decision: Decision): Decision =>
   decision === "unsubscribe" && (!row.canUnsubscribe || row.kept) ? "archive" : decision;
 
-/** What the plan does with this sender, or null when it leaves it alone. */
+const without = <V>(map: ReadonlyMap<string, V>, keys: (key: string) => boolean) =>
+  new Map([...map].filter(([key]) => !keys(key)));
+
+export const actsOf = (row: SectionRow, type: CleanupType): Decision[] => [
+  ...new Set([possible(row, SECTION_DECISION[type]), "archive" as const, "keep" as const]),
+];
+
 export function decisionOf(plan: SectionPlan, row: SectionRow, type: CleanupType): Decision | null {
-  const own = plan.decided.get(rowKey(row));
+  const key = rowKey(row);
+  const own = plan.decided.get(key);
   if (own !== undefined) return own.decision;
-  if (!plan.sure || row.confidence !== "sure" || plan.out.has(rowKey(row))) return null;
+  if (!plan.sure || row.confidence !== "sure" || plan.out.has(key)) return null;
   return possible(row, SECTION_DECISION[type]);
 }
 
-/** The plan with this sender's decision set, or cleared with null. */
 export function decide(
   plan: SectionPlan,
   row: SectionRow,
@@ -62,10 +46,8 @@ export function decide(
   type: CleanupType,
 ): SectionPlan {
   const key = rowKey(row);
-  const out = new Map(plan.out);
-  const decided = new Map(plan.decided);
-  out.delete(key);
-  decided.delete(key);
+  const out = without(plan.out, (each) => each === key);
+  const decided = without(plan.decided, (each) => each === key);
   const bulk = plan.sure && row.confidence === "sure";
   if (decision === null) {
     if (bulk) out.set(key, row);
@@ -75,26 +57,14 @@ export function decide(
   return { sure: plan.sure, out, decided };
 }
 
-/** The plan without this sender: it left the section (moved to another type), so nothing may count or act on it. */
 export const forget = (plan: SectionPlan, key: string): SectionPlan => ({
   sure: plan.sure,
-  out: new Map([...plan.out].filter(([each]) => each !== key)),
-  decided: new Map([...plan.decided].filter(([each]) => each !== key)),
+  out: without(plan.out, (each) => each === key),
+  decided: without(plan.decided, (each) => each === key),
 });
 
-/**
- * The plan against the senders as loaded now: what every reader of the plan (rows, bar, confirmation, run) sees. A
- * decision holds only for what the person saw: a sender that has turned protected since loses its decision, since
- * picking a protected sender needs its own confirm line (ADR 0012), and an unsubscribe is checked again against
- * today's link and Keep (ADR 0013). Figures are today's. A changed sender on no loaded list keeps its entry, so the
- * bulk still leaves it out; it only stops being counted.
- */
 export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): SectionPlan {
   const fresh = new Map(rows.map((row) => [rowKey(row), row]));
-  const out = [...plan.out].map(([key, seen]): [string, SectionRow] => [
-    key,
-    fresh.get(key) ?? seen,
-  ]);
   const decided = [...plan.decided].flatMap(([key, each]) => {
     const row = fresh.get(key);
     if (row === undefined) return [[key, each] as const];
@@ -103,24 +73,34 @@ export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): Secti
   });
   return {
     sure: plan.sure,
-    out: new Map(out),
+    out: new Map([...plan.out].map(([key, seen]) => [key, fresh.get(key) ?? seen] as const)),
     decided: new Map(decided),
-    loaded: new Set(fresh.keys()),
   };
 }
 
-/** Picks every sure sender again, or none of them; senders decided by hand keep their decision. */
+export const drifted = (stored: SectionPlan, plan: SectionPlan): boolean =>
+  [...stored.decided].some(([key, each]) => plan.decided.get(key)?.decision !== each.decision);
+
+export function settled(plan: SectionPlan, done: ReadonlySet<string> | null): SectionPlan {
+  const ran = (key: string) => done === null || done.has(key);
+  return {
+    sure: plan.sure,
+    out: new Map([
+      ...plan.out,
+      ...[...plan.decided]
+        .filter(([key, each]) => ran(key) && each.row.confidence === "sure")
+        .map(([key, each]) => [key, each.row] as const),
+    ]),
+    decided: without(plan.decided, ran),
+  };
+}
+
 export const pickSure = (plan: SectionPlan, sure: boolean): SectionPlan => ({
   sure,
   out: new Map(),
   decided: new Map([...plan.decided].filter(([, d]) => d.row.confidence !== "sure" || !sure)),
 });
 
-/** Picks the sender with the section's decision, or takes it out. */
-export const toggle = (plan: SectionPlan, row: SectionRow, type: CleanupType): SectionPlan =>
-  decide(plan, row, decisionOf(plan, row, type) === null ? SECTION_DECISION[type] : null, type);
-
-/** What an action on this sender moves: all its mail once the person picked a protected sender, else only what it reaches without asking. */
 const reachOf = (row: SectionRow): { emails: number; bytes: number | null } =>
   row.confidence === "protected"
     ? { emails: row.emails, bytes: row.sizeBytes }
@@ -138,46 +118,52 @@ const add = (line: Line, senders: number, emails: number, bytes: number | null):
   bytes: line.bytes + (bytes ?? 0),
 });
 
-/** What the plan does, per decision; an unsubscribed sender and its mail are counted in `archive` too. */
+interface Stays {
+  readonly senders: number;
+  readonly emails: number;
+  readonly one: { readonly row: SectionRow; readonly kept: boolean } | null;
+}
+
 export interface PlanSummary {
   readonly archive: Line;
   readonly trash: Line;
   readonly unsubscribe: Line;
   readonly keep: Line;
-  /** Senders the plan touches. */
+  readonly stays: Stays;
   readonly senders: number;
 }
 
-/** The sure senders the bulk call leaves out: taken out, or decided otherwise. None while no sure sender is picked. */
+const decisionsOf = (plan: SectionPlan) => [...plan.decided.values()];
+
 const changedOf = (plan: SectionPlan): SectionRow[] =>
-  plan.sure ? [...plan.out.values(), ...[...plan.decided.values()].map((d) => d.row)] : [];
+  plan.sure ? [...plan.out.values(), ...decisionsOf(plan).map((d) => d.row)] : [];
 
-/** The changed senders the sure totals still hold: loaded and sure today. */
-const changedSureOf = (plan: SectionPlan): SectionRow[] =>
-  changedOf(plan).filter((row) => row.confidence === "sure" && isLoaded(plan, rowKey(row)));
+type Totals = SectionTotals["sure"];
 
-/** The section's decision on every sure sender the person did not change. */
-function bulkOf(plan: SectionPlan, totals: SectionTotals) {
-  if (!plan.sure) return { senders: 0, emails: 0, bytes: 0, unsubscribable: 0 };
-  const changed = changedSureOf(plan);
+const NO_TOTALS: Totals = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+
+function staysOf(plan: SectionPlan, totals: SectionTotals, bulk: Totals): Stays {
+  const kept = decisionsOf(plan)
+    .filter((each) => each.decision === "keep")
+    .map((each) => each.row);
+  const decidedSure = decisionsOf(plan)
+    .map((each) => each.row)
+    .filter((row) => row.confidence === "sure");
+  const sum = (rows: readonly SectionRow[]) => rows.reduce((all, row) => all + row.emails, 0);
+  const senders = totals.sure.senders - bulk.senders - decidedSure.length + kept.length;
+  const named = [...(plan.sure ? plan.out.values() : []), ...kept];
+  const only = named.length === 1 ? named[0] : undefined;
   return {
-    senders: totals.sure.senders - changed.length,
-    emails: totals.sure.emails - changed.reduce((sum, row) => sum + row.emails, 0),
-    bytes:
-      (totals.sure.sizeBytes ?? 0) - changed.reduce((sum, row) => sum + (row.sizeBytes ?? 0), 0),
-    unsubscribable:
-      totals.sure.unsubscribable - changed.filter((row) => row.canUnsubscribe && !row.kept).length,
+    senders: Math.max(0, senders),
+    emails: Math.max(0, totals.sure.emails - bulk.emails - sum(decidedSure) + sum(kept)),
+    one: senders === 1 && only !== undefined ? { row: only, kept: kept.includes(only) } : null,
   };
 }
 
-/** The decisions of loaded senders: the ones counted and acted on one by one. */
-const loadedDecisions = (plan: SectionPlan) =>
-  [...plan.decided].filter(([key]) => isLoaded(plan, key)).map(([, each]) => each);
-
-/** The plan's figures, from the section totals and the senders the person changed: what the bar and its confirmation say. */
 export function summarize(
   plan: SectionPlan,
   totals: SectionTotals,
+  outside: Totals,
   type: CleanupType,
 ): PlanSummary {
   const lines: Record<Decision, Line> = {
@@ -186,13 +172,13 @@ export function summarize(
     unsubscribe: NONE,
     keep: NONE,
   };
-  const bulk = bulkOf(plan, totals);
+  const bulk = plan.sure ? outside : NO_TOTALS;
   const decision = SECTION_DECISION[type];
   if (decision === "unsubscribe") {
     lines.unsubscribe = add(NONE, bulk.unsubscribable, 0, null);
-    lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
-  } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.bytes);
-  for (const { row, decision: own } of loadedDecisions(plan)) {
+    lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
+  } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
+  for (const { row, decision: own } of decisionsOf(plan)) {
     const { emails, bytes } = reachOf(row);
     if (own === "unsubscribe") {
       lines.unsubscribe = add(lines.unsubscribe, 1, 0, null);
@@ -200,14 +186,16 @@ export function summarize(
     } else if (own === "keep") lines.keep = add(lines.keep, 1, 0, null);
     else lines[own] = add(lines[own], 1, emails, bytes);
   }
-  return { ...lines, senders: bulk.senders + loadedDecisions(plan).length };
+  return {
+    ...lines,
+    stays: staysOf(plan, totals, bulk),
+    senders: bulk.senders + decisionsOf(plan).length,
+  };
 }
 
-/**
- * The calls a plan makes: the section's decision on every sure sender but `except` (per account), then each loaded
- * sender decided one by one. `except` holds every sender the person changed, loaded or not, whatever its confidence:
- * leaving one out is always safe, and a changed sender is never moved by the bulk.
- */
+export const exceptOf = (plan: SectionPlan) =>
+  changedOf(plan).map((row) => ({ accountId: row.accountId, senderKey: row.senderKey }));
+
 export function stepsOf(plan: SectionPlan, type: CleanupType) {
   const except = new Map<string, string[]>();
   for (const row of changedOf(plan))
@@ -215,13 +203,6 @@ export function stepsOf(plan: SectionPlan, type: CleanupType) {
   return {
     bulk: plan.sure ? SECTION_DECISION[type] : null,
     except,
-    single: loadedDecisions(plan),
+    single: decisionsOf(plan),
   };
 }
-
-/** Share of a section's emails the map's long tail may hold before the section opens as a list: a flat mailbox reads better as rows. */
-const LIST_WHEN_TAIL_OVER = 0.2;
-
-/** A section opens in List when the senders the map draws hold too little of its mail. */
-export const opensInList = (mapEmails: number, totalEmails: number): boolean =>
-  totalEmails > 0 && (totalEmails - mapEmails) / totalEmails > LIST_WHEN_TAIL_OVER;

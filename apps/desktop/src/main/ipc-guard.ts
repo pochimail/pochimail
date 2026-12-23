@@ -4,7 +4,6 @@ export type IpcHandle = (
   listener: (event: IpcSender, ...args: unknown[]) => unknown,
 ) => void;
 
-/** Wraps a main-process handler so a frame that is not the app's own page (an injected iframe, a navigated window) is refused. */
 export const onlyFromAppPage =
   (isAppUrl: (url: string) => boolean) =>
   <T>(run: (...args: unknown[]) => T) =>

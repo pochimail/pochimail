@@ -5,7 +5,6 @@ import { expect } from "vitest";
 
 export interface SchedulerHarness {
   readonly scheduler: Scheduler;
-  /** Lets `ms` of (virtual or real) time pass and every due task finish. */
   advance(ms: number): Promise<void>;
 }
 
@@ -75,7 +74,6 @@ export const schedulerChecks: readonly Check<SchedulerHarness>[] = [
   ),
 ];
 
-/** Contract for any `Scheduler`. `make` returns a fresh scheduler with no tasks. */
 export function schedulerContract(make: () => SchedulerHarness | Promise<SchedulerHarness>): void {
   registerContract("Scheduler contract", schedulerChecks, make);
 }

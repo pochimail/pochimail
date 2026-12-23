@@ -42,7 +42,6 @@ const setup = (
         hasConnectedAccount: true,
         needsReauth: lost,
       }),
-      "device.name": () => "device" as const,
       "accounts.list": () => accounts,
       "accounts.reconnect": reconnect,
       "mailbox.types": () => noCounts,

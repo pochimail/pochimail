@@ -7,7 +7,6 @@ import type { MailboxUnitOfWork } from "../ports/unit-of-work.ts";
 export const WS_A = "ws-a" as WorkspaceId;
 export const ACCOUNT_1 = "acc-1" as AccountId;
 
-/** A valid unclassified message for contract and use-case tests; no real address. */
 export const makeIncoming = (n: number, over: Partial<IncomingMessage> = {}): IncomingMessage => ({
   schemaVersion: 1,
   id: `msg-${n}` as MessageId,
@@ -25,7 +24,6 @@ export const makeIncoming = (n: number, over: Partial<IncomingMessage> = {}): In
   ...over,
 });
 
-/** Contract of the message, thread and cursor repositories behind any `MailboxUnitOfWork`. */
 export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }): void {
   const put = async (uow: MailboxUnitOfWork, messages: IncomingMessage[]) => {
     const r = await uow.run(async (tx) => tx.repositories.messages.upsertMany(messages));

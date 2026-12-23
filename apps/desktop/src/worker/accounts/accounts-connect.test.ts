@@ -24,22 +24,17 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.close()));
 });
 
-/** Real sign-in code against the fake authorization server; the "browser" follows the one redirect. */
 const setup = async (options: {
   address?: string;
   env?: Record<string, string>;
   deny?: boolean;
-  /** The first scan cannot start. */
   failScan?: boolean;
-  /** The browser never comes back: a person who is still deciding. */
   hang?: boolean;
-  /** The system browser cannot open, before any consent page is shown. */
   failBrowser?: boolean;
-  /** The token endpoint rejects the code. */
   failTokenExchange?: boolean;
-  /** Local storage refuses the account row, as it does when the worker has no database key. */
   failStorage?: boolean;
   clearClassifierCache?: () => void;
+  scans?: string[];
 }) => {
   const server = await startFakeOAuthServer(
     options.address === undefined ? {} : { address: options.address },
@@ -86,7 +81,8 @@ const setup = async (options: {
     configs: { google: { ...config, revokeUrl: server.revokeUrl } },
   });
   const procedures = createAccountProcedures({
-    startScan: async () => {
+    startScan: async (accountId) => {
+      options.scans?.push(accountId);
       if (options.failScan) throw new Error("scan.start failed");
       return { jobId: "job_1" };
     },
@@ -116,7 +112,6 @@ const setup = async (options: {
   });
   const { port1, port2 } = new MessageChannel();
   const listed = new ListAccounts({ uow });
-  // The list belongs to the worker's handlers; here it only shows what connecting stored.
   const list = async () =>
     unwrap(await listed.execute(workspaceId)).map((account) => ({
       id: account.id,
@@ -140,6 +135,8 @@ const setup = async (options: {
   };
 };
 
+const accountIdOf = (outcome: { status: string; accountId?: string }) => outcome.accountId ?? "";
+
 describe("accounts.connect", () => {
   it("connects through the real sign-in, answers only the account id and keeps the token in the keychain", async () => {
     const { client, secrets, close } = await setup({ address: "person@example.test" });
@@ -158,6 +155,21 @@ describe("accounts.connect", () => {
     ]);
     const stored = await secrets.get(`account/${workspaceId}/${accounts[0]?.id}`);
     expect(stored.ok && stored.value).toMatch(/^refresh-/);
+    close();
+  });
+
+  it("answers already-connected for an address already there, keeps one account and reads it again with the new sign-in", async () => {
+    const scans: string[] = [];
+    const { client, close } = await setup({ address: "person@example.test", scans });
+    const first = await client.call("accounts.connect", { provider: "google" });
+    const again = await client.call("accounts.connect", { provider: "google" });
+    expect(first.status).toBe("connected");
+    expect(again).toEqual({
+      status: "already-connected",
+      accountId: accountIdOf(first),
+    });
+    expect(await client.call("accounts.list")).toHaveLength(1);
+    expect(scans).toEqual([accountIdOf(first), accountIdOf(first)]);
     close();
   });
 

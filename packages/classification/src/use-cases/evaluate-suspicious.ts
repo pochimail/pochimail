@@ -17,10 +17,6 @@ export interface SuspiciousFinding {
   readonly flag: SuspiciousFlag;
 }
 
-/**
- * Reports the messages whose sender domain looked like phishing at ingest, unless the sender is trusted. Phishing is a flag on top of a type,
- * never a type (ADR 0016); this reports it without storing anything. Output is in message id order.
- */
 export class EvaluateSuspicious {
   constructor(private readonly deps: { readonly signalFacts: SignalFactsSource }) {}
 

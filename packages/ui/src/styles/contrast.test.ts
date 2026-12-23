@@ -2,40 +2,55 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Source of truth is read from disk (tokens.css = what ships, tokens.json = the design source); no values are copied here.
+type Theme = "light" | "dark";
+
 const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8").replace(
   /\/\*[\s\S]*?\*\//g,
   "",
 );
+type Value = { $value: string };
+type PerTheme = { light?: Value; dark?: Value };
 const json = JSON.parse(readFileSync(new URL("./tokens.json", import.meta.url), "utf8")) as {
-  color: Record<
-    string,
-    Record<string, { $value?: string; light?: { $value: string }; dark?: { $value: string } }>
-  >;
+  color: Record<Theme, Record<string, Value>> & {
+    type: Record<string, PerTheme>;
+    universe: Record<string, Record<string, PerTheme> | string>;
+  };
+  shadow: Record<Theme, Record<string, Value>>;
 };
 
-type Theme = "light" | "dark";
 type Tokens = Record<string, string>;
 
-function cssTokens(selector: ":root" | ".dark"): Tokens {
+function cssDeclarations(selector: string): Tokens {
   const raw: Tokens = {};
   for (const block of css.matchAll(/(^|\n)([^\s{][^{]*)\{([^}]*)\}/g)) {
     if (block[2]?.trim() !== selector) continue;
-    for (const decl of (block[3] ?? "").matchAll(
-      /--([\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))\s*;/g,
-    ))
-      raw[decl[1] as string] = decl[2] as string;
+    for (const decl of (block[3] ?? "").matchAll(/--([\w-]+):\s*([^;]+);/g))
+      raw[decl[1] as string] = (decl[2] as string).trim();
   }
+  return raw;
+}
+
+function cssTokens(...selectors: string[]): Tokens {
+  const raw: Tokens = Object.assign({}, ...selectors.map(cssDeclarations));
   const out: Tokens = {};
   for (const [name, value] of Object.entries(raw)) {
-    const alias = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
-    const resolved = alias ? raw[alias] : value;
-    if (resolved?.startsWith("#")) out[name] = resolved;
+    let resolved: string | undefined = value;
+    for (let alias = aliasOf(resolved); alias; alias = aliasOf(resolved)) resolved = raw[alias];
+    if (resolved && /^#[0-9a-fA-F]{6}$/.test(resolved)) out[name] = resolved;
   }
   return out;
 }
 
+function aliasOf(value: string | undefined): string | undefined {
+  return value ? /^var\(--([\w-]+)\)$/.exec(value)?.[1] : undefined;
+}
+
 const themes: Record<Theme, Tokens> = { light: cssTokens(":root"), dark: cssTokens(".dark") };
+const universes = Object.keys(json.color.universe).filter((u) => !u.startsWith("$"));
+const universeTokens = (theme: Theme, u: string): Tokens =>
+  theme === "light"
+    ? cssTokens(":root", `[data-u="${u}"]`)
+    : cssTokens(".dark", `[data-u="${u}"]`, `.dark [data-u="${u}"]`);
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -50,7 +65,6 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// [foreground token, background token] by CSS variable name, as used by components (brief §6, docs/design.md › Color).
 const surfaces = ["background", "card", "sidebar", "muted", "popover"];
 const textPairs: [string, string][] = [
   ...surfaces.flatMap((s): [string, string][] => [
@@ -59,23 +73,19 @@ const textPairs: [string, string][] = [
     ["foreground-tertiary", s],
   ]),
   ["primary-foreground", "primary"],
-  // Composites (M4-04): card text, the always-dark undo toast, the selected pill label.
   ["card-foreground", "card"],
   ["popover-foreground", "popover"],
   ["destructive", "background"],
   ["destructive", "card"],
-  ["background", "destructive"], // destructive button label
-  // Pochi's pick as text, on the surfaces and on its own soft fill.
+  ["background", "destructive"],
   ...["background", "card", "muted", "pick-soft"].map((s): [string, string] => ["pick-ink", s]),
-  // The "Start here" card: its title in the foreground on the soft fill, and its button's fill against the card.
   ["foreground", "pick-soft"],
-  // Text on the ink fills of the sender map and the document monogram (a card-colored letter on ink-1 or ink-2).
   ["foreground", "ink-5"],
   ["muted-foreground", "ink-5"],
   ["card", "ink-1"],
   ["card", "ink-2"],
-  // The shortcut hint in a ghost button on its hover fill.
   ["muted-foreground", "accent"],
+  ["tooltip-foreground", "tooltip"],
 ];
 const types = Object.keys(json.color.type ?? {}).map((n) => `type-${n}`);
 const graphicPairs: [string, string][] = [
@@ -83,13 +93,10 @@ const graphicPairs: [string, string][] = [
   ["ring", "card"],
   ["primary", "background"],
   ["primary", "card"],
-  // Unchecked checkbox/radio outline (components use border-foreground-tertiary, see the source check below).
   ["foreground-tertiary", "background"],
   ["foreground-tertiary", "card"],
-  // Composites (M4-03): hatched storage segment and ledger bar fill on the muted track, progress fill on its track.
   ["foreground-tertiary", "muted"],
   ["primary", "muted"],
-  // Data views (WCAG 1.4.11): ink lines and borders, the pick's stripes and outline, and the focus ring, on every surface and fill they touch. ink-5 is a fill that a border or a label always names.
   ...["background", "card", "muted", "sidebar"].flatMap((s): [string, string][] => [
     ["ink-1", s],
     ["ink-2", s],
@@ -106,6 +113,7 @@ const graphicPairs: [string, string][] = [
   ["ring", "pick-soft"],
   ["ring", "muted"],
   ["ring", "sidebar"],
+  ["stamp", "card"],
   ...types.map((c): [string, string] => [c, "muted"]),
   ...types.flatMap((c): [string, string][] => [
     [c, "background"],
@@ -113,8 +121,17 @@ const graphicPairs: [string, string][] = [
   ]),
 ];
 
-// Pochi's rim light exists in dark only (the charcoal night pose is invisible there; see docs/design.md › Pochi).
 const rimPairs = surfaces.map((s): [string, string] => ["mascot-rim", s]);
+const wallPairs = (u: string): [string, string][] =>
+  u === "night"
+    ? [
+        ["u-ink", "u-wall"],
+        ["u-ink-2", "u-wall"],
+      ]
+    : [
+        ["foreground", "u-wall"],
+        ["muted-foreground", "u-wall"],
+      ];
 
 function failures(tokens: Tokens, pairs: [string, string][], min: number): string[] {
   return pairs.flatMap(([fg, bg]) => {
@@ -135,50 +152,61 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   it("graphic pairs are >= 3:1", () => {
     expect(failures(themes[theme], graphicPairs, 3)).toEqual([]);
   });
+
+  // Guards: a page title on a scene wall dropping under AA (the night grade carries its own ink).
+  it.each(universes)("%s wall keeps its text >= 4.5:1", (u) => {
+    expect(failures(universeTokens(theme, u), wallPairs(u), 4.5)).toEqual([]);
+  });
 });
 
 // Guards: the charcoal night pose losing its outline on a dark surface.
 it("dark theme: Pochi's rim light is >= 3:1 on every surface", () => {
   expect(failures(themes.dark, rimPairs, 3)).toEqual([]);
+  expect(failures(themes.dark, [["felt-rim", "card"]], 3)).toEqual([]);
 });
 
 // Guards: tokens.css drifting from tokens.json (the contrast result would then describe the wrong palette).
 it("tokens.css matches tokens.json in both themes", () => {
-  const map: Record<string, string> = {
-    background: "background",
+  const renamed: Record<string, string> = {
     surface: "card",
-    sidebar: "sidebar",
-    muted: "muted",
-    border: "border",
     text: "foreground",
     textSecondary: "muted-foreground",
     textTertiary: "foreground-tertiary",
-    primary: "primary",
-    primaryForeground: "primary-foreground",
     focus: "ring",
     danger: "destructive",
-    frame: "frame",
-    ink2: "ink-2",
-    ink3: "ink-3",
-    ink5: "ink-5",
-    pickSoft: "pick-soft",
-    pickInk: "pick-ink",
   };
-  const mismatches: string[] = [];
-  for (const theme of ["light", "dark"] as const) {
-    for (const [name, cssName] of Object.entries(map)) {
-      const expected = json.color[theme]?.[name]?.$value;
-      if (expected?.toLowerCase() !== themes[theme][cssName]?.toLowerCase())
-        mismatches.push(`${theme}.${name} -> --${cssName}`);
-    }
-    for (const [name, v] of Object.entries(json.color.type ?? {})) {
-      if (v[theme]?.$value.toLowerCase() !== themes[theme][`type-${name}`]?.toLowerCase())
-        mismatches.push(`${theme}.type.${name}`);
-    }
-  }
-  const rim = json.color.dark?.mascotRim?.$value?.toLowerCase();
-  if (rim !== themes.dark["mascot-rim"]?.toLowerCase()) mismatches.push("dark.mascotRim");
-  if (themes.light["mascot-rim"] !== undefined) mismatches.push("light.mascotRim must not exist");
+  const kebab = (name: string) => name.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);
+  const selector = { light: ":root", dark: ".dark" };
+  type Pin = [selector: string, name: string, value: string | undefined];
+  const expected: Pin[] = (["light", "dark"] as const).flatMap((theme) => [
+    ...Object.entries(json.color[theme]).map(
+      ([name, v]): Pin => [selector[theme], renamed[name] ?? kebab(name), v.$value],
+    ),
+    ...Object.entries(json.color.type).map(
+      ([name, v]): Pin => [selector[theme], `type-${name}`, v[theme]?.$value],
+    ),
+    ...Object.entries(json.shadow[theme]).map(
+      ([name, v]): Pin => [selector[theme], `${name}-shadow`, v.$value],
+    ),
+    ...universes.flatMap((u) =>
+      Object.entries(json.color.universe[u] as Record<string, PerTheme>)
+        .filter(([, v]) => v[theme])
+        .map(
+          ([step, v]): Pin => [
+            `${theme === "dark" ? ".dark " : ""}[data-u="${u}"]`,
+            `u-${kebab(step)}`,
+            v[theme]?.$value,
+          ],
+        ),
+    ),
+  ]);
+  const mismatches = expected
+    .filter(
+      ([sel, name, value]) => value?.toLowerCase() !== cssDeclarations(sel)[name]?.toLowerCase(),
+    )
+    .map(([sel, name]) => `${sel} --${name}`);
+  if (cssDeclarations(":root")["mascot-rim"] !== undefined)
+    mismatches.push("light.mascotRim must not exist");
   expect(mismatches).toEqual([]);
 });
 

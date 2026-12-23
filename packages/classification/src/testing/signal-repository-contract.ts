@@ -6,7 +6,6 @@ import type { StoredSignal } from "../model/signal.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { WS_A, WS_B } from "./samples.ts";
 
-/** What a signal-repository contract needs: any `ClassificationUnitOfWork`. */
 export interface SignalHarness {
   readonly uow: ClassificationUnitOfWork;
 }

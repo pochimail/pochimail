@@ -13,7 +13,6 @@ function PillRadioGroup({ className, ...props }: React.ComponentProps<typeof Rad
   );
 }
 
-// Checked state is carried by fill AND aria-checked (never color alone): the selected pill is inverted.
 function PillRadioGroupItem({
   className,
   ...props
@@ -22,7 +21,7 @@ function PillRadioGroupItem({
     <RadioGroupPrimitive.Item
       data-slot="pill-radio-group-item"
       className={cn(
-        "inline-flex min-h-8 items-center justify-center rounded-full border border-foreground-tertiary px-4 text-ui font-medium whitespace-nowrap outline-none transition-[color,background-color,border-color,transform] duration-(--duration-press) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground motion-reduce:transition-none motion-reduce:active:scale-100",
+        "inline-flex min-h-8 items-center justify-center rounded-full border border-foreground-tertiary px-4 text-ui font-medium whitespace-nowrap outline-none shadow-(--lift) transition-[color,background-color,border-color,box-shadow,translate] duration-(--duration-press) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-(--press-shift) active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-[0_var(--edge)_0_var(--edge-color-strong)] data-[state=checked]:active:shadow-none motion-reduce:transition-none",
         className,
       )}
       {...props}

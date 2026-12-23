@@ -10,7 +10,6 @@ export interface RecordEntryRequest {
   readonly errorCode?: ErrorCode;
 }
 
-/** Appends one log entry and its event in a single transaction (ADR 0003 outbox). */
 export class RecordEntry {
   constructor(private readonly deps: { readonly uow: ActionsUnitOfWork }) {}
 

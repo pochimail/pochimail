@@ -10,7 +10,6 @@ import { MAX_REPLAY_AGE_MS, ResolvePendingActions } from "../use-cases/resolve-p
 import { UndoAction } from "../use-cases/undo-action.ts";
 import { type ActionHarness, ALL_ENTRIES, item, signal, ws } from "./contract-support.ts";
 
-/** The process dies after the provider acted: only `pending` entries reach the log, nothing after them. */
 const crashingAfterProviderCall = (uow: ActionsUnitOfWork): ActionsUnitOfWork => ({
   reads: uow.reads,
   run: (work, runSignal) =>
@@ -32,7 +31,6 @@ const crashingAfterProviderCall = (uow: ActionsUnitOfWork): ActionsUnitOfWork =>
     ),
 });
 
-/** Crash recovery: what a restart does with the `pending` entries a crash left behind. */
 export function describeCrashRecovery(name: string, create: () => ActionHarness): void {
   describe(`crash recovery: ${name}`, () => {
     const undo = (h: ActionHarness) => new UndoAction(h);
@@ -45,7 +43,6 @@ export function describeCrashRecovery(name: string, create: () => ActionHarness)
         }).execute({ items: [item(n, kind)] }, signal);
         expect(report.outcomes[0]?.status).toBe("failed");
       };
-      // A fresh instance over the same storage, as after a restart; `later` is a clock step.
       const restart = async (h: ActionHarness, later = 0) =>
         new ResolvePendingActions({
           ...h,

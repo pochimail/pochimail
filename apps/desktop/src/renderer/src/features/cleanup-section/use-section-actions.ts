@@ -6,17 +6,21 @@ import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { type Decision, type SectionPlan, type SectionRow, stepsOf } from "./section-plan.ts";
+import {
+  type Decision,
+  rowKey,
+  type SectionPlan,
+  type SectionRow,
+  stepsOf,
+} from "./section-plan.ts";
 
-/** What a confirmed plan did: shown in Pochi's sentence, with its Undo. */
 export interface PlanOutcome {
   readonly moved: number;
   readonly unsubscribed: number;
   readonly kept: number;
   readonly left: number;
-  /** The batches Undo takes back; an unsubscribe has none (ADR 0013). */
   readonly batchIds: readonly string[];
-  /** A call failed part way: what was done stays done and undoable, the rest was not tried. */
+  readonly done: readonly string[];
   readonly failed: boolean;
 }
 
@@ -27,11 +31,10 @@ type Tally = {
   kept: number;
   left: number;
   batchIds: string[];
-  /** The provider was unreachable: the rest waits in the queue and is not asked for again. */
+  done: string[];
   stopped: boolean;
 };
 
-/** The calls of one plan over the worker, as one batch on every account; `onMoved` reports each call as it lands. */
 function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: number) => void) {
   const batchId = `batch_${crypto.randomUUID()}`;
   const tally: Tally = {
@@ -40,6 +43,7 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
     kept: 0,
     left: 0,
     batchIds: [],
+    done: [],
     stopped: false,
   };
   const apply = async (
@@ -66,10 +70,6 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
     }
     return answer;
   };
-  /**
-   * Moves every batch the worker hands out until none is left. A batch that moves nothing ends it, so a refusal never
-   * loops; so does a queued one (offline): queued mail is not handled yet, so the next batch would hand it out again.
-   */
   const drain = async (
     accountId: string,
     kind: "archive" | "trash",
@@ -84,12 +84,10 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
       if (!more || tally.stopped || answer.applied === 0) return;
     }
   };
-  /** One unsubscribe per sender, through its newest email (the request is read from that email's own headers). */
   const unsubscribe = async (accountId: string, rows: readonly SectionRow[]) => {
     const ids = rows.filter((row) => row.canUnsubscribe && !row.kept).map((row) => row.messageId);
     if (ids.length > 0) await apply(accountId, "unsubscribe", ids);
   };
-  /** Every sure sender of the account but `except`, walked for their newest emails. */
   const sureSenders = async (accountId: string, except: readonly string[]) => {
     const rows: SectionRow[] = [];
     let cursor: string | undefined;
@@ -124,6 +122,7 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
             messageIds: [row.messageId],
           })
         ).kept;
+        tally.done.push(rowKey(row));
         return;
       }
       if (decision === "unsubscribe") await unsubscribe(row.accountId, [row]);
@@ -140,11 +139,11 @@ function planRunner(client: RpcClient, type: CleanupType, onMoved: (emails: numb
           }),
         everything,
       );
+      tally.done.push(rowKey(row));
     },
   };
 }
 
-/** Confirms a section's plan: the section's decision on every sure sender, then each sender decided by hand, with real progress and one Undo. */
 export function useSectionActions(type: CleanupType, accountIds: readonly string[]) {
   const t = useT();
   const client = useWorkerClient();
@@ -155,7 +154,6 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
       void queryClient.invalidateQueries({ queryKey: [root] });
   };
 
-  /** Runs the plan; a failure part way keeps what was done, so its Undo is still offered. `planned` is the emails the plan said it moves. */
   const apply = useMutation({
     mutationFn: async ({
       plan,
@@ -169,7 +167,6 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
       const steps = stepsOf(plan, type);
       const { bulk } = steps;
       let failed = false;
-      // The plan names senders by key: no fill may change a key until it ends, even if the section closes meanwhile.
       const release = holdSenderFill(client, queryClient);
       try {
         if (bulk !== null)

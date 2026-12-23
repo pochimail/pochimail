@@ -7,7 +7,6 @@ import type { MessageLabeler, MessageSource, SignalFactsSource } from "./message
 import type { SignalReader, SignalRepository } from "./signal-repository.ts";
 import type { TopicReader, TopicRepository } from "./topic-repository.ts";
 
-/** Only exists inside `ClassificationUnitOfWork.run`: the sole way to write derived rows or events. */
 export interface ClassificationTransaction {
   readonly repositories: {
     readonly derived: DerivedRepository;
@@ -18,10 +17,6 @@ export interface ClassificationTransaction {
   readonly events: EventSink;
 }
 
-/**
- * Derived rows, signals, the message label and their events commit atomically: `work` returning
- * `ok` commits all of them; `err`, a throw or an aborted `signal` rolls all of them back.
- */
 export interface ClassificationUnitOfWork {
   readonly reads: {
     readonly derived: DerivedReader;

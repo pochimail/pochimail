@@ -9,9 +9,7 @@ const empty = (): DigestStatus => ({
   unsubscribed: 0,
 });
 
-/** Each account's newest digest's new-item figures, in memory for the life of the worker. */
 export function createDigestTally(): DigestTally & {
-  /** Drops an account's figures when it is removed, so the All-accounts summary stops counting it. */
   forget(accountId: AccountId): void;
 } {
   const seen = new Set<string>();

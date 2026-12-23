@@ -4,7 +4,6 @@ import { expect } from "vitest";
 
 export interface WindowActivityHarness {
   readonly activity: WindowActivity;
-  /** Makes main report this window state. */
   change(state: WindowActivityState): void;
 }
 
@@ -49,7 +48,6 @@ export const windowActivityChecks: readonly Check<WindowActivityHarness>[] = [
   ),
 ];
 
-/** Contract for any `WindowActivity`. `make` returns a fresh, focused activity. */
 export function windowActivityContract(
   make: () => WindowActivityHarness | Promise<WindowActivityHarness>,
 ): void {

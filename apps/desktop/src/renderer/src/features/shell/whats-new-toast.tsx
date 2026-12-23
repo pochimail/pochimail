@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 
-/** Once per check that ends in this session: off Overview, a quiet toast says how much is new and leads there. Nothing new, nothing shown. */
 export function WhatsNewToast() {
   const t = useT();
   const navigate = useNavigate();

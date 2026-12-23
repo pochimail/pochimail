@@ -1,4 +1,3 @@
-// Dev launcher: makes every git worktree pick up the maintainer's keys from the main checkout's .env.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";

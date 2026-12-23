@@ -15,11 +15,9 @@ export interface HttpResponse {
   readonly status: number;
   readonly ok: boolean;
   readonly body: string;
-  /** Raw `Retry-After` header, if the provider sent one (seconds or HTTP-date). */
   readonly retryAfter?: string;
 }
 
-/** Expected failures are `Result` values; each class is a stable, catchable kind. */
 export abstract class HttpClientError extends Error {
   abstract readonly kind: "blocked" | "timeout" | "cancelled" | "request-failed";
 }
@@ -62,7 +60,6 @@ export class RequestFailedError extends HttpClientError {
   }
 }
 
-/** Injected transport. The real `fetch` satisfies it; tests record calls without opening sockets. */
 export interface FetchInit {
   readonly signal: AbortSignal;
   readonly redirect: "error";
@@ -74,7 +71,6 @@ export interface FetchInit {
 export interface FetchResponse {
   readonly status: number;
   readonly ok: boolean;
-  /** The real `Headers` satisfies this; optional so simple fakes need not provide it. */
   readonly headers?: { get(name: string): string | null };
   text(): Promise<string>;
 }
@@ -85,11 +81,6 @@ export interface HttpClient {
   request(request: HttpRequest): Promise<Result<HttpResponse, HttpClientError>>;
 }
 
-/**
- * The single worker-side HTTP client. Checks the shared allow-list before the transport is called,
- * never follows a redirect off an allowed host, and carries cancellation and a hard timeout into
- * the transport. Neither URLs nor response content are logged.
- */
 export const createHttpClient = (options: {
   readonly allowlist: HostAllowlist;
   readonly fetch?: Fetch;
@@ -110,11 +101,9 @@ export const createHttpClient = (options: {
 
       const host = canonicalHost(url.hostname);
       if (!options.allowlist.allows(url)) {
-        // Host only: never a URL, path, query, header or address (AGENTS.md §5).
         options.logger?.warn(`Outbound request blocked: ${host}`);
         return err(new BlockedHostError(host));
       }
-      // The allow-list names TLS hosts; HTTP here would be a downgrade (threat model N2).
       if (url.protocol !== "https:") {
         options.logger?.warn(`Outbound request refused: ${host}`);
         return err(new RequestFailedError("Only HTTPS requests are allowed"));
@@ -126,7 +115,6 @@ export const createHttpClient = (options: {
       request.signal?.addEventListener("abort", onAbort, { once: true });
       let timedOut = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      // The deadline wins the race even when a transport ignores AbortSignal and never settles.
       const deadline = new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => {
           timedOut = true;
@@ -146,7 +134,6 @@ export const createHttpClient = (options: {
               ...(request.headers === undefined ? {} : { headers: request.headers }),
               ...(request.body === undefined ? {} : { body: request.body }),
             });
-            // Defence in depth: even a transport that follows redirects cannot leave the allow-list.
             if (result.status >= 300 && result.status < 400)
               throw new RequestFailedError("Redirects are not followed");
             const retryAfter = result.headers?.get("retry-after") ?? undefined;

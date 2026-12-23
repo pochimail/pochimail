@@ -1,21 +1,25 @@
-/** Cleanup section copy per locale: the page, Pochi's line, the groups, the rows and the map. Plain objects, so the catalogs can spread it in. */
 export const sectionMessages = {
   en: {
     "section.note": {
       text: "{emails, plural, one {# email} other {# emails}} from {senders, plural, one {# sender} other {# senders}}",
       params: ["emails", "senders"],
     },
-    "section.view.label": { text: "Show senders as", params: [] },
-    "section.view.map": { text: "Map", params: [] },
-    "section.view.list": { text: "List", params: [] },
     "section.next": { text: "Next: {name}", params: ["name"] },
+    "section.allMoves": { text: "All moves", params: [] },
+    "section.loading": { text: "Getting this move ready.", params: [] },
+    "section.moveNote": {
+      text: "Every sender here gets the move’s act. Change any row to Keep; the summary below follows.",
+      params: [],
+    },
+    "section.decision.none": { text: "Choose", params: [] },
+    "section.row.act": { text: "Act for {name}: {act}", params: ["name", "act"] },
     "section.pochi.working": { text: "I’m on it. Nothing else changes while I work.", params: [] },
     "section.pochi.notification": {
       text: "I’d archive the alerts of the {senders, plural, one {# sender} other {# senders}} you never open: {emails, plural, one {# email} other {# emails}}.",
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "I’d leave the {senders, plural, one {# sender} other {# senders}} you never open: {emails, plural, one {# email} other {# emails}}, {size}.",
+      text: "I’d unsubscribe from the {senders, plural, one {# sender} other {# senders}} you never open and archive their mail: {emails, plural, one {# email} other {# emails}}, {size}.",
       params: ["senders", "emails", "size"],
     },
     "section.pochi.promotion": {
@@ -23,7 +27,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "No sender here is an easy yes for me: you open their mail now and then, or I’m not sure what it is. {count, plural, =0 {Nothing needs you.} one {Decide what happens to this # sender. Nothing moves until you confirm.} other {Decide what happens to these # senders, one by one or in the list. Nothing moves until you confirm.}}",
+      text: "No sender here is an easy yes for me: you open their mail now and then, or I’m not sure what it is. {count, plural, =0 {Nothing needs you.} one {Decide what happens to this # sender. Nothing moves until you confirm.} other {Decide what happens to these # senders in the list. Nothing moves until you confirm.}}",
       params: ["count"],
     },
     "section.group.sure": { text: "I’m sure", params: [] },
@@ -38,7 +42,6 @@ export const sectionMessages = {
     "section.group.hide": { text: "Hide", params: [] },
     "section.group.pickAll": { text: "Pick all", params: [] },
     "section.group.pickNone": { text: "Pick none", params: [] },
-    "section.group.oneByOne": { text: "One by one", params: [] },
     "section.row.opened": {
       text: "{count, plural, one {opened once} other {opened # times}}",
       params: ["count"],
@@ -54,15 +57,6 @@ export const sectionMessages = {
     "section.decision.archive": { text: "Archive", params: [] },
     "section.decision.unsubscribe": { text: "Unsubscribe", params: [] },
     "section.decision.trash": { text: "Trash", params: [] },
-    "section.map.caption": {
-      text: "Box size is emails. Striped: I’d act on it. Choose a box to decide one sender.",
-      params: [],
-    },
-    "section.map.pick": { text: "I’d act on it", params: [] },
-    "section.map.smaller": {
-      text: "{count, plural, one {# smaller sender} other {# smaller senders}}",
-      params: ["count"],
-    },
     "section.error": { text: "I couldn’t read this section.", params: [] },
     "section.pochi.preparing": {
       text: "I’m still sorting your senders by company. One moment.",
@@ -74,10 +68,15 @@ export const sectionMessages = {
       text: "{emails, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["emails", "senders"],
     },
-    "section.view.label": { text: "Afficher les expéditeurs en", params: [] },
-    "section.view.map": { text: "Carte", params: [] },
-    "section.view.list": { text: "Liste", params: [] },
     "section.next": { text: "Suivant : {name}", params: ["name"] },
+    "section.allMoves": { text: "Tous les rangements", params: [] },
+    "section.loading": { text: "Je prépare ce rangement.", params: [] },
+    "section.moveNote": {
+      text: "Chaque expéditeur ici reçoit l’action du rangement. Passez n’importe quelle ligne sur Conserver ; le résumé ci-dessous suit.",
+      params: [],
+    },
+    "section.decision.none": { text: "À choisir", params: [] },
+    "section.row.act": { text: "Action pour {name} : {act}", params: ["name", "act"] },
     "section.pochi.working": {
       text: "Je m’en occupe. Rien d’autre ne change pendant ce temps.",
       params: [],
@@ -87,7 +86,7 @@ export const sectionMessages = {
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "Je quitterais les {senders, plural, one {# expéditeur} other {# expéditeurs}} que vous n’ouvrez jamais : {emails, plural, one {# email} other {# emails}}, {size}.",
+      text: "Je me désabonnerais des {senders, plural, one {# expéditeur} other {# expéditeurs}} que vous n’ouvrez jamais et j’archiverais leurs emails : {emails, plural, one {# email} other {# emails}}, {size}.",
       params: ["senders", "emails", "size"],
     },
     "section.pochi.promotion": {
@@ -95,7 +94,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "Aucun expéditeur ici n’est un oui facile pour moi : vous ouvrez leurs emails de temps en temps, ou je ne sais pas ce que c’est. {count, plural, =0 {Rien ne vous attend.} one {Décidez du sort de cet expéditeur. Rien ne bouge avant votre confirmation.} other {Décidez du sort de ces # expéditeurs, un par un ou dans la liste. Rien ne bouge avant votre confirmation.}}",
+      text: "Aucun expéditeur ici n’est un oui facile pour moi : vous ouvrez leurs emails de temps en temps, ou je ne sais pas ce que c’est. {count, plural, =0 {Rien ne vous attend.} one {Décidez du sort de cet expéditeur. Rien ne bouge avant votre confirmation.} other {Décidez du sort de ces # expéditeurs dans la liste. Rien ne bouge avant votre confirmation.}}",
       params: ["count"],
     },
     "section.group.sure": { text: "J’en suis sûr", params: [] },
@@ -110,7 +109,6 @@ export const sectionMessages = {
     "section.group.hide": { text: "Masquer", params: [] },
     "section.group.pickAll": { text: "Tout choisir", params: [] },
     "section.group.pickNone": { text: "Ne rien choisir", params: [] },
-    "section.group.oneByOne": { text: "Un par un", params: [] },
     "section.row.opened": {
       text: "{count, plural, one {ouvert une fois} other {ouvert # fois}}",
       params: ["count"],
@@ -126,15 +124,6 @@ export const sectionMessages = {
     "section.decision.archive": { text: "Archiver", params: [] },
     "section.decision.unsubscribe": { text: "Désabonner", params: [] },
     "section.decision.trash": { text: "Corbeille", params: [] },
-    "section.map.caption": {
-      text: "La taille d’une case est son nombre d’emails. Hachurée : j’agirais. Choisissez une case pour décider d’un expéditeur.",
-      params: [],
-    },
-    "section.map.pick": { text: "J’agirais", params: [] },
-    "section.map.smaller": {
-      text: "{count, plural, one {# petit expéditeur} other {# petits expéditeurs}}",
-      params: ["count"],
-    },
     "section.error": { text: "Je n’ai pas pu lire cette section.", params: [] },
     "section.pochi.preparing": {
       text: "Je range encore vos expéditeurs par entreprise. Un instant.",
@@ -146,17 +135,22 @@ export const sectionMessages = {
       text: "{senders, number}人の送信者から{emails, number}件のメール",
       params: ["emails", "senders"],
     },
-    "section.view.label": { text: "送信者の表示", params: [] },
-    "section.view.map": { text: "マップ", params: [] },
-    "section.view.list": { text: "リスト", params: [] },
     "section.next": { text: "次へ：{name}", params: ["name"] },
+    "section.allMoves": { text: "すべての片付け", params: [] },
+    "section.loading": { text: "この片付けを準備しています。", params: [] },
+    "section.moveNote": {
+      text: "ここの送信者には、この片付けの操作が適用されます。どの行も「残す」に変えられ、下のまとめもそれに合わせて変わります。",
+      params: [],
+    },
+    "section.decision.none": { text: "選ぶ", params: [] },
+    "section.row.act": { text: "{name}の操作：{act}", params: ["name", "act"] },
     "section.pochi.working": { text: "処理中です。その間ほかは何も変わりません。", params: [] },
     "section.pochi.notification": {
       text: "一度も開いていない{senders, number}人の送信者のアラートをアーカイブします：{emails, number}件。",
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "一度も開いていない{senders, number}人の送信者から離れます：{emails, number}件、{size}。",
+      text: "一度も開いていない{senders, number}人の送信者の配信を停止し、メールをアーカイブします：{emails, number}件、{size}。",
       params: ["senders", "emails", "size"],
     },
     "section.pochi.promotion": {
@@ -164,7 +158,7 @@ export const sectionMessages = {
       params: ["senders", "emails", "size"],
     },
     "section.pochi.none": {
-      text: "ここには迷わず片付けられる送信者がいません。ときどき開いているか、何のメールか判断できないためです。{count, plural, =0 {対応は不要です。} other {#人の送信者をどうするか、1人ずつまたはリストで決めてください。確定するまで何も動きません。}}",
+      text: "ここには迷わず片付けられる送信者がいません。ときどき開いているか、何のメールか判断できないためです。{count, plural, =0 {対応は不要です。} other {#人の送信者をどうするか、リストで決めてください。確定するまで何も動きません。}}",
       params: ["count"],
     },
     "section.group.sure": { text: "確信あり", params: [] },
@@ -179,7 +173,6 @@ export const sectionMessages = {
     "section.group.hide": { text: "隠す", params: [] },
     "section.group.pickAll": { text: "すべて選ぶ", params: [] },
     "section.group.pickNone": { text: "選ばない", params: [] },
-    "section.group.oneByOne": { text: "1人ずつ", params: [] },
     "section.row.opened": { text: "{count, number}回開封", params: ["count"] },
     "section.row.neverOpened": { text: "未開封", params: [] },
     "section.row.keptSome": { text: "残す送信者あり", params: [] },
@@ -192,12 +185,6 @@ export const sectionMessages = {
     "section.decision.archive": { text: "アーカイブ", params: [] },
     "section.decision.unsubscribe": { text: "配信停止", params: [] },
     "section.decision.trash": { text: "ゴミ箱", params: [] },
-    "section.map.caption": {
-      text: "枠の大きさはメールの数です。斜線は私が対応するものです。枠を選んで1人ずつ決めます。",
-      params: [],
-    },
-    "section.map.pick": { text: "対応します", params: [] },
-    "section.map.smaller": { text: "ほか{count, number}人の送信者", params: ["count"] },
     "section.error": { text: "このセクションを読み込めませんでした。", params: [] },
     "section.pochi.preparing": {
       text: "送信者を会社ごとに整理しています。少々お待ちください。",

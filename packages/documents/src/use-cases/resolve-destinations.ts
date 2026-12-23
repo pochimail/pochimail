@@ -6,7 +6,6 @@ import { type Destinations, destinationsOf } from "../policies/destination.ts";
 import type { Organization } from "../ports/organization.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 
-/** Where each kind is saved to: the one place that applies the folder rules, so every screen and save agrees. */
 export class ResolveDestinations {
   constructor(
     private readonly deps: {

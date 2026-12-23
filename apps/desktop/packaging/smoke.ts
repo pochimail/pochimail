@@ -17,7 +17,6 @@ import { launchSmoke } from "./launch-smoke.ts";
 import { checkRuntimesOutput, checkUnpackedRuntimes } from "./runtime-check.ts";
 import { checkKeychainRestart, checkStorageOutput, storageSummary } from "./storage-check.ts";
 
-/** Smoke test of a packaged build: fuses are flipped on the binary and the app starts, loads its window and quits. */
 const releaseDir = join(import.meta.dirname, "..", "release");
 const unpackedDirs: Record<string, string[]> = {
   darwin: ["mac-universal"],
@@ -40,7 +39,6 @@ const binary = electronBinaryPath({
   executableName: "pochimail",
 });
 
-// M4-18: the dev gallery route must not ship.
 const resourcesDir =
   process.platform === "darwin"
     ? join(appOutDir, "Pochimail.app", "Contents", "Resources")
@@ -51,13 +49,11 @@ if (leaked.length > 0)
   throw new Error(`The packaged app contains the dev gallery (${leaked.join(", ")})`);
 console.log("gallery: absent");
 
-// #255: the real-mode E2E seam must not ship either.
 const seamLeaks = e2eSeamLeaksIn(readFileSync(asarPath));
 if (seamLeaks.length > 0)
   throw new Error(`The packaged app contains the E2E seam (${seamLeaks.join(", ")})`);
 console.log("e2e seam: absent");
 
-// M3: the local model runtimes ship unpacked, for the target OS only.
 const unpacked = checkUnpackedRuntimes(resourcesDir, process.platform);
 if (unpacked.length > 0) throw new Error(`Local model runtimes: ${unpacked.join("; ")}`);
 console.log("runtimes: unpacked");
@@ -82,7 +78,6 @@ if (Object.keys(expected).length !== Object.keys(fuses).filter((k) => /^\d+$/.te
 }
 console.log("fuses: ok");
 
-// Headless launch (see launch-smoke.ts). Its own user data folder: Electron keys the single-instance lock on it, so the smoke neither fails while a real Pochimail runs nor touches its data.
 const userData = mkdtempSync(join(tmpdir(), "pochimail-smoke-"));
 const launch = async (env: Record<string, string>): Promise<string> => {
   const { code, output } = await launchSmoke(binary, env, userData);
@@ -91,7 +86,6 @@ const launch = async (env: Record<string, string>): Promise<string> => {
   }
   return output;
 };
-// Two launches share one wrapped key file: the second reads back, through the real OS keychain, the key the first created.
 const keyDir = mkdtempSync(join(tmpdir(), "pochimail-smoke-key-"));
 const keyEnv = { POCHIMAIL_SMOKE_KEY_FILE: join(keyDir, "db.key") };
 let output: string;
@@ -106,11 +100,9 @@ try {
   rmSync(userData, { recursive: true, force: true });
 }
 
-// M3: the packaged app loaded onnxruntime-node, Transformers.js and node-llama-cpp in a utility process.
 for (const line of checkRuntimesOutput(output)) console.log(`runtime ${line}`);
 console.log("runtimes: ok");
 
-// M0-12: the packaged app opened an encrypted WAL database with FTS5 in a utility process, with the key from safeStorage.
 const storage = checkStorageOutput(output);
 console.log("storage: ok");
 console.log(checkKeychainRestart(process.platform, storage, checkStorageOutput(restartOutput)));

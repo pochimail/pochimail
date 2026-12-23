@@ -19,7 +19,6 @@ export interface OutboxWriter {
   append(entry: OutboxEntry): AsyncResult<void, StorageError>;
 }
 
-/** Only exists inside `WorkflowUnitOfWork.run`: the sole way to write rows or append to the outbox. */
 export interface WorkflowTransaction {
   readonly repositories: AccountsTransaction["repositories"] &
     MailboxTransaction["repositories"] &
@@ -30,10 +29,6 @@ export interface WorkflowTransaction {
   readonly events: EventSink;
 }
 
-/**
- * Every domain's rows plus the outbox (events and jobs), committed
- * atomically (ADR 0003). Each domain's own unit of work is a narrower view of this one.
- */
 export interface WorkflowUnitOfWork {
   readonly reads: AccountsUnitOfWork["reads"] &
     MailboxUnitOfWork["reads"] &

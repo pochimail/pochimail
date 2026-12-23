@@ -3,6 +3,7 @@ import { actOf } from "./plan-act.ts";
 
 const line = (senders: number, emails: number) => ({ senders, emails, bytes: 0 });
 const NONE = line(0, 0);
+const stays = { senders: 0, emails: 0, one: null };
 
 describe("plan act", () => {
   // Guards: a mixed plan named "Archive" or "Move to the Trash" with only part of its emails.
@@ -13,6 +14,7 @@ describe("plan act", () => {
         trash: line(1, 8),
         unsubscribe: NONE,
         keep: line(1, 0),
+        stays,
         senders: 4,
       }),
     ).toEqual({ kind: "mixed", emails: 28, senders: 3 });
@@ -26,6 +28,7 @@ describe("plan act", () => {
         trash: line(1, 8),
         unsubscribe: line(1, 0),
         keep: NONE,
+        stays,
         senders: 2,
       }),
     ).toEqual({ kind: "mixed", emails: 8, senders: 2 });

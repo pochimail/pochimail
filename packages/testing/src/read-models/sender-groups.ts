@@ -17,7 +17,6 @@ import type { Message } from "@pochimail/mailbox/model/message";
 import { byText, type Data, key } from "../in-memory-store-data.ts";
 import { handledTest } from "./handled.ts";
 
-/** The decided mail of one account (and type) that is not archived or trashed: the same selection the SQLite read model makes. */
 export function decided(d: Data, ws: string, accountId: string, category?: string): Message[] {
   const handled = handledTest(d, ws);
   return [...d.messages.values()].filter(
@@ -56,14 +55,12 @@ const isConfident = (d: Data, ws: string, m: Message): boolean =>
 const isGuarded = (d: Data, ws: string, m: Message, protecting: readonly string[]): boolean =>
   protecting.some((kind) => d.signals.has(key(ws, m.id, kind)));
 
-/** The person marked the sender of `m` Keep. */
 const isKeptSender = (d: Data, ws: string, m: Message): boolean =>
   m.senderHash !== "" &&
   [...d.keepRules.values()].some(
     (r) => r.workspaceId === ws && r.accountId === m.accountId && r.senderHash === m.senderHash,
   );
 
-/** Sure of its type, sender not kept, no protecting signal: the SQL read model's `ACTIONABLE_MAIL`. */
 export const isActionable = (
   d: Data,
   ws: string,
@@ -71,7 +68,6 @@ export const isActionable = (
   protecting: readonly string[],
 ): boolean => isConfident(d, ws, m) && !isKeptSender(d, ws, m) && !isGuarded(d, ws, m, protecting);
 
-/** The messages a recommendation counted: the SQL read model's `where`. */
 function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefined): boolean {
   switch (filter) {
     case undefined:
@@ -90,10 +86,6 @@ function counted(d: Data, ws: string, m: Message, filter: ReviewFilter | undefin
 const isCleanup = (filter: ReviewFilter | undefined): boolean =>
   filter === "delete" || filter === "archive" || filter === "unsubscribe";
 
-/**
- * The mail a list shows: the SQL read model's `where`. The cleanup filters leave out any group holding a protecting
- * signal on a decided message, sure or not.
- */
 function shown(
   d: Data,
   ws: string,
@@ -114,7 +106,6 @@ function shown(
   );
 }
 
-/** The groups that stay: the SQL read model's `having`. */
 function stays(q: Pick<SenderGroupsQuery, "filter" | "confidence">, g: SenderGroup): boolean {
   if (q.confidence !== undefined && g.confidence !== q.confidence) return false;
   return q.filter === "unsubscribe" ? g.canUnsubscribe && !g.kept : true;
@@ -125,7 +116,6 @@ const sizeOf = (mail: readonly Message[]): number | null => {
   return sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0);
 };
 
-/** Every group of one account's type for the query, unsorted and unpaged. */
 export function groupsOf(
   d: Data,
   ws: string,
@@ -178,7 +168,6 @@ export function groupsOf(
     .filter((g) => stays(q, g));
 }
 
-/** The review lists' groups and summaries, built from the rows like the SQL aggregates do. */
 export function senderGroupsOver(data: () => Data): Omit<SenderReads, keyof SectionReads> {
   return {
     senderGroups: async (ws, accountId, q) =>

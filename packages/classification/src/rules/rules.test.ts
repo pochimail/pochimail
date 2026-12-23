@@ -10,7 +10,6 @@ import { createRulesClassifier } from "./rules-classifier.ts";
 const live = () => createCancelSource().signal;
 const FALLBACK = { category: "personal", confidence: 0.3, reason: "rules.unsure" } as const;
 
-/** Varied mail as a real mailbox has it; Gmail ingest keeps no subject or snippet, so none is given. */
 const MAIL = [
   ["orders@shop.example.com", false, "transactional"],
   ["billing@cloud.example.com", false, "transactional"],

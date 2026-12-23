@@ -27,7 +27,6 @@ const walk = async (client: Client, type: (typeof EMAIL_TYPES)[number]) => {
   return items;
 };
 
-/** The ids of every email of these senders, as the actions ask for them. */
 const idsOf = async (
   client: Client,
   type: (typeof EMAIL_TYPES)[number],

@@ -12,22 +12,16 @@ interface KindSummary {
   readonly kind: DocumentKind;
   readonly count: number;
   readonly saved: number;
-  /** Where this kind is saved to; null until a folder is chosen. */
   readonly destination: Destination | null;
 }
 
 export interface DocumentKinds {
-  /** Every kind, in a fixed order, with 0 for a kind without documents. */
   readonly kinds: readonly KindSummary[];
-  /** The folder of every kind without one of its own. */
   readonly fallback: string | null;
-  /** The rules as the person set them. */
   readonly folders: DocumentFolders;
-  /** Messages with a document that have not been read yet: their documents are not counted. */
   readonly unread: number;
 }
 
-/** The documents counted per kind with their folders, from the store alone: no provider call, whatever the mailbox size. */
 export class ListDocumentKinds {
   constructor(
     private readonly deps: {

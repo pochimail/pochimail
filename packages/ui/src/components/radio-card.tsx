@@ -5,11 +5,9 @@ import * as React from "react";
 type RadioCardProps = Omit<React.ComponentProps<typeof RadioGroupItem>, "children" | "title"> & {
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** Small pill after the title, e.g. "Recommended" on Suggest. Text, so it is read aloud and translatable. */
   badge?: React.ReactNode;
 };
 
-// Use inside a RadioGroup. The card is the label for the real radio, so arrow keys, roving focus and announcements come from Radix.
 function RadioCard({ className, title, description, badge, id, ...props }: RadioCardProps) {
   const uid = React.useId();
   const radioId = id ?? uid;
@@ -21,7 +19,7 @@ function RadioCard({ className, title, description, badge, id, ...props }: Radio
       data-slot="radio-card"
       htmlFor={radioId}
       className={cn(
-        "flex min-w-0 cursor-pointer items-center gap-3 rounded-xl bg-card py-3 pr-4 pl-4 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-shadow duration-(--duration-press) has-[[data-state=checked]]:shadow-[0_0_0_2px_var(--primary)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 motion-reduce:transition-none",
+        "flex min-w-0 items-center gap-3 rounded-xl bg-card py-3 pr-4 pl-4 text-left shadow-(--lift) inset-ring inset-ring-border outline-primary transition-[box-shadow,translate] duration-(--duration-press) ease-(--ease-out) has-[:enabled]:active:translate-y-(--press-shift) has-[:enabled]:active:shadow-none has-[[data-state=checked]]:outline-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:shadow-none motion-reduce:transition-none",
         className,
       )}
     >

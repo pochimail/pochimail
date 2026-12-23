@@ -1,4 +1,3 @@
-/** Content-Security-Policy for the renderer. Production is strict: no remote origin, no inline script, no network (data arrives over the MessagePort). */
 export const buildCsp = (options: { dev: boolean }): string => {
   const directives: Record<string, string[]> = {
     "default-src": ["'none'"],

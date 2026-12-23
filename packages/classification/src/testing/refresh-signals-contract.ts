@@ -86,7 +86,6 @@ const refreshChecks: readonly Check<SignalsHarness>[] = [
   }),
 ];
 
-/** What keeps the stored signals current, shared by both stores. */
 export function refreshSignalsContract(make: () => SignalsHarness | Promise<SignalsHarness>): void {
   registerContract("Refresh signals", refreshChecks, make);
 }

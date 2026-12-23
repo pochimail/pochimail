@@ -21,7 +21,6 @@ const setup = (options: Partial<Parameters<typeof createLlmProvider>[0]> = {}) =
 const never = (llm: ReturnType<typeof setup>["llm"]) =>
   llm.completeJson({ prompt: "p", schema }, aborted());
 
-// The same cases run against the real model in llama-real.test.ts and against the fake in the classification package.
 llmProviderContract(() => setup().llm);
 jsonLlmProviderContract(() => setup().llm);
 

@@ -7,7 +7,6 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The last seven days for the Overview's quiet day, for all accounts or one: what came in and what was handled. */
 export class GetWeek {
   constructor(private readonly deps: { readonly uow: CleanupUnitOfWork; readonly clock: Clock }) {}
 

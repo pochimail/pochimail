@@ -5,7 +5,6 @@ import type { Notification, Notifier } from "@pochimail/workflows/ports/notifier
 
 export interface InMemoryNotifier extends Notifier {
   readonly faults: Faults<StorageError>;
-  /** Everything shown so far, in order. */
   sent(): readonly Notification[];
 }
 

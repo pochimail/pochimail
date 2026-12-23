@@ -26,6 +26,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Open by default so the content is rendered (and checked by axe) without a hover.
 export const Open: Story = { args: { open: true } };
 export const Closed: Story = {};

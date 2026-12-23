@@ -24,17 +24,10 @@ const BATCH = 100;
 const live = () => new AbortController().signal;
 
 export interface RunEvalOptions {
-  /** Any `Classifier`: the ground-truth stub today, the real one in M3. */
   readonly classifier: Classifier;
   readonly mailbox: GeneratedMailbox;
 }
 
-/**
- * Runs the real pipeline over a fixture mailbox (sync, then ClassifyBatch with `classifier`, then
- * DetectSignals) in memory and scores the result against the fixture's ground-truth labels.
- * Metadata only: bodies are never read or stored (D11), and the report holds counts and ratios,
- * never a subject, address or snippet.
- */
 export async function runEval({ classifier, mailbox }: RunEvalOptions): Promise<EvalReport> {
   const workspaceId = unwrap(WorkspaceId(mailbox.workspaceId));
   const clock = createFakeClock(new Date(FIXTURE_NOW));

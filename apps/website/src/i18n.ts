@@ -6,7 +6,6 @@ import { ja } from "./messages/ja.ts";
 
 const catalogs: Readonly<Record<UserLocale, Readonly<Record<SiteKey, string>>>> = { en, fr, ja };
 
-/** The site's own copy, kept apart from the app's catalogs. `{name}` placeholders are filled from `values`. */
 export const t = (
   locale: UserLocale,
   key: SiteKey,

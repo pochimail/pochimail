@@ -179,7 +179,6 @@ it("removal still wipes the credential when the provider cannot be reached (guar
   });
   const revoker = createOAuthRevoker({
     configs: {
-      // Loopback port 1: never a real provider host, and unreachable by design.
       google: { ...oauthProviderConfig("google"), revokeUrl: "http://127.0.0.1:1/revoke" },
     },
     fetch: async () => {

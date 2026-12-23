@@ -3,8 +3,6 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ok } from "@pochimail/kernel/result";
 import { z } from "zod";
 
-// The date shape is checked by `refine`, which the JSON schema leaves out: with node-llama-cpp 3.22.3 a grammar built from
-// `anyOf: [{type: "string", pattern}, {type: "null"}]` makes the model answer null every time, while `type: ["string", "null"]` works.
 export const deadlineSchema = z.object({
   deadline: z
     .string()
@@ -13,18 +11,12 @@ export const deadlineSchema = z.object({
 });
 
 export interface DeadlineInput {
-  /** What the cheaper layers already decided and saw: they come before the text so a short prompt can stop there. */
   readonly type: string;
   readonly signals: readonly string[];
-  /** Day the message arrived, `YYYY-MM-DD`: a date written without a year is read against it. */
   readonly received: string;
   readonly text: string;
 }
 
-/**
- * Characters of the email the model reads. The context is 2048 tokens and holds the system prompt, the answer and this
- * text; a thousand characters is under ~1500 tokens in every script we support, and the deadline sits near the top.
- */
 export const MAX_TEXT_CHARS = 1000;
 
 const systemPrompt = (year: string): string =>
@@ -49,7 +41,6 @@ const monthNames = (month: number): string[] =>
     ),
   );
 
-/** A date the model returns must be written in the source: its day and month as numbers (`3/4`, `3月4日`) or as a month name. */
 export const dateAppearsIn = (date: string, text: string): boolean => {
   const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   const real = new Date(Date.UTC(year, month - 1, day));
@@ -66,11 +57,6 @@ export const dateAppearsIn = (date: string, text: string): boolean => {
 
 const DAY_MS = 86_400_000;
 
-/**
- * A date written without a year is read against the day the message arrived. The model may still put it in the
- * received year ("January 5" in a December mail): a year the text does not write and a date far in the past of the mail
- * can only mean the next one.
- */
 const nextOccurrence = (date: string, received: string, text: string): string => {
   const [year] = date.split("-");
   if (text.includes(year as string)) return date;
@@ -78,7 +64,6 @@ const nextOccurrence = (date: string, received: string, text: string): string =>
   return pastDays > 180 ? `${Number(year) + 1}${date.slice(4)}` : date;
 };
 
-/** The deadline in the text, or `null` when there is none or the model named a date the text does not contain. */
 export const extractDeadline = async (
   llm: JsonLlmProvider,
   input: DeadlineInput,

@@ -79,9 +79,6 @@ export const llmProviderChecks: readonly Check<LlmProvider>[] = [
 
 const yesNo = z.object({ answer: z.enum(["yes", "no"]) });
 
-/**
- * The harness answers `{"answer":"yes"}` to the prompt below (a fake queues it; a real model is asked for it).
- */
 export const JSON_CONTRACT_PROMPT =
   'Is the sky blue? Answer with JSON: {"answer":"yes"} or {"answer":"no"}.';
 

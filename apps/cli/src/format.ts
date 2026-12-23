@@ -6,7 +6,6 @@ import { SEED } from "./scenario.ts";
 const n = (value: number) => value.toLocaleString("en-US");
 const ratio = (value: number) => value.toFixed(2);
 
-/** The printed summary: counts and ratios only, never a subject, address or snippet. */
 export function formatSummary(dataset: string, r: ScenarioResult): string[] {
   const { summary, scan, eval: ev } = r;
   const lines = [
@@ -41,7 +40,6 @@ function count(outcomes: readonly { status: string }[], status: string): number 
   return outcomes.filter((o) => o.status === status).length;
 }
 
-/** Anything that should make the command fail: a stage left work behind, or an outcome went wrong. */
 export function problems(r: ScenarioResult): string[] {
   const found: string[] = [];
   if (r.scan.deferred > 0)

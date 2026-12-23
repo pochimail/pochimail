@@ -21,8 +21,7 @@ type Account = { readonly id: string; readonly provider: string; readonly displa
 
 const GROUPS: readonly AgeGroup[] = ["older", "week", "today"];
 
-/** One sender: its domain, account and emails, how long it has waited, and Open in Gmail for a Google account. */
-function SenderRow({
+export function SenderRow({
   row,
   account,
   showAccount,
@@ -31,7 +30,6 @@ function SenderRow({
 }: {
   readonly row: WaitingSender;
   readonly account: Account | undefined;
-  /** Several accounts are listed, so each row names its own. */
   readonly showAccount: boolean;
   readonly now: number;
   readonly t: T;
@@ -76,7 +74,6 @@ function SenderRow({
   );
 }
 
-/** The senders grouped by how long they have waited, oldest group first. */
 function SenderGroups({
   rows,
   accounts,
@@ -87,7 +84,6 @@ function SenderGroups({
   readonly rows: readonly WaitingSender[];
   readonly accounts: readonly Account[];
   readonly showAccount: boolean;
-  /** The worker's clock, so ages agree with the Overview. */
   readonly now: number;
   readonly t: T;
 }) {
@@ -119,18 +115,12 @@ function SenderGroups({
   });
 }
 
-/**
- * Who an attention row counts, across the selected accounts, oldest first: domain, account, emails and age only
- * (ADR 0014). A Google sender opens its emails in Gmail by search; others are listed without the button.
- */
 export function WaitingSheet({
   filter,
   description,
   onClose,
 }: {
-  /** The open row's filter; null while the sheet is closed. */
   readonly filter: AttentionFilter | null;
-  /** The row's own sentence, so the sheet says the Overview's number. */
   readonly description: string | undefined;
   readonly onClose: () => void;
 }) {
@@ -140,7 +130,7 @@ export function WaitingSheet({
   const { pages, rows, asOf } = useWaitingSenders(shown, accountIds, filter !== null);
   return (
     <Sheet open={filter !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="@min-phone:max-w-xl">
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>{t(`waiting.title.${shown}`)}</SheetTitle>
           <SheetDescription>{description ?? t("waiting.note")}</SheetDescription>
@@ -152,7 +142,11 @@ export function WaitingSheet({
           ready={
             rows &&
             (asOf === undefined || rows.length === 0 ? (
-              <EmptyState title={t("waiting.empty.title")} description={t("waiting.empty.body")} />
+              <EmptyState
+                object="tray"
+                title={t("waiting.empty.title")}
+                description={t("waiting.empty.body")}
+              />
             ) : (
               <div className="flex min-w-0 flex-col gap-4">
                 <SenderGroups

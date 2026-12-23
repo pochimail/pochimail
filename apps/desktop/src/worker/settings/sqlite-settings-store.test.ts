@@ -69,3 +69,25 @@ it("a corrupt row reads as the defaults without a write and is replaced by the n
   expect(updated).toEqual({ ...DEFAULT_APP_SETTINGS, autonomy: "autopilot" });
   expect(unwrap(await settings.get(workspace))).toEqual(updated);
 });
+
+// Guards: a row saved with the removed Motion and Scenes settings failing to load, or carrying them into the next save.
+it("a row with the removed motion and scenes keys loads and the next update drops them", async () => {
+  const storage = freshStorage();
+  const workspace = "ws-1" as WorkspaceId;
+  unwrap(
+    await createSqliteSettingsRepository(storage).save(workspace, {
+      ...DEFAULT_APP_SETTINGS,
+      theme: "dark",
+      motion: "reduced",
+      scenes: false,
+    }),
+  );
+  const logger = { warn: vi.fn(), child: () => logger } as unknown as Logger;
+  const settings = new ManageSettings({ store: createSqliteSettingsStore(storage), logger });
+
+  expect(unwrap(await settings.get(workspace))).toEqual({ ...DEFAULT_APP_SETTINGS, theme: "dark" });
+  unwrap(await settings.update(workspace, { notifications: false }));
+  expect(
+    storage.writer.prepare("SELECT data FROM settings WHERE workspace_id = ?").get(workspace),
+  ).toEqual({ data: expect.not.stringMatching(/"motion"|"scenes"/) });
+});

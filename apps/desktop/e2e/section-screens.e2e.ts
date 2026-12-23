@@ -12,7 +12,6 @@ const SIZES = [
   { width: 720, height: 560 },
 ] as const;
 
-/** Connects the demo account, starts the first scan and waits for it to end (or not, for the empty section). */
 async function connected(options: {
   readonly colorScheme: ColorScheme;
   readonly size: { readonly width: number; readonly height: number };
@@ -35,14 +34,13 @@ async function connected(options: {
       "done",
       { timeout: 240_000 },
     );
-  // The 720px window shows the sidebar as an icon rail: open the section by its route.
   await running.open("/type/newsletter");
   return running;
 }
 
 for (const colorScheme of COLOR_SCHEMES) {
   for (const size of SIZES) {
-    // Guards: an unintended change to a section's map, list or plan bar at this window size and colour scheme.
+    // Guards: an unintended change to a section's list or plan bar at this window size and colour scheme.
     test(`newsletters at ${size.width}x${size.height}, ${colorScheme}`, async () => {
       const running = await connected({
         colorScheme,
@@ -53,20 +51,14 @@ for (const colorScheme of COLOR_SCHEMES) {
       const { page } = running;
       const line = page.locator('[data-slot="scan-status-line"]');
       try {
-        for (const view of ["map", "list"] as const) {
-          await page.getByRole("tab", { name: copy(`section.view.${view}`) }).click();
-          await expect(
-            page.getByRole("region", { name: copy("section.plan.label") }),
-          ).toBeVisible();
-          await settledSection(page);
-          // A clicked tab keeps the keyboard focus ring; the picture is of the screen at rest.
-          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-          await expect
-            .soft(page)
-            .toHaveScreenshot(`section-${view}-${size.width}x${size.height}-${colorScheme}.png`, {
-              mask: [line],
-            });
-        }
+        await expect(page.getByRole("region", { name: copy("section.plan.label") })).toBeVisible();
+        await settledSection(page);
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await expect
+          .soft(page)
+          .toHaveScreenshot(`section-list-${size.width}x${size.height}-${colorScheme}.png`, {
+            mask: [line],
+          });
         expect(running.problems).toEqual([]);
       } finally {
         await running.close();
@@ -75,8 +67,8 @@ for (const colorScheme of COLOR_SCHEMES) {
   }
 }
 
-// Guards: an empty section that shows a map, groups or a plan with nothing in them.
-test("an empty section", async () => {
+// Guards: an opened move that shows groups, a plan or an empty state before the first read ends.
+test("an opened move during the first read", async () => {
   const running = await connected({
     colorScheme: "light",
     size: SIZES[0],
@@ -84,8 +76,9 @@ test("an empty section", async () => {
     scanEnds: false,
   });
   try {
-    await expect(running.page.getByText(copy("state.emptyCategory.title"))).toBeVisible();
-    await expect(running.page).toHaveScreenshot("section-empty-light.png", {
+    await expect(running.page.getByText(copy("cleanup.reading.title", { count: 0 }))).toBeVisible();
+    await expect(running.page.getByRole("checkbox")).toHaveCount(0);
+    await expect(running.page).toHaveScreenshot("section-reading-light.png", {
       mask: [running.page.locator('[data-slot="scan-status-line"]')],
     });
     expect(running.problems).toEqual([]);

@@ -10,7 +10,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A screen that needs no worker: its heading is all this test reads. */
 function Screen() {
   return <PageHeading title={useT()("documents.title")} />;
 }

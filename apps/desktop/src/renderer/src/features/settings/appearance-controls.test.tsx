@@ -13,7 +13,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Only the RPC boundary is faked: the real App, router, controller and I18nProvider render. */
 function renderSettings() {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
   const { port1, port2 } = new MessageChannel();

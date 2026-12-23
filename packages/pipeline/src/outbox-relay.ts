@@ -10,24 +10,15 @@ export interface OutboxRelayDeps {
   readonly store: OutboxStore;
   readonly bus: EventBus<EventEnvelope>;
   readonly queue: JobQueue;
-  /** Rows read per round trip. Default 100. */
   readonly batchSize?: number;
 }
 
 export interface DrainReport {
-  /** Rows published or enqueued and marked delivered, including `rejected`. */
   readonly delivered: number;
-  /** Events the bus refused as invalid: marked delivered so one poison row cannot block the rest. */
   readonly rejected: number;
 }
 
 export interface OutboxRelay {
-  /**
-   * Delivers every committed, undelivered row in append order, then marks each delivered
-   * AFTER the bus (or queue) accepted it. A crash between the two re-delivers that one row on
-   * the next `drain`: at-least-once, so handlers dedupe on `event.id` and job enqueue is
-   * idempotent by key. Stops at the first storage error, leaving the rest for the next drain.
-   */
   drain(signal?: CancelSignal): AsyncResult<DrainReport, StorageError>;
 }
 

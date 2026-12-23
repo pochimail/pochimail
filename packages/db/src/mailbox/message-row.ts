@@ -7,10 +7,6 @@ import { flag, json, placeholderAddress, text } from "../shared/values.ts";
 export const MESSAGE_COLUMNS =
   "workspace_id, id, account_id, thread_id, sender_hash, received_at, has_list_unsubscribe, opened, size, saved_count, saved_size, archived, topic_ids, suspicious_reason_code, suspicious_confidence, category";
 
-/**
- * A row holds codes and counts, the suspicious flag among them; subject, addresses, recipients and
- * snippet come from the cache.
- */
 export const messageOf = (r: Row, cache: DisplayFieldsCache): Message => {
   const ws = text(r.workspace_id);
   const id = text(r.id);
@@ -32,7 +28,6 @@ export const messageOf = (r: Row, cache: DisplayFieldsCache): Message => {
     ...(r.size === null ? {} : { size: r.size }),
     ...(r.saved_count === null ? {} : { savedCount: r.saved_count }),
     ...(r.saved_size === null ? {} : { savedSize: r.saved_size }),
-    // NULL is unknown (a row stored before the action log said anything); only 0/1 are facts.
     ...(r.archived === null ? {} : { archived: flag(r.archived) }),
     topicIds: json(r.topic_ids),
     ...(suspicious === undefined ? {} : { suspicious }),

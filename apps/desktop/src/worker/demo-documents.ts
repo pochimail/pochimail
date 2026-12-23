@@ -12,10 +12,8 @@ import { DEMO_SEED } from "#shared/demo.ts";
 import { demoScanPng } from "./demo-scan-png.ts";
 import type { DocumentAdapters } from "./documents/document-procedures.ts";
 
-/** What the demo's Documents hold when nothing else is asked: a handful, and a library with many issuers and three years. */
 export const DEMO_DOCUMENT_COUNT = { small: 24, full: 2_400 } as const;
 
-/** Folders the demo starts with: a default and a folder of its own for three kinds. */
 export const DEMO_DOCUMENT_FOLDERS: DocumentFolders = {
   default: "~/Documents/Pochimail",
   kinds: {
@@ -24,6 +22,8 @@ export const DEMO_DOCUMENT_FOLDERS: DocumentFolders = {
     id: "~/Documents/IDs",
   },
 };
+
+export const DEMO_CHOSEN_FOLDER = `/Users/demo/${"Archives_and_old_statements/".repeat(6)}Scanned_papers_kept`;
 
 const FIRST = [
   "Harbor",
@@ -54,7 +54,6 @@ const SECOND = [
   "Air",
 ] as const;
 
-/** How many of each hundred documents are of a kind, and the file name the kind's keyword goes in: IDs are scans, Other mixes types, the rest PDFs. */
 const MIX: readonly {
   kind: DocumentKind;
   share: number;
@@ -81,13 +80,11 @@ interface DemoDocument {
   readonly layout: number;
 }
 
-/** The demo's files other than scans and PDFs: only their type and a few bytes matter. */
 const OTHER_FILES = {
   xlsx: { base: "spreadsheet" as const, mimeType: "application/vnd.ms-excel" },
   zip: { base: "archive" as const, mimeType: "application/zip" },
 };
 
-/** What the demo's provider and folder hold for a file: a scan or a logo is a picture, the rest only need to be files. */
 const fileOf = (each: DemoDocument) => {
   const extension = each.name.slice(each.name.lastIndexOf(".") + 1);
   if (extension === "png")
@@ -103,7 +100,6 @@ const fileOf = (each: DemoDocument) => {
   return { base: "pdf" as const, mimeType: "application/pdf", extension, bytes };
 };
 
-/** The kind whose share of a hundred covers `roll`. */
 function mixAt(roll: number) {
   let covered = 0;
   for (const entry of MIX) {
@@ -113,7 +109,6 @@ function mixAt(roll: number) {
   return MIX[0] as (typeof MIX)[number];
 }
 
-/** A small repeatable random source: the same demo every time. */
 function randomFrom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -125,7 +120,6 @@ function randomFrom(seed: number): () => number {
   };
 }
 
-/** `count` invented documents: kinds in a fixed mix, issuers from a pool that grows with the count, over up to three years ending at the fixture's today. */
 export function demoDocumentList(count: number): DemoDocument[] {
   const random = randomFrom(DEMO_SEED + count);
   const now = new Date(FIXTURE_NOW);
@@ -156,16 +150,13 @@ export function demoDocumentList(count: number): DemoDocument[] {
   });
 }
 
-/** Messages recorded per call: the demo reads its library at once instead of a batch at a time. */
 const RECORD_CHUNK = 5_000;
 
 const hex = (n: number) => n.toString(16).padStart(64, "0");
 
-/** The sender names the demo's mail provider answers for the documents' messages, so a row shows "Harbor Energy". */
 export const demoDisplayFields = (documents: readonly DemoDocument[]) =>
   documents.map((each) => ({ id: each.messageId, sender: each.issuer, domain: each.domain }));
 
-/** Marks a third of the first few thousand documents as saved: their files are in the folder, so a scan can be drawn. */
 async function saveSome(
   deps: {
     readonly workspaceId: WorkspaceId;
@@ -198,16 +189,11 @@ async function saveSome(
       sha256: hex(at),
       destination,
       path,
-      tidyRun: null,
       savedAt: each.receivedAt,
     });
   }
 }
 
-/**
- * The demo's Documents on the first account: read already (their kinds are the ones their names tell: a test checks), a third of the first few thousand saved with their
- * files on the device, the rest only in the demo's mail. Files are written to a folder that exists only in memory.
- */
 export async function createDemoDocuments(options: {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId | undefined;
@@ -267,6 +253,6 @@ export async function createDemoDocuments(options: {
     catalog,
     attachments: source,
     writer,
-    chooseFolder: async () => "/Demo/Documents",
+    chooseFolder: async () => DEMO_CHOSEN_FOLDER,
   };
 }

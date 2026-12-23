@@ -2,7 +2,6 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { OverviewView } from "./overview-state.ts";
 
-/** What replaces the figures: a failed read, no account to read, or an account whose mail has not arrived yet (the sidebar's status line is where a scan starts). */
 export function NoFiguresState({
   view,
   t,
@@ -16,15 +15,18 @@ export function NoFiguresState({
 }) {
   const copy = {
     error: {
+      object: "door",
       title: t("overview.worker.unavailable"),
       action: { label: t("overview.retry"), onClick: onRetry },
     },
     empty: {
+      object: "mailbox",
       title: t("overview.empty.title"),
       description: t("overview.empty.description"),
       action: { label: t("overview.empty.action"), onClick: onConnect },
     },
     syncing: {
+      object: "pigeonholes",
       title: t("overview.syncing.title"),
       description: t("overview.syncing.description"),
     },

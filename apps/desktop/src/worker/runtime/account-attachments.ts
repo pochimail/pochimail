@@ -6,7 +6,6 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err } from "@pochimail/kernel/result";
 
-/** Reads attachments through the provider of the account they belong to; an account that is gone has none to read. */
 export const createAccountAttachments = (deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: AccountsUnitOfWork;

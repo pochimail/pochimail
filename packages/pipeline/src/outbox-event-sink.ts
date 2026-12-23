@@ -4,7 +4,6 @@ import type { EventSink } from "@pochimail/kernel/event-sink";
 import { ok } from "@pochimail/kernel/result";
 import type { OutboxEntry } from "./outbox.ts";
 
-/** Publishes domain events as event entries of the outbox, in order, inside its transaction. */
 export function eventSinkOver(outbox: {
   append(entry: OutboxEntry): AsyncResult<void, StorageError>;
 }): EventSink {

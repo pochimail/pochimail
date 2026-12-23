@@ -7,8 +7,6 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SenderStats } from "@pochimail/mailbox/model/sender-stats";
 import type { Thread } from "@pochimail/mailbox/model/thread";
 
-// Fake data only: every address is on example.com and every text is invented.
-
 export const WS_A = "ws-a" as WorkspaceId;
 export const WS_B = "ws-b" as WorkspaceId;
 export const ACCOUNT_1 = "acc-1" as AccountId;
@@ -38,7 +36,6 @@ export const makeIncomingMessage = (
   to: ["owner@example.com"],
   subject: `Subject ${n}`,
   snippet: `Snippet ${n}`,
-  // Later numbers are more recent, so ordering assertions are easy to read.
   receivedAt: new Date(Date.UTC(2026, 0, 1) + n * 60_000).toISOString(),
   hasListUnsubscribe: false,
   opened: false,

@@ -32,7 +32,6 @@ export const secretStoreChecks: readonly Check<SecretStore>[] = [
   ),
 ];
 
-/** Contract for any `SecretStore`. `make` returns a fresh, empty store. */
 export function secretStoreContract(make: () => SecretStore | Promise<SecretStore>): void {
   registerContract("SecretStore contract", secretStoreChecks, make);
 }

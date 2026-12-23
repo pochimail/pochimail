@@ -20,15 +20,12 @@ type Saved = Pick<AppSettings, "autonomy" | "capabilities">;
 
 type Options = {
   failSave?: boolean;
-  /** Accounts whose scan.start fails the first time it is called. */
   failScanOnce?: string[];
-  /** settings.get fails this many times before answering. */
   settingsFailures?: number;
-  /** Hold the real save/scan calls so the pose can be observed mid-flight. */
   holdSave?: boolean;
   holdScan?: boolean;
-  /** What `models.status` answers; unavailable (nothing to show) by default. */
   models?: ModelsStatus;
+  address?: string;
 };
 
 const harness = (opts: Options = {}) => {
@@ -63,14 +60,13 @@ const harness = (opts: Options = {}) => {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
-      "device.name": () => "Mac" as const,
       "models.status": () => opts.models ?? UNAVAILABLE_STATUS,
       "models.retry": () => {
         calls.push("models.retry");
         return undefined;
       },
       "accounts.list": () => [
-        { id: "acc-1", provider: "google" as const, displayName: "a@example.test" },
+        { id: "acc-1", provider: "google" as const, displayName: opts.address ?? "a@example.test" },
         { id: "acc-2", provider: "microsoft" as const, displayName: "b@example.test" },
       ],
       "overview.get": () => ({
@@ -140,7 +136,6 @@ const harness = (opts: Options = {}) => {
   };
 };
 
-// The first render of the app loads its lazy screens; pay for that once, here, so no test's own wait depends on a cold machine.
 beforeAll(async () => {
   harness();
   await screen.findAllByRole("checkbox", {}, { timeout: 30_000 });
@@ -155,20 +150,30 @@ describe("Setup screen", () => {
     expect(boxes).toHaveLength(4);
     for (const box of boxes) expect(box.getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Connected." })).toBeTruthy();
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Connected: a@example.test" }),
-    ).toBeTruthy();
+      screen.getByText("a@example.test is ready. What should I help with?").getAttribute("title"),
+    ).toBe("a@example.test");
     expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
     expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
     expect(screen.getByText("You can use the app while I read.")).toBeTruthy();
   });
 
+  // Guards: a 70-character address that runs out of the masthead instead of wrapping.
+  it("wraps a 70-character address anywhere inside the greeting", async () => {
+    const address = `${"a".repeat(57)}@example.test`;
+    harness({ address });
+    const greeting = await screen.findByTitle(address);
+    expect(address).toHaveLength(70);
+    expect(greeting.className).toContain("wrap-anywhere");
+  });
+
   // Guards: step dots hidden from screen readers, so the step list has no label or current step.
-  it("reads the steps as a list labelled Step 2 of 3 with the current step marked", async () => {
+  it("reads the steps as a list labelled Step 2 of 2 with the current step marked", async () => {
     harness();
-    const steps = await screen.findByRole("list", { name: "Step 2 of 3" });
+    const steps = await screen.findByRole("list", { name: "Step 2 of 2" });
     const items = within(steps).getAllByRole("listitem");
-    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step", null]);
+    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step"]);
   });
 
   it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
@@ -183,9 +188,9 @@ describe("Setup screen", () => {
 
   it("shows saving, then reading while the real save and scan-start calls run (guards unused poses)", async () => {
     const h = harness({ holdSave: true, holdScan: true });
-    const pose = () => document.querySelector('[data-slot="mascot"]')?.getAttribute("data-pose");
+    const pose = () => document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose");
     fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
-    await waitFor(() => expect(pose()).toBe("saving"));
+    await waitFor(() => expect(pose()).toBe("docs"));
     h.releaseSave();
     await waitFor(() => expect(pose()).toBe("reading"));
     h.releaseScan();
@@ -256,7 +261,7 @@ describe("Setup screen", () => {
         models: [],
       },
     });
-    const region = await screen.findByRole("status");
+    const region = await screen.findByRole("status", { name: /brain ready/ });
     expect(region.textContent).toContain("Getting Pochi's brain ready");
     expect(region.textContent).toMatch(/1\.2 GB left/);
     expect(region.textContent).toContain("A few minutes");
@@ -282,7 +287,7 @@ describe("Setup screen", () => {
         models: [],
       },
     });
-    const region = await screen.findByRole("status");
+    const region = await screen.findByRole("status", { name: /brain ready/ });
     expect(region.textContent).toContain("Getting Pochi's brain ready");
     expect(region.textContent).not.toMatch(
       /small local model|stronger local model|uses simple rules on this computer/,

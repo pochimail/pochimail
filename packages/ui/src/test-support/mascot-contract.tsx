@@ -1,4 +1,5 @@
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
+import { POSES, type PochiPose } from "@pochimail/ui/illustrations/pochi";
 import type * as React from "react";
 import { expect, it } from "vitest";
 import {
@@ -6,13 +7,12 @@ import {
   MASCOT_BREATHING_DURATION_MS,
   MASCOT_FOUND_DURATION_MS,
   Mascot,
-  type MascotPose,
   MascotProvider,
 } from "../components/mascot";
 
 export type MascotRender = (element: React.ReactElement) => string;
 
-const POSES: readonly MascotPose[] = ["default", "happy", "reading", "saving", "night"];
+const POSE_NAMES = Object.keys(POSES).filter((name): name is PochiPose => name in POSES);
 
 function stubReducedMotion(matches: boolean): () => void {
   if (typeof window === "undefined") return () => {};
@@ -33,24 +33,26 @@ function stubReducedMotion(matches: boolean): () => void {
 }
 
 export function mascotBehaviorContract(render: MascotRender): void {
-  it("guards still mascot when Animations preference is off", () => {
+  it("guards a mascot that moves, or stops breathing, when Animations preference is off", () => {
     const html = render(
       <MotionProvider animations={false}>
-        <Mascot pose="default" />
+        <Mascot pose="idle" />
       </MotionProvider>,
     );
-    expect(html).not.toMatch(/animate-pochi-(breathe|blink|found)/);
+    expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+    expect(html).toContain("animate-pochi-breathe");
   });
 
-  it("guards still mascot when prefers-reduced-motion is active", () => {
+  it("guards a mascot that moves, or stops breathing, when prefers-reduced-motion is active", () => {
     const restore = stubReducedMotion(true);
     try {
       const html = render(
         <MascotProvider>
-          <Mascot pose="default" />
+          <Mascot pose="idle" />
         </MascotProvider>,
       );
-      expect(html).not.toMatch(/animate-pochi-(breathe|blink|found)/);
+      expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+      expect(html).toContain("animate-pochi-breathe");
     } finally {
       restore();
     }
@@ -63,27 +65,25 @@ export function mascotBehaviorContract(render: MascotRender): void {
       </MascotProvider>,
     );
     expect(html).not.toContain('data-slot="mascot"');
-    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<svg");
     expect(html).toContain('data-slot="mascot-placeholder"');
     expect(html).toContain("invisible");
   });
 
-  it("guards wrong motion timings by exposing Motion.dc.html values as constants", () => {
+  it("guards wrong motion timings by exposing the catalog values as constants", () => {
     expect(MASCOT_BREATHING_DURATION_MS).toBe(4200);
     expect(MASCOT_BLINK_DURATION_MS).toBe(5300);
     expect(MASCOT_FOUND_DURATION_MS).toBe(620);
   });
 
-  it("guards decorative mascot announcing itself by defaulting to empty alt text", () => {
-    const html = render(<Mascot pose="default" />);
-    expect(html).toMatch(/alt=""/);
+  it("guards decorative mascot announcing itself by staying hidden from assistive tech", () => {
+    const html = render(<Mascot pose="idle" />);
+    expect(html).toMatch(/data-slot="mascot"[^>]*aria-hidden="true"/);
   });
 
-  it("guards missing pose render paths by rendering every existing pose", () => {
-    for (const pose of POSES) {
-      const html = render(<Mascot pose={pose} />);
-      expect(html).toContain(`data-pose="${pose}"`);
-      expect(html).toMatch(new RegExp(`pochi-${pose}\\.png`));
-    }
+  it.each(POSE_NAMES)("guards a missing %s pose by drawing it as the SVG build", (pose) => {
+    const html = render(<Mascot pose={pose} />);
+    expect(html).toContain(`data-pose="${pose}"`);
+    expect(html).toMatch(new RegExp(`<svg[^>]*data-pose="${pose}"`));
   });
 }

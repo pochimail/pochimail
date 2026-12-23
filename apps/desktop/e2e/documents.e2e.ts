@@ -1,9 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { DEMO_CHOSEN_FOLDER } from "#worker/demo-documents.ts";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 
+const pastTheWindow = (page: Page) =>
+  page.evaluate(() => [
+    ...[...document.querySelectorAll("main *, [role=dialog] *")]
+      .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 0.5)
+      .map((element) => element.getAttribute("data-slot") ?? element.tagName),
+    ...(document.documentElement.scrollWidth > window.innerWidth ? ["scrolls sideways"] : []),
+  ]);
+
 // Guards: a Documents screen that counts nothing, saves without showing where each kind goes, or leaves a saved kind looking unsaved.
-// The demo worker writes in memory; the disk write itself is covered by the worker's tests.
 test("Documents shows the kinds, confirms by destination, saves and says they are copies", async () => {
   const running = await launchApp();
   const { page } = running;
@@ -30,7 +38,7 @@ test("Documents shows the kinds, confirms by destination, saves and says they ar
 });
 
 // Guards: a saved scan never drawn under the strict CSP, or a PDF drawn at all.
-test("Documents draws a saved scan on this device and shows a PDF's glyph", async () => {
+test("Documents draws a saved scan on this device and never a PDF", async () => {
   const running = await launchApp();
   const { page } = running;
   try {
@@ -39,7 +47,9 @@ test("Documents draws a saved scan on this device and shows a PDF's glyph", asyn
     await expect(drawn).toBeVisible({ timeout: 15_000 });
     expect(await drawn.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole("button", { name: /^Invoices \d/u }).click();
-    await expect(page.locator('[data-slot="doc-glyph"]').first()).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: copy("documents.pane.title") }),
+    ).toBeVisible();
     await expect(page.locator('[data-slot="doc-preview"] img')).toHaveCount(0);
     expect(running.problems).toEqual([]);
   } finally {
@@ -75,17 +85,68 @@ test("Documents fits a 720 window without scrolling sideways, down to the issuer
     const issuers = page.getByRole("heading", { name: copy("documents.issuers.title") });
     await issuers.scrollIntoViewIfNeeded();
     await expect(issuers).toBeInViewport();
-    const past = await page.evaluate(() =>
-      [...document.querySelectorAll("main *")]
-        .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 0.5)
-        .map((element) => element.getAttribute("data-slot") ?? element.tagName),
-    );
-    expect(past).toEqual([]);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    expect(await pastTheWindow(page)).toEqual([]);
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();
   }
 });
+
+// Guards: a long folder path that pushes the screen sideways or hides Change, and a Change that also picks its card.
+for (const size of [
+  { width: 720, height: 560 },
+  { width: 1024, height: 768 },
+] as const) {
+  test(`Documents keeps a 200-character folder within a ${size.width} window, and the whole card picks its kind`, async () => {
+    const folder = DEMO_CHOSEN_FOLDER;
+    const running = await launchApp({ size });
+    const { page } = running;
+    try {
+      await page.waitForFunction((want) => innerWidth === want, size.width);
+      await running.open("/documents");
+      const payslips = page.getByRole("button", { name: /^Payslips \d/u });
+      const change = page.getByRole("button", {
+        name: copy("documents.change.for", { kind: copy("documents.kind.payslip") }),
+      });
+      await expect(payslips).toHaveAttribute("aria-pressed", "false");
+      await change.click();
+      const saving = copy("documents.folder.current", { folder });
+      await expect(page.getByText(saving)).toBeVisible();
+      await expect(payslips).toHaveAttribute("aria-pressed", "false");
+      await change.scrollIntoViewIfNeeded();
+      await expect(change).toBeInViewport({ ratio: 1 });
+      expect(await pastTheWindow(page)).toEqual([]);
+      const text = await page.getByText(saving).boundingBox();
+      if (text === null) throw new Error("the folder text has no box");
+      const at = { x: text.x + text.width / 2, y: text.y + text.height / 2 };
+      expect(
+        await page.evaluate(
+          ({ x, y }) => document.elementFromPoint(x, y)?.closest("[title]")?.getAttribute("title"),
+          at,
+        ),
+      ).toBe(saving);
+      await page.mouse.click(at.x, at.y);
+      await expect(payslips).toHaveAttribute("aria-pressed", "true");
+
+      await page
+        .getByRole("button", { name: /^Show the details of /u })
+        .first()
+        .click();
+      await expect(
+        page.getByRole("complementary").getByTitle(copy("documents.folder.current", { folder })),
+      ).toBeVisible();
+      expect(await pastTheWindow(page)).toEqual([]);
+
+      await page.getByRole("button", { name: copy("documents.default.pick") }).click();
+      await expect(page.getByTitle(folder, { exact: true })).toBeVisible();
+      expect(await pastTheWindow(page)).toEqual([]);
+
+      await page.getByRole("button", { name: /^Save all \d+$/u }).click();
+      await expect(page.getByRole("dialog").getByText(folder).first()).toBeVisible();
+      expect(await pastTheWindow(page)).toEqual([]);
+      expect(running.problems).toEqual([]);
+    } finally {
+      await running.close();
+    }
+  });
+}

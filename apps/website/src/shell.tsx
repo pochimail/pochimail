@@ -1,12 +1,10 @@
-import favicon from "@pochimail/ui/assets/mascot/pochi-default.png";
 import { Button } from "@pochimail/ui/components/button";
 import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { PageContext } from "./context.ts";
 import { t } from "./i18n.ts";
-import { LANGUAGE_NAMES, pagePath, USER_LOCALES } from "./site.ts";
+import { BASE_PATH, LANGUAGE_NAMES, pagePath, USER_LOCALES } from "./site.ts";
 
-/** The tokens switch to dark with a `.dark` class; the site follows the system. Runs before first paint, no network. */
 const DARK_CLASS = `const m=matchMedia("(prefers-color-scheme: dark)");const f=()=>document.documentElement.classList.toggle("dark",m.matches);f();m.addEventListener("change",f);`;
 
 const linkClass = "underline underline-offset-4 hover:text-muted-foreground";
@@ -66,7 +64,6 @@ function Header({ ctx }: { readonly ctx: PageContext }) {
   );
 }
 
-/** The document: head, skip link, header, main, footer. Pages fill `children`. */
 export function Shell({
   ctx,
   title,
@@ -90,7 +87,7 @@ export function Shell({
         {USER_LOCALES.map((code) => (
           <link key={code} rel="alternate" hrefLang={code} href={pagePath(code, page)} />
         ))}
-        <link rel="icon" href={favicon} type="image/png" />
+        <link rel="icon" href={`${BASE_PATH}favicon.svg`} type="image/svg+xml" />
         <script dangerouslySetInnerHTML={{ __html: DARK_CLASS }} />
         <link rel="stylesheet" href={ctx.cssHref} />
       </head>

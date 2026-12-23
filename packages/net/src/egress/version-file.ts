@@ -3,10 +3,8 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { HostAllowlist } from "./allowlist.ts";
 import { follow, type StreamFetch } from "./model-download.ts";
 
-/** `blocked`: host, scheme or redirect refused. `unreachable`: no answer, a bad status, or a body that is too large. */
 export type VersionFileError = "blocked" | "unreachable";
 
-/** The file is a few dozen bytes; anything bigger is not the file. */
 const MAX_BYTES = 4096;
 
 const readCapped = async (body: AsyncIterable<Uint8Array>): Promise<string | undefined> => {
@@ -20,10 +18,6 @@ const readCapped = async (body: AsyncIterable<Uint8Array>): Promise<string | und
   return Buffer.concat(chunks).toString("utf8");
 };
 
-/**
- * A plain GET of one small text file: no headers, no cookies, no identifiers. Every hop, the first and each redirect,
- * must be `https` on the allow-list without credentials, so a redirect to an unlisted host is refused. Logs hosts only.
- */
 export const createVersionFileReader = (options: {
   readonly allowlist: HostAllowlist;
   readonly fetch?: StreamFetch;

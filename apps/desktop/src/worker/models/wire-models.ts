@@ -14,10 +14,6 @@ import type { ModelsControl } from "./model-host-client.ts";
 import { modelsProcedures } from "./models-procedures.ts";
 import { createModelsWatch } from "./models-watch.ts";
 
-/**
- * Wires the watch to the bus: the models start when an account connects, and at launch when one already exists.
- * `emit` is attached once the handlers exist, which is what the screens listen to.
- */
 function watchModels(options: {
   readonly models: ModelsControl;
   readonly timer: Timer;
@@ -30,7 +26,6 @@ function watchModels(options: {
   readonly settings: ManageSettings;
 }) {
   const { uow, workspaceId, classifier, clock } = options;
-  /** Mail the rules-only pass left unsure gets a second look with the models, without a new full scan. */
   const reclassify = async (): Promise<void> => {
     const accounts = await new ListAccounts({ uow }).execute(workspaceId);
     if (!accounts.ok) return;
@@ -79,7 +74,6 @@ function watchModels(options: {
   };
 }
 
-/** The models' procedures, and the watch behind them when the host exists; `attach` hands the watch the emitter once the handlers do. */
 export function wireModels(options: {
   readonly models: ModelsControl | undefined;
   readonly timer: Timer;

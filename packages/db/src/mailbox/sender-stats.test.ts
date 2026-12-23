@@ -8,9 +8,9 @@ describe("sender stats", () => {
     const h = harness();
     const batch = [1, 2, 3, 4, 5, 6].map((n) => mail(n, { from: sender(n % 3) }));
     await put(h, batch);
-    await put(h, batch); // replay: changes nothing
-    await put(h, [mail(2, { from: sender(2), opened: true })]); // opened later
-    await put(h, [mail(3, { from: sender(2) })]); // moved to another sender
+    await put(h, batch);
+    await put(h, [mail(2, { from: sender(2), opened: true })]);
+    await put(h, [mail(3, { from: sender(2) })]);
     await put(h, [
       mail(4, { from: sender(1), receivedAt: new Date(T0 + 99 * 60_000).toISOString() }),
     ]);

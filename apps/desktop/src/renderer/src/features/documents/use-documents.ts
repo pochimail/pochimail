@@ -2,13 +2,13 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { SaveAnswer } from "./documents-view.ts";
 import { type Selection, saveBatches } from "./save-batches.ts";
 
-/** Reads the attachments of mail that has documents, a batch at a time until none is left, refreshing the counts as it goes. */
 async function readDocuments(
   client: RpcClient,
   accountIds: readonly string[],
@@ -26,15 +26,15 @@ async function readDocuments(
   return indexed;
 }
 
-/**
- * The Documents screen's data: the counts per kind with their folders, the folder choice, the save, and the reading of
- * emails not read yet. The last save's answer is told only while the counts are the ones it left: once they change, it is old news.
- */
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const { accountIds, loaded } = useSelectedAccounts();
+  const { accountIds, list, loaded } = useSelectedAccounts();
+  const providers = new Set(
+    list.filter((account) => accountIds.includes(account.id)).map((account) => account.provider),
+  );
   const key = queryKeys.documentKinds(accountIds);
+  const scanning = useScanStatus(accountIds).active;
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() });
 
   const kinds = useQuery({
@@ -68,6 +68,8 @@ export function useDocuments() {
 
   return {
     accountIds,
+    scanning,
+    provider: providers.size === 1 ? [...providers][0] : undefined,
     kinds,
     chooseFolder,
     save,

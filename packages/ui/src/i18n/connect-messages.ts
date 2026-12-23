@@ -1,6 +1,5 @@
 import { accountsMessages } from "./accounts-messages.ts";
 
-/** Connect screen copy per locale (the first step and Add account), with the account-management copy (reconnect, remove). Plain objects, so this file needs nothing from the catalogs that spread it in. */
 export const connectMessages = {
   en: {
     ...accountsMessages.en,
@@ -11,6 +10,15 @@ export const connectMessages = {
     },
     "connect.gmail": { text: "Continue with Gmail", params: [] },
     "connect.waiting": { text: "Waiting for you to sign in in your browser…", params: [] },
+    "connect.waiting.title": { text: "Over to your browser.", params: [] },
+    "connect.waiting.say": {
+      text: "I opened Google’s sign-in page. Approve there and come back; I’ll wait.",
+      params: [],
+    },
+    "connect.waiting.detail": {
+      text: "Your browser shows Google’s own page. When you approve, it comes back here by itself.",
+      params: [],
+    },
     "connect.cancelled": { text: "Sign-in was cancelled. Nothing was connected.", params: [] },
     "connect.failed": { text: "I couldn’t connect your account. Nothing was changed.", params: [] },
     "connect.notConfigured": { text: "This build has no Google sign-in set up.", params: [] },
@@ -28,6 +36,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.retry": { text: "Try again", params: [] },
+    "connect.already": {
+      text: "{address} is already connected. Pick another account, or open it.",
+      params: ["address"],
+    },
+    "connect.already.open": { text: "Open it", params: [] },
+    "connect.connected": { text: "Connected", params: [] },
     "connect.back": { text: "Back", params: [] },
     "connect.promises.heading": { text: "My promises", params: [] },
     "connect.promise.local.title": {
@@ -61,6 +75,15 @@ export const connectMessages = {
       text: "J’attends que vous vous connectiez dans votre navigateur…",
       params: [],
     },
+    "connect.waiting.title": { text: "À vous, dans le navigateur.", params: [] },
+    "connect.waiting.say": {
+      text: "J’ai ouvert la page de connexion de Google. Validez-y puis revenez ; je vous attends.",
+      params: [],
+    },
+    "connect.waiting.detail": {
+      text: "Votre navigateur affiche la page de Google. Quand vous validez, l’app reprend toute seule.",
+      params: [],
+    },
     "connect.cancelled": {
       text: "La connexion a été annulée. Aucun compte n’a été connecté.",
       params: [],
@@ -87,6 +110,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.retry": { text: "Réessayer", params: [] },
+    "connect.already": {
+      text: "{address} est déjà connecté. Choisissez un autre compte, ou ouvrez-le.",
+      params: ["address"],
+    },
+    "connect.already.open": { text: "L’ouvrir", params: [] },
+    "connect.connected": { text: "Connectés", params: [] },
     "connect.back": { text: "Retour", params: [] },
     "connect.promises.heading": { text: "Mes promesses", params: [] },
     "connect.promise.local.title": {
@@ -117,6 +146,15 @@ export const connectMessages = {
     },
     "connect.gmail": { text: "Gmailで続行", params: [] },
     "connect.waiting": { text: "ブラウザでのサインインをお待ちしています…", params: [] },
+    "connect.waiting.title": { text: "ブラウザで続けてください。", params: [] },
+    "connect.waiting.say": {
+      text: "Google のサインインページを開きました。そこで許可して戻ってきてください。お待ちしています。",
+      params: [],
+    },
+    "connect.waiting.detail": {
+      text: "ブラウザに Google のページが表示されます。許可すると自動でここに戻ります。",
+      params: [],
+    },
     "connect.cancelled": {
       text: "サインインはキャンセルされました。アカウントは接続されていません。",
       params: [],
@@ -143,6 +181,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.retry": { text: "もう一度試す", params: [] },
+    "connect.already": {
+      text: "{address} はすでに接続されています。別のアカウントを選ぶか、開いてください。",
+      params: ["address"],
+    },
+    "connect.already.open": { text: "開く", params: [] },
+    "connect.connected": { text: "接続済み", params: [] },
     "connect.back": { text: "戻る", params: [] },
     "connect.promises.heading": { text: "お約束", params: [] },
     "connect.promise.local.title": {

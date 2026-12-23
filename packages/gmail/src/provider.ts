@@ -35,17 +35,14 @@ export interface GmailProviderDeps extends Identity {
   readonly http: RateLimitedClient;
   readonly tokens: OAuthTokenSource;
   readonly sync?: GmailSyncOptions;
-  /** The one-click unsubscribe path; without it unsubscribe is refused. */
   readonly unsubscribe?: OneClickSender;
 }
 
 export interface GmailProvider extends MailReader<MailProviderError>, MailCommands {
-  /** Subject and snippet by id, for a screen; fetched live, never stored. Not part of any port yet. */
   fetchDisplayFields(
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<readonly DisplayFields[], MailProviderError>;
-  /** The attachments of these messages, read live and never stored (ADR 0014). */
   listAttachments(
     messageIds: readonly string[],
     signal: CancelSignal,
@@ -57,7 +54,6 @@ export interface GmailProvider extends MailReader<MailProviderError>, MailComman
   ): AsyncResult<Uint8Array, AttachmentSourceError>;
 }
 
-/** The Gmail API behind the mailbox and actions ports (OAuth sign-in lives in net). */
 export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
   const account: { id: AccountId } = { id: deps.accountId };
   const client = new GmailClient({ http: deps.http, tokens: deps.tokens, account });

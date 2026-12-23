@@ -9,22 +9,14 @@ import type { MailCommands, MailProviderError } from "../ports/mail-commands.ts"
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import type { ApplyActionItem } from "../use-cases/apply-action.ts";
 
-/**
- * What the suite needs from a mailbox + storage pair. Adapters (SQLite, real providers against
- * fixtures) implement it and run `describeActionUseCases` unchanged.
- */
 export interface ActionHarness {
   readonly uow: ActionsUnitOfWork;
   readonly provider: MailCommands;
   readonly clock: Clock;
   readonly ids: IdGenerator;
-  /** Mailbox state as the provider sees it. */
   isArchived(messageId: string): Promise<boolean>;
-  /** Number of mutations the provider actually performed (replays must not add any). */
   mutations(): number;
-  /** Makes the provider fail for every command touching one of these messages; an empty list heals it. */
   failFor(messageIds: readonly string[]): void;
-  /** Makes the next provider call, and only that one, fail with `error` without changing anything. */
   failNext(error: MailProviderError): void;
 }
 
@@ -34,7 +26,6 @@ export const signal: CancelSignal = {
   removeEventListener() {},
 };
 export const ws = unwrap(WorkspaceId("wsp_1"));
-/** A boot mark past every entry: lists all unresolved `pending` entries. */
 export const ALL_ENTRIES = Number.MAX_SAFE_INTEGER;
 export const confirmed: ApplyActionItem["authorization"] = {
   autonomy: "suggest",

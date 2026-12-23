@@ -1,4 +1,3 @@
-/** The website's own copy (the app's catalogs are not touched). `**bold**`, `` `code` `` and `[text](url)` are the only markup; `{repositoryUrl}` and `{privacyUrl}` are filled when a page renders. */
 export const en = {
   "meta.home.title": "Pochimail: a private assistant for your email",
   "meta.home.description":

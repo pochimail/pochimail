@@ -4,32 +4,67 @@ import { MOTION, MOTION_EASE } from "@pochimail/ui/lib/motion";
 import { describe, expect, it } from "vitest";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
-const board = read("../../../../docs/design/screens/source/Motion.dc.html");
+const clips = read("../../../../docs/design/screens/assets/s-motion.js");
+const kit = read("../../../../docs/design/screens/assets/kit.css");
 const css = read("../styles/globals.css");
+const design = read("../../../../docs/design.md");
 
 describe("motion catalog timings", () => {
-  // Guards: a constant drifting from the design board (the P5 source of truth) without anyone noticing.
-  it("every catalog timing and the easing appear in Motion.dc.html", () => {
-    const fromBoard = (re: RegExp) => Number(re.exec(board)?.[1]);
+  // Guards: a constant drifting from the screens reference without anyone noticing.
+  it("every catalog timing appears in the screens reference", () => {
+    const table = Object.fromEntries(
+      [...(/const M = \{([^}]+)\}/.exec(clips)?.[1] ?? "").matchAll(/(\w+): (\d+)/g)].map((m) => [
+        m[1],
+        Number(m[2]),
+      ]),
+    );
+    expect(table).toEqual({
+      press: MOTION.pressMs,
+      panel: MOTION.panelMs,
+      screen: MOTION.screenMs,
+      sheet: MOTION.sheetMs,
+      progress: MOTION.progressMs,
+      count: MOTION.countUpMs,
+      fold: MOTION.rowFoldMs,
+      toast: MOTION.toastMs,
+      undo: MOTION.undoMs,
+      hop: MOTION.presenceHopMs,
+      look: MOTION.presenceLookMs,
+      back: MOTION.presenceLookReturnMs,
+      pose: MOTION.presencePoseFadeMs,
+    });
+    const seconds = (name: string) =>
+      Number(new RegExp(`animation: ${name} ([\\d.]+)s`).exec(kit)?.[1]) * 1000;
+    expect(seconds("p-breathe")).toBe(MOTION.presenceBreathMs);
+    expect(seconds("p-breathe-slow")).toBe(MOTION.presenceSleepyBreathMs);
+    expect(seconds("p-sway")).toBe(MOTION.presenceSwayMs);
+    expect(seconds("p-blink")).toBe(MOTION.mascotBlinkMs);
+    expect(seconds("glide")).toBe(MOTION.scanGlideMs);
+    expect(seconds("shimmer")).toBe(MOTION.skeletonShimmerMs);
+    expect(kit).toContain(
+      `.space i { transition: width ${MOTION.storageBarMs}ms var(--ease-out); }`,
+    );
+    expect(kit).toContain(
+      `.space i.hatch { transition: width ${MOTION.storageBarMs}ms var(--ease-out) ${MOTION.storageBarHatchedDelayMs}ms; }`,
+    );
+    expect(Number(/opacity (\d+)ms, margin/.exec(clips)?.[1])).toBe(MOTION.rowFadeMs);
     expect(MOTION_EASE.replaceAll(" ", "")).toBe("cubic-bezier(0.22,1,0.36,1)");
-    expect(board).toContain(MOTION_EASE.replaceAll(" ", ""));
-    expect(fromBoard(/width: \{\{pct\}\}%; transition: width (\d+)ms/)).toBe(MOTION.progressMs);
-    expect(fromBoard(/\{\{bw0\}\}%[^"]*transition: width (\d+)ms/)).toBe(MOTION.storageBarMs);
-    expect(fromBoard(/transition: width \d+ms [^ ]+ (\d+)ms"/)).toBe(
-      MOTION.storageBarHatchedDelayMs,
+    expect(kit).toContain(`animation: p-found ${MOTION.mascotFoundMs}ms`);
+    expect(kit).toContain(`animation: drop ${MOTION.mailDropMs}ms`);
+    expect(kit).toContain(
+      `.p-flap-c { transform-origin: 120px 63px; transition: transform ${MOTION.flapMs}ms`,
     );
-    expect(fromBoard(/transition: max-height (\d+)ms/)).toBe(MOTION.rowFoldMs);
-    expect(fromBoard(/opacity (\d+)ms ease-out; \{\{rowStyle/)).toBe(MOTION.rowFadeMs);
-    expect(fromBoard(/transition: transform (\d+)ms/)).toBe(MOTION.switchMs);
-    expect(fromBoard(/const k = Math\.min\(1, \(Date\.now\(\) - t0\) \/ (\d+)\)/)).toBe(
-      MOTION.countUpMs,
+    expect(kit).toContain(
+      `.p-letter { transform: translateY(62px); transition: transform ${MOTION.letterMs}ms`,
     );
-    expect(fromBoard(/(\d+)ms<\/strong> summary sheet enter/)).toBe(MOTION.sheetMs);
-    expect(fromBoard(/(\d+)ms<\/strong> panels, steps, toasts/)).toBe(MOTION.panelMs);
-    expect(board).toContain(`${MOTION.pressMs}ms`);
-    expect(board).toContain(`${MOTION.mascotBreathingMs / 1000}s`);
-    expect(board).toContain(`${MOTION.mascotBlinkMs / 1000}s`);
-    expect(board).toContain(`${MOTION.mascotFoundMs}ms`);
+    expect(kit).toContain(`transition: left ${MOTION.switchMs}ms`);
+  });
+
+  // Guards: a v5 timing drifting from the design rules.
+  it("the v5 timings appear in design.md", () => {
+    expect(design).toContain(`flap ${MOTION.flapMs}ms, letter ${MOTION.letterMs}ms`);
+    expect(design).toContain(`(${MOTION.mailDropMs}ms, once)`);
+    expect(design).toContain(`(${MOTION.tickerSlotMs / 1000}s loop)`);
   });
 
   // Guards: CSS keyframe durations drifting from the constants the tests above pin to the board.
@@ -43,6 +78,14 @@ describe("motion catalog timings", () => {
     expect(Number(anim("screen-in"))).toBe(MOTION.screenMs);
     expect(Number(anim("finding-in"))).toBe(MOTION.panelMs);
     expect(Number(anim("pochi-found"))).toBe(MOTION.mascotFoundMs);
+    expect(
+      Number(/--animate-pochi-breathe: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
+      "pochi-breathe",
+    ).toBe(MOTION.mascotBreathingMs);
+    expect(Number(anim("mail-drop"))).toBe(MOTION.mailDropMs);
+    expect(Number(/--animate-slot: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000, "slot").toBe(
+      MOTION.tickerSlotMs,
+    );
     for (const name of ["pochi-glance", "pochi-nod", "pochi-tilt"])
       expect(Number(anim(name)), `${name} duration`).toBe(MOTION.mascotIdleMs);
     for (const [name, ms] of [
@@ -58,12 +101,32 @@ describe("motion catalog timings", () => {
       Number(/--animate-scan-glide: [\w-]+ ([\d.]+)s /.exec(css)?.[1]) * 1000,
       "scan-glide",
     ).toBe(MOTION.scanGlideMs);
-    for (const name of ["presence-hop"])
+    expect(
+      Number(/--animate-skeleton-shimmer: [\w-]+ ([\d.]+)s linear /.exec(css)?.[1]) * 1000,
+      "skeleton-shimmer",
+    ).toBe(MOTION.skeletonShimmerMs);
+    for (const name of ["presence-hop", "presence-shadow-hop"])
       expect(Number(new RegExp(`--animate-${name}: [\\w-]+ (\\d+)ms `).exec(css)?.[1]), name).toBe(
         MOTION.presenceHopMs,
       );
-    // The flat-PNG eyelids use the board's blink cadence without adding a second looping token.
     expect(css).toContain(`animation: pochi-lid ${MOTION.mascotBlinkMs / 1000}s infinite`);
+    // Guards: a Pochi pose layer moving on its own timing instead of the catalog's.
+    expect(css).toContain(`transition: opacity ${MOTION.presencePoseFadeMs}ms ease-out`);
+    expect(css).toContain(
+      `[data-layer="all"] {\n  transition: transform ${MOTION.presenceLookMs}ms`,
+    );
+    expect(css).toMatch(
+      new RegExp(`"flap-open"\\]\\) \\{\\n  transition: transform ${MOTION.flapMs}ms`),
+    );
+    expect(css).toContain(`[data-layer="letter"] {\n  transition: transform ${MOTION.letterMs}ms`);
+    expect(css).toContain(
+      `[data-state="celebrate"][data-animated="true"] [data-slot="pochi"] [data-layer="shadow"] {\n  animation: var(--animate-presence-shadow-hop);`,
+    );
+    expect(css).toMatch(
+      new RegExp(
+        `\\[data-animated="false"\\] \\[data-slot="pochi"\\] \\[data-layer\\] \\{\\n  transition: opacity ${MOTION.reducedFadeMs}ms linear;\\n  animation: none;`,
+      ),
+    );
     // Guards: the hover response invents a keyframe or fires when motion is disabled.
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?:root:not\(\[data-animations="off"\]\) \[data-hover-pochi\]:hover \{[\s\S]*?animation: var\(--animate-pochi-found\);/,
@@ -71,7 +134,7 @@ describe("motion catalog timings", () => {
     expect(css).toMatch(new RegExp(`\\[data-sonner-toast\\][^}]*${MOTION.toastMs}ms`));
   });
 
-  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, and the scan hairline's glide, may repeat, never an idle flourish or a hop.
+  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing, the scan hairline's glide, the skeleton shimmer and the reading ticker's slot may repeat, never an idle flourish or a hop.
   it("only the mascot animations loop", () => {
     const loops = [...css.matchAll(/--animate-([\w-]+):[^;]*\binfinite\b/g)].map((m) => m[1]);
     expect(loops.sort()).toEqual([
@@ -81,6 +144,8 @@ describe("motion catalog timings", () => {
       "presence-breathe-slow",
       "presence-sway",
       "scan-glide",
+      "skeleton-shimmer",
+      "slot",
     ]);
   });
 
@@ -117,7 +182,7 @@ describe("motion catalog timings", () => {
   const norm = (x: string) =>
     x.replace(/:root\[data-animations="off"\]\s*/g, "").replace(/\s+/g, " ");
 
-  // Guards: reduced motion or Animations off still moving things: slide distances must be 0, scale/translate vars neutral, only opacity/colors transition.
+  // Guards: reduced motion or Animations off still moving things: slide and press distances must be 0, scale/translate vars neutral, only opacity/colors transition, over the 200 ms cross-fade.
   it.each([
     ["prefers-reduced-motion", media],
     ["Animations off", attr],
@@ -126,6 +191,10 @@ describe("motion catalog timings", () => {
       "--motion-shift-sm: 0px",
       "--motion-shift-md: 0px",
       "--motion-sheet-from: 0px",
+      "--motion-drop-from: 0px",
+      "--motion-slot-from: 0px",
+      "--motion-slot-to: 0px",
+      "--press-shift: 0px",
     ])
       expect(block).toContain(v);
     for (const v of [
@@ -138,7 +207,27 @@ describe("motion catalog timings", () => {
     expect(block).toContain("[data-sonner-toast]");
     expect(block).toMatch(/transition-property: opacity,/);
     expect(block).not.toMatch(/transition-property:[^;]*transform/);
-    expect(block).toContain("animation-duration: 120ms");
+    expect(block).toContain(`animation-duration: ${MOTION.reducedFadeMs}ms`);
+    expect(block).toContain(`transition-duration: ${MOTION.reducedFadeMs}ms`);
+  });
+
+  // Guards: reduced motion stopping Pochi's breathing, the unknown-total hairline or the skeleton shimmer, or letting the blink or the thinking sway loop.
+  it.each([
+    ["prefers-reduced-motion", media],
+    ["Animations off", attr],
+  ])("%s keeps only the breathing, the hairline and the shimmer looping", (_n, block) => {
+    const kept =
+      /:not\(([^)]*)\)[^{]*\{\s*animation-duration: (\d+)ms !important;\s*animation-iteration-count: 1 !important;/.exec(
+        block,
+      );
+    expect(Number(kept?.[2])).toBe(MOTION.reducedFadeMs);
+    expect(kept?.[1]?.split(", ").sort()).toEqual([
+      ".animate-pochi-breathe",
+      ".animate-presence-breathe",
+      ".animate-presence-breathe-slow",
+      ".animate-scan-glide",
+      ".animate-skeleton-shimmer",
+    ]);
   });
 
   // Guards: the two reduced-motion blocks (OS preference, Animations setting) diverging.

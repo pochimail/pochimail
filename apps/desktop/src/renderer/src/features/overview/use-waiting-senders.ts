@@ -6,7 +6,6 @@ import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { type FetchWaiting, firstStreams, mergeSenders, nextWaitingPage } from "./waiting-pages.ts";
 
-/** The senders an attention filter counts over the accounts, oldest first, a page at a time; read only while `open`. */
 export function useWaitingSenders(
   filter: AttentionFilter,
   accountIds: readonly string[],
@@ -42,7 +41,6 @@ export function useWaitingSenders(
   });
   return {
     pages,
-    /** The worker's clock at the first read: every age is read against it, as the Overview's oldest wait is. */
     asOf: pages.data?.pages[0]?.asOf,
     rows:
       pages.data === undefined

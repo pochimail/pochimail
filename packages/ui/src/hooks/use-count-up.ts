@@ -3,7 +3,6 @@ import { animate } from "motion/react";
 import * as React from "react";
 import { useMotionEnabled } from "./use-motion";
 
-/** Rolls a number up from 0 once when it first lands (later changes glide from the shown value), then holds still. Instant when motion is off. */
 export function useCountUp(target: number): number {
   const enabled = useMotionEnabled();
   const [value, setValue] = React.useState(enabled ? 0 : target);

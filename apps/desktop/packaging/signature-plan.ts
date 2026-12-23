@@ -6,10 +6,6 @@ export type SignaturePlan = { readonly skip: string } | { readonly commands: rea
 
 const powershellString = (value: string): string => `'${value.replaceAll("'", "''")}'`;
 
-/**
- * The signature checks for one artifact (the unpacked .app on macOS, the installer on Windows), decided by the
- * signing mode alone: a signed build must prove its signature, an unsigned one says the checks are skipped.
- */
 export const signaturePlan = (os: ReleaseOs, mode: SigningMode, target: string): SignaturePlan => {
   if (os === "linux") return { skip: "Linux builds are never signed: signature checks skipped" };
   if (mode === "invalid") throw new Error("Signing mode is invalid: refusing to verify");

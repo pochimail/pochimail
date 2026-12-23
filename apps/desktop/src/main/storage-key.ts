@@ -3,12 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { writeFileAtomic } from "./atomic-write.ts";
 
-/** The slice of Electron's async `safeStorage` we use (the sync calls are deprecated); injectable so the key policy is testable without Electron. */
 export type KeyVault = {
   isAsyncEncryptionAvailable: () => Promise<boolean>;
   encryptStringAsync: (plain: string) => Promise<Buffer>;
   decryptStringAsync: (cipher: Buffer) => Promise<{ result: string; shouldReEncrypt: boolean }>;
-  /** Linux only: "basic_text", "gnome_libsecret", "kwallet5", ... */
   getSelectedStorageBackend?: () => string;
 };
 
@@ -17,7 +15,6 @@ export type KeyProtection =
   | { level: "basic-text" }
   | { level: "unavailable" };
 
-/** Linux without a secret service falls back to a hard-coded password: that is obfuscation, not a secret (ADR 0005). */
 export const keyProtection = async (
   vault: KeyVault,
   platform: NodeJS.Platform,
@@ -31,7 +28,6 @@ export const keyProtection = async (
     : { level: "os-keychain", backend };
 };
 
-/** Why the database key cannot be produced. Never carries key material. */
 export class DatabaseKeyError extends Error {
   readonly reason: "key-file-invalid" | "key-missing-database-exists" | "choice-file-invalid";
   constructor(reason: DatabaseKeyError["reason"]) {
@@ -41,11 +37,6 @@ export class DatabaseKeyError extends Error {
   }
 }
 
-/**
- * Returns the 256-bit database key, creating it on first launch. It is only ever written wrapped by the OS keychain,
- * crash-safely. `ok(undefined)` means the keychain cannot protect it: the caller must warn and ask first (ADR 0005).
- * If the key file is gone but the database exists we never mint a new key (that would orphan the data): typed error.
- */
 export const loadOrCreateDatabaseKey = async (
   vault: KeyVault,
   keyFile: string,

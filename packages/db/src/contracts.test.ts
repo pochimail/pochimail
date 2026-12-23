@@ -35,7 +35,6 @@ import { unclassifiedContract } from "@pochimail/testing/unclassified-contract";
 import { harness, uowHarness } from "./test-support/harness.ts";
 import { classificationSeeder, cleanupSeeder } from "./test-support/seeders.ts";
 
-// Keep rules are a standalone port: prove the in-memory adapter and the SQLite one agree.
 const sqliteKeepRules = (h: ReturnType<typeof harness>): KeepRuleRepository => ({
   list: (ws, account, hash) => h.uow.run((tx) => tx.repositories.keepRules.list(ws, account, hash)),
   save: (rule) => h.uow.run((tx) => tx.repositories.keepRules.save(rule)),
@@ -43,7 +42,6 @@ const sqliteKeepRules = (h: ReturnType<typeof harness>): KeepRuleRepository => (
 keepRuleRepositoryContract(createInMemoryKeepRuleRepository);
 keepRuleRepositoryContract(() => sqliteKeepRules(harness()));
 
-// The domain packages' own repository contracts, then every exported contract suite, unchanged, against SQLite (none skipped).
 accountRepositoryContract(uowHarness);
 describeActionUseCases("sqlite", () =>
   createActionHarness({ ...BASE_CAPABILITIES, batchModify: null }, harness().uow),

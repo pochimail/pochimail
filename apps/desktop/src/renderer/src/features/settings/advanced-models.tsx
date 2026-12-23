@@ -11,8 +11,8 @@ function Option({ model }: { model: ModelInfo }) {
   const actions = useModelActions();
   const [confirming, setConfirming] = useState(false);
   return (
-    <li className="flex items-center gap-3 py-2">
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+      <span className="flex min-w-48 flex-1 flex-col gap-0.5">
         <span className="text-body font-medium">
           {model.name}
           {model.recommended ? ` · ${t("ai.recommended")}` : ""}
@@ -59,15 +59,14 @@ function Option({ model }: { model: ModelInfo }) {
   );
 }
 
-/** The model picker, closed until opened: the recommended model and the smaller ones this computer can also run. Absent when there is no choice. */
 export function AdvancedModels({ models }: { models: readonly ModelInfo[] }) {
   const t = useT();
   const options = models.filter((model) => model.role === "generative");
   if (options.length < 2) return null;
   return (
-    <li className="border-b border-border px-4.5 py-2.5 last:border-b-0">
+    <li className="border-t border-border py-2.5 first:border-t-0">
       <details>
-        <summary className="cursor-pointer text-body font-medium">{t("ai.advanced")}</summary>
+        <summary className="text-body font-medium">{t("ai.advanced")}</summary>
         <p className="mt-1 text-ui text-muted-foreground">{t("ai.advanced.hint")}</p>
         <ul className="m-0 list-none p-0">
           {options.map((model) => (

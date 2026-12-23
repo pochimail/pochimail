@@ -4,7 +4,6 @@ import { launchApp } from "./app.ts";
 
 const MINIMUM = { width: 720, height: 560 } as const;
 
-/** Elements (visually hidden labels, 1px wide, aside) whose text is wider than their box, and a page wider than the window: what a long French or Japanese label does to a layout. */
 async function overflows(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
@@ -24,7 +23,7 @@ async function overflows(page: Page): Promise<string[]> {
 
 for (const locale of ["fr", "ja"] as const) {
   // Guards: a French or Japanese label wider than its container, clipped or pushing the page sideways at the smallest window.
-  test(`Welcome, Overview, Activity and Settings fit the minimum window in ${locale}`, async () => {
+  test(`Welcome, Overview, Clean up, Activity and Settings fit the minimum window in ${locale}`, async () => {
     const welcome = await launchApp({ firstRun: true, locale });
     try {
       await welcome.app.evaluate(
@@ -54,6 +53,7 @@ for (const locale of ["fr", "ja"] as const) {
       );
       for (const [route, key] of [
         ["/overview", "overview.title"],
+        ["/cleanup", "nav.cleanUp"],
         ["/activity", "activity.title"],
         ["/settings", "settings.title"],
       ] as const) {

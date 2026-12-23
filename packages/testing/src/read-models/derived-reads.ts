@@ -7,7 +7,6 @@ type Guarded = <T>(
   read: () => Result<T, StorageError | NotFound>,
 ) => Promise<Result<T, StorageError | NotFound>>;
 
-/** The in-memory derived-data reads, failing like every other read when a fault is injected. */
 export function derivedReads(data: () => Data, guarded: Guarded): ReadRepositories["derived"] {
   return {
     get: (ws, id) =>

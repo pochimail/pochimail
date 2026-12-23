@@ -1,37 +1,26 @@
 import { type Generation, type LlmRuntime, RequestRejected } from "../llm/llm-runtime.ts";
 
 export interface FakeLlmRuntime extends LlmRuntime {
-  /** Counts since creation. */
   readonly stats: {
     loads: number;
     disposed: number;
-    /** Models loaded and not yet disposed now, and the most that ever were. */
     alive: number;
     peakAlive: number;
-    /** Generations running now and the most that ever ran together. */
     active: number;
     peak: number;
-    /** Generations stopped by their signal (their sequence is freed). */
     stopped: number;
   };
-  /** Every generation received, in order. */
   readonly generations: readonly Generation[];
-  /** The next answers; once empty, `{"answer":"yes"}`. */
   reply(...texts: string[]): void;
-  /** Generations wait for `release()`, so a test can cancel or count them while they run. */
   hold(): void;
   release(): void;
-  /** `load` waits for `releaseLoad()`. */
   holdLoad(): void;
   releaseLoad(): void;
-  /** `dispose` waits for `releaseDispose()`. */
   holdDispose(): void;
   releaseDispose(): void;
   failNextLoad(): void;
   failNextGeneration(): void;
-  /** The next generation throws `RequestRejected`. */
   rejectNextGeneration(): void;
-  /** The next generation ignores its signal and never answers. */
   hangNextGeneration(): void;
 }
 

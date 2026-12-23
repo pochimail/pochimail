@@ -2,10 +2,6 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type ReactNode, useState } from "react";
 
-/**
- * The one full-page error: centred like the other full-page states, Pochi, plain words, one primary action.
- * Technical details stay behind a toggle so nobody is asked to act on them (docs/design.md).
- */
 export function ErrorScreen({
   title,
   description,
@@ -15,7 +11,6 @@ export function ErrorScreen({
 }: {
   title: ReactNode;
   description: ReactNode;
-  /** Shown only after "Show details". */
   details?: string | undefined;
   onRetry: () => void;
   className?: string;
@@ -27,6 +22,7 @@ export function ErrorScreen({
       className={`mx-auto flex w-full max-w-xl flex-col items-center justify-center gap-3 p-8 ${className}`}
     >
       <EmptyState
+        object="envelope"
         title={title}
         description={description}
         action={{ label: t("error.tryAgain"), onClick: onRetry }}

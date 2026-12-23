@@ -1,27 +1,17 @@
-/** Lowercase and drop one trailing dot so DNS spellings cannot evade an exact match. */
 export const canonicalHost = (host: string): string => {
   const lower = host.toLowerCase();
   return lower.length > 1 && lower.endsWith(".") ? lower.slice(0, -1) : lower;
 };
 
-/**
- * Always-on hosts from `docs/security/network.md` rows H1–H5. Exact names only: no wildcards,
- * no suffix matching. X1 (one-click unsubscribe) is a separate, dedicated path (M5).
- */
 export const STATIC_EGRESS_HOSTS: readonly string[] = [
-  "gmail.googleapis.com", // H1: Gmail API
-  "oauth2.googleapis.com", // H2, H3: Google token and revocation endpoints
-  "graph.microsoft.com", // H4: Graph mail API
-  "login.microsoftonline.com", // H5: Microsoft token endpoint
+  "gmail.googleapis.com",
+  "oauth2.googleapis.com",
+  "graph.microsoft.com",
+  "login.microsoftonline.com",
 ];
 
-/**
- * Model downloads only (`docs/security.md`, ADR 0006): kept apart from the static hosts, so the
- * session filter and mail clients never reach them. Exact names, no wildcard.
- */
 const MODEL_DOWNLOAD_HOSTS: readonly string[] = [
-  "huggingface.co", // the pinned `resolve` URL
-  // CDN edges that `huggingface.co` redirects file downloads to: HF-documented, may change.
+  "huggingface.co",
   "us.aws.cdn.hf.co",
   "us.gcp.cdn.hf.co",
   "cdn-lfs-us-1.hf.co",
@@ -30,22 +20,13 @@ const MODEL_DOWNLOAD_HOSTS: readonly string[] = [
   "transfer.xethub-eu.hf.co",
 ];
 
-/**
- * The update notice reads one small file from the latest GitHub Release (#300): `github.com` answers with a redirect
- * to `release-assets.githubusercontent.com`. Kept apart from the static hosts, like the model hosts. Exact names, no wildcard.
- */
 const UPDATE_CHECK_HOSTS: readonly string[] = [
   "github.com",
   "release-assets.githubusercontent.com",
 ];
 
-/**
- * One egress policy, used by the worker's HTTP client and the Electron session filter.
- */
 export interface HostAllowlist {
-  /** Fresh `host[:port]` snapshot; safe to hand to the session request filter. */
   hosts(): readonly string[];
-  /** Exact host and, where recorded, port match. Never a suffix or wildcard match. */
   allows(rawUrl: string | URL): boolean;
 }
 
@@ -59,7 +40,6 @@ const normaliseHost = (raw: string): string => {
   } catch {
     throw new Error("Invalid egress host: expected one exact host name");
   }
-  // Rejects credentials, paths, embedded ports and anything else that is not just a host.
   if (canonicalHost(parsed.hostname) !== host)
     throw new Error("Invalid egress host: expected one exact host name");
   return host;
@@ -87,7 +67,6 @@ const defaultPort = (protocol: string): string => {
   return "";
 };
 
-/** Shared matcher: the session filter and the worker client cannot drift apart. */
 export const matchesAllowlistEntry = (entry: string, url: URL): boolean => {
   const { host, port } = splitEntry(entry);
   if (canonicalHost(url.hostname) !== host) return false;
@@ -118,10 +97,6 @@ export const createHostAllowlist = (
   };
 };
 
-/**
- * The one policy source for every process: the same static hosts and normalisation. Main's session
- * filter and each worker client create their own instance here.
- */
 export const egressPolicy = {
   staticHosts: STATIC_EGRESS_HOSTS,
   create: (): HostAllowlist => createHostAllowlist(STATIC_EGRESS_HOSTS),

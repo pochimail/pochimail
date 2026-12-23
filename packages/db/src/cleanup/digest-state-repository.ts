@@ -5,7 +5,6 @@ import { countRow } from "../shared/values.ts";
 
 const digestRow = z.object({ last_digest_at: z.iso.datetime() });
 
-/** Repository over one connection. */
 export function createDigestStateRepository(db: Database) {
   const { one, run } = sqlHelpers(db);
   const digestState = {

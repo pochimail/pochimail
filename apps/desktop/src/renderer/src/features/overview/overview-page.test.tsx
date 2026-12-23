@@ -57,7 +57,6 @@ const quiet: Overview = {
   figures: { ...empty.figures, totalSize: 9_000_000, mailboxSize: 9_000_000 },
 };
 
-/** A mailbox where each type arrives evenly over the window, so the dashboard has something to draw. */
 const mailboxOf = (
   emails: Record<string, number>,
   handled: Record<string, number> = {},
@@ -93,7 +92,6 @@ const countsOf = (mailbox: Mailbox): Counts =>
 
 type SenderRow = OutputOf<"review.senders">["items"][number];
 const HOUR = 3_600_000;
-/** A sender the store counts for a filter: only a domain and dates, never a name or an address. */
 const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 1): SenderRow => {
   const at = new Date(Date.now() - hoursAgo * HOUR).toISOString();
   return {
@@ -120,14 +118,11 @@ const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 
 
 type Fixtures = {
   overviews: Record<string, Overview>;
-  /** What `review.senders` lists, by `<account>:<type>:<filter>`, oldest first. */
   senders?: Record<string, readonly SenderRow[]>;
   mailboxes?: Record<string, Mailbox>;
-  /** The sidebar's counts per account selection; by default the mailbox's emails not handled. */
   counts?: Record<string, Counts>;
   unclassified?: number;
   week?: Week;
-  /** The dashboard cannot be read until a test lets it. */
   failMailbox?: boolean;
 };
 
@@ -150,13 +145,15 @@ const setup = (
     unclassified: initial.unclassified ?? 0,
     week: initial.week ?? { received: 214, archived: 30, trashed: 12, unsubscribed: 3 },
     weekAsked: 0,
-    /** Whether the log holds an entry: Pochi has acted before. */
     history: true,
     failActivity: false,
     jobs: [] as OutputOf<"scan.status">,
     failOverview: false,
     failMailbox: initial.failMailbox ?? false,
     noAccounts,
+    needsReauth: [] as { accountId: string; provider: string }[],
+    reconnected: [] as string[],
+    resumed: [] as string[],
     stopped: 0,
     emitters: new Map<string, ((e: EventOf<"scan.progress">) => void)[]>(),
     progress: async (event: EventOf<"scan.progress">) => {
@@ -178,7 +175,19 @@ const setup = (
           asOf: new Date().toISOString(),
         };
       },
-      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
+      "app.state": () => ({
+        status: "ready" as const,
+        hasConnectedAccount: true,
+        needsReauth: state.needsReauth,
+      }),
+      "accounts.reconnect": ({ accountId }) => {
+        state.reconnected.push(accountId);
+        return { status: "cancelled" as const };
+      },
+      "scan.resume": ({ jobId }) => {
+        state.resumed.push(jobId);
+        return undefined;
+      },
       "accounts.list": () =>
         state.noAccounts
           ? []
@@ -254,7 +263,7 @@ const setup = (
 const WAITING = "7 people are waiting on you";
 
 const main = () => within(screen.getByRole("main"));
-const voice = () => within(document.querySelector('[data-slot="pochi-voice"]') as HTMLElement);
+const voice = () => within(document.querySelector('[data-slot="masthead"]') as HTMLElement);
 const plan = () =>
   within(screen.getByRole("heading", { name: "Pochi’s plan" }).closest("section") as HTMLElement);
 const ledger = () =>
@@ -330,11 +339,10 @@ describe("one screen", () => {
     expect(rows.map((row) => row.textContent).join()).not.toContain("alert emails");
   });
 
-  // Guards: "Nothing needs you today" or a lead while mail has no type, or a sorting count other than the sidebar's.
-  it("says it is still sorting, with the sidebar's count and no action, and keeps the whole plan", async () => {
+  // Guards: "Nothing needs you today" or a lead while mail has no type.
+  it("says it is still sorting, with no action, and keeps the whole plan", async () => {
     setup({ overviews: { all: quiet }, unclassified: 15 });
     expect(await screen.findByText("I’m still sorting 15 emails.")).toBeTruthy();
-    expect(screen.getByText("15 emails are not classified yet.")).toBeTruthy();
     expect(screen.queryByText("Nothing needs you today.")).toBeNull();
     cleanup();
 
@@ -346,8 +354,8 @@ describe("one screen", () => {
     expect(plan().getAllByRole("listitem")).toHaveLength(5);
   });
 
-  // Guards: a stale "still sorting" number while the sidebar has moved on.
-  it("moves the sorting count with the sidebar's as the scan goes", async () => {
+  // Guards: a stale "still sorting" number while the scan has moved on.
+  it("moves the sorting count as the scan goes", async () => {
     const state = setup({ overviews: { all: sorted }, unclassified: 360 });
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
     state.unclassified = 40;
@@ -355,8 +363,59 @@ describe("one screen", () => {
     await waitFor(() => expect(screen.getByText("I’m still sorting 40 emails.")).toBeTruthy(), {
       timeout: 4000,
     });
-    expect(screen.getByText("40 emails are not classified yet.")).toBeTruthy();
     expect(screen.queryByText(/360/)).toBeNull();
+  });
+
+  // Guards: an Overview headline that keeps a sorting count while plans are already shown.
+  it("counts what the scan has read and the plans found so far, then says today's line", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 11_400 }];
+    const reading = "Sorting your emails: 11,400 done. Found 5 plans so far.";
+    expect((await screen.findAllByText(reading)).length).toBeGreaterThan(0);
+    expect(plan().getAllByRole("listitem")).toHaveLength(5);
+    expect(voice().queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/still sorting/)).toBeNull();
+
+    await state.progress({ accountId: "a1", phase: "fetching", processed: 1_234_567, total: null });
+    const more = "Sorting your emails: 1,234,567 done. Found 5 plans so far.";
+    expect((await screen.findAllByText(more)).length).toBeGreaterThan(0);
+
+    state.jobs = [];
+    state.unclassified = 0;
+    await state.progress({ accountId: "a1", phase: "done", processed: 1_234_567, total: null });
+    expect(await voice().findByText(WAITING, {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText(/Sorting your emails/)).toBeNull();
+  });
+
+  // Guards: a second account's read replacing the first account's plan, or read without naming it.
+  it("names the account being read next to one that is ready, and keeps the plan", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
+    state.jobs = [{ accountId: "a2", jobId: "j2", status: "running", processed: 3120 }];
+    expect(
+      (await screen.findAllByText("Reading ann@work.example.test: 3,120 so far.")).length,
+    ).toBeGreaterThan(0);
+    expect(plan().getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/still sorting/)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "When ann@work.example.test is read" }),
+    ).toBeTruthy();
+    const accounts = within(screen.getByRole("region", { name: "Accounts" }));
+    expect(accounts.getByText("Reading · 3,120 so far")).toBeTruthy();
+    expect(accounts.getByText(/^Ready · /)).toBeTruthy();
+
+    await state.progress({ accountId: "a2", phase: "fetching", processed: 4000, total: 12_904 });
+    expect(
+      (await screen.findAllByText("Reading ann@work.example.test: 4,000 of 12,904.")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  // Guards: the account being read named on a screen scoped to one account.
+  it("keeps one selected account to its own view while another account is read", async () => {
+    const state = setup({ overviews: { all: sorted, a1: sorted } }, "/overview?account=a1");
+    state.jobs = [{ accountId: "a2", jobId: "j2", status: "running", processed: 3120 }];
+    expect((await screen.findAllByText(WAITING)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Reading ann@work/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Accounts" })).toBeNull();
   });
 
   // Guards: a failed read of the log claiming "nothing has changed yet".
@@ -376,7 +435,7 @@ describe("one screen", () => {
     expect(await screen.findByText("Nothing needs you today.")).toBeTruthy();
     expect(
       document
-        .querySelector('[data-slot="pochi-voice"] [data-slot="pochi-presence"]')
+        .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
         ?.getAttribute("data-state"),
     ).toBe("sleepy");
     const week = within(
@@ -536,17 +595,15 @@ describe("states without a plan", () => {
 });
 
 describe("Your mailbox", () => {
-  // Guards: the ledger and the sidebar giving a type two different counts (2,431 vs 2,276), or a header that is not its rows' sum.
-  it("counts each type as the sidebar does, and its emails figure is the rows' sum", async () => {
+  // Guards: a type counted from another figure than the type counts (2,431 vs 2,276), or a header that is not its rows' sum.
+  it("counts each type from the type counts, and its emails figure is the rows' sum", async () => {
     setup({ overviews: { all: { ...sorted, scanned: 1500 } }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
-    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
     for (const [name, count] of [
       ["Alert emails", "400"],
       ["Newsletters", "300"],
       ["Promotions", "100"],
     ] as const) {
-      expect(nav.getByRole("link", { name: new RegExp(name) }).textContent).toContain(count);
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
@@ -562,8 +619,10 @@ describe("Your mailbox", () => {
   it("sizes only the mail still in the mailbox, and shows how much of it can go", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
-    expect(ledger().getByText("Can go 55 MB")).toBeTruthy();
-    expect(ledger().getByText("Stays 585 MB")).toBeTruthy();
+    const key = (text: string) => (_: string, element: Element | null) =>
+      element?.tagName === "LI" && element.textContent === text;
+    expect(ledger().getByText(key("55 MBCan go"))).toBeTruthy();
+    expect(ledger().getByText(key("585 MBStays"))).toBeTruthy();
   });
 
   // Guards: a cleanup row that cannot open its section, or Personal and Transactional still offering a list (ADR 0021).
@@ -737,5 +796,110 @@ describe("Waiting on you", () => {
     setup({ overviews: { all: sorted } });
     const { sheet } = await openSheet();
     expect(await sheet.findByRole("heading", { name: "Nobody here needs you now." })).toBeTruthy();
+  });
+});
+
+describe("the v5 Overview", () => {
+  const glance = () => within(screen.getByRole("list", { name: "At a glance" }));
+  const preview = () =>
+    within(
+      screen.getByRole("heading", { name: "Waiting on you" }).closest("section") as HTMLElement,
+    );
+
+  // Guards: a glance figure that looks clickable but goes nowhere, or goes somewhere else than its place.
+  it("opens each glance figure's place: who waits in the sheet, what can go in Clean up", async () => {
+    const user = userEvent.setup();
+    const { router } = setup({ overviews: { all: sorted } });
+    const waiting = await screen.findByRole("button", { name: /7\s?people waiting on you/ });
+    expect(within(waiting).getByText("7")).toBeTruthy();
+    await user.click(waiting);
+    const sheet = await screen.findByRole("dialog", { name: "Waiting on you" });
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(glance().getByRole("link", { name: /can go/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+  });
+
+  // Guards: the preview losing the oldest, listing everyone, or See all opening anything but the sheet.
+  it("previews the three oldest waiting and opens the sheet from See all", async () => {
+    const user = userEvent.setup();
+    setup({
+      overviews: { all: sorted },
+      senders: {
+        "a1:personal:waiting": [1, 2, 3, 4, 5].map((n) =>
+          senderOf("a1", `s${n}.example`, 500 - n * 10),
+        ),
+      },
+    });
+    await screen.findByText("s1.example");
+    expect(
+      preview()
+        .getAllByRole("listitem")
+        .map((row) => row.textContent?.match(/s\d\.example/u)?.[0]),
+    ).toEqual(["s1.example", "s2.example", "s3.example"]);
+    await user.click(preview().getByRole("button", { name: "See all 7" }));
+    expect(await screen.findByRole("dialog", { name: "Waiting on you" })).toBeTruthy();
+  });
+
+  // Guards: a blank rail when nobody waits, or a search run for nobody.
+  it("says what will appear when nobody waits, without asking for senders", async () => {
+    const state = setup({ overviews: { all: quiet } });
+    await screen.findByRole("heading", { name: "Waiting on you" });
+    expect(preview().getByText("Nobody is waiting on you")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No plan today" })).toBeTruthy();
+    expect(state.sendersAsked).toEqual([]);
+  });
+
+  // Guards: an empty plan column when the lead was the only step.
+  it("says where new steps land when the lead was the whole plan", async () => {
+    setup({ overviews: { all: { ...quiet, waiting: 2, toReview: 2, oldestWaitingDays: 1 } } });
+    expect(await screen.findByRole("heading", { name: "Nothing else in the plan" })).toBeTruthy();
+  });
+
+  // Guards: two picks on one screen, or the pick on a step that needs a person.
+  it("stamps one step as Pochi's pick, the first clean-up", async () => {
+    setup({ overviews: { all: sorted } });
+    await screen.findByRole("heading", { name: "Pochi’s plan" });
+    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
+    expect(screen.getByText("Pochi’s pick").closest("li")?.textContent).toContain(
+      "Archive 120 alert emails",
+    );
+  });
+
+  // Guards: a read that ends the page early, with nothing saying what comes next.
+  it("says what comes when the read ends while it runs", async () => {
+    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 40 }];
+    expect(await screen.findByRole("heading", { name: "When the read ends" })).toBeTruthy();
+    expect(screen.getByText("Your plan lands here")).toBeTruthy();
+  });
+
+  // Guards: a signed-out account the Overview never mentions, or Sign in again for another account.
+  it("says which account signed out and signs that one in again", async () => {
+    const user = userEvent.setup();
+    const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
+    state.needsReauth = [{ accountId: "a2", provider: "microsoft" }];
+    await screen.findByRole("heading", { name: "Waiting on you" });
+    expect(
+      await voice().findByText("ann@work.example.test signed out, so I can’t read it."),
+    ).toBeTruthy();
+    expect(
+      document
+        .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
+        ?.getAttribute("data-state"),
+    ).toBe("signedOut");
+    await user.click(voice().getByRole("button", { name: "Sign in again" }));
+    await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
+  });
+
+  // Guards: a paused read the Overview hides, or Go on that does not resume the paused job.
+  it("says a read is paused and goes on from the masthead", async () => {
+    const user = userEvent.setup();
+    const state = setup({ overviews: { all: sorted } });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "paused", processed: 2016 }];
+    await screen.findByRole("heading", { name: "Waiting on you" });
+    expect(await voice().findByText("Paused after 2,016 emails.")).toBeTruthy();
+    await user.click(voice().getByRole("button", { name: "Go on" }));
+    await waitFor(() => expect(state.resumed).toEqual(["j1"]));
   });
 });

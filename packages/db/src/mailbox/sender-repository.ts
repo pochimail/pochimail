@@ -23,7 +23,6 @@ const senderOf = (r: Row, context: RepositoryContext) => {
   });
 };
 
-/** Repository over one connection. Addresses are hashed at rest; the live address stays in memory. */
 export function createSenderRepository(db: Database, context: RepositoryContext) {
   const { all, one, run } = sqlHelpers(db);
   const { cache, senderHasher } = context;

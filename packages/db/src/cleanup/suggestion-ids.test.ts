@@ -18,7 +18,6 @@ const promo = (): SeedRow => ({
   confidence: 0.95,
 });
 
-/** A new connection to the same file: its display cache is empty, like after a restart. */
 const session = (path: string) => {
   const storage = open(path, key(3));
   const { uow, outboxStore } = createSqliteUnitOfWork(storage);
@@ -39,7 +38,6 @@ describe("suggestion ids across restarts", () => {
     const before = session(path);
     await before.seed({ 3: promo() });
 
-    // Messages 1 and 2 are ingested now, so their address is cached; message 3 comes from the file only.
     const after = session(path);
     await after.seed({ 1: promo(), 2: promo() });
     const hash = createSenderHasher(key(3)).hash(ACCOUNT_1, ADDRESS);
@@ -53,7 +51,6 @@ describe("suggestion ids across restarts", () => {
     expect(pending.items.map((s) => s.id)).toEqual([made[0]?.id]);
     expect(JSON.stringify(pending)).not.toContain("example.com");
 
-    // The address is in no row of any table (suggestion, outbox event, job) and not in the file.
     const { storage } = restarted;
     const tables = storage.reader
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")

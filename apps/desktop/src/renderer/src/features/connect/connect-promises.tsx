@@ -7,7 +7,6 @@ const PROMISES: readonly (readonly ["local" | "readOnly" | "password", LucideIco
   ["password", KeyRoundIcon],
 ];
 
-/** What Pochimail commits to before any account is connected (docs/product.md); `device` is already localized. */
 export function ConnectPromises({ device }: { device: string }) {
   const t = useT();
   return (

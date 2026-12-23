@@ -29,7 +29,6 @@ const byMessage = (signals: readonly StoredSignal[]): Map<MessageId, StoredSigna
   return grouped;
 };
 
-/** The messages whose signals differ from what is stored, their new rows, and the rows of kinds they did not carry before. */
 function changesOf(
   ids: readonly MessageId[],
   evaluated: readonly StoredSignal[],
@@ -48,14 +47,6 @@ function changesOf(
   return { stale, rows, added: rows.filter((s) => !firstSeen.has(`${s.messageId}:${s.kind}`)) };
 }
 
-/**
- * Brings the stored signals of an account's decided mail up to date with the clock: the age-based rules change
- * while the mail sits still, and the lists and the Overview read what is stored. Walks the account a page at a time;
- * each page is read, compared and written in one transaction, so a scan's own writes never interleave with it, and
- * only the messages whose signals changed are written. `pause` runs between pages so the caller can let the process
- * breathe. A signal kind the message did not carry before is announced like a detection; one that only changed
- * confidence or went away is not.
- */
 export class RefreshSignals {
   constructor(
     private readonly deps: {

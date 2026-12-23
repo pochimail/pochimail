@@ -13,22 +13,16 @@ export interface SummarizeMailboxRequest {
   readonly accountIds: readonly AccountId[];
 }
 
-/** Counts only: never a subject, address or snippet (brief §5.10). Labels with no email are absent. */
 export interface MailboxSummary {
   readonly accounts: number;
   readonly emails: number;
   readonly categories: Readonly<Record<string, number>>;
-  /** Emails per signal kind (a message may carry several); only signals the detector is sure of, on mail not archived or in the Trash. */
   readonly signals: Readonly<Record<string, number>>;
-  /** Emails waiting for a reply that are not also from an important sender, so none counts twice. */
   readonly waiting: number;
-  /** Distinct emails that need a reply, have a deadline or come from an important sender. */
   readonly toReview: number;
-  /** Age in whole days of the oldest email still needing a reply; 0 when none. */
   readonly oldestWaitingDays: number;
 }
 
-/** The mock-dataset summary (brief §6 › Mock data): the emails per type, and the attention counts the stored signals give. */
 export class SummarizeMailbox {
   constructor(private readonly deps: { readonly uow: CleanupUnitOfWork; readonly clock: Clock }) {}
 

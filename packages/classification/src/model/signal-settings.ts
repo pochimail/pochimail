@@ -1,10 +1,5 @@
 import { z } from "zod";
 
-/**
- * The age windows of the thread signals, in days. A thread is "recent" while its last message is
- * at most `recentDays` old: only recent threads can be waiting on you or on them. A thread you
- * answered becomes "waiting on them" after `waitingAfterDays` of silence.
- */
 export const signalSettingsSchema = z
   .object({
     recentDays: z.int().positive(),

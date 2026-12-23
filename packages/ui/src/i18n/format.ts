@@ -12,7 +12,6 @@ import { pseudo } from "./pseudo.ts";
 
 type Params = Record<string, string | number>;
 
-/** Every shipped catalog, English included: it is the default and the safety-net fallback. */
 const catalogs: Readonly<Record<UserLocale, Catalog>> = { en: messages, fr, ja };
 
 const numberFormats = new Map<UserLocale, Intl.NumberFormat>();
@@ -106,7 +105,6 @@ const token = (content: string, params: Params, locale: UserLocale): string => {
   throw new Error(`unsupported ICU type "${kind}"`);
 };
 
-/** Formats one catalog pattern. Kept private: callers go through `t()` or `translate()`. */
 const render = (pattern: string, params: Params, locale: UserLocale): string => {
   let result = "";
   let index = 0;
@@ -121,10 +119,6 @@ const render = (pattern: string, params: Params, locale: UserLocale): string => 
   return result;
 };
 
-/**
- * Formats one key from a catalog, falling back to English when that catalog lacks the key, so a
- * new string can never become a blank line in a shipped language.
- */
 export function translate<K extends MessageKey>(
   catalog: Partial<Catalog>,
   key: K,
@@ -137,7 +131,6 @@ export function translate<K extends MessageKey>(
 
 let activeLocale: UserLocale = "en";
 
-/** The one place a later Settings screen changes the UI language; `pseudo` is not assignable. */
 export function setLocale(locale: UserLocale): void {
   activeLocale = locale;
 }
@@ -146,10 +139,6 @@ export function getLocale(): UserLocale {
   return activeLocale;
 }
 
-/**
- * The only string API screens and stories use. Keys and their parameter names come from `messages`,
- * so an unknown key or a renamed placeholder is a type error rather than a runtime surprise.
- */
 export function t<K extends MessageKey>(
   key: K,
   values?: MessageValues<K>,

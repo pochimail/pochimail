@@ -1,6 +1,3 @@
-// Dev only: fits the decision heads on the synthetic corpus with the real embedder and writes the weights.
-//   POCHIMAIL_EMBEDDING_MODEL_DIR=<multilingual-e5-small folder> node bench/train/run.ts src/heads/heads-1.json
-// Then `biome check --write src/heads` and put the printed hash in `bundledHeads` (src/manifest.ts); formatting never changes it.
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createEmbedder } from "../../src/embeddings/embedder.ts";

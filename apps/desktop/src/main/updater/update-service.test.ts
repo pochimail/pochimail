@@ -12,7 +12,6 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A clock the test steps by hand: `tick` runs the callback that was scheduled. */
 const manualTimer = () => {
   let next: { fn: () => void; ms: number } | undefined;
   const delays: number[] = [];

@@ -40,11 +40,9 @@ const strip = ({ seq: _seq, ...message }: Message & { seq: number }): Message =>
 
 export interface InMemoryMailbox {
   readonly uow: MailboxUnitOfWork;
-  /** Events committed so far, in order; a rolled-back transaction leaves none. */
   committedEvents(): readonly EventEnvelope[];
 }
 
-/** The mailbox's rows and events in memory, with commit-or-roll-back like the real unit of work. */
 export function createInMemoryMailbox(): InMemoryMailbox {
   let committed = empty();
   let events: EventEnvelope[] = [];

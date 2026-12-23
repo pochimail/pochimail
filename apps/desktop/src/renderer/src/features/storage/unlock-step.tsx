@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { type FormSubmit, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
 
-/** Later launches: one field. The input is uncontrolled and cleared as soon as the passphrase is sent. */
 export function UnlockStep({ storage, onReady }: { storage: StorageApi; onReady: () => void }) {
   const t = useT();
   const [problem, setProblem] = useState<"storage.unlock.wrong" | "storage.failed">();

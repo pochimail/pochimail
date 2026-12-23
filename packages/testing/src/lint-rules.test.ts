@@ -6,10 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 const root = resolve(import.meta.dirname, "../../..");
-// Run biome's JS entry through node: `.bin/biome` is a shell shim that spawnSync cannot run on Windows.
 const biome = createRequire(join(root, "package.json")).resolve("@biomejs/biome/bin/biome");
 
-// A sandbox outside the repo holding the real biome.json, so probe files never reach the repo's own gates.
 const sandbox = mkdtempSync(join(tmpdir(), "pochimail-lint-"));
 const config = JSON.parse(readFileSync(join(root, "biome.json"), "utf8"));
 config.vcs = { enabled: false };
@@ -18,7 +16,6 @@ writeFileSync(join(sandbox, "biome.json"), JSON.stringify(config));
 
 afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
 
-/** Lints `source` as if it lived at `path` (repo-relative) and reports whether lint failed. */
 const lint = (path: string, source: string) => {
   const file = join(sandbox, path);
   mkdirSync(dirname(file), { recursive: true });

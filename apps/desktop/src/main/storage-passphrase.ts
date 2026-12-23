@@ -4,7 +4,6 @@ import { z } from "zod";
 const hex = (bytes: number) => z.string().regex(new RegExp(`^[0-9a-f]{${bytes * 2}}$`));
 const isPowerOfTwo = (n: number) => (n & (n - 1)) === 0;
 
-/** What the flag file records about a passphrase: parameters, a random salt and a verifier. Never the key. */
 export const passphraseChoiceSchema = z.object({
   mode: z.literal("passphrase"),
   kdf: z.object({
@@ -26,7 +25,6 @@ export type PassphraseChoice = z.infer<typeof passphraseChoiceSchema>;
 const NEW_KDF = { name: "scrypt", N: 2 ** 17, r: 8, p: 1 } as const;
 const KEY_BYTES = 32;
 
-/** One scrypt run gives 64 bytes: the first half is the database key, the second half only proves the passphrase. */
 const derive = async (
   passphrase: string,
   salt: Buffer,
@@ -48,7 +46,6 @@ const derive = async (
   }
 };
 
-/** A fresh salt, the key it yields and the record to persist. The caller zeroes `key` after use. */
 export const createPassphraseChoice = async (
   passphrase: string,
 ): Promise<{ choice: PassphraseChoice; key: Buffer }> => {
@@ -64,7 +61,6 @@ export const createPassphraseChoice = async (
   return { choice, key };
 };
 
-/** The database key for this passphrase, or `undefined` when it is wrong. The caller zeroes the key after use. */
 export const keyForPassphrase = async (
   passphrase: string,
   choice: PassphraseChoice,

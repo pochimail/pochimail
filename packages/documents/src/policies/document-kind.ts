@@ -3,7 +3,6 @@ import type { BaseKind, DocumentKind } from "../model/document-kind.ts";
 const SPREADSHEET = new Set(["xls", "xlsx", "xlsm", "csv", "ods", "tsv"]);
 const ARCHIVE = new Set(["zip", "rar", "7z", "tar", "gz", "tgz"]);
 const IMAGE = new Set(["jpg", "jpeg", "png", "gif", "heic", "webp", "tif", "tiff", "bmp"]);
-/** The file extension, lower case, letters and digits only, at most 16: never the name (ADR 0014). */
 export function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
   if (dot <= 0 || dot === name.length - 1) return "";
@@ -14,7 +13,6 @@ export function extensionOf(name: string): string {
     .slice(0, 16);
 }
 
-/** The kind that MIME type and extension tell. */
 export function baseKindOf(mimeType: string, extension: string): BaseKind {
   const mime = mimeType.toLowerCase();
   if (mime === "application/pdf" || extension === "pdf") return "pdf";
@@ -27,14 +25,11 @@ export function baseKindOf(mimeType: string, extension: string): BaseKind {
   return "other";
 }
 
-/** Spaces, hyphens and underscores in a file name all separate words. */
 const phrase = (text: string): string => text.replace(/ /g, "[\\s_-]*");
 
-/** Latin words need letter-free edges; Chinese, Japanese and Korean have no spaces, so those match anywhere. */
 const wordsOf = (latin: readonly string[], cjk: readonly string[]): RegExp =>
   new RegExp(`(?<!\\p{L})(?:${latin.map(phrase).join("|")})(?!\\p{L})|${cjk.join("|")}`, "iu");
 
-/** The first rule that matches wins, so a name with an invoice word is an invoice whatever else it says. */
 const RULES: readonly (readonly [Exclude<DocumentKind, "other">, RegExp])[] = [
   [
     "invoice",
@@ -129,10 +124,8 @@ const RULES: readonly (readonly [Exclude<DocumentKind, "other">, RegExp])[] = [
   ],
 ];
 
-/** Only a PDF or an image is offered as a kind other than `other`: a spreadsheet or an archive is not a paper document. */
 const isPaper = (kind: BaseKind): boolean => kind === "pdf" || kind === "image";
 
-/** The kind to show, told by the name's keywords. Used when an attachment is indexed or saved; the name is never kept. */
 export function kindOf(base: BaseKind, name: string | null): DocumentKind {
   if (name === null || !isPaper(base)) return "other";
   return RULES.find(([, words]) => words.test(name))?.[0] ?? "other";

@@ -12,7 +12,6 @@ import {
   RequestCancelledError,
 } from "./http-client.ts";
 
-/** Gmail quota units per call (ADR 0004; quota page changed 2026-05-01). */
 export const GMAIL_QUOTA_UNITS = {
   messagesGet: 20,
   messagesList: 5,
@@ -20,7 +19,6 @@ export const GMAIL_QUOTA_UNITS = {
   messagesBatchModify: 50,
 } as const;
 
-/** Graph: one unit per request; a `$batch` of n sub-requests counts n (max 20 per batch). */
 export const GRAPH_BATCH_MAX = 20;
 
 export interface BucketConfig {
@@ -28,19 +26,16 @@ export interface BucketConfig {
   readonly refillPerMinute: number;
 }
 
-/** Gmail: 6,000 units/min/user. Graph: ~10,000 requests/10 min/mailbox. */
 export const DEFAULT_BUCKETS: Readonly<Record<ProviderKind, BucketConfig>> = {
   gmail: { capacity: 6_000, refillPerMinute: 6_000 },
   graph: { capacity: 1_000, refillPerMinute: 1_000 },
 };
 
-/** What the renderer shows for each provider kind (the states copy takes a display name). */
 export const PROVIDER_DISPLAY_NAMES: Readonly<Record<ProviderKind, string>> = {
   gmail: "Google",
   graph: "Microsoft",
 };
 
-/** Waits `ms` (real or fake time); resolves `false` if `signal` aborts first. */
 export type Sleep = (ms: number, signal?: AbortSignal) => Promise<boolean>;
 
 export const systemSleep: Sleep = (ms, signal) =>
@@ -57,24 +52,19 @@ export const systemSleep: Sleep = (ms, signal) =>
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 
-/** The worker events the renderer's required states consume (apps/desktop IPC contract). */
 export type RateLimitEvent =
   | {
       readonly type: "RateLimited";
-      /** Display name the required-state copy interpolates (e.g. "Google"). */
       readonly provider: string;
       readonly accountId: AccountId;
       readonly providerKind: ProviderKind;
-      /** Epoch milliseconds, always finite. */
       readonly resumeAt: number;
     }
   | { readonly type: "SyncResumed" };
 
 export interface RateLimitedRequest extends HttpRequest {
   readonly account: { readonly id: AccountId; readonly provider: ProviderKind };
-  /** Quota units this call costs (default 1). */
   readonly cost?: number;
-  /** Overrides the method-based guess; only idempotent requests are ever retried. */
   readonly idempotent?: boolean;
 }
 
@@ -86,28 +76,20 @@ export interface RateLimitedClient {
 
 const IDEMPOTENT_METHODS = new Set(["GET", "HEAD", "PUT", "DELETE"]);
 const THROTTLE_STATUSES = new Set([429, 503]);
-/** Google answers 403 (not 429) with these reasons when a user or project quota is spent. */
 const THROTTLE_REASONS = /rateLimitExceeded|userRateLimitExceeded/;
 const isThrottle = (response: HttpResponse): boolean =>
   THROTTLE_STATUSES.has(response.status) ||
   (response.status === 403 && THROTTLE_REASONS.test(response.body));
 
-/** No provider pause is honoured beyond this: a hostile or broken header cannot park an account. */
 export const MAX_RETRY_AFTER_MS = 3_600_000;
 
 const IMF_FIXDATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 
-/**
- * `Retry-After` is integer delta-seconds or an IMF-fixdate (RFC 9110 §10.2.3). Anything else is
- * undefined. The result is finite, capped at `MAX_RETRY_AFTER_MS`; a zero or past value means
- * "retry now" and is also undefined, so the caller falls back to backoff.
- */
 const parseRetryAfterMs = (value: string | undefined, nowMs: number): number | undefined => {
   if (value === undefined) return undefined;
   const text = value.trim();
   let ms: number;
-  if (/^\d+$/.test(text))
-    ms = Number(text) * 1000; // 400 digits → Infinity → capped below
+  if (/^\d+$/.test(text)) ms = Number(text) * 1000;
   else if (IMF_FIXDATE.test(text)) ms = Date.parse(text) - nowMs;
   else return undefined;
   if (Number.isNaN(ms) || ms <= 0) return undefined;
@@ -121,13 +103,6 @@ interface AccountState {
   announced: boolean;
 }
 
-/**
- * Wraps the egress `HttpClient` with per-account throttling shared by every provider adapter.
- * Spends quota units from the account's own token bucket (waiting, not calling out, when empty),
- * and turns throttle responses into core's `RateLimited`. A `Retry-After` is honoured as-is:
- * the account cools down and the caller pauses until `resumeAt`. Without one, an idempotent
- * request is retried with the core's jittered exponential backoff; a non-idempotent one never is.
- */
 export const createRateLimitedClient = (options: {
   readonly inner: HttpClient;
   readonly clock: Clock;
@@ -136,7 +111,6 @@ export const createRateLimitedClient = (options: {
   readonly onEvent?: (event: RateLimitEvent) => void;
   readonly buckets?: Partial<Record<ProviderKind, BucketConfig>>;
   readonly retry?: RetryPolicy;
-  /** Longest single wait for the bucket to refill; beyond it the call is `RateLimited`. */
   readonly maxBucketWaitMs?: number;
 }): RateLimitedClient => {
   const policy = options.retry ?? DEFAULT_RETRY_POLICY;
@@ -186,12 +160,10 @@ export const createRateLimitedClient = (options: {
       for (let attempt = 1; ; attempt++) {
         if (request.signal?.aborted === true) return err(new RequestCancelledError());
 
-        // A throttled account makes no calls until its cooldown ends.
         if (state.cooldownUntil > now()) {
           return err(new RateLimited({ retryAfterMs: state.cooldownUntil - now() }));
         }
 
-        // Reserve units (the balance may go negative), then wait out the deficit.
         const elapsed = now() - state.updatedAt;
         state.tokens = Math.min(
           bucket.capacity,
@@ -207,7 +179,7 @@ export const createRateLimitedClient = (options: {
           }
           const finished = await options.sleep(waitMs, request.signal);
           if (!finished) {
-            state.tokens += cost; // never spent: give the units back
+            state.tokens += cost;
             return err(new RequestCancelledError());
           }
         }
@@ -224,7 +196,6 @@ export const createRateLimitedClient = (options: {
         }
 
         const advised = parseRetryAfterMs(response.retryAfter, now());
-        // The provider named a time, or retrying is unsafe or exhausted: pause, don't spin.
         if (advised !== undefined || !idempotent || attempt >= policy.maxAttempts) {
           return limited(state, account, advised ?? retryDelayMs(attempt, policy, options.random));
         }

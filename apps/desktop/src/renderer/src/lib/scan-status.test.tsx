@@ -57,7 +57,6 @@ const setup = (accountIds: readonly string[]) => {
     state,
     queryClient,
     text: () => screen.getByTestId("status").textContent,
-    /** The worker's live jobs change, and the shell re-reads them as it does on a progress event. */
     setJobs: async (jobs: OutputOf<"scan.status">) => {
       state.jobs = jobs;
       await queryClient.invalidateQueries({ queryKey: ["scan", "status"] });

@@ -2,12 +2,10 @@ import { createServer, type Server } from "node:http";
 import type { FakeGmailServer } from "./fake-gmail-server.ts";
 
 export interface FakeGmailHttp {
-  /** `http://127.0.0.1:<port>`: what stands in for `https://gmail.googleapis.com` when a separate process is under test. */
   readonly origin: string;
   close(): Promise<void>;
 }
 
-/** The invented Gmail behind a loopback HTTP port, for an app in another process (the real-mode E2E). Fake data only. */
 export const startFakeGmailHttp = async (gmail: FakeGmailServer): Promise<FakeGmailHttp> => {
   const server: Server = createServer((request, response) => {
     const chunks: Buffer[] = [];

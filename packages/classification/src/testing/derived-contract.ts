@@ -6,7 +6,6 @@ import type { DerivedMessage } from "../model/derived.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { ACCOUNT_1, makeDerived, WS_A, WS_B } from "./samples.ts";
 
-/** What a derived-data contract needs: any `ClassificationUnitOfWork`. */
 export interface DerivedHarness {
   readonly uow: ClassificationUnitOfWork;
 }

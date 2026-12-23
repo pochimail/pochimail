@@ -1,7 +1,3 @@
-// RFC 4155/mboxrd file format plus the MIME bits the fixture uses. The writer emits pure ASCII
-// (encoded-words, quoted-printable, base64), so an mbox is a plain string and never depends on
-// the platform's default encoding. FAKE DATA ONLY.
-
 export type Charset = "utf-8" | "iso-8859-1" | "us-ascii";
 
 function bytesOf(text: string, charset: Charset): Uint8Array {
@@ -38,13 +34,11 @@ export function encodeQuotedPrintable(text: string, charset: Charset): string {
       }
       line += piece;
     }
-    // A trailing space would be stripped in transit: encode it.
     out.push(line.replace(/ $/, "=20"));
   }
   return out.join("\n");
 }
 
-/** RFC 2047 encoded-word(s) for a header value; ASCII text passes through. */
 export function encodeHeaderText(text: string, charset: Charset): string {
   if (/^[\x20-\x7e]*$/.test(text)) return text;
   const words: string[] = [];
@@ -67,7 +61,6 @@ export function encodeHeaderText(text: string, charset: Charset): string {
     chunk = "";
   };
   for (const char of text) {
-    // 30 bytes of UTF-8 keeps every encoded-word under the 75 character limit.
     if (bytesOf(chunk + char, charset).length > (charset === "utf-8" ? 30 : 20)) flush();
     chunk += char;
   }
@@ -87,7 +80,6 @@ function decodeBytes(bytes: Uint8Array, charset: string): string {
 
 export function decodeHeaderText(value: string): string {
   const unfolded = value.replace(/\r?\n[ \t]+/g, " ");
-  // Whitespace between two adjacent encoded-words is not part of the text (RFC 2047 §6.2).
   const joined = unfolded.replace(/(\?=)\s+(?==\?)/g, "$1");
   return joined.replace(WORD, (_all, charset: string, enc: string, payload: string) => {
     const bytes =
@@ -111,7 +103,6 @@ function decodeQuotedPrintableBytes(text: string): Uint8Array {
 }
 
 export function decodeQuotedPrintable(text: string, charset: string): string {
-  // `=\n` is a soft line break.
   return decodeBytes(decodeQuotedPrintableBytes(text.replace(/=\n/g, "")), charset);
 }
 
@@ -119,7 +110,6 @@ export function decodeBase64(text: string): Uint8Array {
   return Uint8Array.from(Buffer.from(text.replace(/\s+/g, ""), "base64"));
 }
 
-/** mboxrd: a body line `From ` (or `>From `, `>>From `…) gets one more `>` so it is not a separator. */
 export function quoteFromLines(body: string): string {
   return body.replace(/^(>*From )/gm, ">$1");
 }
@@ -130,13 +120,10 @@ export function unquoteFromLines(body: string): string {
 
 export interface RawMessage {
   readonly headers: ReadonlyMap<string, string>;
-  /** Everything after the blank line, `>From ` escaping already undone. */
   readonly body: string;
-  /** Size of the raw message in bytes, the fixture's stand-in for the provider's size estimate. */
   readonly size: number;
 }
 
-/** The raw text of each message in an mbox (`\n` line ends, `>From ` escaping not yet undone). */
 export function splitMboxRaw(mbox: string): string[] {
   const messages: string[] = [];
   let current: string[] | null = null;
@@ -153,7 +140,6 @@ export function splitMboxRaw(mbox: string): string[] {
   return messages;
 }
 
-/** Splits an mbox into messages. Header names are lower-cased; folded lines are unfolded. */
 export function splitMbox(mbox: string): RawMessage[] {
   return splitMboxRaw(mbox).map(parseRaw);
 }
@@ -188,12 +174,10 @@ export interface MessageContent {
   readonly attachments: readonly {
     readonly filename: string;
     readonly mimeType: string;
-    /** Size in bytes: the declared RFC 2183 `size` when present, else the decoded body (#114). */
     readonly size: number;
   }[];
 }
 
-/** Decodes the plain-text body (and lists attachments) of a message, whatever its encoding. */
 export function readContent(message: RawMessage): MessageContent {
   const type = message.headers.get("content-type") ?? "text/plain";
   const boundary = type.toLowerCase().startsWith("multipart/") ? parameter(type, "boundary") : null;
@@ -207,7 +191,6 @@ export function readContent(message: RawMessage): MessageContent {
     const disposition = parsed.headers.get("content-disposition") ?? "";
     const filename = parameter(disposition, "filename");
     if (filename) {
-      // Fixture attachment bodies are base64 stubs; the declared size is the document's real size.
       const declared = parameter(disposition, "size");
       attachments.push({
         filename,

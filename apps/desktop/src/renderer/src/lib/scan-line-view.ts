@@ -1,7 +1,6 @@
 import type { ScanFailure, ScanFailureReason } from "./scan-failure.ts";
 import type { LastRun } from "./scan-status-types.ts";
 
-/** A scan that ended less than a minute ago still reads as done; after that it is the plain "checked" line. It offers Check again, the plain line Check now. */
 const DONE_WINDOW_MS = 60_000;
 
 type ScanLineStatus = "idle" | "scanning" | "paused" | "done" | "offline" | "error";
@@ -10,7 +9,7 @@ export type ScanLineAction = "scan" | "rescan" | "pause" | "resume" | "retry" | 
 export type ScanLineWords =
   | { kind: "never" }
   | { kind: "checked"; at: number }
-  | { kind: "done"; count: number }
+  | { kind: "done"; at: number; fresh: number }
   | { kind: "reading" }
   | { kind: "paused" }
   | { kind: "offline" }
@@ -19,9 +18,7 @@ export type ScanLineWords =
 export type ScanLineView = {
   status: ScanLineStatus;
   words: ScanLineWords;
-  /** While a scan runs or is paused: the emails read so far and, once every account knows it, the total. */
   count: { processed: number; total: number | null } | null;
-  /** The one thing the person can do now; `null` when nothing helps. */
   action: ScanLineAction | null;
 };
 
@@ -35,8 +32,8 @@ type ScanLineInput = {
   };
   failure: ScanFailure | undefined;
   now: number;
+  fresh: number;
   canStart: boolean;
-  /** An account lost access, so signing in again is possible from here. */
   canReconnect: boolean;
 };
 
@@ -62,11 +59,11 @@ const failureView = (reason: ScanFailureReason, canReconnect: boolean): ScanLine
   };
 };
 
-/** What the sidebar's status line says and offers: a live scan first, then a failure the last scan has not outlived, then the last scan. */
 export function scanLineView({
   scan,
   failure,
   now,
+  fresh,
   canStart,
   canReconnect,
 }: ScanLineInput): ScanLineView {
@@ -80,7 +77,7 @@ export function scanLineView({
   return lastRun.processed !== null && now - lastRun.at < DONE_WINDOW_MS
     ? {
         status: "done",
-        words: { kind: "done", count: lastRun.processed },
+        words: { kind: "done", at: lastRun.at, fresh },
         count: null,
         action: canStart ? "rescan" : null,
       }

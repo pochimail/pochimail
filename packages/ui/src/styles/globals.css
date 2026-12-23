@@ -1,17 +1,28 @@
-/* @pochimail/ui global stylesheet: Tailwind v4 + shadcn/ui + Pochimail tokens.
-   tokens.css = CSS variables (light + .dark), source: tokens.json; theme.css = fonts + @theme mapping. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./tokens.css";
 @import "./theme.css";
 
-/* Let Tailwind scan both consumers and this package: component-only utilities (segment states, radii,
-   press states) live in packages/ui/src/components and are invisible in the app if they are not scanned. */
 @source "../";
 @source "../../../../apps/desktop/src";
 
-/* Pochi motion (docs/design/screens/source/Motion.dc.html = source of truth): breathing 4.2s, blink 5.3s, found 620ms.
-   Glance/nod/tilt are one-shot idle flourishes triggered by JS at infrequent intervals; they never loop. */
+:root {
+  --press-shift: var(--edge);
+}
+
+@layer base {
+  a[href],
+  button:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not(:disabled, [data-disabled]),
+  [role^="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  summary,
+  label:has(> button:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
 @theme {
   --animate-pochi-breathe: pochi-breathe 4.2s ease-in-out infinite;
   --animate-pochi-blink: pochi-blink 5.3s infinite;
@@ -56,12 +67,12 @@
   }
 }
 
-/* Pochi's presence (PochiPresence): softer and longer than the mascot above. Sine-like loops, one gentle overshoot on the hop. */
 @theme {
   --animate-presence-breathe: presence-breathe 5.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-presence-breathe-slow: presence-breathe-slow 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-presence-sway: presence-sway 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-presence-hop: presence-hop 1200ms cubic-bezier(0.34, 1.4, 0.64, 1) 1;
+  --animate-presence-shadow-hop: presence-shadow-hop 1200ms cubic-bezier(0.34, 1.4, 0.64, 1) 1;
 
   @keyframes presence-breathe {
     0%, 100% { transform: scale(1, 1); }
@@ -87,9 +98,13 @@
     100% { transform: none; }
   }
 
+  @keyframes presence-shadow-hop {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    45% { transform: scale(0.7); opacity: 0.5; }
+  }
+
 }
 
-/* ScanProgress without a known total: one short segment glides along the hairline. Static (dashed) with Animations off or reduced motion. */
 @theme {
   --animate-scan-glide: scan-glide 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 
@@ -99,34 +114,71 @@
   }
 }
 
-/* The shell's small Pochi replays the found keyframes on hover; no new motion and no loop. */
+@theme {
+  --animate-skeleton-shimmer: skeleton-shimmer 1.6s linear infinite;
+
+  @keyframes skeleton-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0% 0; }
+  }
+}
+[data-slot="skeleton"][data-shimmer] {
+  --skeleton-glint: color-mix(in srgb, var(--muted) 30%, var(--card));
+  background-image: linear-gradient(90deg, var(--muted) 35%, var(--skeleton-glint) 50%, var(--muted) 65%);
+  background-size: 300% 100%;
+}
+.dark [data-slot="skeleton"][data-shimmer] {
+  --skeleton-glint: color-mix(in srgb, var(--muted) 88%, var(--foreground));
+}
+
+.stamp-perforation {
+  --hole: 3px;
+  mask:
+    radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 51% 6px repeat-y,
+    radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 100% 0 / 51% 6px repeat-y;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-animations="off"]) [data-hover-pochi]:hover {
     animation: var(--animate-pochi-found);
   }
 }
 
-/* The eye blink in the board targets Rive eye groups; the placeholder art is one flat PNG. Two lids
-   close over the bead eyes at the board's 5.3s cadence, so Pochi blinks without the body squashing.
-   Eye boxes come from the reference SVG's bead rects (140,193,28,40 / 232,193,28,40 of 400x340). */
-[data-slot="mascot"] {
-  --mascot-lid: #d3ccc1;
-}
-.dark [data-slot="mascot"],
-[data-slot="mascot"][data-pose="night"] {
-  --mascot-lid: #353535;
-}
 @keyframes pochi-lid {
   0%, 91%, 100% { transform: scaleY(0); }
   94%, 95% { transform: scaleY(1); }
   97% { transform: scaleY(0); }
 }
-[data-slot="mascot-lid"] {
+[data-slot="pochi"] [data-layer] {
+  transition: opacity 240ms ease-out, transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="pochi"] [data-layer="all"] {
+  transition: transform 700ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+[data-slot="pochi"] [data-layer="hand"] {
+  transition: transform 600ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+[data-slot="pochi"] :is([data-layer="flap"], [data-layer="flap-open"]) {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="pochi"] [data-layer="letter"] {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+}
+[data-slot="pochi"] [data-layer="lid"] {
   animation: pochi-lid 5.3s infinite;
-  transform-origin: 50% 0%;
+}
+[data-slot="pochi"] [data-layer="shadow"] {
+  transform-box: view-box;
+  transform-origin: 120px 204px;
+}
+[data-state="celebrate"][data-animated="true"] [data-slot="pochi"] [data-layer="shadow"] {
+  animation: var(--animate-presence-shadow-hop);
+}
+[data-animated="false"] [data-slot="pochi"] [data-layer] {
+  transition: opacity 200ms linear;
+  animation: none;
 }
 
-/* Live progress: each new finding slides up 8px and fades in (220ms). Check mark draws itself (150ms). */
 @theme {
   --animate-finding-in: finding-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-check-draw: check-draw 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -142,13 +194,28 @@
   }
 }
 
-/* Undo toast (sonner) rises from below in 220ms, same easing. */
+@theme {
+  --animate-mail-drop: mail-drop 900ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  --animate-slot: slot 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+
+  @keyframes mail-drop {
+    from { opacity: 0; transform: translateY(var(--motion-drop-from, -34px)); }
+    60% { opacity: 1; }
+    to { transform: none; }
+  }
+
+  @keyframes slot {
+    0% { opacity: 0; transform: translateY(var(--motion-slot-from, -9px)); }
+    30% { opacity: 1; }
+    70%, 100% { opacity: 1; transform: translateY(var(--motion-slot-to, 10px)); }
+  }
+}
+
 [data-sonner-toast] {
   transition-duration: 220ms !important;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* Screen to screen (docs/design.md Motion): content slides in 16px from the right, 220ms. */
 @theme {
   --animate-screen-in: screen-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -158,51 +225,51 @@
   }
 }
 
-/* Sheet (docs/design.md Motion): scrim fades while the sheet slides in, ~250ms, one easing. Reduced motion and Animations off collapse them at the end of this file. */
 @theme {
   --animate-sheet-scrim-in: sheet-scrim-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-sheet-scrim-out: sheet-scrim-out 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-sheet-in: sheet-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-sheet-out: sheet-out 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-sheet-bottom-in: sheet-bottom-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-sheet-bottom-out: sheet-bottom-out 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes sheet-scrim-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes sheet-scrim-out { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes sheet-in { from { opacity: 0; transform: translateY(var(--motion-shift-md, 16px)); } to { opacity: 1; transform: none; } }
-  @keyframes sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(var(--motion-shift-md, 16px)); } }
-  @keyframes sheet-bottom-in { from { opacity: 0; transform: translateY(var(--motion-sheet-from, 100%)); } to { opacity: 1; transform: none; } }
-  @keyframes sheet-bottom-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(var(--motion-sheet-from, 100%)); } }
+  @keyframes sheet-in { from { opacity: 0; transform: translateX(var(--motion-sheet-from, 40px)); } to { opacity: 1; transform: none; } }
+  @keyframes sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(var(--motion-sheet-from, 40px)); } }
 }
 
-/* Reduced motion, and Settings › Animations off (MotionProvider sets data-animations="off" on <html>): every motion becomes an instant
-   (~120ms) opacity cross-fade. No transform moves: slide distances go to 0, scale/translate enter/exit vars go neutral, and only
-   opacity and colors may transition. Two identical blocks (media query / attribute), keep them in sync (motion.test.ts checks both). */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-shift-sm: 0px; --motion-shift-md: 0px; --motion-sheet-from: 0px;
+    --motion-drop-from: 0px; --motion-slot-from: 0px; --motion-slot-to: 0px;
+    --press-shift: 0px;
   }
   *, *::before, *::after, [data-sonner-toast] {
     --tw-enter-scale: 1 !important; --tw-exit-scale: 1 !important;
     --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important;
     --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important;
-    animation-duration: 120ms !important;
-    animation-iteration-count: 1 !important;
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
-    transition-duration: 120ms !important;
+    transition-duration: 200ms !important;
     transition-delay: 0s !important;
+  }
+  :not(.animate-pochi-breathe, .animate-presence-breathe, .animate-presence-breathe-slow, .animate-scan-glide, .animate-skeleton-shimmer), *::before, *::after {
+    animation-duration: 200ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 :root[data-animations="off"] {
   --motion-shift-sm: 0px; --motion-shift-md: 0px; --motion-sheet-from: 0px;
+  --motion-drop-from: 0px; --motion-slot-from: 0px; --motion-slot-to: 0px;
+  --press-shift: 0px;
 }
 :root[data-animations="off"] *, :root[data-animations="off"] *::before, :root[data-animations="off"] *::after, :root[data-animations="off"] [data-sonner-toast] {
   --tw-enter-scale: 1 !important; --tw-exit-scale: 1 !important;
   --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important;
   --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 0 !important;
-  animation-duration: 120ms !important;
-  animation-iteration-count: 1 !important;
   transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
-  transition-duration: 120ms !important;
+  transition-duration: 200ms !important;
   transition-delay: 0s !important;
+}
+:root[data-animations="off"] :not(.animate-pochi-breathe, .animate-presence-breathe, .animate-presence-breathe-slow, .animate-scan-glide, .animate-skeleton-shimmer), :root[data-animations="off"] *::before, :root[data-animations="off"] *::after {
+  animation-duration: 200ms !important;
+  animation-iteration-count: 1 !important;
 }

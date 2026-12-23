@@ -14,10 +14,6 @@ import {
 } from "./pending-actions.ts";
 import { proposeAfterScan } from "./propose-after-scan.ts";
 
-/**
- * What cleanup keeps running on its own: the digest figures, the settling of actions a crash left pending (its events
- * go out with the next flush), the replay of queued actions, and the suggestions proposed after each scan.
- */
 export function wireCleanup(deps: {
   readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
   readonly uow: WorkflowUnitOfWork;
@@ -43,7 +39,6 @@ export function wireCleanup(deps: {
   };
 }
 
-/** The cleanup procedures; the autonomy is read from the saved settings each time an action is applied. */
 export function wireCleanupProcedures(
   deps: Omit<Parameters<typeof createCleanupProcedures>[0], "autonomy"> & {
     readonly settings: ManageSettings;

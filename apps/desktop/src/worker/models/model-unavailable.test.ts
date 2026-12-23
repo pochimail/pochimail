@@ -13,7 +13,6 @@ afterEach(closeHarnesses);
 
 const ADDRESS = "first@example.test";
 
-/** A classifier that answers like the model host: unavailable until `start()`. */
 const hostThatStartsLater = () => {
   const real = createFakeClassifier();
   let up = false;
@@ -51,7 +50,6 @@ describe("a real-mode scan while the model host is unavailable", () => {
     expect((await h.client.call("review.get", { accountId })).cleanable).toEqual([]);
     expect(h.events.some((e) => e.type === "ScanCompleted")).toBe(false);
 
-    // Mail the model has not sorted is "not classified yet", never counted under a type.
     expect(await h.client.call("mailbox.unclassified", { accountIds: [accountId] })).toBe(5);
     const before = await h.client.call("mailbox.types", { accountIds: [accountId] });
     expect(Object.values(before).reduce((a, b) => a + b, 0)).toBe(0);

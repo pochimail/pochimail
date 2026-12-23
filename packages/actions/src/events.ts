@@ -27,10 +27,6 @@ type ActionEventOf<T extends ActionEventType> = T extends "ActionApplied"
     ? ActionFailed
     : ActionUndone;
 
-/**
- * Builds the catalog event for a log entry (ids, enums and counts only, AGENTS §5). The event id
- * is the log entry id, so at-least-once delivery stays idempotent per entry.
- */
 export function actionEvent(
   type: "ActionFailed",
   entry: ActionLog,

@@ -6,9 +6,6 @@ import { RECOMMENDATION_KINDS } from "@pochimail/cleanup/model/suggestion";
 import { PROVIDER_KINDS } from "@pochimail/kernel/provider-kind";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 
-// Fake data only: every address is on example.com, every text is invented.
-
-/** Small seeded PRNG (mulberry32) so property-style samples are reproducible. */
 export function rng(seed: number) {
   let a = seed >>> 0;
   const next = () => {

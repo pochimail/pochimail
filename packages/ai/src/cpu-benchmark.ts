@@ -2,18 +2,11 @@ import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
 
 const COLS = 2048;
-const ROWS = 32_768; // 64 MiB of int8 weights: larger than any cache, like a model
-/** Each thread keeps its best round, so a busy moment on a shared machine does not decide the tier. */
+const ROWS = 32_768;
 const ROUNDS = 3;
 
-/**
- * Converts the kernel's GB/s into the decode speed of the T1 model (tokens per second). Decode streams
- * the whole model per token, so speed follows bandwidth; the factor is fitted on the machines in
- * `packages/ai/bench/results/` (ADR 0019).
- */
 const TOKENS_PER_GB_PER_SECOND = 7;
 
-// Inline so the worker needs no file path once the app is bundled. Each thread streams its own rows.
 const WORKER = `
 const { workerData, parentPort } = require("node:worker_threads");
 const { buffer, firstRow, lastRow, budgetMs } = workerData;
@@ -62,11 +55,6 @@ const runThread = (
     worker.once("exit", (code) => reject(new Error(`benchmark thread exited with ${code}`)));
   });
 
-/**
- * A bounded synthetic stand-in for decoding, with no model: every core streams int8 weights through
- * a dot product for `budgetMs`, in rounds, and keeps the best. Returns the estimated tokens per second of the T1 model on this CPU.
- * Rejects if a thread fails; the caller treats that as "not measured".
- */
 export const measureCpuTokensPerSecond = async (budgetMs = 1_500): Promise<number> => {
   const buffer = new SharedArrayBuffer(ROWS * COLS);
   const weights = new Int8Array(buffer);

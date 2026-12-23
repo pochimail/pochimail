@@ -11,7 +11,6 @@ export interface ClassificationReport {
   perClass: Record<string, ClassMetrics>;
 }
 
-/** Precision/recall/F1 per label plus accuracy and macro-F1 (labels with no support are skipped in the macro average). */
 export function classificationReport(
   pairs: readonly { expected: string; predicted: string }[],
   labels: readonly string[],

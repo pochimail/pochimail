@@ -1,7 +1,5 @@
-/** The tallest picture drawn, as a multiple of its width: a page is about 1.4, a receipt can be long, a hostile image endless. */
 const MAX_HEIGHT_RATIO = 2;
 
-/** The drawn size of a picture `width` pixels wide at most, and how much of the source's height it shows: the top, when it is very tall. */
 export function thumbnailSize(source: { width: number; height: number }, width: number) {
   const scale = Math.min(1, width / source.width);
   const drawnWidth = Math.max(1, Math.round(source.width * scale));
@@ -30,10 +28,6 @@ async function renderImage(bytes: Uint8Array, width: number): Promise<string> {
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/**
- * A saved picture as a PNG data URL at most `width` pixels wide, drawn on this device. One at a time, so a long
- * list never holds the screen; a failure (a damaged file) rejects with its cause. PDFs are not drawn (ADR 0022).
- */
 export function renderThumbnail(bytes: Uint8Array, width: number): Promise<string> {
   const run = queue.then(() => renderImage(bytes, width));
   queue = run.catch(() => undefined);

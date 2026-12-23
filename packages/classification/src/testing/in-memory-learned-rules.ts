@@ -2,7 +2,6 @@ import { ok } from "@pochimail/kernel/result";
 import type { LearnedRule } from "../model/learned-rule.ts";
 import type { LearnedRuleRepository } from "../ports/learned-rule-repository.ts";
 
-/** The learned rules in memory, one per workspace, account and sender. */
 export function createInMemoryLearnedRules(): LearnedRuleRepository & {
   readonly all: () => readonly LearnedRule[];
 } {

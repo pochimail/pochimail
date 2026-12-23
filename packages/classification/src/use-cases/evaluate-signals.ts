@@ -14,17 +14,10 @@ export interface EvaluateSignalsRequest {
   readonly messageIds: readonly MessageId[];
 }
 
-/**
- * Evaluates the six signals for stored messages without storing or announcing anything. Reads
- * ids, dates, flags, counts and the derived decision only; it never reads a subject, snippet or
- * body (ADR 0014). Output is sorted, so a given mailbox, clock and settings always give the same
- * answer. A decision that cannot be made protects the email (ADR 0012).
- */
 export class EvaluateSignals {
   constructor(
     private readonly deps: {
       readonly signalFacts: SignalFactsSource;
-      /** The age windows; the defaults when omitted. */
       readonly settings?: SignalSettings;
     },
   ) {}

@@ -7,7 +7,6 @@ import type { FakeClock } from "./fake-clock.ts";
 
 export interface JobQueueHarness {
   readonly queue: JobQueue;
-  /** The clock the queue reads for `runAt`; the contract moves it forward. */
   readonly clock: FakeClock;
 }
 
@@ -109,7 +108,6 @@ export const jobQueueChecks: readonly Check<JobQueueHarness>[] = [
   ),
 ];
 
-/** Contract for any `JobQueue`. `make` returns a fresh, empty queue wired to a `FakeClock`. */
 export function jobQueueContract(make: () => JobQueueHarness | Promise<JobQueueHarness>): void {
   registerContract("JobQueue contract", jobQueueChecks, make);
 }

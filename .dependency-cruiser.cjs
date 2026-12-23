@@ -196,6 +196,20 @@ module.exports = {
       to: { path: "^(packages|apps)/", pathNot: "^packages/ui/src/" },
     },
     {
+      name: "illustrations-draw-only",
+      severity: "error",
+      comment:
+        "Illustrations import only lib/, React and the token values in tokens.json (baked into stills); components import illustrations, never the reverse (ADR 0024).",
+      from: { path: "^packages/ui/src/illustrations/", pathNot: NOT_SHIPPED },
+      to: {
+        pathNot: [
+          "^packages/ui/src/(illustrations|lib)/",
+          "^packages/ui/src/styles/tokens\\.json$",
+          "node_modules/(react|@types/react)/",
+        ],
+      },
+    },
+    {
       name: "testing-only-in-tests",
       severity: "error",
       comment:

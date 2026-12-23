@@ -76,7 +76,7 @@ describe("main-process OS calls", () => {
     const { handlers, deps, app } = setup();
     const reveal = handlers.get(osChannels.showInFinder);
     expect(() => reveal?.(app, "/Users/me/.ssh")).toThrow("not chosen");
-    expect(() => reveal?.(app, "/Users/me/Exports")).toThrow("not chosen"); // not picked yet
+    expect(() => reveal?.(app, "/Users/me/Exports")).toThrow("not chosen");
     await handlers.get(osChannels.chooseFolder)?.(app);
     reveal?.(app, "/Users/me/Exports");
     reveal?.(app, "/Users/me/Exports/2026/report.csv");

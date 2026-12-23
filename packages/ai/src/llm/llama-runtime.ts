@@ -6,10 +6,6 @@ const CONTEXT_TOKENS = 2048;
 type GrammarSchema = Parameters<Llama["createGrammarForJsonSchema"]>[0];
 export type Library = typeof import("node-llama-cpp");
 
-/**
- * node-llama-cpp with prebuilt binaries only (never a source build in a packaged app). macOS uses Metal when it works
- * and falls back to the CPU; Linux and Windows are CPU-only in v1 (ADR 0006).
- */
 export const startLlama = async (
   { getLlama }: Library,
   platform: NodeJS.Platform = process.platform,
@@ -31,7 +27,6 @@ const grammarFor = async (llama: Llama, jsonSchema: JsonSchema) => {
   }
 };
 
-/** The library is imported on first use, so a host that never loads a model never touches the native binding. */
 export const createLlamaRuntime = (): LlmRuntime => ({
   async load(modelPath, sequences) {
     const library = await import("node-llama-cpp");

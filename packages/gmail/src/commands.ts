@@ -10,25 +10,15 @@ import { createdLabelSchema, EXTRA_QUOTA_UNITS, labelsSchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { type OneClickSender, readUnsubscribeHeaders } from "./unsubscribe-headers.ts";
 
-/** Gmail's `batchModify` takes at most this many ids per call. */
 export const BATCH_MODIFY_MAX = 1_000;
 
 type Done = AsyncResult<void, MailProviderError>;
 
-/**
- * Archive (remove `INBOX`), labels, trash and their inverses. Delete is `trash`, never a
- * permanent delete (ADR 0012). `mark-handled` and `unsubscribe` change nothing at Gmail: they are
- * Pochimail's own bookkeeping (an unsubscribe is sent elsewhere and has no inverse).
- *
- * A failure part-way (a later chunk of ids, a later command) returns `PartiallyApplied`: what
- * already happened is listed with its inverse, so none of it loses its undo.
- */
 export class GmailCommands {
   private labelIds: Map<string, string> | null = null;
 
   constructor(
     private readonly client: GmailClient,
-    /** The one-click path; without it an unsubscribe is refused (nothing is sent anywhere else). */
     private readonly unsubscribe?: OneClickSender,
   ) {}
 
@@ -81,10 +71,6 @@ export class GmailCommands {
     }
   }
 
-  /**
-   * One-click unsubscribe (RFC 8058) for each message: its own `List-Unsubscribe` headers are read live, and one
-   * POST goes out per distinct target. A message without a usable one-click header fails; the rest still go.
-   */
   private async unsubscribeAll(
     ids: readonly MessageId[],
     signal: CancelSignal,
@@ -108,7 +94,6 @@ export class GmailCommands {
       : ok(undefined);
   }
 
-  /** `batchModify` in chunks; `done` collects the ids of every chunk Gmail accepted. */
   private async modify(
     ids: readonly MessageId[],
     change: { readonly add?: readonly string[]; readonly remove?: readonly string[] },
@@ -162,14 +147,13 @@ export class GmailCommands {
     const id = await this.labelId(command.label, add, signal);
     if (!id.ok) return id;
     if (id.value === null) {
-      done.push(...command.messageIds); // removing a label that does not exist changes nothing
+      done.push(...command.messageIds);
       return ok(undefined);
     }
     const ids = [id.value];
     return this.modify(command.messageIds, add ? { add: ids } : { remove: ids }, signal, done);
   }
 
-  /** Label name to Gmail id, creating the label when it is being applied and does not exist. */
   private async labelId(
     name: string,
     create: boolean,

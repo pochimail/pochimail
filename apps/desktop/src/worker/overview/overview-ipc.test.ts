@@ -46,7 +46,6 @@ describe("overview over the real IPC layer", () => {
     });
     expect(await handled()).toBe(before + pick.ids.length - pick.already);
     await client.call("cleanup.undo", { batchId: applied.batchId });
-    // The undo unarchives every message of the batch, including the ones the demo history had archived already.
     expect(await handled()).toBe(before - pick.already);
     close();
   });

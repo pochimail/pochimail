@@ -33,7 +33,6 @@ function applyOne(
 ): Result<AppliedCommand, MailProviderError> {
   const ids = command.messageIds.map(String);
   if (state.partlyAt !== null && ids.includes(state.partlyAt)) {
-    // Applies the ids before the failing one, then fails part-way.
     const done = command.messageIds.slice(0, ids.indexOf(state.partlyAt));
     for (const id of done) state.archived.add(String(id));
     state.mutations++;
@@ -54,7 +53,6 @@ function applyOne(
   return ok({ command, inverse: inverseOf(command) });
 }
 
-/** A mailbox that tracks archived messages, over any `ActionsUnitOfWork`: in memory or SQLite. */
 export function createActionHarness(
   capabilities: MailProviderCapabilities,
   uow: ActionsUnitOfWork,

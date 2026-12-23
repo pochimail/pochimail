@@ -2,7 +2,6 @@ import type { CancelSignal } from "@pochimail/kernel/common";
 import { egressPolicy } from "../egress/allowlist.ts";
 import { createHttpClient, type HttpClient, type HttpClientError } from "../egress/http-client.ts";
 
-/** The smallest shape of `fetch` the OAuth code needs, so tests answer in memory or from a local fake. */
 export interface HttpResponse {
   readonly ok: boolean;
   readonly status: number;
@@ -19,9 +18,7 @@ export type FetchLike = (
   },
 ) => Promise<HttpResponse>;
 
-/** A token or revoke call that hangs must not outlive the five-minute sign-in window. */
 export const DEFAULT_OAUTH_REQUEST_TIMEOUT_MS = 30_000;
-/** Token and revocation bodies are tiny; anything larger is hostile or broken. */
 export const DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024;
 
 export interface OAuthFetchOptions {
@@ -29,7 +26,6 @@ export interface OAuthFetchOptions {
   readonly maxResponseBytes?: number;
 }
 
-/** Safe to show or log: the host, URL and headers never reach this message. */
 const oauthRequestError = (error: HttpClientError): Error => {
   switch (error.kind) {
     case "blocked":
@@ -43,16 +39,10 @@ const oauthRequestError = (error: HttpClientError): Error => {
   }
 };
 
-/**
- * Adapts the M2-06 `HttpClient` (one shared egress allow-list, `redirect: "error"`, hard timeout) to
- * `FetchLike`. The host check and timeout live there; this adds the response size cap that the
- * client leaves out, because a token body is small and an oversized one is hostile.
- */
 export const createOAuthFetch = (http: HttpClient, options: OAuthFetchOptions = {}): FetchLike => {
   const timeoutMs = options.timeoutMs ?? DEFAULT_OAUTH_REQUEST_TIMEOUT_MS;
   const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   return async (url, init) => {
-    // `CancelSignal` is deliberately not a DOM `AbortSignal` (core has no DOM types), so bridge it.
     const controller = new AbortController();
     const abort = (): void => controller.abort();
     if (init.signal?.aborted === true) controller.abort();
@@ -78,7 +68,6 @@ export const createOAuthFetch = (http: HttpClient, options: OAuthFetchOptions = 
   };
 };
 
-/** The app's OAuth network adapter: the shared egress client, tuned for sign-in calls. */
 export const platformFetch: FetchLike = createOAuthFetch(
   createHttpClient({
     allowlist: egressPolicy.create(),
@@ -86,7 +75,6 @@ export const platformFetch: FetchLike = createOAuthFetch(
   }),
 );
 
-/** Encodes one form body; OAuth token and revocation endpoints take `application/x-www-form-urlencoded`. */
 export const formBody = (fields: Readonly<Record<string, string>>): string =>
   new URLSearchParams(fields).toString();
 
@@ -106,7 +94,6 @@ export const postForm = (
     ...(signal === undefined ? {} : { signal }),
   });
 
-/** A JSON object, or `null` when the provider answered something else. Never throws on HTML error pages. */
 export const parseJsonObject = (body: string): Record<string, unknown> | null => {
   try {
     const parsed: unknown = JSON.parse(body);

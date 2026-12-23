@@ -5,7 +5,6 @@ import { ok } from "@pochimail/kernel/result";
 import { EMAIL_TYPES, type EmailType } from "../model/email-type.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 
-/** Counts only: emails per type for the selected accounts, from one aggregate read (the sidebar's numbers). */
 export class CountTypes {
   constructor(private readonly deps: { readonly uow: ClassificationUnitOfWork }) {}
 

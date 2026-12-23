@@ -13,7 +13,6 @@ describe("worker connection across page loads", () => {
     const toRenderer: MessagePort[] = [];
     const parent = new EventEmitter();
 
-    // Main side: real linking code with Node MessageChannels standing in for MessageChannelMain.
     linkWorkerOnEveryLoad(
       {
         on: (event: string, listener: () => void) => loads.on(event, listener),
@@ -26,7 +25,6 @@ describe("worker connection across page loads", () => {
       },
       () => new MessageChannel() as never,
     );
-    // Worker side: real port-accepting code serving app.state.
     const workerPorts: MessagePort[] = [];
     acceptPorts(parent as never, (port: MessagePort) => {
       workerPorts.push(port);
@@ -44,12 +42,11 @@ describe("worker connection across page loads", () => {
     });
 
     loads.emit("did-finish-load");
-    // The old page is attached and waiting before the reload, so its CLOSED outcome does not depend on event timing.
     const oldPage = toRenderer[0] as MessagePort;
     oldPage.start();
     const stale = createRpcClient(fromDomPort(oldPage)).call("app.state", ...([] as []));
     const staleOutcome = expect(stale).rejects.toMatchObject({ code: "CLOSED" });
-    loads.emit("did-finish-load"); // the reload
+    loads.emit("did-finish-load");
 
     expect(toRenderer).toHaveLength(2);
     const [firstPage, secondPage] = toRenderer as [MessagePort, MessagePort];

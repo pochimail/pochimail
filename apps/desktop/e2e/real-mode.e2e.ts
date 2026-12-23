@@ -11,11 +11,9 @@ import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { startChecking } from "./onboarding.ts";
 
-// The E2E build swaps the OS keychain for a stand-in (main/e2e-vault.ts), so this runs on every OS; the vault code around it is the real one.
 const ADDRESS = "person@example.test";
 const MAILS = 6;
 
-// A tiny stand-in for the models: the first launch downloads it from the fake host, never from Hugging Face.
 const MODEL_PATH = `/e2e/model/resolve/${"a".repeat(40)}/model.bin`;
 const MODEL_BYTES = Uint8Array.from({ length: 50_000 }, (_unused, at) => (at * 7) % 251);
 const MODELS_MANIFEST = {
@@ -76,14 +74,12 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await first.open("/connect");
       await page.getByRole("button", { name: copy("connect.gmail") }).click();
       await expect(page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
-      // The download starts by itself after sign-in and shows plain progress: no model choice, no model name.
       const brain = page.getByRole("status").filter({ hasText: copy("models.title") });
       await expect(brain).toBeVisible();
       await expect(brain).not.toContainText("e2e-embedding");
       models.release();
       await expect(brain).toBeHidden();
       await startChecking(page);
-      // The scan has stored and typed every message when Your mailbox, the sum of the five type counts, holds what Gmail holds.
       const mailbox = page.getByRole("region", { name: copy("overview.mailbox.title") });
       await expect(async () => {
         counts = (await mailbox.innerText()).replace(/\s+/g, " ");

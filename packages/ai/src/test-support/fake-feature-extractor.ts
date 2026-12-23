@@ -3,14 +3,11 @@ import type { FeatureExtractor } from "../embeddings/feature-extractor.ts";
 
 export interface FakeFeatureExtractor {
   readonly loader: (modelDir: string) => Promise<FeatureExtractor>;
-  /** Each call's texts, as the model would see them. */
   readonly calls: string[][];
-  /** Extractors freed so far. */
   readonly stats: { disposed: number };
   failNextExtract(): void;
 }
 
-/** A character hash spread over the model's dimensions, normalised: the same text gives the same vector, and only that text. */
 const vectorOf = (text: string): Float32Array => {
   const v = new Float32Array(EMBEDDING_DIMENSIONS);
   for (let i = 0; i < text.length; i++) {

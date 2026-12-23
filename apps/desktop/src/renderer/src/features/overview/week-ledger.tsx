@@ -15,7 +15,6 @@ const ROWS = [
   ["unsubscribed", "overview.week.unsubscribed"],
 ] as const;
 
-/** This week, in place of the plan when there is nothing left to do: what came in and what was handled. */
 export function WeekLedger({
   week,
   t,

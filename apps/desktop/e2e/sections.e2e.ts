@@ -6,7 +6,7 @@ import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./o
 const SIZES = [
   { width: 720, height: 560 },
   { width: 1024, height: 768 },
-  { width: 1280, height: 900 },
+  { width: 1280, height: 800 },
 ] as const;
 
 async function scanned() {
@@ -21,9 +21,10 @@ async function scanned() {
 const openSection = async (page: Page, type: "newsletter" | "promotion") => {
   await page
     .getByRole("navigation", { name: copy("nav.label") })
-    .getByRole("link", { name: copy(`type.${type}`) })
+    .getByRole("link", { name: copy("nav.cleanUp") })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: copy(`type.${type}`) })).toBeVisible();
+  await page.getByRole("main").locator(`a[href^="/type/${type}"]`).first().click();
+  await expect(page.getByRole("link", { name: copy("section.allMoves") })).toBeVisible();
 };
 
 // Guards: a section whose picks cannot be confirmed in one step, whose plan moves nothing, or whose Undo does not bring the mail back.
@@ -33,11 +34,8 @@ test("a section confirms Pochi's picks in one inline step, says what it did, and
   try {
     await openSection(page, "promotion");
     const bar = page.getByRole("region", { name: copy("section.plan.label") });
-    const ask = bar.getByRole("button", { name: /^Move [\d,]+ emails? to the Trash…$/u });
-    const act = (await ask.innerText()).replace(/…$/u, "");
-    await ask.click();
     await expect(bar.getByRole("heading", { name: /^Move [\d,]+ emails? from/u })).toBeVisible();
-    await bar.getByRole("button", { name: act, exact: true }).click();
+    await bar.getByRole("button", { name: /^Move [\d,]+ emails? to the Trash$/u }).click();
     await expect(page.getByText(/^Done: \d+ emails? moved/u)).toBeVisible();
     await page.getByRole("button", { name: copy("section.undo") }).click();
     await expect(page.getByRole("button", { name: copy("section.undo") })).toBeHidden();
@@ -56,11 +54,11 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
   const { page } = running;
   try {
     const nav = page.getByRole("navigation", { name: copy("nav.label") });
-    await expect(nav.getByRole("link", { name: copy("type.newsletter") })).toBeVisible();
+    await expect(nav.getByRole("link", { name: copy("nav.cleanUp") })).toBeVisible();
+    await expect(nav.getByRole("link", { name: copy("type.newsletter") })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: copy("type.personal") })).toHaveCount(0);
 
     await openSection(page, "newsletter");
-    await page.getByRole("tab", { name: copy("section.view.list") }).click();
     const call = page.locator("section", {
       has: page.getByRole("heading", { name: copy("section.group.call") }),
     });
@@ -74,8 +72,8 @@ test("Personal has no list, and a sender Pochi is unsure of is never pre-picked"
   }
 });
 
-// Guards: a section, its sender panel or its stack wider than the window (sideways scrolling), or a sidebar that needs its own scrollbar at 1024x768.
-test("every view of a section fits the window, and the sidebar fits at 1024x768", async () => {
+// Guards: a section or its sender panel wider than the window (sideways scrolling), the last row hidden under the plan, or a sidebar that needs its own scrollbar at 1024x768.
+test("a section and its sender panel fit the window, and the sidebar fits at 1024x768", async () => {
   const running = await scanned();
   const { app, page } = running;
   try {
@@ -87,21 +85,17 @@ test("every view of a section fits the window, and the sidebar fits at 1024x768"
         BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
       }, size);
       await page.waitForFunction((next) => innerWidth === next.width, size);
-      await page.getByRole("tab", { name: copy("section.view.map") }).click();
-      await page.locator('[data-slot="sender-box"]').first().click();
-      expect(await overflow(), `map and panel at ${size.width}`).toBe(0);
-      await page.getByRole("tab", { name: copy("section.view.list") }).click();
-      await page
+      await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
+      expect(await overflow(), `list and panel at ${size.width}`).toBe(0);
+      await screen.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+      const card = await page
         .getByRole("region", { name: copy("section.plan.label") })
-        .getByRole("button", { name: /…$/u })
-        .click();
-      expect(await overflow(), `list and confirmation at ${size.width}`).toBe(0);
-      await page.getByRole("button", { name: copy("review.confirm.cancel") }).click();
-      await page
-        .getByRole("button", { name: copy("section.group.oneByOne") })
-        .first()
-        .click();
-      expect(await overflow(), `stack at ${size.width}`).toBe(0);
+        .boundingBox();
+      const last = await page.locator("li[data-row]").last().boundingBox();
+      expect(
+        (last?.y ?? 0) + (last?.height ?? 0),
+        `last row above the card at ${size.width}`,
+      ).toBeLessThanOrEqual(card?.y ?? 0);
       if (size.width === 1024) {
         const sidebar = page.locator('[data-slot="sidebar-content"]');
         expect(await sidebar.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(

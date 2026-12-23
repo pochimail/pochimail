@@ -1,9 +1,5 @@
 import type { PlanSummary } from "./section-plan.ts";
 
-/**
- * The one act a plan names, with the counts it runs on: the bar's button, the confirmation's title and its button say
- * it alike. Unsubscribed senders' mail is archived (ADR 0013), so it counts in `archive`; Keep moves nothing.
- */
 export type PlanAct =
   | {
       readonly kind: "archive" | "unsubscribe" | "trash" | "mixed";

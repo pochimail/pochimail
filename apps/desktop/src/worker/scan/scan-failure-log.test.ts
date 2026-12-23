@@ -54,7 +54,6 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
           write: (record) => lines.push(`${record.message} ${JSON.stringify(record.fields)}`),
         },
       }),
-      deviceName: () => "Mac",
       classifier: createFakeClassifier(),
       network: {
         oauthConfig: {
@@ -64,7 +63,6 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
           revokeUrl: oauth.revokeUrl,
         },
         oauthFetch: loopbackFetch,
-        // The Gmail API answers 403 (e.g. not enabled for the project).
         gmailFetch: async () => new Response("{}", { status: 403 }),
       },
     },

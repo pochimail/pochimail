@@ -1,12 +1,18 @@
+import { activityLogMessages } from "./activity-log-messages.ts";
 import { activityMessages } from "./activity-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
+import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
+import { cleanupMessages } from "./cleanup-messages.ts";
+import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
+import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewGlanceMessages } from "./overview-glance-messages.ts";
 import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
@@ -22,30 +28,21 @@ import { storageMessages } from "./storage-messages.ts";
 import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
-/** English is the fallback; French and Japanese ship in v1 (P13, 2026-11-19). */
 export const USER_LOCALES = ["en", "fr", "ja"] as const;
 export type UserLocale = (typeof USER_LOCALES)[number];
-/** `pseudo` is a dev-only layout probe: never user-selectable, never shipped as a choice. */
 export type Locale = UserLocale | "pseudo";
 
 export type MessageEntry = { readonly text: string; readonly params: readonly string[] };
 
-/** Catalog authoring helper: the tuple keeps `{placeholders}` typed (code: `{name, plural, ...}`). */
 export const entry = <const Params extends readonly string[]>(text: string, params: Params) => ({
   text,
   params,
 });
 
-/**
- * ICU-style patterns: `{name}`, `{name, number}`, `{name, date, long}` and
- * `{name, plural, =0 {...} one {...} other {...}}`.
- * Voice: "email"/"emails", "Pochi"/"I", functional titles, `{device}` for the host.
- */
 export const messages = {
   "action.close": entry("Close", []),
   "action.undo": entry("Undo", []),
   "action.backToOverview": entry("Back to overview", []),
-  /** One size per figure: each rounded value picks its own unit, never a raw byte count. */
   ...sizeMessages.en,
   ...errorMessages.en,
   ...scanMessages.en,
@@ -53,13 +50,19 @@ export const messages = {
   ...sectionMessages.en,
   ...sectionPlanMessages.en,
   ...sectionConfirmMessages.en,
+  ...cleanupMessages.en,
+  ...cleanupDoneMessages.en,
+  ...cleanupReadingMessages.en,
   ...waitingSheetMessages.en,
   ...activityMessages.en,
+  ...activityLogMessages.en,
   ...documentsMessages.en,
   ...documentsIssuerMessages.en,
   ...documentsOtherMessages.en,
+  ...documentsStatesMessages.en,
   ...overviewMessages.en,
   ...overviewPlanMessages.en,
+  ...overviewGlanceMessages.en,
   ...whatsNewMessages.en,
   ...overviewMailboxMessages.en,
   ...explainMessages.en,
@@ -74,14 +77,19 @@ export const messages = {
     ["device"],
   ),
   "onboarding.progress": entry("Step {current} of {total}", ["current", "total"]),
+  "onboarding.next.title": entry("What comes next", []),
+  "onboarding.next.connect": entry("Connect an account", []),
+  "onboarding.next.connect.detail": entry("On Google’s own page", []),
+  "onboarding.next.question": entry("One question", []),
+  "onboarding.next.question.detail": entry("What should I help with? Change it any time", []),
+  "onboarding.next.read": entry("I read your mailbox", []),
+  "onboarding.next.read.detail": entry("Your plan appears on Overview", []),
   ...connectMessages.en,
   ...storageMessages.en,
   "setup.title": entry("Set up", []),
-  "setup.connected": entry("Connected: {address}", ["address"]),
-  "setup.capabilities.heading": entry(
-    "What should I help with? Pick any; change it later in Settings.",
-    [],
-  ),
+  "setup.connected": entry("Connected.", []),
+  "setup.ready": entry("{address} is ready. What should I help with?", ["address"]),
+  "setup.capabilities.heading": entry("What should I help with?", []),
   "setup.capability.catch-what-matters.title": entry("Catch what matters", []),
   "setup.capability.catch-what-matters.description": entry(
     "Flag people waiting on you, deadlines and important senders.",
@@ -104,7 +112,7 @@ export const messages = {
   ),
   "setup.capabilities.none": entry("Choose at least one thing for me to help with.", []),
   "setup.rules": entry(
-    "No autopilot to choose now. When I see a pattern, I suggest a rule; you accept it or not.",
+    "Pick any; change it later in Settings. No autopilot to choose now: when I see a pattern, I suggest a rule; you accept it or not.",
     [],
   ),
   "setup.estimate": entry("You can use the app while I read.", []),
@@ -115,16 +123,23 @@ export const messages = {
   "documents.title": entry("Documents", []),
   "activity.title": entry("Activity", []),
   "settings.title": entry("Settings", []),
-  "settings.description": entry("Your accounts, notifications and appearance.", []),
+  "settings.description": entry("Everything here stays on this computer", []),
+  "settings.sections": entry("Sections", []),
   ...settingsMessages.en,
   ...pochimailNotificationMessages.en,
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Main navigation", []),
   "nav.cleanUp": entry("Clean up", []),
-  "nav.tools": entry("Tools", []),
   "switcher.menu": entry("Account", []),
   "switcher.all": entry("All accounts", []),
-  "switcher.add": entry("Add another account", []),
+  "switcher.allCount": entry("All accounts · {count, number}", ["count"]),
+  "switcher.add": entry("Add an account…", []),
+  "switcher.manage": entry("Manage accounts", []),
+  "switcher.state.signedOut": entry("Signed out", []),
+  "switcher.state.reading": entry("Reading · {count, number} so far", ["count"]),
+  "switcher.state.readingStart": entry("Reading…", []),
+  "switcher.state.ready": entry("Ready · {count, number} emails", ["count"]),
+  "switcher.state.unread": entry("Not read yet", []),
   "nav.empty": entry("{name}, empty", ["name"]),
   "nav.topics": entry("Topics", []),
   "type.personal": entry("Personal", []),
@@ -195,15 +210,10 @@ export const messages = {
   "state.nothingToDo.action": entry("Back to overview", []),
 } as const;
 export type MessageKey = keyof typeof messages;
-/** Params are derived from the catalog entry, so a renamed placeholder breaks the call site. */
 export type MessageValues<K extends MessageKey> = {
   readonly [Param in (typeof messages)[K]["params"][number]]: string | number;
 };
 
-/**
- * A shipped catalog must cover every English key with the same placeholders, so a missing
- * translation (or a dropped `{device}`) fails typecheck instead of silently showing English.
- */
 export type Catalog = {
   readonly [K in MessageKey]: {
     readonly text: string;

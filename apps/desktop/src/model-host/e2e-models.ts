@@ -4,7 +4,6 @@ import type { Tier } from "@pochimail/ai/tiers";
 import { err, ok } from "@pochimail/kernel/result";
 import { e2eSeam } from "#shared/e2e-seam.ts";
 
-/** The real-mode E2E's models: a tiny manifest fetched from the fake model host a test started, and a fixed tier so no hardware probe runs. Undefined in every other build. */
 export const e2eModels = (
   env: Readonly<Record<string, string | undefined>>,
 ):

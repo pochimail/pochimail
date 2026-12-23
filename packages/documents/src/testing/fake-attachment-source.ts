@@ -6,7 +6,6 @@ import type { AttachmentSource } from "../ports/attachment-source.ts";
 
 export interface FakeAttachmentSource extends AttachmentSource {
   readonly faults: Faults<ProviderError>;
-  /** Puts an attachment on a message; `bytes` is what a download returns. */
   attach(attachment: AttachmentInfo, bytes: Uint8Array): void;
 }
 

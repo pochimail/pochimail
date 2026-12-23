@@ -12,7 +12,6 @@ import { EvaluateSignals } from "./evaluate-signals.ts";
 export interface DetectSignalsDeps {
   readonly uow: ClassificationUnitOfWork;
   readonly clock: Clock;
-  /** The age windows of the thread signals; the defaults when omitted. */
   readonly settings?: SignalSettings;
 }
 
@@ -26,12 +25,6 @@ export type DetectSignalsError = StorageError | NotFound | Cancelled;
 
 export type MessageSignal = StoredSignal;
 
-/**
- * Evaluates the six signals for stored messages (brief §3). Reads ids, dates, flags, counts and
- * the derived decision only; it never reads a subject, snippet or body (ADR 0014). Output is
- * sorted, so a given mailbox and clock always give the same answer. Each detection is announced
- * once through the outbox (`SignalDetected`, one stable id per message and kind).
- */
 export class DetectSignals {
   constructor(private readonly deps: DetectSignalsDeps) {}
 
@@ -46,7 +39,6 @@ export class DetectSignals {
     }).execute(request, clock.now());
     if (!detected.ok) return detected;
 
-    // Re-detection keeps the first `detectedAt` of a signal that still applies, so rows are stable.
     const ids = [...request.messageIds];
     const before = await uow.reads.signals.listForMessages(request.workspaceId, ids);
     if (!before.ok) return before;

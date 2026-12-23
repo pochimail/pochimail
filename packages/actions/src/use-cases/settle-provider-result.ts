@@ -21,24 +21,12 @@ export type EntryBase = Pick<
 
 export interface SettleRequest {
   readonly record: RecordEntry;
-  /** A fresh entry skeleton (new id and time) for each entry written. */
   readonly base: () => EntryBase;
   readonly command: Command;
   readonly result: Result<readonly AppliedCommand[], MailProviderError>;
-  /**
-   * A cancelled call is closed as `failed` (`action.outcome_unknown`: the cancel may have come
-   * after the request left) so it is never replayed: the user stopped it. Off for recovery,
-   * whose own cancellation is a shutdown, not a decision; there it still closes the remainder
-   * of a call that had already applied part of its work, which no replay could find.
-   */
   readonly closeCancelled: boolean;
 }
 
-/**
- * Records what a provider call did after `pending` was written: `applied` with the inverse the
- * provider reports, or `failed`. Shared by `ApplyAction` and `ResolvePendingActions`, so a replay
- * after a crash is logged exactly like the first attempt.
- */
 export async function settleProviderResult(request: SettleRequest): Promise<Settled> {
   const { result } = request;
   if (!result.ok) return settleFailure(request, result.error);
@@ -57,8 +45,6 @@ async function settleFailure(
   error: MailProviderError,
 ): Promise<Settled> {
   const partial = error instanceof PartiallyApplied ? error : null;
-  // What the provider did before failing is logged as applied, each with its own inverse, so
-  // undo reverses exactly that part; the failure of the rest is logged next to it.
   for (const done of partial?.applied ?? []) {
     const entry: ActionLog = {
       ...base(),
@@ -97,7 +83,6 @@ async function settleSuccess(
     ...base(),
     outcome: "applied",
     command: applied.command,
-    // The provider reports what it really did; the pure inverse is the fallback.
     inverse: irreversible ? null : (applied.inverse ?? inverseOf(applied.command)),
     irreversible,
     ...(irreversible ? { irreversibleReason: "An unsubscribe request cannot be recalled" } : {}),

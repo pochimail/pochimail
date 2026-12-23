@@ -18,7 +18,6 @@ const TABLE_KEYS: Record<string, string> = {
   digest_state: "digestState",
 };
 
-/** Every committed row of every table and the outbox, as plain data. */
 export function harness() {
   const storage = open(undefined, key(3));
   const sqlite = createSqliteUnitOfWork(storage);

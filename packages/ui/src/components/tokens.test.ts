@@ -13,3 +13,15 @@ it("components use design tokens only, never literal colors", () => {
     .filter((f) => hardCoded.test(readFileSync(new URL(f, dir), "utf8")));
   expect(offenders).toEqual([]);
 });
+
+// Guards: a colour picked by hand in an illustration instead of a token; stills bake theirs from tokens.json.
+it("illustrations use no colour literal", () => {
+  const illustrations = new URL("../illustrations/", import.meta.url);
+  const offenders = readdirSync(illustrations)
+    .filter((f) => /\.tsx?$/.test(f))
+    .filter((f) => {
+      const source = readFileSync(new URL(f, illustrations), "utf8");
+      return hardCoded.test(source) || /\b(?:white|black)\b/.test(source);
+    });
+  expect(offenders).toEqual([]);
+});

@@ -5,7 +5,6 @@ import { decodeCursor, page } from "../shared/paging.ts";
 import { find, guard, type Row, sqlHelpers } from "../shared/sql.ts";
 import { flag, json, num, orUndefined, text } from "../shared/values.ts";
 
-/** An anonymised entry keeps its kind and message count; the ids and labels are gone. */
 const redactedCommand = (kind: unknown, count: unknown) => ({
   kind,
   messageIds: Array.from({ length: Math.max(1, Number(count)) }, (_, i) => `removed-${i + 1}`),
@@ -35,12 +34,8 @@ const logOf = (r: Row) =>
     at: r.at,
   });
 
-/** Repository over one connection. */
 export function createActionLogRepository(db: Database) {
   const { all, one, run } = sqlHelpers(db);
-  // ---- action log (append-only: triggers refuse update and delete) ----
-  // An executed archive/unarchive or trash/untrash (applied, or the inverse an undo ran) marks the stored
-  // messages; the log stays the source of truth and a re-sync never overwrites the marker.
   const marker = (column: "archived" | "trashed") =>
     db.prepare(
       `UPDATE message SET ${column} = ?
@@ -117,7 +112,6 @@ export function createActionLogRepository(db: Database) {
           v.workspaceId,
           v.command.messageIds[0],
         );
-        // A plain INSERT: an id that already exists fails instead of rewriting history.
         run(
           `INSERT INTO action_log (workspace_id, id, action_id, idempotency_key, batch_id, outcome, account_id,
              command_kind, message_count, inverse_kind, command, inverse,

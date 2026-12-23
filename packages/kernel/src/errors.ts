@@ -1,4 +1,3 @@
-/** Closed set of stable error codes. The logger lets only these through under a `code` key. */
 export const ERROR_CODES = [
   "domain.invalid_id",
   "domain.invalid_state",
@@ -25,7 +24,6 @@ export const ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-/** Base of all expected failures. `code` is stable and safe to log; `message` must carry no PII. */
 export class DomainError extends Error {
   readonly code: ErrorCode;
 
@@ -45,21 +43,18 @@ export class InvalidIdError extends DomainError {
   }
 }
 
-/** A repository, blob store, secret store or queue could not complete the operation. */
 export class StorageError extends DomainError {
   constructor(message = "Storage operation failed", options?: { cause?: unknown }) {
     super("storage.failed", message, options);
   }
 }
 
-/** The caller's `AbortSignal` fired; the operation stopped and changed nothing further. */
 export class Cancelled extends DomainError {
   constructor() {
     super("operation.cancelled", "Operation cancelled");
   }
 }
 
-/** The event failed validation against the catalog, so it was not delivered. */
 export class EventError extends DomainError {
   constructor(message = "Event is invalid") {
     super("event.invalid", message);
@@ -72,7 +67,6 @@ export class InvalidStateError extends DomainError {
   }
 }
 
-/** Failures reported by (or while reaching) a mail provider. */
 export abstract class ProviderError extends DomainError {}
 
 export class RateLimited extends ProviderError {
@@ -102,7 +96,6 @@ export class Conflict extends ProviderError {
   }
 }
 
-/** The provider answered, but not acceptably (a rejected token exchange, an unexpected body). */
 export class ProviderFailed extends ProviderError {
   constructor(message = "Provider request failed") {
     super("provider.failed", message);

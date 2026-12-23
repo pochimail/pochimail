@@ -31,7 +31,6 @@ const status = (over: Partial<ModelsStatus>): ModelsStatus => ({
 async function launch() {
   const timer = createFakeTimer();
   let ready = false;
-  // Rules only until the models are ready; then the heads decide.
   const classifier: Classifier = {
     classify: async (messages) =>
       ok(
@@ -47,7 +46,6 @@ async function launch() {
     scale: "small",
     timer,
     logger: silent,
-    deviceName: () => "Mac",
     classifier,
     newJobId: () => "job-1",
   });
@@ -108,7 +106,6 @@ describe("first-launch models over the real IPC layer", () => {
     };
     expect((await reasons()).every((r) => r === RULES_UNSURE_REASON)).toBe(true);
 
-    // The download was started at launch, because an account exists; screens follow it.
     await vi.waitFor(() => expect(h.calls).toContain("start"));
     await h.client.call("models.status");
     h.set(status({ state: "downloading", receivedBytes: 40 }));

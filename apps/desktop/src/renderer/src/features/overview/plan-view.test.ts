@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OverviewData } from "./overview-state.ts";
-import { planItems, pochiState, todayPlan } from "./plan-view.ts";
+import { planItems, todayPlan } from "./plan-view.ts";
 
 const base: OverviewData = {
   scanned: 1000,
@@ -31,7 +31,7 @@ const busy: OverviewData = {
     { category: "promotion", count: 300, size: 50_000_000 },
   ],
 };
-const returning = { returning: true, scanning: false, unsorted: 0, sorted: 1000 };
+const returning = { returning: true, scanning: false, read: 0, unsorted: 0, sorted: 1000 };
 const first = { ...returning, returning: false };
 
 describe("planItems", () => {
@@ -129,15 +129,5 @@ describe("todayPlan", () => {
     expect(today.line).toEqual({ kind: "first", emails: 1 });
     expect(today.lead).toMatchObject({ id: "promotion", count: 1 });
     expect(today.items).toEqual([]);
-  });
-});
-
-describe("pochiState", () => {
-  // Guards: Pochi looking awake on a quiet day or idle while he reads.
-  it("sleeps when quiet and reads while checking", () => {
-    expect(pochiState({ kind: "quiet" })).toBe("sleepy");
-    expect(pochiState({ kind: "checking" })).toBe("thinking");
-    expect(pochiState({ kind: "sorting", emails: 5 })).toBe("thinking");
-    expect(pochiState({ kind: "first", emails: 3 })).toBe("idle");
   });
 });

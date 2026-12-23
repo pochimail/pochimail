@@ -6,7 +6,6 @@ import {
   reduceRequiredStates,
 } from "./required-state-reducer.ts";
 
-/** Required states derived from the worker's `app.events` stream (already zod-parsed by the client). */
 export function useRequiredStates(client: Pick<RpcClient, "subscribe">) {
   const [states, dispatch] = useReducer(reduceRequiredStates, noRequiredStates);
   useEffect(() => {

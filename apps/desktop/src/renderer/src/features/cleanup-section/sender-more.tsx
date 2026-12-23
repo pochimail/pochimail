@@ -13,7 +13,6 @@ import { useTopics } from "#renderer/lib/use-topics.ts";
 import type { SectionRow } from "./section-plan.ts";
 import { useSenderActions } from "./use-sender-actions.ts";
 
-/** The open sender's quiet actions, beside Open in Gmail: move its mail to another type, or add it to a topic. */
 export function SenderMore({
   row,
   type,
@@ -22,7 +21,6 @@ export function SenderMore({
 }: {
   readonly row: SectionRow;
   readonly type: EmailType;
-  /** The sender's mail moved out of the section, or came back. */
   readonly onLeft: (row: SectionRow) => void;
   readonly t: T;
 }) {

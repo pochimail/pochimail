@@ -10,10 +10,6 @@ const recentRow = z.object({
   unsubscribed: z.number(),
 });
 
-/**
- * The Overview's "This week": stored mail received since an instant, and the log's applied archive, trash and
- * unsubscribe rows since then. An action with an undone row is left out; failed and refused rows never count.
- */
 export function recentCountsOver(db: Database): Pick<MailboxFacts, "recentCounts"> {
   const { one } = sqlHelpers(db);
   return {

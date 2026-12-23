@@ -13,7 +13,6 @@ const baseline = headsEvalSchema.parse(
 const TOLERANCE = 0.02;
 const ECE_BOUND = 0.08;
 
-/** What fell below the baseline: any group's precision, recall or answered share, or the calibration error. */
 export const regressions = (current: HeadsEval, base: HeadsEval): string[] => [
   ...base.groups.flatMap((b) => {
     const c = current.groups.find((g) => g.type === b.type && g.language === b.language);
@@ -52,7 +51,6 @@ describe("heads eval baseline", () => {
   });
 });
 
-// Opt-in like the other real-model tests: the CI machine has no model. Recomputes the baseline with the real embedder.
 const modelDir = process.env.POCHIMAIL_EMBEDDING_MODEL_DIR;
 describe.skipIf(modelDir === undefined)("heads on the real embedder", () => {
   // Guards: weights and embedder drifting apart, which the stand-in embedder cannot show.

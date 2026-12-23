@@ -21,7 +21,6 @@ import { createSqliteCore } from "./sqlite-repositories.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
 import { freshPath, key, open } from "./test-support/storage.ts";
 
-// Invented markers: if any of these reaches SQL or the file, private mail data is at rest.
 const MARKERS = [
   "MARKER_SUBJECT_7f3a",
   "MARKER_SNIPPET_7f3a",
@@ -39,7 +38,6 @@ const MARKERS = [
   "MARKER_SENDER_STATS_7f3a@example.com",
 ] as const;
 
-// Invented v5 values: each sits in a column that v6 drops or blanks.
 const OLD = {
   subject: "Old subject",
   snippet: "Old snippet",
@@ -72,7 +70,6 @@ function seedV5(db: Database.Database) {
   `);
 }
 
-/** Bytes of the main file and its WAL, read while the database is still open. */
 function fileBytes(path: string): string {
   const wal = `${path}-wal`;
   return (
@@ -86,7 +83,6 @@ function plainWalV5(): { path: string; db: Database.Database } {
   const db = new Database(path, { timeout: 50 });
   db.pragma("journal_mode = wal");
   seedV5(db);
-  // Frames move into the main file but stay in the WAL: both hold the clear text before v6.
   db.pragma("wal_checkpoint(FULL)");
   return { path, db };
 }
@@ -172,7 +168,6 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
       storage.reader.prepare("SELECT reason_code FROM derived WHERE message_id = 'msg-1'").get(),
     ).not.toEqual({ reason_code: MARKERS[6] });
 
-    // A restart with no cache must not pass the stored hex code off as the rule's reason text.
     const fresh = createSqliteCore(storage.reader, {
       cache: new DisplayFieldsCache(),
       senderHasher: storage.senderHasher,
@@ -220,7 +215,7 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
     const { path, db } = plainWalV5();
     const reader = new Database(path);
     reader.exec("BEGIN");
-    reader.prepare("SELECT count(*) FROM message").get(); // a read snapshot blocks the WAL truncation
+    reader.prepare("SELECT count(*) FROM message").get();
     const failed = migrate(db);
     expect(failed.ok).toBe(false);
     if (!failed.ok) expect(failed.error.message).toBe("Database cleanup after migration failed");
@@ -262,7 +257,6 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
     expect(storage.reader.prepare("SELECT reason_codes FROM suggestion").get()).toEqual({
       reason_codes: "[]",
     });
-    // Migrated messages have sender_hash = '', so no per-sender stats row can point at them.
     expect(storage.reader.prepare("SELECT count(*) AS n FROM sender_stats").get()).toEqual({
       n: 0,
     });
@@ -270,7 +264,6 @@ describe("ADR 0014: nothing private reaches SQLite", () => {
     const rows = JSON.stringify(storage.reader.prepare("SELECT * FROM message").all());
     for (const marker of Object.values(OLD)) expect(rows).not.toContain(marker);
 
-    // A restart has no private-field cache: an empty reason_code must not become a fake reason.
     const fresh = createSqliteCore(storage.reader, {
       cache: new DisplayFieldsCache(),
       senderHasher: storage.senderHasher,

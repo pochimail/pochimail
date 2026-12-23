@@ -11,15 +11,14 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 
-/** One scan runner for every account: each scan classifies through the given classifier, and pauses with the machine's power state. */
 export function wireScans(deps: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
   readonly classifier: Classifier;
-  /** The classifier is power-limited: scans then run as many batches as the plugged-in limits allow. */
   readonly limited: boolean;
   readonly flush: () => Promise<void>;
   readonly adapters: {
@@ -32,6 +31,12 @@ export function wireScans(deps: {
   };
 }): ScanRunner {
   const { uow, workspaceId, clock, classifier, limited, flush, adapters } = deps;
+  const yielding: Classifier = {
+    classify: async (messages, signal) => {
+      await yieldToEventLoop();
+      return classifier.classify(messages, signal);
+    },
+  };
   const scans = new ScanRunner({
     uow,
     workspaceId,
@@ -42,7 +47,7 @@ export function wireScans(deps: {
         announceFailure,
         uow,
         provider: adapters.providerFor(account),
-        classifier,
+        classifier: yielding,
         ...(limited
           ? {
               maxInFlightBatches: CLASSIFY_LIMITS.plugged,

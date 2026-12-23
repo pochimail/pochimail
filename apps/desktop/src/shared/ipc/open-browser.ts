@@ -1,16 +1,10 @@
 import { z } from "zod";
 import type { Transport } from "./transport.ts";
 
-/** The browser channel needs only two methods; RPC teardown hooks are not part of it. */
 type BrowserTransport = Pick<Transport, "post" | "onMessage">;
 
-/**
- * The one host pair a sign-in page can live on (ADR 0007). The worker never loads these pages;
- * main only hands the URL to the user's system browser, and only for these hosts.
- */
 const SIGN_IN_HOSTS = ["accounts.google.com", "login.microsoftonline.com"] as const;
 
-/** `https` only, no port, no credentials: exactly a provider consent page. */
 export const isSignInUrl = (raw: string): boolean => {
   let url: URL;
   try {
@@ -38,10 +32,6 @@ const responseSchema = z.object({
   ok: z.boolean(),
 });
 
-/**
- * Main side: opens a sign-in page in the system browser. Anything that is not a provider consent
- * URL is refused without touching the browser, so a compromised worker cannot launch arbitrary links.
- */
 export const serveOpenBrowser = (
   transport: BrowserTransport,
   open: (url: string) => Promise<void>,
@@ -56,7 +46,6 @@ export const serveOpenBrowser = (
       answer(false);
       return;
     }
-    // Open exactly the string that was validated (`new URL` normalises case and escapes).
     open(new URL(url).href).then(
       () => answer(true),
       () => answer(false),
@@ -64,7 +53,6 @@ export const serveOpenBrowser = (
   });
 };
 
-/** Worker side: asks main to open the consent page and settles when the browser was launched. */
 export const createBrowserOpener = (
   transport: BrowserTransport,
   timeoutMs = 5000,

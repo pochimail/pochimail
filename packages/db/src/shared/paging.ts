@@ -2,7 +2,6 @@ import type { Page } from "@pochimail/kernel/common";
 import { z } from "zod";
 import type { Row } from "./sql.ts";
 
-// Opaque cursors: the sort key of the last row served, JSON in base64url.
 const encodeCursor = (...key: (string | number)[]) =>
   Buffer.from(JSON.stringify(key)).toString("base64url");
 export function decodeCursor<N extends number>(cursor: string, length: N): (string | number)[] {
@@ -13,7 +12,6 @@ export function decodeCursor<N extends number>(cursor: string, length: N): (stri
   return key;
 }
 
-/** `rows` holds up to `limit + 1` rows: the extra one only says there is a next page. */
 export function page<T>(
   rows: readonly Row[],
   limit: number,

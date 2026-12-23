@@ -1,13 +1,11 @@
 import { closeSync, openSync, readSync } from "node:fs";
 import Database from "better-sqlite3-multiple-ciphers";
 
-/** What the packaged-app proof reports (ADR 0005, M0-12). Timings are milliseconds on the machine that ran it. */
 export type StorageProofReport = {
   sqliteVersion: string;
   cipher: string;
   journalMode: string;
   fts5Compiled: boolean;
-  /** The first bytes of the file are not the plain "SQLite format 3" header. */
   headerEncrypted: boolean;
   wrongKeyRejected: boolean;
   rightKeyReopens: boolean;
@@ -22,7 +20,6 @@ export type StorageProofReport = {
 
 const sqlcipherKeyPragma = (key: Buffer): string => `key="x'${key.toString("hex")}'"`;
 
-/** Opens `path` with the given raw 256-bit key. The cipher pragma must come before the key. */
 export const openEncrypted = (path: string, key: Buffer): Database.Database => {
   if (key.length !== 32) throw new Error("The database key must be 32 bytes");
   const db = new Database(path);
@@ -48,13 +45,8 @@ const time = <T>(run: () => T): { value: T; ms: number } => {
   return { value, ms: Math.round((performance.now() - start) * 10) / 10 };
 };
 
-/** Words drawn deterministically so the FTS5 query has a known, non-trivial hit count. */
 const subjectFor = (i: number): string => `Invoice ${i} from shop${i % 500} order${i % 97}`;
 
-/**
- * Creates an encrypted WAL database with an FTS5 index over `rows` synthetic messages, queries it, then reopens it
- * with the right and a wrong key. Synthetic data only: no real mail (AGENTS.md §5).
- */
 export const runStorageProof = (path: string, key: Buffer, rows: number): StorageProofReport => {
   const db = openEncrypted(path, key);
   try {

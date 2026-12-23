@@ -3,7 +3,6 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** Mounts a dmg read-only, hands the path of the .app inside to `use`, and always detaches. */
 export const withMountedDmg = async <T>(
   dmg: string,
   use: (appPath: string) => Promise<T> | T,

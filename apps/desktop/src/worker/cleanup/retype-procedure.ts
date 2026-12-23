@@ -17,11 +17,6 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
-/**
- * `cleanup.retype` (#287): moves the account's emails to another type, from the store's own category and signals, never
- * the renderer's. People mail and mail with a protecting signal stay where they are (ADR 0012). The answer groups the
- * moved emails by their old type, which is all an undo needs.
- */
 export function createRetypeProcedure(deps: {
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
@@ -30,7 +25,6 @@ export function createRetypeProcedure(deps: {
 }) {
   const { uow, workspaceId } = deps;
 
-  /** The account's emails among `requested` that may move: not people mail, no protecting signal. */
   const vet = async (
     accountId: AccountIdValue,
     requested: readonly string[],

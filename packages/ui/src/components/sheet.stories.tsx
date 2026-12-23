@@ -22,7 +22,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A sheet with plain primitives: a header, a few figures, a choice and two actions. */
 const ExampleSheet = ({
   container,
   ...args
@@ -33,7 +32,9 @@ const ExampleSheet = ({
     </SheetTrigger>
     <SheetContent container={container}>
       <SheetHeader>
-        <p className="text-ui text-muted-foreground">From Pochi · 19 November 2026 · on this Mac</p>
+        <p className="text-ui text-muted-foreground">
+          From Pochi · 19 November 2026 · on this computer
+        </p>
         <SheetTitle>While you were away</SheetTitle>
         <SheetDescription>I checked 128 new emails.</SheetDescription>
       </SheetHeader>
@@ -68,7 +69,6 @@ export const Desktop: Story = {
   args: { defaultOpen: true },
 };
 
-/** Mounted inside a 390px frame (`contain` makes the fixed layer relative to it), so the bottom-sheet layout shows on any viewport. */
 function PhoneFrame(args: React.ComponentProps<typeof Sheet>) {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   return (

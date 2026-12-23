@@ -11,7 +11,6 @@ function formatterFor(locale: string | undefined, options: Intl.NumberFormatOpti
 
 const COMPACT_FROM = 10_000;
 
-/** A count that fits in a box: grouped below 10,000 ("9,999"), compact from there ("12.9K", "1.2M"). */
 export function formatCount(value: number, locale?: string): string {
   const compact = Math.abs(value) >= COMPACT_FROM;
   return formatterFor(

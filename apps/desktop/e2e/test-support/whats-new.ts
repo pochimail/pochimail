@@ -4,10 +4,6 @@ import { copy } from "../copy.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * After the first scan, moves each account's last check back to three days before the fixture's newest mail, so the
- * next check counts that mail as new; then starts that check from `route`.
- */
 export async function checkWithNewMail(
   page: Page,
   open: (route: string) => Promise<void>,

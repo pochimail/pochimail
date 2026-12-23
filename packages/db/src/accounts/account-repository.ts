@@ -4,7 +4,6 @@ import type { z } from "zod";
 import { find, guard, type Row, sqlHelpers } from "../shared/sql.ts";
 import { text } from "../shared/values.ts";
 
-/** `granted_scopes` is a JSON array of scope strings; a bad value means "no scopes", never a crash. */
 const parseScopes = (raw: unknown): string[] => {
   if (typeof raw !== "string") return [];
   try {
@@ -26,10 +25,8 @@ const accountOf = (r: Row) =>
     grantedScopes: parseScopes(r.granted_scopes),
   });
 
-/** Repository over one connection. */
 export function createAccountRepository(db: Database) {
   const { all, one, run, atomic } = sqlHelpers(db);
-  /** Every table with an `account_id` column, except those handled on their own. */
   function accountScopedTables(): string[] {
     const names = all(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
@@ -41,7 +38,6 @@ export function createAccountRepository(db: Database) {
     );
   }
 
-  // ---- accounts ----
   const accounts = {
     get: (ws: string, id: string) =>
       find("Account", () => {
@@ -66,12 +62,6 @@ export function createAccountRepository(db: Database) {
           JSON.stringify(v.grantedScopes),
         );
       }),
-    /**
-     * Deletes the account and everything scoped to it, children first. Tables are found by their
-     * `account_id` column, so a table added later is purged
-     * too: that includes the outbox and job rows that name the account. Action log entries are
-     * anonymised instead (kind, outcome, date and counts stay; ids and labels go).
-     */
     remove: (ws: string, id: string) =>
       guard(() =>
         atomic(() => {

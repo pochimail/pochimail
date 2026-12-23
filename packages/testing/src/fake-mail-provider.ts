@@ -19,15 +19,10 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 
 export interface FakeMailProvider extends MailProvider {
   readonly faults: Faults<ProviderError>;
-  /** Mail that arrives at the provider; the next `sync` returns it. */
   deliver(...messages: IncomingMessage[]): void;
-  /** Gives `fetchBody` something to return for a message. */
   setBody(messageId: string, body: string): void;
-  /** Every command the provider was asked to apply, in order. */
   appliedCommands(): readonly Command[];
-  /** From now on every call fails with `Offline`, until `faults.clear()`. */
   simulateOffline(): void;
-  /** From now on every call fails with `RateLimited`, until `faults.clear()`. */
   simulateRateLimit(retryAfterMs?: number): void;
 }
 
@@ -41,8 +36,6 @@ const INVERSE: Record<Command["kind"], Command["kind"] | null> = {
   trash: "untrash",
   untrash: "trash",
   unsubscribe: null,
-  "tidy-documents": "untidy-documents",
-  "untidy-documents": "tidy-documents",
 };
 
 const DEFAULT_CAPABILITIES: MailProviderCapabilities = {

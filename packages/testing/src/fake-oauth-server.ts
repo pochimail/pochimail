@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { Socket } from "node:net";
 
-/** One request the fake received. Query and form values are decoded into `params`. */
 export interface OAuthRequestRecord {
   readonly method: string;
   readonly path: string;
@@ -13,19 +12,12 @@ export interface FakeOAuthServer {
   readonly authorizeUrl: string;
   readonly tokenUrl: string;
   readonly revokeUrl: string;
-  /** Every request received, in order. Fake values only: never use a real provider. */
   requests(): readonly OAuthRequestRecord[];
-  /** A refresh token the fake accepts, for seeding a secret store. */
   issueRefreshToken(): string;
-  /** Later refreshes with this token answer `invalid_grant` (what a revoked consent looks like). */
   revokeRefreshToken(token: string): void;
-  /** The next sign-ins name this address in their id token, as another person choosing another account would. */
   signInAs(address: string): void;
-  /** The next `/authorize` answers like a user who clicked "Cancel". */
   denyNextConsent(): void;
-  /** How many `grant_type=refresh_token` requests arrived (cache-behaviour checks). */
   refreshRequests(): number;
-  /** The PKCE challenge of the last `/authorize`, to prove S256 is used. */
   lastCodeChallenge(): string | undefined;
   close(): Promise<void>;
 }
@@ -56,15 +48,10 @@ const writeJson = (response: ServerResponse, status: number, body: unknown): voi
 const s256 = (verifier: string): string =>
   createHash("sha256").update(verifier).digest("base64url");
 
-/**
- * A local OAuth 2.0 authorization server with PKCE for tests (M2-05). CI never calls Google or
- * Microsoft: sign-in, token refresh and revocation run against this server over loopback http.
- */
 export const startFakeOAuthServer = async (
   options: {
     readonly expiresIn?: number;
     readonly rotateRefreshTokens?: boolean;
-    /** Signed-in address the code exchange names in an (unsigned, fake) OpenID id token. */
     readonly address?: string;
   } = {},
 ): Promise<FakeOAuthServer> => {
@@ -139,7 +126,6 @@ export const startFakeOAuthServer = async (
             return;
           }
           issued++;
-          // Microsoft rotates the refresh token on every refresh; the old one stops working.
           const refresh = rotateRefreshTokens ? `refresh-${++issued}` : undefined;
           if (refresh !== undefined) {
             refreshTokens.delete(token);

@@ -4,7 +4,6 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { SyncCursor } from "./mail-reader.ts";
 
 export interface CursorReader {
-  /** `null` when no cursor is stored yet (start a backfill). */
   get(
     ws: WorkspaceId,
     accountId: AccountId,

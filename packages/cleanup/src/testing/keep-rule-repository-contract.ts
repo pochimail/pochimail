@@ -39,7 +39,6 @@ const checks: readonly Check<KeepRuleRepository>[] = [
   ),
 ];
 
-/** The same behaviour for every keep-rule adapter. */
 export function keepRuleRepositoryContract(make: () => KeepRuleRepository): void {
   registerContract("Keep rule repository", checks, () => Promise.resolve(make()));
 }

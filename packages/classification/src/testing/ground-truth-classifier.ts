@@ -7,14 +7,9 @@ import type { AiError, Classification, Classifier } from "../ports/classifier.ts
 
 export interface GroundTruthClassifier extends Classifier {
   readonly faults: Faults<AiError>;
-  /** Shorthand for `faults.failWith(new AiUnavailable())`. */
   makeUnavailable(): void;
 }
 
-/**
- * Stub classifier for M1: answers with the fixture mailbox's ground-truth label of each message
- * (confidence 1). A message without a label gets no answer. The real classifier arrives in M3.
- */
 export function createGroundTruthClassifier(
   labels: ReadonlyMap<string, EmailType>,
 ): GroundTruthClassifier {

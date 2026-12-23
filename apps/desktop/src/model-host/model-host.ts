@@ -2,8 +2,6 @@ import { hostControlSchema } from "#shared/model-host-protocol.ts";
 import { loadEngine } from "./engine.ts";
 import { serveModelHost } from "./serve.ts";
 
-// Runs inside its own Electron utilityProcess (ADR 0002). With no model paths set there is nothing to load: requests are
-// answered `unavailable`, except in demo mode, where the fixture stubs answer.
 const parent = process.parentPort;
 const engine = loadEngine(process.env).catch(() => undefined);
 

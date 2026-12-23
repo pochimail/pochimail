@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { NOTE_LIST_CLASS, NoteRow, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
 
-/** The second, explicit choice: what stays open and what is not affected, then "Store without protection" or back to a passphrase. */
 export function UnprotectedStep({
   storage,
   onReady,

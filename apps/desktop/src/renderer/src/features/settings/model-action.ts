@@ -6,7 +6,6 @@ type ModelActions = ReturnType<typeof useModelActions>;
 
 export type Action = { label: string; run: () => Promise<void> } | null;
 
-/** The one action that fits the model's state; none while it downloads or verifies. */
 export function primaryAction(
   model: ModelInfo,
   status: ModelsStatus,

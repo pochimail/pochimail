@@ -11,7 +11,6 @@ export interface FocusableWindow {
   focus(): void;
 }
 
-/** The one way to bring the app forward: the tray's "Open" item and a second launch both come here. */
 export const focusOrCreateWindow = (
   windows: readonly FocusableWindow[],
   create: () => void,
@@ -26,10 +25,6 @@ export const focusOrCreateWindow = (
   window.focus();
 };
 
-/**
- * Two processes on one encrypted database corrupt it, so only one Pochimail runs per user data folder. A process that
- * does not get the lock asks to quit and must start nothing; the one that holds it answers a second launch by showing its window.
- */
 export const holdSingleInstanceLock = (
   app: SingleInstanceApp,
   openOrFocus: () => void,

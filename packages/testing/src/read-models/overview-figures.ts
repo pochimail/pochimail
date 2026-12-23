@@ -6,12 +6,6 @@ import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
 import { handledTest, latestTrashEffect } from "./handled.ts";
 
-/**
- * The Overview figures per account (#114), the same view the SQLite read model aggregates in SQL:
- * unknown sizes and attachment counts add nothing, only archived === true counts, deletable size
- * follows the latest executed trash/untrash effect per message, and one applied unsubscribe entry
- * is one sender. Log entries arrive oldest first, so a later effect overwrites an earlier one.
- */
 export function figuresOver(data: () => Data) {
   return (
     ws: WorkspaceId,
@@ -56,7 +50,6 @@ export function figuresOver(data: () => Data) {
         mailboxSize: f.mailboxSize + (handled(m) ? 0 : (m.size ?? 0)),
       });
     }
-    // Like the SQL: an account without stored mail has no row, even with log entries.
     return ok(
       [...rows.values()].map((f) => ({ ...f, unsubscribed: unsubscribed.get(f.accountId) ?? 0 })),
     );

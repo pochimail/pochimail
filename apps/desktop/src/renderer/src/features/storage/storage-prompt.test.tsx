@@ -166,7 +166,7 @@ describe("storage prompt", () => {
     expect(await screen.findByText("That isn’t the right passphrase.")).toBeTruthy();
     expect((screen.getByLabelText("Passphrase") as HTMLInputElement).value).toBe("");
     expect(focused()).toBe(field("Passphrase"));
-    expect(field("Passphrase").getAttribute("aria-describedby")?.split(" ")).toHaveLength(2); // the error and the hint
+    expect(field("Passphrase").getAttribute("aria-describedby")?.split(" ")).toHaveLength(2);
     expect(
       document.getElementById(
         field("Passphrase").getAttribute("aria-describedby")?.split(" ")[1] ?? "",
@@ -175,7 +175,7 @@ describe("storage prompt", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeTruthy();
     storage.unlock.mockResolvedValueOnce("ready");
-    await userEvent.clear(screen.getByLabelText("Passphrase")); // user-event remembers what it typed before the reset
+    await userEvent.clear(screen.getByLabelText("Passphrase"));
     await type("Passphrase", PASSPHRASE);
     await userEvent.click(button("Unlock"));
     expect(storage.unlock).toHaveBeenLastCalledWith(PASSPHRASE);

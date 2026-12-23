@@ -1,9 +1,5 @@
 type AsarNode = { files?: Record<string, AsarNode>; offset?: string; size?: number };
 
-/**
- * Reads an app.asar (header: two sizes, then the JSON file tree; file offsets are relative to the end of the header) and
- * returns the files under `root` (a path such as `out/renderer`) with their bytes.
- */
 export const asarFilesUnder = (
   asar: Uint8Array,
   root: string,

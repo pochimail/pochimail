@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createAppTray, trayImageFile } from "./tray.ts";
 
-/** The expected path, built the way the code builds it, so the test holds on Windows too. */
 const imageAt = (file: string) => join("/res/tray", file);
 
 const setup = (platform: NodeJS.Platform, dark: boolean) => {
@@ -33,10 +32,10 @@ const setup = (platform: NodeJS.Platform, dark: boolean) => {
 };
 
 describe("tray image", () => {
-  // Guards: a black glyph on a dark panel (or white on a light one), or an icon that keeps its old colour after the system theme changes. The supplied tray-light files hold the white glyph, tray-dark the black one.
+  // Guards: a black glyph on a dark panel (or white on a light one), or an icon that keeps its old colour after the system theme changes. The dark-theme files hold the white glyph, the light-theme ones the dark glyph.
   it.each([
-    ["win32", "tray-light.ico", "tray-dark.ico"],
-    ["linux", "tray-light.png", "tray-dark.png"],
+    ["win32", "tray-dark-theme.ico", "tray-light-theme.ico"],
+    ["linux", "tray-dark-theme.png", "tray-light-theme.png"],
   ] as const)(
     "on %s a dark theme uses the white-glyph image and a light theme the black-glyph one",
     (platform, whiteGlyph, blackGlyph) => {

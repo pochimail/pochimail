@@ -11,7 +11,6 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 import { errorName } from "#worker/common/error-name.ts";
 
-/** The slice of the worker's adapters recovery needs. */
 export interface PendingActionsDeps {
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
@@ -20,17 +19,10 @@ export interface PendingActionsDeps {
   readonly providerFor: (account: Account) => MailProvider;
 }
 
-/**
- * Run at start: settles the actions a crash left `pending`, so each shows in Activity and can be
- * undone. Only entries written before the start are touched, so an action running while recovery is
- * still going is never replayed. The entry's provider is the one of the account that owns its messages.
- * Never rejects: a failure is logged and the entries stay pending for the next start.
- */
 export async function resolvePendingActions(adapters: PendingActionsDeps): Promise<void> {
   await replayPendingActions(adapters);
 }
 
-/** One recovery pass over what is `pending` now; the report says how many entries settled and how many wait for a provider. */
 export async function replayPendingActions(
   adapters: PendingActionsDeps,
 ): Promise<{ readonly settled: number; readonly deferred: number } | undefined> {

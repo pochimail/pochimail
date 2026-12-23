@@ -1,34 +1,51 @@
-import { createHash } from "node:crypto";
-import { constants, createReadStream } from "node:fs";
-import {
-  copyFile,
-  link,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  stat,
-  unlink,
-  writeFile,
-} from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, readFile, realpath, stat, unlink, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
-import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 
 const MAX_VARIANTS = 1000;
+const run = promisify(execFile);
+
+async function markDownloaded(path: string): Promise<void> {
+  if (process.platform === "win32")
+    await writeFile(`${path}:Zone.Identifier`, "[ZoneTransfer]\r\nZoneId=3\r\n");
+  if (process.platform === "darwin") {
+    const now = Math.floor(Date.now() / 1000).toString(16);
+    await run("/usr/bin/xattr", ["-w", "com.apple.quarantine", `0081;${now};Pochimail;`, path]);
+  }
+}
+
+const NOT_MARKED = "Could not mark the file as downloaded; this drive may not support it";
+
+async function writeDownloaded(
+  target: string,
+  bytes: Uint8Array,
+  mark: (path: string) => Promise<void>,
+): Promise<void> {
+  await writeFile(target, bytes, { flag: "wx" });
+  try {
+    await mark(target);
+  } catch (cause) {
+    const kept = await unlink(target).then(
+      () => undefined,
+      (failure: unknown) => failure,
+    );
+    throw kept === undefined
+      ? new StorageError(NOT_MARKED, { cause })
+      : new StorageError(`${NOT_MARKED}, and the unmarked file could not be removed`, {
+          cause: new AggregateError([cause, kept]),
+        });
+  }
+}
 
 const failed = (message: string, cause?: unknown): Result<never, StorageError> =>
   err(new StorageError(message, { cause }));
 const isExisting = (cause: unknown) => (cause as { code?: unknown }).code === "EEXIST";
-/** A path as the database keeps it: relative to the folder, with "/" on every system. */
 const relativePath = (folder: string, path: string) => relative(folder, path).split(sep).join("/");
 
-/**
- * Creates `fileName` under `segments`, trying "name (1).ext" while a name is taken, so nothing is replaced. `create`
- * fails with EEXIST when the target exists; the folders are made first, but never the chosen folder itself.
- */
 async function place(
   folder: string,
   segments: readonly string[],
@@ -47,6 +64,7 @@ async function place(
         await create(target);
         return ok(relativePath(folder, target));
       } catch (cause) {
+        if (cause instanceof StorageError) return err(cause);
         if (!isExisting(cause)) return failed("Could not write the file", cause);
       }
     }
@@ -56,18 +74,9 @@ async function place(
   }
 }
 
-/** The person's own folder on disk: a file is created, never replaced; a taken name gets "name (1).ext". */
-export const createNodeFolderWriter = (): FolderWriter => ({
+export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => ({
   write: (folder, segments, fileName, bytes) =>
-    place(folder, segments, fileName, (target) => writeFile(target, bytes, { flag: "wx" })),
-  async list(folder) {
-    try {
-      const entries = await readdir(folder, { withFileTypes: true });
-      return ok(entries.filter((e) => e.isFile()).map((e) => e.name));
-    } catch (cause) {
-      return failed("Could not read the folder", cause);
-    }
-  },
+    place(folder, segments, fileName, (target) => writeDownloaded(target, bytes, mark)),
   async read(folder, path, maxBytes) {
     try {
       const target = await realpath(join(folder, path));
@@ -81,23 +90,4 @@ export const createNodeFolderWriter = (): FolderWriter => ({
       return failed("Could not read the file", cause);
     }
   },
-  async sha256Of(folder, path) {
-    try {
-      const hash = createHash("sha256");
-      await pipeline(createReadStream(join(folder, path)), hash);
-      return ok(hash.digest("hex"));
-    } catch (cause) {
-      return failed("Could not read the file", cause);
-    }
-  },
-  move: (folder, from, segments, fileName) =>
-    place(folder, segments, fileName, async (target) => {
-      // Both fail when the target exists, so a move never replaces a file; the old name goes last. A copy stands in where links are not supported.
-      const source = join(folder, from);
-      await link(source, target).catch((cause: unknown) => {
-        if (isExisting(cause)) throw cause;
-        return copyFile(source, target, constants.COPYFILE_EXCL);
-      });
-      await unlink(source);
-    }),
 });

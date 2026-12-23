@@ -25,6 +25,7 @@ const noCounts = {
 const setup = (
   accounts: Account[],
   removal: OutputOf<"accounts.remove"> = { status: "removed", remoteRevoked: true },
+  listFails = { times: 0 },
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -34,7 +35,6 @@ const setup = (
       accounts.splice(0, accounts.length, ...accounts.filter((a) => a.id !== accountId));
     return removal;
   });
-  // Every screen that listens (the AI model section too) gets the event.
   const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -43,8 +43,10 @@ const setup = (
         hasConnectedAccount: accounts.length > 0,
         needsReauth: [],
       }),
-      "device.name": () => "device" as const,
-      "accounts.list": () => [...accounts],
+      "accounts.list": () => {
+        if (listFails.times-- > 0) throw new Error("storage-unavailable");
+        return [...accounts];
+      },
       "accounts.remove": remove,
       "accounts.reconnect": async () => ({ status: "reconnected" as const }),
       "mailbox.types": () => noCounts,
@@ -86,11 +88,10 @@ const setup = (
 const accountsSection = async () => within(await screen.findByRole("region", { name: "Accounts" }));
 const confirmRemoval = async (address: string) => {
   const section = await accountsSection();
-  await userEvent.click(section.getByRole("button", { name: `Remove: ${address}` }));
+  await userEvent.click(await section.findByRole("button", { name: `Remove: ${address}` }));
   return within(await screen.findByRole("dialog", { name: `Remove ${address}?` }));
 };
 
-// The first render of the app loads its lazy screens; pay for that once, here, so no test's own wait depends on a cold machine.
 beforeAll(async () => {
   setup([ANN]);
   await screen.findByRole("region", { name: "Accounts" }, { timeout: 30_000 });
@@ -158,5 +159,31 @@ describe("Settings › Accounts", () => {
     ).toBeTruthy();
     expect(section.getAllByRole("button", { name: /Reconnect/ })).toHaveLength(1);
     expect(section.getByText(/needs you to sign in again/)).toBeTruthy();
+  });
+
+  it("puts Reconnect before Remove on a signed-out account (guards Remove as the first way out)", async () => {
+    const app = setup([ANN, BOB]);
+    const section = await accountsSection();
+    await section.findByText("bob@example.test");
+
+    await app.emit({ type: "NeedsReauth", accountId: "a2", provider: "Outlook" });
+
+    const row = (
+      await section.findByRole("button", { name: "Reconnect: bob@example.test" })
+    ).closest("li");
+    const names = within(row as HTMLElement)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual(["Reconnect: bob@example.test", "Remove: bob@example.test"]);
+  });
+
+  it("a failed account list says so with Try again, which loads the rows (guards a blank Accounts section)", async () => {
+    setup([ANN], undefined, { times: 1 });
+    const section = await accountsSection();
+
+    await userEvent.click(await section.findByRole("button", { name: "Try again" }));
+
+    expect(await section.findByText("ann@example.test")).toBeTruthy();
+    expect(section.queryByRole("alert")).toBeNull();
   });
 });

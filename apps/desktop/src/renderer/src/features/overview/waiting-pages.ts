@@ -1,32 +1,26 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 
-/** One sender an attention filter counts, in one account: only what the store keeps (ADR 0014). */
 export type WaitingSender = {
   readonly accountId: string;
   readonly senderKey: string;
   readonly domain: string | null;
   readonly emails: number;
-  /** When its oldest counted email arrived (ISO). */
   readonly firstAt: string;
 };
 
-/** One account's senders of one type, oldest first: what is loaded and not shown yet, and where its list goes on. */
 export type WaitingStream = {
   readonly accountId: string;
   readonly type: EmailType;
   readonly loaded: readonly WaitingSender[];
-  /** `undefined` before the first page, `null` once the list has no more. */
   readonly cursor: string | null | undefined;
 };
 
 export type FetchWaiting = (stream: WaitingStream) => Promise<{
   readonly items: readonly WaitingSender[];
   readonly nextCursor: string | null;
-  /** The worker's clock when it answered (ISO). */
   readonly asOf: string;
 }>;
 
-/** Every account and type, nothing loaded: an attention count covers every type, so its list does too. */
 export const firstStreams = (
   accountIds: readonly string[],
   types: readonly EmailType[],
@@ -35,7 +29,6 @@ export const firstStreams = (
     types.map((type) => ({ accountId, type, loaded: [], cursor: undefined })),
   );
 
-/** The stream with something loaded, or nothing left to load. */
 async function filled(
   stream: WaitingStream,
   fetch: FetchWaiting,
@@ -61,11 +54,6 @@ const oldest = (streams: readonly WaitingStream[]): number => {
   return best;
 };
 
-/**
- * The next `size` senders over every stream, oldest first: each stream is already oldest first, so the oldest head
- * is always the next one. `next` is null once every stream is shown in full; `asOf` is the worker's clock at the
- * last read, undefined when this page needed none.
- */
 export async function nextWaitingPage(
   start: readonly WaitingStream[],
   fetch: FetchWaiting,
@@ -93,7 +81,6 @@ export async function nextWaitingPage(
   return { rows, next: more ? streams : null, asOf };
 }
 
-/** One row per sender and account: a sender counted in two types adds up, and keeps its first (oldest) place. */
 export function mergeSenders(rows: readonly WaitingSender[]): WaitingSender[] {
   const byKey = new Map<string, WaitingSender>();
   for (const row of rows) {
@@ -109,7 +96,6 @@ const DAY = 24 * HOUR;
 
 export type AgeGroup = "older" | "week" | "today";
 
-/** How long a sender has waited: whole days from a day, else whole hours (at least one). */
 export const ageOf = (
   firstAt: string,
   now: number,

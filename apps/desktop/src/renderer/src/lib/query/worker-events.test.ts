@@ -274,15 +274,14 @@ describe("app event routing", () => {
       { type: "Online" },
     ] as EventOf<"app.events">[])
       emit?.(event);
-    // Events arrive in order: when the last one's callback ran, every earlier one did.
     await vi.waitFor(() => expect(seen).toContain("online"), { timeout: 10_000 });
     expect(apply).toHaveBeenCalledWith("a1");
     expect(fail).toHaveBeenCalledWith("a2");
     expect(seen).toEqual([
-      "mailbox", // ActionApplied
-      "mailbox", // ActionFailed
+      "mailbox",
+      "mailbox",
       "completed:x",
-      "mailbox", // ScanCompleted
+      "mailbox",
       "failed:model-unavailable:x",
       "ended",
       "ended",
@@ -291,7 +290,7 @@ describe("app event routing", () => {
       "account:Reconnected",
       "account:AccountRemoved",
       "sync:true",
-      "online", // Online
+      "online",
     ]);
     stop();
     close();

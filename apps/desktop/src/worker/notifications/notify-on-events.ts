@@ -2,7 +2,6 @@ import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { Notifier } from "@pochimail/workflows/ports/notifier";
 
-/** Tells the person when a scan finishes and a digest is ready, only when there is something to say. */
 export function notifyOnEvents(
   bus: Pick<EventBus<DomainEvent>, "subscribe">,
   notifier: Notifier,

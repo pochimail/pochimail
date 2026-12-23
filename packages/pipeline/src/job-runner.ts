@@ -41,7 +41,6 @@ function buildPipeline(options: PipelineOptions<unknown>, stages: readonly AnySt
   const retryType = `${options.name}.retry`;
   const maxInFlight = Math.max(1, options.maxInFlightBatches ?? 2);
 
-  /** Stage-wide cap on concurrent items, shared by every batch in flight and the retry worker. */
   const stageGates = stages.map((s) => new Gate(Math.max(1, s.concurrency)));
   const never: CancelSignal = {
     aborted: false,
@@ -87,7 +86,6 @@ function buildPipeline(options: PipelineOptions<unknown>, stages: readonly AnySt
       let nextToCommit = 0;
       let outstanding = 0;
       let fatal: StorageError | DomainError | undefined;
-      /** The source failed: in-flight batches still finish and commit, then the run reports it. */
       let sourceError: DomainError | undefined;
       let crash: { error: unknown } | undefined;
       let batches = 0;
@@ -99,13 +97,11 @@ function buildPipeline(options: PipelineOptions<unknown>, stages: readonly AnySt
         if (e) fatal ??= e;
         gate.close();
       };
-      /** A batch left the pipeline (committed or abandoned): free its in-flight slot. */
       const settle = () => {
         outstanding -= 1;
         gate.release();
         if (outstanding === 0) idle?.();
       };
-      /** Cursors advance strictly in fetch order, even when batches finish out of order. */
       const commitReady = async () => {
         for (let next = finished.get(nextToCommit); next; next = finished.get(nextToCommit)) {
           finished.delete(nextToCommit);
@@ -113,7 +109,6 @@ function buildPipeline(options: PipelineOptions<unknown>, stages: readonly AnySt
           if (!w.ok) {
             stop(w.error);
             settle();
-            // Later finished batches stay uncommitted, so a restart replays them.
             for (const _ of finished.keys()) settle();
             finished.clear();
             return;
@@ -145,7 +140,6 @@ function buildPipeline(options: PipelineOptions<unknown>, stages: readonly AnySt
               }
             });
             if (unqueued) {
-              // An item could not be parked: leave the batch uncommitted so it is replayed.
               settle();
               continue;
             }

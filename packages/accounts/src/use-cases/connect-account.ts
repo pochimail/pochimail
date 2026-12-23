@@ -22,30 +22,18 @@ export interface ConnectAccountRequest {
   readonly workspaceId: WorkspaceId;
   readonly provider: ProviderKind;
   readonly address: string;
-  /** OAuth refresh token or app password. Goes to the secret store only, never to a row or event. */
   readonly credentials: string;
-  /** Scopes the provider granted during sign-in; stored with the account, never with the token. */
   readonly grantedScopes?: readonly string[];
 }
 
 export interface ConnectAccountOutcome {
-  /** `already-connected`: the account existed; only its credentials were refreshed. */
   readonly status: "connected" | "already-connected";
   readonly account: Account;
 }
 
-/** Where the credentials of an account live in the secret store. */
 export const accountSecretKey = (account: Pick<Account, "workspaceId" | "id">): string =>
   `account/${account.workspaceId}/${account.id}`;
 
-/**
- * Stores the account row and its credentials through ports and emits `AccountConnected`.
- *
- * Idempotent per (workspace, provider, address): connecting again returns the same account,
- * refreshes the stored credentials (this is how a re-auth lands) and emits nothing. The
- * credentials are written before the row so a crash never leaves an account without its secret;
- * if the row fails to commit, the secret is removed again.
- */
 export class ConnectAccount {
   private readonly inFlight = new Map<string, Promise<unknown>>();
 
@@ -55,7 +43,6 @@ export class ConnectAccount {
     request: ConnectAccountRequest,
     signal: CancelSignal,
   ): AsyncResult<ConnectAccountOutcome, StorageError | InvalidStateError | Cancelled> {
-    // Two concurrent calls for one account run one after the other, so the second sees the first.
     const key = [request.workspaceId, request.provider, request.address.trim().toLowerCase()].join(
       "\u0000",
     );
@@ -90,7 +77,6 @@ export class ConnectAccount {
       if (request.grantedScopes === undefined) {
         return ok({ status: "already-connected", account: known });
       }
-      // A re-auth can grant more (autonomy raised), so the stored scopes follow the newest grant.
       const updated = accountSchema.safeParse({
         ...known,
         grantedScopes: [...request.grantedScopes],

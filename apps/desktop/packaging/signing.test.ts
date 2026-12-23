@@ -1,7 +1,11 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildConfig } from "../electron-builder.config.ts";
 import { signaturePlan } from "./signature-plan.ts";
 import {
+  recordedSigningMode,
   SIGNING_SECRETS,
   type SigningOs,
   signingFor,
@@ -14,6 +18,20 @@ const fake = (os: SigningOs): Record<string, string> =>
 const release = { POCHIMAIL_RELEASE_BUILD: "1" };
 
 describe("signing mode", () => {
+  // Guards: a signed release whose later steps, which no longer see the secrets, skip the signature checks.
+  it("later steps use the recorded mode in a release build, and unsigned outside one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pochimail-signing-"));
+    try {
+      writeFileSync(join(dir, "signing-mac.txt"), "signed\n");
+      writeFileSync(join(dir, "signing-windows.txt"), "invalid");
+      expect(recordedSigningMode(dir, "mac", release)).toBe("signed");
+      expect(recordedSigningMode(dir, "mac", {})).toBe("unsigned");
+      expect(() => recordedSigningMode(dir, "windows", release)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   // Guards: a release that silently builds unsigned because one secret is missing or empty.
   it("is signed with all secrets, unsigned with none, invalid with some", () => {
     expect(signingStatus("mac", fake("mac")).mode).toBe("signed");

@@ -1,46 +1,42 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { Skeleton } from "@pochimail/ui/components/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@pochimail/ui/components/tabs";
-import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
+import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
-import { PageHeading } from "#renderer/lib/screen-heading.tsx";
+import { moveCopy } from "#renderer/lib/move-copy.ts";
+import { holdsMoves, moveOf } from "#renderer/lib/moves.ts";
+import { YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { PageBody } from "#renderer/lib/page-body.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
-import { DecideStack } from "./decide-stack.tsx";
-import { PlanBar } from "./plan-bar.tsx";
-import { SectionVoice } from "./pochi-line.tsx";
+import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
+import { PlanBar, PlanFailed } from "./plan-bar.tsx";
 import { SectionGroups } from "./section-groups.tsx";
+import { AllMoves, nothingState, SectionNothing } from "./section-nothing.tsx";
 import {
-  opensInList,
+  actsOf,
+  exceptOf,
+  type PlanSummary,
   rowKey,
   type SectionRow,
   type SectionTotals,
   summarize,
 } from "./section-plan.ts";
-import { mapBoxesOf, SenderMapView } from "./sender-map-view.tsx";
+import { SectionStatus } from "./section-status.tsx";
 import { OpenedSender } from "./sender-panel.tsx";
 import { type PlanOutcome, useSectionActions } from "./use-section-actions.ts";
 import {
   FIRST_UNFOLDED,
   GROUP_ORDER,
   useGroupPages,
+  useOutsideTotals,
   useSectionData,
   useSendersReady,
   walkedRows,
 } from "./use-section-data.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
-import { readViewChoice, writeViewChoice } from "./view-choice-store.ts";
 
-type View = "map" | "list" | "decide";
-
-/** Opens the one-by-one stack while senders are the person's call and it is not open yet. */
-const oneByOne = (totals: SectionTotals, view: View, open: () => void) =>
-  totals.call.senders > 0 && view !== "decide" ? open : undefined;
-
-/** The open sender as loaded now, so its panel says today's figures. */
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
   row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);
 
@@ -52,149 +48,94 @@ const emailsOf = (totals: SectionTotals | undefined): number =>
         0,
       );
 
-/** A section opens on its map, or on its list when the map's own boxes would hold too little of its mail. */
-const firstView = (biggest: readonly SectionRow[], emails: number): View =>
-  opensInList(
-    mapBoxesOf(biggest).reduce((all, box) => all + box.value, 0),
-    emails,
-  )
-    ? "list"
-    : "map";
-
 const CONFIDENCES = ["sure", "call", "kept", "protected"] as const;
 const sumOf = (totals: SectionTotals, pick: (each: SectionTotals["sure"]) => number) =>
   CONFIDENCES.reduce((all, confidence) => all + pick(totals[confidence]), 0);
 
-/** Map | List in the page header; the one-by-one stack belongs to the list. The choice is kept for every section. */
-function ViewSwitch({ view, onView, t }: { view: View; onView: (view: View) => void; t: T }) {
-  return (
-    <Tabs
-      value={view === "map" ? "map" : "list"}
-      onValueChange={(value) => {
-        const chosen = value === "map" ? "map" : "list";
-        writeViewChoice(chosen);
-        onView(chosen);
-      }}
-    >
-      <TabsList aria-label={t("section.view.label")}>
-        <TabsTrigger value="map">{t("section.view.map")}</TabsTrigger>
-        <TabsTrigger value="list">{t("section.view.list")}</TabsTrigger>
-      </TabsList>
-    </Tabs>
-  );
+function headOf(type: CleanupType, totals: SectionTotals, t: T) {
+  const move = moveOf(type, totals);
+  if (move.emails > 0)
+    return {
+      title: moveCopy(move, t).title,
+      note: t("section.plan.senders", { count: move.senders }),
+    };
+  return {
+    title: t(TYPE_LABELS[type]),
+    note: t("section.note", {
+      emails: emailsOf(totals),
+      senders: sumOf(totals, (each) => each.senders),
+    }),
+  };
 }
 
-type Nothing = "loading" | "failed" | "empty";
-
-/** Why there is nothing to show yet: the read is on its way, it failed, or the section holds no mail. */
-const nothingState = (failed: boolean, totals: SectionTotals | undefined): Nothing => {
-  if (failed) return "failed";
-  return totals === undefined ? "loading" : "empty";
-};
-
-/** The section's title over its loading skeleton, its read error with Retry, or the empty state once it holds no mail. */
-function NothingYet({
-  title,
-  state,
-  onRetry,
-  t,
-}: {
-  title: string;
-  state: Nothing;
-  onRetry: () => void;
-  t: T;
-}) {
-  const navigate = useNavigate();
-  return (
-    <>
-      <PageHeading title={title} />
-      {state === "loading" && <Skeleton className="h-40" />}
-      {state === "failed" && (
-        <EmptyState
-          role="alert"
-          title={t("section.error")}
-          action={{ label: t("overview.retry"), onClick: onRetry }}
-        />
-      )}
-      {state === "empty" && (
-        <EmptyState
-          role="status"
-          pose="happy"
-          title={t("state.emptyCategory.title")}
-          description={t("state.emptyCategory.body")}
-          action={{
-            label: t("action.backToOverview"),
-            onClick: () => void navigate({ to: "/overview" }),
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-/**
- * A cleanup section: Pochi's line and pre-picks, the senders as a map or as a list grouped by how sure Pochi is, the
- * sender panel, the one-by-one stack, and one sticky plan confirmed once.
- */
 export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
-  const locale = useLocale();
   const data = useSectionData(type);
+  const read = useReading(data.accountIds);
+  const waiting = holdsMoves(read.reading) || read.status === "pending";
+  const failed = data.totals.isError || read.status === "failed";
   const groups = useGroupPages(type, data.accountIds);
-  const loaded = [...GROUP_ORDER.flatMap((confidence) => groups[confidence].rows), ...data.biggest];
+  const loaded = GROUP_ORDER.flatMap((confidence) => groups[confidence].rows);
   const shaped = useSectionPlan(type, loaded);
   const actions = useSectionActions(type, data.accountIds);
-  const [chosenView, setView] = useState((): View | null => readViewChoice());
-  const [unfolded, setUnfolded] = useState(FIRST_UNFOLDED);
+  const landing = useLocation({ select: (location) => location.hash === YOUR_CALL });
+  const [unfolded, setUnfolded] = useState(() =>
+    landing ? new Set([...FIRST_UNFOLDED, "call" as const]) : FIRST_UNFOLDED,
+  );
+  const [toFocus, setToFocus] = useState(landing);
+  const [actOpen, setActOpen] = useState((): string | null => null);
   const [opened, setOpened] = useState((): SectionRow | null => null);
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
   const senders = useSendersReady(() => {
     shaped.reset();
     setOpened(null);
   });
-  // The section waits for its map read too: choosing Map or List before it lands would flip the view once it does.
-  const totals = data.mapLoading ? undefined : data.totals.data;
+  const totals = data.totals.data;
+  const outside = useOutsideTotals(type, data.accountIds, exceptOf(shaped.plan), totals);
   const busy = actions.apply.isPending;
-  // Nothing is picked or confirmed while senders are prepared or a plan runs: rows may change keys under the person.
   const locked = busy || senders.preparing;
   const emails = emailsOf(totals);
-  const view = chosenView ?? firstView(data.biggest, emails);
   const keys = useSectionKeys({
-    rows: view === "list" ? walkedRows(groups, unfolded) : [],
-    stack: groups.call.rows,
-    stacking: view === "decide",
+    rows: walkedRows(groups, unfolded),
     plan: {
-      decisionOf: shaped.decisionOf,
       pick: shaped.pick,
-      decide: shaped.decide,
+      choose: shaped.choose,
+      openAct: (row) => setActOpen(rowKey(row)),
       undo: shaped.undo,
     },
-    enabled: !locked && totals !== undefined,
+    enabled: !waiting && !locked && totals !== undefined && actOpen === null,
   });
+  const firstCall = groups.call.rows[0];
+  if (toFocus && firstCall !== undefined) {
+    setToFocus(false);
+    keys.focus(rowKey(firstCall));
+  }
 
   const title = t(TYPE_LABELS[type]);
-  if (totals === undefined || (emails === 0 && outcome === null))
+  if (waiting || failed || totals === undefined || (emails === 0 && outcome === null))
     return (
-      <NothingYet
+      <SectionNothing
         title={title}
-        state={nothingState(data.totals.isError, totals)}
-        onRetry={() => void data.totals.refetch()}
+        state={nothingState(waiting, failed, totals)}
+        onRetry={() => {
+          read.retry();
+          void data.totals.refetch();
+        }}
+        reading={read.reading}
         t={t}
       />
     );
-  const senderCount = sumOf(totals, (each) => each.senders);
   const { plan } = shaped;
   const openedNow = latestOf(loaded, opened);
-  const summary = summarize(plan, totals, type);
-  const confirm = () => {
-    // A new plan gets its own Undo, whatever happened to the last one's.
+  const summary = outside.sure === undefined ? null : summarize(plan, totals, outside.sure, type);
+  const confirm = (counted: PlanSummary) => {
     actions.undo.reset();
     actions.apply.mutate(
-      { plan, planned: summary.archive.emails + summary.trash.emails },
+      { plan, planned: counted.archive.emails + counted.trash.emails },
       {
         onSuccess: (done) => {
           setOutcome(done);
-          shaped.reset();
+          shaped.ran(done.done, !done.failed);
           setOpened(null);
         },
       },
@@ -203,76 +144,52 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
 
   return (
     <>
-      <PageHeading
-        title={title}
-        note={t("section.note", { emails, senders: senderCount })}
-        actions={<ViewSwitch view={view} onView={setView} t={t} />}
-      />
-      <SectionVoice
-        type={type}
-        totals={totals}
-        busy={busy}
-        senders={senders}
-        outcome={outcome}
-        undone={actions.undo.isSuccess}
-        onUndo={actions.undo.mutate}
-        onOneByOne={oneByOne(totals, view, () => setView("decide"))}
-        t={t}
-      />
-      <fieldset disabled={locked} className="contents">
-        <div
-          className={cn(
-            "grid min-w-0 gap-6",
-            opened !== null && view !== "decide" && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
-          )}
-        >
-          {view === "map" && (
-            <SenderMapView
-              rows={data.biggest}
-              senders={senderCount}
-              emails={emails}
-              isPicked={(row) => shaped.decisionOf(row) !== null}
-              selected={opened === null ? null : rowKey(opened)}
-              onOpen={setOpened}
-              onTail={() => setView("list")}
-              t={t}
-              locale={locale}
-            />
-          )}
-          {view === "list" && (
+      <CleanupMasthead {...headOf(type, totals, t)} aside={<AllMoves t={t} />} />
+      <PageBody page="cleanup">
+        <p className="m-0 text-caption text-muted-foreground">{t("section.moveNote")}</p>
+        <SectionStatus
+          type={type}
+          totals={totals}
+          busy={busy}
+          senders={senders}
+          outcome={outcome}
+          undone={actions.undo.isSuccess}
+          onUndo={actions.undo.mutate}
+          t={t}
+        />
+        <fieldset disabled={locked} className="contents">
+          <div
+            className={cn(
+              "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6",
+              opened !== null && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
+            )}
+          >
             <SectionGroups
               groups={groups}
               totals={totals}
               controls={{
                 decisionOf: shaped.decisionOf,
                 onPick: shaped.pick,
-                onOpen: setOpened,
+                acts: (row) => actsOf(row, type),
+                onChoose: shaped.choose,
+                actOpen,
+                onActOpen: setActOpen,
+                onOpen: (row) => {
+                  setOpened(row);
+                  keys.focus(rowKey(row));
+                },
                 focused: keys.focused,
+                opened: opened === null ? null : rowKey(opened),
                 confirming: shaped.confirming,
                 onConfirm: shaped.confirmProtected,
                 onCancel: shaped.cancelProtected,
               }}
               allSure={shaped.plan.sure}
               onPickSure={shaped.pickSure}
-              onDecideOneByOne={() => setView("decide")}
               unfolded={unfolded}
               onUnfold={setUnfolded}
               t={t}
             />
-          )}
-          {view === "decide" && (
-            <DecideStack
-              type={type}
-              rows={groups.call.rows}
-              index={keys.stackAt}
-              decisionOf={shaped.decisionOf}
-              onDecide={shaped.decide}
-              onMove={keys.moveStack}
-              onClose={() => setView("list")}
-              t={t}
-            />
-          )}
-          {view !== "decide" && (
             <OpenedSender
               row={openedNow}
               accounts={data.accounts}
@@ -286,10 +203,20 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               }}
               t={t}
             />
+          </div>
+          {outside.failed && <PlanFailed onRetry={outside.retry} t={t} />}
+          {!outside.failed && summary !== null && (
+            <PlanBar
+              summary={summary}
+              busy={busy}
+              ready={outside.fresh}
+              moved={actions.moved}
+              onConfirm={() => confirm(summary)}
+              t={t}
+            />
           )}
-        </div>
-        <PlanBar summary={summary} busy={busy} moved={actions.moved} onConfirm={confirm} t={t} />
-      </fieldset>
+        </fieldset>
+      </PageBody>
     </>
   );
 }

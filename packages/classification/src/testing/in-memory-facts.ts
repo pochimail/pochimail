@@ -4,7 +4,6 @@ import type { ClassifiableMessage, SignalFacts } from "../model/message-facts.ts
 import type { SuspiciousFlag } from "../model/suspicious-flag.ts";
 import { OWNER_ADDRESS } from "./samples.ts";
 
-/** A message as the in-memory mailbox keeps it, with the facts only signals read. */
 export type StoredMessage = ClassifiableMessage & {
   category: string;
   topicIds?: readonly TopicId[];
@@ -12,7 +11,6 @@ export type StoredMessage = ClassifiableMessage & {
   suspicious?: SuspiciousFlag;
 };
 
-/** The facts the signal rules read of one stored message and its sender's statistics. */
 export function factsOf(
   m: StoredMessage,
   sender: { vip: boolean; repliedCount: number } | undefined,

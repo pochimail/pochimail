@@ -1,8 +1,6 @@
-/** The smallest surface the RPC needs from a MessagePort, so it works with DOM ports, MessagePortMain and test doubles. */
 export type Transport = {
   post: (message: unknown) => void;
   onMessage: (handler: (data: unknown) => void) => void;
-  /** Fires when the other end (or this end) closes the port. */
   onClose: (handler: () => void) => void;
   close: () => void;
 };
@@ -13,7 +11,6 @@ type CloseablePort = MessagePort & {
   __pochimailClosed?: boolean;
 };
 
-/** Adapts a DOM/Node `MessagePort` (renderer side, tests). The caller keeps ownership of `start()`. */
 export const fromDomPort = (port: MessagePort): Transport => {
   const closeable = port as CloseablePort;
   let closed = closeable.__pochimailClosed === true;
@@ -38,7 +35,6 @@ export const fromDomPort = (port: MessagePort): Transport => {
         handler();
       };
       port.addEventListener("close", fire);
-      // Node worker_threads ports also emit close via EventEmitter; support both.
       closeable.on?.("close", fire);
     },
     close: () => {

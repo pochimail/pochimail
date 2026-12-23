@@ -17,7 +17,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Every shipped locale plus the dev-only pseudo probe, each in a 320px column: expansion must wrap.
 export const AllLocales: Story = {
   render: () => (
     <div className="flex flex-wrap items-start gap-6 p-6">

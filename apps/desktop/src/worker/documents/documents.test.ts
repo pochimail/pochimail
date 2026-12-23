@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { jpegHeader } from "@pochimail/documents/testing/picture-headers";
@@ -33,7 +25,6 @@ const folder = () => {
   return dir;
 };
 
-/** Every file under a folder, as a path relative to it, with "/" on every system. */
 const filesIn = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -61,12 +52,10 @@ const message = (id: string, day: number, owner: string) => ({
 const pdf = (n: number) => new Uint8Array(2000).fill(n);
 const SCAN = jpegHeader(1200, 1600, 50_000);
 
-/** Reads the attachments of the mail stored so far, as the screen does while emails with a document are unread. */
 const indexAll = async (h: RuntimeHarness, accountId: string) => {
   for (let more = true; more; ) more = (await h.client.call("documents.index", { accountId })).more;
 };
 
-/** One scanned account whose first message carries a PDF, a logo, a signature image, a pixel and a photo. */
 const scannedMailbox = async (address = ADDRESS) => {
   const h = await startRuntimeHarness();
   const gmail = h.mailbox(address);
@@ -137,7 +126,6 @@ describe("documents over the real worker", () => {
     expect(readFileSync(join(target, PDF_PATH))).toEqual(Buffer.from(pdf(1)));
     expect(await countOf(h, [accountId], "other")).toMatchObject({ count: 2, saved: 2 });
 
-    // The same bytes arrive in another message: written once, and the answer says so.
     gmail.add(message("m2", 3, ADDRESS));
     gmail.attach("m2", { name: "copy.pdf", mimeType: "application/pdf", bytes: pdf(1) });
     await h.client.call("scan.start", { accountId });
@@ -298,43 +286,5 @@ describe("library over the real worker", () => {
       kind: "other",
     });
     expect(offline.files.map((f) => f.name)).toEqual([null, null]);
-  });
-
-  // Guards: Tidy moving a file Pochimail did not save, a missing Activity entry, or an Undo that loses files.
-  it("tidies loose saved files, lists it in Activity, and Undo puts them back", async () => {
-    const { h, accountId } = await scannedMailbox();
-    const target = folder();
-    await chooseDefault(h, target);
-    await h.client.call("documents.save", { accountIds: [accountId] });
-    // As an older build saved them: loose in the folder, under the attachment's own name.
-    h.sql("UPDATE saved_document SET path = NULL");
-    renameSync(join(target, PDF_PATH), join(target, "old name.pdf"));
-    renameSync(join(target, IMAGE_PATH), join(target, "old scan.jpg"));
-    rmSync(join(target, "Other"), { recursive: true });
-    writeFileSync(join(target, "mine.txt"), "not saved by Pochimail");
-
-    expect(await h.client.call("documents.tidy")).toEqual({
-      status: "done",
-      moved: 2,
-      logged: true,
-    });
-    expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH, "mine.txt"]);
-    const activity = await h.client.call("activity.list", { accountIds: [accountId] });
-    const entry = activity.entries[0];
-    expect(entry).toMatchObject({ kind: "other", outcome: "applied", undo: "available" });
-
-    const undone = await h.client.call("cleanup.undo", { actionId: entry?.actionId ?? "" });
-    expect(undone.undone).toBe(1);
-    expect(filesIn(target)).toEqual([
-      "2026-01-02 Example document.jpg",
-      "2026-01-02 Example document.pdf",
-      "mine.txt",
-    ]);
-    // Nothing loose is left unrecorded: a second Tidy moves them again.
-    expect(await h.client.call("documents.tidy")).toEqual({
-      status: "done",
-      moved: 2,
-      logged: true,
-    });
   });
 });

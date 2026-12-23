@@ -22,21 +22,17 @@ export interface ApplyActionDeps {
 
 export interface ApplyActionItem {
   readonly action: Action;
-  /** What the caller knows about this action; the workspace comes from the action itself. */
   readonly authorization: Omit<AuthorizationContext, "workspaceId">;
 }
 
 export interface ApplyActionRequest {
-  /** Groups the items so `UndoAction` can reverse the whole batch. */
   readonly batchId?: string;
   readonly items: readonly ApplyActionItem[];
 }
 
 export type ApplyOutcome =
   | { readonly status: "applied"; readonly actionId: ActionId; readonly logId: ActionLogId }
-  /** The key was already applied (or applied and undone): the provider was not called. */
   | { readonly status: "already-applied"; readonly actionId: ActionId; readonly logId: ActionLogId }
-  /** The provider was unreachable: the approved action waits as `pending` and is replayed when it is back. */
   | { readonly status: "queued"; readonly actionId: ActionId; readonly logId: ActionLogId }
   | {
       readonly status: "refused";
@@ -53,25 +49,9 @@ export type ApplyOutcome =
 
 export interface ApplyActionReport {
   readonly outcomes: readonly ApplyOutcome[];
-  /** The signal fired: items after the last outcome were not attempted. */
   readonly cancelled: boolean;
 }
 
-/**
- * authorize → execute through the MailProvider → record in the ActionLog → emit an event.
- *
- * - Idempotent: a key with an `applied` (or `undone`) entry never reaches the provider again.
- *   To re-apply after an undo, issue a new action with a new key. A key with only `failed` or
- *   `refused` entries may be retried.
- * - The provider call sits outside the transaction (no network I/O inside a DB transaction). A
- *   `pending` entry is written before it; the `applied` or `failed` entry and its outbox event
- *   commit together right after. A crash in between leaves the `pending` entry, which
- *   `ResolvePendingActions` settles on the next start. A cancelled call is closed `failed` and
- *   never replayed.
- * - Partial failure: one failing action is logged `failed` and the batch continues.
- * - Offline: an unreachable provider leaves the `pending` entry as the queue (`queued`); the next
- *   `ResolvePendingActions` run replays it, once, however often the connection flaps.
- */
 export class ApplyAction {
   private readonly inFlight = new Map<string, Promise<ApplyOutcome | "cancelled">>();
 
@@ -81,7 +61,6 @@ export class ApplyAction {
     const outcomes: ApplyOutcome[] = [];
     for (const item of request.items) {
       const key = `${item.action.workspaceId}\u0000${item.action.idempotencyKey}`;
-      // Two concurrent calls with one key (a double click) share one attempt.
       let attempt = this.inFlight.get(key);
       if (!attempt) {
         attempt = this.applyOne(item, request.batchId, signal).finally(() =>
@@ -114,7 +93,6 @@ export class ApplyAction {
     if (!prior.ok) return failed(prior.error);
     const done = prior.value.find((e) => e.outcome === "applied" || e.outcome === "undone");
     if (done) return { status: "already-applied", actionId: done.actionId, logId: done.id };
-    // Asked again while it waits for the connection: the same waiting action, not a second one.
     const last = prior.value.at(-1);
     if (last?.outcome === "pending")
       return { status: "queued", actionId: last.actionId, logId: last.id };
@@ -148,8 +126,6 @@ export class ApplyAction {
     }
 
     if (signal.aborted) return "cancelled";
-    // Written before the call: a crash after the provider acted still leaves this entry, which
-    // `ResolvePendingActions` settles on the next start (so the change shows in Activity and undoes).
     const irreversible = action.command.kind === "unsubscribe";
     const pending: ActionLog = {
       ...base(),
@@ -164,7 +140,6 @@ export class ApplyAction {
       return written.error instanceof Cancelled ? "cancelled" : failed(written.error);
 
     const result = await provider.applyCommands([action.command], signal);
-    // Offline is not a failure: what the person approved stays queued, in order, and applies once after reconnecting.
     if (
       !result.ok &&
       !(result.error instanceof PartiallyApplied) &&

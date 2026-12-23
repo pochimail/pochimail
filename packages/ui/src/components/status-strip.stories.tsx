@@ -10,10 +10,9 @@ const meta = {
   decorators: [lightDecorator],
   args: {
     progress: 62,
-    headline: "Sorting privately on this Mac",
+    headline: "Sorting privately on this computer",
     status: "Labeled 214 emails as Job search",
   },
-  // Holds the paused state so the Pause/Resume toggle works in the story.
   render: (args) => {
     const [paused, setPaused] = useState(false);
     return (
@@ -49,7 +48,7 @@ export const Dark: Story = { decorators: [darkDecorator] };
 export const LongFrench: Story = {
   decorators: [narrowDecorator],
   args: {
-    headline: "Tri en cours, en privé, sur ce Mac",
+    headline: "Tri en cours, en privé, sur cet ordinateur",
     status: "214 emails étiquetés « Recherche d’emploi »",
   },
   render: (args) => {
@@ -67,7 +66,7 @@ export const LongFrench: Story = {
 export const LongJapanese: Story = {
   decorators: [narrowDecorator],
   args: {
-    headline: "このMac上でプライベートに整理しています",
+    headline: "このパソコン上でプライベートに整理しています",
     status: "214件のメールに「求職活動」のラベルを付けました",
   },
   render: (args) => {

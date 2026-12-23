@@ -11,10 +11,8 @@ import { sampleEvent } from "./event-samples.ts";
 import type { UnitOfWork } from "./uow-types.ts";
 
 export interface OutboxContractHarness {
-  /** Transactions whose outbox appends land in `store` on commit. */
   readonly uow: UnitOfWork;
   readonly store: OutboxStore;
-  /** Where the relay hands job entries. */
   readonly queue: JobQueue;
 }
 
@@ -25,7 +23,6 @@ const jobRequest = { type: "classify", payload: {}, idempotencyKey: "classify-1"
 const job: OutboxEntry = { kind: "job", workspaceId: ws, job: jobRequest };
 const never = new AbortController().signal;
 
-/** A bus that records what it was asked to publish and can be told to "crash" on one event. */
 function recordingBus(crashOn?: string) {
   const published: string[] = [];
   const bus: EventBus<EventEnvelope> = {
@@ -39,10 +36,6 @@ function recordingBus(crashOn?: string) {
   return { bus, published };
 }
 
-/**
- * Contract for any transactional outbox + relay (in-memory, SQLite). Exported so M2 adapters
- * reuse it unchanged. `make` returns a fresh, empty store.
- */
 export function runOutboxContract(
   make: () => OutboxContractHarness | Promise<OutboxContractHarness>,
 ): void {
@@ -108,7 +101,6 @@ export function runOutboxContract(
       });
       const { bus } = recordingBus();
       await createOutboxRelay({ store: h.store, bus, queue: h.queue }).drain();
-      // A crash before markDelivered replays the row: simulate it by enqueuing the key again.
       await h.queue.enqueue(ws, jobRequest);
       expect(unwrap(await h.queue.claim(["classify"], never))?.type).toBe("classify");
       expect(unwrap(await h.queue.claim(["classify"], never))).toBeNull();

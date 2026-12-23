@@ -3,7 +3,6 @@ import type { Storage } from "@pochimail/db/storage";
 import { ok } from "@pochimail/kernel/result";
 import { normalizeSettings, type SettingsStore } from "#shared/settings.ts";
 
-/** Settings kept in the encrypted database. Rows from older builds read through `normalizeSettings`. */
 export const createSqliteSettingsStore = (storage: Storage): SettingsStore => {
   const repository = createSqliteSettingsRepository(storage);
   return {

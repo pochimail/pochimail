@@ -9,11 +9,9 @@ type Failure = StorageError | NotFound | InvalidStateError;
 
 const keyOf = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
-/** What the person does to the topics the model found: rename, merge, hide and show. Only the topic rows change; no email is touched. */
 export class ManageTopics {
   constructor(private readonly deps: { readonly uow: ClassificationUnitOfWork }) {}
 
-  /** A name another shown topic already has is refused: two topics must never look the same. */
   async rename(ws: WorkspaceId, id: TopicId, rawName: string): AsyncResult<Topic, Failure> {
     const name = topicSchema.shape.name.safeParse(rawName.trim().replace(/\s+/g, " "));
     if (!name.success) return err(new InvalidStateError("Topic name is not valid"));
@@ -45,7 +43,6 @@ export class ManageTopics {
     );
   }
 
-  /** `source` joins `target`: its emails count there and its name leads there, so a later scan never recreates it. */
   async merge(ws: WorkspaceId, source: TopicId, target: TopicId): AsyncResult<Topic, Failure> {
     if (source === target) return err(new InvalidStateError("A topic cannot merge into itself"));
     return this.change(
@@ -56,7 +53,6 @@ export class ManageTopics {
         if (from === undefined || into === undefined) return undefined;
         if (into.mergedInto !== undefined)
           return new InvalidStateError("The target was merged away");
-        // Topics already merged into `source` follow it.
         return [
           { ...from, mergedInto: target },
           ...topics

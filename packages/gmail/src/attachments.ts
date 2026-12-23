@@ -14,7 +14,6 @@ import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
 
 const PART = "partId,mimeType,filename,headers(name,value),body(attachmentId,size)";
-// Gmail cannot select a recursive tree: ask for the part levels real mail uses (mixed > related > alternative > file).
 const nest = (depth: number): string =>
   depth === 0 ? `parts(${PART})` : `parts(${PART},${nest(depth - 1)})`;
 const FIELDS = `id,payload(${PART},${nest(3)})`;
@@ -22,7 +21,6 @@ const FIELDS = `id,payload(${PART},${nest(3)})`;
 const header = (part: GmailAttachmentPart, name: string): string | undefined =>
   part.headers.find((h) => h.name.toLowerCase() === name)?.value;
 
-/** An image the body shows in place (a logo, a signature), as opposed to a file attached to the message. */
 const isInlineImage = (part: GmailAttachmentPart): boolean =>
   part.mimeType.toLowerCase().startsWith("image/") &&
   (header(part, "content-id") !== undefined ||
@@ -33,7 +31,6 @@ function files(part: GmailAttachmentPart): GmailAttachmentPart[] {
   return [...(own ? [part] : []), ...part.parts.flatMap(files)];
 }
 
-/** A message's attachments and their bytes, live and in memory only (ADR 0010, 0014). `gmail.readonly` is enough. */
 export class GmailAttachments {
   constructor(private readonly client: GmailClient) {}
 
@@ -70,7 +67,6 @@ export class GmailAttachments {
     if (!parts.ok) return parts;
     const part = parts.value.find((p) => p.partId === partId);
     if (part === undefined) return err(new ProviderFailed("Attachment no longer exists"));
-    // Gmail's attachment ids change between reads, so the id is taken from this read, not remembered.
     if (part.body.attachmentId === undefined)
       return part.body.data === undefined
         ? err(new ProviderFailed("Attachment has no content"))
@@ -97,7 +93,6 @@ export class GmailAttachments {
       signal,
     });
     if (!reply.ok) return reply;
-    // A message that no longer exists has no attachments.
     if (reply.value.status === 404) return ok([]);
     const parsed = attachmentMessageSchema.safeParse(reply.value.json);
     return parsed.success

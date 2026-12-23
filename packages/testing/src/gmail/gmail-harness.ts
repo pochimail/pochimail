@@ -15,9 +15,7 @@ export interface GmailHarness {
   readonly server: FakeGmailServer;
   readonly provider: GmailProvider;
   readonly clock: ReturnType<typeof createFakeClock>;
-  /** What the one-click path was asked to send, in order. */
   readonly unsubscribed: OneClickHeaders[];
-  /** Mail arriving at the invented mailbox, from the records the shared contracts build. */
   deliver(...messages: IncomingMessage[]): void;
 }
 
@@ -29,7 +27,6 @@ const tokens = (): OAuthTokenSource => {
   };
 };
 
-/** The adapter over the invented Gmail, through net's real allow-listed, rate-limited client. */
 export function createGmailHarness(options: { pageSize?: number } = {}): GmailHarness {
   const server = createFakeGmailServer();
   const clock = createFakeClock();
@@ -62,11 +59,6 @@ export function createGmailHarness(options: { pageSize?: number } = {}): GmailHa
   };
 }
 
-/**
- * Gmail can only return mail of the account it is connected to, while the shared contracts also
- * deliver other workspaces' mail to check it is never stored. This wrapper re-stamps each message
- * with the owner the contract gave it, so the contract sees what it asked for.
- */
 export function withOwners(
   provider: GmailProvider,
   owners: Map<string, Pick<IncomingMessage, "workspaceId" | "accountId">>,

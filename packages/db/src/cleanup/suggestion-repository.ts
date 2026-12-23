@@ -26,7 +26,6 @@ const suggestionOf = (r: Row, context: RepositoryContext) => {
   });
 };
 
-/** Repository over one connection. Reasons become codes and commands hold ids/kinds only. */
 export function createSuggestionRepository(db: Database, context: RepositoryContext) {
   const { all, one, run } = sqlHelpers(db);
   const suggestions = {

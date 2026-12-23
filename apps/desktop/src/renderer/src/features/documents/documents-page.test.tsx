@@ -15,7 +15,6 @@ vi.mock("./render-thumbnail.ts", () => ({
   renderThumbnail: async () => "data:image/png;base64,AAAA",
 }));
 
-// Names are read in a second round after the list shows: under a coverage run that takes longer than the default second.
 configure({ asyncUtilTimeout: 5000 });
 
 afterEach(cleanup);
@@ -65,12 +64,13 @@ const shared = (folder: string) => ({ folder, own: false });
 interface Setup {
   readonly kinds?: Kinds;
   readonly issuers?: Issuers;
-  /** The worker's answer to the n-th save; throwing rejects the call. */
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly folderFails?: boolean;
   readonly failing?: boolean;
+  readonly failingRead?: number;
   readonly accounts?: boolean;
   readonly hidden?: number;
+  readonly provider?: "google" | "microsoft";
 }
 
 const setup = (options: Setup = {}) => {
@@ -92,12 +92,13 @@ const setup = (options: Setup = {}) => {
   const shows: InputOf<"documents.showHidden">[] = [];
   const hides: InputOf<"documents.hideSmallPictures">[] = [];
   const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
+  let reads = 0;
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () =>
         options.accounts === false
           ? []
-          : [{ id: "a1", provider: "google" as const, displayName: "Account" }],
+          : [{ id: "a1", provider: options.provider ?? "google", displayName: "Account" }],
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -106,9 +107,9 @@ const setup = (options: Setup = {}) => {
         promotion: 0,
       }),
       "scan.status": () => [],
-      "device.name": () => "Mac" as const,
       "documents.kinds": () => {
-        if (options.failing) throw new Error("failed");
+        reads += 1;
+        if (options.failing || reads === options.failingRead) throw new Error("failed");
         return current.kinds;
       },
       "documents.issuers": (input) => {
@@ -202,7 +203,6 @@ const setup = (options: Setup = {}) => {
   return { saves, asked, chosen, router, hides, shows };
 };
 
-/** The screen itself: the shell around it has its own small Pochi in the scan status line. */
 const page = () => screen.getByRole("main");
 
 describe("documents screen", () => {
@@ -259,7 +259,6 @@ describe("documents screen", () => {
     expect(screen.getByRole("button", { name: "Save 2 from Harbor Energy" })).toBeTruthy();
     expect(screen.getByText("All saved")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
-    expect(screen.getByText("2026 by month")).toBeTruthy();
     for (const month of ["Jan", "Apr", "Jul", "Oct"]) expect(screen.getByText(month)).toBeTruthy();
   });
 
@@ -275,7 +274,7 @@ describe("documents screen", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Save all 45" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Save 45 documents to this Mac?")).toBeTruthy();
+    expect(within(dialog).getByText("Save 45 documents to this computer?")).toBeTruthy();
     expect(within(dialog).getByText("/finance")).toBeTruthy();
     expect(within(dialog).getByText("Invoices 34")).toBeTruthy();
     expect(within(dialog).getByText("Contracts 2 · Tickets 9")).toBeTruthy();
@@ -397,13 +396,10 @@ describe("documents screen", () => {
         nextOffset: null,
       },
     });
-    const harbor = await screen.findByRole("button", {
-      name: "Show the details of Harbor Energy",
-    });
-    await vi.waitFor(() => expect(harbor.querySelector("img")).not.toBeNull());
-    expect(harbor.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    await screen.findByRole("button", { name: "Show the details of Harbor Energy" });
     const details = screen.getByRole("complementary", { name: "Details" });
-    expect(details.querySelector("img")).not.toBeNull();
+    await vi.waitFor(() => expect(details.querySelector("img")).not.toBeNull());
+    expect(details.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
     const fact = (label: string) =>
       within(details).getByText(label).nextElementSibling?.textContent;
     expect(fact("Kind")).toBe("Invoices");
@@ -412,10 +408,7 @@ describe("documents screen", () => {
     expect(fact("Saved")).toBe("1 of 3 saved · 2 only in Gmail");
     expect(fact("Folder")).toBe("Saving to /finance");
     expect(screen.queryByText(/preview/iu)).toBeNull();
-    const atlas = screen.getByRole("button", { name: "Show the details of Atlas Water" });
-    expect(atlas.querySelector("img")).toBeNull();
-    expect(atlas.querySelector('[data-slot="doc-glyph"]')).not.toBeNull();
-    await user.click(atlas);
+    await user.click(screen.getByRole("button", { name: "Show the details of Atlas Water" }));
     expect(within(details).queryByRole("img")).toBeNull();
     expect(details.querySelector('[data-slot="doc-glyph"]')).toBeNull();
     expect(fact("Saved")).toBe("0 of 1 saved · 1 only in Gmail");
@@ -430,6 +423,63 @@ describe("documents screen", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Save all/u })).toBeNull();
+    const next = screen.getByRole("region", { name: "When the read ends" });
+    expect(within(next).getByText("1,200 emails with a document left")).toBeTruthy();
+    expect(within(next).getByRole("listitem", { current: "step" }).textContent).toContain(
+      "I read your email",
+    );
+  });
+
+  // Guards: a page that ends blank before the first document, or a second way on beside the folder control.
+  it("shows what will appear when nothing is found yet", async () => {
+    setup({ kinds: library([]) });
+    const empty = await screen.findByRole("region", { name: "Issuers appear here, one row each" });
+    expect(within(empty).queryByRole("button")).toBeNull();
+    expect(page().querySelector('[data-slot="masthead"]')?.getAttribute("data-u")).toBe(
+      "documents",
+    );
+  });
+
+  // Guards: a row that selects only from its name, or a Save that also changes the issuer shown.
+  it("selects an issuer from anywhere on its row, and Save keeps the selection", async () => {
+    const user = userEvent.setup();
+    const { saves } = setup();
+    const atlas = await screen.findByRole("button", { name: "Show the details of Atlas Water" });
+    const strip = within(atlas.closest("li") as HTMLElement).getByRole("group");
+    await user.click(within(strip).getAllByRole("img")[5] as HTMLElement);
+    expect(atlas.getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save 2 from Harbor Energy" }));
+    await vi.waitFor(() => expect(saves).toHaveLength(1));
+    expect(atlas.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  // Guards: a save started while documents are still being read, which would save some twice, or the folder control shown twice.
+  it("waits for the read before any save, and shows where files go meanwhile", async () => {
+    setup({ kinds: library([kind("invoice", 3, 1, own("/finance"))], { unread: 1200 }) });
+    expect(
+      await screen.findByText(
+        "I’m finding documents as I read: 3 so far. Saving waits until I finish.",
+      ),
+    ).toBeTruthy();
+    const waits = await screen.findAllByRole("button", { name: "Wait" });
+    expect(waits.every((wait) => wait.hasAttribute("disabled"))).toBe(true);
+    expect(screen.queryByRole("button", { name: /^Save/u })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Meanwhile" })).toBeTruthy();
+    expect(screen.getAllByText("Files go to")).toHaveLength(1);
+    expect(
+      screen.getByText("Saving waits until I finish reading, so nothing is saved twice."),
+    ).toBeTruthy();
+  });
+
+  // Guards: an Outlook account told its documents are only in Gmail.
+  it("names the account's own provider for documents not saved yet", async () => {
+    setup({ provider: "microsoft" });
+    const harbor = await screen.findByRole("button", {
+      name: "Show the details of Harbor Energy",
+    });
+    expect(within(harbor).getByText("3 documents · 2 only in Outlook")).toBeTruthy();
+    expect(screen.getByText("Only in Outlook")).toBeTruthy();
   });
 
   it("sleeps when everything is saved and when there is nothing yet", async () => {
@@ -449,8 +499,28 @@ describe("documents screen", () => {
   // Guards: a failed read shown as an empty library, or a failed save looking like success.
   it("offers a retry when the counts cannot be read", async () => {
     setup({ failing: true });
-    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "I could not load your documents." }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  // Guards: a failed refresh hiding the library already on screen, or a Retry that does not bring the counts back.
+  it("keeps the library when a refresh fails, and Try again reads the counts again", async () => {
+    const user = userEvent.setup();
+    setup({
+      failingRead: 2,
+      save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Save 2 from Harbor Energy" }));
+    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Invoices \d/u })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByText("I could not load your documents.")).toBeNull(),
+    );
+    expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
   });
 
   it("says what went wrong when a save fails or has no folder", async () => {
@@ -503,6 +573,9 @@ describe("documents screen", () => {
     await user.click(await screen.findByRole("button", { name: "Change the folder for Tickets" }));
     expect(await screen.findByText("I could not keep that folder. Choose it again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Choose again…" }).parentElement?.className,
+    ).toContain("border-dashed");
     await user.click(screen.getByRole("button", { name: /^Invoices \d/u }));
     await vi.waitFor(() =>
       expect(screen.queryByText("I could not keep that folder. Choose it again.")).toBeNull(),

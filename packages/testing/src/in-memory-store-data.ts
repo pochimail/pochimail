@@ -21,19 +21,16 @@ export interface Data {
   senders: Map<string, SenderStats>;
   suggestions: Map<string, Suggestion>;
   keepRules: Map<string, KeepRule>;
-  /** The registrable domain per sender hash (ADR 0014 addendum). */
   senderDomains: Map<
     string,
     { workspaceId: string; accountId: string; senderHash: string; domain: string }
   >;
   actionLog: Map<string, ActionLog>;
-  /** The account of each log entry's first message at append time, like action_log.account_id. */
   actionLogAccount: Map<string, string>;
   topics: Map<string, Topic>;
   cursors: Map<string, SyncCursor>;
   signals: Map<string, StoredSignal>;
   digestState: Map<string, string>;
-  /** Ingest sequence per message key, plus the counter and each digest's covered sequence. */
   messageSequence: Map<string, number>;
   counters: Map<string, number>;
   digestSequence: Map<string, number>;
@@ -72,7 +69,6 @@ export function paginate<T>(sorted: readonly T[], page: PageRequest): Page<T> {
   return { items, nextCursor: end < sorted.length ? String(end) : null };
 }
 
-/** Drops the account and everything that belongs to it; the action log is the audit trail. */
 export function removeAccount(data: Data, ws: WorkspaceId, id: string): void {
   const doomed = new Set<string>();
   for (const [k, m] of data.messages)
@@ -92,7 +88,6 @@ export function removeAccount(data: Data, ws: WorkspaceId, id: string): void {
   owned(data.senderDomains);
   for (const [k, s] of data.signals)
     if (s.workspaceId === ws && doomed.has(s.messageId)) data.signals.delete(k);
-  // Pending events and jobs of the account go; log entries about its mail are anonymised.
   data.outbox = data.outbox.filter((e) => {
     const payload = e.kind === "event" ? (e.event as { payload?: unknown }).payload : e.job.payload;
     const owner = (payload as { accountId?: unknown } | null)?.accountId;

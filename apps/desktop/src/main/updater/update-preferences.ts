@@ -5,13 +5,11 @@ import { versionSchema } from "#shared/update-calls.ts";
 
 export type UpdatePrefs = {
   readonly autoCheck: boolean;
-  /** The newest version whose toast the person dismissed; a later version shows it again. */
   readonly dismissedVersion: string | null;
 };
 
 export interface UpdatePreferences {
   load(): UpdatePrefs;
-  /** May throw when the disk refuses. */
   save(prefs: UpdatePrefs): void;
 }
 
@@ -22,7 +20,6 @@ const fileSchema = z.object({
 
 const DEFAULTS: UpdatePrefs = { autoCheck: true, dismissedVersion: null };
 
-/** Two small preferences in one JSON file in the app's data folder. A missing or damaged file means the defaults. */
 export const createUpdatePreferences = (file: string): UpdatePreferences => ({
   load: () => {
     try {

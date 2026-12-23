@@ -13,6 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {};
 export const Secondary: Story = { args: { variant: "secondary" } };
+export const Pick: Story = { args: { variant: "pick", children: "Review 640 senders" } };
 export const Ghost: Story = { args: { variant: "ghost" } };
 export const Destructive: Story = { args: { variant: "destructive", children: "Remove account" } };
 export const Link: Story = { args: { variant: "link" } };

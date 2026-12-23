@@ -6,7 +6,6 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { BuildDigest } from "../use-cases/build-digest.ts";
 import { ACCOUNT_1, idOf, live, type Seeder, WS_A } from "./samples.ts";
 
-/** What the digest suite needs; in-memory here, SQLite in the db package. */
 export interface DigestHarness extends Seeder {
   readonly uow: CleanupUnitOfWork;
   readonly clock: Clock & { advance(ms: number): void };
@@ -95,7 +94,6 @@ export const digestChecks: readonly Check<DigestHarness>[] = [
       const second = unwrap(await build.execute(request, live()));
       expect(second.newMessageCount).toBe(1);
       expect(second.byCategory).toEqual({ promotion: 1 });
-      // A re-sync of the same mail is not new again.
       await h.seed({ 2: { message: { receivedAt: at(-9_000_000) }, category: "promotion" } });
       expect(unwrap(await build.execute(request, live())).newMessageCount).toBe(0);
     },

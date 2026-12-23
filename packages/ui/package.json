@@ -10,6 +10,8 @@
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
+    "./illustrations/tones": "./src/illustrations/tones.ts",
+    "./illustrations/*": "./src/illustrations/*.tsx",
     "./i18n/*": "./src/i18n/*",
     "./assets/*": "./src/assets/*"
   },
@@ -19,9 +21,9 @@
     "lint": "biome check .",
     "knip": "knip",
     "test": "vitest run",
+    "brand": "node scripts/build-brand.ts",
     "storybook": "storybook dev -p 6006 --no-open",
-    "build": "storybook build -o dist/storybook",
-    "mascot:rim": "node scripts/make-mascot-rim.ts"
+    "build": "storybook build -o dist/storybook"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
@@ -44,7 +46,9 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "electron": "45.3.3",
     "jsdom": "31.0.1",
+    "playwright-core": "1.65.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "storybook": "10.6.7",

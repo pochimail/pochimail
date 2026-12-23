@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import type { Account } from "../model/account.ts";
 import type { AccountsUnitOfWork } from "../ports/unit-of-work.ts";
 
-/** A valid account for contract and use-case tests; no real address. */
 export const makeAccount = (over: Partial<Account> = {}): Account => ({
   schemaVersion: 1,
   id: "acc-1" as Account["id"],
@@ -16,7 +15,6 @@ export const makeAccount = (over: Partial<Account> = {}): Account => ({
   ...over,
 });
 
-/** Contract of the account repository behind any `AccountsUnitOfWork`; SQLite runs it unchanged. */
 export function accountRepositoryContract(make: () => { uow: AccountsUnitOfWork }): void {
   const save = async (uow: AccountsUnitOfWork, a: Account) => {
     const r = await uow.run(async (tx) => tx.repositories.accounts.save(a));

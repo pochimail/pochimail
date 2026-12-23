@@ -1,8 +1,5 @@
-/** Seeded PRNG (mulberry32): the same seed always yields the same sequence, on every platform. */
 export interface Rng {
-  /** Float in [0, 1). */
   next(): number;
-  /** Integer in [min, max]. */
   int(min: number, max: number): number;
   pick<T>(items: readonly T[]): T;
   chance(probability: number): boolean;
@@ -41,7 +38,6 @@ export function createRng(seed: number): Rng {
   };
 }
 
-/** Splits `total` across `weights` so the parts sum to `total` (largest remainder). */
 export function apportion(total: number, weights: readonly number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   const exact = weights.map((w) => (w / sum) * total);

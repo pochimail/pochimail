@@ -2,7 +2,6 @@ import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
 import { type Data, key } from "../in-memory-store-data.ts";
 
-/** "This week" built from the rows like the SQL read model: mail received since, and applied, not undone, log rows since. */
 export function recentCountsOver(data: () => Data): Pick<MailboxFacts, "recentCounts"> {
   return {
     recentCounts: async (ws, accountIds, since) => {

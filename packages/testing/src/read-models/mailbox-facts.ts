@@ -14,11 +14,6 @@ type Reads = SignalFactsReads & {
   readonly senderGroups: SenderReads;
 };
 
-/**
- * Cleanup's plain-data view of the mailbox, read from the
- * accounts, mailbox and derived rows, with signals evaluated by classification. Built from the stored rows;
- * the in-memory test store builds the same view.
- */
 export function mailboxFactsOver(reads: Reads): MailboxFacts {
   const evaluate = new EvaluateSignals({
     signalFacts: signalFactsOver(reads),

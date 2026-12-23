@@ -6,7 +6,6 @@ import { sampleClassified, sampleEvent } from "./event-samples.ts";
 import { createFakeTimer, type FakeTimer } from "./fake-timer.ts";
 
 export type EventBusDeps = {
-  /** The bus must report handler failures only through this redacting logger. */
   logger: ReturnType<typeof createLogger>;
   timer: FakeTimer;
   handlerTimeoutMs: number;
@@ -15,10 +14,6 @@ export type EventBusDeps = {
 const HANDLER_TIMEOUT_MS = 30_000;
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
-/**
- * Contract every EventBus implementation must satisfy. Exported so M2 adapters reuse it unchanged.
- * Test names state the bug each one prevents.
- */
 export function eventBusContract(make: (deps: EventBusDeps) => EventBus<DomainEvent>): void {
   describe("EventBus contract", () => {
     const setup = () => {
@@ -61,8 +56,8 @@ export function eventBusContract(make: (deps: EventBusDeps) => EventBus<DomainEv
         return r;
       });
       await tick();
-      expect(received).toEqual([1]); // the healthy subscriber was not held up
-      expect(settled).toBe(false); // publish waits for the hung one, but only up to the timeout
+      expect(received).toEqual([1]);
+      expect(settled).toBe(false);
       timer.advance(HANDLER_TIMEOUT_MS);
       expect((await publishing).ok).toBe(true);
       expect(records.some((r) => r.fields.code === "event.handler_timeout")).toBe(true);
@@ -93,7 +88,7 @@ export function eventBusContract(make: (deps: EventBusDeps) => EventBus<DomainEv
       });
       const first = bus.publish(sampleEvent(1));
       const queued = bus.publish(sampleEvent(2));
-      await tick(); // handler 1 is running, event 2 is queued
+      await tick();
       off();
       off();
       await Promise.all([first, queued]);
@@ -110,7 +105,7 @@ export function eventBusContract(make: (deps: EventBusDeps) => EventBus<DomainEv
       const bad = { ...sampleEvent(1), payload: { accountId: "a-1", processed: -5 } };
       const unknownType = { ...sampleEvent(1), type: "MailDeleted" };
       for (const event of [bad, unknownType, null, "x"]) {
-        const result = await bus.publish(event as never); // untrusted input reaches the bus at runtime
+        const result = await bus.publish(event as never);
         expect(result.ok).toBe(false);
         if (!result.ok) expect(result.error.code).toBe("event.invalid");
       }

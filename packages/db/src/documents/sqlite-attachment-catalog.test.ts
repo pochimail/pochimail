@@ -157,7 +157,6 @@ attachmentCatalogContract(async () => {
         );
         return ok(undefined);
       });
-      // No domain: a sender scanned before sync kept one.
       if (domain === null)
         writer
           .prepare(

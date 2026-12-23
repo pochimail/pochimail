@@ -5,7 +5,6 @@ import { ok } from "@pochimail/kernel/result";
 import type { Data } from "../in-memory-store-data.ts";
 import { decided, isSure } from "./sender-groups.ts";
 
-/** The attention counts, built from the rows like the SQL read model: the review lists' mail, by the lists' conditions. */
 export function attentionOver(data: () => Data): Pick<MailboxFacts, "attention"> {
   return {
     attention: async (ws, accountIds) => {

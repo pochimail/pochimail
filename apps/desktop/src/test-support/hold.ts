@@ -1,6 +1,4 @@
-/** Stops a request of a fake until the test lets it go; an aborted wait ends at once. */
 export interface Hold {
-  /** Whether a request is waiting at the hold. */
   readonly reached: boolean;
   release(): void;
   wait(signal?: AbortSignal): Promise<void>;

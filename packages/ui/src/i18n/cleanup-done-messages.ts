@@ -1,0 +1,155 @@
+export const cleanupDoneMessages = {
+  en: {
+    "cleanup.done.title": { text: "Nothing to clear. Every move is done.", params: [] },
+    "cleanup.done.detail": {
+      text: "{count, plural, =0 {New mail shows up here after each check.} one {In the last 30 days you cleared # email. New mail shows up here after each check.} other {In the last 30 days you cleared # emails. New mail shows up here after each check.}}",
+      params: ["count"],
+    },
+    "cleanup.done.call": { text: "Go through your call", params: [] },
+    "cleanup.done.activity": { text: "See it in Activity", params: [] },
+    "cleanup.signedOut.title": { text: "{account} signed out", params: ["account"] },
+    "cleanup.signedOut.detail": {
+      text: "Its emails wait until you sign in again. Nothing was lost.",
+      params: [],
+    },
+    "cleanup.signedOut.action": { text: "Sign in again", params: [] },
+    "cleanup.next.move": { text: "After a move", params: [] },
+    "cleanup.next.move.activity": { text: "A line in Activity", params: [] },
+    "cleanup.next.move.activity.detail": {
+      text: "What changed, on which accounts, with Undo for 30 days",
+      params: [],
+    },
+    "cleanup.next.move.inbox": { text: "A lighter inbox", params: [] },
+    "cleanup.next.move.inbox.detail": {
+      text: "Archived email stays searchable in your email account",
+      params: [],
+    },
+    "cleanup.next.move.later": { text: "New moves after checks", params: [] },
+    "cleanup.next.move.later.detail": {
+      text: "Only when enough old email piles up again",
+      params: [],
+    },
+    "cleanup.next.done": { text: "Next time", params: [] },
+    "cleanup.next.done.mail": { text: "New email comes in", params: [] },
+    "cleanup.next.done.mail.detail": {
+      text: "Each check sorts it into the same kinds",
+      params: [],
+    },
+    "cleanup.next.done.move": { text: "A move appears here", params: [] },
+    "cleanup.next.done.move.detail": {
+      text: "When enough old email piles up, biggest first",
+      params: [],
+    },
+    "cleanup.next.done.call": { text: "Your call stays yours", params: [] },
+    "cleanup.next.done.call.detail": {
+      text: "Emails you open now and then; I won’t guess about them",
+      params: [],
+    },
+    "cleanup.done.empty": { text: "New moves land here after each check", params: [] },
+    "cleanup.done.empty.detail": {
+      text: "When enough old email piles up again, I group it into moves, biggest first. Nothing waits on you now.",
+      params: [],
+    },
+    "cleanup.done.stays": { text: "What stays", params: [] },
+  },
+  fr: {
+    "cleanup.done.title": { text: "Rien à ranger. Tous les rangements sont faits.", params: [] },
+    "cleanup.done.detail": {
+      text: "{count, plural, =0 {Le nouveau courrier apparaît ici après chaque vérification.} one {Ces 30 derniers jours, vous avez rangé # email. Le nouveau courrier apparaît ici après chaque vérification.} other {Ces 30 derniers jours, vous avez rangé # emails. Le nouveau courrier apparaît ici après chaque vérification.}}",
+      params: ["count"],
+    },
+    "cleanup.done.call": { text: "Passer en revue vos décisions", params: [] },
+    "cleanup.done.activity": { text: "Voir dans Activité", params: [] },
+    "cleanup.signedOut.title": { text: "{account} est déconnecté", params: ["account"] },
+    "cleanup.signedOut.detail": {
+      text: "Ses emails attendent que vous vous reconnectiez. Rien n’est perdu.",
+      params: [],
+    },
+    "cleanup.signedOut.action": { text: "Se reconnecter", params: [] },
+    "cleanup.next.move": { text: "Après un rangement", params: [] },
+    "cleanup.next.move.activity": { text: "Une ligne dans Activité", params: [] },
+    "cleanup.next.move.activity.detail": {
+      text: "Ce qui a changé, sur quels comptes, annulable 30 jours",
+      params: [],
+    },
+    "cleanup.next.move.inbox": { text: "Une boîte plus légère", params: [] },
+    "cleanup.next.move.inbox.detail": {
+      text: "Les emails archivés restent consultables dans votre compte",
+      params: [],
+    },
+    "cleanup.next.move.later": {
+      text: "De nouveaux rangements après les vérifications",
+      params: [],
+    },
+    "cleanup.next.move.later.detail": {
+      text: "Seulement quand assez de vieux emails s’accumulent",
+      params: [],
+    },
+    "cleanup.next.done": { text: "La prochaine fois", params: [] },
+    "cleanup.next.done.mail": { text: "Le nouveau courrier arrive", params: [] },
+    "cleanup.next.done.mail.detail": {
+      text: "Chaque vérification le trie dans les mêmes types",
+      params: [],
+    },
+    "cleanup.next.done.move": { text: "Un rangement apparaît ici", params: [] },
+    "cleanup.next.done.move.detail": {
+      text: "Quand assez de vieux emails s’accumulent, les plus gros d’abord",
+      params: [],
+    },
+    "cleanup.next.done.call": { text: "Vos décisions restent les vôtres", params: [] },
+    "cleanup.next.done.call.detail": {
+      text: "Les emails que vous ouvrez parfois ; je ne devine pas pour eux",
+      params: [],
+    },
+    "cleanup.done.empty": {
+      text: "Les nouveaux rangements arrivent ici après chaque vérification",
+      params: [],
+    },
+    "cleanup.done.empty.detail": {
+      text: "Quand assez de vieux emails s’accumulent, je les regroupe en rangements, les plus gros d’abord. Rien ne vous attend.",
+      params: [],
+    },
+    "cleanup.done.stays": { text: "Ce qui reste", params: [] },
+  },
+  ja: {
+    "cleanup.done.title": { text: "片付けるものはありません。すべて完了しました。", params: [] },
+    "cleanup.done.detail": {
+      text: "{count, plural, =0 {新しいメールは確認のたびにここに表示されます。} other {この30日間で#件を片付けました。新しいメールは確認のたびにここに表示されます。}}",
+      params: ["count"],
+    },
+    "cleanup.done.call": { text: "あなたが決めるメールを見る", params: [] },
+    "cleanup.done.activity": { text: "アクティビティで見る", params: [] },
+    "cleanup.signedOut.title": { text: "{account}はサインアウトしています", params: ["account"] },
+    "cleanup.signedOut.detail": {
+      text: "もう一度サインインするまで、そのメールは待機します。何も失われていません。",
+      params: [],
+    },
+    "cleanup.signedOut.action": { text: "もう一度サインイン", params: [] },
+    "cleanup.next.move": { text: "片付けのあと", params: [] },
+    "cleanup.next.move.activity": { text: "アクティビティに1行", params: [] },
+    "cleanup.next.move.activity.detail": {
+      text: "何が、どのアカウントで変わったか。30日間取り消せます",
+      params: [],
+    },
+    "cleanup.next.move.inbox": { text: "軽くなった受信トレイ", params: [] },
+    "cleanup.next.move.inbox.detail": {
+      text: "アーカイブしたメールはアカウント内で検索できます",
+      params: [],
+    },
+    "cleanup.next.move.later": { text: "確認のあとに新しい片付け", params: [] },
+    "cleanup.next.move.later.detail": { text: "古いメールが十分にたまったときだけ", params: [] },
+    "cleanup.next.done": { text: "次回", params: [] },
+    "cleanup.next.done.mail": { text: "新しいメールが届きます", params: [] },
+    "cleanup.next.done.mail.detail": { text: "確認のたびに同じ種類に仕分けます", params: [] },
+    "cleanup.next.done.move": { text: "ここに片付けが現れます", params: [] },
+    "cleanup.next.done.move.detail": { text: "古いメールがたまったら、大きい順に", params: [] },
+    "cleanup.next.done.call": { text: "あなたが決めるメールはそのまま", params: [] },
+    "cleanup.next.done.call.detail": { text: "ときどき開くメールは、推測しません", params: [] },
+    "cleanup.done.empty": { text: "新しい片付けは確認のたびにここに届きます", params: [] },
+    "cleanup.done.empty.detail": {
+      text: "古いメールがまたたまったら、大きい順に片付けにまとめます。今は何も待っていません。",
+      params: [],
+    },
+    "cleanup.done.stays": { text: "残るもの", params: [] },
+  },
+} as const;

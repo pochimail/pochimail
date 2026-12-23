@@ -74,7 +74,6 @@ describe("ReclassifyUnsure", () => {
     const report = unwrap(await redo(answering("heads.newsletter", "newsletter")));
     expect(report).toEqual({ retried: count, unavailable: false });
     expect((await reasons()).every((r) => r === "heads.newsletter")).toBe(true);
-    // Nothing is unsure any more: a second run has nothing to do.
     expect(unwrap(await redo(answering("never", "personal"))).retried).toBe(0);
   });
 

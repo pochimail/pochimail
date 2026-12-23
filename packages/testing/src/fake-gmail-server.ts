@@ -9,11 +9,6 @@ import { project, reply } from "./fake-gmail-reply.ts";
 
 export type { FakeGmailFile };
 
-/**
- * An invented Gmail: just enough of the REST API (profile, messages.list/get, history.list,
- * batchModify, trash, untrash, labels) for the adapter to run against, with answers shaped like
- * Gmail's JSON. All data is made up; nothing here is a recording of a real mailbox.
- */
 export interface FakeGmailMessage {
   readonly id: string;
   readonly threadId: string;
@@ -38,7 +33,6 @@ interface Stored {
   readonly labels: Set<string>;
   readonly files: FakeGmailFile[];
   body: string;
-  /** Position in arrival order. */
   readonly seq: number;
 }
 
@@ -47,19 +41,13 @@ const PREFIX = "/gmail/v1/users/me/";
 
 export interface FakeGmailServer {
   readonly fetch: Fetch;
-  /** Mail arriving at the mailbox: one history entry per message. */
   add(message: FakeGmailMessage): void;
   setBody(id: string, body: string): void;
-  /** Attaches a file to a message: `format=full` then lists it as a part, and its bytes can be downloaded. */
   attach(id: string, file: FakeGmailFile): void;
   labelsOf(id: string): readonly string[];
-  /** The user reads a message in Gmail itself. */
   markRead(id: string): void;
-  /** The next `times` requests fail with this status (and `Retry-After` when given). */
   failNext(status: number, options?: { times?: number; skip?: number; retryAfter?: string }): void;
-  /** History ids older than now are gone: `history.list` answers 404 for them. */
   expireHistory(): void;
-  /** Only this bearer token is accepted from now on. */
   acceptOnly(token: string): void;
   requests(): readonly RecordedRequest[];
 }
@@ -84,7 +72,6 @@ export function createFakeGmailServer(): FakeGmailServer {
   let fault: { status: number; times: number; skip: number; retryAfter?: string } | null = null;
   const log: RecordedRequest[] = [];
 
-  /** Changes labels and writes the history entries Gmail would, for the labels that really changed. */
   const relabel = (s: Stored, add: readonly string[], remove: readonly string[]) => {
     for (const l of remove)
       if (s.labels.delete(l))
@@ -211,7 +198,6 @@ export function createFakeGmailServer(): FakeGmailServer {
         return reply(200, { id: stored.message.id, labelIds: [...stored.labels] });
       }
       const fields = query.get("fields");
-      // A nested selection (`payload(...)`) is answered whole: the projection only knows `a,b/c`.
       if (method === "GET")
         return reply(200, project(render(stored, query), fields?.includes("(") ? null : fields));
     }

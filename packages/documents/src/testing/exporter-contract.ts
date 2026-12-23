@@ -24,7 +24,6 @@ export const exporterChecks: readonly Check<Exporter>[] = [
   }),
 ];
 
-/** Contract for any `Exporter`. */
 export function exporterContract(make: () => Exporter | Promise<Exporter>): void {
   registerContract("Exporter contract", exporterChecks, make);
 }

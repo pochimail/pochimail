@@ -3,10 +3,6 @@ import { incomingMessageSchema } from "@pochimail/mailbox/model/message";
 import type { FixtureMessage } from "../fixture-mailbox/mailbox-reader.ts";
 import type { RecordedEntry, Recording } from "./http-replay.ts";
 
-// DEV/TEST ONLY. Synthetic Gmail- and Graph-shaped traffic generated from the fixture mailbox,
-// plus tiny reference readers that prove the recording carries the whole mailbox. Real adapters
-// run the same contract (`protocol-contract.ts`) against their own code.
-
 export interface MailboxIds {
   readonly accountId: string;
   readonly workspaceId: string;
@@ -15,8 +11,6 @@ export interface MailboxIds {
 export const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 export const GRAPH_BASE = "https://graph.microsoft.com/v1.0/me";
 const UNSUBSCRIBE_VALUE = "<mailto:unsubscribe@list.example.net>";
-// Graph has no size field on a message: PR_MESSAGE_SIZE (0x0FF8) through extended properties
-// is the documented way, and attachments arrive through `$expand` (#114).
 const GRAPH_SIZE_PROPERTY = "Integer 0x0FF8";
 const GRAPH_EXPAND = `attachments,singleValueExtendedProperties($filter=id eq '${GRAPH_SIZE_PROPERTY}')`;
 const graphUrl = (size: number, token?: string) =>
@@ -42,7 +36,6 @@ export interface WireOptions {
   readonly pageSize?: number;
 }
 
-/** `users.messages.list` pages plus one `messages.get?format=metadata` per message. */
 export function gmailRecording(
   messages: readonly FixtureMessage[],
   options: WireOptions = {},
@@ -84,7 +77,6 @@ export function gmailRecording(
               ? [{ name: "List-Unsubscribe", value: UNSUBSCRIBE_VALUE }]
               : []),
           ],
-          // Numbers only: an attachment part is its size and an opaque id, never a name (ADR 0014).
           parts: attachments.map((a, i) => ({
             mimeType: a.mimeType,
             body: { attachmentId: `att-${i}`, size: a.size },
@@ -96,7 +88,6 @@ export function gmailRecording(
   return { version: 1, entries };
 }
 
-/** `GET /me/messages` pages linked by `@odata.nextLink`, as Graph sends them. */
 export function graphRecording(
   messages: readonly FixtureMessage[],
   options: WireOptions = {},
@@ -120,7 +111,6 @@ export function graphRecording(
           internetMessageHeaders: message.hasListUnsubscribe
             ? [{ name: "List-Unsubscribe", value: UNSUBSCRIBE_VALUE }]
             : [],
-          // Numbers only, never an attachment name (ADR 0014).
           attachments: attachments.map((a) => ({
             size: a.size,
             contentType: a.mimeType,
@@ -136,7 +126,6 @@ export function graphRecording(
   };
 }
 
-/** The slice of the egress `HttpClient` the readers need, so this package never imports `mail`. */
 export interface WireHttp {
   request(request: {
     url: string;
@@ -176,7 +165,6 @@ export async function readGmailMailbox(
       );
       const payload = raw.payload as Row | undefined;
       const headers = new Map(rows(payload?.headers).map((h) => [text(h.name), text(h.value)]));
-      // A part with an attachmentId is an attachment; its body.size is the provider's report (#114).
       const parts = rows(payload?.parts).filter(
         (p) => text((p.body as Row | undefined)?.attachmentId) !== "",
       );

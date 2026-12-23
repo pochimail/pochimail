@@ -20,65 +20,44 @@ describe("Mascot behavior contract", () => {
 });
 
 describe("Mascot public behavior", () => {
-  it("guards wrong pose assets by rendering the requested pose with 1x and 2x sources", () => {
-    const html = renderMarkup(<Mascot pose="reading" />);
-    expect(html).toContain('data-pose="reading"');
-    expect(html).toMatch(
-      /srcset="[^"]*pochi-reading\.png[^"]* 1x, [^"]*pochi-reading@2x\.png[^"]* 2x"/i,
-    );
+  // Guards: a small Pochi that animates or loses its edge, instead of the baked still per theme.
+  it("draws a baked still per theme from the felt table at mini size", () => {
+    const html = renderMarkup(<Mascot pose="reading" size="mini" />);
+    const stills = html.match(/<svg[^>]*data-slot="pochi-still"[^>]*>/g) ?? [];
+    expect(stills).toHaveLength(2);
+    expect(stills[0]).toMatch(/dark:hidden/);
+    expect(stills[1]).toMatch(/hidden dark:block/);
+    expect(html).not.toContain("var(--felt");
+    expect(html).not.toContain('data-slot="pochi"');
   });
 
-  // Guards: dark mode showing the light glasses, smile or default art, so dark Pochi differs from light Pochi.
-  it.each([
-    ["default", "pochi-night"],
-    ["happy", "pochi-night-happy"],
-    ["reading", "pochi-night-reading"],
-  ] as const)("shows the %s pose's own dark art under .dark", (pose, dark) => {
-    const html = renderMarkup(<Mascot pose={pose} />);
-    expect(html).toMatch(new RegExp(`data-slot="mascot-image-dark"[^>]*${dark}(@2x)?\\.png`));
-    expect(html).toContain('data-slot="mascot-rim"');
+  // Guards: Pochi vanishing on dark surfaces, or a light Pochi without its thin edge.
+  it("traces body and hands with the felt rim token, which carries the dark rim", () => {
+    const html = renderMarkup(<Mascot pose="idle" />);
+    expect(html).toMatch(/data-layer="edge"[^>]*stroke="var\(--felt-rim\)"/);
+    expect(html.match(/stroke="var\(--felt-rim\)"/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
   it("guards the idle breathing loop when animations are enabled", () => {
     const html = renderMarkup(
       <MotionProvider animations>
-        <Mascot pose="default" />
+        <Mascot pose="idle" />
       </MotionProvider>,
     );
     expect(html).toContain("animate-pochi-breathe");
     expect(html).not.toContain("animate-pochi-found");
   });
 
-  it("blinks with eye lids instead of squashing the flat placeholder PNG", () => {
-    const html = renderMarkup(
-      <MotionProvider animations>
-        <Mascot pose="default" />
-      </MotionProvider>,
-    );
-    // The board's blink scales eye groups, never the whole flat image.
-    expect(html).not.toContain("animate-pochi-blink");
-    expect(html.match(/data-slot="mascot-lid"/g)).toHaveLength(2);
-    expect(html).toContain('data-slot="mascot-image"');
-  });
-
-  // Guards: closed-eye poses blinking over an already-closed smile or sleeping face.
-  it("renders blink lids only for open-eye poses when animations are enabled", () => {
-    for (const pose of ["happy", "saving", "night"] as const) {
-      const html = renderMarkup(
-        <MotionProvider animations>
-          <Mascot pose={pose} />
-        </MotionProvider>,
-      );
-      expect(html).not.toContain('data-slot="mascot-lids"');
-      expect(html).not.toContain('data-slot="mascot-lid"');
+  // Guards: lids blinking over eyes a pose holds half closed (sleepy, offline).
+  it("blinks open eyes and holds the lid of sleepy and offline", () => {
+    for (const pose of ["idle", "reading", "lean"] as const) {
+      const html = renderMarkup(<Mascot pose={pose} />);
+      expect(html.match(/data-layer="lid"/g), pose).toHaveLength(2);
     }
-    for (const pose of ["default", "reading"] as const) {
-      const html = renderMarkup(
-        <MotionProvider animations>
-          <Mascot pose={pose} />
-        </MotionProvider>,
-      );
-      expect(html.match(/data-slot="mascot-lid"/g)).toHaveLength(2);
+    for (const pose of ["sleepy", "offline"] as const) {
+      const html = renderMarkup(<Mascot pose={pose} />);
+      expect(html, pose).not.toContain('data-layer="lid"');
+      expect(html.match(/data-layer="lid-held"/g), pose).toHaveLength(2);
     }
   });
 
@@ -88,21 +67,6 @@ describe("Mascot public behavior", () => {
     expect(html).toContain('data-reaction="found"');
   });
 
-  // Guards: the charcoal night pose vanishing on dark surfaces (dark ink on a dark background).
-  it("draws the night pose over a token-colored rim that breathes with it, and only dark art gets one", () => {
-    const night = renderMarkup(<Mascot pose="night" />);
-    const rim = night.indexOf('data-slot="mascot-rim"');
-    expect(rim).toBeGreaterThan(night.indexOf('data-slot="mascot-breathe"'));
-    expect(rim).toBeLessThan(night.indexOf('data-slot="mascot-image"'));
-    // Guards: a rim layer painted in light mode, where the charcoal night pose must stay unchanged.
-    expect(night).toMatch(/data-slot="mascot-rim"[^>]*class="[^"]*\bhidden\b[^"]*\bdark:block\b/);
-    expect(night).toContain("bg-mascot-rim");
-    // Guards: a file URL mask, which Chromium refuses to fetch from file:// (the packaged app), so the rim would never render.
-    expect(night).toMatch(/mask-image: url\((?:&quot;|"|')?data:image\/png;base64,/);
-    // Saving has no dark art, so it has no rim either.
-    expect(renderMarkup(<Mascot pose="saving" />)).not.toContain('data-slot="mascot-rim"');
-  });
-
   it("guards found reaction animating when Animations are off", () => {
     const html = renderMarkup(
       <MotionProvider animations={false}>
@@ -110,11 +74,10 @@ describe("Mascot public behavior", () => {
       </MotionProvider>,
     );
     expect(html).not.toContain("animate-pochi-found");
-    expect(html).not.toContain("animate-pochi-breathe");
     expect(html).not.toContain("animate-pochi-blink");
   });
 
-  it("guards still mascot when the real prefers-reduced-motion media query is active", () => {
+  it("guards a mascot that moves, or stops breathing, under the real prefers-reduced-motion media query", () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: true,
@@ -127,32 +90,13 @@ describe("Mascot public behavior", () => {
       dispatchEvent: () => false,
     })) as typeof window.matchMedia;
     try {
-      const html = renderMarkup(<Mascot pose="default" />);
-      expect(html).not.toMatch(/animate-pochi-(breathe|blink|found)/);
-      expect(html).not.toContain('data-slot="mascot-lid"');
+      const html = renderMarkup(<Mascot pose="idle" />);
+      expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+      expect(html).toContain("animate-pochi-breathe");
       expect(html).toContain('data-animated="false"');
       expect(html).not.toMatch(/data-idle=|animate-pochi-(glance|nod|tilt)/);
     } finally {
       window.matchMedia = original;
-    }
-  });
-
-  it("guards closed-eye poses from blinking while open-eye poses keep blinking", () => {
-    for (const pose of ["happy", "saving", "night"] as const) {
-      const html = renderMarkup(
-        <MotionProvider animations>
-          <Mascot pose={pose} />
-        </MotionProvider>,
-      );
-      expect(html, pose).not.toContain('data-slot="mascot-lid"');
-    }
-    for (const pose of ["default", "reading"] as const) {
-      const html = renderMarkup(
-        <MotionProvider animations>
-          <Mascot pose={pose} />
-        </MotionProvider>,
-      );
-      expect(html, pose).toContain('data-slot="mascot-lid"');
     }
   });
 });

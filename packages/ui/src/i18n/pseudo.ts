@@ -9,10 +9,6 @@ const ACCENTED: Readonly<Record<string, string>> = {
   y: "ÿ",
 };
 
-/**
- * Dev-only pseudo-locale: accented, ~2x longer than English. Stories render it in a 320px
- * container to catch copy that cannot survive French/Japanese expansion (design › Writing).
- */
 export const pseudo = (text: string): string => {
   const accented = [...text]
     .map((char) => {

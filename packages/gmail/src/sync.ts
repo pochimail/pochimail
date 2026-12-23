@@ -16,25 +16,17 @@ import type { GmailClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
 import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
-/** Quota units one sync batch may spend; the page size follows from it (list + one get per id). */
 export const SYNC_BATCH_QUOTA_UNITS = 1_000;
 const METADATA_FIELDS =
   "id,threadId,labelIds,sizeEstimate,internalDate,payload/mimeType,payload/filename,payload/headers,payload/parts/filename";
 
 export interface GmailSyncOptions {
-  /** Messages per batch. Default: as many as `SYNC_BATCH_QUOTA_UNITS` pays for. */
   readonly pageSize?: number;
-  /** Metadata gets in flight at once. Default 10. */
   readonly concurrency?: number;
 }
 
 type Step = AsyncResult<SyncBatch, MailProviderError>;
 
-/**
- * Backfill newest to oldest with `messages.list`, then deltas with `history.list`. A history id
- * Gmail no longer keeps (404) restarts a full listing, flagged `restarted`. Only ids, dates,
- * labels, size and three headers are requested: no request names a subject, snippet or body.
- */
 export class GmailSync {
   private readonly pageSize: number;
   private readonly concurrency: number;
@@ -125,12 +117,9 @@ export class GmailSync {
       signal,
     });
     if (!listed.ok) return listed;
-    // Gmail no longer keeps that history id: list everything again; stored rows are rewritten as is.
     if (listed.value.status === 404) return this.startBackfill(true, signal);
     const parsed = historySchema.safeParse(listed.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Gmail history"));
-    // New mail and label changes (read, archive, labels made in Gmail) are both re-read, so the
-    // stored flags never go stale; the metadata get is the authority.
     const added = [
       ...new Set(
         parsed.data.history.flatMap((h) =>
@@ -153,7 +142,6 @@ export class GmailSync {
     });
   }
 
-  /** Metadata for these ids, a few at a time; a message deleted since listing is skipped. */
   private async metadata(
     ids: readonly string[],
     signal: CancelSignal,

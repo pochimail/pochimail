@@ -1,25 +1,10 @@
-import {
-  AccountSwitcher,
-  AccountSwitcherContent,
-  AccountSwitcherGroup,
-  AccountSwitcherItem,
-  AccountSwitcherLabel,
-  AccountSwitcherTrigger,
-  ALL_ACCOUNTS,
-} from "@pochimail/ui/components/account-switcher";
-import {
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@pochimail/ui/components/dropdown-menu";
-import { Mascot, type MascotPose } from "@pochimail/ui/components/mascot";
+import { Mascot } from "@pochimail/ui/components/mascot";
 import {
   Sidebar,
   SidebarBrand,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarLayout,
@@ -30,29 +15,20 @@ import {
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import {
-  ChevronDownIcon,
-  LayoutGridIcon,
-  PaperclipIcon,
-  PlusIcon,
-  SettingsIcon,
-  Undo2Icon,
-  UsersIcon,
-} from "lucide-react";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { LayoutGridIcon, SettingsIcon, Undo2Icon } from "lucide-react";
 import type { ComponentType } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
-import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
-import { useTypeCounts, useUnclassified } from "#renderer/lib/use-type-counts.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
-import { TopicsGroup, TypeItems } from "./mail-nav.tsx";
+import { AccountMenu } from "./account-menu.tsx";
+import { CleanupItem, DocumentsItem, TopicsGroup } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
 
-type NavTarget = "/overview" | "/documents" | "/activity" | "/settings";
+type NavTarget = "/overview" | "/activity" | "/settings";
 
 function NavItem({
   to,
@@ -63,7 +39,6 @@ function NavItem({
   to: NavTarget;
   label: string;
   icon: ComponentType;
-  /** The current pathname. */
   active: string;
 }) {
   return (
@@ -78,27 +53,13 @@ function NavItem({
   );
 }
 
-/** The signed-in shell: sidebar/tabs, account switcher (`?account=`) and counts. */
-export function AppFrame({ pose }: { readonly pose: MascotPose }) {
+export function AppFrame() {
   const t = useT();
-  const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { list: accountList, selected, accountIds, loaded } = useSelectedAccounts();
+  const { list: accountList, accountIds, loaded } = useSelectedAccounts();
 
-  const counts = useTypeCounts(accountIds, loaded);
-  const unclassified = useUnclassified(accountIds, loaded);
   const topics = useTopics(accountIds, loaded).data ?? [];
   const fresh = useWhatsNew().news?.types;
-  const current = accountList.find((a) => a.id === selected);
-  const currentLabel = current?.displayName ?? t("switcher.all");
-  const selectAccount = (next: string) =>
-    void navigate({
-      to: ".",
-      search: (prev) => {
-        const { account: _previous, ...rest } = prev;
-        return next === ALL_ACCOUNTS ? rest : { ...rest, account: next };
-      },
-    });
   useRefreshCategoriesWhileScanning(accountList);
 
   return (
@@ -106,41 +67,11 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
       <SidebarLayout>
         <Sidebar>
           <SidebarHeader>
-            <SidebarBrand className="flex items-center gap-2">
-              <Mascot pose={pose} size="xs" className="w-8" data-hover-pochi="" />
-              {t("nav.brand")}
+            <SidebarBrand>
+              <Mascot size="mini" className="w-7" data-hover-pochi="" />
+              <span className="@min-phone:@max-desktop:sr-only">{t("nav.brand")}</span>
             </SidebarBrand>
-            <AccountSwitcher>
-              <AccountSwitcherTrigger aria-label={`${t("switcher.menu")}: ${currentLabel}`}>
-                {current ? <ProviderIcon provider={current.provider} /> : <UsersIcon aria-hidden />}
-                <AccountSwitcherLabel>{currentLabel}</AccountSwitcherLabel>
-                <ChevronDownIcon aria-hidden="true" className="@min-phone:@max-desktop:hidden" />
-              </AccountSwitcherTrigger>
-              <AccountSwitcherContent>
-                <DropdownMenuLabel>{t("switcher.menu")}</DropdownMenuLabel>
-                <AccountSwitcherGroup
-                  value={selected ?? ALL_ACCOUNTS}
-                  onValueChange={selectAccount}
-                >
-                  <AccountSwitcherItem value={ALL_ACCOUNTS}>
-                    {t("switcher.all")}
-                  </AccountSwitcherItem>
-                  {accountList.map((a) => (
-                    <AccountSwitcherItem key={a.id} value={a.id}>
-                      <ProviderIcon provider={a.provider} />
-                      {a.displayName}
-                    </AccountSwitcherItem>
-                  ))}
-                </AccountSwitcherGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => void navigate({ to: "/connect", search: { add: true } })}
-                >
-                  <PlusIcon aria-hidden="true" />
-                  {t("switcher.add")}
-                </DropdownMenuItem>
-              </AccountSwitcherContent>
-            </AccountSwitcher>
+            <AccountMenu />
           </SidebarHeader>
           <SidebarContent aria-label={t("nav.label")}>
             <SidebarGroup>
@@ -151,29 +82,8 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                   icon={LayoutGridIcon}
                   active={pathname}
                 />
-              </SidebarMenu>
-            </SidebarGroup>
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.cleanUp")}</SidebarGroupLabel>
-              <SidebarMenu>
-                <TypeItems
-                  counts={counts.data}
-                  pathname={pathname}
-                  fresh={fresh}
-                  unclassified={unclassified.data ?? 0}
-                />
-              </SidebarMenu>
-            </SidebarGroup>
-            <TopicsGroup topics={topics} pathname={pathname} />
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.tools")}</SidebarGroupLabel>
-              <SidebarMenu>
-                <NavItem
-                  to="/documents"
-                  label={t("documents.title")}
-                  icon={PaperclipIcon}
-                  active={pathname}
-                />
+                <CleanupItem pathname={pathname} fresh={fresh} />
+                <DocumentsItem pathname={pathname} />
                 <NavItem
                   to="/activity"
                   label={t("activity.title")}
@@ -188,13 +98,16 @@ export function AppFrame({ pose }: { readonly pose: MascotPose }) {
                 />
               </SidebarMenu>
             </SidebarGroup>
+            <TopicsGroup topics={topics} pathname={pathname} />
           </SidebarContent>
           <SidebarFooter>
             <ScanFooter accountIds={accountIds} />
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>
-          <Outlet />
+          <div key={pathname} className="animate-screen-in fill-mode-backwards">
+            <Outlet />
+          </div>
         </SidebarInset>
       </SidebarLayout>
       <WhatsNewToast />

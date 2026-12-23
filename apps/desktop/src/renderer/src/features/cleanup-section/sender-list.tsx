@@ -6,16 +6,20 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { ActMenu } from "./act-menu.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
-/** What a row can do: nothing in a read-only list, else pick, open and confirm a protected pick. */
 export interface RowControls {
   readonly decisionOf: (row: SectionRow) => Decision | null;
   readonly onPick: (row: SectionRow) => void;
+  readonly acts: (row: SectionRow) => readonly Decision[];
+  readonly onChoose: (row: SectionRow, decision: Decision) => void;
+  readonly actOpen: string | null;
+  readonly onActOpen: (key: string | null) => void;
   readonly onOpen: (row: SectionRow) => void;
   readonly focused: string | null;
-  /** The protected sender waiting for its confirm line. */
+  readonly opened: string | null;
   readonly confirming: string | null;
   readonly onConfirm: (row: SectionRow) => void;
   readonly onCancel: () => void;
@@ -28,8 +32,7 @@ const NameSkeleton = () => (
   />
 );
 
-/** The flags that matter, then emails, opens and size: never a subject or a snippet (ADR 0014). */
-function details(row: SectionRow, t: T, locale: string, account: string | undefined): string {
+function details(row: SectionRow, t: T, account: string | undefined): string {
   return [
     account ?? "",
     row.suspicious ? t("review.row.suspicious") : "",
@@ -38,13 +41,11 @@ function details(row: SectionRow, t: T, locale: string, account: string | undefi
     t("review.row.emails", { count: row.emails }),
     row.opened > 0 ? t("section.row.opened", { count: row.opened }) : t("section.row.neverOpened"),
     row.sizeBytes === null ? "" : sizeLabel(row.sizeBytes, t),
-    new Date(row.lastAt).toLocaleDateString(locale, { dateStyle: "medium" }),
   ]
     .filter((part) => part !== "")
     .join(" · ");
 }
 
-/** The pick of one row: pressed while the plan acts on the sender. */
 function PickButton({
   picked,
   label,
@@ -70,7 +71,6 @@ function PickButton({
   );
 }
 
-/** A protected sender's confirm line: picking it acts on all its mail (ADR 0012). */
 function ProtectedConfirm({
   row,
   controls,
@@ -95,7 +95,6 @@ function ProtectedConfirm({
   );
 }
 
-/** One sender: its pick, its name (opens the sender panel), its figures and the plan's decision for it. */
 function SenderRow({
   row,
   name,
@@ -105,19 +104,16 @@ function SenderRow({
   account,
 }: {
   readonly row: SectionRow;
-  /** Undefined while the name is on its way. */
   readonly name: string | undefined;
   readonly controls: RowControls | undefined;
   readonly t: T;
   readonly locale: string;
-  /** The account the row belongs to, named while several accounts are shown. */
   readonly account: string | undefined;
 }) {
   const key = rowKey(row);
   const decision = controls?.decisionOf(row) ?? null;
   const focused = controls?.focused === key;
   const item = useRef<HTMLLIElement>(null);
-  // j/k move the focus: the focused sender scrolls into view, as little as needed.
   useEffect(() => {
     if (focused) item.current?.scrollIntoView({ block: "nearest" });
   }, [focused]);
@@ -140,8 +136,9 @@ function SenderRow({
           {controls ? (
             <button
               type="button"
+              aria-current={controls.opened === key ? "true" : undefined}
               onClick={() => controls.onOpen(row)}
-              className="min-w-0 truncate text-left text-ui font-semibold hover:underline"
+              className="min-w-0 truncate text-left text-ui font-semibold hover:underline aria-current:underline"
             >
               {name ?? <NameSkeleton />}
             </button>
@@ -150,14 +147,24 @@ function SenderRow({
               {name ?? <NameSkeleton />}
             </span>
           )}
-          <span className="min-w-0 truncate text-caption text-muted-foreground">
-            {details(row, t, locale, account)}
+          <span className="flex min-w-0 gap-1 text-caption text-muted-foreground">
+            <span className="min-w-0 truncate">{details(row, t, account)}</span>
+            <span>·</span>
+            <span className="shrink-0">
+              {new Date(row.lastAt).toLocaleDateString(locale, { dateStyle: "medium" })}
+            </span>
           </span>
         </div>
-        {decision !== null && (
-          <span className="shrink-0 text-caption font-semibold text-pick-ink">
-            {t(`section.decision.${decision}`)}
-          </span>
+        {controls && (
+          <ActMenu
+            name={name ?? row.senderKey}
+            decision={decision}
+            acts={controls.acts(row)}
+            open={controls.actOpen === key}
+            onOpenChange={(open) => controls.onActOpen(open ? key : null)}
+            onChoose={(chosen) => controls.onChoose(row, chosen)}
+            t={t}
+          />
         )}
       </div>
       {controls?.confirming === key && <ProtectedConfirm row={row} controls={controls} t={t} />}
@@ -165,7 +172,6 @@ function SenderRow({
   );
 }
 
-/** The senders of a group, one row each. A read-only list has no pick. */
 export function SenderRows({
   rows,
   controls,
@@ -197,7 +203,6 @@ export function SenderRows({
   );
 }
 
-/** One confidence group: its title and count, its one action, its rows and "Show more". */
 export function SenderGroup({
   title,
   count,

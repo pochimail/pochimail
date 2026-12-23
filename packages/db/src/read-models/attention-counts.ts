@@ -16,11 +16,6 @@ const totalsRow = z.object({
 
 const ATTENTION_KINDS = JSON.stringify(Object.values(SIGNAL));
 
-/**
- * The Overview's attention counts from the stored signal table, over the mail the review lists show (decided, not
- * archived or trashed) and by the same conditions as their filters, so a figure is its list's total. Two aggregates,
- * never a message at a time.
- */
 export function attentionOver(db: Database): Pick<MailboxFacts, "attention"> {
   const { all, one } = sqlHelpers(db);
   return {

@@ -22,18 +22,11 @@ const jobRow = z.object({
 });
 
 export interface SqliteJobQueue extends JobQueue {
-  /** Dead-lettered jobs with the error code that sent them there (never a message or payload). */
   deadLetters(): readonly { jobId: string; code: ErrorCode }[];
 }
 
 const deadRow = z.object({ id: z.string(), error_code: z.enum(ERROR_CODES) });
 
-/**
- * Persistent, leased `JobQueue` (ADR 0003), at-least-once. Due-ness and lease expiry follow the
- * injected clock. All statements go through `storage.exclusive`, so they never interleave with an
- * open `UnitOfWork` transaction; do not call the queue from inside `UnitOfWork.run`.
- * `claim` answers immediately: `ok(null)` when nothing is due or the signal already aborted.
- */
 export function createSqliteJobQueue(
   storage: Storage,
   clock: Clock,
@@ -84,7 +77,6 @@ export function createSqliteJobQueue(
           const now = clock.now().getTime();
           const lease = randomUUID();
           const marks = types.map(() => "?").join(", ");
-          // A claimed job whose lease ran out is claimable again: a crashed worker strands nothing.
           const row = db.transaction(() => {
             const next = db
               .prepare(

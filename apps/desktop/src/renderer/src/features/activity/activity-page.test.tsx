@@ -25,7 +25,18 @@ const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry =
   ...over,
 });
 
-const setup = (entries: Entry[]) => {
+type Server = {
+  failList: boolean;
+  undoGate: Promise<void>;
+  listGate?: Promise<void>;
+  started?: boolean;
+  look?: number;
+};
+
+const setup = (
+  entries: Entry[],
+  server: Server = { failList: false, undoGate: Promise.resolve() },
+) => {
   const shown: InputOf<"activity.list">[] = [];
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -42,21 +53,23 @@ const setup = (entries: Entry[]) => {
         promotion: 0,
       }),
       "scan.status": () => [],
-      "activity.list": (input) => {
+      "activity.started": () => ({ started: server.started ?? entries.length > 0 }),
+      "activity.list": async (input) => {
+        await server.listGate;
+        if (server.failList) throw new Error("worker unavailable");
         shown.push(input);
         return {
           entries: input.show === undefined ? entries : entries.filter((e) => e.undoFailed),
           nextCursor: null,
-          counts: { undo: 2, look: 1 },
+          counts: { undo: 2, look: server.look ?? 1 },
+          days: Array.from({ length: 30 }, (_, i) => ({
+            date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+            emails: i,
+          })),
         };
       },
-      "activity.days": () => ({
-        days: Array.from({ length: 30 }, (_, i) => ({
-          date: `2026-11-${String(i + 1).padStart(2, "0")}`,
-          emails: i,
-        })),
-      }),
-      "cleanup.undo": (input) => {
+      "cleanup.undo": async (input) => {
+        await server.undoGate;
         undone.push(input);
         return { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
       },
@@ -83,8 +96,8 @@ const setup = (entries: Entry[]) => {
 };
 
 describe("activity screen (#138)", () => {
-  // Guards: a confirmation on two accounts shown as two rows, an Undo that bypasses cleanup.undo, or an unsubscribe with an Undo button.
-  it("shows one confirmation as one row, undoes it as one batch, and offers no undo for an unsubscribe", async () => {
+  // Guards: a confirmation on two accounts shown as two rows, an Undo that bypasses cleanup.undo, or an unsubscribe with an Undo button or a loud warning.
+  it("shows one confirmation as one row, undoes its archive as one batch, and says unsubscribe is final", async () => {
     const { undone } = setup([
       entry({
         actionId: "act-1",
@@ -100,15 +113,14 @@ describe("activity screen (#138)", () => {
     ]);
     expect(await screen.findByText("Left 3 senders and archived 28 emails")).toBeTruthy();
     expect(screen.getByText(/^2 accounts · /)).toBeTruthy();
-    expect(screen.getByText("Unsubscribe is final")).toBeTruthy();
+    expect(screen.getAllByText("Unsubscribe is final")).toHaveLength(2);
     expect(screen.getByText("Unsubscribed from 5 senders")).toBeTruthy();
-    expect(screen.getByText("Can’t be undone")).toBeTruthy();
     expect(screen.getByText("Undone")).toBeTruthy();
     expect(screen.getByText("Undo unavailable")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.getByRole("table", { name: /changed in 30 days/ })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Undo archive" }));
     await waitFor(() => expect(undone).toEqual([{ batchId: "b1" }]));
   });
 
@@ -124,6 +136,15 @@ describe("activity screen (#138)", () => {
     expect(screen.getByText("Moved 7 emails to the Trash")).toBeTruthy();
     expect(shown.at(-1)).toMatchObject({ show: "look" });
     expect(screen.getByRole("radio", { name: "Can undo 2" })).toBeTruthy();
+  });
+
+  // Guards: a 30-day strip that disappears when a filter leaves no row.
+  it("keeps the 30-day strip when a filter has no row", async () => {
+    setup([entry({ actionId: "act-1", kind: "archive", messageCount: 2 })]);
+    expect(await screen.findByText("Archived 2 emails")).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Needs a look 1" }));
+    expect(await screen.findByText("Nothing here right now.")).toBeTruthy();
+    expect(screen.getByRole("table", { name: /changed in 30 days/ })).toBeTruthy();
   });
 
   // Guards: an Undo offered when nothing changed, a partial failure counted as all failed, or a failed undo read as a failed action.
@@ -167,9 +188,75 @@ describe("activity screen (#138)", () => {
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
   });
 
-  it("shows the empty state when nothing was done yet", async () => {
-    // Guards: an empty log that renders a blank page.
+  // Guards: a skeleton with no value coming while the first read keeps the worker busy and nothing was done yet.
+  it("shows Nothing done yet while the list is still loading and nothing was done", async () => {
+    setup([], {
+      failList: false,
+      undoGate: Promise.resolve(),
+      listGate: new Promise(() => {}),
+      started: false,
+    });
+    expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading your activity" })).toBeNull();
+  });
+
+  // Guards: full dates for recent days, or a Needs a look filter offered with nothing in it.
+  it("heads days as Today, Yesterday and Earlier this month, and hides Needs a look at 0", async () => {
+    const now = new Date();
+    const daysAgo = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString();
+    setup(
+      [
+        entry({ actionId: "act-1", kind: "archive", messageCount: 2 }),
+        entry({ actionId: "act-2", kind: "trash", messageCount: 5, at: daysAgo(1) }),
+      ],
+      { failList: false, undoGate: Promise.resolve(), look: 0 },
+    );
+    expect(await screen.findByRole("heading", { level: 2, name: "Today" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Yesterday" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: /Needs a look/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Can undo 2" })).toBeTruthy();
+  });
+
+  // Guards: an empty log that renders a blank page, or one that does not say what will appear there.
+  it("shows the empty state with how a line gets here", async () => {
     setup([]);
     expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "See Pochi’s plan" })).toBeTruthy();
+    expect(screen.getByText("How a line gets here")).toBeTruthy();
+  });
+
+  // Guards: an Undo with no sign it is running, invented progress, or no word on where the emails went.
+  it("shows the row being undone, then says the emails are back", async () => {
+    let open = () => {};
+    const undoGate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    setup([entry({ actionId: "act-1", kind: "trash", messageCount: 742 })], {
+      failList: false,
+      undoGate,
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    const bar = await screen.findByRole("progressbar", { name: "Putting back 742 emails…" });
+    expect(bar.getAttribute("aria-valuenow")).toBeNull();
+    open();
+    expect(
+      await screen.findByText("Put back 742 emails. They’re where they were before."),
+    ).toBeTruthy();
+  });
+
+  // Guards: a failed refresh that wipes the list already on screen.
+  it("keeps the list next to the error when a refresh fails, and Retry brings it back", async () => {
+    const server = { failList: false, undoGate: Promise.resolve() };
+    setup([entry({ actionId: "act-1", kind: "archive", messageCount: 2 })], server);
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    server.failList = true;
+    await userEvent.click(undo);
+    expect(await screen.findByText(/couldn’t refresh your activity/)).toBeTruthy();
+    expect(screen.getByText("Archived 2 emails")).toBeTruthy();
+    server.failList = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByText(/couldn’t refresh your activity/)).toBeNull());
+    expect(screen.getByText("Archived 2 emails")).toBeTruthy();
   });
 });

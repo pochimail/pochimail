@@ -131,7 +131,6 @@ describe("activity over the real IPC layer", () => {
     const before = await first.client.call("activity.list", { limit: 200 });
     first.close();
 
-    // What removing an account leaves: the entry with placeholder ids, no message to resolve.
     const gone = actionLogSchema.parse({
       schemaVersion: 1,
       id: "log_00000000-0000-4000-8000-0000000000aa",
@@ -163,7 +162,7 @@ describe("activity over the real IPC layer", () => {
     second.close();
   });
 
-  it("one confirmation on two accounts is one entry, counts a partial failure, and undoes on each account only what changed", async () => {
+  it("one confirmation on two accounts is one entry, counts a partial failure, undoes on each account only what changed, and then counts only the rest", async () => {
     // Guards: a confirmation listed once per account, an undo sent through the wrong account, or Undo counting what failed.
     const { adapters, spy } = await makeAdapters();
     const { app, client, close } = await scanned(adapters);
@@ -207,11 +206,15 @@ describe("activity over the real IPC layer", () => {
     const look = await client.call("activity.list", { show: "look" });
     expect(look.entries[0]?.batchId).toBe(batchId);
     expect(look.counts.look).toBeGreaterThanOrEqual(1);
-    const days = (await client.call("activity.days", {})).days;
+    const { days } = listed;
     expect(days).toHaveLength(30);
     expect(days.at(-1)?.emails).toBeGreaterThanOrEqual(first.length + 1);
+    const left = listed.entries.find((e) => e.kind === "unsubscribe");
+    const moved = listed.entries
+      .filter((e) => e.kind !== "unsubscribe" && e.at === left?.at)
+      .reduce((sum, e) => sum + e.changedCount, 0);
+    expect(days.at(-2)?.emails).toBe(moved);
 
-    // Scoped to one account, Undo reaches only that account's part.
     spy.calls.length = 0;
     expect(await client.call("cleanup.undo", { batchId, accountIds: [other] })).toMatchObject({
       undone: 1,
@@ -219,6 +222,15 @@ describe("activity over the real IPC layer", () => {
     expect(spy.calls).toEqual(["unarchive"]);
     const mine = await client.call("activity.list", { accountIds: [ACCOUNT] });
     expect(mine.entries[0]).toMatchObject({ batchId, accounts: 1, outcome: "applied" });
+    const rest = await client.call("activity.list", {});
+    expect(rest.entries[0]).toMatchObject({
+      batchId,
+      accounts: 1,
+      messageCount: first.length,
+      changedCount: first.length,
+      outcome: "applied",
+      undo: "available",
+    });
 
     expect(await client.call("cleanup.undo", { batchId })).toMatchObject({
       undone: 1,

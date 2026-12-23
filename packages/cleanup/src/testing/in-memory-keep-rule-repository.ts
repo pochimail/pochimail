@@ -2,7 +2,6 @@ import { ok } from "@pochimail/kernel/result";
 import type { KeepRule } from "../model/keep-rule.ts";
 import type { KeepRuleRepository } from "../ports/keep-rule-repository.ts";
 
-/** In-memory implementation of the keep-rule port, for contract tests and domain fixtures. */
 export function createInMemoryKeepRuleRepository(): KeepRuleRepository {
   const rows = new Map<string, KeepRule>();
   const key = (r: KeepRule) => `${r.workspaceId}/${r.accountId}/${r.senderHash}/${r.ruleType}`;

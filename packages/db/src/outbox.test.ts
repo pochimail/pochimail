@@ -67,7 +67,6 @@ describe("outbox crash safety", () => {
       await tx.outbox.append({ kind: "event", event: sampleEvent(1) });
       return ok(undefined);
     });
-    // "Kill": the process dies here, the connection is never closed, nothing was relayed.
     const after = open(path);
     const { outboxStore } = createSqliteUnitOfWork(after);
     const queue = createSqliteJobQueue(after, createFakeClock());

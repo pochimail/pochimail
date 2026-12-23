@@ -19,7 +19,6 @@ describe("classifier cache and account removal", () => {
       scale: "small",
       timer: createFakeTimer(),
       logger: createLogger({ sink: { write: () => {} } }),
-      deviceName: () => "Mac",
       classifier: createGroundTruthClassifier(labels),
       newJobId: () => "job-1",
     });

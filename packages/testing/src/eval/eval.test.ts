@@ -24,7 +24,6 @@ const baseline = evalReportSchema.parse(
 
 describe("metrics", () => {
   it("hand-computed tiny fixture: precision, recall, support and accuracy are exact (guards a swapped fp/fn)", () => {
-    // personal: tp 2 (a, b), fn 1 (c predicted transactional), transactional: tp 1 (d), fp 1 (c), fn 1 (e unanswered).
     const { perClass, accuracy } = scoreSingleLabel(
       ["personal", "transactional"],
       [

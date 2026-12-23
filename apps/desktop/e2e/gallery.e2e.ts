@@ -17,8 +17,6 @@ for (const colorScheme of COLOR_SCHEMES) {
       const ids = await page
         .locator("[data-gallery-entry]")
         .evaluateAll((items) => items.map((item) => item.getAttribute("data-gallery-entry") ?? ""));
-      // Motion moments are driven by timers and replays, so they have no still picture to compare: they are only rendered
-      // (a throw lands in `problems`). The required states are still and are compared.
       const states = ids.filter((id) => id.startsWith("state:"));
       expect(states.length).toBeGreaterThan(0);
       for (const id of states) {

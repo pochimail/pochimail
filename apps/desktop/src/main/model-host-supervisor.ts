@@ -3,7 +3,6 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { MessageChannelMain, MessagePortMain } from "electron";
 import { hostPongSchema } from "#shared/model-host-protocol.ts";
 
-/** The slice of a `utilityProcess` the supervisor drives. */
 export interface HostProcess {
   postMessage(message: unknown, transfer?: MessagePortMain[]): void;
   on(event: "message", listener: (message: unknown) => void): void;
@@ -13,38 +12,27 @@ export interface HostProcess {
 
 export interface ModelHostSupervisorOptions {
   fork: () => HostProcess;
-  /** The worker the model port is handed to. */
   worker: { postMessage: (message: unknown, transfer: MessagePortMain[]) => void };
   createChannel: () => Pick<MessageChannelMain, "port1" | "port2">;
   timer: Timer;
   logger: Logger;
-  /** Time between pings; a host that has not answered the previous ping by the next one is killed and restarted. */
   healthIntervalMs?: number;
-  /** Restart delays: first, then doubling up to `maxBackoffMs`; reset once a host stayed up for `stableMs`. */
   initialBackoffMs?: number;
   maxBackoffMs?: number;
   stableMs?: number;
-  /** After this many hosts in a row that died before `stableMs`, stop restarting and tell the worker the model is unavailable. */
   maxConsecutiveFailures?: number;
 }
 
 export interface ModelHostSupervisor {
-  /** Stops watching and kills the host. */
   stop(): void;
 }
 
-/** Closed facts only: why the host went away and its exit code (ADR 0014). */
 const logRestart = (logger: Logger, reason: string, exitCode: number | undefined): void =>
   logger.warn(`model host ${reason}, restarting`, {
     operation: "model-host",
     ...(exitCode === undefined ? {} : { code: exitCode }),
   });
 
-/**
- * Keeps one model host process alive for one worker: forks it, gives host and worker the two ends of a private port,
- * pings it, and restarts it (with a growing delay) when it exits or stops answering. Each restart hands the worker a new
- * port; the worker never restarts and keeps its scan going (ADR 0002). No mail data passes through here.
- */
 export const superviseModelHost = (options: ModelHostSupervisorOptions): ModelHostSupervisor => {
   const healthIntervalMs = options.healthIntervalMs ?? 5_000;
   const initialBackoffMs = options.initialBackoffMs ?? 500;

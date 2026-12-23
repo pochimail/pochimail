@@ -21,7 +21,6 @@ export function WorkerClientProvider({
   client: provided,
 }: {
   children: ReactNode;
-  /** When supplied, skips the preload port handshake (useful for tests and stories with a fake IPC). */
   client?: RpcClient | Promise<RpcClient> | undefined;
 }) {
   const t = useT();

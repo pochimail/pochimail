@@ -1,21 +1,15 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
-import {
-  useInfiniteQuery,
-  useIsFetching,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { holdSenderFill, SENDER_FILL } from "#renderer/lib/sender-fill.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { InputOf } from "#shared/ipc/contract.ts";
 import { REVIEW_PAGE_SIZE } from "#shared/ipc/review-contract.ts";
-import type { SectionRow } from "./section-plan.ts";
+import type { SectionRow, SectionTotals } from "./section-plan.ts";
 
-/** One type's senders of one confidence, biggest first, a page at a time over the selected accounts. */
 function useSenderPages(
   type: EmailType,
   accountIds: readonly string[],
@@ -34,7 +28,6 @@ function useSenderPages(
     enabled: accountIds.length > 0,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
-      // The worker walks one account at a time: a short page goes on to the next account, so a page is full while there is more.
       const page = await client.call("review.senders", inputAt(pageParam));
       const items = [...page.items];
       let next = page.nextCursor;
@@ -51,7 +44,6 @@ function useSenderPages(
   return { pages, rows };
 }
 
-/** A cleanup section's reads: its totals per confidence, the biggest senders of every account for the map, and a walk per confidence group. */
 export function useSectionData(type: EmailType) {
   const client = useWorkerClient();
   const { accountIds, list, loaded } = useSelectedAccounts();
@@ -60,45 +52,46 @@ export function useSectionData(type: EmailType) {
     enabled: accountIds.length > 0,
     queryFn: () => client.call("review.section", { accountIds, type }),
   });
-  const maps = useQueries({
-    queries: accountIds.map((accountId) => ({
-      queryKey: queryKeys.sectionMap(type, accountId),
-      queryFn: () =>
-        client.call("review.senders", {
-          accountIds: [accountId],
-          type,
-          sort: "volume" as const,
-          limit: REVIEW_PAGE_SIZE,
-        }),
-    })),
-  });
-  const biggest = maps
-    .flatMap((map) => map.data?.items ?? [])
-    .sort((a, b) => b.emails - a.emails)
-    .slice(0, REVIEW_PAGE_SIZE);
   return {
     accountIds,
     accounts: list,
     noAccount: loaded && accountIds.length === 0,
     totals,
-    biggest,
-    mapLoading: maps.some((map) => map.isPending),
+  };
+}
+
+export function useOutsideTotals(
+  type: EmailType,
+  accountIds: readonly string[],
+  except: InputOf<"review.section">["except"],
+  all: SectionTotals | undefined,
+) {
+  const client = useWorkerClient();
+  const narrowed = (except ?? []).length > 0;
+  const outside = useQuery({
+    queryKey: [...queryKeys.section(type, accountIds), except],
+    enabled: accountIds.length > 0 && narrowed,
+    placeholderData: (previous) => previous ?? all,
+    queryFn: () => client.call("review.section", { accountIds: [...accountIds], type, except }),
+  });
+  const retry = () => void outside.refetch();
+  if (!narrowed) return { sure: all?.sure, fresh: true, failed: false, retry };
+  return {
+    sure: outside.data?.sure,
+    fresh: outside.isSuccess && !outside.isPlaceholderData && !outside.isFetching,
+    failed: outside.isError,
+    retry,
   };
 }
 
 export type SenderPages = ReturnType<typeof useSenderPages>;
-/** One walk per confidence group of a section. */
 export type SectionGroupPages = Readonly<Record<SenderConfidence, SenderPages>>;
-/** The groups shown unfolded. */
 export type Unfolded = ReadonlySet<SenderConfidence>;
 
-/** The groups of a section, in the order Pochi's confidence falls: sure, the person's call, kept, protected. */
 export const GROUP_ORDER: readonly SenderConfidence[] = ["sure", "call", "kept", "protected"];
 
-/** Groups shown unfolded when a section opens: Kept and Protected wait to be asked for. */
 export const FIRST_UNFOLDED: Unfolded = new Set(["sure", "call"]);
 
-/** The walk of every confidence group of a section. */
 export function useGroupPages(type: EmailType, accountIds: readonly string[]): SectionGroupPages {
   return {
     sure: useSenderPages(type, accountIds, "sure"),
@@ -108,17 +101,11 @@ export function useGroupPages(type: EmailType, accountIds: readonly string[]): S
   };
 }
 
-/** The rows the keys walk: the unfolded groups' rows, in order. */
 export const walkedRows = (groups: SectionGroupPages, unfolded: Unfolded): SectionRow[] =>
   GROUP_ORDER.filter((confidence) => unfolded.has(confidence)).flatMap(
     (confidence) => groups[confidence].rows,
   );
 
-/**
- * Holds the background domain fill while the section is open, so no row changes key (`s:` to `d:`) under its plan. A
- * batch already in flight when it opens may still do so: the section is preparing (locked) until it lands, then
- * `onSettled` clears the plan and the opened sender, whose keys may have changed, whether the batch stored or failed.
- */
 export function useSendersReady(onSettled: () => void) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();

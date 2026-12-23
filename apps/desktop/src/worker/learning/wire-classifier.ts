@@ -8,7 +8,6 @@ import { CLASSIFY_LIMITS, limitClassifier } from "@pochimail/workflows/jobs/limi
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { createLearning } from "./learning.ts";
 
-/** The one classifier the scan and the sync after it share: the person's rules first, then the model, power-limited when power is known. */
 export function wireClassifier(deps: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;

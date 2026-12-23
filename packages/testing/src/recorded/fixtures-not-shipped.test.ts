@@ -21,11 +21,9 @@ const walk = (root: string, dir: string): string[] =>
   });
 
 const TESTS = /\.(test|bench|stories)\.tsx?$/;
-// An alias (`@pochimail/testing/recorded/...`) or a relative path into the harness folder.
 const REACHES_RECORDED =
   /["'`](?:@pochimail\/testing\/recorded\/|(?:\.{1,2}\/)[^"'`]*\/recorded\/)/;
 
-/** Production source files (everything but tests, in apps and packages except `testing`) that reach `recorded/*`. */
 export function findRecordedImports(root: string): string[] {
   return ["apps", "packages"]
     .flatMap((top) => readdirSync(join(root, top)).map((d) => `${top}/${d}/src`))

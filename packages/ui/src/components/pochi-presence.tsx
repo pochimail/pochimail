@@ -1,36 +1,40 @@
-import { Mascot, type MascotPose, type MascotProps } from "@pochimail/ui/components/mascot";
-import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
-import {
-  MOTION,
-  MOTION_EASE,
-  MOTION_FADE_EASE,
-  MOTION_SPRING,
-  transition,
-} from "@pochimail/ui/lib/motion";
+import { type MascotProps, mascotVariants } from "@pochimail/ui/components/mascot";
+import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
+import { Pochi, type PochiPose } from "@pochimail/ui/illustrations/pochi";
+import { MOTION, MOTION_EASE, MOTION_SPRING, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
-type PochiState = "idle" | "lookToward" | "thinking" | "celebrate" | "sleepy";
+type PochiState =
+  | "idle"
+  | "lookToward"
+  | "thinking"
+  | "celebrate"
+  | "sleepy"
+  | "signedOut"
+  | "offline"
+  | "docs";
 
 type PochiPresenceProps = Omit<React.ComponentProps<"span">, "children"> &
   Pick<MascotProps, "size" | "animations"> &
   (
     | {
-        state: "lookToward" /** Degrees toward the thing Pochi talks about: positive leans right. */;
+        state: "lookToward";
         lean: number;
       }
     | { state?: Exclude<PochiState, "lookToward">; lean?: never }
   );
 
-const poseOf: Record<PochiState, MascotPose> = {
-  idle: "default",
-  lookToward: "default",
+const poseOf: Record<PochiState, PochiPose> = {
+  idle: "idle",
+  lookToward: "lean",
   thinking: "reading",
   celebrate: "happy",
-  sleepy: "happy",
+  sleepy: "sleepy",
+  signedOut: "signedout",
+  offline: "offline",
+  docs: "docs",
 };
-
-const poses = [...new Set(Object.values(poseOf))];
 
 const bodyAnimation: Record<PochiState, string | undefined> = {
   idle: "animate-presence-breathe",
@@ -38,21 +42,21 @@ const bodyAnimation: Record<PochiState, string | undefined> = {
   thinking: "animate-presence-sway",
   celebrate: "animate-presence-hop",
   sleepy: "animate-presence-breathe-slow",
+  signedOut: "animate-presence-breathe",
+  offline: "animate-presence-breathe-slow",
+  docs: "animate-presence-breathe",
 };
+
+const stillBreath = (state: PochiState) =>
+  state === "sleepy" ? "animate-presence-breathe-slow" : "animate-presence-breathe";
 
 const MAX_LEAN = 11;
 
-/** The wrapper's transform for a state, or nothing when he stands upright. */
 function tiltOf(state: PochiState, lean: number | undefined): string | undefined {
-  if (state === "sleepy") return "rotate(-4deg) translateY(2px)";
   if (state !== "lookToward") return undefined;
   return `rotate(${Math.max(-MAX_LEAN, Math.min(MAX_LEAN, lean ?? 0))}deg)`;
 }
 
-/**
- * Pochi, present on a screen: breathing at rest, leaning toward what he talks about, thinking, celebrating, sleepy. Poses cross-fade.
- * With Animations off or reduced motion he is upright and still, and only the pose fades. Decorative: his state is told in text.
- */
 function PochiPresence({
   state = "idle",
   lean,
@@ -63,7 +67,7 @@ function PochiPresence({
   ...props
 }: PochiPresenceProps) {
   const motion = useMotionEnabled(animations);
-  const pose = poseOf[state];
+  const breathing = useLoopsEnabled(animations);
   const tilt = tiltOf(state, lean);
 
   return (
@@ -75,6 +79,7 @@ function PochiPresence({
       className={cn("relative inline-block", className)}
       style={{
         transformOrigin: "50% 100%",
+        ...(tilt || !motion ? { "--pochi-tilt": "none" } : {}),
         ...(motion
           ? {
               transform: tilt,
@@ -89,29 +94,12 @@ function PochiPresence({
       }}
       {...props}
     >
-      <span
-        data-slot="pochi-presence-body"
-        className={cn("relative block", motion && bodyAnimation[state])}
-        style={{ transformOrigin: "50% 100%" }}
-      >
-        {poses.map((each, index) => (
-          <Mascot
-            key={each}
-            pose={each}
-            size={size}
-            animations={false}
-            className={index > 0 ? "absolute inset-0" : undefined}
-            style={{
-              opacity: each === pose ? 1 : 0,
-              transition: transition({
-                property: "opacity",
-                ms: MOTION.presencePoseFadeMs,
-                ease: MOTION_FADE_EASE,
-              }),
-            }}
-          />
-        ))}
-      </span>
+      <Pochi
+        pose={poseOf[state]}
+        lod={size === "mini" ? "mini" : "std"}
+        className={mascotVariants({ size })}
+        bodyClassName={cn(motion ? bodyAnimation[state] : breathing && stillBreath(state))}
+      />
     </span>
   );
 }

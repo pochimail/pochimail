@@ -23,11 +23,6 @@ for (const colorScheme of COLOR_SCHEMES) {
           "/connect",
           page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
         ],
-        [
-          "add-account",
-          "/connect?add=true",
-          page.getByRole("heading", { level: 1, name: copy("connect.title") }),
-        ],
         ["setup", "/setup", page.getByRole("button", { name: copy("setup.start") })],
       ];
       for (const [name, route, ready] of screens) {
@@ -54,14 +49,12 @@ for (const colorScheme of COLOR_SCHEMES) {
       await walkToSetup(page);
       await startChecking(page);
       await waitForScan(page);
-      // Onboarding drew Pochi's art at other sizes, and Linux's software raster scales the sidebar Pochi from whatever
-      // that left decoded. A reload starts the pictures from a fresh decode, like any later launch.
       await open("/overview");
       await waitForScan(page);
       const line = page.locator('[data-slot="scan-status-line"]');
       await expect.soft(page).toHaveScreenshot(`overview-${colorScheme}.png`);
       const screens: readonly [name: string, title: string][] = [
-        ["notifications", copy("type.notification")],
+        ["notifications", copy("nav.cleanUp")],
         ["documents", copy("documents.title")],
         ["activity", copy("activity.title")],
         ["settings", copy("settings.title")],
@@ -71,12 +64,20 @@ for (const colorScheme of COLOR_SCHEMES) {
           .getByRole("navigation", { name: copy("nav.label") })
           .getByRole("link", { name: title })
           .click();
-        await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+        if (name === "notifications")
+          await page.getByRole("main").locator('a[href^="/type/notification"]').first().click();
+        await expect(
+          name === "notifications"
+            ? page.getByRole("link", { name: copy("section.allMoves") })
+            : page.getByRole("heading", { level: 1, name: title }),
+        ).toBeVisible();
         if (name === "documents") await settledPages(page);
         if (name === "notifications") await settledSection(page);
-        // After the first minute the line says when it last checked: its words would change the picture.
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }
+      await page.getByRole("button", { name: copy("switcher.add") }).click();
+      await expect(page.getByRole("dialog", { name: copy("connect.title") })).toBeVisible();
+      await expect.soft(page).toHaveScreenshot(`add-account-${colorScheme}.png`, { mask: [line] });
       expect(problems).toEqual([]);
     } finally {
       await close();
@@ -97,9 +98,11 @@ for (const colorScheme of COLOR_SCHEMES) {
       await startChecking(page);
       await waitForScan(page);
       await checkWithNewMail(page, open, "/overview");
-      await expect(page.getByRole("region", { name: copy("new.ledger") })).toBeVisible({
-        timeout: 30_000,
-      });
+      await expect(
+        page
+          .getByRole("list", { name: copy("overview.glance.title") })
+          .getByText(copy("overview.glance.new"), { exact: false }),
+      ).toBeVisible({ timeout: 30_000 });
       const line = page.locator('[data-slot="scan-status-line"]');
       await expect.soft(page).toHaveScreenshot(`overview-new-${colorScheme}.png`, { mask: [line] });
       expect(problems).toEqual([]);

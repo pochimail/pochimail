@@ -17,13 +17,6 @@ export interface StoreMessagesRequest {
   readonly messages: readonly IncomingMessage[];
 }
 
-/**
- * Stores one fetched batch (the "sync" stage of the scan pipeline, which owns the cursor).
- * Same boundary rules as `RunIncrementalSync`: the provider is untrusted, so each message is
- * re-validated, foreign ones are dropped and the snippet is cut; a body is never stored (D11).
- * Rows and their event commit in ONE transaction; replaying a batch rewrites the same rows and
- * re-sends the same event id.
- */
 export class StoreMessages {
   constructor(private readonly deps: StoreMessagesDeps) {}
 

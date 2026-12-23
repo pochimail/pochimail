@@ -16,7 +16,6 @@ afterEach(() => {
 const write = (path: string, value: unknown) =>
   writeFileSync(path, typeof value === "string" ? value : JSON.stringify(value));
 
-/** A throwaway monorepo: one workspace per entry, `scripts` undefined for a workspace with no source. */
 function fixture(workspaces: Record<string, Record<string, string> | undefined>): string {
   const root = mkdtempSync(join(tmpdir(), "pochimail-gates-"));
   dirs.push(root);
@@ -35,11 +34,8 @@ function fixture(workspaces: Record<string, Record<string, string> | undefined>)
   return root;
 }
 
-// Each run spawns node, which spawns turbo six times (one dry run per gate): real process and file
-// I/O that takes 5 to 6 s on the macOS and Windows runners, so these tests get a longer timeout.
 const SPAWN_TIMEOUT_MS = 60_000;
 
-// Runs the real entry point (`pnpm gates`) from the fixture root, as CI runs it from the repo root.
 function assertGates(cwd: string) {
   return spawnSync(process.execPath, [script], {
     cwd,

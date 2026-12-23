@@ -24,9 +24,7 @@ export type UndoTarget =
 export type UndoOutcome =
   | { readonly status: "undone"; readonly actionId: ActionId }
   | { readonly status: "already-undone"; readonly actionId: ActionId }
-  /** Unsubscribe: the log says so, and nothing is sent. */
   | { readonly status: "irreversible"; readonly actionId: ActionId }
-  /** Only failed or refused entries: nothing was changed, so there is nothing to reverse. */
   | { readonly status: "not-applied"; readonly actionId: ActionId }
   | { readonly status: "failed"; readonly actionId: ActionId; readonly error: DomainError };
 
@@ -35,11 +33,6 @@ export interface UndoReport {
   readonly cancelled: boolean;
 }
 
-/**
- * Reverses applied actions using the inverse stored in the ActionLog, never state held in memory,
- * so it works from a fresh instance after a restart. A batch is undone newest-first. Entries
- * the provider fails to reverse stay `applied` (so undo can be retried) and the rest continue.
- */
 export class UndoAction {
   constructor(private readonly deps: UndoActionDeps) {}
 
@@ -66,10 +59,6 @@ export class UndoAction {
     return { ok: true, value: { outcomes, cancelled: false } };
   }
 
-  /**
-   * Reverses every `applied` entry of one action, newest first (a partially applied action has
-   * several). Entries already `undone` are skipped, so a retry continues where it stopped.
-   */
   private async undoOne(
     actionId: ActionId,
     entries: readonly ActionLog[],
@@ -119,7 +108,6 @@ export class UndoAction {
         ...base,
         outcome: "undone",
         command: result.value[0]?.command ?? inverse,
-        // Redo stays possible: the inverse of the undo is the original command.
         inverse: entry.command,
         irreversible: false,
       };

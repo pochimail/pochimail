@@ -1,10 +1,6 @@
 import type { WindowActivity, WindowActivityState } from "@pochimail/pipeline/window-activity";
 import { parseWindowActivityMessage } from "#shared/window-activity-message.ts";
 
-/**
- * The worker's `WindowActivity`, fed by the messages main sends. Until the first one arrives the window counts as
- * visible. A message that is not exactly the typed one is dropped and changes nothing.
- */
 export const createWindowActivity = (): WindowActivity & {
   receive(data: unknown): void;
 } => {

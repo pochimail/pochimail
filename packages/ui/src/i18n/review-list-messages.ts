@@ -1,4 +1,3 @@
-/** Sender row and confirmation copy shared by the sections, per locale. Plain objects, so the catalogs can spread it in. */
 export const reviewListMessages = {
   en: {
     "review.row.unknownSender": { text: "Unknown sender", params: [] },
@@ -8,10 +7,6 @@ export const reviewListMessages = {
     "review.row.emails": {
       text: "{count, plural, one {# email} other {# emails}}",
       params: ["count"],
-    },
-    "review.confirm.trash.undoNote": {
-      text: "Undo it from Activity while your provider keeps the Trash.",
-      params: [],
     },
     "review.row.kept": { text: "Kept", params: [] },
     "review.confirm.cancel": { text: "Cancel", params: [] },
@@ -37,10 +32,6 @@ export const reviewListMessages = {
       text: "{count, plural, one {# email} other {# emails}}",
       params: ["count"],
     },
-    "review.confirm.trash.undoNote": {
-      text: "Annulez depuis Activité tant que votre fournisseur garde la corbeille.",
-      params: [],
-    },
     "review.row.kept": { text: "Conservé", params: [] },
     "review.confirm.cancel": { text: "Annuler", params: [] },
     "review.failed": { text: "Je n’ai pas pu le faire. Rien n’a été perdu.", params: [] },
@@ -64,10 +55,6 @@ export const reviewListMessages = {
     "review.row.emails": {
       text: "{count, plural, other {# 件のメール}}",
       params: ["count"],
-    },
-    "review.confirm.trash.undoNote": {
-      text: "プロバイダーがゴミ箱を保持している間は、アクティビティから元に戻せます。",
-      params: [],
     },
     "review.row.kept": { text: "保持", params: [] },
     "review.confirm.cancel": { text: "キャンセル", params: [] },

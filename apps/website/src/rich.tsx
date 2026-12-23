@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 const INLINE = /\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)\]\((.+?)\)/g;
 
-/** Copy marks up only what the pages need: `**bold**`, `*italic*`, `` `code` `` and `[text](url)`. Everything else is plain text. */
 export function Rich({ text }: { readonly text: string }): ReactNode {
   const out: ReactNode[] = [];
   let last = 0;

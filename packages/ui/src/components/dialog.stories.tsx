@@ -51,6 +51,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Open: Story = { args: { defaultOpen: true } };
-// A dialog is portalled to <body>, outside any story wrapper: the theme comes from the toolbar global, not a `.dark` decorator.
 export const OpenDark: Story = { args: { defaultOpen: true }, globals: { theme: "dark" } };
 export const Closed: Story = {};

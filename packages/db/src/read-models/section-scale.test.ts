@@ -41,7 +41,9 @@ describe("a cleanup section on 100,000 messages", () => {
       }
       return { ms: samples.sort((a, b) => a - b)[2] as number, value };
     };
-    const totals = await time(() => facts.confidenceTotals(WS_A, [ACCOUNT_1], section));
+    const totals = await time(() =>
+      facts.confidenceTotals(WS_A, [ACCOUNT_1], { ...section, except: [] }),
+    );
     const page = await time(() =>
       facts.senderGroups(WS_A, ACCOUNT_1, {
         ...section,

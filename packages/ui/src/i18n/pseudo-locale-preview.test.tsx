@@ -11,7 +11,6 @@ describe("pseudo-locale story (P13)", () => {
     );
     expect(container.textContent).toMatch(/[äëïöüÿ]/u);
     expect(container.textContent?.length).toBeGreaterThan(120);
-    // jsdom has no layout: these classes are what make the 320px story wrap instead of overflow.
     expect(container.querySelector('[data-slot="status-strip"] .break-words')).not.toBeNull();
     expect(container.querySelector('[data-slot="recommendation-row"] .min-w-0')).not.toBeNull();
     expect(container.querySelector('[data-slot="recommendation-row"] .break-words')).not.toBeNull();

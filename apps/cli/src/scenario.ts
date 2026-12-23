@@ -38,19 +38,15 @@ import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import { createScanPipeline } from "@pochimail/workflows/jobs/scan-pipeline";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 
-/** Same seed as the eval gate, so the demo and the eval describe the same mailbox. */
 export const SEED = 20261117;
 const PAGE_SIZE = 100;
 
 export interface ScenarioOptions {
   readonly scale: MailboxScale;
-  /** Pause the scan after this many fetched batches, then resume it (proves pause/resume). */
   readonly pauseAfterBatches?: number;
-  /** Test seam: wraps the classifier (e.g. to make a stage fail). */
   readonly wrapClassifier?: (classifier: Classifier) => Classifier;
 }
 
-/** The cleanup summary with every category and signal kind present (0 when none), as the report prints it. */
 type ScenarioSummary = Omit<MailboxSummary, "categories" | "signals"> & {
   readonly categories: Readonly<Record<EmailType, number>>;
   readonly signals: Readonly<Record<SignalKind, number>>;
@@ -65,23 +61,16 @@ export interface ScenarioResult {
     readonly deadLettered: number;
   };
   readonly summary: ScenarioSummary;
-  /** What was proposed; every suggestion is approved as an archive of its messages. */
   readonly suggestions: { readonly archive: number; readonly unsubscribe: number };
   readonly applied: readonly ApplyOutcome[];
   readonly undone: readonly UndoOutcome[];
-  /** Apply really changed the mailbox (guards a vacuous undo check). */
   readonly changedByApply: boolean;
-  /** The mailbox as the provider sees it is identical before apply and after undo. */
   readonly mailboxRestored: boolean;
   readonly eval: EvalReport;
 }
 
 const live = () => new AbortController().signal;
 
-/**
- * Composition root of the M1 demo: fixture mailbox + in-memory adapters + domain use cases and workflows.
- * Wiring only; every decision is made by the domain packages and `packages/workflows`.
- */
 export async function runScenario(options: ScenarioOptions): Promise<ScenarioResult> {
   const mailbox = generateMailbox({ seed: SEED, scale: options.scale });
   const labels = new Map<string, EmailType>(
@@ -102,7 +91,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
   let deferred = 0;
   let deadLettered = 0;
 
-  // 1. sync -> classify -> signals, as one pausable pipeline per account.
   for (const fixture of mailbox.accounts) {
     const accountId = unwrap(AccountId(fixture.id));
     const account: Account = {
@@ -122,7 +110,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
       pageSize: PAGE_SIZE,
     });
     providers.set(accountId, fixtureProvider);
-    // Threads and sender stats are not produced by sync yet (M2): seed them from the fixture.
     await seedContext(
       uow,
       readMailbox(fixture.mbox, { accountId: fixture.id, workspaceId: mailbox.workspaceId }).map(
@@ -177,7 +164,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
     >,
   };
 
-  // 2. suggestions, then apply the reversible ones with the user's approval, then undo.
   const propose = new ProposeSuggestions({ uow, clock });
   const archive = new Map<
     AccountId,
@@ -188,8 +174,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
   for (const accountId of accountIds) {
     const items: { action: Action; categories: EmailType[]; confidence: number }[] = [];
     for (const s of unwrap(await propose.execute({ workspaceId, accountId }, live()))) {
-      // The demo user approves every suggestion as an archive of its messages. Unsubscribe is
-      // never sent: it cannot be undone, so it stays a suggestion for the user (brief §2).
       if (s.recommendation.kind === "unsubscribe") unsubscribe += 1;
       else archiveCount += 1;
       const categories: EmailType[] = [];
@@ -231,8 +215,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
           authorization: {
             autonomy: "suggest" as const,
             categories,
-            // Protection is decided from signals when suggestions are proposed (ADR 0012), not here.
-            // Autopilot does not do that yet (#270): it must not be enabled before #270 lands.
             protectedCategories: [],
             confidence,
             userConfirmed: true,
@@ -268,7 +250,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
   };
 }
 
-/** The mailbox as each provider sees it (archived, labels, handled, unsubscribed), as one string. */
 async function mailboxState(
   uow: UnitOfWork,
   workspaceId: WorkspaceId,

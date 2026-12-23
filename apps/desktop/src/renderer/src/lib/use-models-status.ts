@@ -4,7 +4,6 @@ import type { ModelsStatus } from "#shared/models-status.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
-/** The status of the models, kept fresh by the worker's `ModelsStatusChanged` event. */
 export function useModelsStatus(): ModelsStatus | undefined {
   const client = useWorkerClient();
   const queryClient = useQueryClient();

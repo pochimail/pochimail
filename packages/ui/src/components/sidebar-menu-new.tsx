@@ -1,7 +1,6 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
-/** A sidebar item's "+n" in sage beside its count: what came in since the last check. Rises in once; hidden below 960px with the count. */
 function SidebarMenuNew({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span

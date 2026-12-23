@@ -9,7 +9,6 @@ import { createCachingClassifier } from "./cache.ts";
 
 const signal = createCancelSource().signal;
 
-/** The fake engine, counting how many messages it was really asked to infer. */
 const countingEngine = () => {
   const engine = createFakeClassifier();
   let inferred = 0;
@@ -22,7 +21,6 @@ const countingEngine = () => {
   return { classifier, engine, inferred: () => inferred };
 };
 
-/** `count` messages of `templates` distinct contents: the same template twice differs only by id, thread and date. */
 const mailbox = (count: number, templates: number) =>
   Array.from({ length: count }, (_, n) =>
     makeMessage(n, {

@@ -9,7 +9,6 @@ afterEach(async () => {
   for (const kit of kits.splice(0)) await kit.cleanup();
 });
 
-/** Connected accounts over real IPC, each with three scanned messages and the sync events it sees. */
 const connected = async (addresses: readonly string[]) => {
   const kit = await createSyncKit(addresses.length);
   kits.push(kit);
@@ -141,7 +140,6 @@ describe("sync.now over the real IPC layer", () => {
       ]),
     );
     const manual = client.call("sync.now", { accountId: id });
-    // Answered after the manual request reached the worker, which is already waiting on the poll's run.
     await client.call("sync.status", { accountIds: [id] });
     release();
     const [, joined] = await Promise.all([polling, manual]);
@@ -187,7 +185,6 @@ describe("sync.now over the real IPC layer", () => {
       if (result.status === "rate-limited") {
         const limited = resultOf(outcome, id);
         expect(limited?.status === "rate-limited" && limited.resumeAt).toBeGreaterThan(0);
-        // Asking again before it resumes does not call the provider.
         const calls = kit.gmails[0]?.requests().length;
         expect(resultOf(await client.call("sync.now", { accountId: id }), id)).toEqual(limited);
         expect(kit.gmails[0]?.requests().length).toBe(calls);

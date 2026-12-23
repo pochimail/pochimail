@@ -8,11 +8,9 @@ import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
 import { senderDomain, senderName } from "./sender-name.ts";
 
-/** What a screen shows of a message: who sent it, never what it says. Fetched live by id and never stored (ADR 0014). */
 export interface DisplayFields {
   readonly id: string;
   readonly sender: string;
-  /** The sender's registrable domain, for grouping. */
   readonly domain: string;
 }
 
@@ -22,7 +20,6 @@ function decode(data: string): string {
   return Buffer.from(data, "base64url").toString("utf8");
 }
 
-/** The first text/plain part, else the first text/html part with its tags dropped. */
 function textOf(part: GmailPart): string | null {
   const parts: GmailPart[] = [part];
   const queue = [...parts];
@@ -37,7 +34,6 @@ function textOf(part: GmailPart): string | null {
   return html;
 }
 
-/** Live reads for display: a message body, and who sent a message by id. */
 export class GmailDisplay {
   constructor(private readonly client: GmailClient) {}
 
@@ -55,7 +51,6 @@ export class GmailDisplay {
     return text === null ? err(new ProviderFailed("Message has no text")) : ok(text);
   }
 
-  /** Who sent each message, a few messages at a time; a message that no longer exists is left out. */
   async fields(
     ids: readonly string[],
     signal: CancelSignal,

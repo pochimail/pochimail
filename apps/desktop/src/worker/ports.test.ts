@@ -54,7 +54,7 @@ describe("worker port switching", () => {
     createRpcClient(fromDomPort(first.port1)).subscribe("app.events", undefined, () => {});
     await vi.waitFor(() => expect(live.size).toBe(1));
 
-    connect(); // the reload
+    connect();
     expect(stop).toHaveBeenCalledTimes(1);
     expect(live.size).toBe(0);
     for (const channel of channels) {

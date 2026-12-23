@@ -1,7 +1,6 @@
 import { formatSummary, problems } from "./format.ts";
 import { runScenario, type ScenarioOptions } from "./scenario.ts";
 
-/** Datasets the command knows. `fixtures/mock` is the 1 % mock mailbox; `--scale full` is brief §6 whole. */
 const DATASETS = ["fixtures/mock"];
 
 export async function main(

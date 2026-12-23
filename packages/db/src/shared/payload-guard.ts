@@ -1,11 +1,9 @@
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 
-/** Outbox and job payloads carry ids, cursors and enums, never mail content (D11, ADR 0009). */
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const FORBIDDEN_WORDS = new Set(["body", "html", "text", "attachment", "attachments"]);
 
-/** Splits `bodyText`, `html_body` or `Attachment-Name` into lowercase words. */
 const words = (key: string) =>
   key
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -20,7 +18,6 @@ function forbiddenKey(value: unknown, depth = 0): boolean {
   );
 }
 
-/** `ok(json)` when the payload is small and has no mail-content key; the message never echoes content. */
 export function guardPayload(payload: unknown): Result<string, StorageError> {
   let json: string;
   try {
@@ -39,7 +36,6 @@ export function guardPayload(payload: unknown): Result<string, StorageError> {
   return ok(json);
 }
 
-/** The `accountId` a payload names (events and jobs carry it), so account removal can purge them. */
 export function accountIdOf(payload: unknown): string | null {
   const id =
     typeof payload === "object" && payload !== null && "accountId" in payload

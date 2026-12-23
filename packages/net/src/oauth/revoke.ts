@@ -13,15 +13,9 @@ const OAUTH_PROVIDER_OF: Readonly<Record<ProviderKind, "google" | "microsoft" | 
 
 export interface OAuthRevokerOptions {
   readonly fetch: FetchLike;
-  /** Test seam: provider configs whose revocation endpoint is a local fake. */
   readonly configs?: Partial<Readonly<Record<"google" | "microsoft", OAuthProviderConfig>>>;
 }
 
-/**
- * Revokes an account's credential at the provider when the account is removed (ADR 0007).
- * Google has a revocation endpoint (network.md H3). Microsoft identity platform v2.0 documents
- * no per-app user-token revocation endpoint, so removal is local for Microsoft (network.md H5).
- */
 export const createOAuthRevoker = (options: OAuthRevokerOptions): CredentialRevoker => ({
   revoke: async (
     provider: ProviderKind,
@@ -38,7 +32,6 @@ export const createOAuthRevoker = (options: OAuthRevokerOptions): CredentialRevo
     } catch {
       return err(signal.aborted ? new Cancelled() : new Offline());
     }
-    // 400/401/404: the token was already invalid or unknown, which is the same end state.
     if (response.ok || [400, 401, 404].includes(response.status)) return ok(undefined);
     return response.status >= 500 ? err(new Offline()) : err(new ProviderFailed("Revoke failed"));
   },

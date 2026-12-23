@@ -4,7 +4,6 @@ import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { IssuerRow } from "./documents-view.ts";
 
-/** The issuers of one kind in one year (the newest year without one), a page at a time. */
 export function useDocumentIssuers(options: {
   readonly accountIds: readonly string[];
   readonly kind: DocumentKind | undefined;

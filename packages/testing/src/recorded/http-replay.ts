@@ -2,8 +2,6 @@ import type { Clock } from "@pochimail/kernel/clock";
 import { z } from "zod";
 import { assertScrubbed } from "./scrub.ts";
 
-// DEV/TEST ONLY. A recording is plain JSON: synthetic traffic in the shape a provider sends.
-
 const entrySchema = z.object({
   request: z.object({
     method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]),
@@ -15,7 +13,6 @@ const entrySchema = z.object({
       headers: z.record(z.string(), z.string()).optional(),
       body: z.string(),
     }),
-    /** The socket dies before any response: what a dropped connection looks like to `fetch`. */
     z.object({ drop: z.literal(true) }),
   ]),
 });
@@ -27,13 +24,11 @@ export const recordingSchema = z.object({
 export type Recording = z.infer<typeof recordingSchema>;
 export type RecordedEntry = z.infer<typeof entrySchema>;
 
-/** Parses and scrubs a recording read from disk; throws on a malformed or unscrubbed one. */
 export function loadRecording(name: string, json: string): Recording {
   assertScrubbed(name, json);
   return recordingSchema.parse(JSON.parse(json));
 }
 
-/** What the egress `HttpClient` transport (`Fetch`) needs back; structurally the same type. */
 export interface ReplayResponse {
   readonly status: number;
   readonly ok: boolean;
@@ -52,26 +47,17 @@ export interface ReplayRequestRecord {
 }
 
 export interface HttpReplay {
-  /** Plug into `createHttpClient({ fetch })`: replay never bypasses the egress allow-list. */
   readonly fetch: ReplayFetch;
-  /** Every request that reached the transport, in order. */
   requests(): readonly ReplayRequestRecord[];
-  /** Requests no entry covered; each also failed loudly with a thrown error. */
   unmatched(): readonly ReplayRequestRecord[];
 }
 
-/** Query parameters sorted, so recording order never decides a match. */
 const keyOf = (method: string, rawUrl: string): string => {
   const url = new URL(rawUrl);
   url.searchParams.sort();
   return `${method} ${url.origin}${url.pathname}${url.search}`;
 };
 
-/**
- * Serves a recording. Entries sharing a request are answered in order and the last one repeats,
- * so `[429, 200]` scripts a throttle followed by recovery. An unrecorded request throws rather
- * than answering 404, so a drifting adapter fails the test instead of passing on a made-up reply.
- */
 export function createHttpReplay(recording: Recording): HttpReplay {
   const queues = new Map<string, RecordedEntry["response"][]>();
   for (const entry of recording.entries) {
@@ -118,9 +104,7 @@ const json = (
   body: JSON.stringify(body),
 });
 
-/** Scripted provider failures, ready to splice into a recording as `response`. */
 export const scripts = {
-  /** 429 with `Retry-After` in seconds. */
   throttled: (retryAfterSeconds: number) =>
     json(
       429,
@@ -129,7 +113,6 @@ export const scripts = {
         "retry-after": String(retryAfterSeconds),
       },
     ),
-  /** 429 with `Retry-After` as an HTTP-date computed from the injected clock (never the real one). */
   throttledUntil: (clock: Clock, retryAfterSeconds: number) =>
     json(
       429,
@@ -138,9 +121,7 @@ export const scripts = {
         "retry-after": new Date(clock.now().getTime() + retryAfterSeconds * 1000).toUTCString(),
       },
     ),
-  /** 429 with no `Retry-After`: the caller must back off on its own. */
   throttledWithoutHint: () => json(429, { error: { code: 429, message: "Rate limit exceeded" } }),
-  /** An expired cursor: Gmail answers 404 for a pruned history id, Graph 410 for a stale delta token. */
   expiredCursor: (status: 404 | 410 = 404) =>
     json(status, { error: { code: status, message: "Requested entity was not found." } }),
   droppedConnection: () => ({ drop: true as const }),

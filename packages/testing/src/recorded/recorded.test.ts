@@ -37,7 +37,6 @@ describe("scrubber", () => {
   });
 
   it("finds nothing in the generated mailbox or its recordings (guards the generator leaking real data)", () => {
-    // Decoded content: base64 transfer encoding of plain text would otherwise look like a token.
     for (const a of small.accounts) assertScrubbed(a.id, JSON.stringify(readMailbox(a.mbox, ids)));
     const messages = readMailbox(account.mbox, ids);
     assertScrubbed("gmail", JSON.stringify(gmailRecording(messages)));

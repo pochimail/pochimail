@@ -24,10 +24,6 @@ const signal = (n: number, kind: string, confidence: number) => ({
   detectedAt: "2026-01-01T00:00:00.000Z",
 });
 
-/**
- * 1 waits for a reply; 2 waits and is from an important sender (the oldest waiting); 3 has a deadline; 4 is from an
- * important sender; 5 only guesses it waits; 6 waits but is archived; 7 waits but has no decision; 8 has a document.
- */
 const MAIL: readonly [number, string, string][] = [
   [1, "personal", "2026-01-03T00:00:00.000Z"],
   [2, "personal", "2026-01-02T00:00:00.000Z"],
@@ -120,7 +116,6 @@ const attentionChecks: readonly Check<H>[] = [
   }),
 ];
 
-/** The Overview's attention counts against the review lists, shared by both stores. */
 export function attentionContract(make: () => H | Promise<H>): void {
   registerContract("Attention contract", attentionChecks, make);
 }

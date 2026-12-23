@@ -30,7 +30,6 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
     jobs: [...jobs],
     stopped: 0,
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
-    // Every screen that listens gets the event (the AI model section listens too).
     listeners: [] as ((event: EventOf<"app.events">) => void)[],
     appEvents: (event: EventOf<"app.events">) => {
       for (const send of state.listeners) send(event);
@@ -43,7 +42,6 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
-      "device.name": () => "device" as const,
       "accounts.list": () => [
         { id: "a1", provider: "google" as const, displayName: "a@example.test" },
       ],

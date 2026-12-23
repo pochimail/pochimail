@@ -51,7 +51,6 @@ describe("generateMailbox", () => {
     expect(labels.totals.documents).toBe(MOCK_DATASET.documents);
     const count = (kind: string) =>
       labels.messages.filter((m) => m.signals.includes(kind as never)).length;
-    // An unanswered recent message from an important person also waits on the owner.
     expect(count("needs-reply")).toBe(MOCK_DATASET.peopleWaiting + MOCK_DATASET.newFromImportant);
     expect(count("time-sensitive")).toBe(MOCK_DATASET.deadlinesThisWeek);
     expect(count("important-sender")).toBe(MOCK_DATASET.newFromImportant);
@@ -90,7 +89,6 @@ describe("generateMailbox", () => {
     );
     expect(ja?.body).toMatch(/[぀-ヿ一-鿿]/);
     expect(fr).toBeDefined();
-    // The newsletter template has a body line starting with "From ": it must not split the message.
     expect(read.some((m) => m.body.split("\n").some((l) => l.startsWith("From ")))).toBe(true);
     const perThread = new Map<string, number>();
     for (const l of small.labels.messages)

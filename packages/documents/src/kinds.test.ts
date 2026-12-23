@@ -91,7 +91,6 @@ describe("where each kind is saved", () => {
         sha256: "a".repeat(64),
         destination: "/old",
         path: null,
-        tidyRun: null,
         savedAt: "2026-01-01T00:00:00.000Z",
       }),
     );
@@ -286,7 +285,6 @@ describe("reading a saved document back", () => {
         sha256: "a".repeat(64),
         destination: "/docs",
         path,
-        tidyRun: null,
         savedAt: "2026-01-01T00:00:00.000Z",
       }),
     );

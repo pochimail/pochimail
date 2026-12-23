@@ -1,4 +1,3 @@
-/** Documents screen copy: issuers, months, details and the save confirmation per locale. Plain objects, so the catalogs can spread it in. */
 export const documentsIssuerMessages = {
   en: {
     "documents.issuers.title": { text: "By issuer", params: [] },
@@ -10,7 +9,11 @@ export const documentsIssuerMessages = {
       text: "{count, plural, one {# document} other {# documents}}",
       params: ["count"],
     },
-    "documents.issuer.onlyInGmail": { text: "{count, number} only in Gmail", params: ["count"] },
+    "documents.issuer.onlyIn": {
+      text: "{count, number} only in {mailbox}",
+      params: ["count", "mailbox"],
+    },
+    "documents.issuer.wait": { text: "Wait", params: [] },
     "documents.issuer.allSaved": { text: "All saved", params: [] },
     "documents.issuer.save": { text: "Save {count, number}", params: ["count"] },
     "documents.issuer.save.for": {
@@ -19,7 +22,7 @@ export const documentsIssuerMessages = {
     },
     "documents.months.header": { text: "{year} by month", params: ["year"] },
     "documents.legend.saved": { text: "Saved", params: [] },
-    "documents.legend.missing": { text: "Only in Gmail", params: [] },
+    "documents.legend.missing": { text: "Only in {mailbox}", params: ["mailbox"] },
     "documents.legend.none": { text: "None that month", params: [] },
     "documents.issuer.pick": { text: "Show the details of {issuer}", params: ["issuer"] },
     "documents.months.mark.none": { text: "{month} · nothing", params: ["month"] },
@@ -28,11 +31,10 @@ export const documentsIssuerMessages = {
       params: ["month", "count"],
     },
     "documents.months.mark.missing": {
-      text: "{month} · {count, plural, one {# document} other {# documents}} · {missing, number} only in Gmail",
-      params: ["month", "count", "missing"],
+      text: "{month} · {count, plural, one {# document} other {# documents}} · {missing, number} only in {mailbox}",
+      params: ["month", "count", "missing", "mailbox"],
     },
     "documents.pane.title": { text: "Details", params: [] },
-    "documents.pane.pick": { text: "Pick an issuer to see its details.", params: [] },
     "documents.details.kind": { text: "Kind", params: [] },
     "documents.details.newest": { text: "Newest", params: [] },
     "documents.details.size": { text: "Size", params: [] },
@@ -62,10 +64,11 @@ export const documentsIssuerMessages = {
       text: "{count, plural, one {# document} other {# documents}}",
       params: ["count"],
     },
-    "documents.issuer.onlyInGmail": {
-      text: "{count, number} seulement dans Gmail",
-      params: ["count"],
+    "documents.issuer.onlyIn": {
+      text: "{count, number} seulement dans {mailbox}",
+      params: ["count", "mailbox"],
     },
+    "documents.issuer.wait": { text: "En attente", params: [] },
     "documents.issuer.allSaved": { text: "Tout est enregistré", params: [] },
     "documents.issuer.save": { text: "Enregistrer {count, number}", params: ["count"] },
     "documents.issuer.save.for": {
@@ -74,7 +77,7 @@ export const documentsIssuerMessages = {
     },
     "documents.months.header": { text: "{year} mois par mois", params: ["year"] },
     "documents.legend.saved": { text: "Enregistré", params: [] },
-    "documents.legend.missing": { text: "Seulement dans Gmail", params: [] },
+    "documents.legend.missing": { text: "Seulement dans {mailbox}", params: ["mailbox"] },
     "documents.legend.none": { text: "Rien ce mois-là", params: [] },
     "documents.issuer.pick": { text: "Voir le détail de {issuer}", params: ["issuer"] },
     "documents.months.mark.none": { text: "{month} · rien", params: ["month"] },
@@ -83,11 +86,10 @@ export const documentsIssuerMessages = {
       params: ["month", "count"],
     },
     "documents.months.mark.missing": {
-      text: "{month} · {count, plural, one {# document} other {# documents}} · {missing, number} seulement dans Gmail",
-      params: ["month", "count", "missing"],
+      text: "{month} · {count, plural, one {# document} other {# documents}} · {missing, number} seulement dans {mailbox}",
+      params: ["month", "count", "missing", "mailbox"],
     },
     "documents.pane.title": { text: "Détails", params: [] },
-    "documents.pane.pick": { text: "Choisissez un émetteur pour voir le détail.", params: [] },
     "documents.details.kind": { text: "Type", params: [] },
     "documents.details.newest": { text: "Plus récent", params: [] },
     "documents.details.size": { text: "Taille", params: [] },
@@ -114,7 +116,11 @@ export const documentsIssuerMessages = {
     "documents.issuers.empty": { text: "{year}年にこの種類の書類はありません。", params: ["year"] },
     "documents.year.label": { text: "年", params: [] },
     "documents.issuer.meta": { text: "書類 {count, plural, other {#件}}", params: ["count"] },
-    "documents.issuer.onlyInGmail": { text: "Gmailのみ {count, number}件", params: ["count"] },
+    "documents.issuer.onlyIn": {
+      text: "{mailbox}のみ {count, number}件",
+      params: ["count", "mailbox"],
+    },
+    "documents.issuer.wait": { text: "待機中", params: [] },
     "documents.issuer.allSaved": { text: "すべて保存済み", params: [] },
     "documents.issuer.save": { text: "{count, number}件を保存", params: ["count"] },
     "documents.issuer.save.for": {
@@ -123,7 +129,7 @@ export const documentsIssuerMessages = {
     },
     "documents.months.header": { text: "{year}年の月別", params: ["year"] },
     "documents.legend.saved": { text: "保存済み", params: [] },
-    "documents.legend.missing": { text: "Gmailのみ", params: [] },
+    "documents.legend.missing": { text: "{mailbox}のみ", params: ["mailbox"] },
     "documents.legend.none": { text: "その月はなし", params: [] },
     "documents.issuer.pick": { text: "{issuer}の詳細を表示", params: ["issuer"] },
     "documents.months.mark.none": { text: "{month} · なし", params: ["month"] },
@@ -132,11 +138,10 @@ export const documentsIssuerMessages = {
       params: ["month", "count"],
     },
     "documents.months.mark.missing": {
-      text: "{month} · 書類 {count, plural, other {#件}} · Gmailのみ {missing, number}件",
-      params: ["month", "count", "missing"],
+      text: "{month} · 書類 {count, plural, other {#件}} · {mailbox}のみ {missing, number}件",
+      params: ["month", "count", "missing", "mailbox"],
     },
     "documents.pane.title": { text: "詳細", params: [] },
-    "documents.pane.pick": { text: "発行元を選ぶと、詳細を表示します。", params: [] },
     "documents.details.kind": { text: "種類", params: [] },
     "documents.details.newest": { text: "最新", params: [] },
     "documents.details.size": { text: "サイズ", params: [] },

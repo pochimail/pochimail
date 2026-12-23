@@ -12,7 +12,6 @@ export const POLICY_DENIAL_REASONS = [
 ] as const;
 export type PolicyDenialReason = (typeof POLICY_DENIAL_REASONS)[number];
 
-/** An action refused by policy. `reason` is a closed set, safe to log. */
 export class PolicyDenied extends DomainError {
   readonly reason: PolicyDenialReason;
 

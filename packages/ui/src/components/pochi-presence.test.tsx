@@ -12,52 +12,82 @@ function stage(props: PochiPresenceProps, animations = true) {
     </MotionProvider>,
   );
   const root = container.querySelector<HTMLElement>('[data-slot="pochi-presence"]');
-  const body = container.querySelector<HTMLElement>('[data-slot="pochi-presence-body"]');
-  const shown = [...container.querySelectorAll<HTMLElement>('[data-slot="mascot"]')]
-    .filter((mascot) => mascot.style.opacity === "1")
-    .map((mascot) => mascot.dataset.pose);
-  return { container, root, body, shown };
+  const body = container.querySelector('[data-slot="pochi-body"]');
+  const loops = body?.getAttribute("class")?.match(/animate-[\w-]+/g) ?? [];
+  const shadow = container.querySelector('[data-layer="shadow"]');
+  const shown = container.querySelector<SVGElement>('[data-slot="pochi"]')?.dataset.pose;
+  return { container, root, body, loops, shadow, shown };
 }
 
 describe("PochiPresence states", () => {
   // Guards: a state that shows the wrong pose or loses its motion.
   it.each([
-    ["idle", "default", "animate-presence-breathe"],
+    ["idle", "idle", "animate-presence-breathe"],
     ["thinking", "reading", "animate-presence-sway"],
     ["celebrate", "happy", "animate-presence-hop"],
-    ["sleepy", "happy", "animate-presence-breathe-slow"],
+    ["sleepy", "sleepy", "animate-presence-breathe-slow"],
+    ["signedOut", "signedout", "animate-presence-breathe"],
+    ["offline", "offline", "animate-presence-breathe-slow"],
+    ["docs", "docs", "animate-presence-breathe"],
   ] as const)("%s shows the %s pose and plays %s", (state, pose, animation) => {
-    const { body, shown } = stage({ state });
-    expect(shown).toEqual([pose]);
-    expect(body?.className).toContain(animation);
+    const { loops, shown } = stage({ state });
+    expect(shown).toBe(pose);
+    expect(loops).toEqual([animation]);
+  });
+
+  // Guards: the ground shadow hopping and breathing with the body instead of staying on the ground.
+  it("keeps the shadow on the ground while the body hops", () => {
+    const { root, body, shadow } = stage({ state: "celebrate" });
+    expect(shadow).not.toBeNull();
+    expect(body?.contains(shadow ?? null)).toBe(false);
+    expect(root?.contains(shadow ?? null)).toBe(true);
+    expect(root?.dataset.animated).toBe("true");
   });
 
   it("rests as idle without a state", () => {
     expect(stage({}).root?.dataset.state).toBe("idle");
   });
 
-  // Guards: the lean going unbounded or toward the wrong side, and the cross-fade replaced by a swap.
-  it("leans toward what he talks about, within 11 degrees, and fades poses", () => {
-    expect(stage({ state: "lookToward", lean: -6 }).root?.style.transform).toBe("rotate(-6deg)");
+  // Guards: the lean going unbounded, toward the wrong side, or doubled by the lean row's own tilt.
+  it("leans toward what he talks about, within 11 degrees, with the lean pose", () => {
+    const left = stage({ state: "lookToward", lean: -6 });
+    expect(left.root?.style.transform).toBe("rotate(-6deg)");
+    expect(left.root?.style.getPropertyValue("--pochi-tilt")).toBe("none");
+    expect(left.shown).toBe("lean");
     expect(stage({ state: "lookToward", lean: 40 }).root?.style.transform).toBe("rotate(11deg)");
-    const { container } = stage({ state: "thinking" });
-    const layers = [...container.querySelectorAll<HTMLElement>('[data-slot="mascot"]')];
-    expect(layers).toHaveLength(3);
-    expect(layers.every((layer) => layer.style.transition.startsWith("opacity "))).toBe(true);
   });
 
-  // Guards: the sleepy tilt or the celebrate hop playing for people who asked for no motion.
-  it.each(["thinking", "celebrate", "sleepy"] as const)(
-    "%s is upright and still with Animations off, and only the pose fades",
-    (state) => {
-      const { root, body } = stage({ state }, false);
-      expect(body?.className).not.toMatch(/animate-/);
+  // Guards: a state change that remounts the drawing instead of cross-fading inside it.
+  it("keeps one drawing across state changes", () => {
+    const ui = (state: "idle" | "thinking") => (
+      <MotionProvider animations>
+        <PochiPresence state={state} />
+      </MotionProvider>
+    );
+    const { container, rerender } = render(ui("idle"));
+    const svg = container.querySelector('[data-slot="pochi"]');
+    rerender(ui("thinking"));
+    expect(container.querySelector('[data-slot="pochi"]')).toBe(svg);
+    expect(svg?.getAttribute("data-pose")).toBe("reading");
+  });
+
+  // Guards: the sleepy tilt, the celebrate hop or a slow eased pose swap playing for people who asked for no motion, or Pochi no longer breathing.
+  it.each([
+    ["thinking", "animate-presence-breathe"],
+    ["celebrate", "animate-presence-breathe"],
+    ["sleepy", "animate-presence-breathe-slow"],
+  ] as const)(
+    "%s is upright with Animations off, only breathes, and only the pose fades",
+    (state, breath) => {
+      const { root, loops } = stage({ state }, false);
+      expect(loops).toEqual([breath]);
       expect(root?.style.transform).toBe("");
+      expect(root?.style.getPropertyValue("--pochi-tilt")).toBe("none");
       expect(root?.dataset.animated).toBe("false");
     },
   );
 
-  it("is still under prefers-reduced-motion", () => {
+  it("only breathes under prefers-reduced-motion", () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
         ({
@@ -67,8 +97,8 @@ describe("PochiPresence states", () => {
           removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     );
-    const { root, body } = stage({ state: "sleepy" });
-    expect(body?.className).not.toMatch(/animate-/);
+    const { root, loops } = stage({ state: "celebrate" });
+    expect(loops).toEqual(["animate-presence-breathe"]);
     expect(root?.style.transform).toBe("");
   });
 });

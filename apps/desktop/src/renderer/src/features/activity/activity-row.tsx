@@ -1,8 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
+import { ScanProgress } from "@pochimail/ui/components/scan-progress";
 import { segmentVariants } from "@pochimail/ui/components/storage-bar";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Archive, Lock, MailX, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
 export type ActivityEntry = OutputOf<"activity.list">["entries"][number];
@@ -25,7 +27,6 @@ const ICON = {
   other: Archive,
 } as const;
 
-/** Some or all of it did not go through, or its undo did not: the row asks for a look. */
 const needsLook = (entry: ActivityEntry) =>
   entry.outcome === "partial" || entry.outcome === "failed" || entry.undoFailed;
 
@@ -61,7 +62,43 @@ const detailOf = (entry: ActivityEntry, t: T): string => {
     : t("activity.restored.detail");
 };
 
-/** What stands at the end of a row: Undo for what changed, or why there is none. */
+function Final({ children }: { readonly children: string }) {
+  return (
+    <span className="flex items-center gap-1 text-caption whitespace-nowrap text-muted-foreground">
+      <Lock aria-hidden="true" className="size-3.5" />
+      {children}
+    </span>
+  );
+}
+
+function UndoEnd({
+  entry,
+  busy,
+  onUndo,
+}: {
+  readonly entry: ActivityEntry;
+  readonly busy: boolean;
+  readonly onUndo: () => void;
+}) {
+  const t = useT();
+  const undoArchive = entry.unsubscribed > 0 && entry.kind === "archive";
+  return (
+    <>
+      {entry.unsubscribed > 0 ? <Final>{t("activity.unsubscribeFinal")}</Final> : null}
+      <Button
+        variant={undoArchive ? "ghost" : "secondary"}
+        size="sm"
+        disabled={busy}
+        onClick={onUndo}
+      >
+        {entry.outcome === "partial"
+          ? t("activity.undoCount", { count: entry.changedCount })
+          : t(undoArchive ? "activity.undoArchive" : "action.undo")}
+      </Button>
+    </>
+  );
+}
+
 function Trailing({
   entry,
   busy,
@@ -72,41 +109,25 @@ function Trailing({
   readonly onUndo: () => void;
 }) {
   const t = useT();
-  if (entry.undo === "available")
-    return (
-      <>
-        {entry.unsubscribed > 0 ? (
-          <span className="flex items-center gap-1.5 text-ui text-muted-foreground">
-            <Lock aria-hidden="true" className="size-3.5" />
-            {t("activity.unsubscribeFinal")}
-          </span>
-        ) : null}
-        <Button variant="secondary" size="sm" disabled={busy} onClick={onUndo}>
-          {entry.outcome === "partial"
-            ? t("activity.undoCount", { count: entry.changedCount })
-            : t("action.undo")}
-        </Button>
-      </>
-    );
   if (entry.undo === "irreversible")
     return (
-      <span className="flex items-center gap-1.5 text-ui font-semibold">
-        <Lock aria-hidden="true" className="size-3.5" />
-        {t("activity.cantUndo")}
-      </span>
+      <Final>
+        {t(entry.kind === "unsubscribe" ? "activity.unsubscribeFinal" : "activity.cantUndo")}
+      </Final>
     );
   if (entry.outcome === "undone")
     return <span className="text-ui font-semibold">{t("activity.undone")}</span>;
-  if (entry.outcome === "applied")
-    return <span className="text-ui text-muted-foreground">{t("activity.undoUnavailable")}</span>;
-  return null;
+  if (entry.undo === "unavailable")
+    return entry.outcome === "applied" ? (
+      <span className="text-ui text-muted-foreground">{t("activity.undoUnavailable")}</span>
+    ) : null;
+  return <UndoEnd entry={entry} busy={busy} onUndo={onUndo} />;
 }
 
-/** Changed solid, not changed hatched: the title says the same in words, so the meter is not read. */
 function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
   const rest = entry.messageCount - entry.changedCount;
   return (
-    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @tablet:flex">
+    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @desktop:flex">
       {entry.changedCount > 0 ? (
         <span
           className={cn(segmentVariants({ pattern: "solid" }), "rounded-full")}
@@ -123,7 +144,36 @@ function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
   );
 }
 
-/** One confirmation as one row: what happened, across its accounts, the time and the way back. Counts only, never mail content. */
+function Glyph({ look, children }: { readonly look: boolean; readonly children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-md [&_svg]:size-4",
+        look ? "border border-dashed border-foreground-tertiary" : "bg-muted",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function When({ at, children }: { readonly at: string; readonly children: string }) {
+  return (
+    <time
+      dateTime={at}
+      className="hidden w-16 shrink-0 text-right text-ui tabular-nums text-muted-foreground @tablet:block"
+    >
+      {children}
+    </time>
+  );
+}
+
+const LINE = "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2";
+const TEXT = "flex min-w-0 flex-1 basis-56 items-center gap-4";
+const END = "flex flex-wrap items-center justify-end gap-x-3 gap-y-1 @tablet:min-w-60";
+const TITLE = "m-0 line-clamp-2 text-body font-semibold break-words";
+
 export function ActivityRow({
   entry,
   time,
@@ -141,43 +191,72 @@ export function ActivityRow({
   const detail = detailOf(entry, t);
   return (
     <li className="flex flex-col gap-2 border-b py-3">
-      <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-md",
-            look ? "border border-dashed border-foreground-tertiary" : "bg-muted",
-          )}
-        >
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="m-0 text-body font-semibold break-words">{titleOf(entry, t)}</p>
-          {look && entry.accounts < 2 ? null : (
-            <p className="m-0 text-ui text-muted-foreground">
-              {[
-                entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
-                look ? null : detail,
-              ]
-                .filter((part) => part !== null)
-                .join(" · ")}
-            </p>
-          )}
+      <div className={LINE}>
+        <div className={TEXT}>
+          <Glyph look={look}>
+            <Icon />
+          </Glyph>
+          <div className="min-w-0 flex-1">
+            <p className={TITLE}>{titleOf(entry, t)}</p>
+            {look && entry.accounts < 2 ? null : (
+              <p className="m-0 text-ui break-words text-muted-foreground">
+                {[
+                  entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
+                  look ? null : detail,
+                ]
+                  .filter((part) => part !== null)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
         </div>
-        <SplitMeter entry={entry} />
-        <time dateTime={entry.at} className="shrink-0 text-ui tabular-nums text-muted-foreground">
-          {time}
-        </time>
-        <div className="flex min-w-40 shrink-0 items-center justify-end gap-3">
-          <Trailing entry={entry} busy={busy} onUndo={onUndo} />
+        <div className="ml-auto flex shrink-0 items-center gap-4">
+          <SplitMeter entry={entry} />
+          <When at={entry.at}>{time}</When>
+          <div className={END}>
+            <Trailing entry={entry} busy={busy} onUndo={onUndo} />
+          </div>
         </div>
       </div>
       {look ? (
-        <p className="m-0 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-ui">
+        <p className="m-0 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-ui break-words">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           {detail}
         </p>
       ) : null}
+    </li>
+  );
+}
+
+export function UndoingRow({
+  entry,
+  time,
+}: {
+  readonly entry: ActivityEntry;
+  readonly time: string;
+}) {
+  const t = useT();
+  const title = t("activity.undoing.title", { count: entry.changedCount });
+  return (
+    <li aria-busy="true" className="flex flex-col gap-2 border-b py-3">
+      <div className={LINE}>
+        <div className={TEXT}>
+          <Glyph look={false}>
+            <Undo2 />
+          </Glyph>
+          <div className="min-w-0 flex-1">
+            <p className={TITLE}>{title}</p>
+            <p className="m-0 text-ui break-words text-muted-foreground">
+              {t("activity.undoing.detail")}
+            </p>
+          </div>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-4">
+          <ScanProgress className="w-30">{title}</ScanProgress>
+          <When at={entry.at}>{time}</When>
+          <div className={END} />
+        </div>
+      </div>
     </li>
   );
 }

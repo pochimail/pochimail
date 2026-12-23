@@ -9,9 +9,7 @@ export interface EmbeddingResult {
   loadMs: number;
   emailsPerSecond: number;
   p50LatencyMs: number;
-  /** 5-fold nearest-centroid on all languages mixed. */
   mixed: ClassificationReport;
-  /** Fit on English only, tested on French + Japanese: shows cross-lingual alignment. */
   crossLingual: ClassificationReport;
 }
 
@@ -24,7 +22,6 @@ function normalize(v: Float32Array): Float32Array {
   return v.map((x) => x * s);
 }
 
-/** Nearest-centroid classifier by cosine similarity: a deliberately simple head so models are compared on the embedding, not on tuning. */
 function nearestCentroid(
   train: { vector: Float32Array; label: string }[],
   test: Float32Array[],

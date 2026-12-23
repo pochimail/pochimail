@@ -54,7 +54,6 @@ const emailsRow = z.object({ emails: z.number(), size: z.number() });
 
 const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSchema });
 
-/** Days between the first and last message, at least one week, as weeks: the divisor of the frequency. */
 const WEEKS = "max(1.0, (julianday(max(m.received_at)) - julianday(min(m.received_at))) / 7.0)";
 const ORDER = {
   volume: "n DESC, gkey",
@@ -64,7 +63,6 @@ const ORDER = {
   name: "coalesce(domain, one_sender), gkey",
 } as const;
 
-/** The stored row of one group as the port's `SenderGroup`. */
 const groupOf = (r: unknown): SenderGroup => {
   const g = groupRow.parse(r);
   return {
@@ -88,7 +86,6 @@ const groupOf = (r: unknown): SenderGroup => {
   };
 };
 
-/** One page of one account's groups for the query: the SQL and what it binds, in order. */
 function groupPageSql(
   ws: string,
   accountId: string,
@@ -131,11 +128,6 @@ function groupPageSql(
   };
 }
 
-/**
- * The review lists' groups and summaries, aggregated in SQL: counts, dates and flags from the stored rows, never a
- * message at a time. Only mail with a decision counts, like the sidebar, and archived or trashed mail does not. The one `max()` makes SQLite hand back the
- * id of the newest message beside it.
- */
 export function senderGroupsOver(db: Database): SenderReads {
   const { all, one } = sqlHelpers(db);
   return {

@@ -1,13 +1,19 @@
+import { activityLogMessages } from "./activity-log-messages.ts";
 import { activityMessages } from "./activity-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
+import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
+import { cleanupMessages } from "./cleanup-messages.ts";
+import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
+import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
+import { overviewGlanceMessages } from "./overview-glance-messages.ts";
 import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
@@ -23,10 +29,6 @@ import { storageMessages } from "./storage-messages.ts";
 import { waitingSheetMessages } from "./waiting-sheet-messages.ts";
 import { whatsNewMessages } from "./whats-new-messages.ts";
 
-/**
- * French catalog. Typed against the English keys: a missing key or a renamed placeholder fails
- * typecheck. Voice: warm and plain, "emails" (never "mails"), "Pochi"/"je" for the assistant.
- */
 export const fr = {
   ...sizeMessages.fr,
   ...errorMessages.fr,
@@ -35,13 +37,19 @@ export const fr = {
   ...sectionMessages.fr,
   ...sectionPlanMessages.fr,
   ...sectionConfirmMessages.fr,
+  ...cleanupMessages.fr,
+  ...cleanupDoneMessages.fr,
+  ...cleanupReadingMessages.fr,
   ...waitingSheetMessages.fr,
   ...activityMessages.fr,
+  ...activityLogMessages.fr,
   ...documentsMessages.fr,
   ...documentsIssuerMessages.fr,
   ...documentsOtherMessages.fr,
+  ...documentsStatesMessages.fr,
   ...overviewMessages.fr,
   ...overviewPlanMessages.fr,
+  ...overviewGlanceMessages.fr,
   ...whatsNewMessages.fr,
   ...overviewMailboxMessages.fr,
 
@@ -55,19 +63,24 @@ export const fr = {
 
   "welcome.headline": entry("Bonjour, je suis Pochi.", []),
   "welcome.description": entry(
-    "Je range les comptes email que vous avez déjà, ici même sur votre {device}. Connectez-en un pour commencer ; ajoutez-en d’autres quand vous voulez.",
+    "Je range vos comptes email ici, sur votre {device}. Connectez-en un pour commencer, d’autres plus tard.",
     ["device"],
   ),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
+  "onboarding.next.title": entry("La suite", []),
+  "onboarding.next.connect": entry("Connecter un compte", []),
+  "onboarding.next.connect.detail": entry("Sur la page de Google", []),
+  "onboarding.next.question": entry("Une question", []),
+  "onboarding.next.question.detail": entry("Pour quoi vous aider ? Modifiable à tout moment", []),
+  "onboarding.next.read": entry("Je lis votre boîte mail", []),
+  "onboarding.next.read.detail": entry("Votre plan s’affiche dans Vue d’ensemble", []),
 
   ...connectMessages.fr,
   ...storageMessages.fr,
   "setup.title": entry("Configuration", []),
-  "setup.connected": entry("Connecté : {address}", ["address"]),
-  "setup.capabilities.heading": entry(
-    "Que dois-je faire pour vous ? Plusieurs choix possibles ; modifiable plus tard dans les réglages.",
-    [],
-  ),
+  "setup.connected": entry("Connecté.", []),
+  "setup.ready": entry("{address} est prêt. Que dois-je faire pour vous ?", ["address"]),
+  "setup.capabilities.heading": entry("Que dois-je faire pour vous ?", []),
   "setup.capability.catch-what-matters.title": entry("Repérer l'essentiel", []),
   "setup.capability.catch-what-matters.description": entry(
     "Signaler les personnes qui vous attendent, les échéances et les expéditeurs importants.",
@@ -93,7 +106,7 @@ export const fr = {
     [],
   ),
   "setup.rules": entry(
-    "Pas de pilote automatique à choisir maintenant. Quand je repère une habitude, je vous propose une règle ; vous l’acceptez ou non.",
+    "Plusieurs choix possibles ; modifiable plus tard dans les réglages. Pas de pilote automatique à choisir maintenant : quand je repère une habitude, je vous propose une règle ; vous l’acceptez ou non.",
     [],
   ),
   "setup.estimate": entry("Vous pouvez utiliser l’app pendant que je lis.", []),
@@ -107,17 +120,24 @@ export const fr = {
   "activity.title": entry("Activité", []),
 
   "settings.title": entry("Réglages", []),
-  "settings.description": entry("Vos comptes, notifications et apparence.", []),
+  "settings.description": entry("Tout ici reste sur cet ordinateur", []),
+  "settings.sections": entry("Sections", []),
   ...settingsMessages.fr,
   ...pochimailNotificationMessages.fr,
 
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Navigation principale", []),
   "nav.cleanUp": entry("Nettoyer", []),
-  "nav.tools": entry("Outils", []),
   "switcher.menu": entry("Compte", []),
   "switcher.all": entry("Tous les comptes", []),
-  "switcher.add": entry("Ajouter un autre compte", []),
+  "switcher.allCount": entry("Tous les comptes · {count, number}", ["count"]),
+  "switcher.add": entry("Ajouter un compte…", []),
+  "switcher.manage": entry("Gérer les comptes", []),
+  "switcher.state.signedOut": entry("Déconnecté", []),
+  "switcher.state.reading": entry("Lecture · {count, number} pour l’instant", ["count"]),
+  "switcher.state.readingStart": entry("Lecture…", []),
+  "switcher.state.ready": entry("Prêt · {count, number} emails", ["count"]),
+  "switcher.state.unread": entry("Pas encore lu", []),
   "nav.empty": entry("{name}, vide", ["name"]),
   "nav.topics": entry("Sujets", []),
   "type.personal": entry("Personnel", []),
