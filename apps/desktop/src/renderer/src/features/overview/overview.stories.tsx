@@ -14,6 +14,7 @@ const calm: MastheadContext = {
   offline: false,
   signedOut: undefined,
   alongside: undefined,
+  check: undefined,
 };
 const today = (line: Today["line"], lead?: PlanItem): Today => ({ line, lead, items: [] });
 const noop = () => {};

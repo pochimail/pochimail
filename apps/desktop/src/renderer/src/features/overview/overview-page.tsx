@@ -6,8 +6,10 @@ import { useAccountStates } from "#renderer/lib/account-states.ts";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { useScanFailure } from "#renderer/lib/scan-failure.ts";
+import { justChecked } from "#renderer/lib/scan-line-view.ts";
 import { useSeenProgress } from "#renderer/lib/scan-status.tsx";
 import { Still } from "#renderer/lib/still.tsx";
+import { useNow } from "#renderer/lib/use-now.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { alongsideOf, type MastheadAction, mastheadView } from "./masthead-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
@@ -43,11 +45,13 @@ export function OverviewPage() {
   const signedOut = useSignedOut(accountIds);
   const reconnect = useReconnect();
   const failure = useScanFailure();
+  const now = useNow();
   const [sheet, setSheet] = useState<AttentionFilter | null>(null);
   const scope =
     list.find((item) => item.id === selected)?.displayName ??
     t("overview.accounts", { count: accountIds.length });
   const lost = list.find((item) => signedOut.includes(item.id));
+  const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
   const masthead =
     today &&
     mastheadView(today, {
@@ -55,6 +59,7 @@ export function OverviewPage() {
       offline: failure?.reason === "offline",
       signedOut: lost && { accountId: lost.id, name: lost.displayName },
       alongside,
+      check: scan.active ? "running" : checked,
     });
   const open = (item: PlanItem) =>
     item.kind === "attention"

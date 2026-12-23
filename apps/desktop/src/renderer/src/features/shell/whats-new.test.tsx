@@ -2,7 +2,7 @@
 import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -16,6 +16,7 @@ afterEach(() => {
   toast.dismiss();
   cleanup();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 type Counts = OutputOf<"mailbox.types">;
@@ -33,6 +34,7 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
   port2.start();
   const state = {
     jobs: [] as OutputOf<"scan.status">,
+    unclassified: 1,
     accounts: [
       { id: "a1", provider: "google" as const, displayName: "one@example.test" },
       { id: "a2", provider: "google" as const, displayName: "two@example.test" },
@@ -52,7 +54,7 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => state.accounts,
       "mailbox.types": () => ({ ...zero, newsletter: 40, promotion: 20 }),
-      "mailbox.unclassified": () => 1,
+      "mailbox.unclassified": () => state.unclassified,
       "mailbox.topics": () => [],
       "mailbox.arrivals": ({ windows }) => {
         state.asked.push(windows);
@@ -119,6 +121,12 @@ const seedPreviousCheck = () =>
 const sidebar = async () =>
   within(await screen.findByRole("navigation", { name: "Main navigation" }));
 
+const readAloud = (element: HTMLElement) => {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return copy.textContent;
+};
+
 describe("what is new after a check", () => {
   // Guards: a check that ends without saying what came in, totals that disagree, or mail from the previous check's run missed.
   it("counts from the previous check's start, marks sections, toasts off Overview and agrees everywhere", async () => {
@@ -148,7 +156,7 @@ describe("what is new after a check", () => {
     await userEvent.click(await screen.findByRole("button", { name: "See what’s new" }));
     expect(screen.getByText("Check done: 7 new emails")).toBeTruthy();
     const glance = within(await screen.findByRole("list", { name: "At a glance" }));
-    expect(glance.getByRole("link", { name: /new since your last check/ }).textContent).toBe(
+    expect(readAloud(glance.getByRole("link", { name: /new since your last check/ }))).toBe(
       "7new since your last check",
     );
     const ledger = within(await screen.findByRole("region", { name: "Your mailbox" }));
@@ -160,6 +168,41 @@ describe("what is new after a check", () => {
 
     await userEvent.click(nav.getByRole("link", { name: /^Clean up/ }));
     await waitFor(() => expect(nav.queryByText("+6")).toBeNull());
+  });
+
+  // Guards: a later check without glasses or hop, or one that hops, counts or moves under reduced motion.
+  it.each([false, true])("shows a later check on Pochi (reduced motion: %s)", async (reduced) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduced && query === "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    seedPreviousCheck();
+    const state = setup("/overview", [
+      { accountId: "a1", types: { ...zero, newsletter: 4 }, unclassified: 0 },
+    ]);
+    state.unclassified = 0;
+    state.jobs = [{ jobId: "j1", accountId: "a1", status: "running", processed: 3 }];
+    const pochi = () =>
+      document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
+    await waitFor(() => expect(pochi()?.getAttribute("data-state")).toBe("thinking"));
+
+    state.jobs = [];
+    await state.progress({
+      accountId: "a1",
+      phase: "done",
+      processed: 6,
+      total: 6,
+      startedAt: 5_000,
+    });
+    await waitFor(() => expect(pochi()?.getAttribute("data-state")).toBe("celebrate"));
+    expect(pochi()?.querySelector(".animate-presence-hop") === null).toBe(reduced);
+    const fresh = await screen.findByRole("link", { name: /new since your last check/ });
+    const figure = fresh.querySelector('[data-slot="count-up"] [aria-hidden="true"]');
+    if (reduced) expect(figure?.textContent).toBe("4");
+    else await waitFor(() => expect(figure?.textContent).toBe("4"), { timeout: 2000 });
+    const ledger = within(await screen.findByRole("region", { name: "Your mailbox" }));
+    expect((await ledger.findByText("+4")).className).toContain("animate-finding-in");
   });
 
   // Guards: new people mail pointed out forever because it has no section to open, or a next step to a list that is gone (ADR 0021).
@@ -176,15 +219,15 @@ describe("what is new after a check", () => {
       startedAt: 5_000,
     });
     const fresh = await screen.findByRole("link", { name: /new since your last check/ });
-    expect(fresh.textContent).toBe("6new since your last check · 5 from people");
+    expect(readAloud(fresh)).toBe("6new since your last check · 5 from people");
     expect(fresh.getAttribute("href")).toBe("/type/newsletter");
 
     const nav = await sidebar();
     await userEvent.click(nav.getByRole("link", { name: "Activity" }));
     await userEvent.click(nav.getByRole("link", { name: "Overview" }));
-    expect(
-      (await screen.findByRole("link", { name: /new since your last check/ })).textContent,
-    ).toBe("1new since your last check");
+    expect(readAloud(await screen.findByRole("link", { name: /new since your last check/ }))).toBe(
+      "1new since your last check",
+    );
   });
 
   // Guards: a first scan, or a check with nothing new, announcing "Done. 0 emails" or a toast.

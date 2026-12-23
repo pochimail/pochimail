@@ -47,13 +47,18 @@ export type MastheadView =
   | { readonly kind: "offline" }
   | { readonly kind: "signedOut"; readonly accountId: string; readonly name: string }
   | { readonly kind: "alongside"; readonly alongside: Alongside }
-  | { readonly kind: "today"; readonly today: Today };
+  | {
+      readonly kind: "today";
+      readonly today: Today;
+      readonly check: MastheadContext["check"];
+    };
 
 export type MastheadContext = {
   readonly paused: { readonly read: number; readonly total: number | null } | undefined;
   readonly offline: boolean;
   readonly signedOut: { readonly accountId: string; readonly name: string } | undefined;
   readonly alongside: Alongside | undefined;
+  readonly check: "running" | "done" | undefined;
 };
 
 export const mastheadView = (today: Today, context: MastheadContext): MastheadView => {
@@ -62,7 +67,7 @@ export const mastheadView = (today: Today, context: MastheadContext): MastheadVi
   if (context.signedOut !== undefined && today.lead?.id !== "waiting")
     return { kind: "signedOut", ...context.signedOut };
   if (context.alongside !== undefined) return { kind: "alongside", alongside: context.alongside };
-  return { kind: "today", today };
+  return { kind: "today", today, check: context.check };
 };
 
 export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> => {
@@ -77,10 +82,10 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
       return "thinking";
     case "today": {
       const { kind } = view.today.line;
-      if (kind === "quiet") return "sleepy";
-      if (kind === "checking" || kind === "sorting" || kind === "reading") return "thinking";
-      if (kind === "first") return "celebrate";
-      return "idle";
+      const busy = kind === "checking" || kind === "sorting" || kind === "reading";
+      if (busy || view.check === "running") return "thinking";
+      if (kind === "first" || view.check === "done") return "celebrate";
+      return kind === "quiet" ? "sleepy" : "idle";
     }
   }
 };

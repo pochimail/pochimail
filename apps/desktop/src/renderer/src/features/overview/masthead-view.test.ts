@@ -23,6 +23,7 @@ const calm: MastheadContext = {
   offline: false,
   signedOut: undefined,
   alongside: undefined,
+  check: undefined,
 };
 const lost = { accountId: "a2", name: "me@work.example" };
 
@@ -91,6 +92,15 @@ describe("mastheadView", () => {
     const firstRead: Today = { line: { kind: "first", emails: 900 }, lead: promotions, items: [] };
     expect(pochiOf(mastheadView(firstRead, calm))).toBe("celebrate");
     expect(pochiOf(mastheadView(lead(promotions), calm))).toBe("idle");
+  });
+
+  // Guards: a later check that leaves the big Pochi idle, or ends without the hop.
+  it("reads while a later check runs, then celebrates", () => {
+    for (const today of [quiet, lead(promotions)]) {
+      expect(pochiOf(mastheadView(today, { ...calm, check: "running" }))).toBe("thinking");
+      expect(pochiOf(mastheadView(today, { ...calm, check: "done" }))).toBe("celebrate");
+    }
+    expect(pochiOf(mastheadView(reading, { ...calm, check: "done" }))).toBe("thinking");
   });
 
   // Guards: the biggest move losing its size line, or showing it beside the button.
