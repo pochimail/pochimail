@@ -4,8 +4,8 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
+import { Icon } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type * as React from "react";
 
@@ -78,7 +78,7 @@ function AccountSwitcherItem({
     >
       {children}
       <DropdownMenuPrimitive.ItemIndicator>
-        <CheckIcon aria-hidden="true" className="size-4" />
+        <Icon name="check" />
       </DropdownMenuPrimitive.ItemIndicator>
     </DropdownMenuPrimitive.RadioItem>
   );

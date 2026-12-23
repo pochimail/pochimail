@@ -12,8 +12,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@pochimail/ui/components/dropdown-menu";
+import { Icon } from "@pochimail/ui/components/icon";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronDownIcon, PlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { lightDecorator } from "./story-utils";
 
@@ -35,9 +35,9 @@ function Demo({
     <div className="w-64">
       <AccountSwitcher>
         <AccountSwitcherTrigger aria-label={`${copy.menu}: ${current}`}>
-          <UsersIcon aria-hidden="true" />
+          <Icon name="people" />
           <AccountSwitcherLabel>{current}</AccountSwitcherLabel>
-          <ChevronDownIcon aria-hidden="true" />
+          <Icon name="down" />
         </AccountSwitcherTrigger>
         <AccountSwitcherContent>
           <DropdownMenuLabel>{copy.menu}</DropdownMenuLabel>
@@ -51,7 +51,7 @@ function Demo({
           </AccountSwitcherGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem>
-            <PlusIcon aria-hidden="true" />
+            <Icon name="plus" />
             {copy.add}
           </DropdownMenuItem>
         </AccountSwitcherContent>

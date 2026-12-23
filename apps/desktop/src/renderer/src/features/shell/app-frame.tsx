@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { Mascot } from "@pochimail/ui/components/mascot";
 import {
   Sidebar,
@@ -16,8 +17,6 @@ import {
 } from "@pochimail/ui/components/sidebar";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { LayoutGridIcon, SettingsIcon, Undo2Icon } from "lucide-react";
-import type { ComponentType } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
@@ -33,19 +32,19 @@ type NavTarget = "/overview" | "/activity" | "/settings";
 function NavItem({
   to,
   label,
-  icon: Icon,
+  icon,
   active,
 }: {
   to: NavTarget;
   label: string;
-  icon: ComponentType;
+  icon: IconName;
   active: string;
 }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active === to} tooltip={label}>
         <Link to={to} search={carryAccount}>
-          <Icon />
+          <Icon name={icon} />
           <SidebarMenuLabel>{label}</SidebarMenuLabel>
         </Link>
       </SidebarMenuButton>
@@ -79,7 +78,7 @@ export function AppFrame() {
                 <NavItem
                   to="/overview"
                   label={t("overview.title")}
-                  icon={LayoutGridIcon}
+                  icon="overview"
                   active={pathname}
                 />
                 <CleanupItem pathname={pathname} fresh={fresh} />
@@ -87,13 +86,13 @@ export function AppFrame() {
                 <NavItem
                   to="/activity"
                   label={t("activity.title")}
-                  icon={Undo2Icon}
+                  icon="activity"
                   active={pathname}
                 />
                 <NavItem
                   to="/settings"
                   label={t("settings.title")}
-                  icon={SettingsIcon}
+                  icon="settings"
                   active={pathname}
                 />
               </SidebarMenu>

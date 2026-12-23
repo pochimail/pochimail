@@ -8,17 +8,10 @@ import {
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@pochimail/ui/components/dropdown-menu";
+import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  ChevronDownIcon,
-  PlusIcon,
-  RotateCwIcon,
-  SettingsIcon,
-  TriangleAlertIcon,
-  UsersIcon,
-} from "lucide-react";
 import { useId, useState } from "react";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { AddAccountDialog } from "#renderer/lib/add-account-dialog.tsx";
@@ -59,10 +52,10 @@ export function AccountMenu() {
           title={currentLabel}
         >
           <span aria-hidden="true" className="flex @min-desktop:hidden">
-            {current ? <ProviderIcon provider={current.provider} /> : <UsersIcon />}
+            {current ? <ProviderIcon provider={current.provider} /> : <Icon name="people" />}
           </span>
           <AccountSwitcherLabel>{currentLabel}</AccountSwitcherLabel>
-          <ChevronDownIcon aria-hidden="true" className="@min-phone:@max-desktop:hidden" />
+          <Icon name="down" className="@min-phone:@max-desktop:hidden" />
         </AccountSwitcherTrigger>
         <AccountSwitcherContent className="w-80 max-w-[calc(100vw-24px)]">
           <AccountSwitcherGroup value={selected ?? ALL_ACCOUNTS} onValueChange={selectAccount}>
@@ -79,7 +72,7 @@ export function AccountMenu() {
                 aria-describedby={`${stateId}-${account.id}`}
               >
                 {stateOf(account.id).kind === "signedOut" ? (
-                  <TriangleAlertIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <Icon name="warn" className="text-muted-foreground" />
                 ) : (
                   <span
                     aria-hidden="true"
@@ -108,21 +101,21 @@ export function AccountMenu() {
                 void accounts.refetch();
               }}
             >
-              <RotateCwIcon aria-hidden="true" />
+              <Icon name="refresh" />
               <span className="min-w-0 flex-1">{t("shell.error.title")}</span>
               <span className="font-medium">{t("error.tryAgain")}</span>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem className={MENU_ITEM} onSelect={() => setAdding(true)}>
-            <PlusIcon aria-hidden="true" />
+            <Icon name="plus" />
             {t("switcher.add")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className={MENU_ITEM}
             onSelect={() => void navigate({ to: "/settings" })}
           >
-            <SettingsIcon aria-hidden="true" />
+            <Icon name="settings" />
             {t("switcher.manage")}
           </DropdownMenuItem>
         </AccountSwitcherContent>
