@@ -9,7 +9,7 @@ import { useState } from "react";
 
 export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: Locale }) {
   const options = { locale };
-  const device = deviceLabel("Mac", locale);
+  const device = deviceLabel(locale);
   const [paused, setPaused] = useState(false);
   return (
     <div className="flex w-full min-w-0 flex-col gap-3">

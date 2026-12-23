@@ -49,8 +49,14 @@ function NextUpStep({ object, state, title, description, className, ...props }: 
       <ObjectIcon name={object} className="w-13 forced-colors:hidden" />
       <div className="min-w-0 break-words">
         <p className="m-0 flex flex-wrap items-center gap-1 text-ui font-semibold">
-          {state === "done" ? <Check aria-hidden className="size-3.5 text-pick-ink" /> : null}
-          {title}
+          {state === "done" ? (
+            <span className="flex min-w-0 items-center gap-1">
+              <Check aria-hidden className="size-3.5 shrink-0 text-pick-ink" />
+              {title}
+            </span>
+          ) : (
+            title
+          )}
         </p>
         <p className="m-0 text-caption text-muted-foreground">{description}</p>
       </div>

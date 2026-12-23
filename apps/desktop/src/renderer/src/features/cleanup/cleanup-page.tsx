@@ -1,15 +1,14 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { AnimationsContext } from "@pochimail/ui/hooks/use-motion";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, use } from "react";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { activityQuery } from "#renderer/lib/query/activity-query.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
+import { Still } from "#renderer/lib/still.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -17,11 +16,6 @@ import { CleanupDone, isDone } from "./cleanup-done.tsx";
 import { ReadyMoves, shimmers, WaitingMoves } from "./cleanup-moves.tsx";
 import { AfterAMove, NextTime, WhenTheReadEnds } from "./cleanup-next.tsx";
 import { MailBar } from "./mail-bar.tsx";
-
-function Still({ when, children }: { readonly when: boolean; readonly children: ReactNode }) {
-  const motion = use(AnimationsContext);
-  return <AnimationsContext value={when ? "still" : motion}>{children}</AnimationsContext>;
-}
 
 function Ready({
   cleanup,

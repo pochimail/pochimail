@@ -46,7 +46,6 @@ const fakeWorker = (fake: Fake) => {
         hasConnectedAccount: true,
         needsReauth: accounts.length > 4 ? [{ accountId: "acc-5", provider: "google" }] : [],
       }),
-      "device.name": () => "device" as const,
       "accounts.list": () => [...accounts],
       "accounts.connect": () => (fake.connect ?? never)(),
       "accounts.cancelConnect": () => undefined,

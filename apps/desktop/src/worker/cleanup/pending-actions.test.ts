@@ -14,7 +14,6 @@ const start = async () => {
     scale: "small",
     timer: createFakeTimer(),
     logger: createLogger({ sink: { write: () => {} } }),
-    deviceName: () => "Mac",
     classifier: createFakeClassifier(),
     newJobId: () => "job-1",
   });

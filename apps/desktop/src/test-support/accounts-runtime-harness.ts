@@ -167,7 +167,6 @@ export const startRuntimeHarness = async (
         },
       },
       logger: createLogger({ sink: { write: (record) => void logs.push(JSON.stringify(record)) } }),
-      deviceName: () => "Mac",
       classifier: options.classifier ?? createFakeClassifier(),
       network: {
         oauthConfig: {

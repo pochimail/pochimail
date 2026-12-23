@@ -18,7 +18,6 @@ const open = async (path: string) => {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
-      "device.name": () => "device" as const,
       "accounts.list": () => [
         { id: "a1", provider: "google" as const, displayName: "a@example.test" },
       ],

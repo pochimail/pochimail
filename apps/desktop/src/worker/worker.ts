@@ -11,7 +11,6 @@ import {
 import type { Handlers } from "#shared/ipc/server.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
-import { createPlatformAdapter } from "#shared/platform.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
 import { createWorkerApp } from "./app.ts";
@@ -23,7 +22,6 @@ import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
 import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
 
-const platform = createPlatformAdapter(process.platform, process.cwd());
 const timer: Timer = {
   set: (fn, ms) => {
     const handle = setTimeout(fn, ms);
@@ -80,7 +78,6 @@ const emptyHandlers: Handlers = {
     "models.select": () => false,
     "models.verify": () => undefined,
     "models.delete": () => undefined,
-    "device.name": () => platform.deviceName(),
     "accounts.list": () => [],
     "accounts.connect": () => ({ status: "failed" as const, reason: "unknown" as const }),
     "overview.get": () => ({
@@ -194,7 +191,6 @@ const realHandlers = async (): Promise<Handlers> => {
     env: process.env,
     timer,
     logger,
-    deviceName: () => platform.deviceName(),
     classifier: modelHost.classifier,
     ...(network === undefined ? {} : { network }),
     activity: windowActivity,
@@ -228,7 +224,6 @@ const handlers: Promise<Handlers> =
             scale,
             timer,
             logger,
-            deviceName: () => platform.deviceName(),
             classifier: modelHost.classifier,
             newJobId: () => crypto.randomUUID(),
             ...paceOptions,

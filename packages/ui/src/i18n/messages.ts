@@ -86,11 +86,8 @@ export const messages = {
   ...storageMessages.en,
   "setup.title": entry("Set up", []),
   "setup.connected": entry("Connected.", []),
-  "setup.ready": entry("{address} is ready.", ["address"]),
-  "setup.capabilities.heading": entry(
-    "What should I help with? Pick any; change it later in Settings.",
-    [],
-  ),
+  "setup.ready": entry("{address} is ready. What should I help with?", ["address"]),
+  "setup.capabilities.heading": entry("What should I help with?", []),
   "setup.capability.catch-what-matters.title": entry("Catch what matters", []),
   "setup.capability.catch-what-matters.description": entry(
     "Flag people waiting on you, deadlines and important senders.",
@@ -113,7 +110,7 @@ export const messages = {
   ),
   "setup.capabilities.none": entry("Choose at least one thing for me to help with.", []),
   "setup.rules": entry(
-    "No autopilot to choose now. When I see a pattern, I suggest a rule; you accept it or not.",
+    "Pick any; change it later in Settings. No autopilot to choose now: when I see a pattern, I suggest a rule; you accept it or not.",
     [],
   ),
   "setup.estimate": entry("You can use the app while I read.", []),

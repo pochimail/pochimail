@@ -46,7 +46,6 @@ async function launch() {
     scale: "small",
     timer,
     logger: silent,
-    deviceName: () => "Mac",
     classifier,
     newJobId: () => "job-1",
   });

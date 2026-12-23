@@ -388,6 +388,28 @@ describe("one screen", () => {
     expect(rows.map((row) => row.textContent).join()).not.toContain("alert emails");
   });
 
+  // Guards: a first read that ends without Pochi's hop, or a hop under the OS reduced-motion preference.
+  it("hops Pochi once when the first read ends, and only swaps the pose under reduced motion", async () => {
+    const pochi = () =>
+      document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
+    const state = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
+    state.history = false;
+    await screen.findByText("I read all 900 emails. Nothing has changed yet.");
+    expect(pochi()?.getAttribute("data-state")).toBe("celebrate");
+    expect(pochi()?.querySelector(".animate-presence-hop")).not.toBeNull();
+    cleanup();
+
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }).history = false;
+    await screen.findByText("I read all 900 emails. Nothing has changed yet.");
+    expect(pochi()?.getAttribute("data-state")).toBe("celebrate");
+    expect(pochi()?.querySelector(".animate-presence-hop")).toBeNull();
+  });
+
   // Guards: "Nothing needs you today" or a lead while mail has no type.
   it("says it is still sorting, with no action, and keeps the whole plan", async () => {
     setup({ overviews: { all: quiet }, unclassified: 15 });
@@ -937,13 +959,16 @@ describe("the v5 Overview", () => {
     await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
   });
 
-  // Guards: a paused read the Overview hides, or Go on that does not resume the paused job.
-  it("says a read is paused and goes on from the masthead", async () => {
+  // Guards: a paused read the Overview hides or keeps moving, or Go on that does not resume the paused job.
+  it("says a read is paused, holds the page still and goes on from the masthead", async () => {
     const user = userEvent.setup();
     const state = setup({ overviews: { all: sorted } });
     state.jobs = [{ accountId: "a1", jobId: "j1", status: "paused", processed: 2016 }];
     await screen.findByRole("heading", { name: "Waiting on you" });
     expect(await voice().findByText("Paused after 2,016 emails.")).toBeTruthy();
+    const pochi = document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
+    expect(pochi?.getAttribute("data-animated")).toBe("false");
+    expect(pochi?.querySelector('[class*="animate-"]')).toBeNull();
     await user.click(voice().getByRole("button", { name: "Go on" }));
     await waitFor(() => expect(state.resumed).toEqual(["j1"]));
   });

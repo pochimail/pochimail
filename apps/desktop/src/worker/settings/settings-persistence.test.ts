@@ -36,7 +36,6 @@ it("a worker reopened on the same database finds theme, language and autonomy un
         env: {},
         timer: { set: () => () => undefined },
         logger: createLogger({ sink: { write: () => undefined } }),
-        deviceName: () => "Mac",
         activity: ALWAYS_VISIBLE,
         classifier: createFakeClassifier(),
       },

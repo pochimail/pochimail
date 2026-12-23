@@ -60,7 +60,6 @@ describe("model host process", () => {
       scale: "small",
       timer: wired.timer,
       logger: silent,
-      deviceName: () => "Mac",
       classifier: wired.client.classifier,
       newJobId: () => `job-${++jobs}`,
     });

@@ -17,15 +17,15 @@ it("waits for the person in the folder dialog longer than an ordinary call", asy
       "documents.chooseFolder": async () => {
         await later();
       },
-      "device.name": async () => {
+      "accounts.list": async () => {
         await later();
-        return "Mac" as const;
+        return [];
       },
     },
     subscriptions: {},
   });
   const client = createRpcClient(fromDomPort(port1), { timeoutMs: ORDINARY_WAIT_MS });
-  await expect(client.call("device.name")).rejects.toThrow("worker did not answer");
+  await expect(client.call("accounts.list")).rejects.toThrow("worker did not answer");
   await expect(client.call("documents.chooseFolder", { kind: null })).resolves.toBeUndefined();
   port1.close();
   port2.close();

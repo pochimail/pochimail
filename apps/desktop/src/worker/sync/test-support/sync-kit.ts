@@ -103,7 +103,6 @@ export async function createSyncKit(accounts = 1) {
         power,
         activity,
         logger: createLogger({ sink: { write: () => undefined } }),
-        deviceName: () => "Mac",
         classifier,
         network: {
           oauthConfig: {

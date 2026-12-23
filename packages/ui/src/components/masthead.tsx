@@ -28,7 +28,7 @@ const SIZES = {
       "absolute right-0 bottom-0 h-full w-auto max-w-none @max-scene/masthead:[&_[data-far]]:hidden @max-tablet/masthead:[&_[data-far]]:inline",
     strip:
       "absolute inset-x-0 bottom-0 -z-10 hidden h-2.75 bg-(--u-far) @max-tablet/masthead:block",
-    body: "min-h-49 max-w-[min(640px,calc(100%-400px))] @max-scene/masthead:max-w-[52%] @max-tablet/masthead:min-h-0 @max-tablet/masthead:max-w-none @max-tablet/masthead:px-5 @max-tablet/masthead:pt-38 @min-tablet/masthead:[@media(min-height:820px)]:min-h-80 @min-tablet/masthead:[@media(min-height:820px)]:pt-11",
+    body: "min-h-49 max-w-[min(720px,calc(100%-480px))] @max-scene/masthead:max-w-[52%] @max-tablet/masthead:min-h-0 @max-tablet/masthead:max-w-none @max-tablet/masthead:px-5 @max-tablet/masthead:pt-38 @min-tablet/masthead:[@media(min-height:820px)]:min-h-80 @min-tablet/masthead:[@media(min-height:820px)]:pt-11",
   },
 } as const;
 

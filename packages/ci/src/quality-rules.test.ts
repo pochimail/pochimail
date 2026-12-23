@@ -7,6 +7,7 @@ import {
   MAX_LINES,
   missingReadmeSections,
   README_SECTIONS,
+  strayFileProblems,
 } from "./quality-rules.ts";
 
 const rules = (path: string, text: string) => findingsFor([{ path, text }]).map((f) => f.rule);
@@ -80,4 +81,19 @@ it("allows only listed documents, within their word budget", () => {
 // Guards: code samples inflating the count.
 it("does not count fenced code as words", () => {
   expect(countWords("one two\n```sh\npnpm install && pnpm check\n```\nthree")).toBe(3);
+});
+
+// Guards: PR review screenshots merged into the tree (like 513-documents-v5/shots/).
+it("allows media and root folders only in their listed places", () => {
+  expect(strayFileProblems(["513-documents-v5/shots/after.png"])).toHaveLength(2);
+  expect(strayFileProblems(["apps/desktop/after.png"])[0]).toContain("assets/<issue>-<name>");
+  expect(
+    strayFileProblems([
+      "AGENTS.md",
+      "apps/desktop/e2e/__screenshots__/screens.e2e.ts/overview.png",
+      "apps/desktop/build/icons/512x512.png",
+      "packages/ui/src/assets/brand/web/icon.png",
+      "docs/design/screens/v5/overview.png",
+    ]),
+  ).toEqual([]);
 });

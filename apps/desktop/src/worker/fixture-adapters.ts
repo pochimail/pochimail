@@ -23,7 +23,6 @@ import { createInMemoryJobQueue } from "@pochimail/testing/in-memory-job-queue";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
-import type { DeviceName } from "#shared/platform-port.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
 import {
@@ -40,7 +39,6 @@ export interface FixtureAdapterOptions {
   readonly scale: DemoScale;
   readonly timer: Timer;
   readonly logger: Logger;
-  readonly deviceName: () => DeviceName;
   readonly classifier: Classifier;
   readonly newJobId: () => string;
   readonly pageSize?: number;
@@ -230,7 +228,6 @@ export async function createFixtureAdapters(
       return provider;
     },
     displayFor: (account) => readers.get(account.id) ?? createFakeDisplayFieldsReader(),
-    deviceName: options.deviceName,
     activity: ALWAYS_VISIBLE,
     documents: await createDemoDocuments({
       workspaceId,

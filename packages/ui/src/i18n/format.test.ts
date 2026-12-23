@@ -46,12 +46,9 @@ describe("t() (design › Writing, P13)", () => {
     expect(t("overview.size.gb", { size: 1 })).toBe("1 GB");
   });
 
-  it("substitutes the device name from the port, never a hard-coded Mac (guards Windows copy)", () => {
-    expect(t("overview.sorting", { device: "PC" })).toBe(
-      "Checking your email privately on this PC",
-    );
-    expect(t("overview.promise.device", { device: "device" })).toBe(
-      "Your email never leaves this device.",
+  it("substitutes the device word, never a hard-coded Mac (guards Windows copy)", () => {
+    expect(t("overview.sorting", { device: "computer" })).toBe(
+      "Checking your email privately on this computer",
     );
   });
 
@@ -111,8 +108,8 @@ describe("t() (design › Writing, P13)", () => {
   });
 
   it("produces long accented pseudo-locale copy for expansion stories (guards untested FR/JA layout)", () => {
-    const english = "Checking your email privately on this Mac";
-    const pseudo = t("overview.sorting", { device: "Mac" }, { locale: "pseudo" });
+    const english = "Checking your email privately on this computer";
+    const pseudo = t("overview.sorting", { device: "computer" }, { locale: "pseudo" });
     expect(pseudo).toMatch(/[äëïöüÿ]/u);
     expect(pseudo.length).toBeGreaterThan(english.length * 1.5);
   });

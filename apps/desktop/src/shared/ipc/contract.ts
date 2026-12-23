@@ -3,7 +3,6 @@ import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
-import { DEVICE_NAMES } from "#shared/platform-port.ts";
 import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
@@ -92,10 +91,6 @@ const queries = {
     }),
   },
   ...modelsQueries,
-  "device.name": {
-    input: z.undefined(),
-    output: z.enum(DEVICE_NAMES),
-  },
 } as const;
 
 export const CONNECT_FAILURES = [

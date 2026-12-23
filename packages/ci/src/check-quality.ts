@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import {
@@ -9,6 +10,7 @@ import {
   keyOf,
   missingReadmeSections,
   type SourceFile,
+  strayFileProblems,
 } from "./quality-rules.ts";
 
 const ROOT = process.cwd();
@@ -78,8 +80,13 @@ const docIssues = docProblems(
 );
 for (const issue of docIssues) console.error(`FAIL docs ${issue}`);
 
+const strayFiles = strayFileProblems(
+  execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean),
+);
+for (const stray of strayFiles) console.error(`FAIL tree ${stray}`);
+
 if (process.argv.includes("--docs-only")) {
-  if (readmeGaps.length > 0 || docIssues.length > 0) process.exit(1);
+  if (readmeGaps.length > 0 || docIssues.length > 0 || strayFiles.length > 0) process.exit(1);
   console.log(`docs: ok (${docPaths.length} documents)`);
   process.exit(0);
 }
@@ -99,7 +106,8 @@ if (
   regressions.length > 0 ||
   improvements.length > 0 ||
   readmeGaps.length > 0 ||
-  docIssues.length > 0
+  docIssues.length > 0 ||
+  strayFiles.length > 0
 ) {
   process.exit(1);
 }

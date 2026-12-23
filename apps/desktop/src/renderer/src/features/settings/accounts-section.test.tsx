@@ -43,7 +43,6 @@ const setup = (
         hasConnectedAccount: accounts.length > 0,
         needsReauth: [],
       }),
-      "device.name": () => "device" as const,
       "accounts.list": () => {
         if (listFails.times-- > 0) throw new Error("storage-unavailable");
         return [...accounts];
