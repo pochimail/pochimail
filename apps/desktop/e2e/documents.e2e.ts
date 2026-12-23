@@ -47,9 +47,7 @@ test("Documents draws a saved scan on this device and never a PDF", async () => 
     await expect(drawn).toBeVisible({ timeout: 15_000 });
     expect(await drawn.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole("button", { name: /^Invoices \d/u }).click();
-    await expect(
-      page.getByRole("complementary", { name: copy("documents.pane.title") }),
-    ).toBeVisible();
+    await expect(page.getByText(copy("documents.details.newestFirst"))).toBeVisible();
     await expect(page.locator('[data-slot="doc-preview"] img')).toHaveCount(0);
     expect(running.problems).toEqual([]);
   } finally {
@@ -133,12 +131,12 @@ for (const size of [
         .first()
         .click();
       await expect(
-        page.getByRole("complementary").getByTitle(copy("documents.folder.current", { folder })),
+        page.getByRole("complementary").getByTitle(folder, { exact: true }),
       ).toBeVisible();
       expect(await pastTheWindow(page)).toEqual([]);
 
       await page.getByRole("button", { name: copy("documents.default.pick") }).click();
-      await expect(page.getByTitle(folder, { exact: true })).toBeVisible();
+      await expect(page.getByTitle(folder, { exact: true }).first()).toBeVisible();
       expect(await pastTheWindow(page)).toEqual([]);
 
       await page.getByRole("button", { name: /^Save all \d+$/u }).click();
