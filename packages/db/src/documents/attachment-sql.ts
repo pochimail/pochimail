@@ -13,6 +13,7 @@ export function where(ws: string, filter: CatalogFilter): { sql: string; params:
     "a.workspace_id = ?",
     "a.account_id IN (SELECT value FROM json_each(?))",
     "a.document_kind IS NOT NULL",
+    "a.hidden_at IS NULL",
   ];
   const params: unknown[] = [ws, JSON.stringify(filter.accountIds)];
   if (filter.documentKinds !== undefined) {

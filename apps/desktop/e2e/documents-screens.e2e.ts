@@ -18,6 +18,7 @@ async function shoot(options: {
   readonly size: { readonly width: number; readonly height: number };
   readonly colorScheme: ColorScheme;
   readonly ready: string;
+  readonly path?: string;
 }) {
   const { page, open, close, problems } = await launchApp({
     documents: options.documents,
@@ -26,7 +27,7 @@ async function shoot(options: {
     exactSize: true,
   });
   try {
-    await open("/documents");
+    await open(options.path ?? "/documents");
     await expect(page.getByText(options.ready)).toBeVisible({ timeout: 30_000 });
     await settledPages(page);
     await page.mouse.move(0, 0);
@@ -71,6 +72,18 @@ for (const [documents, ready] of [
     });
   });
 }
+
+// Guards: an unintended change to Other by type and the offer to hide small pictures.
+test("documents, Other by type", async () => {
+  await shoot({
+    name: "documents-other-light",
+    documents: 1000,
+    size: SIZES[0],
+    colorScheme: "light",
+    ready: copy("documents.other.title"),
+    path: "/documents?kind=other",
+  });
+});
 
 for (const [size, moved] of [
   [SIZES[0], "0px 2px"],

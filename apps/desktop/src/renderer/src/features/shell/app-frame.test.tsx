@@ -80,6 +80,7 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
         fallback: null,
         folders: { default: null, kinds: {} },
         unread: 0,
+        unreachable: null,
       }),
       "mailbox.topics": ({ accountIds }) => {
         return TOPICS.map((name) => ({

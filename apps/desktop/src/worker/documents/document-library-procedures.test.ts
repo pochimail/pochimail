@@ -16,6 +16,16 @@ const deps: LibraryDeps = {
   files: { execute: async () => ok({ files: [], nextOffset: null }) },
   duplicates: { execute: async () => ok([]) },
   index: { execute: async () => ok({ indexed: 0, more: false }) },
+  otherTypes: {
+    execute: async () =>
+      ok({
+        counts: { "small-picture": 0, pdf: 0, image: 0, spreadsheet: 0, archive: 0, other: 0 },
+        hidden: 0,
+        lastHide: null,
+      }),
+  },
+  hide: { execute: async () => ok({ at: "2026-12-06T10:00:00.000Z", count: 0 }) },
+  show: { execute: async () => ok(0) },
 };
 
 const procedures = (over: Partial<LibraryDeps>) =>

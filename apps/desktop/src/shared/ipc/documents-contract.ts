@@ -1,5 +1,6 @@
 import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
+import { OTHER_TYPES, type OtherType } from "@pochimail/documents/ports/attachment-catalog";
 import { FILE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-files";
 import { ISSUER_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-issuers";
 import { DUPLICATE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-duplicates";
@@ -24,6 +25,7 @@ const saveCursor = z.object({
   partId: z.string().min(1).max(200),
 });
 const year = z.string().regex(/^\d{4}$/);
+const hideTime = z.string().datetime();
 const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
 
 export const documentsQueries = {
@@ -47,6 +49,7 @@ export const documentsQueries = {
             extension: z.string().max(16),
             name: z.string().max(1000).nullable(),
             duplicates: count,
+            saved: z.boolean(),
           }),
         )
         .max(FILE_PAGE_SIZE * 12),
@@ -69,6 +72,7 @@ export const documentsQueries = {
       fallback: z.string().max(1000).nullable(),
       folders: documentFoldersSchema,
       unread: count,
+      unreachable: z.object({ folder: z.string().max(1000), kind: kind.nullable() }).nullable(),
     }),
   },
   "documents.issuers": {
@@ -104,6 +108,19 @@ export const documentsQueries = {
       z.object({ status: z.literal("none") }),
     ]),
   },
+  "documents.otherTypes": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.object({
+      counts: z.object(
+        Object.fromEntries(OTHER_TYPES.map((type) => [type, count])) as Record<
+          OtherType,
+          typeof count
+        >,
+      ),
+      hidden: count,
+      lastHide: z.object({ at: hideTime, count }).nullable(),
+    }),
+  },
   "documents.duplicates": {
     input: z.object({
       accountIds: z.array(accountId).max(100),
@@ -127,6 +144,14 @@ export const documentsMutations = {
   "documents.index": {
     input: z.object({ accountId }),
     output: z.object({ indexed: count, more: z.boolean() }),
+  },
+  "documents.hideSmallPictures": {
+    input: z.object({ accountIds: z.array(accountId).max(100) }),
+    output: z.object({ at: hideTime, count }),
+  },
+  "documents.showHidden": {
+    input: z.object({ accountIds: z.array(accountId).max(100), at: hideTime }),
+    output: z.object({ count }),
   },
   "documents.chooseFolder": {
     input: z.object({ kind: kind.nullable() }),

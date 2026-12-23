@@ -32,6 +32,7 @@ const library = (rows: KindRow[], over: Partial<Kinds> = {}): Kinds => ({
   fallback: null,
   folders: { default: null, kinds: {} },
   unread: 0,
+  unreachable: null,
   ...over,
 });
 

@@ -1,7 +1,7 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { Action, KindRow, Month, Says } from "./documents-view.ts";
 
-export function saysText(t: T, says: Says): string {
+export function saysText(t: T, says: Says, mailbox: string): string {
   switch (says.kind) {
     case "loading":
       return t("documents.loading");
@@ -16,13 +16,15 @@ export function saysText(t: T, says: Says): string {
     case "finding":
       return t("documents.says.finding", { count: says.count });
     case "unsaved":
-      return t("documents.says.unsaved", { count: says.count });
+      return t("documents.says.unsaved", { count: says.count, mailbox });
     case "choose-folder":
-      return t("documents.says.chooseFolder", { count: says.count });
+      return t("documents.says.chooseFolder", { count: says.count, mailbox });
+    case "small-pictures":
+      return t("documents.says.smallPictures", { count: says.count, small: says.small });
     case "all-saved":
       return t("documents.says.allSaved", { count: says.count });
     case "saved":
-      return t("documents.says.saved", { count: says.count });
+      return t("documents.says.saved", { count: says.count, mailbox });
     case "saved-some":
       return t("documents.says.savedSome", { saved: says.saved, failed: says.failed });
     case "no-folder":
@@ -33,12 +35,30 @@ export function saysText(t: T, says: Says): string {
       return t("documents.says.busy");
     case "folder-failed":
       return t("documents.says.folderFailed");
+    case "folder-gone":
+      return t("documents.says.folderGone");
   }
 }
 
-export function actionText(t: T, action: Exclude<Action, "none">, unsaved: number): string {
-  if (action === "save") return t("documents.save", { count: unsaved });
-  return t(action === "choose-folder" ? "documents.folder.choose" : "documents.retry");
+export function leadText(t: T, says: Says): string | undefined {
+  if (says.kind !== "small-pictures") return undefined;
+  return t("documents.says.smallPictures.lead", { left: says.count - says.small });
+}
+
+export function actionText(t: T, action: Exclude<Action, "none">, says: Says, unsaved: number) {
+  switch (action) {
+    case "save":
+      return t("documents.save", { count: unsaved });
+    case "hide":
+      return t("documents.other.hide", { count: says.kind === "small-pictures" ? says.small : 0 });
+    case "choose-folder":
+      return t("documents.folder.choose");
+    case "choose-again":
+      return t("documents.default.again");
+    case "retry":
+    case "retry-save":
+      return t("documents.retry");
+  }
 }
 
 export function destinationText(t: T, destination: KindRow["destination"]): string {

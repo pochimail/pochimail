@@ -33,6 +33,7 @@ const kinds = (
   fallback,
   folders: { default: fallback, kinds: {} },
   unread,
+  unreachable: null,
 });
 
 const READY = kinds([
@@ -73,10 +74,10 @@ function Page({
         title={t("documents.title")}
         note={found === undefined ? undefined : t("documents.found", { count: 2400 })}
         pose={pochi.state}
-        says={saysText(t, pochi.says)}
+        says={saysText(t, pochi.says, t("accounts.provider.google"))}
       >
         {pochi.action === "none" ? undefined : (
-          <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>
+          <Button onClick={noop}>{actionText(t, pochi.action, pochi.says, 1600)}</Button>
         )}
       </DocumentsMasthead>
       <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">

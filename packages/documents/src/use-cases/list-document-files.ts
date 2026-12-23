@@ -22,6 +22,7 @@ export interface DocumentFile {
   readonly extension: string;
   readonly name: string | null;
   readonly duplicates: number;
+  readonly saved: boolean;
 }
 
 export interface DocumentFilePage {
@@ -96,5 +97,6 @@ const rowOf = (file: CatalogFile, names: ReadonlyMap<string, string>): DocumentF
     extension: file.extension,
     name: names.get(id) ?? null,
     duplicates: file.copies - 1,
+    saved: file.saved,
   };
 };

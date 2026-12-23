@@ -188,6 +188,7 @@ const setup = (
         fallback: null,
         folders: { default: null, kinds: {} },
         unread: 0,
+        unreachable: null,
       }),
       "review.senders": ({ accountIds, type, review, sort, cursor }) => {
         state.sendersAsked.push(`${accountIds.join(",")}:${type}:${review}:${sort}`);

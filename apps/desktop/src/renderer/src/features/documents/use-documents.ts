@@ -1,6 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { otherTypesQuery } from "#renderer/lib/query/document-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -46,6 +47,15 @@ export function useDocuments() {
     mutationFn: (kind: DocumentKind | null) => client.call("documents.chooseFolder", { kind }),
     onSettled: refresh,
   });
+  const otherTypes = useQuery(otherTypesQuery(client, accountIds));
+  const hide = useMutation({
+    mutationFn: () => client.call("documents.hideSmallPictures", { accountIds }),
+    onSettled: refresh,
+  });
+  const show = useMutation({
+    mutationFn: (at: string) => client.call("documents.showHidden", { accountIds, at }),
+    onSettled: refresh,
+  });
   const [countsAfterSave, setCountsAfterSave] = useState<number>();
   const save = useMutation({
     mutationFn: (selection: Omit<Selection, "accountIds"> = {}) =>
@@ -72,6 +82,9 @@ export function useDocuments() {
     provider: providers.size === 1 ? [...providers][0] : undefined,
     kinds,
     chooseFolder,
+    otherTypes,
+    hide,
+    show,
     save,
     lastSave,
     retrySave: () => save.mutate(save.variables ?? {}),

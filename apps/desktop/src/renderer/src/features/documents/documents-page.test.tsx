@@ -38,6 +38,7 @@ const library = (kinds: Kind[], over: Partial<Kinds> = {}): Kinds => ({
   fallback: "/docs",
   folders: { default: "/docs", kinds: {} },
   unread: 0,
+  unreachable: null,
   ...over,
 });
 
@@ -58,6 +59,33 @@ const issuer = (domain: string, over: Partial<Issuer> = {}): Issuer => ({
   ...over,
 });
 
+type DocumentFile = OutputOf<"documents.files">["files"][number];
+
+const file = (domain: string, receivedAt: string, over: Partial<DocumentFile> = {}) => ({
+  id: `${domain}-${receivedAt}/1`,
+  accountId: "a1",
+  kind: "invoice" as const,
+  domain,
+  receivedAt,
+  sizeBytes: 84_000,
+  mimeType: "application/pdf",
+  extension: "pdf",
+  name: null,
+  duplicates: 0,
+  saved: false,
+  ...over,
+});
+
+const FILES: readonly DocumentFile[] = [
+  file("harbor.example", "2026-11-12T09:00:00.000Z"),
+  file("harbor.example", "2026-10-11T09:00:00.000Z", { saved: true, duplicates: 1 }),
+  file("atlas.example", "2026-03-02T09:00:00.000Z", {
+    saved: true,
+    mimeType: "image/png",
+    extension: "png",
+  }),
+];
+
 const own = (folder: string) => ({ folder, own: true });
 const shared = (folder: string) => ({ folder, own: false });
 
@@ -69,7 +97,9 @@ interface Setup {
   readonly failing?: boolean;
   readonly failingRead?: number;
   readonly accounts?: boolean;
+  readonly hidden?: number;
   readonly provider?: "google" | "microsoft";
+  readonly files?: readonly DocumentFile[];
 }
 
 const setup = (options: Setup = {}) => {
@@ -88,6 +118,9 @@ const setup = (options: Setup = {}) => {
   const saves: InputOf<"documents.save">[] = [];
   const asked: InputOf<"documents.issuers">[] = [];
   const chosen: InputOf<"documents.chooseFolder">[] = [];
+  const shows: InputOf<"documents.showHidden">[] = [];
+  const hides: InputOf<"documents.hideSmallPictures">[] = [];
+  const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
   let reads = 0;
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -122,6 +155,32 @@ const setup = (options: Setup = {}) => {
           }
         );
       },
+      "documents.otherTypes": () => ({
+        counts: {
+          "small-picture": other.lastHide === null ? 3 : 0,
+          pdf: 2,
+          image: 0,
+          spreadsheet: 1,
+          archive: 0,
+          other: 0,
+        },
+        hidden: options.hidden ?? other.lastHide?.count ?? 0,
+        lastHide: other.lastHide,
+      }),
+      "documents.hideSmallPictures": (input) => {
+        hides.push(input);
+        other.lastHide = { at: "2026-12-06T10:00:00.000Z", count: 3 };
+        return other.lastHide;
+      },
+      "documents.showHidden": (input) => {
+        shows.push(input);
+        other.lastHide = null;
+        return { count: 3 };
+      },
+      "documents.files": ({ domain }) => ({
+        files: (options.files ?? FILES).filter((file) => file.domain === domain),
+        nextOffset: null,
+      }),
       "documents.preview": () => ({ status: "ok" as const, base64: "AAAA" }),
       "documents.index": () => ({ indexed: 0, more: false }),
       "review.senderNames": ({ messageIds }) => ({
@@ -174,7 +233,7 @@ const setup = (options: Setup = {}) => {
     { initialEntries: ["/documents"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { saves, asked, chosen, router };
+  return { saves, asked, chosen, router, hides, shows };
 };
 
 const page = () => screen.getByRole("main");
@@ -263,6 +322,61 @@ describe("documents screen", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  // Guards: pictures hidden before the person confirmed, a type list missing a type, two Hide buttons that do different things, or Show them again undoing another hide.
+  it("offers to hide the small pictures of Other, hides them only once confirmed, with a way back", async () => {
+    const user = userEvent.setup();
+    const { hides, shows } = setup({
+      kinds: library([
+        kind("invoice", 3, 1, own("/finance")),
+        kind("other", 6, 0, shared("/docs")),
+      ]),
+    });
+    await user.click(await screen.findByRole("button", { name: /^Other \d/u }));
+    expect(
+      await screen.findByText(
+        "6 files I couldn’t name. 3 are small pictures, most likely logos and signatures.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Hide them and 3 are left, grouped by type so you can decide in a few clicks.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save all 5" })).toBeNull();
+    const types = screen.getByRole("region", { name: "Other, by type" });
+    expect(within(types).getByText("Small pictures")).toBeTruthy();
+    expect(within(types).getByText("PDFs")).toBeTruthy();
+    expect(within(types).getByText("Spreadsheets")).toBeTruthy();
+    expect(within(types).queryByText("Archives")).toBeNull();
+
+    await user.click(within(types).getByRole("button", { name: "Hide" }));
+    expect(hides).toEqual([]);
+    const row = await screen.findByRole("dialog", { name: "Hide 3 small pictures?" });
+    expect(within(row).getByText(/Nothing changes in Gmail/u)).toBeTruthy();
+    await user.click(within(row).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Hide 3 small pictures" }));
+    const confirm = await screen.findByRole("dialog", { name: "Hide 3 small pictures?" });
+    await user.click(within(confirm).getByRole("button", { name: "Hide 3 small pictures" }));
+    expect(hides).toEqual([{ accountIds: ["a1"] }]);
+    const kept = await screen.findByRole("complementary", { name: "Hidden stays findable" });
+    expect(await within(kept).findByText("3 small pictures hidden.")).toBeTruthy();
+
+    await user.click(within(kept).getByRole("button", { name: "Show them again" }));
+    expect(shows).toEqual([{ accountIds: ["a1"], at: "2026-12-06T10:00:00.000Z" }]);
+    await vi.waitFor(() => expect(within(kept).queryByText("3 small pictures hidden.")).toBeNull());
+  });
+
+  // Guards: Save all quietly leaving hidden pictures out.
+  it("says in the save confirmation how many hidden pictures are left out", async () => {
+    const user = userEvent.setup();
+    setup({ hidden: 2 });
+    await user.click(await screen.findByRole("button", { name: "Save all 4" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("2 hidden small pictures are left out.")).toBeTruthy();
+  });
+
   // Guards: a save of one issuer reaching other kinds, issuers or years.
   it("saves one issuer's documents of the shown kind and year", async () => {
     const user = userEvent.setup();
@@ -317,36 +431,51 @@ describe("documents screen", () => {
     );
   });
 
-  // Guards: a "preview" that never comes for a PDF, facts missing from Details, or a saved picture that never reaches it.
-  it("shows what is known about an issuer in Details, and a saved picture only when there is one", async () => {
+  // Guards: Details without each file's kind, month, size, date and saved state, a name or copy count that is not the newest file's, or a PDF drawn as a page.
+  it("lists the issuer's newest files in Details, with where they go, their name and copies", async () => {
     const user = userEvent.setup();
-    setup({
-      issuers: {
-        years: [{ year: "2026", count: 4 }],
-        year: "2026",
-        issuers: [
-          issuer("harbor.example", { preview: { accountId: "a1", id: "m1/1" } }),
-          issuer("atlas.example", { count: 1, saved: 0 }),
-        ],
-        nextOffset: null,
-      },
-    });
-    await screen.findByRole("button", { name: "Show the details of Harbor Energy" });
-    const details = screen.getByRole("complementary", { name: "Details" });
-    await vi.waitFor(() => expect(details.querySelector("img")).not.toBeNull());
-    expect(details.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    setup();
+    const details = await screen.findByRole("complementary", { name: "Harbor Energy" });
+    expect(await within(details).findByText("Invoice · November 2026")).toBeTruthy();
+    expect(within(details).getByText("84 kB · received Nov 12 · only in Gmail")).toBeTruthy();
+    expect(within(details).getByText("Invoice · October 2026")).toBeTruthy();
+    expect(within(details).getByText("84 kB · received Oct 11 · saved")).toBeTruthy();
     const fact = (label: string) =>
       within(details).getByText(label).nextElementSibling?.textContent;
-    expect(fact("Kind")).toBe("Invoices");
-    expect(fact("Newest")).toBe("November 2026");
-    expect(fact("Size")).toBe("2.4 MB");
-    expect(fact("Saved")).toBe("1 of 3 saved · 2 only in Gmail");
-    expect(fact("Folder")).toBe("Saving to /finance");
-    expect(screen.queryByText(/preview/iu)).toBeNull();
+    expect(fact("Saved to")).toBe("finance");
+    expect(fact("Named")).toBe("2026-11-12 Harbor invoice.pdf");
+    expect(fact("Copies")).toBe("Only this one");
+    expect(details.querySelector("img")).toBeNull();
+
     await user.click(screen.getByRole("button", { name: "Show the details of Atlas Water" }));
-    expect(within(details).queryByRole("img")).toBeNull();
-    expect(details.querySelector('[data-slot="doc-glyph"]')).toBeNull();
-    expect(fact("Saved")).toBe("0 of 1 saved · 1 only in Gmail");
+    const atlas = await screen.findByRole("complementary", { name: "Atlas Water" });
+    await vi.waitFor(() => expect(atlas.querySelector("img")).not.toBeNull());
+    expect(within(atlas).getByText("84 kB · received Mar 2 · saved")).toBeTruthy();
+  });
+
+  // Guards: a folder that is gone looking fine, saves started into it, or Choose again choosing for the wrong kind.
+  it("says when the folder can't be reached, keeps the counts, and holds every save", async () => {
+    const user = userEvent.setup();
+    const { chosen, saves } = setup({
+      kinds: library(
+        [
+          kind("invoice", 3, 1, own("/Volumes/Backup/Pochimail")),
+          kind("ticket", 2, 0, shared("/docs")),
+        ],
+        { unreachable: { folder: "/Volumes/Backup/Pochimail", kind: "invoice" } },
+      ),
+    });
+    expect(await screen.findByText("I can’t reach your folder, so saving waits.")).toBeTruthy();
+    expect(screen.getByText("Can’t reach")).toBeTruthy();
+    expect(screen.getByText(/^The folder Backup › Pochimail isn’t there\./u)).toBeTruthy();
+    expect(screen.getByText(/1 saved file is safe where it was\./u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Invoices 3/u })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Save all/u })).toBeNull();
+    const held = await screen.findAllByRole("button", { name: "Waiting · 2" });
+    for (const button of held) expect((button as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getAllByRole("button", { name: "Choose again…" })[0] as HTMLElement);
+    expect(chosen).toEqual([{ kind: "invoice" }]);
+    expect(saves).toEqual([]);
   });
 
   // Guards: a mailbox still being read looking empty, or zero announced as news.
@@ -407,7 +536,7 @@ describe("documents screen", () => {
     ).toBeTruthy();
   });
 
-  // Guards: an Outlook account told its documents are only in Gmail.
+  // Guards: an Outlook account told, in a row or by Pochi, that its documents are only in Gmail.
   it("names the account's own provider for documents not saved yet", async () => {
     setup({ provider: "microsoft" });
     const harbor = await screen.findByRole("button", {
@@ -415,6 +544,9 @@ describe("documents screen", () => {
     });
     expect(within(harbor).getByText("3 documents · 2 only in Outlook")).toBeTruthy();
     expect(screen.getByText("Only in Outlook")).toBeTruthy();
+    expect(
+      screen.getByText("4 documents are only in Outlook. I’d save them where each kind goes."),
+    ).toBeTruthy();
   });
 
   it("sleeps when everything is saved and when there is nothing yet", async () => {

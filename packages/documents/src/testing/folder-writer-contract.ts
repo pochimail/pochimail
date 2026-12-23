@@ -40,6 +40,9 @@ export const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
       expect(unwrap(await s.writer.read(s.folder, "../a.pdf", 10))).toBeNull();
     },
   ),
+  check("the folder written to is reachable (guards a working folder shown as gone)", async (s) => {
+    expect(await s.writer.reachable(s.folder)).toBe(true);
+  }),
 ];
 
 export function folderWriterContract(

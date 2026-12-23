@@ -122,6 +122,7 @@ function setup(
         fallback: null,
         folders: { default: null, kinds: {} },
         unread: 0,
+        unreachable: null,
       }),
     },
     subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },

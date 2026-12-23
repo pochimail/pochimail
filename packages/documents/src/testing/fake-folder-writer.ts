@@ -1,4 +1,4 @@
-import type { StorageError } from "@pochimail/kernel/errors";
+import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { FolderWriter } from "../ports/folder-writer.ts";
@@ -7,11 +7,13 @@ export interface FakeFolderWriter extends FolderWriter {
   readonly faults: Faults<StorageError>;
   files(): ReadonlyMap<string, Uint8Array>;
   seed(path: string, bytes: Uint8Array): void;
+  unplug(folder: string): void;
 }
 
 export function createFakeFolderWriter(): FakeFolderWriter {
   const written = new Map<string, Uint8Array>();
   const faults = createFaults<StorageError>();
+  const unplugged = new Set<string>();
   const free = (folder: string, segments: readonly string[], fileName: string): string => {
     const dir = [folder, ...segments].join("/");
     const dot = fileName.lastIndexOf(".");
@@ -25,9 +27,12 @@ export function createFakeFolderWriter(): FakeFolderWriter {
     faults,
     files: () => written,
     seed: (path, bytes) => void written.set(path, bytes.slice()),
+    unplug: (folder) => void unplugged.add(folder),
+    reachable: async (folder) => !unplugged.has(folder),
     async write(folder, segments, fileName, bytes) {
       const failure = faults.take();
       if (failure) return err(failure);
+      if (unplugged.has(folder)) return err(new StorageError("The folder is not there"));
       const path = free(folder, segments, fileName);
       written.set(path, bytes.slice());
       return ok(relative(folder, path));

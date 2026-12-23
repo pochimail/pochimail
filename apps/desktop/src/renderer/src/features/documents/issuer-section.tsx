@@ -41,6 +41,7 @@ export function IssuerSection({
   selected,
   mailbox,
   reading,
+  gone,
   loading,
   failed,
   hasMore,
@@ -61,6 +62,7 @@ export function IssuerSection({
   readonly selected: Issuer | undefined;
   readonly mailbox: string;
   readonly reading: boolean;
+  readonly gone: boolean;
   readonly loading: boolean;
   readonly failed: boolean;
   readonly hasMore: boolean;
@@ -137,6 +139,7 @@ export function IssuerSection({
                 mailbox={mailbox}
                 selected={selected?.domain === issuer.domain}
                 reading={reading}
+                gone={gone}
                 saving={saving}
                 onSelect={() => onSelect(issuer)}
                 onSave={() => onSave(issuer)}
