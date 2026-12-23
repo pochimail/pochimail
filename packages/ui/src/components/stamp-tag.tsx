@@ -1,5 +1,5 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import { Stamp } from "lucide-react";
 import type * as React from "react";
 
 type StampTagProps = React.ComponentProps<"span">;
@@ -14,7 +14,7 @@ function StampTag({ className, children, ...props }: StampTagProps) {
       )}
       {...props}
     >
-      <Stamp aria-hidden className="size-3" />
+      <Icon name="stamp" />
       {children}
     </span>
   );

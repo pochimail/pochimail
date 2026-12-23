@@ -1,6 +1,6 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { MOTION, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
-import { LockIcon } from "lucide-react";
 import type * as React from "react";
 
 type StatusRegionProps = Omit<React.ComponentProps<"div">, "role" | "aria-live">;
@@ -65,7 +65,7 @@ function StatusStrip({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
         <StatusRegion className="flex-1 gap-y-2.5">
           <span className="flex items-center gap-1.5 font-medium text-foreground">
-            <LockIcon aria-hidden="true" className="size-3.75 shrink-0" />
+            <Icon name="lock" />
             {headline}
           </span>
           <span className="tabular-nums">{pct}%</span>

@@ -1,12 +1,5 @@
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import {
-  FileIcon,
-  FileSignatureIcon,
-  IdCardIcon,
-  ReceiptTextIcon,
-  TableIcon,
-  TicketIcon,
-} from "lucide-react";
 import type * as React from "react";
 
 type DocKind = "invoice" | "payslip" | "contract" | "id" | "ticket" | "other";
@@ -15,18 +8,17 @@ type DocGlyphProps = Omit<React.ComponentProps<"span">, "children"> & {
   kind: DocKind;
 };
 
-const iconOf: Record<DocKind, React.ComponentType<{ className?: string | undefined }>> = {
-  invoice: ReceiptTextIcon,
-  payslip: TableIcon,
-  contract: FileSignatureIcon,
-  id: IdCardIcon,
-  ticket: TicketIcon,
-  other: FileIcon,
+const iconOf: Record<DocKind, IconName> = {
+  invoice: "doc",
+  payslip: "sheet",
+  contract: "doc",
+  id: "key",
+  ticket: "cal",
+  other: "doc",
 };
 
 function KindIcon({ kind, className }: { kind: DocKind; className?: string | undefined }) {
-  const Icon = iconOf[kind];
-  return <Icon className={className} />;
+  return <Icon name={iconOf[kind]} className={className} />;
 }
 
 function DocGlyph({ kind, className, ...props }: DocGlyphProps) {
@@ -41,7 +33,7 @@ function DocGlyph({ kind, className, ...props }: DocGlyphProps) {
       )}
       {...props}
     >
-      <KindIcon kind={kind} className="size-5.5" />
+      <KindIcon kind={kind} />
     </span>
   );
 }

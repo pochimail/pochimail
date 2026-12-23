@@ -21,7 +21,7 @@ const cards = () => (
     {kinds.map((each, index) => (
       <KindCard key={each.kind}>
         <KindCardSelect aria-pressed={index === 0} disabled={each.count === 0}>
-          <KindIcon kind={each.kind} className="size-4 shrink-0" />
+          <KindIcon kind={each.kind} />
           <span className="min-w-0 flex-1 truncate font-medium capitalize">{each.kind}</span>
           <span className="font-display text-section">{each.count}</span>
         </KindCardSelect>

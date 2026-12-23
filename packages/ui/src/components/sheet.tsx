@@ -1,8 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { useReturnFocus } from "@pochimail/ui/hooks/use-return-focus";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
 import { usePageLayer } from "./page-layer";
@@ -73,7 +73,7 @@ function SheetContent({
             className="absolute top-6.5 right-7"
             aria-label={t("action.close")}
           >
-            <XIcon aria-hidden="true" />
+            <Icon name="x" />
           </Button>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>

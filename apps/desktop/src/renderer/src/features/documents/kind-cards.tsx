@@ -40,7 +40,7 @@ export function KindCards({
                 disabled={row.count === 0}
                 onClick={() => onShow(row.kind)}
               >
-                <KindIcon kind={row.kind} className="size-4 shrink-0 text-ink-2" />
+                <KindIcon kind={row.kind} className="text-ink-2" />
                 <span className="min-w-0 flex-1 line-clamp-2 font-medium break-words">{name}</span>{" "}
                 <span className="basis-full font-display text-section tabular-nums @max-compact:order-last @max-compact:basis-auto">
                   {row.count.toLocaleString(locale)}

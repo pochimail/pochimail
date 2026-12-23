@@ -1,8 +1,8 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { MOTION } from "@pochimail/ui/lib/motion";
 import { once } from "@pochimail/ui/lib/once";
 import { cn } from "@pochimail/ui/lib/utils";
-import { CircleCheckIcon, InfoIcon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
 import * as React from "react";
 import { Toaster as Sonner, type ToasterProps, toast } from "sonner";
 
@@ -46,12 +46,7 @@ function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
           title: "truncate",
         },
       }}
-      icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-      }}
+      icons={{ error: <Icon name="warn" /> }}
       style={
         {
           "--normal-bg": "var(--popover)",

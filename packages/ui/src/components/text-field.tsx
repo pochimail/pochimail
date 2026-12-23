@@ -1,5 +1,5 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import { CircleAlertIcon } from "lucide-react";
 import * as React from "react";
 
 type TextFieldProps = Omit<React.ComponentProps<"input">, "id"> & {
@@ -36,7 +36,7 @@ function TextField({ className, label, error, hint, ...props }: TextFieldProps) 
           role="alert"
           className="flex items-center gap-1.5 text-caption font-medium"
         >
-          <CircleAlertIcon aria-hidden="true" className="size-4" />
+          <Icon name="warn" />
           {error}
         </span>
       ) : null}
