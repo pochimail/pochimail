@@ -37,6 +37,9 @@ type ScanLineInput = {
   canReconnect: boolean;
 };
 
+export const justChecked = (lastRun: LastRun | null, now: number): boolean =>
+  lastRun !== null && lastRun.processed !== null && now - lastRun.at < DONE_WINDOW_MS;
+
 const liveView = ({ paused, processed, total }: ScanLineInput["scan"]): ScanLineView =>
   paused
     ? { status: "paused", words: { kind: "paused" }, count: { processed, total }, action: "resume" }
@@ -74,7 +77,7 @@ export function scanLineView({
   const check = canStart ? "scan" : null;
   if (lastRun === null)
     return { status: "idle", words: { kind: "never" }, count: null, action: check };
-  return lastRun.processed !== null && now - lastRun.at < DONE_WINDOW_MS
+  return justChecked(lastRun, now)
     ? {
         status: "done",
         words: { kind: "done", at: lastRun.at, fresh },

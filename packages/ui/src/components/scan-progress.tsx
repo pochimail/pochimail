@@ -41,11 +41,11 @@ function ScanProgress({ value, children, className, ...props }: ScanProgressProp
         {known ? (
           <div
             data-slot="scan-progress-fill"
-            className="absolute inset-y-0 left-0 border-t-3 border-ink-1 forced-colors:border-[Highlight]"
+            className="absolute inset-0 origin-left border-t-3 border-ink-1 forced-colors:border-[Highlight]"
             style={{
-              width: `${clamp(value)}%`,
+              transform: `scaleX(${clamp(value) / 100})`,
               ...(motion
-                ? { transition: transition({ property: "width", ms: MOTION.progressMs }) }
+                ? { transition: transition({ property: "transform", ms: MOTION.progressMs }) }
                 : {}),
             }}
           />

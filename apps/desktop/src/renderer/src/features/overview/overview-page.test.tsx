@@ -13,6 +13,7 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 type Overview = OutputOf<"overview.get">;
