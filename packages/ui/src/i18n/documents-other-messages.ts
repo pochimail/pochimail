@@ -1,4 +1,3 @@
-/** Documents screen copy for Other by type and hiding small pictures, per locale. Plain objects, so the catalogs can spread it in. */
 export const documentsOtherMessages = {
   en: {
     "documents.other.title": { text: "Other, by type", params: [] },
@@ -23,9 +22,19 @@ export const documentsOtherMessages = {
     "documents.other.about.spreadsheet": { text: "XLSX, CSV, ODS", params: [] },
     "documents.other.about.archive": { text: "ZIP, RAR, 7Z", params: [] },
     "documents.other.about.other": { text: "DOCX, TXT, ICS and others", params: [] },
-    "documents.other.offer": {
-      text: "{count, plural, one {# small picture is} other {# small pictures are}} most likely logos and signatures. Hide them from Documents?",
-      params: ["count"],
+    "documents.says.smallPictures": {
+      text: "{count, plural, one {# file} other {# files}} I couldn’t name. {small, plural, one {# is a small picture, most likely a logo or a signature} other {# are small pictures, most likely logos and signatures}}.",
+      params: ["count", "small"],
+    },
+    "documents.says.smallPictures.lead": {
+      text: "Hide them and {left, plural, one {# is} other {# are}} left, grouped by type so you can decide in a few clicks.",
+      params: ["left"],
+    },
+    "documents.other.hideRow": { text: "Hide", params: [] },
+    "documents.other.kept.title": { text: "Hidden stays findable", params: [] },
+    "documents.other.kept.body": {
+      text: "Hidden pictures stay in {mailbox}. Show them again from this card any time.",
+      params: ["mailbox"],
     },
     "documents.other.hide": {
       text: "Hide {count, plural, one {# small picture} other {# small pictures}}",
@@ -36,8 +45,8 @@ export const documentsOtherMessages = {
       params: ["count"],
     },
     "documents.other.confirm.note": {
-      text: "They leave these counts and Save all. Nothing changes in Gmail or in your folders, and you can show them again.",
-      params: [],
+      text: "They leave these counts and Save all. Nothing changes in {mailbox} or in your folders, and you can show them again.",
+      params: ["mailbox"],
     },
     "documents.other.hidden": {
       text: "{count, plural, one {# small picture} other {# small pictures}} hidden.",
@@ -73,9 +82,19 @@ export const documentsOtherMessages = {
     "documents.other.about.spreadsheet": { text: "XLSX, CSV, ODS", params: [] },
     "documents.other.about.archive": { text: "ZIP, RAR, 7Z", params: [] },
     "documents.other.about.other": { text: "DOCX, TXT, ICS et autres", params: [] },
-    "documents.other.offer": {
-      text: "{count, plural, one {# petite image est} other {# petites images sont}} sans doute des logos et des signatures. Les masquer dans Documents ?",
-      params: ["count"],
+    "documents.says.smallPictures": {
+      text: "{count, plural, one {# fichier} other {# fichiers}} que je n’ai pas su nommer. {small, plural, one {# est une petite image, sans doute un logo ou une signature} other {# sont de petites images, sans doute des logos et des signatures}}.",
+      params: ["count", "small"],
+    },
+    "documents.says.smallPictures.lead": {
+      text: "Masquez-les et il en reste {left, number}, classés par type pour décider en quelques clics.",
+      params: ["left"],
+    },
+    "documents.other.hideRow": { text: "Masquer", params: [] },
+    "documents.other.kept.title": { text: "Masqué, mais retrouvable", params: [] },
+    "documents.other.kept.body": {
+      text: "Les images masquées restent dans {mailbox}. Affichez-les à nouveau depuis cette carte quand vous voulez.",
+      params: ["mailbox"],
     },
     "documents.other.hide": {
       text: "Masquer {count, plural, one {# petite image} other {# petites images}}",
@@ -86,8 +105,8 @@ export const documentsOtherMessages = {
       params: ["count"],
     },
     "documents.other.confirm.note": {
-      text: "Elles sortent de ces comptes et de « Tout enregistrer ». Rien ne change dans Gmail ni dans vos dossiers, et vous pouvez les afficher à nouveau.",
-      params: [],
+      text: "Elles sortent de ces comptes et de « Tout enregistrer ». Rien ne change dans {mailbox} ni dans vos dossiers, et vous pouvez les afficher à nouveau.",
+      params: ["mailbox"],
     },
     "documents.other.hidden": {
       text: "{count, plural, one {# petite image masquée} other {# petites images masquées}}.",
@@ -123,9 +142,19 @@ export const documentsOtherMessages = {
     "documents.other.about.spreadsheet": { text: "XLSX、CSV、ODS", params: [] },
     "documents.other.about.archive": { text: "ZIP、RAR、7Z", params: [] },
     "documents.other.about.other": { text: "DOCX、TXT、ICSなど", params: [] },
-    "documents.other.offer": {
-      text: "小さな画像{count, number}件は、ほとんどがロゴや署名です。書類から隠しますか？",
-      params: ["count"],
+    "documents.says.smallPictures": {
+      text: "名前で分けられなかったファイルが{count, number}件。そのうち{small, number}件は小さな画像で、ほとんどがロゴや署名です。",
+      params: ["count", "small"],
+    },
+    "documents.says.smallPictures.lead": {
+      text: "隠すと残りは{left, number}件。種類別に並ぶので、数クリックで決められます。",
+      params: ["left"],
+    },
+    "documents.other.hideRow": { text: "隠す", params: [] },
+    "documents.other.kept.title": { text: "隠しても見つけられます", params: [] },
+    "documents.other.kept.body": {
+      text: "隠した画像は{mailbox}に残ります。このカードからいつでも元に戻せます。",
+      params: ["mailbox"],
     },
     "documents.other.hide": { text: "小さな画像{count, number}件を隠す", params: ["count"] },
     "documents.other.confirm.title": {
@@ -133,8 +162,8 @@ export const documentsOtherMessages = {
       params: ["count"],
     },
     "documents.other.confirm.note": {
-      text: "この数と「すべて保存」から外れます。Gmailやフォルダは変わらず、あとで元に戻せます。",
-      params: [],
+      text: "この数と「すべて保存」から外れます。{mailbox}やフォルダは変わらず、あとで元に戻せます。",
+      params: ["mailbox"],
     },
     "documents.other.hidden": {
       text: "小さな画像{count, number}件を隠しました。",

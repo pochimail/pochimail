@@ -77,6 +77,11 @@ async function place(
 export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => ({
   write: (folder, segments, fileName, bytes) =>
     place(folder, segments, fileName, (target) => writeDownloaded(target, bytes, mark)),
+  reachable: (folder) =>
+    stat(folder).then(
+      (info) => info.isDirectory(),
+      () => false,
+    ),
   async read(folder, path, maxBytes) {
     try {
       const target = await realpath(join(folder, path));

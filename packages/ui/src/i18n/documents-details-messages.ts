@@ -1,0 +1,122 @@
+export const documentsDetailsMessages = {
+  en: {
+    "documents.details.newestFirst": { text: "Newest first.", params: [] },
+    "documents.file.invoice": { text: "Invoice · {month}", params: ["month"] },
+    "documents.file.payslip": { text: "Payslip · {month}", params: ["month"] },
+    "documents.file.id": { text: "ID · {month}", params: ["month"] },
+    "documents.file.contract": { text: "Contract · {month}", params: ["month"] },
+    "documents.file.ticket": { text: "Ticket · {month}", params: ["month"] },
+    "documents.file.other": { text: "Document · {month}", params: ["month"] },
+    "documents.file.saved": {
+      text: "{size} · received {date} · saved",
+      params: ["size", "date"],
+    },
+    "documents.file.missing": {
+      text: "{size} · received {date} · only in {mailbox}",
+      params: ["size", "date", "mailbox"],
+    },
+    "documents.details.savedTo": { text: "Saved to", params: [] },
+    "documents.details.named": { text: "Named", params: [] },
+    "documents.details.copies": { text: "Copies", params: [] },
+    "documents.details.copies.none": { text: "Only this one", params: [] },
+    "documents.details.copies.found": {
+      text: "{count, plural, one {Same file found once more} other {Same file found # more times}}",
+      params: ["count"],
+    },
+    "documents.details.safety": {
+      text: "PDFs are not drawn here, for safety. A saved photo or scan shows its page.",
+      params: [],
+    },
+    "documents.details.failed": { text: "I could not load these files.", params: [] },
+    "documents.default.gone": { text: "Can’t reach", params: [] },
+    "documents.says.folderGone": {
+      text: "I can’t reach your folder, so saving waits.",
+      params: [],
+    },
+    "documents.gone.notice": {
+      text: "The folder {folder} isn’t there. If it’s on a drive, plug it in, or choose another folder. {count, plural, =0 {Nothing was saved there yet.} one {# saved file is safe where it was.} other {# saved files are safe where they were.}}",
+      params: ["folder", "count"],
+    },
+    "documents.issuer.waiting": { text: "Waiting · {count, number}", params: ["count"] },
+  },
+  fr: {
+    "documents.details.newestFirst": { text: "Les plus récents d’abord.", params: [] },
+    "documents.file.invoice": { text: "Facture · {month}", params: ["month"] },
+    "documents.file.payslip": { text: "Bulletin de paie · {month}", params: ["month"] },
+    "documents.file.id": { text: "Pièce d’identité · {month}", params: ["month"] },
+    "documents.file.contract": { text: "Contrat · {month}", params: ["month"] },
+    "documents.file.ticket": { text: "Billet · {month}", params: ["month"] },
+    "documents.file.other": { text: "Document · {month}", params: ["month"] },
+    "documents.file.saved": {
+      text: "{size} · reçu le {date} · enregistré",
+      params: ["size", "date"],
+    },
+    "documents.file.missing": {
+      text: "{size} · reçu le {date} · seulement dans {mailbox}",
+      params: ["size", "date", "mailbox"],
+    },
+    "documents.details.savedTo": { text: "Enregistré dans", params: [] },
+    "documents.details.named": { text: "Nommé", params: [] },
+    "documents.details.copies": { text: "Copies", params: [] },
+    "documents.details.copies.none": { text: "Seulement celui-ci", params: [] },
+    "documents.details.copies.found": {
+      text: "{count, plural, one {Même fichier trouvé une fois de plus} other {Même fichier trouvé # fois de plus}}",
+      params: ["count"],
+    },
+    "documents.details.safety": {
+      text: "Les PDF ne sont pas affichés ici, par sécurité. Une photo ou un scan enregistré montre sa page.",
+      params: [],
+    },
+    "documents.details.failed": { text: "Je n’ai pas pu charger ces fichiers.", params: [] },
+    "documents.default.gone": { text: "Introuvable", params: [] },
+    "documents.says.folderGone": {
+      text: "Je n’atteins pas votre dossier, donc l’enregistrement attend.",
+      params: [],
+    },
+    "documents.gone.notice": {
+      text: "Le dossier {folder} n’est pas là. S’il est sur un disque, branchez-le, ou choisissez un autre dossier. {count, plural, =0 {Rien n’y était encore enregistré.} one {# fichier enregistré reste là où il était.} other {# fichiers enregistrés restent là où ils étaient.}}",
+      params: ["folder", "count"],
+    },
+    "documents.issuer.waiting": { text: "En attente · {count, number}", params: ["count"] },
+  },
+  ja: {
+    "documents.details.newestFirst": { text: "新しい順。", params: [] },
+    "documents.file.invoice": { text: "請求書 · {month}", params: ["month"] },
+    "documents.file.payslip": { text: "給与明細 · {month}", params: ["month"] },
+    "documents.file.id": { text: "身分証 · {month}", params: ["month"] },
+    "documents.file.contract": { text: "契約書 · {month}", params: ["month"] },
+    "documents.file.ticket": { text: "チケット · {month}", params: ["month"] },
+    "documents.file.other": { text: "書類 · {month}", params: ["month"] },
+    "documents.file.saved": {
+      text: "{size} · {date}受信 · 保存済み",
+      params: ["size", "date"],
+    },
+    "documents.file.missing": {
+      text: "{size} · {date}受信 · {mailbox}のみ",
+      params: ["size", "date", "mailbox"],
+    },
+    "documents.details.savedTo": { text: "保存先", params: [] },
+    "documents.details.named": { text: "ファイル名", params: [] },
+    "documents.details.copies": { text: "コピー", params: [] },
+    "documents.details.copies.none": { text: "これだけ", params: [] },
+    "documents.details.copies.found": {
+      text: "同じファイルがほかに{count, number}件",
+      params: ["count"],
+    },
+    "documents.details.safety": {
+      text: "安全のため、PDFはここに表示しません。保存した写真やスキャンはページが表示されます。",
+      params: [],
+    },
+    "documents.details.failed": { text: "ファイルを読み込めませんでした。", params: [] },
+    "documents.default.gone": { text: "見つかりません", params: [] },
+    "documents.says.folderGone": {
+      text: "フォルダが見つからないので、保存は待っています。",
+      params: [],
+    },
+    "documents.gone.notice": {
+      text: "フォルダ {folder} が見つかりません。ドライブ上にあるならつないでください。別のフォルダを選ぶこともできます。{count, plural, =0 {まだ何も保存していません。} other {保存済みの#件はそのまま残っています。}}",
+      params: ["folder", "count"],
+    },
+    "documents.issuer.waiting": { text: "待機中 · {count, number}", params: ["count"] },
+  },
+} as const;

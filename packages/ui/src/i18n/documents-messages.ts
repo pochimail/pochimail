@@ -36,12 +36,12 @@ export const documentsMessages = {
       params: ["saved", "count"],
     },
     "documents.says.unsaved": {
-      text: "{count, plural, one {# document is} other {# documents are}} only in Gmail. I’d save {count, plural, one {it} other {them}} where each kind goes.",
-      params: ["count"],
+      text: "{count, plural, one {# document is} other {# documents are}} only in {mailbox}. I’d save {count, plural, one {it} other {them}} where each kind goes.",
+      params: ["count", "mailbox"],
     },
     "documents.says.chooseFolder": {
-      text: "{count, plural, one {# document is} other {# documents are}} only in Gmail. Choose where they go and I’ll save them.",
-      params: ["count"],
+      text: "{count, plural, one {# document is} other {# documents are}} only in {mailbox}. Choose where they go and I’ll save them.",
+      params: ["count", "mailbox"],
     },
     "documents.says.allSaved": {
       text: "All {count, number} documents are saved. Nothing needs you.",
@@ -65,8 +65,8 @@ export const documentsMessages = {
     },
     "documents.says.error": { text: "I could not load your documents.", params: [] },
     "documents.says.saved": {
-      text: "I saved {count, plural, one {# document} other {# documents}}. They are copies: nothing changed in Gmail.",
-      params: ["count"],
+      text: "I saved {count, plural, one {# document} other {# documents}}. They are copies: nothing changed in {mailbox}.",
+      params: ["count", "mailbox"],
     },
     "documents.says.savedSome": {
       text: "I saved {saved, number}; {failed, number} could not be saved.",
@@ -121,12 +121,12 @@ export const documentsMessages = {
       params: ["saved", "count"],
     },
     "documents.says.unsaved": {
-      text: "{count, plural, one {# document est} other {# documents sont}} seulement dans Gmail. Je {count, plural, one {l’enregistrerais} other {les enregistrerais}} là où va chaque type.",
-      params: ["count"],
+      text: "{count, plural, one {# document est} other {# documents sont}} seulement dans {mailbox}. Je {count, plural, one {l’enregistrerais} other {les enregistrerais}} là où va chaque type.",
+      params: ["count", "mailbox"],
     },
     "documents.says.chooseFolder": {
-      text: "{count, plural, one {# document est} other {# documents sont}} seulement dans Gmail. Choisissez où les mettre et je m’en occupe.",
-      params: ["count"],
+      text: "{count, plural, one {# document est} other {# documents sont}} seulement dans {mailbox}. Choisissez où les mettre et je m’en occupe.",
+      params: ["count", "mailbox"],
     },
     "documents.says.allSaved": {
       text: "Les {count, number} documents sont enregistrés. Rien ne vous attend.",
@@ -150,8 +150,8 @@ export const documentsMessages = {
     },
     "documents.says.error": { text: "Je n’ai pas pu charger vos documents.", params: [] },
     "documents.says.saved": {
-      text: "J’ai enregistré {count, plural, one {# document} other {# documents}}. Ce sont des copies : rien n’a changé dans Gmail.",
-      params: ["count"],
+      text: "J’ai enregistré {count, plural, one {# document} other {# documents}}. Ce sont des copies : rien n’a changé dans {mailbox}.",
+      params: ["count", "mailbox"],
     },
     "documents.says.savedSome": {
       text: "J’en ai enregistré {saved, number} ; {failed, number} n’ont pas pu l’être.",
@@ -206,12 +206,12 @@ export const documentsMessages = {
       params: ["saved", "count"],
     },
     "documents.says.unsaved": {
-      text: "{count, plural, other {#件}}の書類はGmailにしかありません。種類ごとの保存先に保存しておきます。",
-      params: ["count"],
+      text: "{count, plural, other {#件}}の書類は{mailbox}にしかありません。種類ごとの保存先に保存しておきます。",
+      params: ["count", "mailbox"],
     },
     "documents.says.chooseFolder": {
-      text: "{count, plural, other {#件}}の書類はGmailにしかありません。保存先を選んでください。保存しておきます。",
-      params: ["count"],
+      text: "{count, plural, other {#件}}の書類は{mailbox}にしかありません。保存先を選んでください。保存しておきます。",
+      params: ["count", "mailbox"],
     },
     "documents.says.allSaved": {
       text: "{count, number}件の書類はすべて保存済みです。対応は不要です。",
@@ -232,8 +232,8 @@ export const documentsMessages = {
     "documents.says.noAccount": { text: "アカウントを接続すると、書類を探します。", params: [] },
     "documents.says.error": { text: "ドキュメントを読み込めませんでした。", params: [] },
     "documents.says.saved": {
-      text: "{count, plural, other {#件}}の書類を保存しました。コピーなので、Gmailは変わっていません。",
-      params: ["count"],
+      text: "{count, plural, other {#件}}の書類を保存しました。コピーなので、{mailbox}は変わっていません。",
+      params: ["count", "mailbox"],
     },
     "documents.says.savedSome": {
       text: "{saved, number}件を保存しました。{failed, number}件は保存できませんでした。",

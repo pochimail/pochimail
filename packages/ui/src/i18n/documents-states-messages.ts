@@ -41,7 +41,7 @@ export const documentsStatesMessages = {
     },
     "documents.pane.empty.title": { text: "A document opens here", params: [] },
     "documents.pane.empty.body": {
-      text: "Choose an issuer to see its newest file, where it is saved and how much is left.",
+      text: "Choose an issuer to see its newest files, where each is saved and under which name.",
       params: [],
     },
     "documents.issuers.empty.body": {
@@ -94,7 +94,7 @@ export const documentsStatesMessages = {
     },
     "documents.pane.empty.title": { text: "Un document s’ouvre ici", params: [] },
     "documents.pane.empty.body": {
-      text: "Choisissez un émetteur pour voir son dernier fichier, où il est enregistré et ce qu’il reste.",
+      text: "Choisissez un émetteur pour voir ses derniers fichiers, où chacun est enregistré et sous quel nom.",
       params: [],
     },
     "documents.issuers.empty.body": {
@@ -138,7 +138,7 @@ export const documentsStatesMessages = {
     },
     "documents.pane.empty.title": { text: "ここに書類が開きます", params: [] },
     "documents.pane.empty.body": {
-      text: "発行元を選ぶと、最新のファイル、保存先、残りの数が表示されます。",
+      text: "発行元を選ぶと、最新のファイルと、それぞれの保存先と名前が表示されます。",
       params: [],
     },
     "documents.issuers.empty.body": {

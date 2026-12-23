@@ -39,11 +39,21 @@ export type Says =
   | { readonly kind: "reading"; readonly unread: number }
   | { readonly kind: "finding"; readonly count: number }
   | { readonly kind: "unsaved" | "choose-folder" | "all-saved"; readonly count: number }
+  | { readonly kind: "small-pictures"; readonly count: number; readonly small: number }
   | { readonly kind: "saved"; readonly count: number }
   | { readonly kind: "saved-some"; readonly saved: number; readonly failed: number }
-  | { readonly kind: "no-folder" | "save-failed" | "save-busy" | "folder-failed" };
+  | {
+      readonly kind: "no-folder" | "save-failed" | "save-busy" | "folder-failed" | "folder-gone";
+    };
 
-export type Action = "save" | "choose-folder" | "retry" | "retry-save" | "none";
+export type Action =
+  | "save"
+  | "choose-folder"
+  | "choose-again"
+  | "hide"
+  | "retry"
+  | "retry-save"
+  | "none";
 
 export interface Pochi {
   readonly says: Says;
@@ -73,20 +83,39 @@ export function pochiSays(input: {
   readonly answer?: SaveAnswer | undefined;
   readonly folderFailed?: boolean;
   readonly reading?: boolean;
+  readonly shown?: DocumentKind | undefined;
+  readonly smallPictures?: number | undefined;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
   if (input.status === "no-account") return pochi({ kind: "no-account" }, "sleepy");
   if (input.found === undefined) return pochi({ kind: "loading" }, "thinking");
   if (input.folderFailed === true) return pochi({ kind: "folder-failed" }, "idle", "choose-folder");
+  if (input.found.unreachable !== null)
+    return pochi({ kind: "folder-gone" }, "signedOut", "choose-again");
   if (input.answer !== undefined) return afterSave(input.answer);
-  const { count, unsaved, unread, needsFolder } = summaryOf(input.found);
+  const { count, unread } = summaryOf(input.found);
   if (count === 0 && unread > 0) return pochi({ kind: "reading", unread }, "thinking");
   if (count === 0) return pochi({ kind: "empty" }, "sleepy");
   if (unread > 0 || input.reading === true) return pochi({ kind: "finding", count }, "thinking");
+  return libraryPochi(input.found, input.shown === "other" ? (input.smallPictures ?? 0) : 0);
+}
+
+function libraryPochi(found: Kinds, small: number): Pochi {
+  const { count, unsaved, needsFolder } = summaryOf(found);
+  if (small > 0) {
+    const other = found.kinds.find((kind) => kind.kind === "other")?.count ?? small;
+    return pochi({ kind: "small-pictures", count: other, small }, "idle", "hide");
+  }
   if (unsaved === 0) return pochi({ kind: "all-saved", count }, "sleepy");
   return needsFolder
     ? pochi({ kind: "choose-folder", count: unsaved }, "idle", "choose-folder")
     : pochi({ kind: "unsaved", count: unsaved }, "docs", "save");
+}
+
+export function savedIn(kinds: readonly KindRow[], folder: string): number {
+  return kinds
+    .filter((row) => row.destination?.folder === folder)
+    .reduce((total, row) => total + row.saved, 0);
 }
 
 export type Sheet = "loading" | "error" | "no-account" | "reading" | "empty" | "library";

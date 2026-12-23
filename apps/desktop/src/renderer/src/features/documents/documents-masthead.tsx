@@ -13,19 +13,21 @@ export function DocumentsMasthead({
   note,
   pose,
   says,
+  lead,
   children,
 }: {
   readonly title: string;
   readonly note: string | undefined;
   readonly pose: Pochi["state"];
   readonly says: string;
+  readonly lead?: string | undefined;
   readonly children?: ReactNode;
 }) {
   return (
     <Masthead u="documents">
       <MastheadTitle sub={note}>{title}</MastheadTitle>
       <div role="status" aria-live="polite">
-        <MastheadSay size="sm" pochi={<PochiPresence state={pose} size="sm" />}>
+        <MastheadSay size="sm" lead={lead} pochi={<PochiPresence state={pose} size="sm" />}>
           {says}
         </MastheadSay>
       </div>

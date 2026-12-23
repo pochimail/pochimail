@@ -2,11 +2,10 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type ReactNode, useState } from "react";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
-import { DetailsPane } from "./details-pane.tsx";
+import { DetailsEmpty, DetailsPane, IssuerDetails } from "./details-pane.tsx";
 import type { IssuerRow, Kinds } from "./documents-view.ts";
 import { IssuerSection } from "./issuer-section.tsx";
 import { KindCards } from "./kind-cards.tsx";
-import { OtherTypes } from "./other-types.tsx";
 import type { Selection } from "./save-batches.ts";
 import { useDocumentIssuers } from "./use-document-issuers.ts";
 
@@ -17,6 +16,8 @@ export function Library({
   year,
   mailbox,
   meanwhile,
+  other,
+  gone,
   saving,
   onScope,
   onSave,
@@ -29,6 +30,8 @@ export function Library({
   readonly year: string | undefined;
   readonly mailbox: string;
   readonly meanwhile: ReactNode;
+  readonly other: ReactNode;
+  readonly gone: boolean;
   readonly saving: boolean;
   readonly onScope: (scope: { kind?: DocumentKind; year?: string }) => void;
   readonly onSave: (selection: Omit<Selection, "accountIds">) => void;
@@ -50,7 +53,6 @@ export function Library({
     ...(issuers.year === undefined ? {} : { datePrefix: issuers.year }),
   });
   const kindRow = found.kinds.find((row) => row.kind === shown);
-  const otherEmpty = found.kinds.find((row) => row.kind === "other")?.count === 0;
 
   return (
     <>
@@ -61,9 +63,7 @@ export function Library({
         onChange={onChangeFolder}
         t={t}
       />
-      {(shown === "other" || otherEmpty) && (
-        <OtherTypes accountIds={accountIds} open={shown === "other"} t={t} />
-      )}
+      {other}
       {shown !== undefined && (
         <div className="grid gap-8 @min-desktop:grid-cols-[minmax(0,1fr)_20rem]">
           <IssuerSection
@@ -75,6 +75,7 @@ export function Library({
             selected={meanwhile === undefined ? current : undefined}
             mailbox={mailbox}
             reading={meanwhile !== undefined}
+            gone={gone}
             loading={issuers.query.isPending}
             failed={issuers.query.isError}
             hasMore={issuers.query.hasNextPage}
@@ -88,17 +89,25 @@ export function Library({
             t={t}
           />
           {meanwhile ?? (
-            <DetailsPane
-              issuer={current}
-              name={current === undefined ? "" : nameOf(current)}
-              kind={shown}
-              year={issuers.year ?? ""}
-              destination={kindRow?.destination ?? null}
-              mailbox={mailbox}
-              saving={saving}
-              onSave={() => (current === undefined ? undefined : onSave(selectionOf(current)))}
-              t={t}
-            />
+            <DetailsPane>
+              {current === undefined ? (
+                <DetailsEmpty t={t} />
+              ) : (
+                <IssuerDetails
+                  accountIds={accountIds}
+                  issuer={current}
+                  name={nameOf(current)}
+                  kind={shown}
+                  year={issuers.year}
+                  destination={kindRow?.destination ?? null}
+                  mailbox={mailbox}
+                  saving={saving}
+                  gone={gone}
+                  onSave={() => onSave(selectionOf(current))}
+                  t={t}
+                />
+              )}
+            </DetailsPane>
           )}
         </div>
       )}

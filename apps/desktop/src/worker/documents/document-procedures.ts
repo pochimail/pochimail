@@ -173,7 +173,11 @@ export const composeDocumentProcedures = (deps: {
   return {
     ...createDocumentProcedures({
       workspaceId,
-      kinds: new ListDocumentKinds({ catalog: documents.catalog, destinations }),
+      kinds: new ListDocumentKinds({
+        catalog: documents.catalog,
+        destinations,
+        writer: documents.writer,
+      }),
       issuers: new ListDocumentIssuers({ catalog: documents.catalog }),
       preview: new ReadSavedDocument({ store: documents.store, writer: documents.writer }),
       save: new SaveUnsavedDocuments({ catalog: documents.catalog, destinations, save }),

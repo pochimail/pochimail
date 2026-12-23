@@ -34,6 +34,12 @@ export const queryKeys = {
   documentKinds: (accountIds: readonly string[]) => ["documents", "kinds", accountIds] as const,
   documentOtherTypes: (accountIds: readonly string[]) =>
     ["documents", "other-types", accountIds] as const,
+  documentFiles: (
+    accountIds: readonly string[],
+    kind: string,
+    domain: string,
+    year: string | undefined,
+  ) => ["documents", "files", accountIds, kind, domain, year ?? "any"] as const,
   settings: () => ["settings"] as const,
   modelsStatus: () => ["models", "status"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,

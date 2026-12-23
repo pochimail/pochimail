@@ -157,12 +157,14 @@ async function library(
 
 describe("the Documents library", () => {
   it("indexes the kind told from the name and shows all six kinds, with 0 for the empty ones (guards a missing card)", async () => {
-    const { catalog, destinations } = await library({
+    const { catalog, destinations, writer } = await library({
       m1: "Invoice.pdf",
       m2: "Payslip.pdf",
       m3: "Invoice 2.pdf",
     });
-    const kinds = unwrap(await new ListDocumentKinds({ catalog, destinations }).execute(ws, [a1]));
+    const kinds = unwrap(
+      await new ListDocumentKinds({ catalog, destinations, writer }).execute(ws, [a1]),
+    );
     expect(kinds.kinds.map((k) => [k.kind, k.count, k.saved])).toEqual([
       ["invoice", 2, 0],
       ["payslip", 1, 0],
@@ -174,6 +176,25 @@ describe("the Documents library", () => {
     expect(kinds.fallback).toBe("/docs");
     expect(kinds.kinds[0]?.destination).toEqual({ folder: "/docs", own: false });
     expect(kinds.unread).toBe(0);
+    expect(kinds.unreachable).toBeNull();
+  });
+
+  it("names the first chosen folder that can't be reached, and which kind it holds (guards saving into a folder that is gone)", async () => {
+    const { catalog, destinations, writer } = await library(
+      { m1: "Invoice.pdf" },
+      { default: "/docs", kinds: { invoice: "/backup" } },
+    );
+    const list = new ListDocumentKinds({ catalog, destinations, writer });
+    writer.unplug("/docs");
+    expect(unwrap(await list.execute(ws, [a1])).unreachable).toEqual({
+      folder: "/docs",
+      kind: null,
+    });
+    writer.unplug("/backup");
+    expect(unwrap(await list.execute(ws, [a1])).unreachable).toEqual({
+      folder: "/backup",
+      kind: "invoice",
+    });
   });
 
   it("answers the newest year when none is asked for, and says where the next page starts (guards an empty strip or a lost issuer)", async () => {

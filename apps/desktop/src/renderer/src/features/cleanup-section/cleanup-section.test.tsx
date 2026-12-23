@@ -1255,6 +1255,7 @@ describe("a cleanup section", () => {
         fallback: null,
         folders: { default: null, kinds: {} },
         unread: 0,
+        unreachable: null,
       }),
     });
     await confirmPlan(user, await screen.findByRole("region", { name: "Your plan" }));

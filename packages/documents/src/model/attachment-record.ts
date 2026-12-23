@@ -17,4 +17,5 @@ export interface CatalogFile extends AttachmentRecord {
   readonly receivedAt: string;
   readonly domain: string | null;
   readonly copies: number;
+  readonly saved: boolean;
 }

@@ -139,6 +139,14 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
         "m2",
       ]);
       expect(await ids({ accountIds: [account], documentKinds: ["payslip"] })).toEqual(["m5"]);
+      const harbor = unwrap(
+        await s.catalog.files(ws, { accountIds: [account], domain: "harbor.example" }, page),
+      );
+      expect(harbor.map((f) => [f.messageId, f.saved])).toEqual([
+        ["m3", false],
+        ["m2", false],
+        ["m1", true],
+      ]);
     },
   ),
   check(

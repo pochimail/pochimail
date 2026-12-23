@@ -5,7 +5,7 @@ import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 import { exclusiveResult, type Storage } from "../shared/storage.ts";
-import { FROM, where } from "./attachment-sql.ts";
+import { FROM, IS_SAVED, where } from "./attachment-sql.ts";
 import { createSqliteAttachmentLibrary } from "./sqlite-attachment-library.ts";
 
 const fileRow = z.object({
@@ -21,6 +21,7 @@ const fileRow = z.object({
   received_at: z.string(),
   domain: z.string().nullable(),
   copies: z.number(),
+  saved: z.number(),
 });
 const duplicateRow = z.object({ sha256: z.string(), n: z.number(), bytes: z.number() });
 const factsRow = z.object({
@@ -108,7 +109,8 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
           `SELECT a.account_id, a.message_id, a.part_id, a.kind, a.document_kind, a.mime_type, a.size, a.extension, a.sha256,
              m.received_at, sd.domain AS domain,
              CASE WHEN a.sha256 IS NULL THEN 1 ELSE
-               (SELECT count(*) FROM attachment b WHERE b.workspace_id = a.workspace_id AND b.sha256 = a.sha256) END AS copies
+               (SELECT count(*) FROM attachment b WHERE b.workspace_id = a.workspace_id AND b.sha256 = a.sha256) END AS copies,
+             ${IS_SAVED} AS saved
            ${FROM} WHERE ${w.sql}${start.sql}
            ORDER BY m.received_at DESC, a.account_id, a.message_id, a.part_id LIMIT ? OFFSET ?`,
           ...w.params,
@@ -130,6 +132,7 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
             receivedAt: row.received_at,
             domain: row.domain,
             copies: row.copies,
+            saved: row.saved === 1,
           };
         });
       }),

@@ -19,6 +19,7 @@ export function IssuerRow({
   mailbox,
   selected,
   reading,
+  gone,
   saving,
   onSelect,
   onSave,
@@ -30,6 +31,7 @@ export function IssuerRow({
   readonly mailbox: string;
   readonly selected: boolean;
   readonly reading: boolean;
+  readonly gone: boolean;
   readonly saving: boolean;
   readonly onSelect: () => void;
   readonly onSave: () => void;
@@ -83,6 +85,7 @@ export function IssuerRow({
         missing={missing}
         name={name}
         reading={reading}
+        gone={gone}
         saving={saving}
         onSave={onSave}
         t={t}
@@ -96,6 +99,7 @@ function IssuerAction({
   missing,
   name,
   reading,
+  gone,
   saving,
   onSave,
   t,
@@ -103,6 +107,7 @@ function IssuerAction({
   readonly missing: number;
   readonly name: string;
   readonly reading: boolean;
+  readonly gone: boolean;
   readonly saving: boolean;
   readonly onSave: () => void;
   readonly t: T;
@@ -111,6 +116,12 @@ function IssuerAction({
     return (
       <Button variant="secondary" size="sm" className="relative justify-self-end" disabled>
         {t("documents.issuer.wait")}
+      </Button>
+    );
+  if (missing > 0 && gone)
+    return (
+      <Button variant="secondary" size="sm" className="relative justify-self-end" disabled>
+        {t("documents.issuer.waiting", { count: missing })}
       </Button>
     );
   if (missing === 0)

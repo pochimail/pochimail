@@ -49,6 +49,7 @@ export const documentsQueries = {
             extension: z.string().max(16),
             name: z.string().max(1000).nullable(),
             duplicates: count,
+            saved: z.boolean(),
           }),
         )
         .max(FILE_PAGE_SIZE * 12),
@@ -71,6 +72,7 @@ export const documentsQueries = {
       fallback: z.string().max(1000).nullable(),
       folders: documentFoldersSchema,
       unread: count,
+      unreachable: z.object({ folder: z.string().max(1000), kind: kind.nullable() }).nullable(),
     }),
   },
   "documents.issuers": {

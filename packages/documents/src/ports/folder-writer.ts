@@ -13,4 +13,5 @@ export interface FolderWriter {
     path: string,
     maxBytes: number,
   ): AsyncResult<Uint8Array | null, StorageError>;
+  reachable(folder: string): Promise<boolean>;
 }

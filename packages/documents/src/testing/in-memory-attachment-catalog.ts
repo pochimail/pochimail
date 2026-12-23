@@ -181,7 +181,7 @@ export function createInMemoryAttachmentCatalog(
       const rows = newestFirst(await match(ws, filter)).filter(
         (row) => after === undefined || byCatalogOrder(cursorOf(row), after) > 0,
       );
-      const found = rows.map(({ record, message }) => ({
+      const found = rows.map(({ record, message, saved }) => ({
         ...record,
         receivedAt: message.receivedAt,
         domain: message.domain,
@@ -189,6 +189,7 @@ export function createInMemoryAttachmentCatalog(
           record.sha256 === null
             ? 1
             : [...records.values()].filter((o) => o.sha256 === record.sha256).length,
+        saved,
       }));
       return ok(found.slice(offset, offset + limit));
     },
