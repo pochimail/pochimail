@@ -12,6 +12,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@pochimail/ui/components/dropdown-menu";
+import { Icon } from "@pochimail/ui/components/icon";
 import {
   Sidebar,
   SidebarBrand,
@@ -31,20 +32,6 @@ import {
 } from "@pochimail/ui/components/sidebar";
 import { SidebarMenuNew } from "@pochimail/ui/components/sidebar-menu-new";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  AtSignIcon,
-  ChevronDownIcon,
-  FileTextIcon,
-  LayoutGridIcon,
-  NewspaperIcon,
-  PaperclipIcon,
-  PlusIcon,
-  SettingsIcon,
-  TagIcon,
-  Undo2Icon,
-  UserIcon,
-  UsersIcon,
-} from "lucide-react";
 import { useState } from "react";
 
 const ACCOUNTS = [
@@ -52,11 +39,11 @@ const ACCOUNTS = [
   { id: "outlook", label: "alex@work.example.test" },
 ];
 const TYPES = [
-  ["Personal", UserIcon, 6820],
-  ["Transactional", FileTextIcon, 7646],
-  ["Alert emails", AtSignIcon, 14230],
-  ["Newsletters", NewspaperIcon, 10410],
-  ["Promotions", TagIcon, 9206],
+  ["Personal", "person", 6820],
+  ["Transactional", "doc", 7646],
+  ["Alert emails", "alert", 14230],
+  ["Newsletters", "news", 10410],
+  ["Promotions", "promo", 9206],
 ] as const;
 
 function Frame({
@@ -79,9 +66,9 @@ function Frame({
               </SidebarBrand>
               <AccountSwitcher>
                 <AccountSwitcherTrigger aria-label={`Account: ${current}`}>
-                  <UsersIcon aria-hidden="true" />
+                  <Icon name="people" />
                   <AccountSwitcherLabel>{current}</AccountSwitcherLabel>
-                  <ChevronDownIcon aria-hidden="true" className="@min-phone:@max-desktop:hidden" />
+                  <Icon name="down" className="@min-phone:@max-desktop:hidden" />
                 </AccountSwitcherTrigger>
                 <AccountSwitcherContent>
                   <DropdownMenuLabel>Account</DropdownMenuLabel>
@@ -98,7 +85,7 @@ function Frame({
                   </AccountSwitcherGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
-                    <PlusIcon aria-hidden="true" />
+                    <Icon name="plus" />
                     Add an account…
                   </DropdownMenuItem>
                 </AccountSwitcherContent>
@@ -110,14 +97,14 @@ function Frame({
                 <SidebarMenu>
                   <SidebarMenuItem>
                     <SidebarMenuButton href="#overview" isActive tooltip="Overview">
-                      <LayoutGridIcon />
+                      <Icon name="overview" />
                       <SidebarMenuLabel>Overview</SidebarMenuLabel>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                  {types.map(([label, Icon, count]) => (
+                  {types.map(([label, icon, count]) => (
                     <SidebarMenuItem key={label} reach="wide">
                       <SidebarMenuButton href="#type" tone="muted" tooltip={label}>
-                        <Icon className={count === 0 ? "opacity-60" : undefined} />
+                        <Icon name={icon} className={count === 0 ? "opacity-60" : undefined} />
                         <SidebarMenuLabel>{label}</SidebarMenuLabel>
                         {label === "Newsletters" ? <SidebarMenuNew>+14</SidebarMenuNew> : null}
                         <SidebarMenuBadge>{count.toLocaleString("en")}</SidebarMenuBadge>
@@ -131,14 +118,14 @@ function Frame({
                 <SidebarMenu>
                   {(
                     [
-                      ["Documents", PaperclipIcon],
-                      ["Activity", Undo2Icon],
-                      ["Settings", SettingsIcon],
+                      ["Documents", "clip"],
+                      ["Activity", "activity"],
+                      ["Settings", "settings"],
                     ] as const
-                  ).map(([label, Icon]) => (
+                  ).map(([label, icon]) => (
                     <SidebarMenuItem key={label}>
                       <SidebarMenuButton href={`#${label}`} tooltip={label}>
-                        <Icon />
+                        <Icon name={icon} />
                         <SidebarMenuLabel>{label}</SidebarMenuLabel>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -151,7 +138,7 @@ function Frame({
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tone="muted" tooltip="Teams">
                     <button type="button" disabled aria-disabled="true">
-                      <UsersIcon />
+                      <Icon name="people" />
                       <SidebarMenuLabel>Teams</SidebarMenuLabel>
                       <SidebarMenuBadge>Soon</SidebarMenuBadge>
                     </button>

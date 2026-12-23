@@ -1,6 +1,6 @@
 # 0024 — v5 identity: SVG Pochi, mastheads, thickness, purposeful empties
 
-Status: Accepted (2026-12-12) · Replaces parts of: [ADR 0020](0020-data-views-status-line-presence-glyph.md), [ADR 0017](0017-electron-e2e-and-visual-tests.md)
+Status: Accepted (2026-12-12; icons 2026-12-24) · Replaces parts of: [ADR 0020](0020-data-views-status-line-presence-glyph.md), [ADR 0017](0017-electron-e2e-and-visual-tests.md)
 
 ## Context
 Until now Pochi was 15 placeholder PNGs (7.6 MB), one per pose and theme, with a 3D render planned at megabytes per state. Clickable things looked like panels, empty areas were blank, brand files were exported by hand.
@@ -12,7 +12,7 @@ Until now Pochi was 15 placeholder PNGs (7.6 MB), one per pose and theme, with a
 - **Empty with purpose**: `EmptyState` shows an object from the page's world, what will appear, when, and at most one way on; never Pochi. `NextUp` (What comes next) shows up to three steps where a page would end early.
 - **`StampTag`**: one perforated sage "Pochi's pick" per screen.
 - **Generated brand set**: logo, app icon, favicons, tray and social image come from the same Pochi build by one script; a test pins it.
-- Tokens are only added. Icons stay lucide-react through v1.0 (#370 decides).
+- Tokens are only added. Icons: the v5 line set (`Icon`), replacing lucide-react (#370).
 
 ## What it replaces
 - ADR 0020: `PochiPresence` states drawn as PNG poses; they become rows of the pose table.
@@ -26,5 +26,5 @@ Until now Pochi was 15 placeholder PNGs (7.6 MB), one per pose and theme, with a
 
 ## Alternatives considered
 - A 3D render: megabytes per state, no theming.
-- Lottie or Rive: new dependencies for what CSS does.
+- Lottie or Rive: dependencies for what CSS does.
 - Scenes behind lists: slower to scan.

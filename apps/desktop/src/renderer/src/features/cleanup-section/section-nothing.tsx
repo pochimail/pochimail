@@ -1,9 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Icon } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
@@ -27,7 +27,7 @@ export function AllMoves({ t }: { readonly t: T }) {
   return (
     <Button asChild variant="secondary" size="sm">
       <Link to="/cleanup" search={carryAccount}>
-        <ArrowLeftIcon aria-hidden="true" />
+        <Icon name="back" />
         {t("section.allMoves")}
       </Link>
     </Button>

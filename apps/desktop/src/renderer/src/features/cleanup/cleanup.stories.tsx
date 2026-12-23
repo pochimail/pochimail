@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ArrowLeftIcon } from "lucide-react";
 import type * as React from "react";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import type { Reading as Read } from "#renderer/lib/moves.ts";
@@ -34,7 +34,7 @@ function Page({
         aside={
           back && (
             <Button variant="secondary" size="sm">
-              <ArrowLeftIcon aria-hidden="true" />
+              <Icon name="back" />
               {t("section.allMoves")}
             </Button>
           )

@@ -1,7 +1,7 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { PauseIcon, PlayIcon, RefreshCwIcon } from "lucide-react";
 import { darkDecorator, narrowDecorator } from "./story-utils";
 
 const inSidebar: Decorator = (Story) => (
@@ -14,13 +14,13 @@ const sidebarDark = [inSidebar, darkDecorator];
 
 const block = (words: string) => (
   <ScanStatusAction variant="secondary" shortcut="⌘R" className="w-full">
-    <RefreshCwIcon />
+    <Icon name="refresh" />
     {words}
   </ScanStatusAction>
 );
 const pause = (
   <ScanStatusAction aria-label="Pause">
-    <PauseIcon />
+    <Icon name="pause" />
   </ScanStatusAction>
 );
 
@@ -37,7 +37,7 @@ const paused = {
   children: "Paused",
   action: (
     <ScanStatusAction aria-label="Resume">
-      <PlayIcon />
+      <Icon name="play" />
     </ScanStatusAction>
   ),
   progress: <ScanProgressPaused value={42}>Paused</ScanProgressPaused>,

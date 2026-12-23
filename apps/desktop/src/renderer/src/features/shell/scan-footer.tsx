@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import { SidebarLayoutContext } from "@pochimail/ui/components/sidebar";
@@ -6,8 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@pochimail/ui/component
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { KeyRoundIcon, PauseIcon, PlayIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react";
-import { type ComponentType, useContext, useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
 import { isMacDesktop } from "#renderer/lib/platform.ts";
 import { clearScanFailure, useScanFailure } from "#renderer/lib/scan-failure.ts";
@@ -21,18 +21,18 @@ import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 const ACTIONS: Record<
   ScanLineAction,
   {
-    icon: ComponentType<{ className?: string }>;
+    icon: IconName;
     label: MessageKey;
     hinted: boolean;
     inline: boolean;
   }
 > = {
-  scan: { icon: RefreshCwIcon, label: "scan.line.checkNow", hinted: true, inline: false },
-  rescan: { icon: RefreshCwIcon, label: "scan.line.checkAgain", hinted: true, inline: false },
-  retry: { icon: RotateCcwIcon, label: "scan.line.retry", hinted: true, inline: false },
-  pause: { icon: PauseIcon, label: "scan.line.pause", hinted: false, inline: true },
-  resume: { icon: PlayIcon, label: "scan.line.resume", hinted: false, inline: true },
-  reconnect: { icon: KeyRoundIcon, label: "scan.line.reconnect", hinted: false, inline: false },
+  scan: { icon: "refresh", label: "scan.line.checkNow", hinted: true, inline: false },
+  rescan: { icon: "refresh", label: "scan.line.checkAgain", hinted: true, inline: false },
+  retry: { icon: "refresh", label: "scan.line.retry", hinted: true, inline: false },
+  pause: { icon: "pause", label: "scan.line.pause", hinted: false, inline: true },
+  resume: { icon: "play", label: "scan.line.resume", hinted: false, inline: true },
+  reconnect: { icon: "key", label: "scan.line.reconnect", hinted: false, inline: false },
 };
 
 function ScanAction({
@@ -47,12 +47,12 @@ function ScanAction({
   onRun: () => void;
 }) {
   const t = useT();
-  const { icon: Icon, label, hinted, inline } = ACTIONS[action];
+  const { icon, label, hinted, inline } = ACTIONS[action];
   return inline ? (
     <Tooltip>
       <TooltipTrigger asChild>
         <ScanStatusAction disabled={pending} onClick={onRun}>
-          <Icon className="size-4" />
+          <Icon name={icon} />
           <span className="sr-only">{t(label)}</span>
         </ScanStatusAction>
       </TooltipTrigger>
@@ -66,7 +66,7 @@ function ScanAction({
       onClick={onRun}
       className="@min-desktop:w-full"
     >
-      <Icon className="size-4" />
+      <Icon name={icon} />
       <span className="@max-desktop:sr-only">{t(label)}</span>
     </ScanStatusAction>
   );
