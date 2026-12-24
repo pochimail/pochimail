@@ -37,6 +37,7 @@ const setup = async (options: {
   failStorage?: boolean;
   clearClassifierCache?: () => void;
   scans?: string[];
+  logged?: string[];
 }) => {
   const server = await startFakeOAuthServer(
     options.address === undefined ? {} : { address: options.address },
@@ -92,7 +93,9 @@ const setup = async (options: {
     forgetTokens: () => {},
     stopScans: async () => {},
     forgetDigest: () => {},
-    logger: createLogger({ sink: { write: () => undefined } }),
+    logger: createLogger({
+      sink: { write: (record) => void options.logged?.push(record.message) },
+    }),
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
@@ -177,11 +180,17 @@ describe("accounts.connect", () => {
   });
 
   it("still answers connected when the first scan cannot start", async () => {
-    const { client, close } = await setup({ address: "person@example.test", failScan: true });
+    const logged: string[] = [];
+    const { client, close } = await setup({
+      address: "person@example.test",
+      failScan: true,
+      logged,
+    });
     expect((await client.call("accounts.connect", { provider: "google" })).status).toBe(
       "connected",
     );
     expect(await client.call("accounts.list")).toHaveLength(1);
+    expect(logged).toEqual(["scan could not start (Error)"]);
     close();
   });
 

@@ -123,6 +123,9 @@ describe("secret store behind the main process", () => {
     });
     const { client } = workerStore(vault);
     const result = await client.set(SECRET, SECRET);
+    expect(records.map((record) => record.message)).toContain(
+      "secret store set failed (failed, Error)",
+    );
     expect(result.ok).toBe(false);
     const seen = JSON.stringify([
       records,
