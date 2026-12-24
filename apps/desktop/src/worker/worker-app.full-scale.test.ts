@@ -1,4 +1,5 @@
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
 import { SummarizeMailbox } from "@pochimail/cleanup/use-cases/summarize-mailbox";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
@@ -55,8 +56,17 @@ describe("worker app at the brief §6 mock dataset size", () => {
     expect(handled).toHaveLength(DEMO_HISTORY_CAPS.archived + DEMO_HISTORY_CAPS.trashed);
     const handledIn = (category: string) =>
       handled.filter((id) => labels.get(id) === category).length;
-    for (const { category, count } of overview?.cleanable ?? [])
-      expect(count).toBe(MOCK_DATASET.categories[category] - handledIn(category));
+    for (const category of ["newsletter", "promotion", "notification"] as const) {
+      const totals = unwrap(
+        await adapters.uow.reads.mailboxFacts.confidenceTotals(
+          adapters.workspaceId,
+          mailbox.accounts.map((a) => a.id as never),
+          { category, protectingSignals: PROTECTING_SIGNALS, except: [] },
+        ),
+      );
+      const listed = Object.values(totals).reduce((sum, each) => sum + each.emails, 0);
+      expect(listed).toBe(MOCK_DATASET.categories[category] - handledIn(category));
+    }
 
     const figures = overview?.figures;
     expect(figures?.savedCount).toBe(MOCK_DATASET.documents);

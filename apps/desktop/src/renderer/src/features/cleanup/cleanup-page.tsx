@@ -43,7 +43,7 @@ function Ready({
     return (
       <>
         <CleanupDone cleanup={cleanup} t={t} />
-        <NextTime yourCall={cleanup.yourCall !== null} t={t} />
+        <NextTime yourCall={cleanup.yourCalls.length > 0} t={t} />
       </>
     );
   }

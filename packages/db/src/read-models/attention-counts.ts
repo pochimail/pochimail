@@ -5,11 +5,13 @@ import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
-import { ATTENTION, sure } from "./sender-group-sql.ts";
+import { ATTENTION, FROM_DECIDED, GROUP_KEY, sure } from "./sender-group-sql.ts";
 
 const kindRow = z.object({ kind: z.string(), n: z.number() });
 const totalsRow = z.object({
   waiting: z.number(),
+  deadlines: z.number(),
+  important: z.number(),
   toReview: z.number(),
   oldest: z.string().nullable(),
 });
@@ -22,7 +24,14 @@ export function attentionOver(db: Database): Pick<MailboxFacts, "attention"> {
     attention: async (ws, accountIds) =>
       guard(() => {
         if (accountIds.length === 0)
-          return { signals: {}, waiting: 0, toReview: 0, oldestWaitingAt: null };
+          return {
+            signals: {},
+            waiting: 0,
+            deadlines: 0,
+            important: 0,
+            toReview: 0,
+            oldestWaitingAt: null,
+          };
         const marks = accountIds.map(() => "?").join(", ");
         const scope = `m.workspace_id = ? AND m.account_id IN (${marks}) AND ${NOT_HANDLED}`;
         const signals: Record<string, number> = {};
@@ -39,12 +48,15 @@ export function attentionOver(db: Database): Pick<MailboxFacts, "attention"> {
           const row = kindRow.parse(r);
           signals[row.kind] = row.n;
         }
+        const senders = (matches: string) =>
+          `count(DISTINCT CASE WHEN ${matches} THEN m.account_id || '|' || ${GROUP_KEY} END)`;
         const totals = totalsRow.parse(
           one(
-            `SELECT coalesce(sum(${ATTENTION.waiting}), 0) AS waiting, count(*) AS toReview,
+            `SELECT ${senders(ATTENTION.waiting)} AS waiting,
+               ${senders(ATTENTION.deadlines)} AS deadlines,
+               ${senders(ATTENTION.important)} AS important, count(*) AS toReview,
                min(CASE WHEN ${sure(SIGNAL.waiting)} THEN m.received_at END) AS oldest
-             FROM message m
-               JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
+             ${FROM_DECIDED}
              WHERE ${scope}
                AND m.id IN (SELECT s.message_id FROM signal s WHERE s.workspace_id = ?
                  AND s.kind IN (SELECT value FROM json_each(?)) AND s.confidence >= ${UNSURE_BELOW})`,
@@ -57,6 +69,8 @@ export function attentionOver(db: Database): Pick<MailboxFacts, "attention"> {
         return {
           signals,
           waiting: totals.waiting,
+          deadlines: totals.deadlines,
+          important: totals.important,
           toReview: totals.toReview,
           oldestWaitingAt: totals.oldest,
         };

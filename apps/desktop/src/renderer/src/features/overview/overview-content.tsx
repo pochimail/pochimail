@@ -3,6 +3,7 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
+import type { Move } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
@@ -95,6 +96,7 @@ export function OverviewContent({
   loaded,
   sorted,
   scope,
+  found,
   alongside,
   onOpen,
   onSheet,
@@ -106,6 +108,7 @@ export function OverviewContent({
   readonly loaded: boolean;
   readonly sorted: number;
   readonly scope: string;
+  readonly found: readonly Move[];
   readonly alongside: Alongside | undefined;
   readonly onOpen: (item: PlanItem) => void;
   readonly onSheet: (filter: AttentionFilter) => void;
@@ -147,7 +150,7 @@ export function OverviewContent({
         </GlanceItem>
         <GlanceItem>
           <Link to="/cleanup" search={carryAccount}>
-            <GlanceValue>{sizeLabel(canGoSize(data), t)}</GlanceValue>
+            <GlanceValue>{sizeLabel(canGoSize(data, found), t)}</GlanceValue>
             <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
           </Link>
         </GlanceItem>
@@ -165,7 +168,7 @@ export function OverviewContent({
       <div className="grid items-start gap-x-10 gap-y-6.5 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
         <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
           {today.items.length > 0 && (
-            <PlanList items={today.items} pick={pick} moves={moves} t={t} onOpen={onOpen} />
+            <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
           )}
           {reading && <ReadNext t={t} />}
           {alongside !== undefined && <AlongsideNext alongside={alongside} t={t} />}
@@ -203,7 +206,7 @@ export function OverviewContent({
             ready={
               rows && (
                 <MailboxLedger
-                  figures={ledgerFigures(data, rows)}
+                  figures={ledgerFigures(data, found, rows)}
                   rows={rows}
                   fresh={news?.types ?? {}}
                   scope={scope}

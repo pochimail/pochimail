@@ -36,7 +36,7 @@ export function OverviewPage() {
       total: progress[item.id]?.event.total ?? null,
     })),
   );
-  const { overview, view, today, sorted, scan } = useToday(
+  const { overview, view, today, moves, retry, sorted, scan } = useToday(
     account,
     accountIds,
     loaded,
@@ -74,7 +74,8 @@ export function OverviewPage() {
     else if (action.kind === "signIn") void reconnect(action.accountId);
     else void scan.resume();
   };
-  const sheetItem = overview.data && planItems(overview.data).find((item) => item.id === sheet);
+  const sheetItem =
+    overview.data && planItems(overview.data, moves).find((item) => item.id === sheet);
 
   return (
     <Still when={masthead?.kind === "paused"}>
@@ -91,10 +92,10 @@ export function OverviewPage() {
           <NoFiguresState
             view={view}
             t={t}
-            onRetry={() => void overview.refetch()}
+            onRetry={retry}
             onConnect={() => void navigate({ to: "/connect" })}
           />
-          {today !== undefined && overview.data !== undefined && (
+          {view === "content" && today !== undefined && overview.data !== undefined && (
             <OverviewContent
               today={today}
               data={overview.data}
@@ -103,6 +104,7 @@ export function OverviewPage() {
               loaded={loaded}
               sorted={sorted}
               scope={scope}
+              found={moves}
               alongside={alongside}
               onOpen={open}
               onSheet={setSheet}

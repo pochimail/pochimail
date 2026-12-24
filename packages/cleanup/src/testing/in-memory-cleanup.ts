@@ -27,20 +27,28 @@ interface StoredFact extends MessageFact {
   readonly signals: readonly { readonly kind: string; readonly confidence: number }[];
 }
 function attentionOf(all: readonly StoredFact[]): AttentionCounts {
+  const mail = all
+    .filter((fact) => fact.decision !== null)
+    .map((fact) => ({
+      ...fact,
+      kinds: new Set(
+        fact.signals.filter((s) => s.confidence >= UNSURE_BELOW).map((s) => s.kind as string),
+      ),
+    }));
   const signals: Record<string, number> = {};
-  let waiting = 0;
-  let toReview = 0;
-  let oldest: string | null = null;
-  for (const f of all.filter((fact) => fact.decision !== null)) {
-    const kinds = new Set(f.signals.filter((s) => s.confidence >= UNSURE_BELOW).map((s) => s.kind));
-    for (const kind of kinds) signals[kind] = (signals[kind] ?? 0) + 1;
-    const needs = kinds.has(SIGNAL.waiting);
-    const important = kinds.has(SIGNAL.important);
-    if (needs && !important) waiting += 1;
-    if (needs || important || kinds.has(SIGNAL.deadlines)) toReview += 1;
-    if (needs && (oldest === null || f.receivedAt < oldest)) oldest = f.receivedAt;
-  }
-  return { signals, waiting, toReview, oldestWaitingAt: oldest };
+  for (const kind of mail.flatMap((m) => [...m.kinds])) signals[kind] = (signals[kind] ?? 0) + 1;
+  const senders = (matches: (kinds: ReadonlySet<string>) => boolean) =>
+    new Set(mail.filter((m) => matches(m.kinds)).map((m) => `${ACCOUNT_1}|s:${m.senderHash}`)).size;
+  const reviewed = Object.values(SIGNAL);
+  const asked = mail.filter((m) => m.kinds.has(SIGNAL.waiting)).map((m) => m.receivedAt);
+  return {
+    signals,
+    waiting: senders((kinds) => kinds.has(SIGNAL.waiting) && !kinds.has(SIGNAL.important)),
+    deadlines: senders((kinds) => kinds.has(SIGNAL.deadlines)),
+    important: senders((kinds) => kinds.has(SIGNAL.important)),
+    toReview: mail.filter((m) => reviewed.some((kind) => m.kinds.has(kind))).length,
+    oldestWaitingAt: asked.sort(byText)[0] ?? null,
+  };
 }
 
 interface Data {

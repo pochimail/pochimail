@@ -161,7 +161,7 @@ describe("worker entry", () => {
       needsReauth: [],
     });
     expect(await client.call("accounts.list")).toEqual([]);
-    expect(await client.call("overview.get", {})).toMatchObject({ scanned: 0, cleanable: [] });
+    expect(await client.call("overview.get", {})).toMatchObject({ scanned: 0 });
     expect(await client.call("mailbox.topics", { accountIds: [] })).toEqual([]);
     expect(await client.call("scan.status", { accountIds: [] })).toEqual([]);
     expect(await client.call("digest.get", {})).toMatchObject({ ready: false });

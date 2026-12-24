@@ -28,7 +28,6 @@ const empty: Overview = {
   deadlines: 0,
   important: 0,
   oldestWaitingDays: 0,
-  cleanable: [],
   figures: {
     archived: 0,
     savedCount: 0,
@@ -46,10 +45,6 @@ const sorted: Overview = {
   deadlines: 1,
   important: 2,
   oldestWaitingDays: 9,
-  cleanable: [
-    { category: "newsletter", count: 300, size: 52_000_000 },
-    { category: "notification", count: 120, size: 3_000_000 },
-  ],
   figures: { ...empty.figures, totalSize: 900_000_000, mailboxSize: 640_000_000 },
 };
 const quiet: Overview = {
@@ -91,6 +86,15 @@ type Week = OutputOf<"overview.week">;
 const countsOf = (mailbox: Mailbox): Counts =>
   Object.fromEntries(mailbox.types.map((row) => [row.type, row.emails - row.handled])) as Counts;
 
+type Sections = Record<
+  string,
+  readonly [emails: number, senders: number, unsubscribable: number, bytes?: number]
+>;
+const SORTED_SECTIONS: Sections = {
+  newsletter: [300, 12, 12, 52_000_000],
+  notification: [120, 4, 0, 3_000_000],
+};
+
 type SenderRow = OutputOf<"review.senders">["items"][number];
 const HOUR = 3_600_000;
 const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 1): SenderRow => {
@@ -125,7 +129,7 @@ type Fixtures = {
   unclassified?: number;
   week?: Week;
   failMailbox?: boolean;
-  sections?: Record<string, readonly [emails: number, senders: number, unsubscribable: number]>;
+  sections?: Sections | "loading" | "failing";
 };
 
 const setup = (
@@ -152,6 +156,7 @@ const setup = (
     jobs: [] as OutputOf<"scan.status">,
     failOverview: false,
     failMailbox: initial.failMailbox ?? false,
+    sections: initial.sections,
     noAccounts,
     needsReauth: [] as { accountId: string; provider: string }[],
     reconnected: [] as string[],
@@ -174,11 +179,15 @@ const setup = (
         generatedAt: NOW.toISOString(),
       }),
       "review.section": async ({ type }) => {
-        if (initial.sections === undefined) await new Promise(() => undefined);
-        const [emails, senders, unsubscribable] = initial.sections?.[type] ?? [0, 0, 0];
+        if (state.sections === "loading") await new Promise(() => undefined);
+        if (state.sections === "failing") throw new Error("down");
+        const fallback: Sections =
+          state.overviews.all?.scanned === sorted.scanned ? SORTED_SECTIONS : {};
+        const found = typeof state.sections === "object" ? state.sections : fallback;
+        const [emails, senders, unsubscribable, bytes] = found[type] ?? [0, 0, 0];
         const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
         return {
-          sure: { senders, emails, sizeBytes: null, unsubscribable },
+          sure: { senders, emails, sizeBytes: bytes ?? null, unsubscribable },
           call: none,
           kept: none,
           protected: none,
@@ -339,34 +348,44 @@ describe("one screen", () => {
       .getAllByRole("listitem")
       .map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toContain("1 email mentions a deadline");
-    expect(rows[1]).toContain("2 emails are from people you often reply to");
-    expect(rows[2]).toContain("Archive 120 alert emails");
-    expect(rows[2]).toContain("3 MB");
-    expect(rows[3]).toContain("Unsubscribe from 300 newsletters");
+    expect(rows[0]).toContain("1 sender mentions a deadline");
+    expect(rows[1]).toContain("2 senders are people you often reply to");
+    expect(rows[2]).toContain("Leave 12 newsletters you never open");
+    expect(rows[3]).toContain("Archive 120 alert emails");
+    expect(rows[3]).toContain("3 MB");
   });
 
   // Guards: a cleanup step that does not say how many senders to review, or an icon that ignores the move's own act.
-  it("names the senders and the move's act on cleanup steps once the moves are read", async () => {
+  it("names the senders and the move's act on cleanup steps", async () => {
     setup({
       overviews: { all: sorted },
-      sections: { newsletter: [300, 12, 0], notification: [120, 0, 0] },
+      sections: { newsletter: [300, 12, 0], notification: [120, 1, 0] },
     });
     const newsletters = await screen.findByRole("button", { name: "Review 12 senders" });
     const row = newsletters.closest("li") as HTMLElement;
-    expect(row.textContent).toContain("Unsubscribe from 300 newsletters");
+    expect(row.textContent).toContain("Archive 300 newsletter emails you never open");
     expect(row.querySelector('[data-icon="archive"]')).not.toBeNull();
-    expect(rowButton("1 email mentions a deadline").textContent).toBe("See deadlines");
-    expect(rowButton("Archive 120 alert emails").textContent).toBe("Review alerts");
+    expect(rowButton("1 sender mentions a deadline").textContent).toBe("See deadlines");
+    expect(rowButton("Archive 120 alert emails").textContent).toBe("Review 1 sender");
   });
 
-  // Guards: a blank or wrong label while the moves are still being read.
-  it("keeps each step's own label and the section's act while the moves load", async () => {
-    setup({ overviews: { all: sorted } });
-    await screen.findByText(WAITING);
-    const newsletters = rowButton("Unsubscribe from 300 newsletters");
-    expect(newsletters.textContent).toBe("Review newsletters");
-    expect(newsletters.closest("li")?.querySelector('[data-icon="unsub"]')).not.toBeNull();
+  // Guards: "nothing to clear", or a plan without its moves, while the moves are still being read.
+  it("keeps the loading state until the moves are read", async () => {
+    setup({ overviews: { all: sorted }, sections: "loading" });
+    expect(await screen.findByRole("status", { name: "Loading your overview" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull());
+    expect(screen.queryByText(/Nothing (needs you|else|to clear)/)).toBeNull();
+  });
+
+  // Guards: moves that failed to load shown as an empty plan, with no way to read them again.
+  it("offers a retry when the moves cannot be read", async () => {
+    const user = userEvent.setup();
+    const state = setup({ overviews: { all: sorted }, sections: "failing" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
+    state.sections = SORTED_SECTIONS;
+    await user.click(retry);
+    expect(await screen.findByRole("heading", { name: "Pochi’s plan" })).toBeTruthy();
   });
 
   // Guards: the old "What I've done" ledger staying on Overview, now that Activity owns history.
@@ -382,12 +401,12 @@ describe("one screen", () => {
     const state = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     state.history = false;
     expect(await screen.findByText("I read all 900 emails. Nothing has changed yet.")).toBeTruthy();
-    expect(voice().getByRole("button", { name: "Review alerts" })).toBeTruthy();
-    expect(voice().getByText("Archive 120 alert emails · 3 MB")).toBeTruthy();
+    expect(voice().getByRole("button", { name: "Review newsletters" })).toBeTruthy();
+    expect(voice().getByText("Leave 12 newsletters you never open · 52 MB")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Start here" })).toBeNull();
     const rows = plan().getAllByRole("listitem");
     expect(rows).toHaveLength(4);
-    expect(rows.map((row) => row.textContent).join()).not.toContain("alert emails");
+    expect(rows.map((row) => row.textContent).join()).not.toContain("newsletters");
   });
 
   // Guards: a first read that ends without Pochi's hop, or a hop under the OS reduced-motion preference.
@@ -443,14 +462,14 @@ describe("one screen", () => {
   it("counts what the scan has read and the plans found so far, then says today's line", async () => {
     const state = setup({ overviews: { all: sorted }, unclassified: 800 });
     state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 11_400 }];
-    const reading = "Sorting your emails: 11,400 done. Found 5 plans so far.";
+    const reading = "Sorting your emails: 11,400 read so far. Found 5 plans so far.";
     expect((await screen.findAllByText(reading)).length).toBeGreaterThan(0);
     expect(plan().getAllByRole("listitem")).toHaveLength(5);
     expect(voice().queryByRole("button")).toBeNull();
     expect(screen.queryByText(/still sorting/)).toBeNull();
 
     await state.progress({ accountId: "a1", phase: "fetching", processed: 1_234_567, total: null });
-    const more = "Sorting your emails: 1,234,567 done. Found 5 plans so far.";
+    const more = "Sorting your emails: 1,234,567 read so far. Found 5 plans so far.";
     expect((await screen.findAllByText(more)).length).toBeGreaterThan(0);
 
     state.jobs = [];
@@ -559,8 +578,8 @@ describe("one screen", () => {
     await screen.findByText(WAITING);
     const sheets: readonly (readonly [() => HTMLElement, string])[] = [
       [() => voice().getByRole("button", { name: "See who" }), "Waiting on you"],
-      [() => rowButton("1 email mentions a deadline"), "Deadlines"],
-      [() => rowButton("2 emails are from people you often reply to"), "Important people"],
+      [() => rowButton("1 sender mentions a deadline"), "Deadlines"],
+      [() => rowButton("2 senders are people you often reply to"), "Important people"],
     ];
     for (const [button, title] of sheets) {
       await user.click(button());
@@ -571,7 +590,7 @@ describe("one screen", () => {
     }
     for (const [sentence, path] of [
       ["Archive 120 alert emails", "/type/notification"],
-      ["Unsubscribe from 300 newsletters", "/type/newsletter"],
+      ["Leave 12 newsletters you never open", "/type/newsletter"],
     ] as const) {
       await user.click(rowButton(sentence));
       await waitFor(() => expect(router.state.location.pathname).toBe(path));
@@ -746,7 +765,6 @@ describe("any size of mailbox", () => {
     const overview: Overview = {
       ...sorted,
       scanned: total,
-      cleanable: [{ category: "promotion", count: Math.floor(total / 4), size: total * 1000 }],
       figures: { ...empty.figures, totalSize: total * 10_000, mailboxSize: total * 10_000 },
     };
     setup({ overviews: { all: overview }, mailboxes: { all: mailboxOf({ promotion: total }) } });
@@ -875,6 +893,21 @@ describe("the v5 Overview", () => {
       screen.getByRole("heading", { name: "Waiting on you" }).closest("section") as HTMLElement,
     );
 
+  // Guards: Overview proposing a larger or differently named move than the Clean up page its button leads to.
+  it("proposes the moves Clean up offers, not everything of a type", async () => {
+    const user = userEvent.setup();
+    const { router } = setup({
+      overviews: { all: sorted },
+      sections: { promotion: [35, 3, 3] },
+    });
+    const title = "Move 35 promotions you never open to the Trash";
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.queryByText(/87|old promotion/)).toBeNull();
+    await user.click(glance().getByRole("link", { name: /can go/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+    expect(await screen.findByText(title)).toBeTruthy();
+  });
+
   // Guards: a glance figure that looks clickable but goes nowhere, or goes somewhere else than its place.
   it("opens each glance figure's place: who waits in the sheet, what can go in Clean up", async () => {
     const user = userEvent.setup();
@@ -931,7 +964,7 @@ describe("the v5 Overview", () => {
     await screen.findByRole("heading", { name: "Pochi’s plan" });
     expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
     expect(screen.getByText("Pochi’s pick").closest("li")?.textContent).toContain(
-      "Archive 120 alert emails",
+      "Leave 12 newsletters you never open",
     );
   });
 

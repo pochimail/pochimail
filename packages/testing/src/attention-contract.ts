@@ -4,7 +4,7 @@ import {
   type ReviewFilter,
   ATTENTION_SIGNALS_BY_FILTER as SIGNAL,
 } from "@pochimail/cleanup/policies/review-filters";
-import type { MessageId } from "@pochimail/kernel/ids";
+import type { AccountId, MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
@@ -70,6 +70,36 @@ async function seed(h: H) {
   });
 }
 
+const ACCOUNT_2 = "acc-2" as AccountId;
+type Sender = readonly [string, AccountId];
+
+async function seedSenders(h: H, senders: readonly Sender[]) {
+  await write(h, async (tx) => {
+    const mail = senders.flatMap(([from, accountId]) => [
+      { from, accountId, category: "personal" as const, kinds: [SIGNAL.waiting, SIGNAL.deadlines] },
+      { from, accountId, category: "transactional" as const, kinds: [SIGNAL.important] },
+    ]);
+    await tx.repositories.messages.upsertMany(
+      mail.map(({ from, accountId }, at) => makeIncomingMessage(at + 1, { from, accountId })),
+    );
+    for (const [at, { category }] of mail.entries()) {
+      await tx.repositories.messages.setCategory(WS_A, id(at + 1), category);
+      await tx.repositories.derived.save(makeDerived(at + 1, { category }));
+    }
+    await tx.repositories.signals.replaceForMessages(
+      WS_A,
+      mail.map((_, at) => id(at + 1)),
+      mail.flatMap(({ kinds }, at) => kinds.map((kind) => signal(at + 1, kind, 0.8))),
+    );
+  });
+}
+
+const senderCounts = async (h: H) => {
+  const accounts = [ACCOUNT_1, ACCOUNT_2];
+  const found = unwrap(await h.uow.reads.mailboxFacts.attention(WS_A, accounts));
+  return [found.waiting, found.deadlines, found.important];
+};
+
 const sectionTotal = async (h: H, filter: ReviewFilter) => {
   let total = 0;
   for (const category of CATEGORIES)
@@ -98,6 +128,8 @@ const attentionChecks: readonly Check<H>[] = [
           "has-document": 1,
         },
         waiting: 1,
+        deadlines: 1,
+        important: 1,
         toReview: 4,
         oldestWaitingAt: "2026-01-02T00:00:00.000Z",
       });
@@ -106,9 +138,41 @@ const attentionChecks: readonly Check<H>[] = [
       expect(await sectionTotal(h, "important")).toBe(attention.signals[SIGNAL.important]);
     },
   ),
+  // Guards: a figure counting emails, so it exceeds the senders its sheet lists.
+  check("a sender counts once, however many emails of whatever type", async (h) => {
+    await seedSenders(h, [
+      ["a@one.test", ACCOUNT_1],
+      ["a@one.test", ACCOUNT_1],
+      ["b@two.test", ACCOUNT_1],
+    ]);
+    expect(await senderCounts(h)).toEqual([2, 2, 2]);
+  }),
+  // Guards: two addresses of one company counted twice while the list shows one row.
+  check("two senders of one domain count once", async (h) => {
+    await seedSenders(h, [
+      ["a@acme.test", ACCOUNT_1],
+      ["b@acme.test", ACCOUNT_1],
+    ]);
+    expect(await senderCounts(h)).toEqual([1, 1, 1]);
+  }),
+  // Guards: one sender on two accounts counted once while the list shows a row per account.
+  check("one sender on two accounts counts once per account", async (h) => {
+    await seedSenders(h, [
+      ["a@acme.test", ACCOUNT_1],
+      ["a@acme.test", ACCOUNT_2],
+    ]);
+    expect(await senderCounts(h)).toEqual([2, 2, 2]);
+  }),
   check("attention is empty for no account and for an account without mail", async (h) => {
     await seed(h);
-    const none = { signals: {}, waiting: 0, toReview: 0, oldestWaitingAt: null };
+    const none = {
+      signals: {},
+      waiting: 0,
+      deadlines: 0,
+      important: 0,
+      toReview: 0,
+      oldestWaitingAt: null,
+    };
     expect(unwrap(await h.uow.reads.mailboxFacts.attention(WS_A, []))).toEqual(none);
     expect(unwrap(await h.uow.reads.mailboxFacts.attention(WS_A, ["acc-other" as never]))).toEqual(
       none,

@@ -61,6 +61,10 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
         return arrivals.filter((found) => windows.some((w) => w.accountId === found.accountId));
       },
       "scan.status": () => state.jobs,
+      "review.section": () => {
+        const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+        return { sure: none, call: none, kept: none, protected: none };
+      },
       "overview.get": () => ({
         scanned: 60,
         toReview: 0,
@@ -68,7 +72,6 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
         deadlines: 0,
         important: 0,
         oldestWaitingDays: 0,
-        cleanable: [],
         figures: {
           archived: 0,
           savedCount: 0,

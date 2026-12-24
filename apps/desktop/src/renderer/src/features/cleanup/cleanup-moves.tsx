@@ -7,6 +7,7 @@ import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import {
   MoveDetail,
   MoveFigure,
@@ -121,16 +122,18 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
           </Link>
         </MoveRow>
       )}
-      {cleanup.yourCall && (
-        <MoveRow edge="kept" icon="people" className={waitingMoveClass}>
-          <MoveTitle>{t("cleanup.call.title", { count: cleanup.yourCall.emails })}</MoveTitle>
-          <MoveDetail>{t("cleanup.call.detail")}</MoveDetail>
-          <MoveFigure value={number(cleanup.yourCall.emails)}>
-            {t("cleanup.move.emails", { count: cleanup.yourCall.emails })}
+      {cleanup.yourCalls.map((call) => (
+        <MoveRow key={call.type} edge="kept" icon="people" className={waitingMoveClass}>
+          <MoveTitle>{t("cleanup.call.title", { count: call.emails })}</MoveTitle>
+          <MoveDetail>
+            {t(TYPE_LABELS[call.type])} · {t("cleanup.call.detail")}
+          </MoveDetail>
+          <MoveFigure value={number(call.emails)}>
+            {t("cleanup.move.emails", { count: call.emails })}
           </MoveFigure>
           <Link
             to="/type/$typeId"
-            params={{ typeId: cleanup.yourCall.type }}
+            params={{ typeId: call.type }}
             search={carryAccount}
             hash={YOUR_CALL}
             className={moveActionClass(false)}
@@ -138,7 +141,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
             {t("cleanup.call.start")}
           </Link>
         </MoveRow>
-      )}
+      ))}
     </Moves>
   );
 }

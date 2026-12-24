@@ -1,4 +1,6 @@
+import { movesOf } from "#renderer/lib/moves.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
+import { useSectionTotals } from "#renderer/lib/use-cleanup-moves.ts";
 import { useTypeCounts, useUnclassified } from "#renderer/lib/use-type-counts.ts";
 import { overviewView } from "./overview-state.ts";
 import { todayPlan } from "./plan-view.ts";
@@ -15,8 +17,11 @@ export function useToday(
   const counts = useTypeCounts(accountIds, loaded);
   const unclassified = useUnclassified(accountIds, loaded);
   const scan = useScanStatus(accountIds);
+  const totals = useSectionTotals(accountIds);
+  const moves = totals.sections && movesOf(totals.sections);
   const data = overview.data;
-  const view = overviewView(data, overview.isError, accountIds.length > 0);
+  const loadedView = overviewView(data, overview.isError, accountIds.length > 0);
+  const view = loadedView === "content" && totals.failed ? "error" : loadedView;
   const returning = started.isError ? true : started.data;
   const unsorted = unclassified.isError ? 0 : unclassified.data;
   const typed = counts.data && Object.values(counts.data).reduce((sum, count) => sum + count, 0);
@@ -25,15 +30,20 @@ export function useToday(
     view !== "content" ||
     data === undefined ||
     returning === undefined ||
+    moves === undefined ||
     unsorted === undefined ||
     sorted === undefined
       ? undefined
-      : todayPlan(data, {
+      : todayPlan(data, moves, {
           returning,
           scanning: scan.active && !alongside,
           read: scan.processed,
           unsorted: alongside ? 0 : unsorted,
           sorted,
         });
-  return { overview, view, today, sorted: sorted ?? 0, scan };
+  const retry = () => {
+    totals.retry();
+    void overview.refetch();
+  };
+  return { overview, view, today, moves: moves ?? [], retry, sorted: sorted ?? 0, scan };
 }

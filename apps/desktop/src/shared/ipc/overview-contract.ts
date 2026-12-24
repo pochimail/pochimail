@@ -1,18 +1,7 @@
 import { EMAIL_TYPES, emailTypeSchema } from "@pochimail/classification/model/email-type";
-import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import { MAILBOX_MONTHS, MONTH_FORMAT } from "@pochimail/cleanup/policies/mailbox-months";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
-
-const cleanableSchema = z
-  .array(
-    z.object({
-      category: z.enum(CLEANABLE_LABELS),
-      count,
-      size: count,
-    }),
-  )
-  .max(CLEANABLE_LABELS.length);
 
 export const overviewQueries = {
   "overview.get": {
@@ -24,7 +13,6 @@ export const overviewQueries = {
       deadlines: count,
       important: count,
       oldestWaitingDays: count,
-      cleanable: cleanableSchema,
       figures: z.object({
         archived: count,
         savedCount: count,

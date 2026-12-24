@@ -40,6 +40,8 @@ export interface DecisionFact {
 export interface AttentionCounts {
   readonly signals: Readonly<Record<string, number>>;
   readonly waiting: number;
+  readonly deadlines: number;
+  readonly important: number;
   readonly toReview: number;
   readonly oldestWaitingAt: string | null;
 }

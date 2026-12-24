@@ -3,6 +3,7 @@ import { CLEANUP_TYPES, type CleanupType, SECTION_DECISION } from "./cleanup-typ
 import type { ScanFailure, ScanFailureReason } from "./scan-failure.ts";
 
 type SectionTotals = OutputOf<"review.section">;
+export type Sections = Readonly<Record<CleanupType, SectionTotals>>;
 type DocumentKinds = OutputOf<"documents.kinds">["kinds"];
 export type Act = (typeof SECTION_DECISION)[CleanupType];
 
@@ -24,7 +25,7 @@ export interface Cleanup {
   readonly emails: number;
   readonly cleared: number;
   readonly moves: readonly Move[];
-  readonly yourCall: YourCall | null;
+  readonly yourCalls: readonly YourCall[];
   readonly unsaved: number;
   readonly bar: readonly { readonly pattern: Act | "call" | "stays"; readonly emails: number }[];
 }
@@ -36,14 +37,10 @@ const actOf = (type: CleanupType, unsubscribable: number): Act =>
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
-function yourCallOf(sections: Readonly<Record<CleanupType, SectionTotals>>): YourCall | null {
-  const busiest = [...CLEANUP_TYPES].sort(
-    (a, b) => sections[b].call.senders - sections[a].call.senders,
-  )[0];
-  const emails = sum(CLEANUP_TYPES.map((type) => sections[type].call.emails));
-  if (busiest === undefined || emails === 0) return null;
-  return { type: busiest, emails };
-}
+const yourCallsOf = (sections: Sections): YourCall[] =>
+  CLEANUP_TYPES.map((type) => ({ type, emails: sections[type].call.emails }))
+    .filter((call) => call.emails > 0)
+    .sort((a, b) => b.emails - a.emails);
 
 export const moveOf = (type: CleanupType, section: SectionTotals): Move => ({
   type,
@@ -54,13 +51,13 @@ export const moveOf = (type: CleanupType, section: SectionTotals): Move => ({
   sizeBytes: section.sure.sizeBytes,
 });
 
-export function cleanupOf(
-  sections: Readonly<Record<CleanupType, SectionTotals>>,
-  documents: DocumentKinds,
-): Cleanup {
-  const moves = CLEANUP_TYPES.map((type) => moveOf(type, sections[type]))
+export const movesOf = (sections: Sections): Move[] =>
+  CLEANUP_TYPES.map((type) => moveOf(type, sections[type]))
     .filter((move) => move.emails > 0)
     .sort((a, b) => b.emails - a.emails);
+
+export function cleanupOf(sections: Sections, documents: DocumentKinds): Cleanup {
+  const moves = movesOf(sections);
   const emailsOf = (confidence: keyof SectionTotals) =>
     sum(CLEANUP_TYPES.map((type) => sections[type][confidence].emails));
   const movedBy = (act: Act) => sum(moves.filter((move) => move.act === act).map((m) => m.emails));
@@ -75,7 +72,7 @@ export function cleanupOf(
     emails: sum(bar.map((part) => part.emails)),
     cleared: sum(moves.map((move) => move.emails)),
     moves,
-    yourCall: yourCallOf(sections),
+    yourCalls: yourCallsOf(sections),
     unsaved: sum(documents.map((kind) => Math.max(0, kind.count - kind.saved))),
     bar: bar.filter((part) => part.emails > 0),
   };

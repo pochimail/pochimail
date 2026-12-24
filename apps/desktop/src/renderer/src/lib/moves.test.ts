@@ -43,7 +43,11 @@ describe("cleanupOf", () => {
       { pattern: "stays", emails: 26642 },
     ]);
     expect(cleanup.emails).toBe(104882);
-    expect(cleanup.yourCall).toEqual({ type: "promotion", emails: 18200 });
+    expect(cleanup.yourCalls).toEqual([
+      { type: "promotion", emails: 12000 },
+      { type: "notification", emails: 6000 },
+      { type: "newsletter", emails: 200 },
+    ]);
     expect(cleanup.unsaved).toBe(4812);
   });
 
@@ -60,7 +64,7 @@ describe("cleanupOf", () => {
 
     expect(cleanup.moves.map((move) => [move.type, move.act])).toEqual([["newsletter", "archive"]]);
     expect(cleanup.bar.map((part) => part.pattern)).toEqual(["archive", "stays"]);
-    expect(cleanup.yourCall).toBeNull();
+    expect(cleanup.yourCalls).toEqual([]);
   });
 });
 

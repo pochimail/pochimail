@@ -30,7 +30,6 @@ const overview: OverviewData = {
   deadlines: 0,
   important: 0,
   oldestWaitingDays: 0,
-  cleanable: [],
   figures: {
     archived: 0,
     savedCount: 0,
@@ -91,12 +90,18 @@ describe("ledgerFigures", () => {
       {
         ...overview,
         scanned: 1500,
-        cleanable: [
-          { category: "newsletter", count: 300, size: 700 },
-          { category: "promotion", count: 100, size: 600 },
-        ],
         figures: { ...overview.figures, totalSize: 1500, mailboxSize: 1000 },
       },
+      [
+        {
+          type: "promotion",
+          act: "trash",
+          senders: 1,
+          unsubscribable: 0,
+          emails: 9,
+          sizeBytes: 5000,
+        },
+      ],
       ledgerRows(mailbox({}), counts),
     );
     expect(figures).toEqual({ emails: 672, size: 1000, canGoSize: 1000 });
