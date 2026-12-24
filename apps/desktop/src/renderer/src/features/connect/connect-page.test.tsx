@@ -165,10 +165,12 @@ describe("Connect screen", () => {
     expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
   });
 
-  it("a first account goes to Setup", async () => {
+  it("a first account goes to Setup and leaves nothing to go back to", async () => {
     const h = harness([{ status: "connected", accountId: "acc-1" }]);
     fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
+    // Guards: going back from a later screen into the sign-in that is done.
+    expect(h.router.history.canGoBack()).toBe(false);
     // Guards: a Setup form that throws "ResizeObserver is not defined" in jsdom, but only when it mounts before the test ends.
     expect((await screen.findAllByRole("checkbox")).length).toBeGreaterThan(0);
   });

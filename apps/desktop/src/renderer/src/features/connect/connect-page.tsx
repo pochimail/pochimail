@@ -55,7 +55,9 @@ export function ConnectPage() {
   const device = useDeviceLabel();
   const sway = useMotionEnabled();
 
-  const connect = useConnectAccount((connected) => navigate({ to: routeAfterConnect(connected) }));
+  const connect = useConnectAccount((connected) =>
+    navigate({ to: routeAfterConnect(connected), replace: true }),
+  );
   const { waiting, problem: key } = connect;
   return (
     <>

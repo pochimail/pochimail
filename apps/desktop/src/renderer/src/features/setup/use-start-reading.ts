@@ -35,7 +35,7 @@ export function useStartReading(
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.settings() });
-      await navigate({ to: "/overview" });
+      await navigate({ to: "/overview", replace: true });
     },
   });
 

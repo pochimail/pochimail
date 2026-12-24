@@ -33,3 +33,27 @@ it("opens the screen a clicked notification names and stops listening when unmou
   view.unmount();
   expect(stop).toHaveBeenCalledOnce();
 });
+
+// Guards: Settings in the app menu doing nothing, or showing the app shell before an account is connected.
+it.each([
+  ["/activity", "/settings"],
+  ["/connect", "/connect"],
+])("opens Settings from the menu on %s", async (from, to) => {
+  let listener: ((screen: NotificationScreen) => void) | undefined;
+  vi.stubGlobal("pochimail", {
+    onOpenScreen: (next: (screen: NotificationScreen) => void) => {
+      listener = next;
+      return () => undefined;
+    },
+  });
+  const router = createAppRouter(
+    { getWorkerClient: () => Promise.reject(new Error("no worker")) },
+    { initialEntries: [from] },
+  );
+  await router.load();
+  render(<NotificationBridge router={router} />);
+
+  listener?.("settings");
+
+  await waitFor(() => expect(router.state.location.pathname).toBe(to));
+});

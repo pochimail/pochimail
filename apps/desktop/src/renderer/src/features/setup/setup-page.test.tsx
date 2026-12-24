@@ -128,6 +128,7 @@ const harness = (opts: Options = {}) => {
   );
   render(<App workerClient={client} router={router} />);
   return {
+    router,
     calls,
     patches,
     saved: () => saved,
@@ -198,7 +199,7 @@ describe("Setup screen", () => {
     );
   });
 
-  it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {
+  it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice, a user left on Setup or sent back to it)", async () => {
     const h = harness();
     fireEvent.click(await screen.findByRole("checkbox", { name: "Declutter" }));
     fireEvent.click(screen.getByRole("button", { name: "Read my mailbox" }));
@@ -206,6 +207,7 @@ describe("Setup screen", () => {
     expect(h.calls).toEqual(["settings.update", "scan.start:acc-1", "scan.start:acc-2"]);
     expect(h.saved().capabilities.declutter).toBe(false);
     expect(h.patches).toEqual([{ capabilities: h.saved().capabilities }]);
+    expect(h.router.history.canGoBack()).toBe(false);
   });
 
   it("shows saving, then reading while the real save and scan-start calls run (guards unused poses)", async () => {

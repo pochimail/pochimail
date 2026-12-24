@@ -16,8 +16,10 @@ import {
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { useBackNavigation } from "#renderer/lib/use-back-navigation.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
@@ -59,6 +61,17 @@ export function AppFrame() {
 
   const topics = useTopics(accountIds, loaded).data ?? [];
   const fresh = useWhatsNew().news?.types;
+  const router = useRouter();
+  const screen = useRef<HTMLDivElement>(null);
+  useBackNavigation();
+
+  useEffect(
+    () =>
+      router.subscribe("onRendered", ({ pathChanged }) => {
+        if (pathChanged && screen.current !== null) screen.current.scrollTop = 0;
+      }),
+    [router],
+  );
 
   return (
     <SidebarProvider>
@@ -102,7 +115,7 @@ export function AppFrame() {
             <ScanFooter accountIds={accountIds} />
           </SidebarFooter>
         </Sidebar>
-        <SidebarInset>
+        <SidebarInset ref={screen}>
           {pathname !== "/overview" && <ScanNotice accountIds={accountIds} />}
           <div key={pathname} className="animate-screen-in fill-mode-backwards">
             <Outlet />
