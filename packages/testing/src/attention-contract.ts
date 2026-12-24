@@ -70,6 +70,27 @@ async function seed(h: H) {
   });
 }
 
+const WAITING_FROM = ["a@one.test", "a@one.test", "b@two.test"] as const;
+
+async function seedRepeatSender(h: H) {
+  await write(h, async (tx) => {
+    const numbers = WAITING_FROM.map((_, at) => at + 1);
+    await tx.repositories.messages.upsertMany(
+      WAITING_FROM.map((from, at) => makeIncomingMessage(at + 1, { from })),
+    );
+    for (const n of numbers) {
+      const category = n === 2 ? "transactional" : "personal";
+      await tx.repositories.messages.setCategory(WS_A, id(n), category);
+      await tx.repositories.derived.save(makeDerived(n, { category }));
+    }
+    await tx.repositories.signals.replaceForMessages(
+      WS_A,
+      numbers.map(id),
+      numbers.map((n) => signal(n, SIGNAL.waiting, 0.8)),
+    );
+  });
+}
+
 const sectionTotal = async (h: H, filter: ReviewFilter) => {
   let total = 0;
   for (const category of CATEGORIES)
@@ -106,6 +127,12 @@ const attentionChecks: readonly Check<H>[] = [
       expect(await sectionTotal(h, "important")).toBe(attention.signals[SIGNAL.important]);
     },
   ),
+  // Guards: "people are waiting" counting emails, so it exceeds the senders its sheet lists.
+  check("waiting counts each sender once, however many emails of whatever type", async (h) => {
+    await seedRepeatSender(h);
+    const attention = unwrap(await h.uow.reads.mailboxFacts.attention(WS_A, [ACCOUNT_1]));
+    expect(attention.waiting).toBe(2);
+  }),
   check("attention is empty for no account and for an account without mail", async (h) => {
     await seed(h);
     const none = { signals: {}, waiting: 0, toReview: 0, oldestWaitingAt: null };

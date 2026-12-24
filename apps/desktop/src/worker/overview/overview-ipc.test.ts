@@ -81,9 +81,10 @@ describe("overview over the real IPC layer", () => {
   it("gives each clean-up its size beside its count", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const { cleanable } = await client.call("overview.get", {});
-    expect(cleanable.length).toBeGreaterThan(0);
-    for (const row of cleanable) expect(Number.isInteger(row.size)).toBe(true);
+    for (const type of ["newsletter", "promotion", "notification"] as const) {
+      const { sure } = await client.call("review.section", { accountIds: [ACCOUNT], type });
+      expect(sure.sizeBytes).toBeGreaterThan(0);
+    }
     close();
   });
 });

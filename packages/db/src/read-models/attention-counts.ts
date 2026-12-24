@@ -5,7 +5,7 @@ import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
-import { ATTENTION, sure } from "./sender-group-sql.ts";
+import { ATTENTION, FROM_DECIDED, GROUP_KEY, sure } from "./sender-group-sql.ts";
 
 const kindRow = z.object({ kind: z.string(), n: z.number() });
 const totalsRow = z.object({
@@ -41,10 +41,10 @@ export function attentionOver(db: Database): Pick<MailboxFacts, "attention"> {
         }
         const totals = totalsRow.parse(
           one(
-            `SELECT coalesce(sum(${ATTENTION.waiting}), 0) AS waiting, count(*) AS toReview,
+            `SELECT count(DISTINCT CASE WHEN ${ATTENTION.waiting}
+                 THEN m.account_id || '|' || ${GROUP_KEY} END) AS waiting, count(*) AS toReview,
                min(CASE WHEN ${sure(SIGNAL.waiting)} THEN m.received_at END) AS oldest
-             FROM message m
-               JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
+             ${FROM_DECIDED}
              WHERE ${scope}
                AND m.id IN (SELECT s.message_id FROM signal s WHERE s.workspace_id = ?
                  AND s.kind IN (SELECT value FROM json_each(?)) AND s.confidence >= ${UNSURE_BELOW})`,

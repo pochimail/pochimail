@@ -59,10 +59,6 @@ const fakeWorker = (fake: Fake) => {
         deadlines: 1,
         important: 2,
         oldestWaitingDays: 0,
-        cleanable: [
-          { category: "promotion" as const, count: 1960, size: 600_000_000 },
-          { category: "notification" as const, count: 2830, size: 90_000_000 },
-        ],
         figures: {
           archived: 0,
           savedCount: 0,

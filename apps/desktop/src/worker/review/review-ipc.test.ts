@@ -163,13 +163,14 @@ describe("review lists over the real IPC layer", () => {
     close();
   });
 
-  // Guards: archived or trashed mail staying in the lists, the sidebar and the Overview's cleanable counts, or not coming back on Undo.
-  it("archived and trashed senders leave the list, the sidebar and the Overview, and Undo brings them back", async () => {
+  // Guards: archived or trashed mail staying in the lists, the sidebar and the section totals Overview and Clean up propose from, or not coming back on Undo.
+  it("archived and trashed senders leave the list, the sidebar and the section totals, and Undo brings them back", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const cleanable = async (type: "newsletter" | "promotion") =>
-      (await client.call("overview.get", {})).cleanable.find((c) => c.category === type)?.count ??
-      0;
+    const inSection = async (type: "newsletter" | "promotion") => {
+      const totals = await client.call("review.section", { accountIds: [ACCOUNT], type });
+      return Object.values(totals).reduce((sum, each) => sum + each.emails, 0);
+    };
     for (const [type, kind] of [
       ["newsletter", "archive"],
       ["promotion", "trash"],
@@ -179,7 +180,7 @@ describe("review lists over the real IPC layer", () => {
       const ids = await idsOf(client, type, [item]);
       const listed = (await walk(client, type)).length;
       const sidebar = (await client.call("mailbox.types", { accountIds: [ACCOUNT] }))[type];
-      const offered = await cleanable(type);
+      const offered = await inSection(type);
 
       const done = await client.call("cleanup.apply", {
         accountId: ACCOUNT,
@@ -192,43 +193,43 @@ describe("review lists over the real IPC layer", () => {
       expect((await client.call("mailbox.types", { accountIds: [ACCOUNT] }))[type]).toBe(
         sidebar - ids.length,
       );
-      expect(await cleanable(type)).toBeLessThan(offered);
+      expect(await inSection(type)).toBe(offered - ids.length);
 
       await client.call("cleanup.undo", { batchId: done.batchId });
       expect(await walk(client, type)).toHaveLength(listed);
       expect((await client.call("mailbox.types", { accountIds: [ACCOUNT] }))[type]).toBe(sidebar);
-      expect(await cleanable(type)).toBe(offered);
+      expect(await inSection(type)).toBe(offered);
     }
     close();
   });
 
-  // Guards: a recommendation whose list holds a different number of emails than the Overview shows for it, or a filter that is ignored.
-  it("every recommendation's list holds as many emails as the Overview shows", async () => {
+  // Guards: an Overview figure or a move total that differs from the list its button opens.
+  it("every recommendation's list holds what its figure says", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
     const overview = await client.call("overview.get", {});
-    const shown = {
-      waiting: overview.waiting,
-      deadlines: overview.deadlines,
-      important: overview.important,
-      unsubscribe: overview.cleanable.find((c) => c.category === "newsletter")?.count ?? 0,
-      delete: overview.cleanable.find((c) => c.category === "promotion")?.count ?? 0,
-      archive: overview.cleanable.find((c) => c.category === "notification")?.count ?? 0,
-    };
-    const cleaning = {
-      unsubscribe: "newsletter",
-      delete: "promotion",
-      archive: "notification",
-    } as const;
-    for (const [review, count] of Object.entries(shown) as [keyof typeof shown, number][]) {
-      const types = review in cleaning ? [cleaning[review as keyof typeof cleaning]] : EMAIL_TYPES;
-      let total = 0;
-      for (const type of types) {
+    const listed = async (review: "waiting" | "deadlines" | "important") => {
+      const senders = new Set<string>();
+      let emails = 0;
+      for (const type of EMAIL_TYPES) {
         const page = await client.call("review.senders", { accountIds: [ACCOUNT], type, review });
-        total += page.total;
-        expect(page.items.reduce((sum, item) => sum + item.emails, 0)).toBe(page.total);
+        for (const item of page.items) senders.add(item.senderKey);
+        emails += page.total;
       }
-      expect([review, total]).toEqual([review, count]);
+      return { senders: senders.size, emails };
+    };
+    expect((await listed("waiting")).senders).toBe(overview.waiting);
+    expect((await listed("deadlines")).emails).toBe(overview.deadlines);
+    expect((await listed("important")).emails).toBe(overview.important);
+    for (const type of ["newsletter", "promotion", "notification"] as const) {
+      const { sure } = await client.call("review.section", { accountIds: [ACCOUNT], type });
+      const page = await client.call("review.senders", {
+        accountIds: [ACCOUNT],
+        type,
+        confidence: "sure",
+      });
+      expect(page.items).toHaveLength(sure.senders);
+      expect(page.items.reduce((sum, item) => sum + item.emails, 0)).toBe(sure.emails);
     }
     close();
   });

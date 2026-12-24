@@ -41,7 +41,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.pochi.reading.title": {
-      text: "Sorting your emails: {read, number} done. {found, plural, =0 {Nothing found yet.} one {Found # plan so far.} other {Found # plans so far.}}",
+      text: "Sorting your emails: {read, number} read so far. {found, plural, =0 {Nothing found yet.} one {Found # plan so far.} other {Found # plans so far.}}",
       params: ["read", "found"],
     },
     "overview.pochi.checking.title": { text: "I’m still reading your emails.", params: [] },
@@ -69,20 +69,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.important.detail": { text: "I never include them in a cleanup", params: [] },
-    "overview.rec.newsletters.sentence": {
-      text: "Unsubscribe from {count, plural, one {# newsletter} other {# newsletters}}",
-      params: ["count"],
-    },
-    "overview.rec.newsletters.reason": { text: "Regular senders you can leave", params: [] },
-    "overview.rec.promotions.sentence": {
-      text: "Move {count, plural, one {# old promotion} other {# old promotions}} to Trash",
-      params: ["count"],
-    },
     "overview.rec.promotions.reason": { text: "Sales and marketing", params: [] },
-    "overview.rec.notifications.sentence": {
-      text: "Archive {count, plural, one {# alert email} other {# alert emails}}",
-      params: ["count"],
-    },
     "overview.rec.notifications.reason": { text: "Automated, not from people", params: [] },
     "overview.see.waiting": { text: "See who", params: [] },
     "overview.see.deadlines": { text: "See deadlines", params: [] },
@@ -136,7 +123,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.pochi.reading.title": {
-      text: "Je trie vos emails : {read, number} triés. {found, plural, =0 {Rien trouvé pour l’instant.} one {# plan trouvé pour l’instant.} other {# plans trouvés pour l’instant.}}",
+      text: "Je trie vos emails : {read, number} lus pour l’instant. {found, plural, =0 {Rien trouvé pour l’instant.} one {# plan trouvé pour l’instant.} other {# plans trouvés pour l’instant.}}",
       params: ["read", "found"],
     },
     "overview.pochi.checking.title": { text: "Je lis encore vos emails.", params: [] },
@@ -167,23 +154,7 @@ export const overviewPlanMessages = {
       text: "Je ne les inclus jamais dans un nettoyage",
       params: [],
     },
-    "overview.rec.newsletters.sentence": {
-      text: "Se désabonner de {count, plural, one {# newsletter} other {# newsletters}}",
-      params: ["count"],
-    },
-    "overview.rec.newsletters.reason": {
-      text: "Des expéditeurs réguliers que vous pouvez quitter",
-      params: [],
-    },
-    "overview.rec.promotions.sentence": {
-      text: "Mettre {count, plural, one {# ancienne promotion} other {# anciennes promotions}} à la corbeille",
-      params: ["count"],
-    },
     "overview.rec.promotions.reason": { text: "Ventes et marketing", params: [] },
-    "overview.rec.notifications.sentence": {
-      text: "Archiver {count, plural, one {# email d’alerte} other {# emails d’alerte}}",
-      params: ["count"],
-    },
     "overview.rec.notifications.reason": { text: "Automatiques, pas de personnes", params: [] },
     "overview.see.waiting": { text: "Voir qui", params: [] },
     "overview.see.deadlines": { text: "Voir les échéances", params: [] },
@@ -231,7 +202,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.pochi.reading.title": {
-      text: "メールを仕分けています：{read, number}件完了。{found, plural, =0 {まだ何も見つかっていません。} other {これまでに#件のプランが見つかりました。}}",
+      text: "メールを仕分けています：これまでに{read, number}件を読みました。{found, plural, =0 {まだ何も見つかっていません。} other {これまでに#件のプランが見つかりました。}}",
       params: ["read", "found"],
     },
     "overview.pochi.checking.title": { text: "メールを読んでいます。", params: [] },
@@ -259,20 +230,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.important.detail": { text: "整理の対象には含めません", params: [] },
-    "overview.rec.newsletters.sentence": {
-      text: "ニュースレター{count, plural, other {#件}}の配信を停止する",
-      params: ["count"],
-    },
-    "overview.rec.newsletters.reason": { text: "退会できる定期配信の送信元です", params: [] },
-    "overview.rec.promotions.sentence": {
-      text: "古い広告メール{count, plural, other {#件}}をゴミ箱に移す",
-      params: ["count"],
-    },
     "overview.rec.promotions.reason": { text: "セールや宣伝", params: [] },
-    "overview.rec.notifications.sentence": {
-      text: "通知メール{count, plural, other {#件}}をアーカイブする",
-      params: ["count"],
-    },
     "overview.rec.notifications.reason": { text: "自動送信で、個人からではありません", params: [] },
     "overview.see.waiting": { text: "対象の人を見る", params: [] },
     "overview.see.deadlines": { text: "期限を見る", params: [] },

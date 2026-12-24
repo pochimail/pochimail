@@ -48,6 +48,7 @@ interface Mailbox {
   readonly read?: readonly string[];
   readonly lost?: readonly string[];
   readonly sure?: number;
+  readonly calls?: Partial<Record<keyof typeof SURE, ReturnType<typeof line>>>;
   readonly digest?: "read" | "pending" | "failed";
 }
 
@@ -60,6 +61,7 @@ function setup(
     lost = [],
     sure = 1,
     digest = "read",
+    calls = {},
   }: Mailbox = {},
 ) {
   const { port1, port2 } = new MessageChannel();
@@ -110,7 +112,8 @@ function setup(
         const [emails, senders, unsubscribable] = SURE[type as keyof typeof SURE];
         return {
           sure: line(emails * sure, senders * sure, unsubscribable * sure),
-          call: type === "newsletter" ? line(31, 4) : line(0, 0),
+          call:
+            calls[type as keyof typeof SURE] ?? (type === "newsletter" ? line(31, 4) : line(0, 0)),
           kept: line(0, 0),
           protected: line(46, 2),
         };
@@ -158,6 +161,21 @@ describe("Clean up page", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Review 9 senders" }));
     expect(router.state.location.pathname).toBe("/type/newsletter");
+  });
+
+  // Guards: a "Your call" figure summing several kinds while its Start opens only one of them.
+  it("names each kind left to your call with the count its Start opens", async () => {
+    const router = setup("/cleanup", { calls: { notification: line(78, 5) } });
+    const titleOf = (count: number) =>
+      `Your call: ${count} emails from senders you open now and then`;
+    const row = (count: number) =>
+      within(screen.getByText(titleOf(count)).closest("li") as HTMLElement);
+    expect(await screen.findByText(titleOf(78))).toBeTruthy();
+    expect(row(78).getByText(/^Alert emails · /)).toBeTruthy();
+    expect(row(31).getByText(/^Newsletters · /)).toBeTruthy();
+    expect(screen.queryByText(titleOf(109))).toBeNull();
+    await userEvent.click(row(78).getByRole("link", { name: "Start" }));
+    expect(router.state.location.pathname).toBe("/type/notification");
   });
 
   // Guards: a move offered before the read ends, or a read with no word of what comes next

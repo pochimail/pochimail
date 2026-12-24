@@ -8,7 +8,18 @@ import { OverviewMasthead } from "./overview-masthead.tsx";
 import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 2 };
-const promotions: PlanItem = { kind: "cleanup", id: "promotion", count: 1960, size: 600_000_000 };
+const promotions: PlanItem = {
+  kind: "cleanup",
+  id: "promotion",
+  move: {
+    type: "promotion",
+    act: "trash",
+    senders: 2,
+    unsubscribable: 0,
+    emails: 1960,
+    sizeBytes: 600_000_000,
+  },
+};
 const calm: MastheadContext = {
   paused: undefined,
   offline: false,

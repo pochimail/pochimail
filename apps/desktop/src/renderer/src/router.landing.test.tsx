@@ -23,7 +23,6 @@ const createFakeAppClient = (hasConnectedAccount: boolean) => {
         deadlines: 0,
         important: 0,
         oldestWaitingDays: 0,
-        cleanable: [],
         figures: {
           archived: 0,
           savedCount: 0,

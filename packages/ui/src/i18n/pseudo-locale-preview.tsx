@@ -26,7 +26,7 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
       <ul className="m-0 min-w-0 p-0">
         <RecommendationRow
           icon={<Icon name="trash" />}
-          sentence={t("overview.rec.promotions.sentence", { count: 92 }, options)}
+          sentence={t("cleanup.move.trash", { count: 92 }, options)}
           reason={t("overview.promise.device", { device }, options)}
           size="3.1 GB"
           reviewLabel={t("overview.see.promotions", {}, options)}

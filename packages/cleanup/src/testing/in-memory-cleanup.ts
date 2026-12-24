@@ -28,7 +28,7 @@ interface StoredFact extends MessageFact {
 }
 function attentionOf(all: readonly StoredFact[]): AttentionCounts {
   const signals: Record<string, number> = {};
-  let waiting = 0;
+  const waiting = new Set<string>();
   let toReview = 0;
   let oldest: string | null = null;
   for (const f of all.filter((fact) => fact.decision !== null)) {
@@ -36,11 +36,11 @@ function attentionOf(all: readonly StoredFact[]): AttentionCounts {
     for (const kind of kinds) signals[kind] = (signals[kind] ?? 0) + 1;
     const needs = kinds.has(SIGNAL.waiting);
     const important = kinds.has(SIGNAL.important);
-    if (needs && !important) waiting += 1;
+    if (needs && !important) waiting.add(f.senderHash);
     if (needs || important || kinds.has(SIGNAL.deadlines)) toReview += 1;
     if (needs && (oldest === null || f.receivedAt < oldest)) oldest = f.receivedAt;
   }
-  return { signals, waiting, toReview, oldestWaitingAt: oldest };
+  return { signals, waiting: waiting.size, toReview, oldestWaitingAt: oldest };
 }
 
 interface Data {

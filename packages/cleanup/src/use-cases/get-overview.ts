@@ -3,12 +3,6 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import {
-  CLEANABLE_LABELS,
-  CLEANING_FILTER,
-  type CleanableLabel,
-  PROTECTING_SIGNALS,
-} from "../policies/labels.ts";
 import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
 import { oldestWaitingDays } from "../policies/waiting-age.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
@@ -30,11 +24,6 @@ export interface OverviewNumbers {
   readonly deadlines: number;
   readonly important: number;
   readonly oldestWaitingDays: number;
-  readonly cleanable: readonly {
-    readonly category: CleanableLabel;
-    readonly count: number;
-    readonly size: number;
-  }[];
   readonly figures: OverviewFigures;
 }
 
@@ -73,17 +62,6 @@ export class GetOverview {
       figures.mailboxSize += row.mailboxSize;
     }
     const { signals, waiting, toReview, oldestWaitingAt } = attention.value;
-    const cleanable: { category: CleanableLabel; count: number; size: number }[] = [];
-    for (const category of CLEANABLE_LABELS) {
-      const count = await this.deps.uow.reads.mailboxFacts.emailsMatching(workspaceId, ids, {
-        category,
-        protectingSignals: PROTECTING_SIGNALS,
-        filter: CLEANING_FILTER[category],
-      });
-      if (!count.ok) return count;
-      if (count.value.emails > 0)
-        cleanable.push({ category, count: count.value.emails, size: count.value.size });
-    }
     const deadlines = signals[ATTENTION_SIGNALS_BY_FILTER.deadlines] ?? 0;
     const important = signals[ATTENTION_SIGNALS_BY_FILTER.important] ?? 0;
     return ok({
@@ -93,7 +71,6 @@ export class GetOverview {
       deadlines,
       important,
       oldestWaitingDays: oldestWaitingDays(oldestWaitingAt, this.deps.clock.now()),
-      cleanable: cleanable.sort((a, b) => b.count - a.count),
       figures,
     });
   }

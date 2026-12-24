@@ -1,4 +1,5 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { moveCopy } from "#renderer/lib/move-copy.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import type { PlanItem, PochiLine, Today } from "./plan-view.ts";
 
@@ -28,21 +29,19 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
         reason: t("overview.important.detail"),
         action: t("overview.see.important"),
       };
-    case "newsletter":
-      return {
-        sentence: t("overview.rec.newsletters.sentence", { count: item.count }),
-        reason: t("overview.rec.newsletters.reason"),
-        action: t("overview.see.newsletters"),
-      };
+    case "newsletter": {
+      const move = moveCopy(item.move, t);
+      return { sentence: move.title, reason: move.detail, action: t("overview.see.newsletters") };
+    }
     case "promotion":
       return {
-        sentence: t("overview.rec.promotions.sentence", { count: item.count }),
+        sentence: moveCopy(item.move, t).title,
         reason: t("overview.rec.promotions.reason"),
         action: t("overview.see.promotions"),
       };
     case "notification":
       return {
-        sentence: t("overview.rec.notifications.sentence", { count: item.count }),
+        sentence: moveCopy(item.move, t).title,
         reason: t("overview.rec.notifications.reason"),
         action: t("overview.see.alerts"),
       };
@@ -50,7 +49,7 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
 };
 
 export const sizeOf = (item: PlanItem, t: T): string | undefined =>
-  item.kind === "cleanup" && item.size > 0 ? sizeLabel(item.size, t) : undefined;
+  item.kind === "cleanup" && item.move.sizeBytes ? sizeLabel(item.move.sizeBytes, t) : undefined;
 
 export type HeadlineCopy = {
   readonly title: string;

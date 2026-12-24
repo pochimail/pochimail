@@ -10,6 +10,7 @@ import { MailBar } from "./mail-bar.tsx";
 export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanup.unsaved === 0;
 
 export function CleanupDone({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
+  const [call] = cleanup.yourCalls;
   return (
     <div className="flex flex-col gap-6">
       <EmptyState
@@ -25,10 +26,10 @@ export function CleanupDone({ cleanup, t }: { readonly cleanup: Cleanup; readonl
         </h2>
         {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} t={t} />}
         <div className="flex flex-wrap gap-2">
-          {cleanup.yourCall && (
+          {call && (
             <Link
               to="/type/$typeId"
-              params={{ typeId: cleanup.yourCall.type }}
+              params={{ typeId: call.type }}
               search={carryAccount}
               hash={YOUR_CALL}
               className={buttonVariants({ variant: "secondary" })}

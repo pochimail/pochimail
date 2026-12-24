@@ -2,7 +2,7 @@ pochi run fixtures/mock (seed 20261117, small), all in memory
 sync        2 accounts · 483 emails · 6 batches · 0 pauses · 0 deferred
 classify    personal 68 · transactional 77 · notification 142 · newsletter 104 · promotion 92
 signals     needs-reply 19 · waiting-on-them 3 · important-sender 12 · has-document 4 · time-sensitive 3 · old-never-opened 276
-catch       7 people waiting (oldest 9 days) · 3 time-sensitive · 12 from important people · 4 documents
+catch       4 people waiting (oldest 9 days) · 3 time-sensitive · 12 from important people · 4 documents
 suggest     4 archive · 2 unsubscribe (never sent: cannot be undone)
 apply       approved as archives · 6 applied · 0 refused · 0 failed
 undo        6 undone · 0 failed · mailbox restored: yes

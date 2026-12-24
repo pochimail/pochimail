@@ -25,12 +25,14 @@ describe("keeping the stored signals current", () => {
     };
     const sections = async () => {
       const totals = { waiting: 0, deadlines: 0, important: 0 };
+      const waiting = new Set<string>();
       for (const review of ["waiting", "deadlines", "important"] as const)
-        for (const type of EMAIL_TYPES)
-          totals[review] += (
-            await client.call("review.senders", { accountIds: [ACCOUNT], type, review })
-          ).total;
-      return totals;
+        for (const type of EMAIL_TYPES) {
+          const page = await client.call("review.senders", { accountIds: [ACCOUNT], type, review });
+          if (review === "waiting") for (const item of page.items) waiting.add(item.senderKey);
+          else totals[review] += page.total;
+        }
+      return { ...totals, waiting: waiting.size };
     };
 
     const fresh = await figures();

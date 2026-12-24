@@ -10,7 +10,18 @@ import {
 import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 3 };
-const promotions: PlanItem = { kind: "cleanup", id: "promotion", count: 40, size: 9_000_000 };
+const promotions: PlanItem = {
+  kind: "cleanup",
+  id: "promotion",
+  move: {
+    type: "promotion",
+    act: "trash",
+    senders: 2,
+    unsubscribable: 0,
+    emails: 40,
+    sizeBytes: 9_000_000,
+  },
+};
 const lead = (item: PlanItem): Today => ({ line: { kind: "lead", item }, lead: item, items: [] });
 const quiet: Today = { line: { kind: "quiet" }, lead: undefined, items: [] };
 const reading: Today = {

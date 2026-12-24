@@ -114,7 +114,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
             input.accountId === undefined ? undefined : unwrapOrThrow(AccountId(input.accountId)),
           ),
         );
-        return { ...overview, cleanable: [...overview.cleanable] };
+        return overview;
       },
       "mailbox.types": async ({ accountIds }) => {
         return unwrapOrThrow(

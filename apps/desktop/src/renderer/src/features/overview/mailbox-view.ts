@@ -1,4 +1,5 @@
 import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
+import type { Move } from "#renderer/lib/moves.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { OverviewData } from "./overview-state.ts";
 
@@ -48,17 +49,18 @@ export const ledgerRows = (mailbox: MailboxData, counts: TypeCounts): LedgerRow[
   );
 };
 
-export const canGoSize = (overview: OverviewData): number =>
+export const canGoSize = (overview: OverviewData, moves: readonly Move[]): number =>
   Math.min(
     overview.figures.mailboxSize,
-    overview.cleanable.reduce((sum, item) => sum + item.size, 0),
+    moves.reduce((sum, move) => sum + (move.sizeBytes ?? 0), 0),
   );
 
 export const ledgerFigures = (
   overview: OverviewData,
+  moves: readonly Move[],
   rows: readonly LedgerRow[],
 ): LedgerFigures => ({
   emails: rows.reduce((sum, row) => sum + row.emails, 0),
   size: overview.figures.mailboxSize,
-  canGoSize: canGoSize(overview),
+  canGoSize: canGoSize(overview, moves),
 });

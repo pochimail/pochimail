@@ -1,5 +1,5 @@
-import { CLEANING_FILTER, type CleanableLabel } from "@pochimail/cleanup/policies/labels";
-import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
+import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import type { Move } from "#renderer/lib/moves.ts";
 import type { OverviewData } from "./overview-state.ts";
 
 export type PlanItem =
@@ -16,9 +16,8 @@ export type PlanItem =
     }
   | {
       readonly kind: "cleanup";
-      readonly id: CleanableLabel;
-      readonly count: number;
-      readonly size: number;
+      readonly id: CleanupType;
+      readonly move: Move;
     };
 
 type AttentionItem = Extract<PlanItem, { kind: "attention" }>;
@@ -38,10 +37,7 @@ export type Today = {
   readonly items: readonly PlanItem[];
 };
 
-const CLEANUP_ORDER: readonly ReviewFilter[] = ["delete", "archive", "unsubscribe"];
-const orderOf = (id: CleanableLabel): number => CLEANUP_ORDER.indexOf(CLEANING_FILTER[id]);
-
-export const planItems = (data: OverviewData): PlanItem[] => {
+export const planItems = (data: OverviewData, moves: readonly Move[]): PlanItem[] => {
   const attention: AttentionItem[] = [];
   if (data.waiting > 0)
     attention.push({
@@ -55,22 +51,13 @@ export const planItems = (data: OverviewData): PlanItem[] => {
     ["important", data.important],
   ] as const)
     if (count > 0) attention.push({ kind: "attention", id, count });
-  const cleanups = data.cleanable
-    .filter((item) => item.count > 0)
-    .map(
-      (item): Extract<PlanItem, { kind: "cleanup" }> => ({
-        kind: "cleanup",
-        id: item.category,
-        count: item.count,
-        size: item.size,
-      }),
-    )
-    .sort((a, b) => orderOf(a.id) - orderOf(b.id));
+  const cleanups = moves.map((move) => ({ kind: "cleanup" as const, id: move.type, move }));
   return [...attention, ...cleanups];
 };
 
 export const todayPlan = (
   data: OverviewData,
+  moves: readonly Move[],
   context: {
     readonly returning: boolean;
     readonly scanning: boolean;
@@ -79,7 +66,7 @@ export const todayPlan = (
     readonly sorted: number;
   },
 ): Today => {
-  const all = planItems(data);
+  const all = planItems(data, moves);
   if (context.scanning && (context.unsorted > 0 || !context.returning))
     return {
       line: { kind: "reading", read: context.read, found: all.length },
