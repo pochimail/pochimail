@@ -99,23 +99,6 @@ describe("cleanup over the real IPC layer", () => {
     close();
   });
 
-  it("Just look refuses and the provider is never called (guards an action run against the chosen autonomy)", async () => {
-    // Guards: apply that ignores the stored autonomy.
-    const { adapters, spy } = await makeAdapters();
-    const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
-    await client.call("settings.update", { autonomy: "just-look" });
-    const answer = await client.call("cleanup.apply", {
-      accountId: ACCOUNT,
-      kind: "archive",
-      messageIds: pick.ids,
-      confirmed: true,
-    });
-    expect(answer).toMatchObject({ applied: 0, refused: pick.ids.length });
-    expect(spy.calls).toEqual([]);
-    close();
-  });
-
   it("a protected id sent by the renderer is refused even when confirmed (guards trusting the renderer for protection)", async () => {
     // Guards: a People email archived because the renderer said it was fine.
     const { adapters, spy } = await makeAdapters();

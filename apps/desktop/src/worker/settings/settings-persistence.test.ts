@@ -1,4 +1,4 @@
-// Guards: theme, language and autonomy resetting to the defaults every time the worker starts.
+// Guards: theme, language and rules resetting to the defaults every time the worker starts.
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,12 +11,13 @@ import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 
+const RULES = [{ type: "newsletter" as const, since: "2026-12-01T00:00:00.000Z" }];
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-it("a worker reopened on the same database finds theme, language and autonomy unchanged", async () => {
+it("a worker reopened on the same database finds theme, language and rules unchanged", async () => {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-settings-worker-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   const databasePath = join(dir, "pochimail.db");
@@ -51,7 +52,7 @@ it("a worker reopened on the same database finds theme, language and autonomy un
   await first.handlers.procedures["settings.update"]?.({
     theme: "dark",
     locale: "ja",
-    autonomy: "autopilot",
+    rules: RULES,
   });
   await first.close();
 
@@ -60,6 +61,6 @@ it("a worker reopened on the same database finds theme, language and autonomy un
   expect(await second.handlers.procedures["settings.get"]?.(undefined)).toMatchObject({
     theme: "dark",
     locale: "ja",
-    autonomy: "autopilot",
+    rules: RULES,
   });
 });

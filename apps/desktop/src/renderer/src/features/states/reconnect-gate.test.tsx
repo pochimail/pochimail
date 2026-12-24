@@ -65,7 +65,7 @@ const setup = (
       }),
       "scan.status": () => [],
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

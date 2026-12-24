@@ -213,7 +213,6 @@ export async function runScenario(options: ScenarioOptions): Promise<ScenarioRes
         items: (archive.get(accountId) ?? []).map(({ action, categories, confidence }) => ({
           action,
           authorization: {
-            autonomy: "suggest" as const,
             categories,
             protectedCategories: [],
             confidence,

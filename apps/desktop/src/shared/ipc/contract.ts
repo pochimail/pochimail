@@ -1,9 +1,14 @@
-import { AUTONOMY_LEVELS } from "@pochimail/actions/policies/autonomy";
 import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
-import { CAPABILITIES, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
+import {
+  CAPABILITIES,
+  ruleSchema,
+  SETTINGS_LOCALES,
+  THEMES,
+  TIDY_CADENCES,
+} from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
@@ -15,7 +20,7 @@ import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts
 
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
-const autonomySchema = z.enum(AUTONOMY_LEVELS);
+const rulesSchema = z.array(ruleSchema).max(ruleSchema.shape.type.options.length);
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
 const tidyCadenceSchema = z.enum(TIDY_CADENCES);
@@ -60,7 +65,7 @@ const queries = {
   "settings.get": {
     input: z.undefined(),
     output: z.object({
-      autonomy: autonomySchema,
+      rules: rulesSchema,
       capabilities: capabilitiesSchema,
       notifications: z.boolean(),
       theme: themeSchema.optional(),
@@ -146,7 +151,7 @@ const mutations = {
   ...modelsMutations,
   "settings.update": {
     input: z.object({
-      autonomy: autonomySchema.optional(),
+      rules: rulesSchema.optional(),
       capabilities: capabilitiesSchema.optional(),
       notifications: z.boolean().optional(),
       theme: themeSchema.optional(),

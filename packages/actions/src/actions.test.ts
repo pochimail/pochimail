@@ -45,7 +45,6 @@ it("a provider failing part-way logs the applied part as applied and undo restor
             createdAt: "2026-11-17T10:00:00.000Z",
           },
           authorization: {
-            autonomy: "suggest",
             categories: ["newsletter"],
             protectedCategories: ["personal"],
             confidence: 0.95,

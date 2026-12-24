@@ -67,7 +67,7 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
         },
       }),
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

@@ -26,7 +26,8 @@ import type { NotifyMessage } from "#shared/notifications.ts";
 import type { SettingsStore } from "#shared/settings.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
-import { wireCleanup, wireCleanupProcedures } from "./cleanup/wire-cleanup.ts";
+import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
+import { wireCleanup } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
 import {
   composeDocumentProcedures,
@@ -155,7 +156,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   const handlers: Handlers = {
     procedures: {
       ...base.procedures,
-      ...wireCleanupProcedures({
+      ...createCleanupProcedures({
         workspaceId,
         clock,
         ids,
@@ -165,7 +166,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         flush,
         onQueued: connectivity.offline,
         providerFor: adapters.providerFor,
-        settings,
       }),
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow, clock }),

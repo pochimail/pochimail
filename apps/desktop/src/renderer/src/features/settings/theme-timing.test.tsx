@@ -49,7 +49,7 @@ function fakeApp(
       "settings.get": async () => {
         read = true;
         const snapshot = {
-          autonomy: "suggest" as const,
+          rules: [],
           capabilities: {
             "catch-what-matters": true,
             declutter: true,

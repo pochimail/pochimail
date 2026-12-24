@@ -50,7 +50,7 @@ const fakeWorker = (fake: Fake = {}) => {
         if (fake.settingsPending === true) return never();
         if (fake.settingsFail === true) throw new Error("settings");
         return {
-          autonomy: "suggest" as const,
+          rules: [],
           capabilities: {
             "catch-what-matters": true,
             declutter: true,

@@ -13,7 +13,6 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import type { AppSettings } from "#shared/settings.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
@@ -27,7 +26,6 @@ export interface CleanupProcedureDeps {
   readonly learn?: RecordCorrection;
   readonly move?: MoveToType;
   readonly providerFor: (account: Account) => MailProvider;
-  readonly autonomy: () => Promise<AppSettings["autonomy"]>;
   readonly flush: () => Promise<void>;
   readonly onQueued: () => void;
 }

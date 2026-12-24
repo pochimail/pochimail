@@ -29,7 +29,7 @@ function fakeApp(initial: Stored) {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

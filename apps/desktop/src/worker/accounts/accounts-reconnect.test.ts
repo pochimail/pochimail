@@ -109,6 +109,13 @@ describe("token expiry and reconnect over the real worker", () => {
     expect(h.oauth.requests().filter((request) => request.path === "/revoke")).toHaveLength(1);
   });
 
+  it("connect asks for write access (guards a sign-in that cannot move mail, ADR 0007)", async () => {
+    const h = await startRuntimeHarness();
+    await h.connect(FIRST);
+    const asked = h.oauth.requests().find((request) => request.path === "/authorize");
+    expect(asked?.params.scope).toContain("gmail.modify");
+  });
+
   it("an unknown account id fails with a closed reason (guards a reconnect that signs in for nothing)", async () => {
     const h = await startRuntimeHarness();
     expect(await h.client.call("accounts.reconnect", { accountId: "acc_missing" })).toEqual({

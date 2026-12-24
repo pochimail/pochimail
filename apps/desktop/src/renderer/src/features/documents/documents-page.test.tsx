@@ -220,7 +220,7 @@ const setup = (options: Setup = {}) => {
         return answer;
       },
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

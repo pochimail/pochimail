@@ -117,7 +117,7 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
         generatedAt: "2026-12-01T10:00:00.000Z",
       }),
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

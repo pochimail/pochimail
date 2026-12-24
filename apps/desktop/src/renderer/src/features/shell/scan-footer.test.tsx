@@ -107,7 +107,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
         },
       }),
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

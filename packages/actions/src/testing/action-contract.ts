@@ -72,15 +72,15 @@ export function describeActionUseCases(name: string, create: () => ActionHarness
 
     it("an unauthorized action never reaches the provider and is logged as refused", async () => {
       const h = create();
-      const readOnly = { ...confirmed, autonomy: "just-look" as const };
+      const unconfirmed = { ...confirmed, userConfirmed: false };
       const report = await usecases(h).apply.execute(
-        { items: [item(1, "archive", readOnly)] },
+        { items: [item(1, "archive", unconfirmed)] },
         signal,
       );
-      expect(report.outcomes[0]).toMatchObject({ status: "refused", reason: "read-only" });
+      expect(report.outcomes[0]).toMatchObject({ status: "refused", reason: "needs-confirmation" });
       expect(h.mutations()).toBe(0);
       const logged = unwrap(await h.uow.reads.actionLog.listForKey(ws, "key-1"));
-      expect(logged).toMatchObject([{ outcome: "refused", denialReason: "read-only" }]);
+      expect(logged).toMatchObject([{ outcome: "refused", denialReason: "needs-confirmation" }]);
     });
 
     it("an unsubscribe is logged irreversible and undo does not send anything", async () => {

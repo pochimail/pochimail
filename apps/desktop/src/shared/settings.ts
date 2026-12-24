@@ -1,4 +1,4 @@
-import { AUTONOMY_LEVELS, type AutonomyLevel } from "@pochimail/actions/policies/autonomy";
+import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import {
   type DocumentFolders,
   documentFoldersSchema,
@@ -8,11 +8,13 @@ import { type DocumentLayout, documentLayoutSchema } from "@pochimail/documents/
 import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
+import { timestampSchema } from "@pochimail/kernel/schemas";
 import { USER_LOCALES, type UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { z } from "zod";
 import { modelId } from "./models-status.ts";
 
 export interface AppSettings {
-  readonly autonomy: AutonomyLevel;
+  readonly rules: Rule[];
   readonly capabilities: Capabilities;
   readonly notifications: boolean;
   readonly theme: Theme;
@@ -26,6 +28,9 @@ export interface AppSettings {
 export const TIDY_CADENCES = ["as-it-arrives", "daily", "weekly", "on-request"] as const;
 export type TidyCadence = (typeof TIDY_CADENCES)[number];
 export const DEFAULT_TIDY_CADENCE: TidyCadence = "daily";
+
+export const ruleSchema = z.object({ type: z.enum(CLEANABLE_LABELS), since: timestampSchema });
+type Rule = z.infer<typeof ruleSchema>;
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
@@ -48,7 +53,7 @@ const DEFAULT_CAPABILITIES: Capabilities = {
 };
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  autonomy: "suggest",
+  rules: [],
   capabilities: DEFAULT_CAPABILITIES,
   notifications: true,
   theme: "system",
@@ -67,9 +72,17 @@ export interface SettingsStore {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+function readRules(saved: unknown): AppSettings["rules"] {
+  const byType = new Map<string, Rule>();
+  for (const entry of Array.isArray(saved) ? saved : []) {
+    const rule = ruleSchema.safeParse(entry).data;
+    if (rule !== undefined) byType.set(rule.type, rule);
+  }
+  return [...byType.values()];
+}
+
 export function normalizeSettings(raw: unknown): AppSettings {
   const row = isRecord(raw) ? raw : {};
-  const autonomy = AUTONOMY_LEVELS.find((level) => level === row.autonomy);
   const theme = THEMES.find((value) => value === row.theme);
   const locale = SETTINGS_LOCALES.find((value) => value === row.locale) ?? null;
   const tidyCadence = TIDY_CADENCES.find((value) => value === row.tidyCadence);
@@ -81,7 +94,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
     }),
   ) as { -readonly [K in Capability]: boolean };
   return {
-    autonomy: autonomy ?? (row.autopilot === true ? "autopilot" : DEFAULT_APP_SETTINGS.autonomy),
+    rules: readRules(row.rules),
     capabilities,
     notifications:
       typeof row.notifications === "boolean"

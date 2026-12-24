@@ -74,7 +74,7 @@ const setup = (
         return { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
       },
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,
