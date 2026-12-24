@@ -8,7 +8,7 @@ import {
   type SectionGroupPages,
   type SenderPages,
   type Unfolded,
-} from "./use-section-data.ts";
+} from "./use-section-groups.ts";
 
 function More({ pages, t }: { pages: SenderPages["pages"]; t: T }) {
   if (!pages.hasNextPage) return null;

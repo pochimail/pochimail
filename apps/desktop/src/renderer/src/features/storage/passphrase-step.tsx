@@ -4,6 +4,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useEffect, useRef, useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { PASSPHRASE_MIN_LENGTH } from "#shared/storage-calls.ts";
 import { type FormSubmit, NOTE_LIST_CLASS, NoteRow, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
@@ -40,7 +41,10 @@ export function PassphraseStep({
     if (passphrase !== String(data.get("repeat"))) return refuse("mismatch", repeatField);
     setProblem(undefined);
     setPending(true);
-    const answer = storage.setPassphrase(passphrase).catch(() => "failed" as const);
+    const answer = storage.setPassphrase(passphrase).catch((error: unknown) => {
+      logFailure("storage.passphrase", error);
+      return "failed" as const;
+    });
     form.reset();
     const outcome = await answer;
     setPending(false);

@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import {
   noRequiredStates,
@@ -11,7 +12,8 @@ export function useRequiredStates(client: Pick<RpcClient, "subscribe">) {
   useEffect(() => {
     try {
       return client.subscribe("app.events", undefined, (event) => dispatch(event));
-    } catch {
+    } catch (error) {
+      logFailure("app.state", error);
       return undefined;
     }
   }, [client]);

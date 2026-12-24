@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { toast, undoToast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { invalidateAfterCleanup } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -45,7 +46,8 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
           for (const group of answer.previous) was.push({ accountId: row.accountId, ...group });
           if (answer.moved === 0 || !more) break;
         }
-      } catch {
+      } catch (error) {
+        logFailure("cleanup.retype", error);
         failed = true;
       } finally {
         release();

@@ -1,0 +1,137 @@
+import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import type { RpcClient } from "#shared/ipc/client.ts";
+import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+
+export interface PlanOutcome {
+  readonly moved: number;
+  readonly unsubscribed: number;
+  readonly kept: number;
+  readonly left: number;
+  readonly batchIds: readonly string[];
+  readonly done: readonly string[];
+  readonly failed: boolean;
+}
+
+type Kind = Exclude<Decision, "keep">;
+type Tally = {
+  moved: number;
+  unsubscribed: number;
+  kept: number;
+  left: number;
+  batchIds: string[];
+  done: string[];
+  stopped: boolean;
+};
+
+export function planRunner(
+  client: RpcClient,
+  type: CleanupType,
+  onMoved: (emails: number) => void,
+) {
+  const batchId = `batch_${crypto.randomUUID()}`;
+  const tally: Tally = {
+    moved: 0,
+    unsubscribed: 0,
+    kept: 0,
+    left: 0,
+    batchIds: [],
+    done: [],
+    stopped: false,
+  };
+  const apply = async (
+    accountId: string,
+    kind: Kind,
+    messageIds: string[],
+    includeProtected = false,
+  ) => {
+    const answer = await client.call("cleanup.apply", {
+      accountId,
+      kind,
+      messageIds,
+      batchId,
+      confirmed: true,
+      ...(includeProtected ? { includeProtected: true as const } : {}),
+    });
+    tally.left += answer.refused + answer.failed;
+    if (kind === "unsubscribe") tally.unsubscribed += answer.applied;
+    else {
+      tally.moved += answer.applied + answer.queued;
+      onMoved(answer.applied + answer.queued);
+      if (answer.applied > 0 && !tally.batchIds.includes(answer.batchId))
+        tally.batchIds.push(answer.batchId);
+    }
+    return answer;
+  };
+  const drain = async (
+    accountId: string,
+    kind: "archive" | "trash",
+    next: () => Promise<{ messageIds: string[]; more: boolean }>,
+    includeProtected = false,
+  ) => {
+    for (;;) {
+      const { messageIds, more } = await next();
+      if (messageIds.length === 0) return;
+      const answer = await apply(accountId, kind, messageIds, includeProtected);
+      if (answer.queued > 0) tally.stopped = true;
+      if (!more || tally.stopped || answer.applied === 0) return;
+    }
+  };
+  const unsubscribe = async (accountId: string, rows: readonly SectionRow[]) => {
+    const ids = rows.filter((row) => row.canUnsubscribe && !row.kept).map((row) => row.messageId);
+    if (ids.length > 0) await apply(accountId, "unsubscribe", ids);
+  };
+  const sureSenders = async (accountId: string, except: readonly string[]) => {
+    const rows: SectionRow[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await client.call("review.senders", {
+        accountIds: [accountId],
+        type,
+        confidence: "sure",
+        ...(cursor === undefined ? {} : { cursor }),
+      });
+      rows.push(...page.items.filter((row) => !except.includes(row.senderKey)));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor !== undefined);
+    return rows;
+  };
+  return {
+    tally,
+    async bulk(accountId: string, decision: Decision, except: string[]) {
+      if (decision === "keep") return;
+      if (decision === "unsubscribe")
+        await unsubscribe(accountId, await sureSenders(accountId, except));
+      const kind = decision === "trash" ? "trash" : "archive";
+      await drain(accountId, kind, () =>
+        client.call("review.senderMessages", { accountId, type, confidence: "sure", except }),
+      );
+    },
+    async single(row: SectionRow, decision: Decision) {
+      if (decision === "keep") {
+        tally.kept += (
+          await client.call("cleanup.keep", {
+            accountId: row.accountId,
+            messageIds: [row.messageId],
+          })
+        ).kept;
+        tally.done.push(rowKey(row));
+        return;
+      }
+      if (decision === "unsubscribe") await unsubscribe(row.accountId, [row]);
+      const everything = row.confidence === "protected";
+      await drain(
+        row.accountId,
+        decision === "trash" ? "trash" : "archive",
+        () =>
+          client.call("review.senderMessages", {
+            accountId: row.accountId,
+            type,
+            senderKeys: [row.senderKey],
+            ...(everything ? {} : { actionableOnly: true as const }),
+          }),
+        everything,
+      );
+      tally.done.push(rowKey(row));
+    },
+  };
+}
