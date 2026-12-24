@@ -1,6 +1,7 @@
 import { movesOf } from "#renderer/lib/moves.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useSectionTotals } from "#renderer/lib/use-cleanup-moves.ts";
+import { useChecking } from "#renderer/lib/use-start-scan.ts";
 import { useTypeCounts, useUnclassified } from "#renderer/lib/use-type-counts.ts";
 import { overviewView } from "./overview-state.ts";
 import { todayPlan } from "./plan-view.ts";
@@ -11,16 +12,22 @@ export function useToday(
   accountIds: readonly string[],
   loaded: boolean,
   alongside: boolean,
+  stopped: boolean,
 ) {
   const overview = useOverviewQuery(account);
   const started = useStartedQuery(account);
   const counts = useTypeCounts(accountIds, loaded);
   const unclassified = useUnclassified(accountIds, loaded);
   const scan = useScanStatus(accountIds);
+  const busy = useChecking() || scan.active;
   const totals = useSectionTotals(accountIds);
   const moves = totals.sections && movesOf(totals.sections);
   const data = overview.data;
-  const loadedView = overviewView(data, overview.isError, accountIds.length > 0);
+  const loadedView = overviewView(data, overview.isError, accountIds.length > 0, {
+    known: scan.known,
+    busy,
+    stopped,
+  });
   const view = loadedView === "content" && totals.failed ? "error" : loadedView;
   const returning = started.isError ? true : started.data;
   const unsorted = unclassified.isError ? 0 : unclassified.data;
@@ -36,7 +43,7 @@ export function useToday(
       ? undefined
       : todayPlan(data, moves, {
           returning,
-          scanning: scan.active && !alongside,
+          scanning: busy && !alongside,
           read: scan.processed,
           unsorted: alongside ? 0 : unsorted,
           sorted,

@@ -1,5 +1,6 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
 import type { OverviewView } from "./overview-state.ts";
 
 export function NoFiguresState({
@@ -7,11 +8,17 @@ export function NoFiguresState({
   t,
   onRetry,
   onConnect,
+  stopped,
 }: {
   view: OverviewView;
   t: T;
   onRetry: () => void;
   onConnect: () => void;
+  stopped: {
+    readonly view: ScanLineView;
+    readonly words: string;
+    readonly act: () => void;
+  };
 }) {
   const copy = {
     error: {
@@ -30,7 +37,21 @@ export function NoFiguresState({
       title: t("overview.syncing.title"),
       description: t("overview.syncing.description"),
     },
+    stopped: {
+      object: "plane",
+      title: t("scan.stopped.title"),
+      description: stopped.words,
+      action:
+        stopped.view.action === null
+          ? undefined
+          : {
+              label: t(
+                stopped.view.action === "reconnect" ? "scan.line.reconnect" : "overview.retry",
+              ),
+              onClick: stopped.act,
+            },
+    },
   } as const;
-  if (view !== "error" && view !== "empty" && view !== "syncing") return null;
+  if (view === "loading" || view === "content") return null;
   return <EmptyState {...copy[view]} />;
 }

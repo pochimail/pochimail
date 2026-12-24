@@ -2,7 +2,7 @@ import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-accou
 import { AiUnavailable } from "@pochimail/classification/errors";
 import { BuildDigest } from "@pochimail/cleanup/use-cases/build-digest";
 import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
-import { type DomainError, StorageError } from "@pochimail/kernel/errors";
+import { type DomainError, RateLimited, StorageError } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { DomainEventOf } from "../events.ts";
@@ -57,7 +57,13 @@ export class RunScan {
         version: 1,
         workspaceId,
         occurredAt: clock.now().toISOString(),
-        payload: { accountId, errorCode: failure.code },
+        payload: {
+          accountId,
+          errorCode: failure.code,
+          ...(failure instanceof RateLimited && failure.retryAfterMs !== undefined
+            ? { resumeAt: new Date(clock.now().getTime() + failure.retryAfterMs).toISOString() }
+            : {}),
+        },
       } satisfies DomainEventOf<"ScanFailed">;
       await uow.run(async (tx) => tx.outbox.append({ kind: "event", event }));
       await flush();

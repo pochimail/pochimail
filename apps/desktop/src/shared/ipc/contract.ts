@@ -190,6 +190,7 @@ const subscriptions = {
         type: z.literal("ScanFailed"),
         accountId,
         reason: z.enum(["offline", "rate-limited", "auth-expired", "model-unavailable", "unknown"]),
+        resumeAt: z.number().int().nonnegative().optional(),
       }),
       z.object({ type: z.literal("ScanCancelled"), accountId, jobId }),
       syncChangedEvent,

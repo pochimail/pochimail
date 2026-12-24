@@ -10,6 +10,7 @@ const idle: Scan = { active: false, paused: false, processed: 0, total: null, la
 const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {}) =>
   scanLineView({
     failure: undefined,
+    checking: false,
     now: NOW,
     fresh: 0,
     canStart: true,
@@ -17,7 +18,11 @@ const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {
     ...input,
     scan: { ...idle, ...input.scan },
   });
-const failure = (reason: ScanFailureReason, at = NOW - 1000) => ({ reason, at });
+const failure = (reason: ScanFailureReason, at = NOW - 1000) => ({
+  reason,
+  at,
+  afterFirstRead: false,
+});
 
 describe("scanLineView", () => {
   // Guards: a running scan that offers anything but Pause, a paused one anything but Resume, or a count that is not the one read.
@@ -52,6 +57,25 @@ describe("scanLineView", () => {
     });
     expect(view({ failure: failure("auth-expired"), canReconnect: true }).action).toBe("reconnect");
     expect(view({ failure: failure("auth-expired"), canReconnect: false }).action).toBeNull();
+  });
+
+  // Guards: a Check now or Retry that shows nothing until the worker answers.
+  it("says it is checking while a check is starting, over an earlier failure", () => {
+    expect(view({ checking: true, failure: failure("offline") })).toMatchObject({
+      status: "scanning",
+      words: { kind: "checking" },
+      action: null,
+    });
+  });
+
+  // Guards: a rate limit with no word of when the mail can be read again, or a time already past.
+  it("says when a rate limit ends, until it has ended", () => {
+    const limited = { ...failure("rate-limited"), resumeAt: NOW + 60_000 };
+    expect(view({ failure: limited }).words).toEqual({ kind: "waiting", until: NOW + 60_000 });
+    expect(view({ failure: { ...limited, resumeAt: NOW - 1 } }).words).toEqual({
+      kind: "failed",
+      reason: "rate-limited",
+    });
   });
 
   // Guards: an old failure shown again after a later scan ended, or a live scan hidden behind a failure.

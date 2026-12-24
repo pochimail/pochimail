@@ -32,6 +32,7 @@ const reading: Today = {
 const calm: MastheadContext = {
   paused: undefined,
   offline: false,
+  failed: undefined,
   signedOut: undefined,
   alongside: undefined,
   check: undefined,
@@ -53,6 +54,19 @@ describe("mastheadView", () => {
   it("says only what was read when the total is unknown", () => {
     const view = mastheadView(quiet, { ...calm, paused: { read: 41_200, total: null } });
     expect(mastheadCopy(view, t).title).toBe("Paused after 41,200 emails.");
+  });
+
+  // Guards: "Nothing needs you" said while the check fails.
+  it("says the check failed, with why, and offers a retry", () => {
+    const view = mastheadView(quiet, {
+      ...calm,
+      failed: { words: "Something interrupted the scan.", retryable: true },
+    });
+    expect(mastheadCopy(view, t)).toMatchObject({
+      title: "I couldn’t check your mail.",
+      detail: "Something interrupted the scan.",
+      action: { kind: "retry", label: "Try again" },
+    });
   });
 
   // Guards: "Nothing needs you" said while no check can run, or an offline action that does nothing.

@@ -23,6 +23,7 @@ const promotions: PlanItem = {
 const calm: MastheadContext = {
   paused: undefined,
   offline: false,
+  failed: undefined,
   signedOut: undefined,
   alongside: undefined,
   check: undefined,
