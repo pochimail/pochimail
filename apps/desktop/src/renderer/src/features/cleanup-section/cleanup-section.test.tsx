@@ -1346,7 +1346,16 @@ describe("a cleanup section", () => {
   // Guards: "Done" still claiming the move after Undo, or an undo that hides that the unsubscribe stands (AGENTS.md rule 15).
   it("says what Undo restored and that the unsubscribe stands", async () => {
     const user = userEvent.setup();
-    setup("/type/newsletter");
+    // The unsubscribe shares the run's batch, so its action comes back as irreversible.
+    setup("/type/newsletter", {
+      "cleanup.undo": () => ({
+        undone: 1,
+        alreadyUndone: 0,
+        irreversible: 1,
+        notApplied: 0,
+        failed: 0,
+      }),
+    });
     await user.click(await readyButton("Unsubscribe and archive 20 emails"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(
@@ -1358,23 +1367,27 @@ describe("a cleanup section", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
-  // Guards: an undo that failed part way reported as restored, or leaving no way to try again.
-  it("says Undo did not restore everything and keeps it to try again", async () => {
-    const user = userEvent.setup();
-    setup("/type/promotion", {
-      "cleanup.undo": () => ({
-        undone: 0,
-        alreadyUndone: 0,
-        irreversible: 0,
-        notApplied: 0,
-        failed: 1,
-      }),
-    });
-    await user.click(await readyButton("Move 20 emails to the Trash"));
-    await user.click(await screen.findByRole("button", { name: "Undo" }));
-    expect(await screen.findByText(/I couldn’t undo all of it/u)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
-  });
+  // Guards: an Undo that left mail where it went reported as restored, or leaving no way to try again.
+  it.each(["failed", "irreversible", "notApplied"] as const)(
+    "says Undo did not restore everything when one action comes back %s, and keeps Undo",
+    async (left) => {
+      const user = userEvent.setup();
+      setup("/type/promotion", {
+        "cleanup.undo": () => ({
+          undone: 1,
+          alreadyUndone: 0,
+          irreversible: 0,
+          notApplied: 0,
+          failed: 0,
+          [left]: 1,
+        }),
+      });
+      await user.click(await readyButton("Move 20 emails to the Trash"));
+      await user.click(await screen.findByRole("button", { name: "Undo" }));
+      expect(await screen.findByText(/I couldn’t undo all of it/u)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    },
+  );
 
   // Guards: focus falling to the page body after a confirmed move or its Undo, so a keyboard user starts over.
   it("moves the focus to the result line after a move and after its Undo", async () => {

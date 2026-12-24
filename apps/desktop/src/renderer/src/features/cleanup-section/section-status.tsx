@@ -9,6 +9,7 @@ import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { PlanOutcome } from "./plan-runner.ts";
 import type { SectionTotals } from "./section-plan.ts";
+import type { UndoCounts } from "./use-section-actions.ts";
 
 function StatusLine({
   children,
@@ -40,11 +41,15 @@ function DoneSentence({
   t,
 }: {
   readonly outcome: PlanOutcome;
-  readonly undo: { readonly failed: number } | undefined;
+  readonly undo: UndoCounts | undefined;
   readonly onUndo: () => void;
   readonly t: T;
 }) {
-  const restored = undo !== undefined && undo.failed === 0 && !outcome.stopped;
+  const restored =
+    undo !== undefined &&
+    undo.failed === 0 &&
+    undo.notApplied === 0 &&
+    undo.irreversible <= outcome.unsubscribeActions;
   const counts = { moved: outcome.moved, unsubscribed: outcome.unsubscribed };
   const left = outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "";
   return (
@@ -108,7 +113,7 @@ export function SectionStatus({
   readonly busy: boolean;
   readonly senders: { readonly preparing: boolean };
   readonly outcome: PlanOutcome | null;
-  readonly undo: { readonly failed: number } | undefined;
+  readonly undo: UndoCounts | undefined;
   readonly onUndo: (batchIds: readonly string[]) => void;
   readonly t: T;
 }) {
