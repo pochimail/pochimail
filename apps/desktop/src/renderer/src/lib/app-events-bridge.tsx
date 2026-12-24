@@ -4,7 +4,8 @@ import type { RpcClient } from "#shared/ipc/client.ts";
 import { recordAccountEvent, seedNeedsReauth } from "./needs-reauth.tsx";
 import { useOptimisticRegistry } from "./optimistic-context.tsx";
 import { dropAccountQueries } from "./query/account-queries.ts";
-import { queryKeys } from "./query/keys.ts";
+import { queryKeys, queryRoots } from "./query/keys.ts";
+import { invalidateAfterCleanup } from "./query/review-queries.ts";
 import { subscribeAppEvents } from "./query/worker-events.ts";
 import { clearScanFailure, recordScanFailure } from "./scan-failure.ts";
 import { resumeScansAfterOffline } from "./scan-resume.ts";
@@ -16,19 +17,14 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
   useEffect(() => {
     const resume = () =>
       void resumeScansAfterOffline(client).then(() =>
-        queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+        queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus }),
       );
     const stop = subscribeAppEvents(
       client,
       registry,
       recordScanFailure,
-      () => {
-        void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
-        void queryClient.invalidateQueries({ queryKey: ["review"] });
-        void queryClient.invalidateQueries({ queryKey: ["overview"] });
-        void queryClient.invalidateQueries({ queryKey: ["activity"] });
-      },
-      () => void queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+      () => invalidateAfterCleanup(queryClient),
+      () => void queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus }),
       () => void queryClient.invalidateQueries({ queryKey: queryKeys.digest() }),
       (event) => {
         recordAccountEvent(queryClient, event);
@@ -36,9 +32,9 @@ export function AppEventsBridge({ client }: { client: RpcClient }) {
       },
       (finished) => {
         if (!finished) return;
-        void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
-        void queryClient.invalidateQueries({ queryKey: ["review"] });
-        void queryClient.invalidateQueries({ queryKey: ["overview"] });
+        void queryClient.invalidateQueries({ queryKey: queryRoots.mailbox });
+        void queryClient.invalidateQueries({ queryKey: queryRoots.review });
+        void queryClient.invalidateQueries({ queryKey: queryRoots.overview });
       },
       resume,
       (accountId) => {

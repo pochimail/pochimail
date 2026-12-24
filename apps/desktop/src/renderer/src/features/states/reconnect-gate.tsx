@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useNavigate, useSearch } from "@tanstack/react-router";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { NeedsReconnectState } from "./required-states.tsx";
 
@@ -11,10 +11,7 @@ export function ReconnectGate() {
   const reconnect = useReconnect();
   const needsReauth = useNeedsReauth();
   const { account } = useSearch({ strict: false });
-  const accounts = useQuery({
-    queryKey: queryKeys.accounts(),
-    queryFn: () => client.call("accounts.list"),
-  });
+  const accounts = useQuery(accountsQuery(client));
   const shown = (accounts.data ?? []).filter(
     (item) => account === undefined || item.id === account,
   );

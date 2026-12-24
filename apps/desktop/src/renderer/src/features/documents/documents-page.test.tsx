@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { withFolder } from "@pochimail/documents/model/folders";
-import { cleanup, configure, render, screen, within } from "@testing-library/react";
+import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
@@ -100,6 +100,7 @@ interface Setup {
   readonly hidden?: number;
   readonly provider?: "google" | "microsoft";
   readonly files?: readonly DocumentFile[];
+  readonly index?: (calls: number) => Promise<OutputOf<"documents.index">>;
 }
 
 const setup = (options: Setup = {}) => {
@@ -120,6 +121,7 @@ const setup = (options: Setup = {}) => {
   const chosen: InputOf<"documents.chooseFolder">[] = [];
   const shows: InputOf<"documents.showHidden">[] = [];
   const hides: InputOf<"documents.hideSmallPictures">[] = [];
+  let indexCalls = 0;
   const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
   let reads = 0;
   serveRpc(fromDomPort(port2), {
@@ -182,7 +184,10 @@ const setup = (options: Setup = {}) => {
         nextOffset: null,
       }),
       "documents.preview": () => ({ status: "ok" as const, base64: "AAAA" }),
-      "documents.index": () => ({ indexed: 0, more: false }),
+      "documents.index": () => {
+        indexCalls += 1;
+        return options.index?.(indexCalls) ?? { indexed: 0, more: false };
+      },
       "review.senderNames": ({ messageIds }) => ({
         status: "ok" as const,
         names: messageIds.map((messageId) => ({
@@ -233,7 +238,7 @@ const setup = (options: Setup = {}) => {
     { initialEntries: ["/documents"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { saves, asked, chosen, router, hides, shows };
+  return { saves, asked, chosen, router, hides, shows, indexCalls: () => indexCalls };
 };
 
 const page = () => screen.getByRole("main");
@@ -647,6 +652,30 @@ describe("documents screen", () => {
     await vi.waitFor(() =>
       expect(screen.queryByText("I could not keep that folder. Choose it again.")).toBeNull(),
     );
+  });
+
+  // Guards: a read that stops after one batch, or keeps asking the worker after the screen is gone.
+  it("reads batch after batch, and asks for no more once the screen is left", async () => {
+    const waiting: (() => void)[] = [];
+    const { router, indexCalls } = setup({
+      index: () =>
+        new Promise((resolve) => waiting.push(() => resolve({ indexed: 0, more: true }))),
+    });
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    waiting.shift()?.();
+    await waitFor(() => expect(indexCalls()).toBe(2));
+
+    await act(() => router.navigate({ to: "/settings" }));
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    const answerAll = async () => {
+      for (const answer of waiting.splice(0)) answer();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    };
+    await act(answerAll);
+    const asked = indexCalls();
+    await act(answerAll);
+
+    expect(indexCalls()).toBe(asked);
   });
 
   // Guards: the screen asking the worker for documents of no account.

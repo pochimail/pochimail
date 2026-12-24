@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { queryKeys } from "./query/keys.ts";
+import { queryKeys, queryRoots } from "./query/keys.ts";
 
 export const SENDER_FILL = ["senders", "fill"] as const;
 
@@ -24,7 +24,7 @@ async function fillAccount(client: RpcClient, queryClient: QueryClient, accountI
     return learned;
   } finally {
     if (learned > 0)
-      for (const queryKey of [["review"], queryKeys.documents()])
+      for (const queryKey of [queryRoots.review, queryKeys.documents()])
         await queryClient.invalidateQueries({ queryKey });
   }
 }

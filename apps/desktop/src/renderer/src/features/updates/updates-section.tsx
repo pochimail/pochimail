@@ -1,10 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { updateStateQuery } from "#renderer/lib/query/desktop-queries.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
-import type { CheckResult, UpdateState } from "#shared/update-calls.ts";
+import type { CheckResult } from "#shared/update-calls.ts";
 import { useUpdates } from "./updates-context.tsx";
 
 type Shown = CheckResult | { status: "checking" } | { status: "none" };
@@ -13,19 +15,17 @@ export function UpdatesSection() {
   const updates = useUpdates();
   const t = useT();
   const [shown, setShown] = useState<Shown>({ status: "none" });
-  const [state, setState] = useState<UpdateState | null>(null);
+  const queryClient = useQueryClient();
+  const stateQuery = updateStateQuery(updates);
+  const { data: state, refetch } = useQuery(stateQuery);
 
-  useEffect(() => {
-    void updates?.state().then(setState, () => undefined);
-  }, [updates]);
-
-  if (updates === null || state === null || !state.enabled) return null;
+  if (updates === null || !state?.enabled) return null;
 
   const checkNow = async (): Promise<void> => {
     setShown({ status: "checking" });
     const result = await updates.checkNow().catch((): CheckResult => ({ status: "failed" }));
     setShown(result);
-    setState(await updates.state());
+    await refetch();
   };
   const available = shown.status === "available" ? shown.version : state.latest;
   const statusText = (): string => {
@@ -60,7 +60,7 @@ export function UpdatesSection() {
           aria-labelledby="updates-auto-label"
           checked={state.autoCheck}
           onCheckedChange={(autoCheck) => {
-            setState({ ...state, autoCheck });
+            queryClient.setQueryData(stateQuery.queryKey, { ...state, autoCheck });
             void updates.setAutoCheck(autoCheck);
           }}
         />

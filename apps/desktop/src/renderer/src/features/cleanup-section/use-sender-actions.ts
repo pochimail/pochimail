@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { toast, undoToast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { invalidateAfterCleanup } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
@@ -12,10 +13,7 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const refresh = () => {
-    for (const root of ["review", "mailbox", "overview", "activity"])
-      void queryClient.invalidateQueries({ queryKey: [root] });
-  };
+  const refresh = () => invalidateAfterCleanup(queryClient);
   const moveBack = useMutation({
     mutationFn: async ({ row, was }: { row: SectionRow; was: readonly Moved[] }) => {
       onLeft(row);

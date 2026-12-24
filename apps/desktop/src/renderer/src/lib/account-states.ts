@@ -1,7 +1,7 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useNeedsReauth } from "#renderer/lib/needs-reauth.tsx";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { overviewMailboxQuery } from "#renderer/lib/query/overview-queries.ts";
 import { useLiveScanJobs, useSeenProgress } from "#renderer/lib/scan-status.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
@@ -45,10 +45,7 @@ export function useAccountStates(): (accountId: string) => AccountState {
   const needsReauth = useNeedsReauth();
   const jobs = useLiveScanJobs();
   const progress = useSeenProgress();
-  const mailbox = useQuery({
-    queryKey: queryKeys.overviewMailbox(),
-    queryFn: () => client.call("overview.mailbox", {}),
-  });
+  const mailbox = useQuery(overviewMailboxQuery(client));
   return (accountId) => {
     const job = jobs.find((entry) => entry.accountId === accountId);
     return accountStateOf({

@@ -1,15 +1,22 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { queryKeys } from "./keys.ts";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import type { RpcClient } from "#shared/ipc/client.ts";
+import { queryKeys, queryRoots } from "./keys.ts";
+
+export const accountsQuery = (client: RpcClient) =>
+  queryOptions({
+    queryKey: queryKeys.accounts(),
+    queryFn: () => client.call("accounts.list"),
+  });
 
 const mentions = (key: readonly unknown[], accountId: string): boolean =>
   JSON.stringify(key).includes(JSON.stringify(accountId));
 
 const ACCOUNT_DEPENDENT = [
   queryKeys.accounts(),
-  ["overview"],
-  ["review"],
-  ["mailbox"],
-  ["scan"],
+  queryRoots.overview,
+  queryRoots.review,
+  queryRoots.mailbox,
+  queryRoots.scan,
   queryKeys.digest(),
 ] as const;
 

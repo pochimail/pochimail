@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { ModelsStatus } from "#shared/models-status.ts";
 import { queryKeys } from "./query/keys.ts";
+import { modelsStatusQuery } from "./query/settings-queries.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
 export function useModelsStatus(): ModelsStatus | undefined {
@@ -15,8 +16,5 @@ export function useModelsStatus(): ModelsStatus | undefined {
       }),
     [client, queryClient],
   );
-  return useQuery({
-    queryKey: queryKeys.modelsStatus(),
-    queryFn: () => client.call("models.status"),
-  }).data;
+  return useQuery(modelsStatusQuery(client)).data;
 }

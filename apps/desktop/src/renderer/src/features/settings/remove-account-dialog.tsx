@@ -12,8 +12,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 export function RemoveAccountDialog({
@@ -51,11 +50,7 @@ export function RemoveAccountDialog({
         : t("accounts.removed.notRevoked", { address, provider }),
     );
     onClose();
-    const remaining = await queryClient.fetchQuery({
-      queryKey: queryKeys.accounts(),
-      queryFn: () => client.call("accounts.list"),
-      staleTime: 0,
-    });
+    const remaining = await queryClient.fetchQuery({ ...accountsQuery(client), staleTime: 0 });
     if (remaining.length === 0) await navigate({ to: "/connect" });
   };
 

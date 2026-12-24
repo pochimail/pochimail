@@ -17,7 +17,9 @@ import {
   QuestionStep,
   ReadStep,
 } from "#renderer/lib/onboarding-gate.tsx";
+import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, CAPABILITIES, type Capability } from "#shared/settings.ts";
 import { ModelsProgress } from "./models-progress.tsx";
@@ -41,14 +43,8 @@ const CARD_GRID =
 export function SetupPage() {
   const t = useT();
   const client = useWorkerClient();
-  const settings = useQuery({
-    queryKey: queryKeys.settings(),
-    queryFn: () => client.call("settings.get"),
-  });
-  const accounts = useQuery({
-    queryKey: queryKeys.accounts(),
-    queryFn: () => client.call("accounts.list"),
-  });
+  const settings = useQuery(settingsQuery(client));
+  const accounts = useQuery(accountsQuery(client));
   const address = accounts.data?.[0]?.displayName;
   const [phase, setPhase] = useState(null as Phase | null);
   const restPose = accounts.isSuccess ? "celebrate" : "idle";

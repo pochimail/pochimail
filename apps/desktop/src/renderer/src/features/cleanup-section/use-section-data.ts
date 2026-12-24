@@ -2,7 +2,9 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
 import { useInfiniteQuery, useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { sectionQuery } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill, SENDER_FILL } from "#renderer/lib/sender-fill.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -44,14 +46,10 @@ function useSenderPages(
   return { pages, rows };
 }
 
-export function useSectionData(type: EmailType) {
+export function useSectionData(type: CleanupType) {
   const client = useWorkerClient();
   const { accountIds, list, loaded } = useSelectedAccounts();
-  const totals = useQuery({
-    queryKey: queryKeys.section(type, accountIds),
-    enabled: accountIds.length > 0,
-    queryFn: () => client.call("review.section", { accountIds, type }),
-  });
+  const totals = useQuery(sectionQuery(client, type, accountIds));
   return {
     accountIds,
     accounts: list,

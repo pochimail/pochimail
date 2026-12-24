@@ -3,7 +3,8 @@ import { CLEANUP_TYPES } from "./cleanup-types.ts";
 import { type Cleanup, cleanupOf, type Reading, readingOf } from "./moves.ts";
 import { useSignedOut } from "./needs-reauth.tsx";
 import { digestQuery } from "./query/digest-query.ts";
-import { queryKeys } from "./query/keys.ts";
+import { documentKindsQuery } from "./query/document-queries.ts";
+import { sectionQuery } from "./query/review-queries.ts";
 import { useScanFailure } from "./scan-failure.ts";
 import { useScanStatus, useSeenProgress } from "./scan-status.tsx";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";
@@ -57,17 +58,9 @@ export function useCleanupMoves(): CleanupMoves & {
   const { reading } = read;
   const enabled = accountIds.length > 0;
   const [notification, newsletter, promotion] = useQueries({
-    queries: CLEANUP_TYPES.map((type) => ({
-      queryKey: queryKeys.section(type, accountIds),
-      enabled,
-      queryFn: () => client.call("review.section", { accountIds, type }),
-    })),
+    queries: CLEANUP_TYPES.map((type) => sectionQuery(client, type, accountIds)),
   });
-  const documents = useQuery({
-    queryKey: queryKeys.documentKinds(accountIds),
-    enabled,
-    queryFn: () => client.call("documents.kinds", { accountIds }),
-  });
+  const documents = useQuery(documentKindsQuery(client, accountIds));
   const reads = [notification, newsletter, promotion, documents];
   const retry = () => {
     read.retry();

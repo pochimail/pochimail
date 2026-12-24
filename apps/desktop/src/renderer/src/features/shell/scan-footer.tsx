@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useContext, useEffect } from "react";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
 import { isMacDesktop } from "#renderer/lib/platform.ts";
+import { queryRoots } from "#renderer/lib/query/keys.ts";
 import { clearScanFailure, useScanFailure } from "#renderer/lib/scan-failure.ts";
 import { type ScanLineAction, scanLineView } from "#renderer/lib/scan-line-view.ts";
 import { useLiveScanAccountIds, useScanStatus } from "#renderer/lib/scan-status.tsx";
@@ -92,7 +93,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
       return Promise.all(accountIds.map((accountId) => client.call("scan.start", { accountId })));
     },
     onError: failed,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["scan", "status"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus }),
   });
   const pause = useMutation({ mutationFn: scan.pause, onError: failed });
   const resume = useMutation({ mutationFn: scan.resume, onError: failed });
