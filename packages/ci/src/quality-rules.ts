@@ -5,7 +5,8 @@ type RuleId =
   | "raw-color"
   | "deep-relative-import"
   | "todo-without-ticket"
-  | "issue-number-in-comment";
+  | "issue-number-in-comment"
+  | "empty-catch";
 
 export interface Finding {
   readonly rule: RuleId;
@@ -20,6 +21,7 @@ export interface SourceFile {
 
 export const MAX_LINES = 300;
 
+const isApp = (path: string) => path.startsWith("apps/");
 const isMarkup = (path: string) => path.endsWith(".tsx");
 const isStyles = (path: string) => /\/styles\//.test(path) || path.endsWith(".css");
 
@@ -46,6 +48,13 @@ const RULES: Record<RuleId, (file: SourceFile) => number> = {
   "deep-relative-import": ({ text }) =>
     count(text, /(?:from\s+|import\(\s*|mock\(\s*)["'](?:\.\.\/){3,}/g),
   "todo-without-ticket": ({ text }) => count(text, /\b(?:T[O]DO|F[I]XME|H[A]CK)\b(?!\(#\d+\))/g),
+  "empty-catch": ({ path, text }) =>
+    isApp(path)
+      ? count(
+          text,
+          /\bcatch\s*(?:\([^)]*\)\s*)?\{\s*\}|\.catch\(\s*(?:async\s*)?\([^)]*\)\s*=>\s*(?:undefined|null|\{\s*\})\s*,?\s*\)/g,
+        )
+      : 0,
   "issue-number-in-comment": ({ text }) =>
     count(
       text.replace(/\b(?:T[O]DO|F[I]XME|H[A]CK)\(#\d+\)/g, ""),

@@ -60,6 +60,17 @@ it("flags an issue number in a comment, not in a to-do marker or a string", () =
   expect(found(`const channel = "#123";`)).toBe(false);
 });
 
+// Guards: an app error that disappears without a trace.
+it("flags a catch that drops the error, in apps only", () => {
+  const found = (text: string, path = "apps/a.ts") => rules(path, text).includes("empty-catch");
+  expect(found("try { run(); } catch {}")).toBe(true);
+  expect(found("try { run(); } catch (error) {\n}")).toBe(true);
+  expect(found("run().catch(() => undefined);")).toBe(true);
+  expect(found("run().catch((error) => {});")).toBe(true);
+  expect(found("run().catch((error) => log(error));")).toBe(false);
+  expect(found("run().catch(() => undefined);", "packages/a.ts")).toBe(false);
+});
+
 // Guards: the ratchet letting debt grow, or staying loose after debt shrank.
 it("fails above the baseline and asks to tighten it below", () => {
   const f = [{ rule: "raw-color" as const, file: "a.tsx", count: 3 }];
