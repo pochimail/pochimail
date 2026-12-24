@@ -195,9 +195,12 @@ describe("worker entry", () => {
     process.env.POCHIMAIL_DEMO_FIRST_RUN = "1";
     const { client, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
     expect(await client.call("accounts.list")).toEqual([]);
+    // Guards: the demo reading mail at launch before anyone connected, so the first check is over before a screen can show it.
+    expect(await client.call("sync.now", {})).toEqual({ results: [] });
     const connected = await client.call("accounts.connect", { provider: "google" });
     expect(connected.status).toBe("connected");
     expect((await client.call("accounts.list")).length).toBeGreaterThan(0);
+    expect((await client.call("sync.now", {})).results.length).toBeGreaterThan(0);
     delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
     close();
   });
