@@ -34,7 +34,7 @@ const machine = (gib: number, options: Options = {}) => {
       (async () =>
         typeof facts === "string" ? { ok: false, error: facts } : { ok: true, value: facts }),
     measureCpu: async () => {
-      if (options.cpu === "fails") throw new Error("worker failed");
+      if (options.cpu === "fails") throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
       return options.cpu ?? FAST_CPU;
     },
     fingerprint: () => "machine-a",
@@ -145,5 +145,13 @@ describe("hardware tier", () => {
     expect(await detect(run)).toBe("T1");
     expect(run.saved).toHaveLength(2);
     expect(run.records).toEqual(logged);
+  });
+
+  it("names why the CPU speed was not measured, never the path", async () => {
+    const run = machine(16, { cpu: "fails" });
+    await detect(run);
+    expect(run.records).toEqual([
+      { level: "warn", message: "cpu speed not measured (EACCES)", fields: {} },
+    ]);
   });
 });
