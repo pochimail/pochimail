@@ -29,7 +29,6 @@ function StatusLine({
   );
 }
 
-// A confirmed move or Undo removes the button that had the focus: the result takes it over.
 const takeLostFocus = (line: HTMLElement | null) => {
   if (document.activeElement === document.body) line?.focus();
 };
@@ -49,7 +48,7 @@ function DoneSentence({
     undo !== undefined &&
     undo.failed === 0 &&
     undo.notApplied === 0 &&
-    undo.irreversible <= outcome.unsubscribeActions;
+    undo.irreversible <= outcome.finalUnsubscribes;
   const counts = { moved: outcome.moved, unsubscribed: outcome.unsubscribed };
   const left = outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "";
   return (

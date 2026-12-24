@@ -50,6 +50,7 @@ interface Mailbox {
   readonly sure?: number;
   readonly calls?: Partial<Record<keyof typeof SURE, ReturnType<typeof line>>>;
   readonly digest?: "read" | "pending" | "failed";
+  readonly started?: boolean | "pending";
 }
 
 function setup(
@@ -62,6 +63,7 @@ function setup(
     sure = 1,
     digest = "read",
     calls = {},
+    started = true,
   }: Mailbox = {},
 ) {
   const { port1, port2 } = new MessageChannel();
@@ -88,6 +90,10 @@ function setup(
             ? { generatedAt: "2026-12-01T10:00:00.000Z" }
             : {}),
         };
+      },
+      "activity.started": async () => {
+        if (started === "pending") await new Promise(() => undefined);
+        return { started: started === true };
       },
       "activity.list": () => ({
         entries: [],
@@ -254,6 +260,18 @@ describe("Clean up page", () => {
     expect(screen.getByRole("region", { name: "Next time" })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Go through your call" }));
     expect(router.state.location.pathname).toBe("/type/newsletter");
+  });
+
+  // Guards: "Every move is done" said of a mailbox where no move ever existed, or said before the answer is known
+  it("says nothing is to clear yet until a first move, and nothing while that is unknown", async () => {
+    setup("/cleanup", { sure: 0, started: false });
+    expect(await screen.findByText("Nothing to clear yet.")).toBeTruthy();
+    expect(screen.queryByText("Nothing to clear. Every move is done.")).toBeNull();
+    cleanup();
+
+    setup("/cleanup", { sure: 0, started: "pending" });
+    expect(await screen.findByRole("region", { name: "Next time" })).toBeTruthy();
+    expect(screen.queryByText(/Nothing to clear/)).toBeNull();
   });
 
   // Guards: a signed-out account whose emails silently drop out of the moves, or that blocks the others

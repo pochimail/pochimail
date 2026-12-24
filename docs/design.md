@@ -69,6 +69,6 @@ No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips,
 - Every empty, error, offline and update state, and every motion, is a feature with its own tests. Required states: sign-in cancelled, offline (a status line, never a pop-up), account needs reconnecting, model download failed (rules fallback), rate limit (auto-resume), empty list, update ready.
 
 ## Pochi
-A felt envelope, no mouth; charcoal in dark mode. Pochi mirrors the app state: reading while sorting, sleepy when paused. Never in a panel or a list. Settings can reduce Motion or hide Pochi.
+A felt envelope, no mouth; charcoal in dark mode. Pochi mirrors the app state: reading while sorting, sleepy when paused. Never in a panel or a list.
 
 One layered SVG build ([ADR 0024](adr/0024-v5-identity.md)): a pose is a row of `POSES` (idle, reading, happy, sleepy, lean, signed out, offline, docs), `PochiPresence` included; under 40 px a baked still. Never in an empty state.

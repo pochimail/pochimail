@@ -52,16 +52,12 @@ export interface DuplicateGroup {
   readonly sizeBytes: number;
 }
 
-/** What a document of kind Other is as a file: small pictures apart from the other images. */
 export const OTHER_TYPES = ["small-picture", ...BASE_KINDS] as const;
 export type OtherType = (typeof OTHER_TYPES)[number];
 
 export interface OtherTypes {
-  /** Shown documents of kind Other, per type; a type without any is 0. */
   readonly counts: Readonly<Record<OtherType, number>>;
-  /** Attachments hidden in these accounts, by any hide. */
   readonly hidden: number;
-  /** The newest hide, the one Show them again undoes: when it was, and how many it still hides. */
   readonly lastHide: { readonly at: string; readonly count: number } | null;
 }
 
@@ -119,20 +115,17 @@ export interface AttachmentCatalog {
     accountIds: readonly AccountId[],
     page: { readonly offset: number; readonly limit: number },
   ): AsyncResult<readonly DuplicateGroup[], StorageError>;
-  /** Counts Other by type; `smallBelow` is the size under which a picture counts as small. Hidden ones are not counted. */
   otherTypes(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
     smallBelow: number,
   ): AsyncResult<OtherTypes, StorageError>;
-  /** Hides the shown small pictures of kind Other, marked with `at`; answers how many. Nothing else changes. */
   hideSmallPictures(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
     smallBelow: number,
     at: string,
   ): AsyncResult<number, StorageError>;
-  /** Shows again exactly the attachments the hide made at `at` hid; answers how many. */
   showHidden(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],

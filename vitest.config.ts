@@ -14,7 +14,6 @@ export default defineConfig({
         "**/*.stories.*",
         "**/testing/**",
         "packages/testing/**",
-        // Repository checks, run as scripts and unmeasured before they moved here.
         "packages/ci/**",
         // Rendered inside a separate Vite SSR bundle, where v8 cannot see it; its build and `check` are tested instead.
         "apps/website/**",

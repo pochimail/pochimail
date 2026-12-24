@@ -7,7 +7,7 @@ Deciding what to propose: suggestions, protection (ADR 0012), the digest and the
 ## Owns
 - `Suggestion` with its own recommendation kinds (archive, delete, unsubscribe, label, save), `Digest`, the cleanable-type and protecting-signal policies.
 - Ports: suggestion and digest-state repositories, plain-data `MailboxFacts`, `CleanupUnitOfWork`.
-- `ProposeSuggestions`, `SummarizeMailbox`, `BuildDigest`, `LatestDigest`, `GetOverview`, and the `SuggestionCreated`, `SuggestionApproved` and `DigestReady` events.
+- `ProposeSuggestions`, `SummarizeMailbox`, `BuildDigest`, `GetDigestStatus`, `GetOverview`, and the `SuggestionCreated`, `SuggestionApproved` and `DigestReady` events.
 - An in-memory adapter and contract suites under `./testing/*`.
 
 ## May import

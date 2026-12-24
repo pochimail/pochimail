@@ -3,7 +3,6 @@ import type { StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 
-/** Undoes one hide: shows again exactly the pictures it hid, and no other. */
 export class ShowHiddenPictures {
   constructor(private readonly deps: { readonly catalog: Pick<AttachmentCatalog, "showHidden"> }) {}
 

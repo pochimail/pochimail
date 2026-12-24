@@ -2,10 +2,6 @@ export const documentsMessages = {
   en: {
     "documents.loading": { text: "Loading your documents", params: [] },
     "documents.error.title": { text: "I could not load your documents.", params: [] },
-    "documents.result": {
-      text: "{saved, number} saved · {already, number} already saved · {failed, number} could not be saved",
-      params: ["saved", "already", "failed"],
-    },
     "documents.found": {
       text: "{count, plural, one {# document} other {# documents}} found in your email",
       params: ["count"],
@@ -88,10 +84,6 @@ export const documentsMessages = {
   fr: {
     "documents.loading": { text: "Chargement de vos documents", params: [] },
     "documents.error.title": { text: "Je n’ai pas pu charger vos documents.", params: [] },
-    "documents.result": {
-      text: "{saved, number} enregistrés · {already, number} déjà enregistrés · {failed, number} non enregistrés",
-      params: ["saved", "already", "failed"],
-    },
     "documents.found": {
       text: "{count, plural, one {# document trouvé} other {# documents trouvés}} dans vos emails",
       params: ["count"],
@@ -174,10 +166,6 @@ export const documentsMessages = {
   ja: {
     "documents.loading": { text: "ドキュメントを読み込み中", params: [] },
     "documents.error.title": { text: "ドキュメントを読み込めませんでした。", params: [] },
-    "documents.result": {
-      text: "保存 {saved, number} 件 · 保存済み {already, number} 件 · 失敗 {failed, number} 件",
-      params: ["saved", "already", "failed"],
-    },
     "documents.found": {
       text: "メールで見つかった書類 {count, plural, other {#件}}",
       params: ["count"],
