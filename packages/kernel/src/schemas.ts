@@ -21,3 +21,11 @@ export const threadIdSchema = brandedId(ThreadId);
 export const topicIdSchema = brandedId(TopicId);
 
 export const timestampSchema = z.iso.datetime();
+
+const LOCAL_PART = "[\\p{L}\\p{M}\\p{N}!#$%&'*+/=?^_`{|}~.-]+";
+const DOMAIN_LABEL = "[\\p{L}\\p{N}_](?:[\\p{L}\\p{M}\\p{N}_-]*[\\p{L}\\p{M}\\p{N}_])?";
+
+export const emailAddressSchema = z
+  .string()
+  .max(320)
+  .regex(new RegExp(`^${LOCAL_PART}@(?=.{3,253}$)(?:${DOMAIN_LABEL}\\.)+${DOMAIN_LABEL}$`, "u"));

@@ -1,5 +1,6 @@
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import { createGmailProvider, type GmailProvider } from "@pochimail/gmail/provider";
+import type { GmailSyncOptions } from "@pochimail/gmail/sync";
 import { ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
@@ -27,7 +28,7 @@ const tokens = (): OAuthTokenSource => {
   };
 };
 
-export function createGmailHarness(options: { pageSize?: number } = {}): GmailHarness {
+export function createGmailHarness(options: GmailSyncOptions = {}): GmailHarness {
   const server = createFakeGmailServer();
   const clock = createFakeClock();
   const http = createRateLimitedClient({
@@ -46,7 +47,7 @@ export function createGmailHarness(options: { pageSize?: number } = {}): GmailHa
     accountId: ACCOUNT_1,
     http,
     tokens: tokens(),
-    ...(options.pageSize === undefined ? {} : { sync: { pageSize: options.pageSize } }),
+    sync: options,
   });
   return {
     server,

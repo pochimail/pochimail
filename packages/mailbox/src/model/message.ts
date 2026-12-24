@@ -1,5 +1,6 @@
 import {
   accountIdSchema,
+  emailAddressSchema,
   messageIdSchema,
   schemaVersion,
   threadIdSchema,
@@ -15,8 +16,8 @@ export const incomingMessageSchema = z.object({
   workspaceId: workspaceIdSchema,
   accountId: accountIdSchema,
   threadId: threadIdSchema,
-  from: z.email(),
-  to: z.array(z.email()),
+  from: emailAddressSchema,
+  to: z.array(emailAddressSchema),
   subject: z.string(),
   snippet: z.string(),
   receivedAt: timestampSchema,

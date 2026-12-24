@@ -79,3 +79,34 @@ it("counts what the payload shows and leaves unknown what it cannot tell", () =>
     "savedCount",
   );
 });
+
+const headers = (from: string, to: string) => ({
+  ...raw().payload,
+  headers: [
+    { name: "From", value: from },
+    { name: "To", value: to },
+  ],
+});
+
+// Guards: mail silently lost because its sender's address is unusual.
+it.each([
+  "x@пример.example",
+  "news=daily@example.com",
+  "shop&co@example.com",
+  "josé@example.com",
+  "a@my_host.example.com",
+])("keeps a message from and to %s", (address) => {
+  expect(toIncoming(raw({ payload: headers(`<${address}>`, address) }), identity)).toMatchObject({
+    from: address,
+    to: [address],
+  });
+});
+
+// Guards: a whole message lost for one recipient that cannot be read as an address.
+it("drops only the bad recipient", () => {
+  const to = "a@example.com, broken@nodot, <b(c)@example.com>, d@example.com";
+  expect(toIncoming(raw({ payload: headers("s@example.com", to) }), identity)?.to).toEqual([
+    "a@example.com",
+    "d@example.com",
+  ]);
+});

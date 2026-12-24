@@ -23,6 +23,7 @@ const METADATA_FIELDS =
 export interface GmailSyncOptions {
   readonly pageSize?: number;
   readonly concurrency?: number;
+  readonly onSkipped?: (count: number) => void;
 }
 
 type Step = AsyncResult<SyncBatch, MailProviderError>;
@@ -30,6 +31,7 @@ type Step = AsyncResult<SyncBatch, MailProviderError>;
 export class GmailSync {
   private readonly pageSize: number;
   private readonly concurrency: number;
+  private readonly onSkipped: ((count: number) => void) | undefined;
 
   constructor(
     private readonly client: GmailClient,
@@ -42,6 +44,7 @@ export class GmailSync {
         (SYNC_BATCH_QUOTA_UNITS - GMAIL_QUOTA_UNITS.messagesList) / GMAIL_QUOTA_UNITS.messagesGet,
       );
     this.concurrency = options.concurrency ?? 10;
+    this.onSkipped = options.onSkipped;
   }
 
   execute(cursor: SyncCursor | null, signal: CancelSignal): Step {
@@ -142,11 +145,17 @@ export class GmailSync {
     });
   }
 
+  private mapped(json: unknown): IncomingMessage | null {
+    const parsed = metadataSchema.safeParse(json);
+    return parsed.success ? toIncoming(parsed.data, this.identity) : null;
+  }
+
   private async metadata(
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
     const out: IncomingMessage[] = [];
+    let skipped = 0;
     for (let i = 0; i < ids.length; i += this.concurrency) {
       const chunk = ids.slice(i, i + this.concurrency);
       const replies = await Promise.all(
@@ -162,12 +171,12 @@ export class GmailSync {
       for (const reply of replies) {
         if (!reply.ok) return reply;
         if (reply.value.status === 404) continue;
-        const parsed = metadataSchema.safeParse(reply.value.json);
-        if (!parsed.success) continue;
-        const mapped = toIncoming(parsed.data, this.identity);
-        if (mapped !== null) out.push(mapped);
+        const mapped = this.mapped(reply.value.json);
+        if (mapped === null) skipped += 1;
+        else out.push(mapped);
       }
     }
+    if (skipped > 0) this.onSkipped?.(skipped);
     return ok(out);
   }
 }

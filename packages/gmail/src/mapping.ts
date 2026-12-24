@@ -1,5 +1,6 @@
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { MessageId, ThreadId } from "@pochimail/kernel/ids";
+import { emailAddressSchema } from "@pochimail/kernel/schemas";
 import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
 import type { GmailMetadata } from "./api.ts";
 
@@ -45,7 +46,7 @@ export function toIncoming(message: GmailMetadata, identity: Identity): Incoming
     accountId: identity.accountId,
     threadId: threadId.value,
     from,
-    to: addresses(header(message, "To")),
+    to: addresses(header(message, "To")).filter((a) => emailAddressSchema.safeParse(a).success),
     subject: "",
     snippet: "",
     receivedAt: new Date(receivedMs).toISOString(),

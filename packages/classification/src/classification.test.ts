@@ -112,6 +112,12 @@ describe("suspicious domain flag", () => {
       expect(suspiciousDomainFlag(a)).toBeUndefined();
   });
 
+  it("flags a domain written in non-ASCII characters (guards a look-alike such as a Cyrillic a in apple.com)", () => {
+    for (const a of ["a@\u0430pple.com", "a@mail.\u0430pple.com", "a@пример.example"])
+      expect(suspiciousDomainFlag(a)?.reasons, a).toEqual(["punycode-domain"]);
+    expect(suspiciousDomainFlag("josé@example.com")).toBeUndefined();
+  });
+
   it("a stored flag is not shown for a VIP or a sender you replied to (guards warning about a friend)", () => {
     const flag = suspiciousDomainFlag("a@examp1e-mail.example.net");
     expect(suspiciousRules({ flag, senderVip: false, senderRepliedCount: 0 })).toEqual(flag);

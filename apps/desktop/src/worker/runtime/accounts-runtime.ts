@@ -126,6 +126,9 @@ export const createAccountsRuntime = (
       http,
       tokens: tokensFor(account),
       unsubscribe: oneClick,
+      sync: {
+        onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
+      },
     });
   const providerFactories: Record<Account["provider"], (account: Account) => MailProvider> = {
     gmail: gmailFor,
