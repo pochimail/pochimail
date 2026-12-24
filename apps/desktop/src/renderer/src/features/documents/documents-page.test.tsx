@@ -654,7 +654,6 @@ describe("documents screen", () => {
     );
   });
 
-  // Guards: the screen asking the worker for documents of no account.
   // Guards: a read that stops after one batch, or keeps asking the worker after the screen is gone.
   it("reads batch after batch, and asks for no more once the screen is left", async () => {
     const waiting: (() => void)[] = [];
@@ -679,6 +678,7 @@ describe("documents screen", () => {
     expect(indexCalls()).toBe(asked);
   });
 
+  // Guards: the screen asking the worker for documents of no account.
   it("asks Pochi to wait for an account when none is connected", async () => {
     setup({ accounts: false });
     expect(
