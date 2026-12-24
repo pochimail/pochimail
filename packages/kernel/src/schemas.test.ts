@@ -39,4 +39,8 @@ it("refuses anything that could end the address and start something else", () =>
   for (const inDomain of ["/", "?", "#", "%", "&", "="])
     expect(emailAddressSchema.safeParse(`a@b${inDomain}c.example`).success, inDomain).toBe(false);
   expect(emailAddressSchema.safeParse(`${"a".repeat(320)}@example.com`).success).toBe(false);
+  for (const domain of ["-b.example", "b-.example", "b.-example", "b.example-", "a".repeat(254)])
+    expect(emailAddressSchema.safeParse(`a@${domain}`).success, domain).toBe(false);
+  expect(emailAddressSchema.safeParse(`a@${"a".repeat(250)}.example`).success).toBe(false);
+  expect(emailAddressSchema.safeParse("a@_b_.my-host.example").success).toBe(true);
 });
