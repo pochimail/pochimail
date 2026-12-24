@@ -12,8 +12,10 @@ import {
   StorageError,
 } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import type { Logger } from "@pochimail/logger/logger";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
+import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 
@@ -29,6 +31,7 @@ export interface AccountProcedureDeps {
   readonly stopScans: (accountId: string) => Promise<void>;
   readonly forgetDigest: (accountId: string) => void;
   readonly clearClassifierCache?: () => void;
+  readonly logger: Logger;
   readonly emit: (event: EventOf<"app.events">) => void;
 }
 
@@ -105,7 +108,7 @@ export const createAccountProcedures = (
     const running = run(controller.signal);
     const current = {
       controller,
-      ended: running.catch(() => undefined),
+      ended: Promise.allSettled([running]),
       ...(accountId === undefined ? {} : { accountId }),
     };
     waiting = current;
@@ -137,7 +140,9 @@ export const createAccountProcedures = (
     if (removing.has(accountId)) return;
     try {
       await deps.startScan(accountId);
-    } catch {}
+    } catch (cause) {
+      deps.logger.error(`scan could not start (${causeName(cause)})`, { operation: "scan" });
+    }
   };
   return {
     "scan.start": async ({ accountId }) => {

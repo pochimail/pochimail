@@ -14,7 +14,7 @@ describe("logFailure", () => {
     expect(logged.mock.calls).toEqual([
       ["[a]", "TIMEOUT"],
       ["[b]", "TypeError"],
-      ["[c]", "UNKNOWN"],
+      ["[c]", "unknown"],
     ]);
   });
 });

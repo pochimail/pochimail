@@ -5,9 +5,8 @@ import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   ConnectStep,
   GateMasthead,
@@ -18,13 +17,12 @@ import {
   ReadStep,
 } from "#renderer/lib/onboarding-gate.tsx";
 import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, CAPABILITIES, type Capability } from "#shared/settings.ts";
 import { ModelsProgress } from "./models-progress.tsx";
+import { type Phase, useStartReading } from "./use-start-reading.ts";
 
-type Phase = "saving" | "reading";
 const phasePose = { saving: "docs", reading: "thinking" } as const satisfies Record<
   Phase,
   PochiState
@@ -95,45 +93,16 @@ export function SetupPage() {
 
 function SetupForm({
   initial,
-  onPhase: setPhase,
+  onPhase,
 }: {
   initial: AppSettings["capabilities"];
   onPhase: (phase: Phase | null) => void;
 }) {
   const t = useT();
-  const client = useWorkerClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [capabilities, setCapabilities] = useState(initial);
 
-  const started = useRef(new Set<string>());
-  const inFlight = useRef(false);
   const noneChosen = !CAPABILITIES.some((capability) => capabilities[capability]);
-
-  const start = useMutation({
-    mutationFn: async () => {
-      setPhase("saving");
-      await client.call("settings.update", { capabilities });
-      const accounts = await client.call("accounts.list");
-      setPhase("reading");
-      const pending = accounts.filter(({ id }) => !started.current.has(id));
-      const results = await Promise.allSettled(
-        pending.map(async ({ id }) => {
-          await client.call("scan.start", { accountId: id });
-          started.current.add(id);
-        }),
-      );
-      if (results.some((result) => result.status === "rejected")) throw new Error("scan.start");
-    },
-    onSettled: () => {
-      inFlight.current = false;
-      setPhase(null);
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.settings() });
-      await navigate({ to: "/overview" });
-    },
-  });
+  const start = useStartReading(capabilities, onPhase);
 
   const toggle = (capability: Capability, checked: boolean) =>
     setCapabilities((current) => ({ ...current, [capability]: checked }));
@@ -143,9 +112,7 @@ function SetupForm({
       className="flex w-full flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (inFlight.current || noneChosen) return;
-        inFlight.current = true;
-        start.mutate();
+        if (!noneChosen) start.run();
       }}
     >
       <ModelsProgress />

@@ -10,6 +10,7 @@ import {
 } from "@pochimail/ai/tiers";
 import type { Logger } from "@pochimail/logger/logger";
 import { z } from "zod";
+import { causeName } from "#shared/cause-name.ts";
 
 const storedDetectionSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("probing"), fingerprint: z.string() }),
@@ -55,6 +56,7 @@ const machine: HardwareSources = {
 };
 
 const measure = async (
+  log: Logger,
   sources: HardwareSources,
   crashed: boolean,
 ): Promise<{ report: HardwareReport; failure: ProbeFailureReason | undefined }> => {
@@ -65,7 +67,10 @@ const measure = async (
     appleSilicon: sources.platform() === "darwin" && sources.arch() === "arm64",
     gpu: facts.gpu,
     avx2: facts.avx2,
-    cpuTokensPerSecond: await sources.measureCpu().catch(() => null),
+    cpuTokensPerSecond: await sources.measureCpu().catch((cause: unknown) => {
+      log.warn(`cpu speed not measured (${causeName(cause)})`);
+      return null;
+    }),
     gpuTokensPerSecond: null,
   });
   return { report, failure: probe.ok ? undefined : probe.error };
@@ -77,13 +82,18 @@ export const detectHostTier = async (
 ): Promise<Tier> => {
   const sources = options.sources ?? machine;
   const fingerprint = sources.fingerprint();
-  const stored = storedDetectionSchema.safeParse(await store.load().catch(() => undefined));
+  const loaded = await store.load().catch((cause: unknown) => {
+    if (causeName(cause) !== "ENOENT") log.warn(`stored hardware not read (${causeName(cause)})`);
+    return undefined;
+  });
+  const stored = storedDetectionSchema.safeParse(loaded);
   const previous =
     stored.success && stored.data.fingerprint === fingerprint ? stored.data : undefined;
   if (options.redetect !== true && previous?.state === "done") return detectTier(previous.report);
 
   await store.save({ state: "probing", fingerprint });
   const { report, failure } = await measure(
+    log,
     sources,
     options.redetect !== true && previous?.state === "probing",
   );

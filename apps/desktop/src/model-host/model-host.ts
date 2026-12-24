@@ -1,9 +1,14 @@
+import { causeName } from "#shared/cause-name.ts";
 import { hostControlSchema } from "#shared/model-host-protocol.ts";
 import { loadEngine } from "./engine.ts";
+import { log } from "./log.ts";
 import { serveModelHost } from "./serve.ts";
 
 const parent = process.parentPort;
-const engine = loadEngine(process.env).catch(() => undefined);
+const engine = loadEngine(process.env).catch((cause: unknown) => {
+  log.error(`model engine failed to load (${causeName(cause)})`);
+  return undefined;
+});
 
 parent.on("message", (event) => {
   const message = hostControlSchema.safeParse(event.data);

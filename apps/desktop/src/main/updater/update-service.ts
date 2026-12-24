@@ -1,6 +1,7 @@
 import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
+import { causeName } from "#shared/cause-name.ts";
 import type { CheckResult, UpdateState } from "#shared/update-calls.ts";
 import type { UpdatePreferences } from "./update-preferences.ts";
 import { isNewer, parseLatestVersion } from "./version.ts";
@@ -43,8 +44,8 @@ export const createUpdateService = (deps: UpdateServiceDeps): UpdateService => {
     prefs = next;
     try {
       preferences.save(next);
-    } catch {
-      logger.warn("update preferences not saved");
+    } catch (cause) {
+      logger.warn(`update preferences not saved (${causeName(cause)})`);
     }
   };
 
@@ -73,7 +74,10 @@ export const createUpdateService = (deps: UpdateServiceDeps): UpdateService => {
   const check = (announce: boolean): Promise<CheckResult> => {
     if (!enabled) return Promise.resolve({ status: "disabled" });
     inFlight ??= run(announce)
-      .catch((): CheckResult => ({ status: "failed" }))
+      .catch((cause: unknown): CheckResult => {
+        logger.warn(`update check failed (${causeName(cause)})`);
+        return { status: "failed" };
+      })
       .finally(() => {
         inFlight = undefined;
       });

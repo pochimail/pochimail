@@ -8,6 +8,7 @@ import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ReclassifyUnsure } from "@pochimail/workflows/use-cases/reclassify-unsure";
+import { causeName } from "#shared/cause-name.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
@@ -38,8 +39,13 @@ function watchModels(options: {
         accountId: account.id,
       })
         .execute(new AbortController().signal)
-        .catch(() => undefined);
-      if (done === undefined || !done.ok)
+        .catch((cause: unknown) => {
+          options.logger.error(`reclassify crashed (${causeName(cause)})`, {
+            operation: "models.reclassify",
+          });
+          return undefined;
+        });
+      if (done !== undefined && !done.ok)
         options.logger.error("reclassify failed", { operation: "models.reclassify" });
     }
   };

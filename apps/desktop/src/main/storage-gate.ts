@@ -2,6 +2,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
+import { causeName } from "#shared/cause-name.ts";
 import {
   passphraseSchema,
   type StorageOutcome,
@@ -67,7 +68,13 @@ export const createStorageGate = (options: StorageGateOptions) => {
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));
   const started = decide()
-    .catch((): State => ({ kind: "settled", key: err(new DatabaseKeyError("key-file-invalid")) }))
+    .catch((cause: unknown): State => {
+      logger.error(`storage protection could not be read (${causeName(cause)})`, {
+        operation: "start",
+        code: "storage.failed",
+      });
+      return { kind: "settled", key: err(new DatabaseKeyError("key-file-invalid")) };
+    })
     .then((next) => {
       state = next;
       if (next.kind === "settled") release();
@@ -86,8 +93,8 @@ export const createStorageGate = (options: StorageGateOptions) => {
     busy = true;
     try {
       return await run(state);
-    } catch {
-      logger.error("storage protection could not be saved", {
+    } catch (cause) {
+      logger.error(`storage protection could not be saved (${causeName(cause)})`, {
         operation: "start",
         code: "storage.failed",
       });

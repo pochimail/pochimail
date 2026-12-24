@@ -19,6 +19,7 @@ import {
   Tray,
   utilityProcess,
 } from "electron";
+import { causeName } from "#shared/cause-name.ts";
 import { demoScale } from "#shared/demo.ts";
 import { type NotificationScreen, openScreenChannel } from "#shared/notifications.ts";
 import { databasePathFor } from "./database-path.ts";
@@ -261,7 +262,9 @@ if (holdsLock)
         event.preventDefault();
         void processWorkerLifecycle()
           .shutdown()
-          .catch(() => undefined)
+          .catch((cause: unknown) => {
+            logger.error(`worker shutdown failed (${causeName(cause)})`);
+          })
           .finally(() => {
             workersStopped = true;
             app.quit();

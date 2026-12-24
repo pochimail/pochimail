@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
+import { causeName } from "#shared/cause-name.ts";
 import { SecretStoreError } from "#shared/secret-error.ts";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { isSealed, seal, unseal } from "./secret-seal.ts";
@@ -26,12 +27,17 @@ export const createSecretVault = (options: {
   const passphraseKey = options.passphraseKey ?? (async () => undefined);
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(task: () => Promise<T>): Promise<T> => {
-    const next = queue.then(task, task);
-    queue = next.catch(() => undefined);
+    const next = queue.then(task);
+    queue = Promise.allSettled([next]);
     return next;
   };
-  const fail = (operation: string, error: SecretStoreError): Result<never, SecretStoreError> => {
-    logger?.warn(`secret store ${operation} failed (${error.reason.replaceAll("-", " ")})`, {
+  const fail = (
+    operation: string,
+    error: SecretStoreError,
+    cause?: unknown,
+  ): Result<never, SecretStoreError> => {
+    const why = cause === undefined ? "" : `, ${causeName(cause)}`;
+    logger?.warn(`secret store ${operation} failed (${error.reason.replaceAll("-", " ")}${why})`, {
       code: "storage.failed",
     });
     return err(error);
@@ -100,8 +106,8 @@ export const createSecretVault = (options: {
           return value === undefined
             ? fail("get", new SecretStoreError("protection-unavailable"))
             : ok(value);
-        } catch {
-          return fail("get", new SecretStoreError("corrupted"));
+        } catch (cause) {
+          return fail("get", new SecretStoreError("corrupted"), cause);
         }
       }),
     set: (key, value) =>
@@ -115,8 +121,8 @@ export const createSecretVault = (options: {
           entries[key] = wrapped;
           save(entries);
           return ok(undefined);
-        } catch {
-          return fail("set", new SecretStoreError("failed"));
+        } catch (cause) {
+          return fail("set", new SecretStoreError("failed"), cause);
         }
       }),
     remove: (key) =>
@@ -128,8 +134,8 @@ export const createSecretVault = (options: {
           delete entries[key];
           save(entries);
           return ok(undefined);
-        } catch {
-          return fail("remove", new SecretStoreError("failed"));
+        } catch (cause) {
+          return fail("remove", new SecretStoreError("failed"), cause);
         }
       }),
   };
