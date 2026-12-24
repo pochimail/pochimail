@@ -61,7 +61,7 @@ const workspaceRoot = (from: string): string => {
 
 describe("Storybook builds of the renderer", () => {
   // Guards: stories mounting the real router failing with "__X__ is not defined" because only
-  // electron-vite and Vitest define the renderer's compile-time globals (the Onboarding stories, #157).
+  // electron-vite and Vitest define the renderer's compile-time globals (the Onboarding stories).
   it("define every compile-time global the renderer declares, with the value the app uses", () => {
     const root = workspaceRoot(import.meta.dirname);
     const declared = readFileSync(join(import.meta.dirname, "../../env.d.ts"), "utf8")

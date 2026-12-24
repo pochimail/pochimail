@@ -40,7 +40,7 @@ const idsOf = async (
     })
   ).messageIds;
 
-describe("review lists over the real IPC layer (#133)", () => {
+describe("review lists over the real IPC layer", () => {
   // Guards: a section page that lists individual emails, or whose senders do not add up to the sidebar count.
   it("each type lists one row per sender, adding up to the sidebar count, and people mail is never pickable", async () => {
     const { adapters } = await makeAdapters();
@@ -94,7 +94,7 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
-  // Guards: an unsubscribe that can be "undone", or one sent for a sender the person chose to Keep (#135).
+  // Guards: an unsubscribe that can be "undone", or one sent for a sender the person chose to Keep.
   it("unsubscribes only after approval, says it cannot be undone, and refuses a kept sender", async () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
@@ -137,7 +137,7 @@ describe("review lists over the real IPC layer (#133)", () => {
     close();
   });
 
-  // Guards: Keep that forgets what it taught (#287), or learning that leaks a name or subject.
+  // Guards: Keep that forgets what it taught, or learning that leaks a name or subject.
   it("Keep also teaches Pochi to leave the sender where it is filed, by hash and type only", async () => {
     const { adapters } = await makeAdapters();
     const learnedRules = createInMemoryLearnedRules();

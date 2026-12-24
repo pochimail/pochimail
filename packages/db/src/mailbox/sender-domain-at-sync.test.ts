@@ -40,8 +40,8 @@ describe("a sync keeps the domain of a new sender", () => {
     expect(domainRows(h)).toHaveLength(2);
   });
 
-  // Guards: the domain write turning a first scan into a per-message search. One transaction, like the M2-03 insert,
-  // so the figure is the write and not the runner's commits (about 6 s here, 14 s for M2-03 on Windows).
+  // Guards: the domain write turning a first scan into a per-message search. One transaction, like the sender insert,
+  // so the figure is the write and not the runner's commits (about 6 s here, 14 s for that insert on Windows).
   it("syncs 100,000 messages from 10,000 senders inside its budget", {
     timeout: 120_000,
   }, async () => {

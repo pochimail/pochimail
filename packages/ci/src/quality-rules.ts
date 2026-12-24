@@ -4,7 +4,8 @@ type RuleId =
   | "raw-breakpoint"
   | "raw-color"
   | "deep-relative-import"
-  | "todo-without-ticket";
+  | "todo-without-ticket"
+  | "issue-number-in-comment";
 
 export interface Finding {
   readonly rule: RuleId;
@@ -45,6 +46,11 @@ const RULES: Record<RuleId, (file: SourceFile) => number> = {
   "deep-relative-import": ({ text }) =>
     count(text, /(?:from\s+|import\(\s*|mock\(\s*)["'](?:\.\.\/){3,}/g),
   "todo-without-ticket": ({ text }) => count(text, /\b(?:T[O]DO|F[I]XME|H[A]CK)\b(?!\(#\d+\))/g),
+  "issue-number-in-comment": ({ text }) =>
+    count(
+      text.replace(/\b(?:T[O]DO|F[I]XME|H[A]CK)\(#\d+\)/g, ""),
+      /(?:^\s*(?:\/\/|\/\*|\{\/\*|\*)|[;{}),]\s+\/\/).*?(?<![\w&])#\d+\b/gm,
+    ),
 };
 
 export function findingsFor(

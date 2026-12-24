@@ -95,7 +95,7 @@ const setup = (
   return { undone, shown };
 };
 
-describe("activity screen (#138)", () => {
+describe("activity screen", () => {
   // Guards: a confirmation on two accounts shown as two rows, an Undo that bypasses cleanup.undo, or an unsubscribe with an Undo button or a loud warning.
   it("shows one confirmation as one row, undoes its archive as one batch, and says unsubscribe is final", async () => {
     const { undone } = setup([

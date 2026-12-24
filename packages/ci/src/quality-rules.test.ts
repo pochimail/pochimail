@@ -32,7 +32,6 @@ it("flags raw container breakpoints", () => {
 it("flags color literals outside the styles folder only", () => {
   expect(rules("src/a.tsx", `<div style={{ color: "#15171A" }} />`)).toContain("raw-color");
   expect(rules("src/styles/theme.ts", `const c = "#15171A";`)).toEqual([]);
-  expect(rules("src/a.ts", "// see issue (#123)")).toEqual([]);
 });
 
 // Guards: imports that break when a folder moves.
@@ -49,6 +48,16 @@ it("requires a GitHub issue number on TODOs", () => {
   expect(rules("a.ts", "// TODO(M4-15): internal id")).toContain("todo-without-ticket");
   expect(rules("a.ts", "// TODO(#123): wire View summary")).toEqual([]);
   expect(rules("a.ts", "// FIXME(#45): review targets")).toEqual([]);
+});
+
+// Guards: comments that send the reader to the tracker instead of saying it.
+it("flags an issue number in a comment, not in a to-do marker or a string", () => {
+  const found = (text: string) => rules("a.ts", text).includes("issue-number-in-comment");
+  expect(found("// see issue (#123)")).toBe(true);
+  expect(found(`const a = 1; ${"//"} since #9`)).toBe(true);
+  expect(found("/**\n * Fixed in #45.\n */")).toBe(true);
+  expect(found("// TODO(#123): wire View summary")).toBe(false);
+  expect(found(`const channel = "#123";`)).toBe(false);
 });
 
 // Guards: the ratchet letting debt grow, or staying loose after debt shrank.

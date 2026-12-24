@@ -86,7 +86,7 @@ describe("scan status across two scans of one account", () => {
   });
 
   it("keeps a finished account's count while another account carries on", async () => {
-    // Guards: the reset on a new scan taking a finished account out of the sum while others still scan (#276).
+    // Guards: the reset on a new scan taking a finished account out of the sum while others still scan.
     const scan = setup(["a1", "a2"]);
     await scan.setJobs([
       { accountId: "a1", jobId: "j1", status: "running", processed: 0 },

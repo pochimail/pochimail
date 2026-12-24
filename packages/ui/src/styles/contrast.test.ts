@@ -242,7 +242,7 @@ it.each(["checkbox", "radio-group", "pill-radio-group"])(
   },
 );
 
-// Guards: a Dialog surface that blends into the dimmed page behind its overlay, or whose edge and nested field outline vanish (#245, #266).
+// Guards: a Dialog surface that blends into the dimmed page behind its overlay, or whose edge and nested field outline vanish.
 describe.each(["light", "dark"] as const)("%s theme dialog", (theme) => {
   const source = readFileSync(new URL("../components/dialog.tsx", import.meta.url), "utf8");
   const surface = /data-slot="dialog-content"[^"]*"[^"]*\bbg-(\w+)/.exec(source)?.[1];

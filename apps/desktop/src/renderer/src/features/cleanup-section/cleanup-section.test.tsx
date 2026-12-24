@@ -438,7 +438,7 @@ describe("a cleanup section", () => {
       expect.stringContaining("two@example.test"),
     ]);
   });
-  // Guards: moving a sender's mail to another type lost with the old list (#287), or a move that cannot be taken back.
+  // Guards: moving a sender's mail to another type lost with the old list, or a move that cannot be taken back.
   it("moves an open sender's mail to another type at once, and Undo moves it back", async () => {
     const user = userEvent.setup();
     const retyped: InputOf<"cleanup.retype">[] = [];

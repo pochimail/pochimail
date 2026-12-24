@@ -89,7 +89,7 @@ describe("digest status", () => {
     });
   });
 
-  // Guards: a second sync showing cumulative figures on the Summary instead of only its new items (#227).
+  // Guards: a second sync showing cumulative figures on the Summary instead of only its new items.
   it("replaces the figures with the newest digest, not their sum", () => {
     const tally = createInMemoryDigestTally();
     const record = new RecordDigestReady({ tally });
