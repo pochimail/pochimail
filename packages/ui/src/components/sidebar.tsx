@@ -264,7 +264,8 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
     >
       <div
         data-slot="sidebar-inset"
-        className={cn("h-full min-h-0 min-w-0 overflow-y-auto", className)}
+        // Keeps focused and scrolled-to rows clear of a bar pinned to the bottom (see useToastLift).
+        className={cn("h-full min-h-0 min-w-0 scroll-pb-(--toast-lift) overflow-y-auto", className)}
         {...props}
       />
       <PageLayer />

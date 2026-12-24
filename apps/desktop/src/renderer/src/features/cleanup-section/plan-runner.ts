@@ -9,6 +9,8 @@ export interface PlanOutcome {
   readonly left: number;
   readonly batchIds: readonly string[];
   readonly done: readonly string[];
+  /** Mail waits for the connection, so an Undo cannot reach it yet. */
+  readonly stopped: boolean;
   readonly failed: boolean;
 }
 

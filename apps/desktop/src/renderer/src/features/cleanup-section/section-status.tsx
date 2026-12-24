@@ -28,22 +28,38 @@ function StatusLine({
   );
 }
 
+// A confirmed move or Undo removes the button that had the focus: the result takes it over.
+const takeLostFocus = (line: HTMLElement | null) => {
+  if (document.activeElement === document.body) line?.focus();
+};
+
 function DoneSentence({
   outcome,
-  canUndo,
+  undo,
   onUndo,
   t,
 }: {
   readonly outcome: PlanOutcome;
-  readonly canUndo: boolean;
+  readonly undo: { readonly failed: number } | undefined;
   readonly onUndo: () => void;
   readonly t: T;
 }) {
+  const restored = undo !== undefined && undo.failed === 0 && !outcome.stopped;
+  const counts = { moved: outcome.moved, unsubscribed: outcome.unsubscribed };
+  const left = outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "";
   return (
     <>
-      {t("section.done", { moved: outcome.moved, unsubscribed: outcome.unsubscribed })}
-      {outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : ""}{" "}
-      {canUndo && (
+      <span
+        key={undo === undefined ? "done" : "undone"}
+        ref={takeLostFocus}
+        tabIndex={-1}
+        className="rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {undo === undefined && `${t("section.done", counts)}${left}`}
+        {restored && t("section.undone", counts)}
+        {undo !== undefined && !restored && t("section.undo.partly")}
+      </span>{" "}
+      {!restored && outcome.batchIds.length > 0 && (
         <Button variant="link" className="h-auto min-h-0 p-0 align-baseline" onClick={onUndo}>
           {t("section.undo")}
         </Button>
@@ -83,7 +99,7 @@ export function SectionStatus({
   busy,
   senders,
   outcome,
-  undone,
+  undo,
   onUndo,
   t,
 }: {
@@ -92,7 +108,7 @@ export function SectionStatus({
   readonly busy: boolean;
   readonly senders: { readonly preparing: boolean };
   readonly outcome: PlanOutcome | null;
-  readonly undone: boolean;
+  readonly undo: { readonly failed: number } | undefined;
   readonly onUndo: (batchIds: readonly string[]) => void;
   readonly t: T;
 }) {
@@ -107,12 +123,7 @@ export function SectionStatus({
       {outcome === null ? (
         pickSentence(type, totals, t)
       ) : (
-        <DoneSentence
-          outcome={outcome}
-          canUndo={outcome.batchIds.length > 0 && !undone}
-          onUndo={() => onUndo(outcome.batchIds)}
-          t={t}
-        />
+        <DoneSentence outcome={outcome} undo={undo} onUndo={() => onUndo(outcome.batchIds)} t={t} />
       )}
     </StatusLine>
   );

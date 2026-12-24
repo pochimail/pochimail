@@ -87,6 +87,15 @@ test("a section and its sender panel fit the window, and the sidebar fits at 102
       await page.waitForFunction((next) => innerWidth === next.width, size);
       await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
       expect(await overflow(), `list and panel at ${size.width}`).toBe(0);
+      // Under the desktop breakpoint the panel is a sheet over the page: close it to reach the list.
+      const sheet = page.getByRole("dialog");
+      if ((await sheet.count()) > 0) {
+        await expect(
+          sheet.getByRole("button", { name: copy("section.action.trash") }),
+        ).toBeInViewport();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+      }
       await screen.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
       const card = await page
         .getByRole("region", { name: copy("section.plan.label") })

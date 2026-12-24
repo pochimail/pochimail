@@ -54,7 +54,10 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
 
   const undo = useMutation({
     mutationFn: async (batchIds: readonly string[]) => {
-      for (const batchId of batchIds) await client.call("cleanup.undo", { batchId });
+      let failed = 0;
+      for (const batchId of batchIds)
+        failed += (await client.call("cleanup.undo", { batchId })).failed;
+      return { failed };
     },
     onError: () => toast.error(t("review.failed")),
     onSettled: refresh,
