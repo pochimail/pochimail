@@ -12,7 +12,7 @@ afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 const tempDir = () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "pochimail-os-")));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "pochimail-os-")));
   made.push(dir);
   return dir;
 };
