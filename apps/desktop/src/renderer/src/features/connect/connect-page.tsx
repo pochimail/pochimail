@@ -62,7 +62,7 @@ export function ConnectPage() {
       <ConnectMasthead gate={gateOf(waiting, key, connect.outcome !== undefined)} t={t}>
         {t("welcome.description", { device })}
       </ConnectMasthead>
-      <GateStage>
+      <GateStage next={<ConnectNext t={t} />}>
         <div className="flex w-full max-w-140 flex-col items-center gap-5">
           {waiting ? (
             <>
@@ -83,7 +83,6 @@ export function ConnectPage() {
             </>
           )}
         </div>
-        <ConnectNext t={t} />
       </GateStage>
     </>
   );
