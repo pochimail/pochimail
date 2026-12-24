@@ -7,10 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
+import { Icon } from "@pochimail/ui/components/icon";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useNavigate } from "@tanstack/react-router";
-import { TriangleAlertIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
@@ -27,7 +27,7 @@ function Notice({ children }: { readonly children: ReactNode }) {
       role="alert"
       className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted px-4 py-3 text-ui"
     >
-      <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0 text-warning-ink" />
+      <Icon name="warn" className="size-4 text-warning-ink" />
       {children}
     </div>
   );
@@ -105,7 +105,7 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
               className="self-start"
               aria-label={t("action.close")}
             >
-              <XIcon aria-hidden="true" />
+              <Icon name="x" />
             </Button>
           </DialogClose>
         </div>

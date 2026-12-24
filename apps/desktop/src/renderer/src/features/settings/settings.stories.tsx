@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { PaperclipIcon, PlusIcon, UserIcon } from "lucide-react";
 import type * as React from "react";
 import {
   AccountActions,
@@ -64,11 +64,11 @@ function Page({
       <SettingsColumns className="px-5 pt-6 pb-16 @tablet:px-10">
         <SettingsNav aria-label={t("settings.sections")}>
           <SettingsNavItem target="settings-accounts">
-            <UserIcon aria-hidden="true" />
+            <Icon name="person" />
             {t("settings.accounts")}
           </SettingsNavItem>
           <SettingsNavItem target="settings-documents">
-            <PaperclipIcon aria-hidden="true" />
+            <Icon name="clip" />
             {t("documents.title")}
           </SettingsNavItem>
         </SettingsNav>
@@ -78,7 +78,7 @@ function Page({
             title={t("settings.accounts")}
             action={
               <Button variant="secondary" size="sm" onClick={noop}>
-                <PlusIcon aria-hidden="true" />
+                <Icon name="plus" />
                 {t("switcher.add")}
               </Button>
             }

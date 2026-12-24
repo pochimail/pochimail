@@ -1,9 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import {
   AccountActions,
@@ -87,7 +87,7 @@ export function AccountsSection() {
       title={t("settings.accounts")}
       action={
         <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
-          <PlusIcon aria-hidden="true" />
+          <Icon name="plus" />
           {t("switcher.add")}
         </Button>
       }

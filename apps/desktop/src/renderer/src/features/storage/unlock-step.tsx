@@ -1,8 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
+import { Icon } from "@pochimail/ui/components/icon";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { LockIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type FormSubmit, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
@@ -49,7 +49,7 @@ export function UnlockStep({ storage, onReady }: { storage: StorageApi; onReady:
         error={problem === undefined ? undefined : t(problem)}
         hint={
           <>
-            <LockIcon aria-hidden="true" />
+            <Icon name="lock" />
             {t("storage.unlock.hint")}
           </>
         }

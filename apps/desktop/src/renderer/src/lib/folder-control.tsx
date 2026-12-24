@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { ChevronRightIcon, FolderIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
 export const folderTrail = (path: string): string[] =>
@@ -24,12 +24,10 @@ export type FolderProps = {
 export function FolderPath({ folder }: { readonly folder: string }) {
   return (
     <span title={folder} className="flex min-w-0 items-center gap-1.5">
-      <FolderIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <Icon name="folder" className="size-4 text-muted-foreground" />
       {folderTrail(folder).map((name, index) => (
         <Fragment key={`${index}-${name}`}>
-          {index > 0 && (
-            <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
-          )}
+          {index > 0 && <Icon name="chev" className="size-3.5 text-ink-3" />}
           <span className="min-w-0 max-w-40 truncate rounded-md bg-muted px-2 py-0.5">{name}</span>
         </Fragment>
       ))}

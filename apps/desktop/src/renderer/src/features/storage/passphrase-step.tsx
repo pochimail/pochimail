@@ -1,8 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
+import { Icon } from "@pochimail/ui/components/icon";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { LockIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PASSPHRASE_MIN_LENGTH } from "#shared/storage-calls.ts";
 import { type FormSubmit, NOTE_LIST_CLASS, NoteRow, TITLE_CLASS } from "./prompt-parts.tsx";
@@ -82,7 +82,7 @@ export function PassphraseStep({
       ) : null}
       <ul className={NOTE_LIST_CLASS}>
         <NoteRow
-          icon={<LockIcon />}
+          icon={<Icon name="lock" />}
           title={t("storage.passphrase.protects.title")}
           body={t("storage.passphrase.protects.body")}
         />

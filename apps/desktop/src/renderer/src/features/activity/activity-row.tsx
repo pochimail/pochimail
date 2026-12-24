@@ -1,9 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { ScanProgress } from "@pochimail/ui/components/scan-progress";
 import { segmentVariants } from "@pochimail/ui/components/storage-bar";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { Archive, Lock, MailX, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
@@ -18,14 +18,14 @@ const KEY = {
   other: "activity.other",
 } as const;
 
-const ICON = {
-  archive: Archive,
-  trash: Trash2,
-  unsubscribe: MailX,
-  unarchive: Undo2,
-  untrash: Undo2,
-  other: Archive,
-} as const;
+const ICON: Readonly<Record<ActivityEntry["kind"], IconName>> = {
+  archive: "archive",
+  trash: "trash",
+  unsubscribe: "unsub",
+  unarchive: "undo",
+  untrash: "undo",
+  other: "archive",
+};
 
 const needsLook = (entry: ActivityEntry) =>
   entry.outcome === "partial" || entry.outcome === "failed" || entry.undoFailed;
@@ -65,7 +65,7 @@ const detailOf = (entry: ActivityEntry, t: T): string => {
 function Final({ children }: { readonly children: string }) {
   return (
     <span className="flex items-center gap-1 text-caption whitespace-nowrap text-muted-foreground">
-      <Lock aria-hidden="true" className="size-3.5" />
+      <Icon name="lock" />
       {children}
     </span>
   );
@@ -187,14 +187,14 @@ export function ActivityRow({
 }) {
   const t = useT();
   const look = needsLook(entry);
-  const Icon = look ? TriangleAlert : ICON[entry.kind];
+  const icon = look ? "warn" : ICON[entry.kind];
   const detail = detailOf(entry, t);
   return (
     <li className="flex flex-col gap-2 border-b py-3">
       <div className={LINE}>
         <div className={TEXT}>
           <Glyph look={look}>
-            <Icon />
+            <Icon name={icon} />
           </Glyph>
           <div className="min-w-0 flex-1">
             <p className={TITLE}>{titleOf(entry, t)}</p>
@@ -220,7 +220,7 @@ export function ActivityRow({
       </div>
       {look ? (
         <p className="m-0 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-ui break-words">
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          <Icon name="warn" className="mt-0.5 size-3.5" />
           {detail}
         </p>
       ) : null}
@@ -242,7 +242,7 @@ export function UndoingRow({
       <div className={LINE}>
         <div className={TEXT}>
           <Glyph look={false}>
-            <Undo2 />
+            <Icon name="undo" />
           </Glyph>
           <div className="min-w-0 flex-1">
             <p className={TITLE}>{title}</p>
