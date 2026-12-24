@@ -18,6 +18,7 @@ interface Options {
   probe?: HardwareSources["probeGpu"];
   cpu?: number | "fails";
   stored?: unknown;
+  loadError?: string;
 }
 
 const machine = (gib: number, options: Options = {}) => {
@@ -40,7 +41,13 @@ const machine = (gib: number, options: Options = {}) => {
   };
   const env = {
     store: {
-      load: async () => options.stored,
+      load: async () => {
+        if (options.loadError !== undefined)
+          throw Object.assign(new Error("open '/Users/someone/hardware.json'"), {
+            code: options.loadError,
+          });
+        return options.stored;
+      },
       save: async (detection: unknown) => void saved.push(detection),
     },
     log: createLogger({ sink: { write: (record) => void records.push(record) } }),
@@ -127,5 +134,16 @@ describe("hardware tier", () => {
     const run = machine(16, { stored: { state: "done", fingerprint: "machine-a", report: 3 } });
     expect(await detect(run)).toBe("T1");
     expect(run.saved).toHaveLength(2);
+  });
+
+  // Guards: a first launch logging a warning, or a read failure that is silent or prints the file path.
+  it.each([
+    ["ENOENT", []],
+    ["EACCES", [{ level: "warn", message: "stored hardware not read (EACCES)", fields: {} }]],
+  ])("treats a load that fails with %s as nothing stored", async (loadError, logged) => {
+    const run = machine(16, { loadError });
+    expect(await detect(run)).toBe("T1");
+    expect(run.saved).toHaveLength(2);
+    expect(run.records).toEqual(logged);
   });
 });

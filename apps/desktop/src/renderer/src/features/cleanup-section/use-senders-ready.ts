@@ -1,5 +1,5 @@
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { holdSenderFill, SENDER_FILL } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
@@ -9,14 +9,16 @@ export function useSendersReady(onSettled: () => void) {
   useEffect(() => holdSenderFill(client, queryClient), [client, queryClient]);
   const preparing = useIsFetching({ queryKey: SENDER_FILL }) > 0;
   const settle = useEffectEvent(onSettled);
+  const [preparingAtMount] = useState(preparing);
   useEffect(() => {
-    const isFilling = () => queryClient.isFetching({ queryKey: SENDER_FILL }) > 0;
-    let filling = isFilling();
-    return queryClient.getQueryCache().subscribe(() => {
-      const now = isFilling();
+    let filling = preparingAtMount;
+    const check = () => {
+      const now = queryClient.isFetching({ queryKey: SENDER_FILL }) > 0;
       if (filling && !now) settle();
       filling = now;
-    });
-  }, [queryClient]);
+    };
+    check();
+    return queryClient.getQueryCache().subscribe(check);
+  }, [queryClient, preparingAtMount]);
   return { preparing };
 }
