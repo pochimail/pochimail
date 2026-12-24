@@ -1,18 +1,18 @@
 import { buttonVariants } from "@pochimail/ui/components/button";
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type ActPattern, ActSwatch } from "@pochimail/ui/components/space-bar";
 import { cn } from "@pochimail/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import type * as React from "react";
 
 export function MoveRow({
   edge,
-  icon: Icon,
+  icon,
   className,
   children,
 }: {
   readonly edge: ActPattern;
-  readonly icon: LucideIcon;
+  readonly icon: IconName;
   readonly className?: string | undefined;
   readonly children: React.ReactNode;
 }) {
@@ -26,7 +26,7 @@ export function MoveRow({
     >
       <ActSwatch pattern={edge} className="absolute inset-y-0 left-0 h-full w-1.5" />
       <span className="col-start-1 row-span-2 row-start-1 grid size-8.5 place-items-center rounded-md bg-ink-5 text-foreground [&_svg]:size-4">
-        <Icon aria-hidden />
+        <Icon name={icon} />
       </span>
       {children}
     </li>

@@ -1,7 +1,7 @@
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { CalendarClockIcon, FlagIcon, type LucideIcon, UsersIcon } from "lucide-react";
 import { SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
 import { ACT_ICON } from "#renderer/lib/move-copy.ts";
 import type { Move } from "#renderer/lib/moves.ts";
@@ -18,10 +18,10 @@ type PlanProps = {
   readonly onOpen: (item: PlanItem) => void;
 };
 
-const ATTENTION_ICON: Readonly<Record<"waiting" | "deadlines" | "important", LucideIcon>> = {
-  waiting: UsersIcon,
-  deadlines: CalendarClockIcon,
-  important: FlagIcon,
+const ATTENTION_ICON: Readonly<Record<"waiting" | "deadlines" | "important", IconName>> = {
+  waiting: "people",
+  deadlines: "clock",
+  important: "flag",
 };
 
 const moveOf = (item: PlanItem, moves: CleanupMoves) =>
@@ -29,7 +29,7 @@ const moveOf = (item: PlanItem, moves: CleanupMoves) =>
     ? moves.cleanup.moves.find((move) => move.type === item.id)
     : undefined;
 
-const iconOf = (item: PlanItem, move: Move | undefined): LucideIcon =>
+const iconOf = (item: PlanItem, move: Move | undefined): IconName =>
   item.kind === "cleanup"
     ? ACT_ICON[move?.act ?? SECTION_DECISION[item.id]]
     : ATTENTION_ICON[item.id];
@@ -41,11 +41,10 @@ function PlanRows({ items, pick, moves, t, onOpen }: PlanProps) {
         const copy = rowCopy(item, t);
         const size = sizeOf(item, t);
         const move = moveOf(item, moves);
-        const Icon = iconOf(item, move);
         return (
           <RecommendationRow
             key={item.id}
-            icon={<Icon />}
+            icon={<Icon name={iconOf(item, move)} />}
             sentence={
               item === pick ? (
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

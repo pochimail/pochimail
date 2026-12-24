@@ -1,8 +1,8 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { toast } from "@pochimail/ui/components/sonner";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ExternalLinkIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
@@ -60,7 +60,7 @@ function SenderPanel({
           </p>
         </div>
         <Button variant="ghost" size="icon" aria-label={t("section.panel.close")} onClick={onClose}>
-          <XIcon aria-hidden="true" />
+          <Icon name="x" />
         </Button>
       </header>
       <WeeklyChart row={row} type={type} t={t} />
@@ -101,7 +101,7 @@ function SenderPanel({
           }
         >
           {t("section.panel.gmail")}
-          <ExternalLinkIcon aria-hidden="true" />
+          <Icon name="ext" className="size-4" />
         </Button>
       )}
       <SenderMore row={row} type={type} onLeft={onLeft} t={t} />

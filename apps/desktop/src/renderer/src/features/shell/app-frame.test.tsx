@@ -362,7 +362,7 @@ describe("app frame", () => {
     await userEvent.click(trigger());
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "All accounts" }));
     await waitFor(() => expect(trigger().querySelector("[data-slot=provider-icon]")).toBeNull());
-    expect(trigger().querySelector("[data-slot=icon]")).not.toBeNull();
+    expect(trigger().querySelector('[data-icon="people"]')).not.toBeNull();
   });
 
   it("marks only the current screen with aria-current (guards a wrong or missing active item)", async () => {

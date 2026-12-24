@@ -1,9 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { useToastLift } from "@pochimail/ui/components/sonner";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import { ArchiveIcon, type LucideIcon, MailXIcon, Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -93,10 +93,10 @@ function Impact({ summary, t }: { readonly summary: PlanSummary; readonly t: T }
   );
 }
 
-function FootLine({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+function FootLine({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
     <li className="flex min-w-0 items-center gap-2">
-      <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <Icon name={icon} className="size-4 text-muted-foreground" />
       <span className="min-w-0">{children}</span>
     </li>
   );
@@ -106,7 +106,7 @@ function UndoLine({ t }: { readonly t: T }) {
   const days = t("section.impact.undo.days");
   const [before = "", after = ""] = t("section.impact.undo", { days }).split(days);
   return (
-    <FootLine icon={Undo2Icon}>
+    <FootLine icon="undo">
       {before}
       <strong className="font-semibold text-foreground">{days}</strong>
       {after}
@@ -119,10 +119,10 @@ function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) 
     <ul className="m-0 flex min-w-0 flex-[1_1_18rem] list-none flex-wrap gap-x-5.5 gap-y-2 p-0 text-caption text-muted-foreground">
       {emailsOf(summary) > 0 && <UndoLine t={t} />}
       {summary.archive.emails > 0 && (
-        <FootLine icon={ArchiveIcon}>{t("section.impact.searchable")}</FootLine>
+        <FootLine icon="archive">{t("section.impact.searchable")}</FootLine>
       )}
       {summary.unsubscribe.senders > 0 && (
-        <FootLine icon={MailXIcon}>
+        <FootLine icon="unsub">
           <strong className="font-semibold text-foreground">
             {t("section.confirm.unsubscribe", { count: summary.unsubscribe.senders })}
           </strong>

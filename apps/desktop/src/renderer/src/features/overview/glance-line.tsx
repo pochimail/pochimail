@@ -1,5 +1,5 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import { ChevronRight } from "lucide-react";
 import type * as React from "react";
 
 export type GlanceLineProps = React.ComponentProps<"ul">;
@@ -32,9 +32,9 @@ export function GlanceItem({ className, children, ...props }: GlanceItemProps) {
       {...props}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
-      <ChevronRight
-        aria-hidden="true"
-        className="mt-1.5 hidden size-4 shrink-0 text-muted-foreground group-has-[a,button]/glance:block"
+      <Icon
+        name="chev"
+        className="mt-1.5 hidden text-muted-foreground group-has-[a,button]/glance:block"
       />
     </li>
   );

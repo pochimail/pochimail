@@ -355,7 +355,7 @@ describe("one screen", () => {
     const newsletters = await screen.findByRole("button", { name: "Review 12 senders" });
     const row = newsletters.closest("li") as HTMLElement;
     expect(row.textContent).toContain("Unsubscribe from 300 newsletters");
-    expect(row.querySelector("svg.lucide-archive")).not.toBeNull();
+    expect(row.querySelector('[data-icon="archive"]')).not.toBeNull();
     expect(rowButton("1 email mentions a deadline").textContent).toBe("See deadlines");
     expect(rowButton("Archive 120 alert emails").textContent).toBe("Review alerts");
   });
@@ -366,7 +366,7 @@ describe("one screen", () => {
     await screen.findByText(WAITING);
     const newsletters = rowButton("Unsubscribe from 300 newsletters");
     expect(newsletters.textContent).toBe("Review newsletters");
-    expect(newsletters.closest("li")?.querySelector("svg.lucide-mail-x")).not.toBeNull();
+    expect(newsletters.closest("li")?.querySelector('[data-icon="unsub"]')).not.toBeNull();
   });
 
   // Guards: the old "What I've done" ledger staying on Overview, now that Activity owns history.

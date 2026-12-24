@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -66,7 +66,7 @@ function PickButton({
         picked && "border-pick bg-pick-soft text-pick-ink",
       )}
     >
-      {picked && <CheckIcon aria-hidden="true" className="size-3.5" />}
+      {picked && <Icon name="check" className="size-3.5" />}
     </button>
   );
 }

@@ -1,6 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import { KindIcon } from "@pochimail/ui/components/doc-glyph";
+import { Icon } from "@pochimail/ui/components/icon";
 import {
   KindCard,
   KindCardBar,
@@ -8,7 +9,6 @@ import {
   KindCardSelect,
 } from "@pochimail/ui/components/kind-card";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { FolderIcon } from "lucide-react";
 import { destinationText } from "./documents-copy.ts";
 import type { KindRow } from "./documents-view.ts";
 
@@ -59,7 +59,7 @@ export function KindCards({
               </p>
               <KindCardDestination>
                 <span className="flex min-w-0 basis-full items-start gap-1.5 @max-compact:flex-1 @max-compact:basis-0">
-                  <FolderIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                  <Icon name="folder" className="mt-0.5 size-3.5" />
                   <span className="min-w-0 line-clamp-3 wrap-anywhere">{destination}</span>
                 </span>
                 <Button

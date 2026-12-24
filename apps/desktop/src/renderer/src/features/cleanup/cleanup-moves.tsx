@@ -1,7 +1,6 @@
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import { PaperclipIcon, UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
@@ -111,7 +110,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
       ))}
       <SignedOutMoves t={t} />
       {cleanup.unsaved > 0 && (
-        <MoveRow edge="kept" icon={PaperclipIcon}>
+        <MoveRow edge="kept" icon="clip">
           <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
           <MoveDetail>{t("cleanup.documents.detail")}</MoveDetail>
           <MoveFigure value={number(cleanup.unsaved)}>
@@ -123,7 +122,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
         </MoveRow>
       )}
       {cleanup.yourCall && (
-        <MoveRow edge="kept" icon={UsersIcon} className={waitingMoveClass}>
+        <MoveRow edge="kept" icon="people" className={waitingMoveClass}>
           <MoveTitle>{t("cleanup.call.title", { count: cleanup.yourCall.emails })}</MoveTitle>
           <MoveDetail>{t("cleanup.call.detail")}</MoveDetail>
           <MoveFigure value={number(cleanup.yourCall.emails)}>
