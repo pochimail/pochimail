@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUpdatePreferences, type UpdatePrefs } from "./update-preferences.ts";
 import { createUpdateService, type UpdateServiceDeps } from "./update-service.ts";
 
+const denied = () => Object.assign(new Error("/Users/x"), { code: "EACCES" });
 const logger = createLogger({ sink: { write: () => undefined } });
 const dirs: string[] = [];
 afterEach(() => {
@@ -177,5 +178,41 @@ describe("update service", () => {
       autoCheck: true,
       dismissedVersion: null,
     });
+  });
+});
+
+// Guards: an update failure that leaves no cause in the log, or writes a path there.
+describe("update service: logged causes", () => {
+  const logged = () => {
+    const messages: string[] = [];
+    const log = createLogger({ sink: { write: (record) => void messages.push(record.message) } });
+    return { messages, log };
+  };
+
+  it("names why a check failed", async () => {
+    const { messages, log } = logged();
+    const { service } = setup(file("1.2.0"), {
+      logger: log,
+      fetchVersionFile: async () => {
+        throw denied();
+      },
+    });
+    expect(await service.checkNow()).toEqual({ status: "failed" });
+    expect(messages).toEqual(["update check failed (EACCES)"]);
+  });
+
+  it("names why the preferences were not saved", () => {
+    const { messages, log } = logged();
+    const { service } = setup(file("1.2.0"), {
+      logger: log,
+      preferences: {
+        load: () => ({ autoCheck: true, dismissedVersion: null }),
+        save: () => {
+          throw denied();
+        },
+      },
+    });
+    service.setAutoCheck(false);
+    expect(messages).toEqual(["update preferences not saved (EACCES)"]);
   });
 });

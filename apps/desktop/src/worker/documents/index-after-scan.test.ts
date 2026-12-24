@@ -29,7 +29,7 @@ const scanCompleted = (accountId: AccountId): DomainEventOf<"ScanCompleted"> => 
   payload: { accountId, processed: 1 },
 });
 
-function setup(execute: IndexAttachments["execute"]) {
+function setup(execute: IndexAttachments["execute"], log: Logger = logger) {
   let handler: (event: DomainEventOf<"ScanCompleted">) => Promise<void> | void = () => undefined;
   indexAfterScan({
     bus: {
@@ -40,7 +40,7 @@ function setup(execute: IndexAttachments["execute"]) {
     },
     index: { execute },
     workspaceId,
-    logger,
+    logger: log,
   });
   return (accountId: AccountId) => Promise.resolve(handler(scanCompleted(accountId)));
 }
@@ -82,4 +82,16 @@ it("indexes another account while one is still running", async () => {
   expect(seen).toEqual([first, second]);
   release();
   await running;
+});
+
+it("names why attachments were not indexed, never the path", async () => {
+  const messages: string[] = [];
+  const scan = setup(
+    async () => {
+      throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
+    },
+    { ...logger, error: (message) => void messages.push(message) },
+  );
+  await scan(first);
+  expect(messages).toEqual(["attachments not indexed (EACCES)"]);
 });
