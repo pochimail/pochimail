@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { finishedScan, latestRun, type SeenProgress } from "./finished-scan.ts";
 import { readLastScan, writeLastScan } from "./last-scan-store.ts";
-import { queryKeys } from "./query/keys.ts";
+import { accountsQuery } from "./query/account-queries.ts";
+import { queryKeys, queryRoots } from "./query/keys.ts";
 import type { LastRun, ScanJob } from "./scan-status-types.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
@@ -33,10 +34,7 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<Record<string, SeenProgress>>({});
-  const accounts = useQuery({
-    queryKey: queryKeys.accounts(),
-    queryFn: () => client.call("accounts.list"),
-  });
+  const accounts = useQuery(accountsQuery(client));
   const accountIds = accounts.data?.map((a) => a.id) ?? [];
   const key = accountIds.join("\u0000");
   const jobs = useQuery({
@@ -67,8 +65,8 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
       if (timer !== undefined) clearTimeout(timer);
       last = Date.now();
       timer = undefined;
-      void queryClient.invalidateQueries({ queryKey: ["overview"] });
-      void queryClient.invalidateQueries({ queryKey: ["scan", "status"] });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.overview });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus });
     };
     const stops = accountIds.map((accountId) =>
       client.subscribe(
@@ -168,7 +166,7 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
         .map((job) => client.call(call, { jobId: job.jobId })),
     )
       .then(() => undefined)
-      .finally(() => void queryClient.invalidateQueries({ queryKey: ["scan", "status"] }));
+      .finally(() => void queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus }));
 
   return {
     lastRun: state.lastRun,

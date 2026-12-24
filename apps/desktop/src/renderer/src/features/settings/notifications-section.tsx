@@ -5,6 +5,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -14,10 +15,7 @@ export function NotificationsSection() {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const settings = useQuery({
-    queryKey: queryKeys.settings(),
-    queryFn: () => client.call("settings.get"),
-  });
+  const settings = useQuery(settingsQuery(client));
   const saved = useRef<boolean | undefined>(undefined);
   const enabled = settings.data?.notifications ?? DEFAULT_APP_SETTINGS.notifications;
 

@@ -15,7 +15,7 @@ import {
 } from "#renderer/lib/account-row.tsx";
 import { AddAccountDialog } from "#renderer/lib/add-account-dialog.tsx";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
-import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -77,10 +77,7 @@ export function AccountsSection() {
   const opened = useSearch({ strict: false }).add === true;
   const [adding, setAdding] = useState(opened);
   const needsReauth = useNeedsReauth();
-  const accounts = useQuery({
-    queryKey: queryKeys.accounts(),
-    queryFn: () => client.call("accounts.list"),
-  });
+  const accounts = useQuery(accountsQuery(client));
   return (
     <SettingsSection
       id="settings-accounts"

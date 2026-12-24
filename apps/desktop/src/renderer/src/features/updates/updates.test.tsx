@@ -4,9 +4,11 @@
 
 import { Toaster, toast } from "@pochimail/ui/components/sonner";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createAppQueryClient } from "#renderer/lib/query/client.ts";
 import type { CheckResult, UpdateState } from "#shared/update-calls.ts";
 import { UpdateNotice } from "./update-notice.tsx";
 import { type UpdatesApi, UpdatesProvider } from "./updates-context.tsx";
@@ -52,10 +54,12 @@ const fakeApi = (
 
 const mount = (api: UpdatesApi | undefined, ui: React.ReactNode) =>
   render(
-    <I18nProvider locale="en">
-      <UpdatesProvider api={api}>{ui}</UpdatesProvider>
-      <Toaster />
-    </I18nProvider>,
+    <QueryClientProvider client={createAppQueryClient()}>
+      <I18nProvider locale="en">
+        <UpdatesProvider api={api}>{ui}</UpdatesProvider>
+        <Toaster />
+      </I18nProvider>
+    </QueryClientProvider>,
   );
 
 describe("update toast", () => {

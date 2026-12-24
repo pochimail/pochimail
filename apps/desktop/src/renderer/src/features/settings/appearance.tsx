@@ -5,14 +5,13 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
-  useState,
   useSyncExternalStore,
 } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
 import {
   applyTheme,
   followSystemTheme,
@@ -28,7 +27,6 @@ type Persist = Promise<void>;
 type ThemePatch = { readonly theme: Theme };
 type LocalePatch = { readonly locale: UserLocale };
 type SettingsPatch = ThemePatch | LocalePatch;
-type PendingAppearance = Partial<Pick<AppSettings, "theme" | "locale">>;
 
 type Appearance = {
   readonly theme: Theme;
@@ -49,27 +47,19 @@ const AppearanceContext = createContext<Appearance | undefined>(undefined);
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const settings = useQuery({
-    queryKey: queryKeys.settings(),
-    queryFn: () => client.call("settings.get"),
-  });
+  const settings = useQuery(settingsQuery(client));
   const systemLocale = useAppLocale();
-  const [pending, setPending] = useState<PendingAppearance>({});
-  const theme = pending.theme ?? settings.data?.theme ?? DEFAULT_APP_SETTINGS.theme;
-  const locale = pending.locale ?? settings.data?.locale ?? systemLocale;
+  const theme = settings.data?.theme ?? DEFAULT_APP_SETTINGS.theme;
+  const locale = settings.data?.locale ?? systemLocale;
   const systemDark = useSyncExternalStore(subscribeSystemDark, prefersDark);
   const resolvedTheme = resolveTheme(theme, systemDark);
 
   useLayoutEffect(() => followSystemTheme(theme), [theme]);
-  useEffect(() => {
-    if (settings.data !== undefined) setPending({});
-  }, [settings.data]);
 
   const select = useCallback(
     async (patch: SettingsPatch) => {
       void queryClient.cancelQueries({ queryKey: queryKeys.settings() }, { revert: false });
       if ("theme" in patch) applyTheme(patch.theme);
-      setPending((current) => ({ ...current, ...patch }));
       queryClient.setQueryData(queryKeys.settings(), (current: AppSettings | undefined) => ({
         ...(current ?? DEFAULT_APP_SETTINGS),
         ...patch,

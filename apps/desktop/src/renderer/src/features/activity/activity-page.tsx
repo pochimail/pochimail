@@ -13,6 +13,7 @@ import {
   activityQuery,
   activityStartedQuery,
 } from "#renderer/lib/query/activity-query.ts";
+import { queryRoots } from "#renderer/lib/query/keys.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { InputOf } from "#shared/ipc/contract.ts";
@@ -65,8 +66,8 @@ export function ActivityPage() {
     },
     onError: () => toast.error(t("activity.undoFailed")),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["activity"] });
-      void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.activity });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.overview });
     },
   });
 

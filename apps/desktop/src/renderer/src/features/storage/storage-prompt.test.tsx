@@ -4,9 +4,11 @@
 // window when the key cannot be produced, or loses keyboard focus on errors, step changes and while it works.
 
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createAppQueryClient } from "#renderer/lib/query/client.ts";
 import type { StorageOutcome, StorageStatus } from "#shared/storage-calls.ts";
 import type { StorageApi } from "./storage-api.ts";
 import { StoragePrompt } from "./storage-prompt.tsx";
@@ -29,9 +31,11 @@ const fakeStorage = (
     unlock: vi.fn(async (_: string) => outcomes.unlock ?? "ready"),
   } satisfies StorageApi;
   render(
-    <I18nProvider locale="en">
-      <StoragePrompt storage={storage} />
-    </I18nProvider>,
+    <QueryClientProvider client={createAppQueryClient()}>
+      <I18nProvider locale="en">
+        <StoragePrompt storage={storage} />
+      </I18nProvider>
+    </QueryClientProvider>,
   );
   return storage;
 };

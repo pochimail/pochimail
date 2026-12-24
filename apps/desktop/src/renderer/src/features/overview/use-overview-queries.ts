@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { activityStartedQuery } from "#renderer/lib/query/activity-query.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
+import { overviewMailboxQuery } from "#renderer/lib/query/overview-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const scopeInput = (accountId: string | undefined): { accountId?: string } =>
@@ -16,10 +17,7 @@ export function useOverviewQuery(accountId: string | undefined) {
 
 export function useMailboxQuery(accountId: string | undefined) {
   const client = useWorkerClient();
-  return useQuery({
-    queryKey: queryKeys.overviewMailbox(accountId),
-    queryFn: () => client.call("overview.mailbox", scopeInput(accountId)),
-  });
+  return useQuery(overviewMailboxQuery(client, accountId));
 }
 
 export function useWeekQuery(accountId: string | undefined, enabled: boolean) {

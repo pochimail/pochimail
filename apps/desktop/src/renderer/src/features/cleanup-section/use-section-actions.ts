@@ -3,6 +3,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import { invalidateAfterCleanup } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
@@ -149,10 +150,7 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const [moved, setMoved] = useState(0);
-  const refresh = () => {
-    for (const root of ["review", "mailbox", "overview", "activity"])
-      void queryClient.invalidateQueries({ queryKey: [root] });
-  };
+  const refresh = () => invalidateAfterCleanup(queryClient);
 
   const apply = useMutation({
     mutationFn: async ({

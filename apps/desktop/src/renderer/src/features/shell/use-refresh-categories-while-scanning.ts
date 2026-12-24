@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { queryRoots } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const REFRESH_EVERY_MS = 2000;
@@ -16,8 +17,8 @@ export function useRefreshCategoriesWhileScanning(accounts: readonly { id: strin
     const refresh = () => {
       last = Date.now();
       timer = undefined;
-      void queryClient.invalidateQueries({ queryKey: ["mailbox"] });
-      void queryClient.invalidateQueries({ queryKey: ["review"] });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.mailbox });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.review });
     };
     const stops = accountIds.map((accountId) =>
       client.subscribe(

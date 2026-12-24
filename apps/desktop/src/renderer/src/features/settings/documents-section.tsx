@@ -2,6 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FolderProps, FolderTrail, folderLabel } from "#renderer/lib/folder-control.tsx";
+import { documentKindsQuery } from "#renderer/lib/query/document-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
@@ -28,12 +29,8 @@ export function DocumentsSection() {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const { accountIds, loaded } = useSelectedAccounts();
-  const kinds = useQuery({
-    queryKey: queryKeys.documentKinds(accountIds),
-    enabled: loaded && accountIds.length > 0,
-    queryFn: () => client.call("documents.kinds", { accountIds }),
-  });
+  const { accountIds } = useSelectedAccounts();
+  const kinds = useQuery(documentKindsQuery(client, accountIds));
   const chooseFolder = useMutation({
     mutationFn: () => client.call("documents.chooseFolder", { kind: null }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() }),

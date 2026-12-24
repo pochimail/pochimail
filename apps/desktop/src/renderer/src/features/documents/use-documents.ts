@@ -1,31 +1,14 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { otherTypesQuery } from "#renderer/lib/query/document-queries.ts";
+import { documentKindsQuery, otherTypesQuery } from "#renderer/lib/query/document-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import type { RpcClient } from "#shared/ipc/client.ts";
 import type { SaveAnswer } from "./documents-view.ts";
 import { type Selection, saveBatches } from "./save-batches.ts";
-
-async function readDocuments(
-  client: RpcClient,
-  accountIds: readonly string[],
-  refresh: () => Promise<void>,
-  stopped: () => boolean,
-) {
-  let indexed = 0;
-  for (const accountId of accountIds)
-    for (let more = true; more && !stopped(); ) {
-      const batch = await client.call("documents.index", { accountId });
-      indexed += batch.indexed;
-      more = batch.more;
-      if (batch.indexed > 0 && !stopped()) await refresh();
-    }
-  return indexed;
-}
+import { useDocumentReading } from "./use-document-reading.ts";
 
 export function useDocuments() {
   const client = useWorkerClient();
@@ -38,11 +21,7 @@ export function useDocuments() {
   const scanning = useScanStatus(accountIds).active;
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() });
 
-  const kinds = useQuery({
-    queryKey: key,
-    enabled: loaded && accountIds.length > 0,
-    queryFn: () => client.call("documents.kinds", { accountIds }),
-  });
+  const kinds = useQuery(documentKindsQuery(client, accountIds));
   const chooseFolder = useMutation({
     mutationFn: (kind: DocumentKind | null) => client.call("documents.chooseFolder", { kind }),
     onSettled: refresh,
@@ -69,12 +48,7 @@ export function useDocuments() {
   const answer: SaveAnswer | undefined = save.isError ? { status: "failed" } : save.data;
   const lastSave = answered ? answer : undefined;
 
-  useQuery({
-    queryKey: queryKeys.documentsRead(accountIds),
-    enabled: accountIds.length > 0,
-    staleTime: 0,
-    queryFn: ({ signal }) => readDocuments(client, accountIds, refresh, () => signal.aborted),
-  });
+  useDocumentReading(accountIds, refresh);
 
   return {
     accountIds,

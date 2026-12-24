@@ -1,4 +1,15 @@
+export const queryRoots = {
+  review: ["review"],
+  mailbox: ["mailbox"],
+  overview: ["overview"],
+  activity: ["activity"],
+  scan: ["scan"],
+  scanStatus: ["scan", "status"],
+} as const;
+
 export const queryKeys = {
+  storageStatus: (attempt: number) => ["storage", "status", attempt] as const,
+  updateState: () => ["updates", "state"] as const,
   needsReauth: () => ["needs-reauth"] as const,
   appState: () => ["app", "state"] as const,
   accounts: () => ["accounts", "list"] as const,
@@ -26,7 +37,6 @@ export const queryKeys = {
   digest: (accountId?: string) =>
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),
   documents: () => ["documents"] as const,
-  documentsRead: (accountIds: readonly string[]) => ["document-reading", accountIds] as const,
   documentIssuers: (accountIds: readonly string[], kind: string, year: string | undefined) =>
     ["documents", "issuers", accountIds, kind, year ?? "newest"] as const,
   documentThumbnail: (accountId: string, id: string, width: number) =>
