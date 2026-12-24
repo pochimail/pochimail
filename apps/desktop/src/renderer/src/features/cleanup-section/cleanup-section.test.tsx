@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 
 import { toast } from "@pochimail/ui/components/sonner";
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
@@ -183,6 +191,32 @@ const setup = (
 
 const confirmPlan = async (user: ReturnType<typeof userEvent.setup>, bar: HTMLElement) => {
   await user.click(within(bar).getByRole("button"));
+};
+
+// The button is there before it can run: its count is read first.
+const readyButton = async (name: string) => {
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name });
+  await waitFor(() => expect(button.disabled).toBe(false));
+  return button;
+};
+
+// A real run is seen working before it ends; the fake would otherwise answer within one render.
+const confirmSeenWorking = async (user: ReturnType<typeof userEvent.setup>) => {
+  let end = () => {};
+  const running = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  setup("/type/promotion", {
+    "cleanup.apply": async () => {
+      await running;
+      return { batchId: "b1", applied: 2, queued: 0, refused: 0, failed: 0 };
+    },
+  });
+  (await readyButton("Move 20 emails to the Trash")).focus();
+  await user.keyboard("{Enter}");
+  await screen.findByText(/I’m on it/u);
+  end();
+  await waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Done:/u));
 };
 
 const impactOf = (bar: HTMLElement) =>
@@ -1313,9 +1347,7 @@ describe("a cleanup section", () => {
   it("says what Undo restored and that the unsubscribe stands", async () => {
     const user = userEvent.setup();
     setup("/type/newsletter");
-    await user.click(
-      await screen.findByRole("button", { name: "Unsubscribe and archive 20 emails" }),
-    );
+    await user.click(await readyButton("Unsubscribe and archive 20 emails"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(
       await screen.findByText(
@@ -1338,7 +1370,7 @@ describe("a cleanup section", () => {
         failed: 1,
       }),
     });
-    await user.click(await screen.findByRole("button", { name: "Move 20 emails to the Trash" }));
+    await user.click(await readyButton("Move 20 emails to the Trash"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(await screen.findByText(/I couldn’t undo all of it/u)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
@@ -1347,10 +1379,7 @@ describe("a cleanup section", () => {
   // Guards: focus falling to the page body after a confirmed move or its Undo, so a keyboard user starts over.
   it("moves the focus to the result line after a move and after its Undo", async () => {
     const user = userEvent.setup();
-    setup("/type/promotion");
-    (await screen.findByRole("button", { name: "Move 20 emails to the Trash" })).focus();
-    await user.keyboard("{Enter}");
-    await waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Done:/u));
+    await confirmSeenWorking(user);
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
     await user.keyboard("{Enter}");
@@ -1365,5 +1394,15 @@ describe("a cleanup section", () => {
     const panel = await screen.findByRole("region", { name: "Sender sure1" });
     expect(within(panel).getByRole("button", { name: "Move to…" })).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "Add to a topic" })).toBeNull();
+  });
+
+  // Guards: the result line grabbing the focus again on a later render, after the person left it.
+  it("takes the focus once per result, not on a later render", async () => {
+    const user = userEvent.setup();
+    await confirmSeenWorking(user);
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.click(screen.getByRole("button", { name: "Pick Sender call" }));
+    await screen.findByRole("button", { name: "Pick Sender call", pressed: true });
+    expect(document.activeElement).toBe(document.body);
   });
 });
