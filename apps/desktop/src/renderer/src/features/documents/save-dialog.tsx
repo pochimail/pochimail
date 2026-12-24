@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
+import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { FolderIcon } from "lucide-react";
 import type { SaveGroup } from "./documents-view.ts";
 
 const exampleName = (kind: DocumentKind) =>
@@ -58,7 +58,7 @@ export function SaveDialog({
         <ul className="m-0 flex min-w-0 list-none flex-col divide-y divide-border border-y border-border p-0">
           {groups.map((group) => (
             <li key={group.kind ?? "default"} className="flex items-start gap-3 py-3">
-              <FolderIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-2" />
+              <Icon name="folder" className="mt-0.5 size-4 text-ink-2" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-baseline gap-2 font-medium">
                   <span className="truncate" title={group.folder}>

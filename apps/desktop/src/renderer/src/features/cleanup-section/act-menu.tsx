@@ -6,9 +6,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
+import { Icon } from "@pochimail/ui/components/icon";
 import { type ActPattern, ActSwatch } from "@pochimail/ui/components/space-bar";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ChevronDownIcon } from "lucide-react";
 import type { Decision } from "./section-plan.ts";
 
 const SWATCH: Readonly<Record<Decision, ActPattern>> = {
@@ -51,7 +51,7 @@ export function ActMenu({
         >
           {decision !== null && <Swatch decision={decision} />}
           <span className="min-w-0 truncate">{label}</span>
-          <ChevronDownIcon aria-hidden="true" />
+          <Icon name="down" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

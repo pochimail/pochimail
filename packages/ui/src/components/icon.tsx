@@ -1,17 +1,10 @@
 import { cn } from "@pochimail/ui/lib/utils";
-import type * as React from "react";
-
-type Glyph = {
-  lines: React.ReactNode;
-  plane?: string;
-  size?: number;
-  stroke?: number;
-  filled?: boolean;
-};
+import { FILE_GLYPHS, type Glyph } from "./icon-file-glyphs.tsx";
 
 const tile = (x: number, y: number) => <rect x={x} y={y} width="7" height="7" rx="1.5" />;
 
 const GLYPHS = {
+  ...FILE_GLYPHS,
   activity: {
     lines: (
       <>
@@ -42,50 +35,26 @@ const GLYPHS = {
   },
   back: { lines: <path d="M15 6l-6 6 6 6" />, size: 16, stroke: 2 },
   check: { lines: <path d="M5 12l5 5 9-10" />, size: 16, stroke: 2.2 },
-  cal: {
-    lines: (
-      <>
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M3 10h18M8 3v4M16 3v4" />
-      </>
-    ),
-    plane: "M3 5h18v5H3z",
-  },
   chev: { lines: <path d="M9 6l6 6-6 6" />, size: 16, stroke: 2 },
-  clip: {
-    lines: (
-      <path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" />
-    ),
-  },
-  contract: {
+  clock: {
     lines: (
       <>
-        <path d="M6 3h8l4 4v14H6z" />
-        <path d="M14 3v4h4" />
-        <path d="M9 17c1-3 2.5-3 2.5-1s1.5 1 2-.5 1 0 1.5.5" />
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
       </>
     ),
-    plane: "M14 3v4h4z",
-  },
-  doc: {
-    lines: (
-      <>
-        <path d="M6 3h8l4 4v14H6z" />
-        <path d="M14 3v4h4" />
-      </>
-    ),
-    plane: "M14 3v4h4z",
   },
   down: { lines: <path d="M6 9l6 6 6-6" />, size: 16, stroke: 2 },
-  hash: { lines: <path d="M10 4L8 20M16 4l-2 16M5 9h15M4 15h15" /> },
-  key: {
-    lines: (
-      <>
-        <circle cx="8" cy="15" r="4" />
-        <path d="M11 12l9-9M17 6l3 3" />
-      </>
-    ),
+  ext: {
+    lines: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
+    size: 14,
+    stroke: 2,
   },
+  flag: {
+    lines: <path d="M5 21V4h13l-2.5 4.5L18 13H5" />,
+    plane: "M5 4h13l-2.5 4.5L18 13H5z",
+  },
+  hash: { lines: <path d="M10 4L8 20M16 4l-2 16M5 9h15M4 15h15" /> },
   lock: {
     lines: (
       <>
@@ -173,14 +142,6 @@ const GLYPHS = {
       </>
     ),
   },
-  sheet: {
-    lines: (
-      <>
-        <rect x="4" y="3" width="16" height="18" rx="2" />
-        <path d="M4 9h16M4 15h16M10 3v18" />
-      </>
-    ),
-  },
   stamp: {
     lines: (
       <>
@@ -194,6 +155,14 @@ const GLYPHS = {
   trash: {
     lines: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
     plane: "M12 7h6l-1 13h-5z",
+  },
+  undo: {
+    lines: (
+      <>
+        <path d="M9 14L4 9l5-5" />
+        <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+      </>
+    ),
   },
   unsub: {
     lines: (
@@ -233,6 +202,7 @@ function Icon({ name, label, className }: IconProps) {
   return (
     <svg
       data-slot="icon"
+      data-icon={name}
       width={size}
       height={size}
       viewBox="0 0 24 24"

@@ -1,5 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import {
   Sheet,
@@ -10,7 +11,6 @@ import {
 } from "@pochimail/ui/components/sheet";
 import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ExternalLinkIcon } from "lucide-react";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
@@ -65,7 +65,7 @@ export function SenderRow({
               .catch(() => toast.error(t("section.panel.gmailFailed")))
           }
         >
-          <ExternalLinkIcon aria-hidden="true" />
+          <Icon name="ext" className="size-4" />
         </Button>
       ) : (
         <span aria-hidden="true" className="size-8 shrink-0" />

@@ -1,30 +1,22 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { OTHER_TYPES, type OtherType } from "@pochimail/documents/ports/attachment-catalog";
 import { Button } from "@pochimail/ui/components/button";
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import {
-  ArchiveIcon,
-  FileIcon,
-  FileTextIcon,
-  ImageIcon,
-  type LucideIcon,
-  ShapesIcon,
-  TableIcon,
-} from "lucide-react";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { useDocuments } from "./use-documents.ts";
 
 type OtherTypeCounts = OutputOf<"documents.otherTypes">;
 
-const ICONS: Record<OtherType, LucideIcon> = {
-  "small-picture": ShapesIcon,
-  pdf: FileTextIcon,
-  image: ImageIcon,
-  spreadsheet: TableIcon,
-  archive: ArchiveIcon,
-  other: FileIcon,
+const ICONS: Record<OtherType, IconName> = {
+  "small-picture": "shapes",
+  pdf: "text",
+  image: "image",
+  spreadsheet: "sheet",
+  archive: "zip",
+  other: "doc",
 };
 
 function OtherTypes({
@@ -47,7 +39,6 @@ function OtherTypes({
       </h2>
       <ul className="m-0 flex list-none flex-col p-0">
         {shown.map((type) => {
-          const Icon = ICONS[type];
           const small = type === "small-picture";
           return (
             <li
@@ -60,7 +51,7 @@ function OtherTypes({
                   small ? "bg-pick-soft text-pick-ink" : "bg-ink-5 text-ink-2",
                 )}
               >
-                <Icon aria-hidden="true" className="size-4" />
+                <Icon name={ICONS[type]} className="size-4" />
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-body font-medium">

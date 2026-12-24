@@ -1,8 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import { MonthStrip, MonthStripMark } from "@pochimail/ui/components/month-strip";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ChevronRightIcon } from "lucide-react";
 import { useId } from "react";
 import { markText } from "./documents-copy.ts";
 import { type IssuerRow as Issuer, monthsOf } from "./documents-view.ts";
@@ -90,7 +90,7 @@ export function IssuerRow({
         onSave={onSave}
         t={t}
       />
-      <ChevronRightIcon aria-hidden="true" className="size-4 text-ink-3" />
+      <Icon name="chev" className="size-4 text-ink-3" />
     </li>
   );
 }
