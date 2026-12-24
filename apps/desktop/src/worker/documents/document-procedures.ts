@@ -192,6 +192,7 @@ export const composeDocumentProcedures = (deps: {
     ...createDocumentLibraryProcedures({
       workspaceId,
       files: new ListDocumentFiles({ catalog: documents.catalog, source }),
+      store: documents.store,
       duplicates: new ListDuplicates({ catalog: documents.catalog }),
       index,
       otherTypes: new ListOtherTypes({ catalog: documents.catalog }),

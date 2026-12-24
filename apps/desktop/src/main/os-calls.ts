@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve } from "node:path";
+import { gmailMessageSchema, gmailMessageUrl } from "#shared/gmail-message.ts";
 import { isGmailSearchUrl } from "#shared/gmail-search.ts";
 import {
   chosenFolderSchema,
@@ -7,6 +7,8 @@ import {
   osChannels,
 } from "#shared/os-calls.ts";
 import { type IpcHandle, onlyFromAppPage } from "./ipc-guard.ts";
+import type { OsScope } from "./os-scope.ts";
+import { realSavedPath } from "./saved-path.ts";
 
 export type OsCallDeps = {
   ipc: { handle: IpcHandle };
@@ -14,16 +16,10 @@ export type OsCallDeps = {
   showItemInFolder: (path: string) => void;
   chooseFolder: () => Promise<string | null>;
   isAppUrl: (url: string) => boolean;
-  appDataDirs: () => string[];
-};
-
-const isInside = (root: string, path: string): boolean => {
-  const rel = relative(resolve(root), resolve(path));
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  scope: () => OsScope;
 };
 
 export const registerOsCalls = (deps: OsCallDeps): void => {
-  const pickedFolders = new Set<string>();
   const guarded = onlyFromAppPage(deps.isAppUrl);
 
   deps.ipc.handle(
@@ -39,22 +35,24 @@ export const registerOsCalls = (deps: OsCallDeps): void => {
     }),
   );
   deps.ipc.handle(
+    osChannels.openGmailMessage,
+    guarded((raw) => {
+      const message = gmailMessageSchema.parse(raw);
+      const account = message.account.toLowerCase();
+      if (!deps.scope().gmailAccounts.some((known) => known.toLowerCase() === account))
+        throw new Error("os call refused: not a connected Gmail account");
+      return deps.openExternal(gmailMessageUrl(message));
+    }),
+  );
+  deps.ipc.handle(
     osChannels.showInFinder,
-    guarded((rawPath) => {
+    guarded(async (rawPath) => {
       const path = folderPathSchema.parse(rawPath);
-      const allowed = [...pickedFolders, ...deps.appDataDirs()].some((root) =>
-        isInside(root, path),
-      );
-      if (!allowed) throw new Error("os call refused: path was not chosen by the user");
-      deps.showItemInFolder(path);
+      deps.showItemInFolder(await realSavedPath(deps.scope().folders, path));
     }),
   );
   deps.ipc.handle(
     osChannels.chooseFolder,
-    guarded(async () => {
-      const folder = chosenFolderSchema.parse(await deps.chooseFolder());
-      if (folder !== null) pickedFolders.add(folder);
-      return folder;
-    }),
+    guarded(async () => chosenFolderSchema.parse(await deps.chooseFolder())),
   );
 };

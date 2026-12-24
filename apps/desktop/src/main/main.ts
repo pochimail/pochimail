@@ -26,6 +26,7 @@ import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
 import { hostEnvironments } from "./host-env.ts";
 import { registerOsCalls } from "./os-calls.ts";
+import { createOsScope } from "./os-scope.ts";
 import { createSecretVault, type SecretVault } from "./secret-vault.ts";
 import {
   hardenWebContents,
@@ -108,6 +109,7 @@ const processStorageGate = (): StorageGate => {
 const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
 const { demoEnv, workerEnv } = hostEnvironments(demo, process.env, app.getPath("userData"));
 
+const osScope = createOsScope();
 let workerLifecycle: WorkerLifecycle<BrowserWindow> | undefined;
 const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
   workerLifecycle ??= createWorkerLifecycle({
@@ -130,6 +132,7 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
             Notification.isSupported() ? new Notification(content) : undefined,
           osLocale: localeFromLanguages(app.getPreferredSystemLanguages()),
           openScreen,
+          receiveOsScope: osScope.receive,
         },
         worker,
         window,
@@ -227,7 +230,7 @@ if (holdsLock)
       showItemInFolder: (path) => shell.showItemInFolder(path),
       chooseFolder,
       isAppUrl: appUrl,
-      appDataDirs: () => [app.getPath("userData")],
+      scope: osScope.current,
     });
     registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), isAppUrl: appUrl });
     registerWindowChrome({ ipc: ipcMain, isAppUrl: appUrl, platform: process.platform, windows });

@@ -5,6 +5,7 @@ export const osChannels = {
   showInFinder: "os:show-in-finder",
   chooseFolder: "os:choose-folder",
   openGmailSearch: "os:open-gmail-search",
+  openGmailMessage: "os:open-gmail-message",
 } as const;
 
 const mailAppSchemes = new Set(["mailto:", "message:"]);

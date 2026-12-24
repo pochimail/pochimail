@@ -50,6 +50,7 @@ export const documentsQueries = {
             name: z.string().max(1000).nullable(),
             duplicates: count,
             saved: z.boolean(),
+            path: z.string().max(4096).nullable(),
           }),
         )
         .max(FILE_PAGE_SIZE * 12),

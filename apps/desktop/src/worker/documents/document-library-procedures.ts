@@ -1,7 +1,13 @@
+import { join } from "node:path";
+import { parseDocumentId } from "@pochimail/documents/model/saved-document";
 import type { CatalogFilter } from "@pochimail/documents/ports/attachment-catalog";
+import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
 import type { HideSmallPictures } from "@pochimail/documents/use-cases/hide-small-pictures";
 import type { IndexAttachments } from "@pochimail/documents/use-cases/index-attachments";
-import type { ListDocumentFiles } from "@pochimail/documents/use-cases/list-document-files";
+import type {
+  DocumentFile,
+  ListDocumentFiles,
+} from "@pochimail/documents/use-cases/list-document-files";
 import {
   DUPLICATE_PAGE_SIZE,
   type ListDuplicates,
@@ -25,6 +31,7 @@ type Procedures = Pick<
 export interface LibraryDeps {
   readonly workspaceId: WorkspaceId;
   readonly files: Pick<ListDocumentFiles, "execute">;
+  readonly store: Pick<SavedDocumentStore, "get">;
   readonly duplicates: Pick<ListDuplicates, "execute">;
   readonly index: Pick<IndexAttachments, "execute">;
   readonly otherTypes: Pick<ListOtherTypes, "execute">;
@@ -47,6 +54,14 @@ const FILE_PAGE_BUDGET_MS = 5_000;
 export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
   const { workspaceId } = deps;
   const live = () => new AbortController().signal;
+  const savedPathOf = async (file: DocumentFile): Promise<string | null> => {
+    const key = file.saved ? parseDocumentId(file.id) : null;
+    if (key === null) return null;
+    const found = await deps.store.get(workspaceId, { accountId: file.accountId, ...key });
+    if (!found.ok) throw found.error;
+    const document = found.value;
+    return document?.path == null ? null : join(document.destination, document.path);
+  };
   return {
     "documents.files": async (input) => {
       const page = await deps.files.execute(
@@ -61,7 +76,9 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       if (!page.ok) throw page.error;
       return {
         nextOffset: page.value.nextOffset,
-        files: [...page.value.files],
+        files: await Promise.all(
+          page.value.files.map(async (file) => ({ ...file, path: await savedPathOf(file) })),
+        ),
       };
     },
     "documents.duplicates": async ({ accountIds, offset }) => {

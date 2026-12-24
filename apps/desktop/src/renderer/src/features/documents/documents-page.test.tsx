@@ -17,7 +17,10 @@ vi.mock("./render-thumbnail.ts", () => ({
 
 configure({ asyncUtilTimeout: 5000 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(window, "pochimail");
+});
 
 type Kinds = OutputOf<"documents.kinds">;
 type Kind = Kinds["kinds"][number];
@@ -62,7 +65,7 @@ const issuer = (domain: string, over: Partial<Issuer> = {}): Issuer => ({
 type DocumentFile = OutputOf<"documents.files">["files"][number];
 
 const file = (domain: string, receivedAt: string, over: Partial<DocumentFile> = {}) => ({
-  id: `${domain}-${receivedAt}/1`,
+  id: `${domain.slice(0, 2)}${receivedAt.slice(5, 7)}/1`,
   accountId: "a1",
   kind: "invoice" as const,
   domain,
@@ -73,12 +76,17 @@ const file = (domain: string, receivedAt: string, over: Partial<DocumentFile> = 
   name: null,
   duplicates: 0,
   saved: false,
+  path: null,
   ...over,
 });
 
 const FILES: readonly DocumentFile[] = [
   file("harbor.example", "2026-11-12T09:00:00.000Z"),
-  file("harbor.example", "2026-10-11T09:00:00.000Z", { saved: true, duplicates: 1 }),
+  file("harbor.example", "2026-10-11T09:00:00.000Z", {
+    saved: true,
+    duplicates: 1,
+    path: "/finance/harbor.pdf",
+  }),
   file("atlas.example", "2026-03-02T09:00:00.000Z", {
     saved: true,
     mimeType: "image/png",
@@ -129,7 +137,13 @@ const setup = (options: Setup = {}) => {
       "accounts.list": () =>
         options.accounts === false
           ? []
-          : [{ id: "a1", provider: options.provider ?? "google", displayName: "Account" }],
+          : [
+              {
+                id: "a1",
+                provider: options.provider ?? "google",
+                displayName: "owner@example.test",
+              },
+            ],
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -456,6 +470,37 @@ describe("documents screen", () => {
     const atlas = await screen.findByRole("complementary", { name: "Atlas Water" });
     await vi.waitFor(() => expect(atlas.querySelector("img")).not.toBeNull());
     expect(within(atlas).getByText("84 kB · received Mar 2 · saved")).toBeTruthy();
+  });
+
+  // Guards: a saved file with no way to it, an unsaved one offering a folder, or a failure that stays silent.
+  it("shows a saved file in its folder, opens a file's message in Gmail, and says when it can't", async () => {
+    const user = userEvent.setup();
+    const showInFinder = vi.fn(async () => Promise.reject(new Error("moved")));
+    const openGmailMessage = vi.fn(async () => undefined);
+    const onOpenScreen = () => () => undefined;
+    Object.assign(window, { pochimail: { showInFinder, openGmailMessage, onOpenScreen } });
+    setup();
+    const details = await screen.findByRole("complementary", { name: "Harbor Energy" });
+    expect(await within(details).findAllByRole("button", { name: "Open in Gmail" })).toHaveLength(
+      2,
+    );
+    await user.click(within(details).getByRole("button", { name: "Show in folder" }));
+    expect(showInFinder).toHaveBeenCalledWith("/finance/harbor.pdf");
+    expect(await screen.findByText(/I couldn’t show that file/)).toBeTruthy();
+    const [first] = within(details).getAllByRole("button", { name: "Open in Gmail" });
+    await user.click(first as HTMLElement);
+    expect(openGmailMessage).toHaveBeenCalledWith({
+      account: "owner@example.test",
+      messageId: "ha11",
+    });
+  });
+
+  // Guards: a Gmail button on a mailbox that is not Gmail.
+  it("offers no Gmail link for another provider", async () => {
+    setup({ provider: "microsoft" });
+    const details = await screen.findByRole("complementary", { name: "Harbor Energy" });
+    await within(details).findByRole("button", { name: "Show in folder" });
+    expect(within(details).queryByRole("button", { name: "Open in Gmail" })).toBeNull();
   });
 
   // Guards: a folder that is gone looking fine, saves started into it, or Choose again choosing for the wrong kind.
