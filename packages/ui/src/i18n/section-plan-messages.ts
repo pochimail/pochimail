@@ -35,6 +35,14 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.undo": { text: "Undo", params: [] },
+    "section.undone": {
+      text: "Undone: {moved, plural, one {# email is back where it was} other {# emails are back where they were}}.{unsubscribed, plural, =0 {} one { You stay unsubscribed from # sender.} other { You stay unsubscribed from # senders.}}",
+      params: ["moved", "unsubscribed"],
+    },
+    "section.undo.partly": {
+      text: "I couldn’t undo all of it. Activity shows what changed.",
+      params: [],
+    },
     "section.sender.none": {
       text: "I left this sender’s emails alone: they are protected.",
       params: [],
@@ -83,6 +91,14 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.undo": { text: "Annuler", params: [] },
+    "section.undone": {
+      text: "Annulé : {moved, plural, one {# email est revenu à sa place} other {# emails sont revenus à leur place}}.{unsubscribed, plural, =0 {} one { Vous restez désabonné de # expéditeur.} other { Vous restez désabonné de # expéditeurs.}}",
+      params: ["moved", "unsubscribed"],
+    },
+    "section.undo.partly": {
+      text: "Je n’ai pas pu tout annuler. Activité montre ce qui a changé.",
+      params: [],
+    },
     "section.sender.none": {
       text: "J’ai laissé les emails de cet expéditeur tels quels : ils sont protégés.",
       params: [],
@@ -128,6 +144,14 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.undo": { text: "元に戻す", params: [] },
+    "section.undone": {
+      text: "元に戻しました：{moved, number}件は元の場所にあります。{unsubscribed, plural, =0 {} other {#人の送信者の配信停止はそのままです。}}",
+      params: ["moved", "unsubscribed"],
+    },
+    "section.undo.partly": {
+      text: "すべては元に戻せませんでした。変更内容はアクティビティで確認できます。",
+      params: [],
+    },
     "section.sender.none": {
       text: "この送信者のメールは保護されているため、そのままにしました。",
       params: [],

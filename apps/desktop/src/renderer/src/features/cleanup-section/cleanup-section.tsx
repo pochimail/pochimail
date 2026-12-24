@@ -24,7 +24,7 @@ import {
   summarize,
 } from "./section-plan.ts";
 import { SectionStatus } from "./section-status.tsx";
-import { OpenedSender } from "./sender-panel.tsx";
+import { OpenedSender, usePanelPlace } from "./sender-panel.tsx";
 import { useSectionActions } from "./use-section-actions.ts";
 import { useOutsideTotals, useSectionData } from "./use-section-data.ts";
 import { FIRST_UNFOLDED, GROUP_ORDER, useGroupPages, walkedRows } from "./use-section-groups.ts";
@@ -34,6 +34,10 @@ import { useSendersReady } from "./use-senders-ready.ts";
 
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
   row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);
+
+// Behind a sheet the list cannot be seen, so the keys stay on the sender it shows.
+const keyedRows = (walked: readonly SectionRow[], covering: SectionRow | null) =>
+  covering === null ? walked : [covering];
 
 const emailsOf = (totals: SectionTotals | undefined): number =>
   totals === undefined
@@ -90,8 +94,10 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const busy = actions.apply.isPending;
   const locked = busy || senders.preparing;
   const emails = emailsOf(totals);
+  const { columnsRef, inSheet } = usePanelPlace();
+  const openedNow = latestOf(loaded, opened);
   const keys = useSectionKeys({
-    rows: walkedRows(groups, unfolded),
+    rows: keyedRows(walkedRows(groups, unfolded), inSheet ? openedNow : null),
     plan: {
       pick: shaped.pick,
       choose: shaped.choose,
@@ -121,7 +127,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
       />
     );
   const { plan } = shaped;
-  const openedNow = latestOf(loaded, opened);
   const summary = outside.sure === undefined ? null : summarize(plan, totals, outside.sure, type);
   const confirm = (counted: PlanSummary) => {
     actions.undo.reset();
@@ -148,14 +153,16 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
           busy={busy}
           senders={senders}
           outcome={outcome}
-          undone={actions.undo.isSuccess}
+          undo={actions.undo.data}
           onUndo={actions.undo.mutate}
           t={t}
         />
         <fieldset disabled={locked} className="contents">
           <div
+            ref={columnsRef}
+            data-slot="section-columns"
             className={cn(
-              "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6",
+              "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 [--sender-panel:sheet] @desktop:[--sender-panel:beside]",
               opened !== null && "@desktop:grid-cols-[minmax(0,1fr)_20rem]",
             )}
           >
@@ -191,6 +198,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               type={type}
               decisionOf={shaped.decisionOf}
               onDecide={shaped.decide}
+              inSheet={inSheet}
               onClose={() => setOpened(null)}
               onLeft={(row) => {
                 shaped.forget(rowKey(row));

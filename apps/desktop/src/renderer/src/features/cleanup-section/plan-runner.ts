@@ -9,6 +9,8 @@ export interface PlanOutcome {
   readonly left: number;
   readonly batchIds: readonly string[];
   readonly done: readonly string[];
+  /** Applied unsubscribe actions in the run's batch: an Undo cannot take those back. */
+  readonly unsubscribeActions: number;
   readonly failed: boolean;
 }
 
@@ -16,6 +18,7 @@ type Kind = Exclude<Decision, "keep">;
 type Tally = {
   moved: number;
   unsubscribed: number;
+  unsubscribeActions: number;
   kept: number;
   left: number;
   batchIds: string[];
@@ -32,6 +35,7 @@ export function planRunner(
   const tally: Tally = {
     moved: 0,
     unsubscribed: 0,
+    unsubscribeActions: 0,
     kept: 0,
     left: 0,
     batchIds: [],
@@ -53,8 +57,10 @@ export function planRunner(
       ...(includeProtected ? { includeProtected: true as const } : {}),
     });
     tally.left += answer.refused + answer.failed;
-    if (kind === "unsubscribe") tally.unsubscribed += answer.applied;
-    else {
+    if (kind === "unsubscribe") {
+      tally.unsubscribed += answer.applied;
+      if (answer.applied > 0) tally.unsubscribeActions += 1;
+    } else {
       tally.moved += answer.applied + answer.queued;
       onMoved(answer.applied + answer.queued);
       if (answer.applied > 0 && !tally.batchIds.includes(answer.batchId))

@@ -17,7 +17,6 @@ export const reviewListMessages = {
       params: ["count"],
     },
     "review.action.label": { text: "Add to a topic", params: [] },
-    "review.label.none": { text: "No topics yet", params: [] },
     "review.done.label": {
       text: "Added {count, plural, one {# email} other {# emails}} to the topic",
       params: ["count"],
@@ -41,7 +40,6 @@ export const reviewListMessages = {
       params: ["count"],
     },
     "review.action.label": { text: "Ajouter à un sujet", params: [] },
-    "review.label.none": { text: "Aucun sujet pour l’instant", params: [] },
     "review.done.label": {
       text: "{count, plural, one {# email ajouté} other {# emails ajoutés}} au sujet",
       params: ["count"],
@@ -65,7 +63,6 @@ export const reviewListMessages = {
       params: ["count"],
     },
     "review.action.label": { text: "トピックに追加", params: [] },
-    "review.label.none": { text: "トピックはまだありません", params: [] },
     "review.done.label": { text: "{count, number} 件をトピックに追加しました", params: ["count"] },
   },
 } as const;
