@@ -101,9 +101,7 @@ export function readingOf(
       read: scan.processed,
       toGo: scan.total === null ? null : Math.max(0, scan.total - scan.processed),
     };
-  return failure === undefined
-    ? { state: "reading", read: 0, toGo: null }
-    : { state: "stopped", reason: failure.reason };
+  return failure === undefined ? null : { state: "stopped", reason: failure.reason };
 }
 
 export const holdsMoves = (

@@ -5,13 +5,13 @@ import { useState } from "react";
 import { useAccountStates } from "#renderer/lib/account-states.ts";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { useScanFailure } from "#renderer/lib/scan-failure.ts";
 import { justChecked } from "#renderer/lib/scan-line-view.ts";
 import { useSeenProgress } from "#renderer/lib/scan-status.tsx";
 import { Still } from "#renderer/lib/still.tsx";
 import { useNow } from "#renderer/lib/use-now.ts";
+import { useScanLine } from "#renderer/lib/use-scan-line.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
-import { alongsideOf, type MastheadAction, mastheadView } from "./masthead-view.ts";
+import { alongsideOf, failedCheck, type MastheadAction, mastheadView } from "./masthead-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
 import { OverviewContent } from "./overview-content.tsx";
 import { OverviewMasthead } from "./overview-masthead.tsx";
@@ -36,15 +36,16 @@ export function OverviewPage() {
       total: progress[item.id]?.event.total ?? null,
     })),
   );
+  const line = useScanLine(accountIds);
   const { overview, view, today, moves, retry, sorted, scan } = useToday(
     account,
     accountIds,
     loaded,
     alongside !== undefined,
+    line.stopped,
   );
   const signedOut = useSignedOut(accountIds);
   const reconnect = useReconnect();
-  const failure = useScanFailure();
   const now = useNow();
   const [sheet, setSheet] = useState<AttentionFilter | null>(null);
   const scope =
@@ -56,7 +57,8 @@ export function OverviewPage() {
     today &&
     mastheadView(today, {
       paused: scan.paused ? { read: scan.processed, total: scan.total } : undefined,
-      offline: failure?.reason === "offline",
+      offline: line.view.status === "offline",
+      failed: failedCheck(line),
       signedOut: lost && { accountId: lost.id, name: lost.displayName },
       alongside,
       check: scan.active ? "running" : checked,
@@ -72,6 +74,7 @@ export function OverviewPage() {
   const act = (action: MastheadAction) => {
     if (action.kind === "open") open(action.target);
     else if (action.kind === "signIn") void reconnect(action.accountId);
+    else if (action.kind === "retry") line.act();
     else void scan.resume();
   };
   const sheetItem =
@@ -94,6 +97,7 @@ export function OverviewPage() {
             t={t}
             onRetry={retry}
             onConnect={() => void navigate({ to: "/connect" })}
+            stopped={line}
           />
           {view === "content" && today !== undefined && overview.data !== undefined && (
             <OverviewContent

@@ -1,6 +1,7 @@
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { AccountState } from "#renderer/lib/account-states.ts";
+import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
 import { headlineCopy } from "./plan-copy.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
 
@@ -45,6 +46,7 @@ export const alongsideTitle = (alongside: Alongside, read: number, t: T): string
 export type MastheadView =
   | { readonly kind: "paused"; readonly read: number; readonly total: number | null }
   | { readonly kind: "offline" }
+  | { readonly kind: "failed"; readonly words: string; readonly retryable: boolean }
   | { readonly kind: "signedOut"; readonly accountId: string; readonly name: string }
   | { readonly kind: "alongside"; readonly alongside: Alongside }
   | {
@@ -56,16 +58,26 @@ export type MastheadView =
 export type MastheadContext = {
   readonly paused: { readonly read: number; readonly total: number | null } | undefined;
   readonly offline: boolean;
+  readonly failed: { readonly words: string; readonly retryable: boolean } | undefined;
   readonly signedOut: { readonly accountId: string; readonly name: string } | undefined;
   readonly alongside: Alongside | undefined;
   readonly check: "running" | "done" | undefined;
 };
+
+export const failedCheck = (line: {
+  readonly view: ScanLineView;
+  readonly words: string;
+}): MastheadContext["failed"] =>
+  line.view.status === "error"
+    ? { words: line.words, retryable: line.view.action === "retry" }
+    : undefined;
 
 export const mastheadView = (today: Today, context: MastheadContext): MastheadView => {
   if (context.paused !== undefined) return { kind: "paused", ...context.paused };
   if (context.offline) return { kind: "offline" };
   if (context.signedOut !== undefined && today.lead?.id !== "waiting")
     return { kind: "signedOut", ...context.signedOut };
+  if (context.failed !== undefined) return { kind: "failed", ...context.failed };
   if (context.alongside !== undefined) return { kind: "alongside", alongside: context.alongside };
   return { kind: "today", today, check: context.check };
 };
@@ -76,6 +88,8 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
       return "sleepy";
     case "offline":
       return "offline";
+    case "failed":
+      return "idle";
     case "signedOut":
       return "signedOut";
     case "alongside":
@@ -93,7 +107,8 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
 export type MastheadAction =
   | { readonly kind: "open"; readonly label: string; readonly target: PlanItem }
   | { readonly kind: "signIn"; readonly label: string; readonly accountId: string }
-  | { readonly kind: "resume"; readonly label: string };
+  | { readonly kind: "resume"; readonly label: string }
+  | { readonly kind: "retry"; readonly label: string };
 
 export type MastheadCopy = {
   readonly title: string;
@@ -119,6 +134,13 @@ export const mastheadCopy = (view: MastheadView, t: T): MastheadCopy => {
         title: t("overview.mast.offline.title"),
         detail: t("overview.mast.offline.detail"),
         action: undefined,
+        note: undefined,
+      };
+    case "failed":
+      return {
+        title: t("scan.stopped.title"),
+        detail: view.words,
+        action: view.retryable ? { kind: "retry", label: t("overview.retry") } : undefined,
         note: undefined,
       };
     case "signedOut":

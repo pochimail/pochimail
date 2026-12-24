@@ -10,9 +10,11 @@ export type ScanLineWords =
   | { kind: "never" }
   | { kind: "checked"; at: number }
   | { kind: "done"; at: number; fresh: number }
+  | { kind: "checking" }
   | { kind: "reading" }
   | { kind: "paused" }
   | { kind: "offline" }
+  | { kind: "waiting"; until: number }
   | { kind: "failed"; reason: Exclude<ScanFailureReason, "offline"> };
 
 export type ScanLineView = {
@@ -31,6 +33,7 @@ type ScanLineInput = {
     lastRun: LastRun | null;
   };
   failure: ScanFailure | undefined;
+  checking: boolean;
   now: number;
   fresh: number;
   canStart: boolean;
@@ -50,7 +53,18 @@ const liveView = ({ paused, processed, total }: ScanLineInput["scan"]): ScanLine
         action: "pause",
       };
 
-const failureView = (reason: ScanFailureReason, canReconnect: boolean): ScanLineView => {
+const failureView = (
+  { reason, resumeAt }: ScanFailure,
+  now: number,
+  canReconnect: boolean,
+): ScanLineView => {
+  if (reason === "rate-limited" && resumeAt !== undefined && resumeAt > now)
+    return {
+      status: "error",
+      words: { kind: "waiting", until: resumeAt },
+      count: null,
+      action: "retry",
+    };
   if (reason === "offline")
     return { status: "offline", words: { kind: "offline" }, count: null, action: "retry" };
   const reconnect = canReconnect ? "reconnect" : null;
@@ -65,15 +79,18 @@ const failureView = (reason: ScanFailureReason, canReconnect: boolean): ScanLine
 export function scanLineView({
   scan,
   failure,
+  checking,
   now,
   fresh,
   canStart,
   canReconnect,
 }: ScanLineInput): ScanLineView {
   if (scan.active) return liveView(scan);
+  if (checking)
+    return { status: "scanning", words: { kind: "checking" }, count: null, action: null };
   const { lastRun } = scan;
   if (failure !== undefined && (lastRun === null || lastRun.at < failure.at))
-    return failureView(failure.reason, canReconnect);
+    return failureView(failure, now, canReconnect);
   const check = canStart ? "scan" : null;
   if (lastRun === null)
     return { status: "idle", words: { kind: "never" }, count: null, action: check };

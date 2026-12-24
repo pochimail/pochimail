@@ -15,6 +15,7 @@ const CATEGORIES_EVERY_MS = 2000;
 
 type ScanState = {
   readonly jobs: readonly ScanJob[];
+  readonly known: boolean;
   readonly lastRun: LastRun | null;
   readonly progress: Readonly<Record<string, SeenProgress>>;
 };
@@ -24,6 +25,7 @@ const ScanStateContext = createContext<ScanState | undefined>(undefined);
 type ScanAction = () => Promise<void>;
 
 export type ScanStatus = {
+  readonly known: boolean;
   readonly active: boolean;
   readonly paused: boolean;
   readonly percent: number;
@@ -109,6 +111,7 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ScanState>(
     () => ({
       jobs: jobs.data ?? [],
+      known: jobs.data !== undefined,
       lastRun: latestRun(finished, stored, digest.data?.generatedAt),
       progress,
     }),
@@ -151,6 +154,7 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
       .finally(() => void queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus }));
 
   return {
+    known: state.known,
     lastRun: state.lastRun,
     active: live.length > 0,
     paused: live.some((job) => job.status === "paused"),

@@ -27,3 +27,10 @@ export async function resumeScansAfterOffline(client: RpcClient): Promise<void> 
       ),
   );
 }
+
+export async function checkMailAtLaunch(client: RpcClient): Promise<void> {
+  const { results } = await client.call("sync.now", {});
+  for (const { accountId, result } of results)
+    if (result.status === "offline")
+      recordScanFailure("offline", accountId, { afterFirstRead: true });
+}

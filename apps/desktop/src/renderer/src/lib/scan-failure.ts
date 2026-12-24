@@ -7,7 +7,12 @@ export type ScanFailureReason =
   | "model-unavailable"
   | "unknown";
 
-export type ScanFailure = { readonly reason: ScanFailureReason; readonly at: number };
+export type ScanFailure = {
+  readonly reason: ScanFailureReason;
+  readonly at: number;
+  readonly resumeAt?: number | undefined;
+  readonly afterFirstRead: boolean;
+};
 
 type AccountFailures = Readonly<Record<string, ScanFailure>>;
 
@@ -24,8 +29,12 @@ const publish = (next: AccountFailures) => {
   for (const listener of listeners) listener();
 };
 
-export const recordScanFailure = (reason: ScanFailureReason, accountId: string): void =>
-  publish({ ...failures, [accountId]: { reason, at: Date.now() } });
+export const recordScanFailure = (
+  reason: ScanFailureReason,
+  accountId: string,
+  { resumeAt, afterFirstRead = false }: Partial<ScanFailure> = {},
+): void =>
+  publish({ ...failures, [accountId]: { reason, at: Date.now(), resumeAt, afterFirstRead } });
 
 export const clearScanFailure = (accountIds?: readonly string[]): void =>
   publish(

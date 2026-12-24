@@ -83,11 +83,9 @@ describe("readingOf", () => {
     expect(readingOf({ ...scan, total: null }, undefined, true)).toMatchObject({ toGo: null });
   });
 
-  // Guards: an account added after another finished, offering moves from its partial read or before its first job exists
-  it("holds the moves while any account has not finished its first read, even before its job starts", () => {
-    const waiting = readingOf({ ...scan, active: false, processed: 0 }, undefined, true);
-    expect(waiting).toEqual({ state: "reading", read: 0, toGo: null });
-    expect(holdsMoves(waiting)).toBe(true);
+  // Guards: "reading" said when nothing is, for a first read that was interrupted or never began.
+  it("claims no read while no scan runs and none has failed", () => {
+    expect(readingOf({ ...scan, active: false, processed: 0 }, undefined, true)).toBeNull();
   });
 
   // Guards: a routine check of new mail that hides the moves of a mailbox already read
@@ -97,7 +95,11 @@ describe("readingOf", () => {
 
   // Guards: a first read that failed and leaves Clean up locked with no word of why
   it("names a stopped first read and holds no move", () => {
-    const stopped = readingOf({ ...scan, active: false }, { reason: "auth-expired", at: 2 }, true);
+    const stopped = readingOf(
+      { ...scan, active: false },
+      { reason: "auth-expired", at: 2, afterFirstRead: false },
+      true,
+    );
     expect(stopped).toEqual({ state: "stopped", reason: "auth-expired" });
     expect(holdsMoves(stopped)).toBe(false);
   });

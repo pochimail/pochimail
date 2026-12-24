@@ -44,26 +44,25 @@ export function SenderMore({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" disabled={busy}>
-            {t("review.action.label")}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {topics.length === 0 && (
-            <DropdownMenuItem disabled>{t("review.label.none")}</DropdownMenuItem>
-          )}
-          {topics.map((topic) => (
-            <DropdownMenuItem
-              key={topic.id}
-              onSelect={() => label.mutate({ row, name: topic.name })}
-            >
-              {topic.name}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {topics.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" disabled={busy}>
+              {t("review.action.label")}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {topics.map((topic) => (
+              <DropdownMenuItem
+                key={topic.id}
+                onSelect={() => label.mutate({ row, name: topic.name })}
+              >
+                {topic.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }

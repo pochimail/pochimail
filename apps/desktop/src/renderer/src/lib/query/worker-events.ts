@@ -15,7 +15,7 @@ export type AccountEvent = Extract<
 type AppEventHandlers = {
   readonly registry: OptimisticActionRegistry;
   readonly onMailboxChanged: () => void;
-  readonly onScanFailed: (reason: ScanFailureReason, accountId: string) => void;
+  readonly onScanFailed: (reason: ScanFailureReason, accountId: string, resumeAt?: number) => void;
   readonly onScanEnded: () => void;
   readonly onDigestReady: () => void;
   readonly onAccountChanged: (event: AccountEvent) => void;
@@ -42,7 +42,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
       handlers.onMailboxChanged();
       break;
     case "ScanFailed":
-      handlers.onScanFailed(event.reason, event.accountId);
+      handlers.onScanFailed(event.reason, event.accountId, event.resumeAt);
       handlers.onScanEnded();
       break;
     case "ScanCancelled":
@@ -68,7 +68,7 @@ const dispatchAppEvent = (event: EventOf<"app.events">, handlers: AppEventHandle
 export const subscribeAppEvents = (
   client: RpcClient,
   registry: OptimisticActionRegistry,
-  onScanFailed: (reason: ScanFailureReason, accountId: string) => void = () => {},
+  onScanFailed: AppEventHandlers["onScanFailed"] = () => {},
   onMailboxChanged: () => void = () => {},
   onScanEnded: () => void = () => {},
   onDigestReady: () => void = () => {},

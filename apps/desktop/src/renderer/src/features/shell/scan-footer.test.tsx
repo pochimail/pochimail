@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { clearScanFailure } from "#renderer/lib/scan-failure.ts";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -12,6 +12,7 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   clearScanFailure();
   window.localStorage.clear();
 });
@@ -29,6 +30,10 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
     calls: [] as string[],
     failStart: false,
     failStatus: false,
+    checks: 0,
+    checkResults: [] as OutputOf<"sync.now">["results"],
+    release: undefined as (() => void) | undefined,
+    holdStart: false,
     emitters: new Map<string, ((event: EventOf<"scan.progress">) => void)[]>(),
     listeners: [] as ((event: EventOf<"app.events">) => void)[],
     appEvents: (event: EventOf<"app.events">) => {
@@ -67,9 +72,17 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
         if (state.failStatus) throw new Error("down");
         return state.jobs.filter((job) => asked.includes(job.accountId));
       },
-      "scan.start": ({ accountId }) => {
+      "sync.now": () => {
+        state.checks++;
+        return { results: state.checkResults };
+      },
+      "scan.start": async ({ accountId }) => {
         state.calls.push(`start:${accountId}`);
         if (state.failStart) throw new Error("down");
+        if (state.holdStart)
+          await new Promise<void>((resolve) => {
+            state.release = resolve;
+          });
         return { jobId: `job-${accountId}` };
       },
       "accounts.reconnect": ({ accountId }) => {
@@ -145,6 +158,71 @@ const inLine = () => {
   return within(found);
 };
 
+describe("the check at launch and what the page says", () => {
+  // Guards: a first read interrupted before a relaunch, never looked at again until the next poll.
+  it("asks the worker to check every account once", async () => {
+    const state = setup();
+    await waitFor(() => expect(state.checks).toBe(1));
+  });
+
+  // Guards: a launch with no connection that looks like any other launch.
+  it("says offline when the launch check finds no connection", async () => {
+    const state = setup();
+    state.checkResults = [{ accountId: "a1", result: { status: "offline" } }];
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+  });
+
+  // Guards: "the read stopped before the end" said of a mailbox already read, offline at launch.
+  it("calls no read stopped when only the launch check of a read account is offline", async () => {
+    const state = setup([], ["a1"], undefined, "/cleanup");
+    state.checkResults = [{ accountId: "a1", result: { status: "offline" } }];
+    await waitFor(() => expect(statusOf()).toBe("offline"));
+    expect(screen.queryByText("The read stopped before the end.")).toBeNull();
+  });
+
+  // Guards: a Retry that shows nothing while the worker has not answered.
+  it("says it is checking until a retry is answered", async () => {
+    const state = setup();
+    state.holdStart = true;
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "unknown" });
+    await userEvent.setup().click(await screen.findByRole("button", { name: /^Retry/ }));
+    await waitFor(() => expect(inLine().getByRole("status").textContent).toBe("Checking…"));
+    state.release?.();
+  });
+
+  // Guards: at a narrow width, a failed scan that is only an icon in the sidebar.
+  it("says the failure in the page when the sidebar has no room for words", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly report: ResizeObserverCallback) {}
+        observe() {
+          this.report(
+            [{ contentRect: { width: 720 } } as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const state = setup();
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    state.appEvents({
+      type: "ScanFailed",
+      accountId: "a1",
+      reason: "rate-limited",
+      resumeAt: Date.now() + 3_600_000,
+    });
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="status-line"]')?.textContent).toContain(
+        "asked me to slow down. I can go on after",
+      ),
+    );
+  });
+});
+
 describe("scan status line", () => {
   it("offers Check now with the platform's shortcut and starts every account (guards a scan that starts only the first account)", async () => {
     // Guards: a footer without Check now, a shortcut label of another platform, or a check that starts one account.
@@ -193,7 +271,7 @@ describe("scan status line", () => {
       undefined,
       "/settings?account=a1",
     );
-    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    await screen.findByRole("button", { name: "Pause" });
     expect(document.querySelectorAll('[data-slot="scan-progress"]')).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(state.calls).toEqual(["pause:job-a2"]));
@@ -207,7 +285,7 @@ describe("scan status line", () => {
       undefined,
       "/settings?account=a1",
     );
-    await waitFor(() => expect(statusOf()).toBe("scanning"));
+    await screen.findByRole("button", { name: "Pause" });
     fireEvent.keyDown(window, { key: "r", ctrlKey: true });
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
   });
