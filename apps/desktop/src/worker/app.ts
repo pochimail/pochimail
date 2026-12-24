@@ -27,6 +27,7 @@ import type { SettingsStore } from "#shared/settings.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
+import { wireRules } from "./cleanup/run-rules.ts";
 import { wireCleanup } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
 import {
@@ -102,7 +103,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   wireAccounts({ bus, adapters });
   wireNotifications({ bus, settings, workspaceId, adapters });
   const { classifier, limited, learning } = wireClassifier({ uow, workspaceId, clock, adapters });
-  const cleanup = wireCleanup({ bus, uow, clock, workspaceId, flush, adapters });
+  const cleanup = wireCleanup({ bus, uow, clock, workspaceId, flush, settings, adapters });
   const scans = wireScans({ uow, workspaceId, clock, classifier, limited, flush, adapters });
   let announce: (event: EventOf<"app.events">) => void = () => {};
   const { syncs, stopPolling, connectivity } = wireSync({
@@ -132,6 +133,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
   const base = createHandlers({
     workspaceId,
+    now: () => clock.now(),
     listAccounts: new ListAccounts({ uow }),
     getOverview: new GetOverview({ uow, clock }),
     types: new CountTypes({ uow }),
@@ -145,6 +147,25 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
   announce = base.emitAppEvent;
   const ids = { next: (prefix: string) => `${prefix}_${crypto.randomUUID()}` };
+  const applying = {
+    workspaceId,
+    clock,
+    ids,
+    uow,
+    onQueued: connectivity.offline,
+    providerFor: adapters.providerFor,
+  };
+  const rules = wireRules({
+    ...applying,
+    bus,
+    settings,
+    scans,
+    signals,
+    flush,
+    ready: cleanup.recovery,
+    timer: adapters.timer,
+    logger: adapters.logger,
+  });
   const documents = composeDocumentProcedures({
     adapters,
     settings,
@@ -157,15 +178,10 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     procedures: {
       ...base.procedures,
       ...createCleanupProcedures({
-        workspaceId,
-        clock,
-        ids,
-        uow,
+        ...applying,
         propose: cleanup.propose,
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
         flush,
-        onQueued: connectivity.offline,
-        providerFor: adapters.providerFor,
       }),
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow, clock }),
@@ -198,11 +214,12 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       await cleanup.recovery;
       await syncs.idle();
       await Promise.all([scans.idle(), signals.idle()]);
+      await rules.idle();
     },
     accountConnected: (accountId) => syncs.reconnected(accountId),
     stop: async () => {
       stopPolling();
-      await Promise.all([syncs.stop(), signals.stop()]);
+      await Promise.all([syncs.stop(), signals.stop(), rules.stop()]);
     },
   };
 }

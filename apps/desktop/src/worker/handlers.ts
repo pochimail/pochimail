@@ -17,6 +17,7 @@ import type { ManageSettings } from "./common/manage-settings.ts";
 
 export interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
+  readonly now: () => Date;
   readonly listAccounts: ListAccounts;
   readonly getOverview: GetOverview;
   readonly types: CountTypes;
@@ -145,6 +146,9 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId)),
         ),
       "settings.get": async () => unwrapOrThrow(await deps.settings.get(workspaceId)),
+      "settings.acceptRule": async ({ type }) => {
+        unwrapOrThrow(await deps.settings.acceptRule(workspaceId, type, deps.now()));
+      },
       "settings.update": async (patch) => {
         unwrapOrThrow(await deps.settings.update(workspaceId, patch));
       },

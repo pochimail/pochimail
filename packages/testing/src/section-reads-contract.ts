@@ -4,7 +4,7 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { ACCOUNT_1, makeIncomingMessage, WS_A } from "./fixtures.ts";
+import { ACCOUNT_1, makeActionLog, makeIncomingMessage, WS_A } from "./fixtures.ts";
 import { type UnitOfWorkHarness, writeThrough as write } from "./unit-of-work-contract.ts";
 
 type H = UnitOfWorkHarness;
@@ -254,6 +254,39 @@ const sectionChecks: readonly Check<H>[] = [
       expect(picked).toEqual(["msg-2", "msg-1"]);
     },
   ),
+  // Guards: an unattended run reaching mail that is under its confidence, outside its window or already in the action log.
+  check("messageIdsOfConfidence with unattended limits leaves all of that out", async (h) => {
+    await seed(h);
+    const receivedAt = (n: number) => makeIncomingMessage(n).receivedAt;
+    const ofRule = async (over: Partial<Record<"after" | "until", string>> = {}, min = 0.9) =>
+      unwrap(
+        await h.uow.reads.mailboxFacts.messageIdsOfConfidence(WS_A, ACCOUNT_1, {
+          ...SECTION,
+          confidence: "sure",
+          except: [],
+          limit: 100,
+          unattended: {
+            receivedAfter: over.after ?? receivedAt(0),
+            receivedUntil: over.until ?? receivedAt(9),
+            minConfidence: min,
+          },
+        }),
+      );
+    expect(await ofRule()).toEqual(["msg-9", "msg-2", "msg-1"]);
+    expect(await ofRule({}, 0.91)).toEqual([]);
+    expect(await ofRule({ after: receivedAt(1), until: receivedAt(2) })).toEqual(["msg-2"]);
+    await write(h, async (tx) => {
+      await tx.repositories.actionLog.append(makeActionLog(1, { outcome: "applied" }));
+      await tx.repositories.actionLog.append(
+        makeActionLog(2, {
+          outcome: "undone",
+          command: { kind: "unarchive", messageIds: [id(1)] },
+          inverse: { kind: "archive", messageIds: [id(1)] },
+        }),
+      );
+    });
+    expect(await ofRule()).toEqual(["msg-9", "msg-2"]);
+  }),
 ];
 
 export function sectionReadsContract(make: () => H | Promise<H>): void {

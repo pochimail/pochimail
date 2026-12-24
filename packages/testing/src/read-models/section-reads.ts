@@ -1,11 +1,34 @@
 import { SENDER_CONFIDENCES } from "@pochimail/cleanup/policies/sender-confidence";
-import type { ConfidenceTotals, SectionReads } from "@pochimail/cleanup/ports/section-reads";
+import type {
+  ConfidenceTotals,
+  SectionReads,
+  UnattendedLimits,
+} from "@pochimail/cleanup/ports/section-reads";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import { byText, type Data } from "../in-memory-store-data.ts";
+import type { Message } from "@pochimail/mailbox/model/message";
+import { byText, type Data, key } from "../in-memory-store-data.ts";
 import { decided, domainOf, groupKey, groupsOf, isActionable } from "./sender-groups.ts";
 
 const WEEK = 7 * 86_400_000;
+
+function unattendedTest(d: Data, ws: string, only: UnattendedLimits | undefined) {
+  if (only === undefined) return () => true;
+  const logged = new Set<string>(
+    [...d.actionLog.values()]
+      .filter((entry) => entry.workspaceId === ws)
+      .flatMap((entry) => entry.command.messageIds),
+  );
+  return (m: Message) => {
+    const received = Date.parse(m.receivedAt);
+    return (
+      (d.derived.get(key(ws, m.id))?.confidence ?? 0) >= only.minConfidence &&
+      received > Date.parse(only.receivedAfter) &&
+      received <= Date.parse(only.receivedUntil) &&
+      !logged.has(m.id)
+    );
+  };
+}
 
 export function sectionReadsOver(data: () => Data): SectionReads {
   return {
@@ -55,6 +78,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
           .filter((g) => g.confidence === q.confidence)
           .map((g) => g.key),
       );
+      const mayAct = unattendedTest(d, ws, q.unattended);
       return ok(
         decided(d, ws, accountId, q.category)
           .filter((m) => {
@@ -63,7 +87,8 @@ export function sectionReadsOver(data: () => Data): SectionReads {
               keys.has(k) &&
               !q.except.includes(k) &&
               !q.except.includes(`s:${m.senderHash}`) &&
-              isActionable(d, ws, m, q.protectingSignals)
+              isActionable(d, ws, m, q.protectingSignals) &&
+              mayAct(m)
             );
           })
           .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id))

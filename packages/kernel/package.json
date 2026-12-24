@@ -5,6 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
+    "./cleanable": "./src/cleanable.ts",
     "./clock": "./src/clock.ts",
     "./confidence": "./src/confidence.ts",
     "./common": "./src/common.ts",

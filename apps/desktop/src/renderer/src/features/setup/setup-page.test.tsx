@@ -107,7 +107,7 @@ const harness = (opts: Options = {}) => {
         calls.push("settings.update");
         patches.push(patch);
         saved = {
-          rules: patch.rules ?? saved.rules,
+          rules: saved.rules,
           capabilities: patch.capabilities ?? saved.capabilities,
         };
         return undefined;

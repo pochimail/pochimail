@@ -15,6 +15,7 @@ import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 const DAY_MS = 86_400_000;
 
 export interface SignalRefresh {
+  refresh(accountId: AccountId): Promise<boolean>;
   idle(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -35,9 +36,9 @@ export function wireSignals(options: {
     pause: yieldToEventLoop,
   });
   const cancel = createCancelSource();
-  const running = new Map<AccountId, Promise<void>>();
+  const running = new Map<AccountId, Promise<boolean>>();
 
-  const run = (accountId: AccountId): Promise<void> => {
+  const run = (accountId: AccountId): Promise<boolean> => {
     const live = running.get(accountId);
     if (live) return live;
     const started = (async () => {
@@ -45,8 +46,10 @@ export function wireSignals(options: {
         const done = await refresh.execute({ workspaceId, accountId }, cancel.signal);
         if (!done.ok && done.error.code !== "operation.cancelled")
           logger.error("signals not refreshed", { code: done.error.code });
+        return done.ok;
       } catch (cause) {
         logger.error(`signals not refreshed (${errorName(cause)})`, { code: "storage.failed" });
+        return false;
       }
     })().finally(() => running.delete(accountId));
     running.set(accountId, started);
@@ -69,6 +72,7 @@ export function wireSignals(options: {
   const first = everyAccount();
 
   return {
+    refresh: run,
     idle: async () => {
       await first;
       await Promise.all(running.values());

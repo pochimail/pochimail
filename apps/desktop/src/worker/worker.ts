@@ -151,6 +151,10 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
     procedures: {
       ...demo.procedures,
       "accounts.list": list,
+      "sync.now": async (input) =>
+        (await list()).length > 0
+          ? ((await demo.procedures["sync.now"]?.(input)) ?? { results: [] })
+          : { results: [] },
       "app.state": async () => ({
         status: "ready" as const,
         hasConnectedAccount: (await list()).length > 0,

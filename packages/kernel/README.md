@@ -5,12 +5,13 @@ Shared package.
 The few types every domain needs to speak the same language, and nothing more.
 
 ## Owns
-- The `UNSURE_BELOW` confidence under which a classifier answer is unsure and the email protected (ADR 0012).
+- `UNSURE_BELOW`: under it an answer is unsure and the email protected (ADR 0012).
+- `CLEANABLE_LABELS`: types a move or rule covers.
 - `Result`, `Clock`, `IdGenerator`, async and cancel types, `Page`.
 - Branded ids (workspace, account, message, thread, topic); zod schemas for them and addresses.
 - `PROVIDER_KINDS`: the mail providers an account row and the network layer both name.
 - The base domain error plus storage, not-found, invalid-state and provider failures, and the `ERROR_CODES` registry (the one cross-domain list: the logger and every adapter must recognise a code).
-- The event envelope, `defineEvent` and the `EventSink` port; generic contract helpers under `./testing/*`.
+- The event envelope, `defineEvent`, `EventSink`; contract helpers under `./testing/*`.
 
 ## May import
 `zod`.

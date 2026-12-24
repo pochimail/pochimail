@@ -1,3 +1,4 @@
+import { CLEANABLE_LABELS } from "@pochimail/kernel/cleanable";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
@@ -17,7 +18,7 @@ import {
   type Suggestion,
   SuggestionId,
 } from "../model/suggestion.ts";
-import { CLEANABLE_LABELS, PROTECTING_SIGNALS } from "../policies/labels.ts";
+import { PROTECTING_SIGNALS } from "../policies/labels.ts";
 import type {
   DecisionFact,
   MailboxFacts,
