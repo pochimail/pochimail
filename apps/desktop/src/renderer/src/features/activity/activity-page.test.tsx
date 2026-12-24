@@ -259,4 +259,37 @@ describe("activity screen", () => {
     await waitFor(() => expect(screen.queryByText(/couldn’t refresh your activity/)).toBeNull());
     expect(screen.getByText("Archived 2 emails")).toBeTruthy();
   });
+
+  // Guards: an Undo that claims an unsubscribe was undone, or "you stay unsubscribed" where none was sent.
+  it("says you stay unsubscribed only for batches whose unsubscribe was sent", async () => {
+    const done = { kind: "archive", outcome: "undone", undo: "unavailable" } as const;
+    setup([
+      entry({ ...done, actionId: "act-1", unsubscribed: 2 }),
+      entry({ actionId: "act-2", kind: "trash", unsubscribed: 1, undoFailed: true }),
+      entry({ actionId: "act-3", kind: "unsubscribe", undo: "irreversible" }),
+      entry({ ...done, actionId: "act-4" }),
+    ]);
+    expect(
+      await screen.findByText("Undone. The emails are back. You stay unsubscribed."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Undo didn’t finish: some emails may not have moved back. You stay unsubscribed. Try Undo again.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("I sent one-click requests. This can’t be undone.")).toBeTruthy();
+    expect(screen.getAllByText("Undone. They are back where they were.")).toHaveLength(1);
+    expect(screen.getByText(/until Gmail clears it/)).toBeTruthy();
+  });
+
+  // Guards: an Undo toast that lets an unsubscribe pass for undone.
+  it("says after Undo that you stay unsubscribed", async () => {
+    setup([entry({ actionId: "act-1", kind: "archive", messageCount: 49, unsubscribed: 2 })]);
+    await userEvent.click(await screen.findByRole("button", { name: "Undo archive" }));
+    expect(
+      await screen.findByText(
+        "Put back 49 emails. They’re where they were before. You stay unsubscribed.",
+      ),
+    ).toBeTruthy();
+  });
 });

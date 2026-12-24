@@ -62,7 +62,10 @@ export function ActivityPage() {
     mutationFn: (entry: ActivityEntry) => client.call("cleanup.undo", undoTarget(entry)),
     onSuccess: (result, entry) => {
       if (result.failed > 0) toast.error(t("activity.undoFailed"));
-      else if (result.undone > 0) toast(t("activity.putBack", { count: entry.changedCount }));
+      else if (result.undone > 0) {
+        const key = entry.unsubscribed > 0 ? "activity.putBack.unsubscribed" : "activity.putBack";
+        toast(t(key, { count: entry.changedCount }));
+      }
     },
     onError: () => toast.error(t("activity.undoFailed")),
     onSettled: () => {
