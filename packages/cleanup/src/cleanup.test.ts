@@ -71,7 +71,7 @@ describe("GetOverview", () => {
     const overview = unwrap(
       await new GetOverview({ uow: cleanup.uow, clock: fakeClock() }).execute(WS_A, ACCOUNT_1),
     );
-    expect([overview.waiting, overview.deadlines, overview.important]).toEqual([1, 1, 2]);
+    expect([overview.waiting, overview.deadlines, overview.important]).toEqual([1, 1, 1]);
     expect(overview.toReview).toBe(3);
   });
 

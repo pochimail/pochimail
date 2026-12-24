@@ -60,12 +60,12 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, one {# email mentions a deadline} other {# emails mention a deadline}}",
+      text: "{count, plural, one {# sender mentions a deadline} other {# senders mention a deadline}}",
       params: ["count"],
     },
     "overview.deadlines.detail": { text: "Dates I found in your emails", params: [] },
     "overview.important.title": {
-      text: "{count, plural, one {# email is from someone you often reply to} other {# emails are from people you often reply to}}",
+      text: "{count, plural, one {# sender is someone you often reply to} other {# senders are people you often reply to}}",
       params: ["count"],
     },
     "overview.important.detail": { text: "I never include them in a cleanup", params: [] },
@@ -142,12 +142,12 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, one {# email mentionne une échéance} other {# emails mentionnent une échéance}}",
+      text: "{count, plural, one {# expéditeur mentionne une échéance} other {# expéditeurs mentionnent une échéance}}",
       params: ["count"],
     },
     "overview.deadlines.detail": { text: "Des dates repérées dans vos emails", params: [] },
     "overview.important.title": {
-      text: "{count, plural, one {# email d’une personne à qui vous répondez souvent} other {# emails de personnes à qui vous répondez souvent}}",
+      text: "{count, plural, one {# expéditeur à qui vous répondez souvent} other {# expéditeurs à qui vous répondez souvent}}",
       params: ["count"],
     },
     "overview.important.detail": {
@@ -221,12 +221,12 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, other {#件のメールに期限があります}}",
+      text: "{count, plural, other {#件の送信者のメールに期限があります}}",
       params: ["count"],
     },
     "overview.deadlines.detail": { text: "メールの中で見つけた日付です", params: [] },
     "overview.important.title": {
-      text: "{count, plural, other {#件がよく返信する相手からのメールです}}",
+      text: "{count, plural, other {よく返信する送信者が#件あります}}",
       params: ["count"],
     },
     "overview.important.detail": { text: "整理の対象には含めません", params: [] },

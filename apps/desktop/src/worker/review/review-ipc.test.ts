@@ -210,17 +210,15 @@ describe("review lists over the real IPC layer", () => {
     const overview = await client.call("overview.get", {});
     const listed = async (review: "waiting" | "deadlines" | "important") => {
       const senders = new Set<string>();
-      let emails = 0;
       for (const type of EMAIL_TYPES) {
         const page = await client.call("review.senders", { accountIds: [ACCOUNT], type, review });
         for (const item of page.items) senders.add(item.senderKey);
-        emails += page.total;
       }
-      return { senders: senders.size, emails };
+      return senders.size;
     };
-    expect((await listed("waiting")).senders).toBe(overview.waiting);
-    expect((await listed("deadlines")).emails).toBe(overview.deadlines);
-    expect((await listed("important")).emails).toBe(overview.important);
+    expect(await listed("waiting")).toBe(overview.waiting);
+    expect(await listed("deadlines")).toBe(overview.deadlines);
+    expect(await listed("important")).toBe(overview.important);
     for (const type of ["newsletter", "promotion", "notification"] as const) {
       const { sure } = await client.call("review.section", { accountIds: [ACCOUNT], type });
       const page = await client.call("review.senders", {

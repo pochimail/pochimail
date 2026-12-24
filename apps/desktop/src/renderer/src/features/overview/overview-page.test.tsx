@@ -348,8 +348,8 @@ describe("one screen", () => {
       .getAllByRole("listitem")
       .map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toContain("1 email mentions a deadline");
-    expect(rows[1]).toContain("2 emails are from people you often reply to");
+    expect(rows[0]).toContain("1 sender mentions a deadline");
+    expect(rows[1]).toContain("2 senders are people you often reply to");
     expect(rows[2]).toContain("Leave 12 newsletters you never open");
     expect(rows[3]).toContain("Archive 120 alert emails");
     expect(rows[3]).toContain("3 MB");
@@ -365,7 +365,7 @@ describe("one screen", () => {
     const row = newsletters.closest("li") as HTMLElement;
     expect(row.textContent).toContain("Archive 300 newsletter emails you never open");
     expect(row.querySelector('[data-icon="archive"]')).not.toBeNull();
-    expect(rowButton("1 email mentions a deadline").textContent).toBe("See deadlines");
+    expect(rowButton("1 sender mentions a deadline").textContent).toBe("See deadlines");
     expect(rowButton("Archive 120 alert emails").textContent).toBe("Review 1 sender");
   });
 
@@ -578,8 +578,8 @@ describe("one screen", () => {
     await screen.findByText(WAITING);
     const sheets: readonly (readonly [() => HTMLElement, string])[] = [
       [() => voice().getByRole("button", { name: "See who" }), "Waiting on you"],
-      [() => rowButton("1 email mentions a deadline"), "Deadlines"],
-      [() => rowButton("2 emails are from people you often reply to"), "Important people"],
+      [() => rowButton("1 sender mentions a deadline"), "Deadlines"],
+      [() => rowButton("2 senders are people you often reply to"), "Important people"],
     ];
     for (const [button, title] of sheets) {
       await user.click(button());

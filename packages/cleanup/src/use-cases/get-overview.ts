@@ -3,7 +3,6 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import { ATTENTION_SIGNALS_BY_FILTER } from "../policies/review-filters.ts";
 import { oldestWaitingDays } from "../policies/waiting-age.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
@@ -61,9 +60,7 @@ export class GetOverview {
       figures.totalSize += row.totalSize;
       figures.mailboxSize += row.mailboxSize;
     }
-    const { signals, waiting, toReview, oldestWaitingAt } = attention.value;
-    const deadlines = signals[ATTENTION_SIGNALS_BY_FILTER.deadlines] ?? 0;
-    const important = signals[ATTENTION_SIGNALS_BY_FILTER.important] ?? 0;
+    const { waiting, deadlines, important, toReview, oldestWaitingAt } = attention.value;
     return ok({
       scanned,
       toReview,
