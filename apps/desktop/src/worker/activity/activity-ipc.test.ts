@@ -134,6 +134,26 @@ describe("activity over the real IPC layer", () => {
     close();
   });
 
+  // Guards: Activity saying "you stay unsubscribed" after a request that was never sent.
+  it("counts no sender as left when the unsubscribe of a batch failed", async () => {
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const request = {
+      accountId: ACCOUNT,
+      messageIds: pick.ids.slice(0, 1),
+      batchId: "batch_failed-unsubscribe",
+      confirmed: true as const,
+    };
+    spy.refuseNext = true;
+    await client.call("cleanup.apply", { ...request, kind: "unsubscribe" });
+    await client.call("cleanup.apply", { ...request, kind: "archive" });
+    expect(spy.calls).toEqual(["unsubscribe", "archive"]);
+    const [latest] = (await client.call("activity.list", { limit: 200 })).entries;
+    expect(latest).toMatchObject({ kind: "archive", outcome: "applied", unsubscribed: 0 });
+    close();
+  });
+
   it("entries survive a restart and those of a removed account have no undo (guards a log that forgets or offers an impossible undo)", async () => {
     // Guards: a log held in memory, or an Undo that would reach a provider for an account that is gone.
     const { adapters, spy } = await makeAdapters();

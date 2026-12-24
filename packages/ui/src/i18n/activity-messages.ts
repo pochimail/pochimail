@@ -29,7 +29,7 @@ export const activityMessages = {
     },
     "activity.subtitle": { text: "Everything I did, and what you can undo", params: [] },
     "activity.intro": {
-      text: "Deleted emails stay in the Trash until Gmail or Outlook clears it, about 30 days. Undo brings them back while they are still there.",
+      text: "Deleted emails stay in the Trash until Gmail clears it, about 30 days. Undo brings them back while they are still there.",
       params: [],
     },
     "activity.today": { text: "Today", params: [] },
@@ -131,7 +131,7 @@ export const activityMessages = {
       params: [],
     },
     "activity.intro": {
-      text: "Les emails supprimés restent dans la corbeille jusqu’à ce que Gmail ou Outlook la vide, environ 30 jours. Annuler les remet tant qu’ils y sont.",
+      text: "Les emails supprimés restent dans la corbeille jusqu’à ce que Gmail la vide, environ 30 jours. Annuler les remet tant qu’ils y sont.",
       params: [],
     },
     "activity.today": { text: "Aujourd’hui", params: [] },
@@ -224,7 +224,7 @@ export const activityMessages = {
     "activity.days.day": { text: "{count, plural, other {#件}}", params: ["count"] },
     "activity.subtitle": { text: "実行した内容と、元に戻せるもの", params: [] },
     "activity.intro": {
-      text: "削除したメールは、GmailやOutlookが空にするまで（約30日間）ゴミ箱に残ります。残っている間は元に戻せます。",
+      text: "削除したメールは、Gmailが空にするまで（約30日間）ゴミ箱に残ります。残っている間は元に戻せます。",
       params: [],
     },
     "activity.today": { text: "今日", params: [] },
