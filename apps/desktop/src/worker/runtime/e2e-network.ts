@@ -1,4 +1,5 @@
 import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
+import { causeName } from "#shared/cause-name.ts";
 import { e2eSeam } from "#shared/e2e-seam.ts";
 import type { AccountsRuntimeOptions } from "./accounts-runtime.ts";
 
@@ -34,6 +35,9 @@ export const e2eOpenBrowser = (
   return async (url) => {
     const consent = await fetch(url, { redirect: "manual" });
     const location = consent.headers.get("location");
-    if (location !== null) void fetch(location).catch(() => undefined);
+    if (location !== null)
+      void fetch(location).catch((cause: unknown) => {
+        console.warn(`e2e consent redirect failed (${causeName(cause)})`);
+      });
   };
 };

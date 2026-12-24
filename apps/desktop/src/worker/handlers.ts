@@ -116,21 +116,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         );
         return { ...overview, cleanable: [...overview.cleanable] };
       },
-      "review.get": async (input) => {
-        const account =
-          input.accountId === undefined ? undefined : unwrapOrThrow(AccountId(input.accountId));
-        const overview = unwrapOrThrow(await deps.getOverview.execute(workspaceId, account));
-        const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
-        const hasAccount = accounts.some((item) => account === undefined || item.id === account);
-        return {
-          toReview: overview.toReview,
-          waiting: overview.waiting,
-          deadlines: overview.deadlines,
-          important: overview.important,
-          cleanable: [...overview.cleanable],
-          noAccount: !hasAccount,
-        };
-      },
       "mailbox.types": async ({ accountIds }) => {
         return unwrapOrThrow(
           await deps.types.execute(

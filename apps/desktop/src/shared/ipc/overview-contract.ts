@@ -4,7 +4,7 @@ import { MAILBOX_MONTHS, MONTH_FORMAT } from "@pochimail/cleanup/policies/mailbo
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
-export const cleanableSchema = z
+const cleanableSchema = z
   .array(
     z.object({
       category: z.enum(CLEANABLE_LABELS),
