@@ -1,7 +1,7 @@
 # Architecture
 
 ## Overview
-Pochimail is an Electron app. It connects to Gmail with OAuth (Outlook comes in v1.2), syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
+Pochimail is an Electron app. It connects to Gmail with OAuth, syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
 
 ## Layout
 - `apps/`: products (`desktop`, `cli`, `website`). Apps compose packages; nothing imports an app.
@@ -32,7 +32,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 | Process | Does |
 |---|---|
 | renderer | React UI, sandboxed; talks to the worker through `apps/desktop/src/shared` |
-| preload | typed calls only; no Node, no secrets |
+| preload | `requestWorkerPort`, `openMailAppLink`, `openGmailSearch`, `openGmailMessage`, `showInFinder`, `chooseFolder`, `onOpenScreen`, `setWindowTheme`, `updates`, `storage` |
 | main | windows, OS, keychain, supervision; tells the worker the power state and shows its notifications (one-way messages) |
 | worker | runs domains, workflows, pipeline and adapters |
 | model host | local inference |

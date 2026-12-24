@@ -20,3 +20,6 @@ Each provider adds an adapter, a sign-in flow, recorded fixtures, network hosts 
 
 ## Alternatives considered
 - IMAP in v1: rejected for scope; it delays the first usable release.
+
+## Amendment 2026-12-12
+Outlook and IMAP move from v1.1 to v1.2, with the download page ([#442](https://github.com/pochimail/pochimail/issues/442)). v1.1 is now Footprint ([#426](https://github.com/pochimail/pochimail/issues/426)).

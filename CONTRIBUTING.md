@@ -26,7 +26,7 @@ Never put real email, addresses or secrets anywhere in the repository.
 ## Writing an issue
 Use a template: Task, Bug or Owner task (only the maintainer can do it). Blank issues are off.
 - Title: `<Area>: <outcome>`, short, no internal codes or version tags.
-- Labels: one `type:*`, one `area:*`, one version (`v1`, `v1.1`); add `p0`/`p1`, `blocked` or `needs-design` when true. `epic` only on a tracking checklist that links issues.
+- Labels: one `type:*`, one `area:*`, one version (`v1`, `v1.1`, `v1.2`, `v1.3` or `post-v1`); add `p0`/`p1`, `blocked` or `needs-design` when true. `epic` only on a tracking checklist that links issues.
 - One issue is one outcome for one PR. More than one PR: split. Two issues for one outcome: close one as a duplicate with a comment that links the other.
 - Branches are `<type>/<issue>-<slug>`; PRs say `Fixes #n` or `Refs #n`.
 
