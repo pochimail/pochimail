@@ -1,11 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { activityStartedQuery } from "#renderer/lib/query/activity-query.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { overviewMailboxQuery } from "#renderer/lib/query/overview-queries.ts";
+import { overviewMailboxQuery, scopeInput } from "#renderer/lib/query/overview-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-
-const scopeInput = (accountId: string | undefined): { accountId?: string } =>
-  accountId === undefined ? {} : { accountId };
 
 export function useOverviewQuery(accountId: string | undefined) {
   const client = useWorkerClient();
