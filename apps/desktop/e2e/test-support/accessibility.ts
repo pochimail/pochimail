@@ -97,16 +97,17 @@ const focusedElement = (page: Page) =>
 
 export async function expectKeyboardFocus(page: Page, where: string): Promise<void> {
   const hidden: string[] = [];
-  let stops = 0;
-  for (; stops < 80; stops += 1) {
+  let reached = 0;
+  for (let press = 0; press < 80; press += 1) {
     await page.keyboard.press("Tab");
     const focused = await focusedElement(page);
     if (focused === "again") break;
     if (focused === null) continue;
+    reached += 1;
     if (!focused.visible) hidden.push(focused.name);
     if ((await page.locator(OPEN_TOOLTIP).count()) > 0)
       await expectAccessible(page, `${where}, tooltip of ${focused.name}`, OPEN_TOOLTIP);
   }
-  expect.soft(stops, `${where}: Tab reaches a control`).toBeGreaterThan(0);
+  expect.soft(reached, `${where}: Tab reaches a control`).toBeGreaterThan(0);
   expect.soft(hidden, `${where}: focus is visible`).toEqual([]);
 }
