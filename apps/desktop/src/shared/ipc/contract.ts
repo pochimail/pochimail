@@ -8,7 +8,7 @@ import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
 import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
-import { cleanableSchema, overviewQueries } from "./overview-contract.ts";
+import { overviewQueries } from "./overview-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
@@ -44,17 +44,6 @@ const queries = {
       )
       .max(100),
   },
-  "review.get": {
-    input: z.object({ accountId: accountId.optional() }),
-    output: z.object({
-      toReview: count,
-      waiting: count,
-      deadlines: count,
-      important: count,
-      cleanable: cleanableSchema,
-      noAccount: z.boolean(),
-    }),
-  },
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
@@ -77,7 +66,6 @@ const queries = {
       theme: themeSchema.optional(),
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
-      summaryShown: z.boolean().optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
       documentFolders: documentFoldersSchema.optional(),
     }),
@@ -164,7 +152,6 @@ const mutations = {
       theme: themeSchema.optional(),
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
-      summaryShown: z.boolean().optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
     }),
     output: z.undefined(),

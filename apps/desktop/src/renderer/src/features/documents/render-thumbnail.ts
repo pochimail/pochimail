@@ -30,6 +30,6 @@ let queue: Promise<unknown> = Promise.resolve();
 
 export function renderThumbnail(bytes: Uint8Array, width: number): Promise<string> {
   const run = queue.then(() => renderImage(bytes, width));
-  queue = run.catch(() => undefined);
+  queue = Promise.allSettled([run]);
   return run;
 }

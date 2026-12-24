@@ -65,7 +65,6 @@ export class ManageSettings {
       theme: patch.theme ?? current.theme,
       locale: patch.locale !== undefined ? patch.locale : current.locale,
       tidyCadence: patch.tidyCadence ?? current.tidyCadence,
-      summaryShown: patch.summaryShown ?? current.summaryShown,
       aiModel: patch.aiModel !== undefined ? patch.aiModel : current.aiModel,
       documentLayout:
         patch.documentLayout !== undefined ? patch.documentLayout : current.documentLayout,
