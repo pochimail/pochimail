@@ -12,7 +12,7 @@ The design system in code, on shadcn/ui. Components render from props alone.
 - `assets/`: fonts, brand (see `TRADEMARKS.md`). `pnpm brand` (`scripts/build-brand.ts`) generates every brand and desktop icon from Pochi; never edit them by hand.
 
 ## May import
-Its own files and its npm dependencies (Radix, CVA, Motion, sonner, lucide). Nothing from `@pochimail/*` (enforced: ui-is-presentational).
+Its own files and its npm dependencies (Radix, CVA, Motion, sonner). Nothing from `@pochimail/*` (enforced: ui-is-presentational).
 
 ## Must not contain
 - Domain types, IPC calls, data fetching or app state: pass plain props.

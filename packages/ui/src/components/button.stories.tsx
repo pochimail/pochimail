@@ -1,6 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ArrowRightIcon } from "lucide-react";
 
 const meta = {
   title: "Components/Button",
@@ -22,10 +22,15 @@ export const WithIcon: Story = {
   render: (args) => (
     <Button {...args}>
       Review
-      <ArrowRightIcon />
+      <Icon name="chev" />
     </Button>
   ),
 };
-export const Icon: Story = {
-  args: { size: "icon", variant: "secondary", "aria-label": "Next", children: <ArrowRightIcon /> },
+export const IconOnly: Story = {
+  args: {
+    size: "icon",
+    variant: "secondary",
+    "aria-label": "Next",
+    children: <Icon name="chev" />,
+  },
 };

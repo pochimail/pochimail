@@ -1,6 +1,6 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { ObjectIcon, type ObjectName } from "@pochimail/ui/illustrations/object-icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import { Check } from "lucide-react";
 import * as React from "react";
 
 type NextUpProps = Omit<React.ComponentProps<"section">, "title"> & { title: React.ReactNode };
@@ -51,7 +51,7 @@ function NextUpStep({ object, state, title, description, className, ...props }: 
         <p className="m-0 flex flex-wrap items-center gap-1 text-ui font-semibold">
           {state === "done" ? (
             <span className="flex min-w-0 items-center gap-1">
-              <Check aria-hidden className="size-3.5 shrink-0 text-pick-ink" />
+              <Icon name="check" className="text-pick-ink" />
               {title}
             </span>
           ) : (

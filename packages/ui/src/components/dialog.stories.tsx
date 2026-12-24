@@ -9,10 +9,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@pochimail/ui/components/dialog";
+import { Icon } from "@pochimail/ui/components/icon";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { XIcon } from "lucide-react";
 
 const meta = {
   title: "Components/Dialog",
@@ -39,7 +39,7 @@ const meta = {
           data-slot="dialog-close"
           className="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
         >
-          <XIcon />
+          <Icon name="x" />
           <span className="sr-only">{t("action.close")}</span>
         </DialogClose>
       </DialogContent>

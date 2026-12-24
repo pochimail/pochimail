@@ -42,10 +42,30 @@ const GLYPHS = {
   },
   back: { lines: <path d="M15 6l-6 6 6 6" />, size: 16, stroke: 2 },
   check: { lines: <path d="M5 12l5 5 9-10" />, size: 16, stroke: 2.2 },
+  cal: {
+    lines: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4" />
+      </>
+    ),
+    plane: "M3 5h18v5H3z",
+  },
+  chev: { lines: <path d="M9 6l6 6-6 6" />, size: 16, stroke: 2 },
   clip: {
     lines: (
       <path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" />
     ),
+  },
+  contract: {
+    lines: (
+      <>
+        <path d="M6 3h8l4 4v14H6z" />
+        <path d="M14 3v4h4" />
+        <path d="M9 17c1-3 2.5-3 2.5-1s1.5 1 2-.5 1 0 1.5.5" />
+      </>
+    ),
+    plane: "M14 3v4h4z",
   },
   doc: {
     lines: (
@@ -65,6 +85,16 @@ const GLYPHS = {
         <path d="M11 12l9-9M17 6l3 3" />
       </>
     ),
+  },
+  lock: {
+    lines: (
+      <>
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </>
+    ),
+    size: 14,
+    stroke: 2,
   },
   news: {
     lines: (
@@ -143,6 +173,38 @@ const GLYPHS = {
       </>
     ),
   },
+  sheet: {
+    lines: (
+      <>
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M4 9h16M4 15h16M10 3v18" />
+      </>
+    ),
+  },
+  stamp: {
+    lines: (
+      <>
+        <path d="M5 4h14v16H5z" strokeDasharray="2 2.2" />
+        <path d="M8 13l3-3 2 2 3-3" />
+      </>
+    ),
+    size: 12,
+    stroke: 2,
+  },
+  trash: {
+    lines: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+    plane: "M12 7h6l-1 13h-5z",
+  },
+  unsub: {
+    lines: (
+      <>
+        <path d="M4 6h16v12H4z" />
+        <path d="M4 7l8 6 8-6" />
+        <path d="M3 21L21 3" />
+      </>
+    ),
+    plane: "M4 7l8 6 8-6V6H4z",
+  },
   warn: {
     lines: (
       <>
@@ -153,6 +215,7 @@ const GLYPHS = {
     size: 16,
     stroke: 2,
   },
+  x: { lines: <path d="M6 6l12 12M18 6L6 18" />, size: 16, stroke: 2 },
 } satisfies Record<string, Glyph>;
 
 type IconName = keyof typeof GLYPHS;
