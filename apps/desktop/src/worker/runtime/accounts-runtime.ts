@@ -186,6 +186,7 @@ export const createAccountsRuntime = (
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
     emit: app.emitAppEvent,
+    logger: options.logger,
     workspaceId: LOCAL_WORKSPACE,
     uow,
     removeAccount: new RemoveAccount({ uow, secrets: start.secrets, revoker, clock }),

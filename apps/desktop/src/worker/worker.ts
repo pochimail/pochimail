@@ -1,5 +1,6 @@
 import { createLogger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
+import { causeName } from "#shared/cause-name.ts";
 import {
   DEMO_PACED_PAGE_SIZE,
   demoDocuments,
@@ -44,7 +45,11 @@ const requestShutdown = (): void => {
   const close = closeDatabase;
   closeDatabase = undefined;
   const closed = close?.() ?? Promise.resolve();
-  void closed.catch(() => undefined).then(() => process.parentPort.postMessage(DATABASE_CLOSED));
+  void closed
+    .catch((cause: unknown) => {
+      logger.error(`database did not close (${causeName(cause)})`);
+    })
+    .then(() => process.parentPort.postMessage(DATABASE_CLOSED));
 };
 
 const modelHost = createModelHostClient({ timer });
@@ -237,8 +242,8 @@ const handlers: Promise<Handlers> =
             demoSignedOut(process.env.POCHIMAIL_DEMO_SIGNED_OUT),
           ),
         )
-        .catch(() => {
-          logger.error("demo data failed to load", { operation: "start" });
+        .catch((cause: unknown) => {
+          logger.error(`demo data failed to load (${causeName(cause)})`, { operation: "start" });
           return emptyHandlers;
         });
 

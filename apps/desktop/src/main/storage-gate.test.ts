@@ -10,6 +10,17 @@ import type { KeyVault } from "./storage-key.ts";
 
 vi.setConfig({ testTimeout: 60_000 });
 
+const disk = vi.hoisted(() => ({ fails: false }));
+vi.mock("./atomic-write.ts", async (original) => {
+  const real = await original<typeof import("./atomic-write.ts")>();
+  return {
+    writeFileAtomic: (...args: Parameters<typeof real.writeFileAtomic>) => {
+      if (disk.fails) throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
+      real.writeFileAtomic(...args);
+    },
+  };
+});
+
 const PASSPHRASE = "correct horse battery staple";
 const WRONG = "wrong horse battery staple";
 
@@ -256,5 +267,32 @@ describe("storage gate: logs", () => {
     expect(records.some((record) => record.level === "error")).toBe(true);
     const logged = JSON.stringify(records);
     for (const secret of secrets) expect(logged).not.toContain(secret);
+  });
+});
+
+// Guards: a storage failure that leaves no cause in the log, or writes a path there.
+describe("storage gate: logged causes", () => {
+  it("names why the protection could not be read", async () => {
+    const vault = fakeVault({
+      isAsyncEncryptionAvailable: async () => {
+        throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
+      },
+    });
+    const { gate, records } = setup(vault);
+    expect(await gate.status()).toBe("blocked");
+    expect(records.map((record) => record.message)).toEqual([
+      "storage protection could not be read (EACCES)",
+    ]);
+  });
+
+  it("names why the protection could not be saved", async () => {
+    const { gate, records } = setup();
+    await gate.status();
+    disk.fails = true;
+    expect(await gate.storeUnprotected()).toBe("failed");
+    disk.fails = false;
+    expect(records.map((record) => record.message)).toEqual([
+      "storage protection could not be saved (EACCES)",
+    ]);
   });
 });

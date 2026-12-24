@@ -2,7 +2,9 @@ import type { DownloadFailure } from "@pochimail/ai/downloader";
 import { generativeChoices, type ModelManifest, modelsToUse } from "@pochimail/ai/manifest";
 import type { ModelStore } from "@pochimail/ai/model-store";
 import type { Tier } from "@pochimail/ai/tiers";
+import { causeName } from "#shared/cause-name.ts";
 import type { ModelInfo, ModelsProgress } from "#shared/models-status.ts";
+import { log } from "./log.ts";
 
 export interface ModelProvisioner {
   status(): ModelsProgress;
@@ -118,7 +120,8 @@ export function createProvisioner(options: {
         state: "failed",
         failure: (done.error === "cancelled" ? "failed" : done.error) as FailedWith,
       });
-    } catch {
+    } catch (cause) {
+      log.error(`model download failed (${causeName(cause)})`);
       revert(revertTo);
       set({ state: "failed", failure: "failed" });
     } finally {

@@ -3,6 +3,7 @@ import type { Classifier, Embedder } from "@pochimail/classification/ports/class
 import type { JsonLlmProvider } from "@pochimail/classification/ports/json-llm";
 import { type CancelSignal, callIsolated, createCancelSource } from "@pochimail/kernel/common";
 import type { Result } from "@pochimail/kernel/result";
+import { causeName } from "#shared/cause-name.ts";
 import type { Transport } from "#shared/ipc/transport.ts";
 import {
   type HostRequest,
@@ -10,6 +11,7 @@ import {
   hostRequestSchema,
 } from "#shared/model-host-protocol.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
+import { log } from "./log.ts";
 import type { ModelProvisioner } from "./provisioner.ts";
 
 export interface ModelHostEngine {
@@ -124,7 +126,10 @@ export const serveModelHost = (transport: Transport, engine: ModelHostEngine | u
     const cancel = createCancelSource();
     running.set(message.id, cancel.abort);
     void run(message, engine, cancel.signal)
-      .catch(() => failure(message.id, { code: "ai.unavailable" }))
+      .catch((cause: unknown) => {
+        log.error(`model request failed (${causeName(cause)})`);
+        return failure(message.id, { code: "ai.unavailable" });
+      })
       .then(respond)
       .finally(() => running.delete(message.id));
   });

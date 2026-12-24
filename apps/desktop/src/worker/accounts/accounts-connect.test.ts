@@ -1,4 +1,5 @@
 // Guards: a sign-in that leaks a token to the renderer, stores one outside the keychain, or leaves the person on a wrong state.
+
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
@@ -6,6 +7,7 @@ import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import { StorageError } from "@pochimail/kernel/errors";
 import { WorkspaceId } from "@pochimail/kernel/ids";
 import { err, unwrap } from "@pochimail/kernel/result";
+import { createLogger } from "@pochimail/logger/logger";
 import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
@@ -35,6 +37,7 @@ const setup = async (options: {
   failStorage?: boolean;
   clearClassifierCache?: () => void;
   scans?: string[];
+  logged?: string[];
 }) => {
   const server = await startFakeOAuthServer(
     options.address === undefined ? {} : { address: options.address },
@@ -90,6 +93,9 @@ const setup = async (options: {
     forgetTokens: () => {},
     stopScans: async () => {},
     forgetDigest: () => {},
+    logger: createLogger({
+      sink: { write: (record) => void options.logged?.push(record.message) },
+    }),
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
@@ -174,11 +180,17 @@ describe("accounts.connect", () => {
   });
 
   it("still answers connected when the first scan cannot start", async () => {
-    const { client, close } = await setup({ address: "person@example.test", failScan: true });
+    const logged: string[] = [];
+    const { client, close } = await setup({
+      address: "person@example.test",
+      failScan: true,
+      logged,
+    });
     expect((await client.call("accounts.connect", { provider: "google" })).status).toBe(
       "connected",
     );
     expect(await client.call("accounts.list")).toHaveLength(1);
+    expect(logged).toEqual(["scan could not start (Error)"]);
     close();
   });
 

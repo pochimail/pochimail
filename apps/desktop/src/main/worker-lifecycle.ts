@@ -2,6 +2,7 @@ import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { MessageChannelMain, WebContents } from "electron";
+import { causeName } from "#shared/cause-name.ts";
 import { databaseClosedSchema } from "#shared/worker-shutdown.ts";
 import { type HostProcess, superviseModelHost } from "./model-host-supervisor.ts";
 import type { SecretVault } from "./secret-vault.ts";
@@ -84,8 +85,11 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
           openExternal: ports.openExternal,
           ...(ports.chooseFolder === undefined ? {} : { chooseFolder: ports.chooseFolder }),
           logger,
-        }).catch(() => {
-          logger.error("worker start failed", { operation: "start", code: "storage.failed" });
+        }).catch((cause: unknown) => {
+          logger.error(`worker start failed (${causeName(cause)})`, {
+            operation: "start",
+            code: "storage.failed",
+          });
           return false;
         }),
       };

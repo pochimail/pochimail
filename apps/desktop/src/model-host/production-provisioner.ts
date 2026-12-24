@@ -2,11 +2,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { bundledManifest } from "@pochimail/ai/manifest";
 import { createModelStore } from "@pochimail/ai/model-store";
-import { createLogger } from "@pochimail/logger/logger";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createModelDownloader } from "@pochimail/net/egress/model-download";
 import { e2eModels } from "./e2e-models.ts";
 import { detectHostTier } from "./hardware.ts";
+import { log } from "./log.ts";
 import { createProvisioner, type ModelProvisioner } from "./provisioner.ts";
 
 export const createProductionProvisioner = (
@@ -17,14 +17,6 @@ export const createProductionProvisioner = (
   const e2e = e2eModels(env);
   const manifest = e2e?.manifest ?? bundledManifest;
   const detectionFile = join(dir, "hardware.json");
-  const log = createLogger({
-    sink: {
-      write: (record) =>
-        console.warn(
-          JSON.stringify({ level: record.level, message: record.message, ...record.fields }),
-        ),
-    },
-  });
   const store = createModelStore({
     dir,
     manifest,

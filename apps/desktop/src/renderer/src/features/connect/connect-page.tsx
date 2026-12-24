@@ -1,6 +1,5 @@
 import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -14,33 +13,10 @@ import {
   QuestionStep,
   ReadStep,
 } from "#renderer/lib/onboarding-gate.tsx";
-import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
+import { useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { ConnectPromises } from "./connect-promises.tsx";
-
-type Gate = {
-  readonly title: MessageKey;
-  readonly says: MessageKey | undefined;
-  readonly pose: "thinking" | "signedOut" | "celebrate" | "idle";
-};
-
-const gateOf = (waiting: boolean, problem: ProblemKey | undefined, connected: boolean): Gate => {
-  if (waiting)
-    return { title: "connect.waiting.title", says: "connect.waiting.say", pose: "thinking" };
-  if (problem === "connect.cancelled")
-    return {
-      title: "state.signInCancelled.title",
-      says: "state.signInCancelled.body",
-      pose: "signedOut",
-    };
-  if (problem !== undefined)
-    return { title: "shell.error.title", says: problem, pose: "signedOut" };
-  return {
-    title: "welcome.headline",
-    says: undefined,
-    pose: connected ? "celebrate" : "idle",
-  };
-};
+import { gateOf, routeAfterConnect } from "./connect-view.ts";
 
 const ConnectNext = ({ t }: { t: T }) => (
   <GateNext t={t}>
@@ -52,12 +28,10 @@ const ConnectNext = ({ t }: { t: T }) => (
 
 const ConnectMasthead = ({
   gate,
-  alert,
   t,
   children,
 }: {
-  gate: Gate;
-  alert: boolean;
+  gate: ReturnType<typeof gateOf>;
   t: T;
   children: ReactNode;
 }) => (
@@ -69,7 +43,7 @@ const ConnectMasthead = ({
       gate.says === undefined ? (
         children
       ) : (
-        <span role={alert ? "alert" : undefined}>{t(gate.says)}</span>
+        <span role={gate.alert ? "alert" : undefined}>{t(gate.says)}</span>
       )
     }
   />
@@ -81,18 +55,11 @@ export function ConnectPage() {
   const device = useDeviceLabel();
   const sway = useMotionEnabled();
 
-  const connect = useConnectAccount(({ outcome, firstAccount }) =>
-    navigate({ to: firstAccount && outcome.status === "connected" ? "/setup" : "/overview" }),
-  );
+  const connect = useConnectAccount((connected) => navigate({ to: routeAfterConnect(connected) }));
   const { waiting, problem: key } = connect;
-  const connected = connect.outcome !== undefined && connect.problem === undefined;
   return (
     <>
-      <ConnectMasthead
-        gate={gateOf(waiting, key, connected)}
-        alert={key !== undefined && key !== "connect.cancelled"}
-        t={t}
-      >
+      <ConnectMasthead gate={gateOf(waiting, key, connect.outcome !== undefined)} t={t}>
         {t("welcome.description", { device })}
       </ConnectMasthead>
       <GateStage>

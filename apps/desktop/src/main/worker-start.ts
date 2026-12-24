@@ -1,6 +1,7 @@
 import type { Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MessageChannelMain, MessagePortMain } from "electron";
+import { causeName } from "#shared/cause-name.ts";
 import { serveFolderPicker } from "#shared/ipc/folder-picker.ts";
 import { serveOpenBrowser } from "#shared/ipc/open-browser.ts";
 import { serveSecrets } from "#shared/ipc/secrets.ts";
@@ -52,9 +53,13 @@ export const bootWorker = async (options: {
   logger: Logger;
 }): Promise<boolean> => {
   const { worker, secrets, loadKey, createChannel, logger } = options;
-  const key = await loadKey().catch(() => undefined);
+  let thrown = "unexpected";
+  const key = await loadKey().catch((cause: unknown) => {
+    thrown = `unexpected, ${causeName(cause)}`;
+    return undefined;
+  });
   if (key === undefined || !key.ok) {
-    const reason = (key?.ok === false ? key.error.reason : "unexpected").replaceAll("-", " ");
+    const reason = key?.ok === false ? key.error.reason.replaceAll("-", " ") : thrown;
     logger.error(`database key unavailable (${reason}), worker not started`, {
       operation: "start",
       code: "storage.failed",

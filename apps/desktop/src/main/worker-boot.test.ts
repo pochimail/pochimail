@@ -45,7 +45,7 @@ describe("worker boot", () => {
       async () => {
         throw new Error("EACCES /secret/path");
       },
-      "unexpected",
+      "unexpected, Error",
     ],
   ])(
     "does not start the worker and logs a redacted error on %s",

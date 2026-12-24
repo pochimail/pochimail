@@ -1,6 +1,5 @@
-import { RpcError } from "#shared/ipc/protocol.ts";
+import { causeName } from "#shared/cause-name.ts";
 
 export function logFailure(scope: string, error: unknown): void {
-  const named = error instanceof Error ? error.name : "UNKNOWN";
-  console.error(`[${scope}]`, error instanceof RpcError ? error.code : named);
+  console.error(`[${scope}]`, causeName(error));
 }
