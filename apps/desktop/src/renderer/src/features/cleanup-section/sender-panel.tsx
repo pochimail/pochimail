@@ -4,6 +4,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { toast } from "@pochimail/ui/components/sonner";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { SenderMore } from "./sender-more.tsx";
@@ -97,7 +98,10 @@ function SenderPanel({
           onClick={() =>
             void window.pochimail
               .openGmailSearch({ account: gmailAccount, domain })
-              .catch(() => toast.error(t("section.panel.gmailFailed")))
+              .catch((error) => {
+                logFailure("gmail.open", error);
+                toast.error(t("section.panel.gmailFailed"));
+              })
           }
         >
           {t("section.panel.gmail")}

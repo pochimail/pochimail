@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
 import {
@@ -39,7 +40,9 @@ type Appearance = {
 async function saveKeepingTheVisibleChoice(client: RpcClient, patch: SettingsPatch): Persist {
   try {
     await client.call("settings.update", patch);
-  } catch {}
+  } catch (error) {
+    logFailure("settings.update", error);
+  }
 }
 
 const AppearanceContext = createContext<Appearance | undefined>(undefined);

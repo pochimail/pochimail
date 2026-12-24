@@ -4,6 +4,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useEffect, useRef, useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { type FormSubmit, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
 
@@ -21,7 +22,10 @@ export function UnlockStep({ storage, onReady }: { storage: StorageApi; onReady:
     const passphrase = String(new FormData(form).get("passphrase"));
     setProblem(undefined);
     setPending(true);
-    const answer = storage.unlock(passphrase).catch(() => "failed" as const);
+    const answer = storage.unlock(passphrase).catch((error: unknown) => {
+      logFailure("storage.unlock", error);
+      return "failed" as const;
+    });
     form.reset();
     const outcome = await answer;
     setPending(false);

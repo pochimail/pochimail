@@ -3,6 +3,7 @@ import { DialogDescription, DialogHeader, DialogTitle } from "@pochimail/ui/comp
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useEffect, useRef, useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { NOTE_LIST_CLASS, NoteRow, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
 
@@ -24,7 +25,10 @@ export function UnprotectedStep({
   const store = async () => {
     if (pending) return;
     setPending(true);
-    const outcome = await storage.storeUnprotected().catch(() => "failed" as const);
+    const outcome = await storage.storeUnprotected().catch((error: unknown) => {
+      logFailure("storage.unprotected", error);
+      return "failed" as const;
+    });
     setPending(false);
     if (outcome === "ready") onReady();
     else setFailed(true);

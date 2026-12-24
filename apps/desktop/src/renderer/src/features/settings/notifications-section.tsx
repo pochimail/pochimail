@@ -4,6 +4,7 @@ import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
@@ -31,7 +32,8 @@ export function NotificationsSection() {
     try {
       await client.call("settings.update", { notifications: next });
       saved.current = next;
-    } catch {
+    } catch (error) {
+      logFailure("settings.update", error);
       setNotifications(saved.current);
       toast.error(t("settings.saveFailed"));
     }

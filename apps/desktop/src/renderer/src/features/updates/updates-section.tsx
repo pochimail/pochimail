@@ -3,6 +3,7 @@ import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { updateStateQuery } from "#renderer/lib/query/desktop-queries.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
@@ -23,7 +24,10 @@ export function UpdatesSection() {
 
   const checkNow = async (): Promise<void> => {
     setShown({ status: "checking" });
-    const result = await updates.checkNow().catch((): CheckResult => ({ status: "failed" }));
+    const result = await updates.checkNow().catch((error: unknown): CheckResult => {
+      logFailure("update.check", error);
+      return { status: "failed" };
+    });
     setShown(result);
     await refetch();
   };
@@ -47,7 +51,12 @@ export function UpdatesSection() {
             {t("update.checkNow")}
           </Button>
         ) : (
-          <Button size="sm" onClick={() => void updates.download()}>
+          <Button
+            size="sm"
+            onClick={() =>
+              void updates.download().catch((error) => logFailure("update.download", error))
+            }
+          >
             {t("update.download")}
           </Button>
         )}
@@ -61,7 +70,7 @@ export function UpdatesSection() {
           checked={state.autoCheck}
           onCheckedChange={(autoCheck) => {
             queryClient.setQueryData(stateQuery.queryKey, { ...state, autoCheck });
-            void updates.setAutoCheck(autoCheck);
+            void updates.setAutoCheck(autoCheck).catch((error) => logFailure("update.auto", error));
           }}
         />
       </li>

@@ -6,6 +6,7 @@ import {
   noRequiredStates,
   reduceRequiredStates,
 } from "#renderer/features/states/required-state-reducer.ts";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys } from "./query/keys.ts";
 import type { AccountEvent } from "./query/worker-events.ts";
@@ -44,7 +45,10 @@ export function useReconnect(): (accountId: string) => Promise<void> {
     async (accountId) => {
       const outcome = await client
         .call("accounts.reconnect", { accountId })
-        .catch(() => ({ status: "failed", reason: "unknown" }) as const);
+        .catch((error: unknown) => {
+          logFailure("accounts.reconnect", error);
+          return { status: "failed", reason: "unknown" } as const;
+        });
       if (outcome.status !== "failed") return;
       toast.error(
         t(outcome.reason === "wrong-account" ? "reconnect.wrongAccount" : "reconnect.failed"),

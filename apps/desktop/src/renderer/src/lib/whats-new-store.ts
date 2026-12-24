@@ -1,6 +1,7 @@
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import { callIsolated } from "@pochimail/kernel/common";
 import { z } from "zod";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 
 const KEY = "pochimail.whatsNew";
 const checkSchema = z.object({
@@ -18,7 +19,8 @@ export const readLastChecks = (): LastChecks => {
     const raw = window.localStorage.getItem(KEY);
     const parsed = raw === null ? undefined : checksSchema.safeParse(JSON.parse(raw));
     return parsed?.success ? parsed.data : {};
-  } catch {
+  } catch (error) {
+    logFailure("whats-new.read", error);
     return {};
   }
 };

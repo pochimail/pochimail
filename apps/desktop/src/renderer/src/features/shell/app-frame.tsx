@@ -24,7 +24,6 @@ import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { AccountMenu } from "./account-menu.tsx";
 import { CleanupItem, DocumentsItem, TopicsGroup } from "./mail-nav.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
-import { useRefreshCategoriesWhileScanning } from "./use-refresh-categories-while-scanning.ts";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
 
 type NavTarget = "/overview" | "/activity" | "/settings";
@@ -55,11 +54,10 @@ function NavItem({
 export function AppFrame() {
   const t = useT();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { list: accountList, accountIds, loaded } = useSelectedAccounts();
+  const { accountIds, loaded } = useSelectedAccounts();
 
   const topics = useTopics(accountIds, loaded).data ?? [];
   const fresh = useWhatsNew().news?.types;
-  useRefreshCategoriesWhileScanning(accountList);
 
   return (
     <SidebarProvider>

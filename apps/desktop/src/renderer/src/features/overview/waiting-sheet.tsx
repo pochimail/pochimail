@@ -11,6 +11,7 @@ import {
 } from "@pochimail/ui/components/sheet";
 import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
@@ -60,9 +61,10 @@ export function SenderRow({
           size="icon"
           aria-label={t("waiting.open", { domain })}
           onClick={() =>
-            void window.pochimail
-              .openGmailSearch({ account: gmail, domain })
-              .catch(() => toast.error(t("section.panel.gmailFailed")))
+            void window.pochimail.openGmailSearch({ account: gmail, domain }).catch((error) => {
+              logFailure("gmail.open", error);
+              toast.error(t("section.panel.gmailFailed"));
+            })
           }
         >
           <Icon name="ext" className="size-4" />

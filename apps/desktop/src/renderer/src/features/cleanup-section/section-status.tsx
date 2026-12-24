@@ -7,8 +7,8 @@ import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import type { PlanOutcome } from "./plan-runner.ts";
 import type { SectionTotals } from "./section-plan.ts";
-import type { PlanOutcome } from "./use-section-actions.ts";
 
 function StatusLine({
   children,

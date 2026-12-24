@@ -1,3 +1,4 @@
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import type { ScanFailureReason } from "#renderer/lib/scan-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
@@ -102,7 +103,7 @@ export const subscribeAppEvents = (
           });
         },
         (error) => {
-          console.error("[app.events]", error.code);
+          logFailure("app.events", error);
           registry.failAll();
           currentUnsubscribe = undefined;
           if (closed) return;
@@ -111,11 +112,7 @@ export const subscribeAppEvents = (
         },
       );
     } catch (error) {
-      const code =
-        typeof error === "object" && error !== null && "code" in error
-          ? String((error as { code: unknown }).code)
-          : "UNKNOWN";
-      console.error("[app.events]", code);
+      logFailure("app.events", error);
       registry.failAll();
       currentUnsubscribe = undefined;
       if (closed) return;

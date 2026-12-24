@@ -1,13 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { finishedScan, latestRun, type SeenProgress } from "./finished-scan.ts";
 import { readLastScan, writeLastScan } from "./last-scan-store.ts";
 import { accountsQuery } from "./query/account-queries.ts";
 import { queryKeys, queryRoots } from "./query/keys.ts";
 import type { LastRun, ScanJob } from "./scan-status-types.ts";
+import { scanTotals } from "./scan-totals.ts";
+import { throttled } from "./throttled.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
-const REFRESH_EVERY_MS = 1000;
+const OVERVIEW_EVERY_MS = 1000;
+const CATEGORIES_EVERY_MS = 2000;
 
 type ScanState = {
   readonly jobs: readonly ScanJob[];
@@ -59,15 +63,14 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the stable identity of `accountIds`.
   useEffect(() => {
-    let last = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
-      if (timer !== undefined) clearTimeout(timer);
-      last = Date.now();
-      timer = undefined;
+    const overview = throttled(() => {
       void queryClient.invalidateQueries({ queryKey: queryRoots.overview });
       void queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus });
-    };
+    }, OVERVIEW_EVERY_MS);
+    const categories = throttled(() => {
+      void queryClient.invalidateQueries({ queryKey: queryRoots.mailbox });
+      void queryClient.invalidateQueries({ queryKey: queryRoots.review });
+    }, CATEGORIES_EVERY_MS);
     const stops = accountIds.map((accountId) =>
       client.subscribe(
         "scan.progress",
@@ -75,19 +78,16 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
         (event) => {
           const seen = { event, at: Date.now() };
           setProgress((all) => ({ ...all, [accountId]: seen }));
-          if (event.phase === "done") {
-            refresh();
-            return;
-          }
-          const wait = REFRESH_EVERY_MS - (Date.now() - last);
-          if (wait <= 0) refresh();
-          else timer ??= setTimeout(refresh, wait);
+          categories.request();
+          if (event.phase === "done") overview.now();
+          else overview.request();
         },
-        () => {},
+        (error) => logFailure("scan.progress", error),
       ),
     );
     return () => {
-      if (timer !== undefined) clearTimeout(timer);
+      overview.cancel();
+      categories.cancel();
       for (const stop of stops) stop();
     };
   }, [client, queryClient, key]);
@@ -139,25 +139,7 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
   const queryClient = useQueryClient();
   if (state === undefined) throw new Error("useScanStatus requires ScanStatusProvider");
 
-  const live = state.jobs.filter((job) => accountIds.includes(job.accountId));
-  const events = Object.values(state.progress)
-    .map(({ event }) => event)
-    .filter(
-      (event) =>
-        accountIds.includes(event.accountId) &&
-        (event.phase === "done" || live.some((job) => job.accountId === event.accountId)),
-    );
-  const counted = [
-    ...events.map((event) => ({ id: event.accountId, processed: event.processed })),
-    ...live
-      .filter((job) => !events.some((event) => event.accountId === job.accountId))
-      .map((job) => ({ id: job.accountId, processed: job.processed })),
-  ];
-  const processed = counted.reduce((sum, account) => sum + account.processed, 0);
-  const known = events.length === counted.length && events.every((event) => event.total !== null);
-  const total =
-    known && counted.length > 0 ? events.reduce((sum, event) => sum + (event.total ?? 0), 0) : null;
-  const percent = total === null || total === 0 ? 0 : Math.min(100, (processed / total) * 100);
+  const { live, processed, total, percent } = scanTotals(state.jobs, state.progress, accountIds);
 
   const act = (status: "running" | "paused", call: "scan.pause" | "scan.resume") =>
     Promise.all(

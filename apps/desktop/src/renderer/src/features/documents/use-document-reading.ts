@@ -25,7 +25,6 @@ export function useDocumentReading(
   const { mutate } = useMutation({
     mutationFn: (signal: AbortSignal) =>
       readDocuments(client, accountIds, refresh, () => signal.aborted),
-    onError: (error) => console.error("[documents.index]", error),
   });
   const key = accountIds.join("\u0000");
   useEffect(() => {

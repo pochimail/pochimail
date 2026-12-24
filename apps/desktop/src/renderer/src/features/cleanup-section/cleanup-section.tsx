@@ -11,6 +11,7 @@ import { PageBody } from "#renderer/lib/page-body.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { PlanBar, PlanFailed } from "./plan-bar.tsx";
+import type { PlanOutcome } from "./plan-runner.ts";
 import { SectionGroups } from "./section-groups.tsx";
 import { AllMoves, nothingState, SectionNothing } from "./section-nothing.tsx";
 import {
@@ -24,18 +25,12 @@ import {
 } from "./section-plan.ts";
 import { SectionStatus } from "./section-status.tsx";
 import { OpenedSender } from "./sender-panel.tsx";
-import { type PlanOutcome, useSectionActions } from "./use-section-actions.ts";
-import {
-  FIRST_UNFOLDED,
-  GROUP_ORDER,
-  useGroupPages,
-  useOutsideTotals,
-  useSectionData,
-  useSendersReady,
-  walkedRows,
-} from "./use-section-data.ts";
+import { useSectionActions } from "./use-section-actions.ts";
+import { useOutsideTotals, useSectionData } from "./use-section-data.ts";
+import { FIRST_UNFOLDED, GROUP_ORDER, useGroupPages, walkedRows } from "./use-section-groups.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import { useSectionPlan } from "./use-section-plan.ts";
+import { useSendersReady } from "./use-senders-ready.ts";
 
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
   row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);

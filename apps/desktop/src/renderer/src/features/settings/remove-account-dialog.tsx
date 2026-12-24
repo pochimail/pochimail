@@ -12,6 +12,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
@@ -36,7 +37,10 @@ export function RemoveAccountDialog({
     setFailed(false);
     const outcome = await client
       .call("accounts.remove", { accountId: account.id })
-      .catch(() => ({ status: "failed" }) as const);
+      .catch((error: unknown) => {
+        logFailure("accounts.remove", error);
+        return { status: "failed" } as const;
+      });
     setBusy(false);
     if (outcome.status === "failed") {
       setFailed(true);
