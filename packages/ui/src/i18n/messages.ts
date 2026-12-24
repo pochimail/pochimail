@@ -12,6 +12,7 @@ import { documentsOtherMessages } from "./documents-other-messages.ts";
 import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
 import { explainMessages } from "./explain-messages.ts";
+import { menuMessages } from "./menu-messages.ts";
 import { modelsMessages } from "./models-messages.ts";
 import { overviewGlanceMessages } from "./overview-glance-messages.ts";
 import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
@@ -68,6 +69,7 @@ export const messages = {
   ...whatsNewMessages.en,
   ...overviewMailboxMessages.en,
   ...explainMessages.en,
+  ...menuMessages.en,
   ...modelsMessages.en,
   ...aiModelMessages.en,
   "shell.loading": entry("Starting…", []),

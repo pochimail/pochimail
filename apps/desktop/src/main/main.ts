@@ -22,6 +22,8 @@ import {
 import { causeName } from "#shared/cause-name.ts";
 import { demoScale } from "#shared/demo.ts";
 import { type NotificationScreen, openScreenChannel } from "#shared/notifications.ts";
+import { appMenuTemplate } from "./app-menu.ts";
+import { sendBackOnSwipe } from "./back-swipe.ts";
 import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
 import { hostEnvironments } from "./host-env.ts";
@@ -168,6 +170,7 @@ const createWindow = (): BrowserWindow => {
     },
   });
   window.once("ready-to-show", () => window.show());
+  sendBackOnSwipe(window, process.platform);
   window.webContents.on("console-message", (details) => {
     if (details.message.includes('"event":"renderer-error"'))
       process.stderr.write(`${details.message}\n`);
@@ -237,6 +240,10 @@ if (holdsLock)
     startUpdates({ app, ipc: ipcMain, openExternal, isAppUrl: appUrl, windows, logger });
     createWindow();
     const locale = localeFromLanguages(app.getPreferredSystemLanguages());
+    const { platform } = process;
+    const openSettings = (): void => openScreen("settings");
+    const menu = { platform, locale, packaged: app.isPackaged, openSettings };
+    Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(menu)));
     const trayImages = app.isPackaged
       ? join(process.resourcesPath, "tray")
       : join(import.meta.dirname, "../../resources/tray");
