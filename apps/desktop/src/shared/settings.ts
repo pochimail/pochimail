@@ -18,7 +18,6 @@ export interface AppSettings {
   readonly theme: Theme;
   readonly locale: UserLocale | null;
   readonly tidyCadence: TidyCadence;
-  readonly summaryShown: boolean;
   readonly aiModel: string | null;
   readonly documentLayout: DocumentLayout | null;
   readonly documentFolders: DocumentFolders;
@@ -55,7 +54,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   theme: "system",
   locale: null,
   tidyCadence: DEFAULT_TIDY_CADENCE,
-  summaryShown: false,
   aiModel: null,
   documentLayout: null,
   documentFolders: NO_DOCUMENT_FOLDERS,
@@ -92,7 +90,6 @@ export function normalizeSettings(raw: unknown): AppSettings {
     theme: theme ?? DEFAULT_APP_SETTINGS.theme,
     locale,
     tidyCadence: tidyCadence ?? DEFAULT_TIDY_CADENCE,
-    summaryShown: row.summaryShown === true,
     aiModel: modelId.safeParse(row.aiModel).data ?? null,
     documentLayout: documentLayoutSchema.safeParse(row.documentLayout).data ?? null,
     documentFolders:

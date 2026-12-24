@@ -47,7 +47,6 @@ describe("a real-mode scan while the model host is unavailable", () => {
 
     expect((await h.client.call("overview.get", {})).scanned).toBe(5);
     expect((await h.client.call("overview.get", {})).cleanable).toEqual([]);
-    expect((await h.client.call("review.get", { accountId })).cleanable).toEqual([]);
     expect(h.events.some((e) => e.type === "ScanCompleted")).toBe(false);
 
     expect(await h.client.call("mailbox.unclassified", { accountIds: [accountId] })).toBe(5);

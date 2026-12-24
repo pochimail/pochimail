@@ -103,14 +103,6 @@ const emptyHandlers: Handlers = {
         mailboxSize: 0,
       },
     }),
-    "review.get": () => ({
-      toReview: 0,
-      waiting: 0,
-      deadlines: 0,
-      important: 0,
-      cleanable: [],
-      noAccount: true,
-    }),
     "mailbox.types": () => ({
       personal: 0,
       transactional: 0,

@@ -48,18 +48,18 @@ it("a legacy autopilot:false row reads as Suggest (guards the safe default being
   expect(unwrap(await settings.get(WS)).autonomy).toBe("suggest");
 });
 
-// Guards: a cadence write clearing the stored summary marker, or losing the chosen cadence on read-back.
-it("persists the summary marker and cadence across later patches", async () => {
+// Guards: a later patch clearing an earlier one, or losing the chosen cadence on read-back.
+it("persists the cadence and earlier patches across later patches", async () => {
   const settings = new ManageSettings({ store: createInMemorySettingsStore() });
   expect(
-    unwrap(await settings.update(WS, { summaryShown: true, tidyCadence: "weekly" })),
-  ).toMatchObject({ summaryShown: true, tidyCadence: "weekly" });
+    unwrap(await settings.update(WS, { notifications: false, tidyCadence: "weekly" })),
+  ).toMatchObject({ notifications: false, tidyCadence: "weekly" });
   expect(unwrap(await settings.get(WS))).toMatchObject({
-    summaryShown: true,
+    notifications: false,
     tidyCadence: "weekly",
   });
   expect(unwrap(await settings.update(WS, { tidyCadence: "on-request" }))).toMatchObject({
-    summaryShown: true,
+    notifications: false,
     tidyCadence: "on-request",
   });
 });
@@ -79,7 +79,6 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
     theme: DEFAULT_APP_SETTINGS.theme,
     locale: DEFAULT_APP_SETTINGS.locale,
     tidyCadence: DEFAULT_APP_SETTINGS.tidyCadence,
-    summaryShown: DEFAULT_APP_SETTINGS.summaryShown,
     aiModel: DEFAULT_APP_SETTINGS.aiModel,
     documentLayout: DEFAULT_APP_SETTINGS.documentLayout,
     documentFolders: DEFAULT_APP_SETTINGS.documentFolders,
@@ -118,12 +117,12 @@ it("overlapping patches both end up stored, whichever finishes first (guards a l
   const settings = new ManageSettings({ store });
 
   await Promise.all([
-    settings.update(WS, { summaryShown: true }),
+    settings.update(WS, { notifications: false }),
     settings.update(WS, { autonomy: "autopilot" }),
   ]);
 
   expect(unwrap(await settings.get(WS))).toMatchObject({
-    summaryShown: true,
+    notifications: false,
     autonomy: "autopilot",
   });
 });
