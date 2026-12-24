@@ -23,4 +23,22 @@ describe("Gmail search link", () => {
       gmailSearchSchema.safeParse({ account: "a@b.c", domain: "x@news.example" }).success,
     ).toBe(false);
   });
+
+  // Guards: Open in Gmail doing nothing for a sender whose domain is not plain ASCII.
+  it.each(["пример.example", "my_host.example.com", "bücher.example"])("searches %s", (domain) => {
+    const search = gmailSearchSchema.parse({ account: "a@b.c", domain });
+    expect(isGmailSearchUrl(gmailSearchUrl(search))).toBe(true);
+  });
+
+  // Guards: a sender's domain that adds a search operator or leaves the from: term.
+  it("accepts no domain that could end the from: term", () => {
+    const breakers = [" ", "\u00a0", "\u3000", "\r", "\n", '"', "(", ")", "{", "}", ":", ",", ";"];
+    const urlBreakers = ["/", "?", "#", "%", "&", "=", "@", "|", "<", ">", "\\"];
+    for (const breaker of [...breakers, ...urlBreakers]) {
+      const domain = `news${breaker}in.anywhere.example`;
+      expect(gmailSearchSchema.safeParse({ account: "a@b.c", domain }).success, domain).toBe(false);
+    }
+    for (const domain of ["-news.example", "news.-example", "news.example OR from.example"])
+      expect(gmailSearchSchema.safeParse({ account: "a@b.c", domain }).success, domain).toBe(false);
+  });
 });

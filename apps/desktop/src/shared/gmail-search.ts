@@ -3,7 +3,7 @@ import { z } from "zod";
 const HOST = "mail.google.com";
 const ADDRESS = /^[^\s@/#?%]+@[^\s@/#?%]+\.[^\s@/#?%]+$/;
 const DOMAIN =
-  /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+  /^(?=.{3,253}$)[\p{L}\p{N}_](?:[\p{L}\p{M}\p{N}_-]*[\p{L}\p{M}\p{N}_])?(?:\.[\p{L}\p{N}_](?:[\p{L}\p{M}\p{N}_-]*[\p{L}\p{M}\p{N}_])?)+$/u;
 
 export const gmailSearchSchema = z.object({
   account: z.string().max(320).regex(ADDRESS),

@@ -50,6 +50,19 @@ describe("Gmail adapter", () => {
     if (!partial.ok) expect(partial.error).toBeInstanceOf(PartiallyApplied);
   });
 
+  // Guards: mail skipped with no trace, or a trace that carries an address (ADR 0014).
+  it("reports how many messages a sync skipped, as a count only", async () => {
+    const skipped: number[] = [];
+    const h = createGmailHarness({ onSkipped: (count) => skipped.push(count) });
+    h.deliver(
+      makeIncomingMessage(1),
+      makeIncomingMessage(2, { from: "nobody" }),
+      makeIncomingMessage(3, { from: "a@nodot" }),
+    );
+    expect(unwrap(await h.provider.sync(null, live())).messages.map((m) => m.id)).toEqual([id(1)]);
+    expect(skipped).toEqual([2]);
+  });
+
   // Guards: a stale history id leaving the mailbox half-synced, or a restart that loses mail.
   it("an expired history id ends in the same state as a clean backfill, flagged restarted", async () => {
     const h = createGmailHarness({ pageSize: 2 });

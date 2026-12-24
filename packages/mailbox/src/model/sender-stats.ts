@@ -1,5 +1,6 @@
 import {
   accountIdSchema,
+  emailAddressSchema,
   schemaVersion,
   timestampSchema,
   workspaceIdSchema,
@@ -10,7 +11,7 @@ export const senderStatsSchema = z.object({
   schemaVersion,
   workspaceId: workspaceIdSchema,
   accountId: accountIdSchema,
-  address: z.email(),
+  address: emailAddressSchema,
   messageCount: z.int().nonnegative(),
   openedCount: z.int().nonnegative(),
   repliedCount: z.int().nonnegative(),

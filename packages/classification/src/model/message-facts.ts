@@ -1,6 +1,7 @@
 import type { MessageId } from "@pochimail/kernel/ids";
 import {
   accountIdSchema,
+  emailAddressSchema,
   messageIdSchema,
   threadIdSchema,
   timestampSchema,
@@ -13,8 +14,8 @@ export const classifiableMessageSchema = z.object({
   id: messageIdSchema,
   accountId: accountIdSchema,
   threadId: threadIdSchema,
-  from: z.email(),
-  to: z.array(z.email()),
+  from: emailAddressSchema,
+  to: z.array(emailAddressSchema),
   subject: z.string(),
   snippet: z.string(),
   receivedAt: timestampSchema,
