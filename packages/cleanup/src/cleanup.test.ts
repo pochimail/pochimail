@@ -103,7 +103,7 @@ describe("GetOverview", () => {
     expect(overview.toReview).toBe(3);
   });
 
-  // Guards: Overview figures counting unknown sizes or attachment facts, or inventing action totals (#114).
+  // Guards: Overview figures counting unknown sizes or attachment facts, or inventing action totals.
   it("sums the stored attachment and size facts, leaving unknown rows out of the sums", async () => {
     const cleanup = createInMemoryCleanup();
     await cleanup.seed({

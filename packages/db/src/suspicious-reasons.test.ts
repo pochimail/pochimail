@@ -44,7 +44,7 @@ describe("stored suspicious reasons", () => {
     expect(row).toEqual({ code: "other" });
   });
 
-  // Guards: the flag living only in the display cache, so it is gone when classification asks after a restart (#246).
+  // Guards: the flag living only in the display cache, so it is gone when classification asks after a restart.
   it("reach classification's view of the message after a restart", async () => {
     const path = freshPath();
     const reasons = [SUSPICIOUS_REASONS.lookalike];

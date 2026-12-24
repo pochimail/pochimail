@@ -76,7 +76,7 @@ describe("recorded fixtures behind the egress client", () => {
     expect(replay.requests()).toEqual([]);
   });
 
-  it("surfaces a scripted 429 with Retry-After as RateLimited and recovers after the wait (guards M2-07 paths nobody exercises)", async () => {
+  it("surfaces a scripted 429 with Retry-After as RateLimited and recovers after the wait (guards retry paths nobody exercises)", async () => {
     const clock = createFakeClock();
     const url = `${GMAIL_BASE}/messages?maxResults=1`;
     const { client: inner, replay } = clientFor({

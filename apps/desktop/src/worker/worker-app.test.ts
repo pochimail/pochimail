@@ -234,7 +234,7 @@ describe("worker app over the real IPC layer", () => {
     close();
   });
 
-  // Guards: a sidebar that drops an empty topic, or counts that ignore the account switcher (#291).
+  // Guards: a sidebar that drops an empty topic, or counts that ignore the account switcher.
   it("mailbox.topics lists every topic, with 0 when it has no email for the selected accounts", async () => {
     const { client, app, adapters, close } = await connect();
     const accountIds = mailbox.accounts.map((a) => a.id);

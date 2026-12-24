@@ -57,7 +57,7 @@ describe("preload surface", () => {
       expect(api).not.toHaveProperty(leaked);
   });
 
-  // Guards: the keychain-backed store stays in main/worker; no secret API reaches the page (M2-04).
+  // Guards: the keychain-backed store stays in main/worker; no secret API reaches the page.
   it("never exposes a secret or keychain procedure", async () => {
     await import("./preload.ts");
     const api = exposed[0]?.[1] ?? {};

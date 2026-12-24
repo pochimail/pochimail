@@ -25,7 +25,7 @@ const simulate = (rate: number, seconds: number, consumerMs: number) => {
 };
 
 describe("event batcher", () => {
-  // Guards: M0-14 efficiency, 1000 events/s must cost about 20-60 messages/s, not one message per event.
+  // Guards: one message per event, where 1000 events/s must cost about 20-60 messages/s.
   it("sends 3000 events in under 300 messages", () => {
     const { sizes } = simulate(1000, 3, 0);
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(3000);

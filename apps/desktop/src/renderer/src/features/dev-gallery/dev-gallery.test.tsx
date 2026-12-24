@@ -92,7 +92,7 @@ const stateEntry: Record<string, string> = {
 };
 
 describe("dev gallery", () => {
-  // Guards: a new required state or motion moment that ships without being reviewable (or testable by M4-19) in the app shell.
+  // Guards: a new required state or motion moment that ships without being reviewable (or testable) in the app shell.
   it("lists every required state and every motion moment of the catalogs", async () => {
     await openGallery();
     const moments = designMoments();

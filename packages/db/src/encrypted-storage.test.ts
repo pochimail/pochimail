@@ -79,7 +79,7 @@ describe("migrator", () => {
     expect(again.writer.prepare("SELECT count(*) AS n FROM digest_state").get()).toEqual({ n: 1 });
   });
 
-  // Guards: an upgrade wiping rows stored before the figures columns existed, or guessing their facts (#114).
+  // Guards: an upgrade wiping rows stored before the figures columns existed, or guessing their facts.
   it("opens a version 4 database, keeps its rows and leaves the new facts unknown", () => {
     const path = freshPath();
     const old = new Database(path);

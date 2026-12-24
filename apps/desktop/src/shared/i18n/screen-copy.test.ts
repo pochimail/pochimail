@@ -7,7 +7,7 @@ import { screenCopyOffenses } from "./screen-copy.ts";
 const sandbox = mkdtempSync(join(tmpdir(), "pochimail-screen-copy-"));
 afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
 
-describe("no user-facing literals in screen components (M4-07)", () => {
+describe("no user-facing literals in screen components", () => {
   it("fails a screen component with a hard-coded literal (guards copy drifting out of the catalog)", () => {
     writeFileSync(
       join(sandbox, "hardcoded.tsx"),

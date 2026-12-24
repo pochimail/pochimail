@@ -80,7 +80,7 @@ describe("100,000 messages", () => {
       )
       .all(WS_A, ACCOUNT_1, hash) as { detail: string }[];
     process.stderr.write(
-      `[M2-03 budgets] insert 100k ${insertMs.toFixed(0)} ms; top-50 ${top.ms.toFixed(1)} ms; sender GROUP BY ${bySender.ms.toFixed(1)} ms; stats list ${statsTop.ms.toFixed(1)} ms; hashed sender ${hashed.ms.toFixed(1)} ms; overview figures ${figures.ms.toFixed(1)} ms\n`,
+      `[scale budgets] insert 100k ${insertMs.toFixed(0)} ms; top-50 ${top.ms.toFixed(1)} ms; sender GROUP BY ${bySender.ms.toFixed(1)} ms; stats list ${statsTop.ms.toFixed(1)} ms; hashed sender ${hashed.ms.toFixed(1)} ms; overview figures ${figures.ms.toFixed(1)} ms\n`,
     );
 
     expect(unwrap(top.value).items).toHaveLength(50);

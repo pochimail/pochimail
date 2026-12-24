@@ -37,7 +37,12 @@ const relPaths = paths.map((p) => relative(ROOT, p).split(sep).join("/"));
 const files = relPaths.filter((p) => !SKIP_FILE.test(p)).map(read);
 const tests = relPaths.filter((p) => TEST_FILE.test(p)).map(read);
 
-const findings = [...findingsFor(files), ...findingsFor(tests, ["deep-relative-import"])];
+const testsAndStories = relPaths.filter((p) => SKIP_FILE.test(p) && !TEST_FILE.test(p)).map(read);
+const findings = [
+  ...findingsFor(files),
+  ...findingsFor(tests, ["deep-relative-import"]),
+  ...findingsFor([...tests, ...testsAndStories], ["issue-number-in-comment"]),
+];
 
 if (process.argv.includes("--update-baseline")) {
   const next: Record<string, number> = {};
