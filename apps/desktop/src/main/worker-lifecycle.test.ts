@@ -232,3 +232,15 @@ describe("worker lifecycle", () => {
     expect(workers.every((worker) => worker.kill.mock.calls.length === 1)).toBe(true);
   });
 });
+
+// Guards: a worker that fails to start with no cause in the log, or with a path there.
+it("names why the worker could not start", async () => {
+  const { records, build } = setup();
+  build(async () => {
+    throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
+  }).connect(fakeWindow() as never);
+  await vi.waitFor(() =>
+    expect(records.map((record) => record.message).join()).toContain("EACCES"),
+  );
+  expect(JSON.stringify(records)).not.toContain("/Users/x");
+});

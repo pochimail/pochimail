@@ -3,11 +3,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { secretStoreContract } from "@pochimail/accounts/testing/secret-store-contract";
 import { createLogger, type LogRecord } from "@pochimail/logger/logger";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createSecretsClient, serveSecrets } from "#shared/ipc/secrets.ts";
 import { SecretStoreError } from "#shared/secret-error.ts";
 import { createSecretVault } from "./secret-vault.ts";
 import type { KeyVault } from "./storage-key.ts";
+
+const disk = vi.hoisted(() => ({ fails: false }));
+vi.mock("./atomic-write.ts", async (original) => {
+  const real = await original<typeof import("./atomic-write.ts")>();
+  return {
+    writeFileAtomic: (...args: Parameters<typeof real.writeFileAtomic>) => {
+      if (disk.fails) throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
+      real.writeFileAtomic(...args);
+    },
+  };
+});
 
 const SECRET = "tok-s3cret-VALUE-9f1c";
 
@@ -194,5 +205,31 @@ describe("secret vault write safety", () => {
       expect(await two.get(`one-${i}`)).toEqual({ ok: true, value: `1-${i}` });
       expect(await one.get(`two-${i}`)).toEqual({ ok: true, value: `2-${i}` });
     }
+  });
+});
+
+// Guards: a failed read or removal that leaves no cause in the log, or writes a path there.
+describe("secret vault: logged causes", () => {
+  it("names why a secret could not be read or removed", async () => {
+    const records: LogRecord[] = [];
+    const vault = createSecretVault({
+      vault: fakeSafeStorage({
+        decryptStringAsync: async () => {
+          throw Object.assign(new Error("/Users/x"), { code: "EACCES" });
+        },
+      }),
+      file: file(),
+      platform: "darwin",
+      logger: createLogger({ sink: { write: (record) => records.push(record) } }),
+    });
+    await vault.set("token", "value");
+    await vault.get("token");
+    disk.fails = true;
+    await vault.remove("token");
+    disk.fails = false;
+    expect(records.map((record) => record.message)).toEqual([
+      "secret store get failed (corrupted, EACCES)",
+      "secret store remove failed (failed, EACCES)",
+    ]);
   });
 });
