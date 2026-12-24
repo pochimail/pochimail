@@ -54,12 +54,12 @@ Enforced by `session.webRequest` on the default session and, in the worker, by e
 | `github.com`, `release-assets.githubusercontent.com` | Update notice only: a plain GET of `latest.json` from the latest GitHub Release, and the host it redirects to. No headers or identifiers; a redirect to any other host is refused |
 | `huggingface.co`, `us.aws.cdn.hf.co`, `us.gcp.cdn.hf.co`, `cdn-lfs-us-1.hf.co`, `cdn-lfs-eu-1.hf.co`, `transfer.xethub.hf.co`, `transfer.xethub-eu.hf.co` | Model downloads: the pinned file URL and the CDN hosts it redirects to |
 
-Sign-in pages and Open in Gmail open in the browser; the latter only as the search URL `shared/gmail-search.ts` builds (a domain, never an address). The loopback redirect and IPC ports are local. Not used: telemetry, crash reporting, a relay, cloud AI, remote images or fonts, link following, MX or autoconfig lookups.
+Sign-in and Open in Gmail open in the browser: a domain search, or a message by id on a connected account. Saved files are only revealed. Loopback and IPC are local. Not used: telemetry, crash reporting, a relay, cloud AI, remote images or fonts, link following, MX or autoconfig lookups.
 
 **One exception: one-click unsubscribe.** One dedicated worker path may POST `List-Unsubscribe=One-Click` to the exact `https` URL of a message's `List-Unsubscribe` header, only when the message has `List-Unsubscribe-Post`, and only after the user confirmed, or under Autopilot's rule in [ADR 0013](adr/0013-unsubscribe-suggested-user-decides.md). No cookies, no redirects followed, no `Referer`, no IP literal, `localhost` or non-public address; one DNS lookup, POST to that address. Short timeout, response discarded, every call logged without the URL. The sender learns the address is active; the UI says so. Tests refuse `http`, redirects, private addresses, other URLs. It lives in `packages/net/src/egress/one-click-unsubscribe.ts`. `mailto:` is not sent (no send scope): such senders are reported as not unsubscribed.
 
 ## Open points
-Deferred: stronger passphrase KDF, `app://` instead of `file://`, keychain entries bound to their name. Whether the model host can be denied network access at the OS level on all three systems; which libraries parse attachments and PDFs; Google's answer on CASA for a local-only app ([ADR 0007](adr/0007-oauth-credentials-scopes.md)).
+Deferred: stronger passphrase KDF, `app://` instead of `file://`, keychain entries bound to their name. Denying the model host network access at OS level; which libraries parse attachments and PDFs; Google's answer on CASA for a local-only app ([ADR 0007](adr/0007-oauth-credentials-scopes.md)).
 
 ## Security review log
 - 2026-12-06: Reviewer-bot pass (main @ 5d7b7c3): 1 P1, 5 P2, 6 P3; fixed or accepted above (#310).

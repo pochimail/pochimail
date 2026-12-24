@@ -1,9 +1,23 @@
-import { describe, expect, it, vi } from "vitest";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { gmailMessageUrl } from "#shared/gmail-message.ts";
 import { gmailSearchUrl } from "#shared/gmail-search.ts";
 import { osChannels } from "#shared/os-calls.ts";
 import { type OsCallDeps, registerOsCalls } from "./os-calls.ts";
 
-const setup = () => {
+const made: string[] = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+const tempDir = () => {
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "pochimail-os-")));
+  made.push(dir);
+  return dir;
+};
+
+const setup = (folders: string[] = []) => {
   const handlers = new Map<string, (event: never, ...args: unknown[]) => unknown>();
   const deps = {
     ipc: { handle: (channel, listener) => void handlers.set(channel, listener as never) },
@@ -11,7 +25,7 @@ const setup = () => {
     showItemInFolder: vi.fn(),
     chooseFolder: vi.fn(async () => "/Users/me/Exports"),
     isAppUrl: (url: string) => url.startsWith("file:///app/"),
-    appDataDirs: () => ["/Users/me/Library/Application Support/Pochimail"],
+    scope: () => ({ folders, gmailAccounts: ["owner@example.test"] }),
   } satisfies OsCallDeps;
   registerOsCalls(deps);
   const app = { senderFrame: { url: "file:///app/index.html" } } as never;
@@ -20,7 +34,7 @@ const setup = () => {
 
 describe("main-process OS calls", () => {
   // Guards: main must stay a thin OS shim. Any extra ipcMain channel is a path for mail data or a wider attack surface.
-  it("registers exactly the three OS channels and nothing mail related", () => {
+  it("registers exactly the OS channels and nothing mail related", () => {
     const { handlers } = setup();
     expect([...handlers.keys()].sort()).toEqual(Object.values(osChannels).sort());
   });
@@ -71,18 +85,67 @@ describe("main-process OS calls", () => {
     await expect(handlers.get(osChannels.chooseFolder)?.(app)).resolves.toBeNull();
   });
 
-  // Guards: "show in Finder" turning into a way to probe or reveal arbitrary files (~/.ssh, other users' folders).
-  it("reveals only folders the user picked or the app's own data folder", async () => {
+  // Guards: a saved file that cannot be revealed, or the reveal reaching a path outside the saved-document folders.
+  it("reveals a file of a saved-document folder, also when the folder is reached by a link", async () => {
+    const saved = tempDir();
+    const link = join(tempDir(), "linked");
+    symlinkSync(saved, link);
+    writeFileSync(join(saved, "a.pdf"), "a");
+    const { handlers, deps, app } = setup([link]);
+    await handlers.get(osChannels.showInFinder)?.(app, join(link, "a.pdf"));
+    expect(deps.showItemInFolder).toHaveBeenCalledWith(join(saved, "a.pdf"));
+  });
+
+  it.each([
+    ["another folder", (_saved: string, other: string) => join(other, "secret")],
+    ["a traversal", (saved: string, other: string) => `${saved}/../${basename(other)}/secret`],
+    ["a link that leaves the folder", (saved: string) => join(saved, "escape", "secret")],
+    ["a sibling with the same prefix", (saved: string) => `${saved}-evil/secret`],
+    ["a moved file", (saved: string) => join(saved, "gone.pdf")],
+  ])("refuses to reveal %s", async (_case, pathOf) => {
+    const root = tempDir();
+    const [saved, other, sibling] = ["saved", "other", "saved-evil"].map((name) => {
+      const dir = join(root, name);
+      mkdirSync(dir);
+      writeFileSync(join(dir, "secret"), "s");
+      return dir;
+    }) as [string, string, string];
+    symlinkSync(other, join(saved, "escape"));
+    expect(sibling.startsWith(saved)).toBe(true);
+    const { handlers, deps, app } = setup([saved]);
+    await expect(
+      handlers.get(osChannels.showInFinder)?.(app, pathOf(saved, other)),
+    ).rejects.toThrow();
+    expect(deps.showItemInFolder).not.toHaveBeenCalled();
+  });
+
+  // Guards: a folder that cannot be reached blocking the files of the other folders.
+  it("still reveals files when another saved folder cannot be reached", async () => {
+    const saved = tempDir();
+    writeFileSync(join(saved, "a.pdf"), "a");
+    const { handlers, deps, app } = setup([join(saved, "unplugged"), saved]);
+    await handlers.get(osChannels.showInFinder)?.(app, join(saved, "a.pdf"));
+    expect(deps.showItemInFolder).toHaveBeenCalledOnce();
+  });
+
+  // Guards: Open in Gmail taking a link from the page, another mailbox, or an id that changes the URL.
+  it("opens one message of a connected Gmail account, built from its id", async () => {
     const { handlers, deps, app } = setup();
-    const reveal = handlers.get(osChannels.showInFinder);
-    expect(() => reveal?.(app, "/Users/me/.ssh")).toThrow("not chosen");
-    expect(() => reveal?.(app, "/Users/me/Exports")).toThrow("not chosen");
-    await handlers.get(osChannels.chooseFolder)?.(app);
-    reveal?.(app, "/Users/me/Exports");
-    reveal?.(app, "/Users/me/Exports/2026/report.csv");
-    reveal?.(app, "/Users/me/Library/Application Support/Pochimail/logs");
-    expect(() => reveal?.(app, "/Users/me/Exports/../.ssh")).toThrow("not chosen");
-    expect(() => reveal?.(app, "/Users/me/Exports-evil")).toThrow("not chosen");
-    expect(deps.showItemInFolder).toHaveBeenCalledTimes(3);
+    const open = handlers.get(osChannels.openGmailMessage);
+    const message = { account: "owner@example.test", messageId: "18c2f0a1b2c3d4e5" };
+    await open?.(app, message);
+    expect(deps.openExternal).toHaveBeenCalledWith(
+      "https://mail.google.com/mail/u/owner%40example.test/#all/18c2f0a1b2c3d4e5",
+    );
+    expect(gmailMessageUrl(message)).toBe(deps.openExternal.mock.calls[0]?.at(0));
+    for (const bad of [
+      { ...message, account: "stranger@example.test" },
+      { ...message, messageId: "../#inbox" },
+      { ...message, messageId: "a?b=1" },
+      { ...message, messageId: "" },
+      "https://mail.google.com/",
+    ])
+      expect(() => open?.(app, bad)).toThrow();
+    expect(deps.openExternal).toHaveBeenCalledTimes(1);
   });
 });

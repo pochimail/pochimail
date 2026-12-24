@@ -121,9 +121,11 @@ describe("worker entry", () => {
   it("tells main when a shutdown has released the database", async () => {
     const { client, sent, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
     await client.call("accounts.connect", { provider: "google" });
-    expect(sent).toEqual([]);
+    const closing = () =>
+      sent.filter((message) => (message as { type: string }).type !== "os-scope");
+    expect(closing()).toEqual([]);
     close();
-    await vi.waitFor(() => expect(sent).toEqual([{ type: "database-closed" }]));
+    await vi.waitFor(() => expect(closing()).toEqual([{ type: "database-closed" }]));
   });
 
   // Guards: main waiting out the whole grace period on a worker that has no database open.

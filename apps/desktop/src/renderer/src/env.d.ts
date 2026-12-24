@@ -8,6 +8,7 @@ interface Window {
     ) => () => void;
     openMailAppLink: (link: string) => Promise<void>;
     openGmailSearch: (search: import("#shared/gmail-search.ts").GmailSearch) => Promise<void>;
+    openGmailMessage: (message: import("#shared/gmail-message.ts").GmailMessage) => Promise<void>;
     showInFinder: (path: string) => Promise<void>;
     chooseFolder: () => Promise<string | null>;
     setWindowTheme: (theme: import("#shared/window-chrome.ts").WindowTheme) => Promise<void>;

@@ -195,6 +195,7 @@ const realHandlers = async (): Promise<Handlers> => {
     power: power.monitor,
     sendNotification: (message) => process.parentPort.postMessage(message),
     clearClassifierCache: () => void modelHost.clearCache(),
+    postOsScope: (message) => process.parentPort.postMessage(message),
   });
   if (app === undefined) return unavailableHandlers;
   closeDatabase = app.close;

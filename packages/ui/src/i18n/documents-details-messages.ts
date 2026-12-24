@@ -7,6 +7,11 @@ export const documentsDetailsMessages = {
     "documents.file.contract": { text: "Contract · {month}", params: ["month"] },
     "documents.file.ticket": { text: "Ticket · {month}", params: ["month"] },
     "documents.file.other": { text: "Document · {month}", params: ["month"] },
+    "documents.file.show": { text: "Show in folder", params: [] },
+    "documents.file.showFailed": {
+      text: "I couldn’t show that file. It may have been moved, or its drive isn’t connected.",
+      params: [],
+    },
     "documents.file.saved": {
       text: "{size} · received {date} · saved",
       params: ["size", "date"],
@@ -47,6 +52,11 @@ export const documentsDetailsMessages = {
     "documents.file.contract": { text: "Contrat · {month}", params: ["month"] },
     "documents.file.ticket": { text: "Billet · {month}", params: ["month"] },
     "documents.file.other": { text: "Document · {month}", params: ["month"] },
+    "documents.file.show": { text: "Afficher dans le dossier", params: [] },
+    "documents.file.showFailed": {
+      text: "Je n’ai pas pu afficher ce fichier. Il a peut-être été déplacé, ou son disque n’est pas branché.",
+      params: [],
+    },
     "documents.file.saved": {
       text: "{size} · reçu le {date} · enregistré",
       params: ["size", "date"],
@@ -87,6 +97,11 @@ export const documentsDetailsMessages = {
     "documents.file.contract": { text: "契約書 · {month}", params: ["month"] },
     "documents.file.ticket": { text: "チケット · {month}", params: ["month"] },
     "documents.file.other": { text: "書類 · {month}", params: ["month"] },
+    "documents.file.show": { text: "フォルダで表示", params: [] },
+    "documents.file.showFailed": {
+      text: "そのファイルを表示できませんでした。移動されたか、ドライブが接続されていない可能性があります。",
+      params: [],
+    },
     "documents.file.saved": {
       text: "{size} · {date}受信 · 保存済み",
       params: ["size", "date"],
