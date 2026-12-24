@@ -7,7 +7,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { FolderPath } from "#renderer/lib/folder-control.tsx";
 import { issuerFilesQuery } from "#renderer/lib/query/document-queries.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
@@ -17,6 +17,7 @@ import type { OutputOf } from "#shared/ipc/contract.ts";
 import { DocumentSheet } from "./document-sheet.tsx";
 import { monthOfYear } from "./documents-copy.ts";
 import type { IssuerRow, KindRow } from "./documents-view.ts";
+import { FileActions } from "./file-actions.tsx";
 
 type DocumentFile = OutputOf<"documents.files">["files"][number];
 
@@ -67,6 +68,7 @@ function FileLine({
   readonly t: T;
 }) {
   const locale = useLocale();
+  const textId = useId();
   const month = monthOfYear(
     locale,
     file.receivedAt.slice(0, 4),
@@ -74,22 +76,25 @@ function FileLine({
   );
   const facts = { size: sizeLabel(file.sizeBytes, t), date: dayOf(locale, file.receivedAt) };
   return (
-    <li className="flex min-w-0 items-center gap-3">
+    <li className="flex min-w-0 items-start gap-3">
       <DocumentSheet
         preview={file.saved && file.mimeType.startsWith("image/") ? file : null}
         kind={file.kind}
         width={FILE_PAGE_WIDTH}
         className="h-11 w-9 [&_svg]:size-4"
       />
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-body font-medium">
-          {t(`documents.file.${file.kind}`, { month })}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span id={textId} className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-body font-medium">
+            {t(`documents.file.${file.kind}`, { month })}
+          </span>
+          <span className="text-ui text-muted-foreground">
+            {file.saved
+              ? t("documents.file.saved", facts)
+              : t("documents.file.missing", { ...facts, mailbox })}
+          </span>
         </span>
-        <span className="text-ui text-muted-foreground">
-          {file.saved
-            ? t("documents.file.saved", facts)
-            : t("documents.file.missing", { ...facts, mailbox })}
-        </span>
+        <FileActions file={file} describedBy={textId} t={t} />
       </span>
     </li>
   );

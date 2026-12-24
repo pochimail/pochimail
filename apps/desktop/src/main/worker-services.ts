@@ -16,6 +16,7 @@ export interface WorkerServicesDeps {
   }) => ShownNotification | undefined;
   readonly osLocale: UserLocale;
   readonly openScreen: (screen: NotificationScreen) => void;
+  readonly receiveOsScope: (message: unknown) => void;
 }
 
 export const attachWorkerServices = (
@@ -30,6 +31,7 @@ export const attachWorkerServices = (
     osLocale: deps.osLocale,
     open: deps.openScreen,
   });
+  worker.on("message", deps.receiveOsScope);
   const stopPower = bridgePowerToWorker(deps.power, worker);
   const stopActivity = bridgeWindowActivityToWorker(window, worker);
   return () => {

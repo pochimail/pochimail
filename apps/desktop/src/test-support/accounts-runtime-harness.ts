@@ -17,6 +17,7 @@ import { createRpcClient, type RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import type { OsScopeMessage } from "#shared/os-scope.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 import { createHold, type Hold } from "./hold.ts";
@@ -26,6 +27,7 @@ type AppEvent = EventOf<"app.events">;
 export interface RuntimeHarness {
   readonly client: RpcClient;
   readonly events: readonly AppEvent[];
+  readonly scopes: readonly OsScopeMessage[];
   readonly oauth: FakeOAuthServer;
   readonly secrets: ReturnType<typeof createInMemorySecretStore>;
   mailbox(address: string): FakeGmailServer;
@@ -100,6 +102,7 @@ export const startRuntimeHarness = async (
   let revocationOffline = false;
   let pickedFolder: string | null = null;
   let gmailOffline = false;
+  const scopes: OsScopeMessage[] = [];
 
   const learn = (body: string, usedRefreshToken: string | null): void => {
     const tokens = JSON.parse(body) as {
@@ -168,6 +171,7 @@ export const startRuntimeHarness = async (
       },
       logger: createLogger({ sink: { write: (record) => void logs.push(JSON.stringify(record)) } }),
       classifier: options.classifier ?? createFakeClassifier(),
+      postOsScope: (message) => void scopes.push(message),
       network: {
         oauthConfig: {
           ...oauthProviderConfig("google"),
@@ -192,6 +196,7 @@ export const startRuntimeHarness = async (
 
   const harness: RuntimeHarness = {
     client,
+    scopes,
     events,
     oauth,
     secrets,

@@ -1,18 +1,20 @@
 import { z } from "zod";
 
-const HOST = "mail.google.com";
+export const GMAIL_HOST = "mail.google.com";
 const ADDRESS = /^[^\s@/#?%]+@[^\s@/#?%]+\.[^\s@/#?%]+$/;
 const DOMAIN =
   /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 
+export const gmailAccountSchema = z.string().max(320).regex(ADDRESS);
+
 export const gmailSearchSchema = z.object({
-  account: z.string().max(320).regex(ADDRESS),
+  account: gmailAccountSchema,
   domain: z.string().max(253).toLowerCase().regex(DOMAIN),
 });
 export type GmailSearch = z.infer<typeof gmailSearchSchema>;
 
 export const gmailSearchUrl = ({ account, domain }: GmailSearch): string =>
-  `https://${HOST}/mail/u/${encodeURIComponent(account)}/#search/${encodeURIComponent(`from:${domain}`)}`;
+  `https://${GMAIL_HOST}/mail/u/${encodeURIComponent(account)}/#search/${encodeURIComponent(`from:${domain}`)}`;
 
 export const isGmailSearchUrl = (raw: string): boolean => {
   let url: URL;
@@ -31,7 +33,7 @@ export const isGmailSearchUrl = (raw: string): boolean => {
   return (
     parts.success &&
     url.protocol === "https:" &&
-    url.hostname === HOST &&
+    url.hostname === GMAIL_HOST &&
     url.port === "" &&
     url.username === "" &&
     url.password === "" &&

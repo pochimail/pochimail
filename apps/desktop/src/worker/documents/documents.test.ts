@@ -125,6 +125,15 @@ describe("documents over the real worker", () => {
     expect(filesIn(target)).toEqual([IMAGE_PATH, PDF_PATH]);
     expect(readFileSync(join(target, PDF_PATH))).toEqual(Buffer.from(pdf(1)));
     expect(await countOf(h, [accountId], "other")).toMatchObject({ count: 2, saved: 2 });
+    const listed = await h.client.call("documents.files", { accountIds: [accountId] });
+    expect(listed.files.map((file) => file.path).sort()).toEqual(
+      [IMAGE_PATH, PDF_PATH].map((path) => join(target, path)),
+    );
+    expect(h.scopes.at(-1)).toEqual({
+      type: "os-scope",
+      folders: [target],
+      gmailAccounts: [ADDRESS],
+    });
 
     gmail.add(message("m2", 3, ADDRESS));
     gmail.attach("m2", { name: "copy.pdf", mimeType: "application/pdf", bytes: pdf(1) });
@@ -185,6 +194,13 @@ describe("documents over the real worker", () => {
     expect(await h.client.call("documents.save", { accountIds: [accountId] })).toEqual({
       status: "no-folder",
     });
+  });
+
+  // Guards: main still allowing the Gmail link of an account that was removed.
+  it("tells main when an account is gone", async () => {
+    const { h, accountId } = await scannedMailbox();
+    await h.client.call("accounts.remove", { accountId });
+    expect(h.scopes.at(-1)).toMatchObject({ gmailAccounts: [] });
   });
 
   // Guards: the window naming any path as a save destination without the folder dialog.

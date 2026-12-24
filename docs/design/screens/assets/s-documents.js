@@ -12,8 +12,8 @@
   const detail = (o = {}) => `<aside class="detail">
     <div class="row" style="justify-content:space-between;gap:10px"><h2 class="ell">Harbor Energy</h2><span class="cap">harbor-energy.example</span></div>
     <p class="cap" style="margin:4px 0 8px">Newest first.</p>
-    <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · November 2026</b><div class="cap">84 kB · received Nov 12 · only in Gmail</div></div></div>
-    <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · October 2026</b><div class="cap">79 kB · received Oct 11 · saved</div></div></div>
+    <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · November 2026</b><div class="cap">84 kB · received Nov 12 · only in Gmail</div><div class="row" style="margin-top:6px;gap:6px"><span class="btn sm ghost">Open in Gmail ${ICON.ext}</span></div></div></div>
+    <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · October 2026</b><div class="cap">79 kB · received Oct 11 · saved</div><div class="row wrap" style="margin-top:6px;gap:6px"><span class="btn sm">Show in folder</span><span class="btn sm ghost">Open in Gmail ${ICON.ext}</span></div></div></div>
     <dl class="kvs"><dt>Saved to</dt><dd>${crumb(o.long ?? ["Finance", "Invoices", "2026"])}</dd><dt>Named</dt><dd class="ell">2026-11-12 Harbor-energy invoice.pdf</dd><dt>Copies</dt><dd>Only this one</dd></dl>
     <div style="margin-top:12px"><span class="btn sm">Save 104</span></div>
     <p class="cap" style="margin:12px 0 0">PDFs are not drawn here, for safety. A saved photo or scan shows its page.</p></aside>`;
