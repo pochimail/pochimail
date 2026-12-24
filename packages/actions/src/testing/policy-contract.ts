@@ -39,7 +39,7 @@ export function authorizeContract(authorize: Authorize, labels: PolicyLabels): v
   const open = CATEGORIES.filter((c) => !protectedCategories.includes(c));
   const ruled = open[0] ?? "promotion";
   const unruled = open[1] ?? "newsletter";
-  const rules: readonly AcceptedRule[] = [{ type: ruled, since: iso(SINCE) }];
+  const rules = [{ type: ruled as AcceptedRule["type"], since: iso(SINCE) }];
   const evidence: RuleEvidence = {
     rules,
     now: iso(NOW),
@@ -102,7 +102,9 @@ export function authorizeContract(authorize: Authorize, labels: PolicyLabels): v
     });
 
     it("refuses protected categories by rule, even with a rule naming one", () => {
-      const named = withEvidence({ rules: [{ type: protectedLabel, since: iso(SINCE) }] });
+      const named = withEvidence({
+        rules: [{ type: protectedLabel as AcceptedRule["type"], since: iso(SINCE) }],
+      });
       expect(reasonFor({ ...named, categories: [protectedLabel] })).toBe("protected-category");
       expect(reasonFor({ ...byRule, categories: [ruled, protectedLabel] })).toBe(
         "protected-category",

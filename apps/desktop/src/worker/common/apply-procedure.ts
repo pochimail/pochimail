@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
 import type { Action, Command } from "@pochimail/actions/model/action";
+import type { AcceptedRule } from "@pochimail/actions/policies/accepted-rules";
 import { ApplyAction } from "@pochimail/actions/use-cases/apply-action";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
@@ -22,6 +23,8 @@ export interface ApplyProcedureDeps {
   readonly providerFor: (account: Account) => MailProvider;
   readonly onQueued: () => void;
 }
+
+type ApplyInput = Omit<InputOf<"cleanup.apply">, "confirmed"> & { readonly confirmed: boolean };
 
 export const PROTECTED_CATEGORIES: readonly EmailType[] = ["personal"];
 
@@ -47,7 +50,7 @@ async function idempotencyKey(
   }
 }
 
-const commandOf = (input: InputOf<"cleanup.apply">, messageIds: readonly MessageId[]): Command =>
+const commandOf = (input: ApplyInput, messageIds: readonly MessageId[]): Command =>
   input.kind === "label"
     ? {
         kind: "apply-label",
@@ -79,10 +82,12 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
 
   const vet = async (
     accountId: AccountId,
-    { messageIds: requested, kind, includeProtected }: InputOf<"cleanup.apply">,
+    { messageIds: requested, kind, includeProtected }: ApplyInput,
+    byRule: boolean,
   ) => {
     const ids: MessageId[] = [];
     const categories = new Set<string>();
+    const received: string[] = [];
     let refused = 0;
     for (const raw of new Set(requested)) {
       const id = MessageId(raw);
@@ -91,15 +96,18 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       if (
         !mine ||
         PROTECTED_CATEGORIES.some((c) => c === message.value.category) ||
-        (kind === "unsubscribe" && (await isKept(accountId, message.value.senderHash)))
+        ((byRule || kind === "unsubscribe") && (await isKept(accountId, message.value.senderHash)))
       ) {
         refused += 1;
         continue;
       }
       ids.push(message.value.id);
       categories.add(message.value.category);
+      received.push(message.value.receivedAt);
     }
-    if (includeProtected === true) return { allowed: ids, categories: [...categories], refused };
+    received.sort();
+    const vetted = { categories: [...categories], received };
+    if (includeProtected === true) return { ...vetted, allowed: ids, refused };
     const signals = unwrapOrThrow(
       await uow.reads.mailboxFacts.signals(workspaceId, accountId, ids, deps.clock.now()),
     );
@@ -107,8 +115,21 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       signals.filter((s) => PROTECTING_SIGNALS.includes(s.kind)).map((s) => s.messageId),
     );
     const allowed = ids.filter((id) => !guarded.has(id));
-    return { allowed, categories: [...categories], refused: refused + ids.length - allowed.length };
+    return { ...vetted, allowed, refused: refused + ids.length - allowed.length };
   };
+
+  const ruleEvidence = (rules: readonly AcceptedRule[] | undefined, received: readonly string[]) =>
+    rules === undefined
+      ? {}
+      : {
+          byRule: {
+            rules,
+            now: deps.clock.now().toISOString(),
+            oldestReceivedAt: received[0] ?? "",
+            newestReceivedAt: received.at(-1) ?? "",
+            hasProtectedMail: false,
+          },
+        };
 
   const appliedBeforeFailure = async (key: string): Promise<number> => {
     const entries = unwrapOrThrow(await uow.reads.actionLog.listForKey(workspaceId, key));
@@ -117,10 +138,17 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       .reduce((sum, entry) => sum + entry.command.messageIds.length, 0);
   };
 
-  return async (input: InputOf<"cleanup.apply">): Promise<OutputOf<"cleanup.apply">> => {
+  return async (
+    input: ApplyInput,
+    rules?: readonly AcceptedRule[],
+  ): Promise<OutputOf<"cleanup.apply">> => {
     const accountId = unwrapOrThrow(AccountId(input.accountId));
     const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
-    const { allowed, categories, refused } = await vet(accountId, input);
+    const { allowed, categories, received, refused } = await vet(
+      accountId,
+      input,
+      rules !== undefined,
+    );
     const batchId = input.batchId ?? `batch_${crypto.randomUUID()}`;
     if (allowed.length === 0) return { batchId, applied: 0, queued: 0, refused, failed: 0 };
 
@@ -141,6 +169,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       protectedCategories: PROTECTED_CATEGORIES,
       confidence,
       userConfirmed: input.confirmed,
+      ...ruleEvidence(rules, received),
     };
     const report = await applierFor(account).execute(
       { batchId, items: [{ action, authorization }] },

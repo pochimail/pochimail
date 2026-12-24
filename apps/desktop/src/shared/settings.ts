@@ -1,10 +1,10 @@
-import { CLEANABLE_LABELS } from "@pochimail/cleanup/policies/labels";
 import {
   type DocumentFolders,
   documentFoldersSchema,
   NO_DOCUMENT_FOLDERS,
 } from "@pochimail/documents/model/folders";
 import { type DocumentLayout, documentLayoutSchema } from "@pochimail/documents/model/layout";
+import { CLEANABLE_LABELS } from "@pochimail/kernel/cleanable";
 import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
@@ -30,7 +30,7 @@ export type TidyCadence = (typeof TIDY_CADENCES)[number];
 export const DEFAULT_TIDY_CADENCE: TidyCadence = "daily";
 
 export const ruleSchema = z.object({ type: z.enum(CLEANABLE_LABELS), since: timestampSchema });
-type Rule = z.infer<typeof ruleSchema>;
+export type Rule = z.infer<typeof ruleSchema>;
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];

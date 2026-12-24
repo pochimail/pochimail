@@ -16,6 +16,7 @@ export interface ResolvePendingActionsDeps {
   readonly providerFor: (entry: ActionLog) => AsyncResult<MailCommands, NotFound | StorageError>;
   readonly clock: Clock;
   readonly ids: IdGenerator;
+  readonly isWithdrawn?: (entry: ActionLog) => AsyncResult<boolean, StorageError>;
 }
 
 export interface ResolvePendingReport {
@@ -57,6 +58,18 @@ export class ResolvePendingActions {
     return { ok: true, value: { settled, deferred } };
   }
 
+  private async droppedAs(
+    entry: ActionLog,
+    expired: boolean,
+  ): Promise<ErrorCode | "deferred" | undefined> {
+    if (entry.command.kind === "unsubscribe") return "action.outcome_unknown";
+    if (expired && !REPLAYED_WHEN_STALE.includes(entry.command.kind))
+      return "action.outcome_unknown";
+    const withdrawn = await this.deps.isWithdrawn?.(entry);
+    if (withdrawn?.ok === false) return "deferred";
+    return withdrawn?.value ? "operation.cancelled" : undefined;
+  }
+
   private async resolve(
     entry: ActionLog,
     signal: CancelSignal,
@@ -85,11 +98,10 @@ export class ResolvePendingActions {
       return saved.ok ? "settled" : "deferred";
     };
 
-    if (entry.command.kind === "unsubscribe") return close("action.outcome_unknown");
     const expired = () => clock.now().getTime() - Date.parse(entry.at) > MAX_REPLAY_AGE_MS;
-    if (expired() && !REPLAYED_WHEN_STALE.includes(entry.command.kind)) {
-      return close("action.outcome_unknown");
-    }
+    const dropped = await this.droppedAs(entry, expired());
+    if (dropped === "deferred") return dropped;
+    if (dropped !== undefined) return close(dropped);
     const provider = await this.deps.providerFor(entry);
     if (!provider.ok) {
       if (provider.error.code === "storage.not_found") return close("storage.not_found");

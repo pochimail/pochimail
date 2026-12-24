@@ -149,9 +149,12 @@ const mutations = {
   },
   ...syncMutations,
   ...modelsMutations,
+  "settings.acceptRule": {
+    input: z.object({ type: ruleSchema.shape.type }),
+    output: z.undefined(),
+  },
   "settings.update": {
     input: z.object({
-      rules: rulesSchema.optional(),
       capabilities: capabilitiesSchema.optional(),
       notifications: z.boolean().optional(),
       theme: themeSchema.optional(),

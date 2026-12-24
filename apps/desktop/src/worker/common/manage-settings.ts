@@ -8,6 +8,7 @@ import {
   type AppSettings,
   DEFAULT_APP_SETTINGS,
   normalizeSettings,
+  type Rule,
   type SettingsStore,
 } from "#shared/settings.ts";
 
@@ -37,9 +38,25 @@ export class ManageSettings {
   }
 
   update(workspaceId: WorkspaceId, patch: Patch): AsyncResult<AppSettings, StorageError> {
-    const run = (this.queues.get(workspaceId) ?? Promise.resolve()).then(() =>
-      this.apply(workspaceId, patch),
-    );
+    return this.queued(workspaceId, () => this.apply(workspaceId, patch));
+  }
+
+  acceptRule(
+    workspaceId: WorkspaceId,
+    type: Rule["type"],
+    now: Date,
+  ): AsyncResult<AppSettings, StorageError> {
+    return this.queued(workspaceId, async () => {
+      const read = await this.get(workspaceId);
+      if (!read.ok) return read;
+      const { rules } = read.value;
+      if (rules.some((rule) => rule.type === type)) return read;
+      return this.apply(workspaceId, { rules: [...rules, { type, since: now.toISOString() }] });
+    });
+  }
+
+  private queued<T>(workspaceId: WorkspaceId, work: () => Promise<T>): Promise<T> {
+    const run = (this.queues.get(workspaceId) ?? Promise.resolve()).then(work);
     const tail = run.then(
       () => undefined,
       () => undefined,

@@ -11,7 +11,6 @@ import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 
-const RULES = [{ type: "newsletter" as const, since: "2026-12-01T00:00:00.000Z" }];
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
@@ -52,8 +51,8 @@ it("a worker reopened on the same database finds theme, language and rules uncha
   await first.handlers.procedures["settings.update"]?.({
     theme: "dark",
     locale: "ja",
-    rules: RULES,
   });
+  await first.handlers.procedures["settings.acceptRule"]?.({ type: "newsletter" });
   await first.close();
 
   const second = start();
@@ -61,6 +60,6 @@ it("a worker reopened on the same database finds theme, language and rules uncha
   expect(await second.handlers.procedures["settings.get"]?.(undefined)).toMatchObject({
     theme: "dark",
     locale: "ja",
-    rules: RULES,
+    rules: [{ type: "newsletter" }],
   });
 });

@@ -342,20 +342,26 @@ describe("worker app over the real IPC layer", () => {
     close();
   });
 
-  it("settings changes keep the fields the patch did not name (guards a toggle silently resetting the rules)", async () => {
-    const { client, close } = await connect();
+  it("settings changes keep the fields the patch did not name (guards a toggle silently resetting the rules, or the page inventing or backdating one)", async () => {
+    const { client, adapters, close } = await connect();
     await client.call("settings.update", { notifications: false });
     expect(await client.call("settings.get")).toMatchObject({
       rules: [],
       notifications: false,
     });
+    const before = adapters.clock.now().toISOString();
+    await client.call("settings.acceptRule", { type: "newsletter" });
+    const after = adapters.clock.now().toISOString();
+    const { rules } = await client.call("settings.get");
+    expect(rules.map((rule) => rule.type)).toEqual(["newsletter"]);
+    const since = rules[0]?.since ?? "";
+    expect(since >= before && since <= after).toBe(true);
     await client.call("settings.update", {
-      rules: [{ type: "newsletter", since: "2026-12-01T00:00:00.000Z" }],
-    });
-    expect(await client.call("settings.get")).toMatchObject({
-      rules: [{ type: "newsletter", since: "2026-12-01T00:00:00.000Z" }],
-      notifications: false,
-    });
+      theme: "dark",
+      rules: [{ type: "promotion", since: "2000-01-01T00:00:00.000Z" }],
+    } as { theme: "dark" });
+    await client.call("settings.acceptRule", { type: "newsletter" });
+    expect(await client.call("settings.get")).toMatchObject({ rules, notifications: false });
     close();
   });
 

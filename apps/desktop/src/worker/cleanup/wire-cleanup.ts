@@ -18,9 +18,11 @@ export function wireCleanup(deps: {
   readonly clock: Clock;
   readonly workspaceId: WorkspaceId;
   readonly flush: () => Promise<void>;
-  readonly adapters: PendingActionsDeps;
+  readonly settings: PendingActionsDeps["settings"];
+  readonly adapters: Omit<PendingActionsDeps, "settings">;
 }) {
-  const { bus, uow, clock, workspaceId, flush, adapters } = deps;
+  const { bus, uow, clock, workspaceId, flush } = deps;
+  const adapters = { ...deps.adapters, settings: deps.settings };
   const tally = createDigestTally();
   const recordDigest = new RecordDigestReady({ tally });
   bus.subscribe("DigestReady", (event) => recordDigest.execute(event));

@@ -1,9 +1,9 @@
+import { CLEANABLE_LABELS } from "@pochimail/kernel/cleanable";
 import type { Clock } from "@pochimail/kernel/clock";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { CLEANABLE_LABELS } from "../policies/labels.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { ProposeSuggestions } from "../use-cases/propose-suggestions.ts";
 import { ACCOUNT_1, idOf, live, type Seeder, type SeedRow, WS_A } from "./samples.ts";
