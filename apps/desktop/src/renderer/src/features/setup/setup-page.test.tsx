@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Saved = Pick<AppSettings, "autonomy" | "capabilities">;
+type Saved = Pick<AppSettings, "rules" | "capabilities">;
 
 type Options = {
   failSave?: boolean;
@@ -47,7 +47,7 @@ const harness = (opts: Options = {}) => {
   const calls: string[] = [];
   const patches: object[] = [];
   let saved: Saved = {
-    autonomy: "suggest",
+    rules: [],
     capabilities: {
       "catch-what-matters": true,
       declutter: true,
@@ -107,7 +107,7 @@ const harness = (opts: Options = {}) => {
         calls.push("settings.update");
         patches.push(patch);
         saved = {
-          autonomy: patch.autonomy ?? saved.autonomy,
+          rules: patch.rules ?? saved.rules,
           capabilities: patch.capabilities ?? saved.capabilities,
         };
         return undefined;

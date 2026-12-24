@@ -58,7 +58,7 @@ const harness = (
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

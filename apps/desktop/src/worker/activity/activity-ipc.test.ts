@@ -60,14 +60,24 @@ describe("activity over the real IPC layer", () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
     const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
-    await client.call("settings.update", { autonomy: "just-look" });
-    await client.call("cleanup.apply", {
-      accountId: ACCOUNT,
-      kind: "archive",
-      messageIds: pick.ids,
-      confirmed: true,
+    const [latest] = (await client.call("activity.list", { limit: 1 })).entries;
+    const refused = actionLogSchema.parse({
+      schemaVersion: 1,
+      id: "log_00000000-0000-4000-8000-0000000000bb",
+      workspaceId: adapters.workspaceId,
+      actionId: unwrap(ActionId("act_00000000-0000-4000-8000-0000000000bb")),
+      idempotencyKey: "refused",
+      outcome: "refused",
+      command: { kind: "archive", messageIds: pick.ids },
+      inverse: null,
+      irreversible: false,
+      errorCode: "policy.denied",
+      denialReason: "needs-confirmation",
+      at: latest?.at,
     });
-    await client.call("settings.update", { autonomy: "suggest" });
+    expect((await adapters.uow.run((tx) => tx.repositories.actionLog.append(refused))).ok).toBe(
+      true,
+    );
     spy.failNext = true;
     await client.call("cleanup.apply", {
       accountId: ACCOUNT,

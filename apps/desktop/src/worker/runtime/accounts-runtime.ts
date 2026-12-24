@@ -36,7 +36,6 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
-import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { createAccountProcedures } from "#worker/accounts/account-procedures.ts";
 import { createWorkerApp, type WorkerApp } from "#worker/app.ts";
 import { ManageSettings } from "#worker/common/manage-settings.ts";
@@ -46,7 +45,6 @@ import { createSqliteSettingsStore } from "#worker/settings/sqlite-settings-stor
 import type { WorkerStart } from "#worker/start.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
-import { scopeTierFor } from "./scope-tier.ts";
 
 const LOCAL_WORKSPACE = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));
 
@@ -209,7 +207,7 @@ export const createAccountsRuntime = (
       signIn.execute(
         {
           provider: "google",
-          tier: scopeTierFor(DEFAULT_APP_SETTINGS.autonomy),
+          tier: "modify",
           config: oauthConfig,
         },
         signal,

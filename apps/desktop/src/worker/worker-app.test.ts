@@ -342,16 +342,18 @@ describe("worker app over the real IPC layer", () => {
     close();
   });
 
-  it("settings changes keep the fields the patch did not name (guards a toggle silently resetting Autopilot)", async () => {
+  it("settings changes keep the fields the patch did not name (guards a toggle silently resetting the rules)", async () => {
     const { client, close } = await connect();
     await client.call("settings.update", { notifications: false });
     expect(await client.call("settings.get")).toMatchObject({
-      autonomy: "suggest",
+      rules: [],
       notifications: false,
     });
-    await client.call("settings.update", { autonomy: "autopilot" });
+    await client.call("settings.update", {
+      rules: [{ type: "newsletter", since: "2026-12-01T00:00:00.000Z" }],
+    });
     expect(await client.call("settings.get")).toMatchObject({
-      autonomy: "autopilot",
+      rules: [{ type: "newsletter", since: "2026-12-01T00:00:00.000Z" }],
       notifications: false,
     });
     close();

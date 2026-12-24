@@ -4,8 +4,6 @@ import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import type { ManageSettings } from "#worker/common/manage-settings.ts";
-import { createCleanupProcedures } from "./cleanup-procedures.ts";
 import { createDigestTally } from "./digest-tally.ts";
 import {
   type PendingActionsDeps,
@@ -37,20 +35,4 @@ export function wireCleanup(deps: {
       return report;
     },
   };
-}
-
-export function wireCleanupProcedures(
-  deps: Omit<Parameters<typeof createCleanupProcedures>[0], "autonomy"> & {
-    readonly settings: ManageSettings;
-  },
-) {
-  const { settings, ...rest } = deps;
-  return createCleanupProcedures({
-    ...rest,
-    autonomy: async () => {
-      const current = await settings.get(rest.workspaceId);
-      if (!current.ok) throw current.error;
-      return current.value.autonomy;
-    },
-  });
 }

@@ -29,6 +29,8 @@ const freshStorage = (): Storage => {
   return storage;
 };
 
+const RULES = [{ type: "newsletter" as const, since: "2026-12-01T00:00:00.000Z" }];
+
 settingsStoreContract(() => createSqliteSettingsStore(freshStorage()));
 
 it("a legacy row reads through normalizeSettings (guards normalizeSettings only, not a database migration)", async () => {
@@ -41,7 +43,7 @@ it("a legacy row reads through normalizeSettings (guards normalizeSettings only,
     }),
   );
   expect(unwrap(await createSqliteSettingsStore(storage).get(workspace))).toMatchObject({
-    autonomy: "autopilot",
+    rules: [],
     notifications: false,
     theme: "system",
     locale: null,
@@ -64,9 +66,9 @@ it("a corrupt row reads as the defaults without a write and is replaced by the n
   expect(
     storage.writer.prepare("SELECT data FROM settings WHERE workspace_id = ?").get(workspace),
   ).toEqual({ data: "{not json" });
-  const updated = unwrap(await settings.update(workspace, { autonomy: "autopilot" }));
+  const updated = unwrap(await settings.update(workspace, { rules: RULES }));
 
-  expect(updated).toEqual({ ...DEFAULT_APP_SETTINGS, autonomy: "autopilot" });
+  expect(updated).toEqual({ ...DEFAULT_APP_SETTINGS, rules: RULES });
   expect(unwrap(await settings.get(workspace))).toEqual(updated);
 });
 

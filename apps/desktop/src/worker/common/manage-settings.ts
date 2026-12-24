@@ -59,7 +59,7 @@ export class ManageSettings {
     if (!read.ok) return read;
     const current = read.value;
     const next: AppSettings = {
-      autonomy: patch.autonomy ?? current.autonomy,
+      rules: patch.rules ?? current.rules,
       capabilities: patch.capabilities ?? current.capabilities,
       notifications: patch.notifications ?? current.notifications,
       theme: patch.theme ?? current.theme,

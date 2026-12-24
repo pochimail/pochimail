@@ -13,7 +13,6 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
-import type { AppSettings } from "#shared/settings.ts";
 
 export interface ApplyProcedureDeps {
   readonly workspaceId: WorkspaceId;
@@ -21,7 +20,6 @@ export interface ApplyProcedureDeps {
   readonly ids: IdGenerator;
   readonly uow: WorkflowUnitOfWork;
   readonly providerFor: (account: Account) => MailProvider;
-  readonly autonomy: () => Promise<AppSettings["autonomy"]>;
   readonly onQueued: () => void;
 }
 
@@ -139,7 +137,6 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       createdAt: deps.clock.now().toISOString(),
     };
     const authorization = {
-      autonomy: await deps.autonomy(),
       categories,
       protectedCategories: PROTECTED_CATEGORIES,
       confidence,

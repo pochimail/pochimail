@@ -18,6 +18,7 @@ import { ManageSettings } from "./manage-settings.ts";
 settingsStoreContract(createInMemorySettingsStore);
 
 const WS = "ws-1" as WorkspaceId;
+const RULES = [{ type: "newsletter" as const, since: "2026-12-01T00:00:00.000Z" }];
 
 const legacyStore = (row: unknown): SettingsStore & { saved: () => unknown } => {
   let current = row;
@@ -31,21 +32,33 @@ const legacyStore = (row: unknown): SettingsStore & { saved: () => unknown } => 
   };
 };
 
-it("a legacy autopilot:true row reads as Autopilot with every capability on (guards an undefined autonomy crashing settings.get)", async () => {
+// Guards: an old autonomy choice turning a rule on, or crashing settings.get.
+it("a legacy autopilot row reads with no rule and every capability on", async () => {
   const settings = new ManageSettings({
-    store: legacyStore({ autopilot: true, notifications: false }),
+    store: legacyStore({ autopilot: true, autonomy: "autopilot", notifications: false }),
   });
   const read = unwrap(await settings.get(WS));
-  expect(read.autonomy).toBe("autopilot");
+  expect(read.rules).toEqual([]);
   expect(read.notifications).toBe(false);
   expect(Object.values(read.capabilities)).toEqual([true, true, true, true]);
 });
 
-it("a legacy autopilot:false row reads as Suggest (guards the safe default being lost)", async () => {
+// Guards: a damaged or forbidden stored rule (personal mail, no start date) being applied.
+it("reads only well formed rules for a cleanup type, one per type", async () => {
+  const newsletter = { type: "newsletter", since: "2026-12-02T00:00:00.000Z" };
   const settings = new ManageSettings({
-    store: legacyStore({ autopilot: false, notifications: true }),
+    store: legacyStore({
+      rules: [
+        { type: "newsletter", since: "2026-12-01T00:00:00.000Z" },
+        newsletter,
+        { type: "personal", since: newsletter.since },
+        { type: "transactional", since: newsletter.since },
+        { type: "promotion" },
+        { type: "notification", since: "yesterday" },
+      ],
+    }),
   });
-  expect(unwrap(await settings.get(WS)).autonomy).toBe("suggest");
+  expect(unwrap(await settings.get(WS)).rules).toEqual([newsletter]);
 });
 
 // Guards: a later patch clearing an earlier one, or losing the chosen cadence on read-back.
@@ -68,7 +81,7 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
   const store = legacyStore({ autopilot: false, notifications: true });
   await new ManageSettings({ store }).update(WS, { notifications: false });
   expect(store.saved()).toEqual({
-    autonomy: "suggest",
+    rules: [],
     capabilities: {
       "catch-what-matters": true,
       declutter: true,
@@ -118,12 +131,12 @@ it("overlapping patches both end up stored, whichever finishes first (guards a l
 
   await Promise.all([
     settings.update(WS, { notifications: false }),
-    settings.update(WS, { autonomy: "autopilot" }),
+    settings.update(WS, { rules: RULES }),
   ]);
 
   expect(unwrap(await settings.get(WS))).toMatchObject({
     notifications: false,
-    autonomy: "autopilot",
+    rules: RULES,
   });
 });
 
@@ -143,12 +156,12 @@ it("a failed update does not block the next one", async () => {
 // Guards: a read failure that is not a bad row (disk, lock) overwriting good settings with the defaults.
 it("a read failure that is not a bad row leaves the stored settings alone", async () => {
   const store = createInMemorySettingsStore();
-  await store.save(WS, { ...DEFAULT_APP_SETTINGS, autonomy: "autopilot" });
+  await store.save(WS, { ...DEFAULT_APP_SETTINGS, rules: RULES });
   const settings = new ManageSettings({ store });
   store.faults.failWith(new StorageError(), { times: 1 });
 
   expect((await settings.update(WS, { theme: "dark" })).ok).toBe(false);
-  expect(unwrap(await settings.get(WS)).autonomy).toBe("autopilot");
+  expect(unwrap(await settings.get(WS)).rules).toEqual(RULES);
 });
 
 // Guards: folder rules lost on the next settings patch, or a damaged value breaking the Documents screen.

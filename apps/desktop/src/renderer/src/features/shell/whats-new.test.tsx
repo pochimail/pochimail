@@ -85,7 +85,7 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       "overview.mailbox": () => ({ months: [], types: [], accounts: [] }),
       "activity.started": () => ({ started: true }),
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,

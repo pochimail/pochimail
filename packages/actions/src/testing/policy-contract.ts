@@ -5,12 +5,13 @@ import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import type { PolicyDenied } from "../errors.ts";
 import { ACTION_KINDS, type Command } from "../model/action.ts";
-import type { Authorization, AuthorizationContext } from "../policies/authorize.ts";
 import {
-  AUTONOMY_LEVELS,
-  AUTOPILOT_CONFIDENCE_THRESHOLD,
-  type AutonomyLevel,
-} from "../policies/autonomy.ts";
+  type AcceptedRule,
+  RULE_BATCH_LIMIT,
+  RULE_CONFIDENCE_THRESHOLD,
+  RULE_MIN_AGE_MS,
+} from "../policies/accepted-rules.ts";
+import type { Authorization, AuthorizationContext, RuleEvidence } from "../policies/authorize.ts";
 
 type Authorize = (
   command: Command,
@@ -18,17 +19,13 @@ type Authorize = (
 ) => Result<Authorization, PolicyDenied>;
 
 const workspaceId = unwrap(WorkspaceId("w-1"));
-const AUTOPILOT_KINDS: readonly string[] = ["archive", "unsubscribe"];
-const CONFIDENCES = [
-  0,
-  0.5,
-  AUTOPILOT_CONFIDENCE_THRESHOLD - 0.001,
-  AUTOPILOT_CONFIDENCE_THRESHOLD,
-  1,
-];
-const cmd = (kind: string): Command => ({
+const NOW = Date.parse("2026-12-01T00:00:00.000Z");
+const SINCE = NOW - 4 * RULE_MIN_AGE_MS;
+const iso = (at: number) => new Date(at).toISOString();
+const CONFIDENCES = [0, 0.5, RULE_CONFIDENCE_THRESHOLD - 0.001, RULE_CONFIDENCE_THRESHOLD, 1];
+const cmd = (kind: string, messages = 1): Command => ({
   kind: kind as Command["kind"],
-  messageIds: [unwrap(MessageId("m-1"))],
+  messageIds: Array.from({ length: messages }, (_, n) => unwrap(MessageId(`m-${n}`))),
 });
 
 export interface PolicyLabels {
@@ -36,108 +33,111 @@ export interface PolicyLabels {
   readonly protectedCategories: readonly string[];
 }
 
-const BOOLS = [true, false] as const;
-const product = <A, B, C, D>(a: readonly A[], b: readonly B[], c: readonly C[], d: readonly D[]) =>
-  a.flatMap((x) => b.flatMap((y) => c.flatMap((z) => d.map((w): [A, B, C, D] => [x, y, z, w]))));
-
-const contextWith =
-  (protectedCategories: readonly string[]) =>
-  (
-    autonomy: AutonomyLevel,
-    category: string,
-    confidence: number,
-    userConfirmed: boolean,
-  ): AuthorizationContext => ({
-    workspaceId,
-    autonomy,
-    categories: [category],
-    protectedCategories,
-    confidence,
-    userConfirmed,
-  });
-
 export function authorizeContract(authorize: Authorize, labels: PolicyLabels): void {
   const { categories: CATEGORIES, protectedCategories } = labels;
   const protectedLabel = protectedCategories[0] ?? "personal";
-  const ctx = contextWith(protectedCategories);
-  const allowed = (kind: string, c: AuthorizationContext) => authorize(cmd(kind), c).ok;
+  const open = CATEGORIES.filter((c) => !protectedCategories.includes(c));
+  const ruled = open[0] ?? "promotion";
+  const unruled = open[1] ?? "newsletter";
+  const rules: readonly AcceptedRule[] = [{ type: ruled, since: iso(SINCE) }];
+  const evidence: RuleEvidence = {
+    rules,
+    now: iso(NOW),
+    oldestReceivedAt: iso(SINCE + 1),
+    newestReceivedAt: iso(NOW - RULE_MIN_AGE_MS),
+    hasProtectedMail: false,
+  };
+  const confirmed: AuthorizationContext = {
+    workspaceId,
+    categories: [ruled],
+    protectedCategories,
+    confidence: 1,
+    userConfirmed: true,
+  };
+  const byRule: AuthorizationContext = { ...confirmed, userConfirmed: false, byRule: evidence };
+  const withEvidence = (patch: Partial<RuleEvidence>): AuthorizationContext => ({
+    ...byRule,
+    byRule: { ...evidence, ...patch },
+  });
+  const reasonFor = (ctx: AuthorizationContext, command = cmd("archive")) => {
+    const decision = authorize(command, ctx);
+    return decision.ok ? "allowed" : decision.error.reason;
+  };
 
   describe("authorize contract", () => {
-    it("never authorizes a delete under any policy, category, confidence or confirmation", () => {
-      for (const [a, cat, conf, confirmed] of product(
-        AUTONOMY_LEVELS,
-        CATEGORIES,
-        CONFIDENCES,
-        BOOLS,
-      ))
-        expect(allowed("delete", ctx(a, cat, conf, confirmed))).toBe(false);
+    it("never authorizes a delete, confirmed or by rule", () => {
+      expect(reasonFor(confirmed, cmd("delete"))).toBe("unknown-action-kind");
+      expect(reasonFor(byRule, cmd("delete"))).toBe("unknown-action-kind");
     });
 
-    it("just-look never permits a mutation, even one the user confirmed", () => {
-      for (const [kind, cat, conf, confirmed] of product(
-        ACTION_KINDS,
-        CATEGORIES,
-        CONFIDENCES,
-        BOOLS,
-      ))
-        expect(allowed(kind, ctx("just-look", cat, conf, confirmed))).toBe(false);
-    });
-
-    it("suggest never applies anything without explicit user confirmation", () => {
+    it("allows every kind the user confirmed, protected mail and no confidence included", () => {
       for (const kind of ACTION_KINDS)
-        for (const cat of CATEGORIES)
-          for (const conf of CONFIDENCES) {
-            expect(allowed(kind, ctx("suggest", cat, conf, false))).toBe(false);
-            expect(allowed(kind, ctx("suggest", cat, conf, true))).toBe(true);
-          }
+        for (const category of CATEGORIES)
+          expect(
+            reasonFor({ ...confirmed, categories: [category], confidence: 0 }, cmd(kind)),
+          ).toBe("allowed");
     });
 
-    it("autopilot never auto-actions People mail, however confident", () => {
+    it("applies nothing unconfirmed without the evidence of a rule", () => {
       for (const kind of ACTION_KINDS)
-        for (const conf of CONFIDENCES)
-          for (const label of protectedCategories)
-            expect(allowed(kind, ctx("autopilot", label, conf, false))).toBe(false);
+        expect(reasonFor({ ...confirmed, userConfirmed: false }, cmd(kind))).toBe(
+          "needs-confirmation",
+        );
     });
 
-    it("autopilot never auto-actions a batch that includes any People message", () => {
-      const mixed = {
-        ...ctx("autopilot", "promotion", 1, false),
-        categories: ["promotion", protectedLabel],
-      };
-      expect(allowed("archive", mixed)).toBe(false);
-      expect(authorize(cmd("archive"), mixed).ok).toBe(false);
-      const unknown = authorize(cmd("archive"), { ...mixed, categories: [] });
-      expect(!unknown.ok && unknown.error.reason).toBe("unknown-category");
+    it("allows an archive an accepted rule covers", () => {
+      expect(authorize(cmd("archive"), byRule)).toMatchObject({ value: { mode: "auto" } });
+      expect(reasonFor(byRule, cmd("archive", RULE_BATCH_LIMIT))).toBe("allowed");
     });
 
-    it("autopilot applies eligible kinds only at or above the threshold, never below", () => {
-      for (const cat of CATEGORIES.filter((c) => !protectedCategories.includes(c)))
-        for (const kind of AUTOPILOT_KINDS)
-          for (const conf of CONFIDENCES)
-            expect(allowed(kind, ctx("autopilot", cat, conf, false))).toBe(
-              conf >= AUTOPILOT_CONFIDENCE_THRESHOLD,
-            );
+    it("lets a rule archive and nothing else", () => {
+      for (const kind of ACTION_KINDS.filter((k) => k !== "archive"))
+        expect(reasonFor(byRule, cmd(kind))).toBe("not-autopilot-eligible");
     });
 
-    it("autopilot refuses an unsure or undecided answer at any threshold (ADR 0012)", () => {
-      for (const cat of CATEGORIES)
-        for (const conf of [0, UNSURE_BELOW - 0.01, Number.NaN]) {
-          const denied = authorize(cmd("archive"), ctx("autopilot", cat, conf, false));
-          expect(!denied.ok && denied.error.reason).toBe("unsure-category");
-        }
+    it("refuses mail no accepted rule covers, alone or mixed into a covered batch", () => {
+      expect(reasonFor(withEvidence({ rules: [] }))).toBe("no-accepted-rule");
+      expect(reasonFor({ ...byRule, categories: [unruled] })).toBe("no-accepted-rule");
+      expect(reasonFor({ ...byRule, categories: [ruled, unruled] })).toBe("no-accepted-rule");
     });
 
-    it("autopilot treats a NaN confidence as below threshold", () => {
-      expect(allowed("archive", ctx("autopilot", "promotion", Number.NaN, false))).toBe(false);
+    it("refuses protected categories by rule, even with a rule naming one", () => {
+      const named = withEvidence({ rules: [{ type: protectedLabel, since: iso(SINCE) }] });
+      expect(reasonFor({ ...named, categories: [protectedLabel] })).toBe("protected-category");
+      expect(reasonFor({ ...byRule, categories: [ruled, protectedLabel] })).toBe(
+        "protected-category",
+      );
+      expect(reasonFor({ ...byRule, categories: [] })).toBe("unknown-category");
     });
 
-    it("autopilot does not auto-apply undo or bookkeeping kinds", () => {
-      for (const kind of ACTION_KINDS.filter((k) => !AUTOPILOT_KINDS.includes(k)))
-        expect(allowed(kind, ctx("autopilot", "promotion", 1, false))).toBe(false);
+    it("refuses a batch holding protected or kept mail", () => {
+      expect(reasonFor(withEvidence({ hasProtectedMail: true }))).toBe("protected-mail");
     });
 
-    it("an explicitly confirmed action in autopilot is allowed, People included", () => {
-      expect(allowed("archive", ctx("autopilot", protectedLabel, 0, true))).toBe(true);
+    it("applies by rule only at or above the threshold", () => {
+      for (const confidence of CONFIDENCES)
+        expect(reasonFor({ ...byRule, confidence }) === "allowed").toBe(
+          confidence >= RULE_CONFIDENCE_THRESHOLD,
+        );
+    });
+
+    it("refuses an unsure or undecided answer by rule (ADR 0012)", () => {
+      for (const confidence of [0, UNSURE_BELOW - 0.01, Number.NaN])
+        expect(reasonFor({ ...byRule, confidence })).toBe("unsure-category");
+    });
+
+    it("refuses more mail in one batch than a rule may move", () => {
+      expect(reasonFor(byRule, cmd("archive", RULE_BATCH_LIMIT + 1))).toBe("over-rule-limit");
+    });
+
+    it("refuses mail received before the rule was accepted, or at an unreadable time", () => {
+      for (const oldestReceivedAt of [iso(SINCE - 1), iso(SINCE), ""])
+        expect(reasonFor(withEvidence({ oldestReceivedAt }))).toBe("received-before-rule");
+    });
+
+    it("refuses mail younger than the minimum age, or at an unreadable time", () => {
+      for (const newestReceivedAt of [iso(NOW - RULE_MIN_AGE_MS + 1), ""])
+        expect(reasonFor(withEvidence({ newestReceivedAt }))).toBe("too-recent");
     });
   });
 }

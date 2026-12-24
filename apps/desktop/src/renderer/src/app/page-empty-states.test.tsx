@@ -53,7 +53,7 @@ const setup = (path: string) => {
         },
       }),
       "settings.get": () => ({
-        autonomy: "suggest" as const,
+        rules: [],
         capabilities: {
           "catch-what-matters": true,
           declutter: true,
