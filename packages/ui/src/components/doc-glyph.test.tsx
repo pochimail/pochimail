@@ -6,9 +6,9 @@ const drawingOf = (kind: Parameters<typeof DocGlyph>[0]["kind"]) =>
   render(<DocGlyph kind={kind} />).container.querySelector('[data-slot="doc-glyph"] svg')
     ?.innerHTML;
 
-// Guards: one generic page for every kind, so payslips, IDs and tickets no longer stand out.
-it("draws its own glyph for payslips, IDs and tickets", () => {
-  const kinds = ["invoice", "payslip", "id", "ticket"] as const;
+// Guards: two kinds sharing a glyph, so the picture no longer tells them apart.
+it("draws a different glyph for each kind", () => {
+  const kinds = ["invoice", "payslip", "contract", "id", "ticket", "other"] as const;
   expect(new Set(kinds.map(drawingOf)).size).toBe(kinds.length);
 });
 

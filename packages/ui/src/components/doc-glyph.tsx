@@ -11,10 +11,10 @@ type DocGlyphProps = Omit<React.ComponentProps<"span">, "children"> & {
 const iconOf: Record<DocKind, IconName> = {
   invoice: "doc",
   payslip: "sheet",
-  contract: "doc",
+  contract: "contract",
   id: "key",
   ticket: "cal",
-  other: "doc",
+  other: "clip",
 };
 
 function KindIcon({ kind, className }: { kind: DocKind; className?: string | undefined }) {
@@ -33,7 +33,7 @@ function DocGlyph({ kind, className, ...props }: DocGlyphProps) {
       )}
       {...props}
     >
-      <KindIcon kind={kind} />
+      <KindIcon kind={kind} className="size-5.5" />
     </span>
   );
 }
