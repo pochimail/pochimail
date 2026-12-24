@@ -20,7 +20,7 @@ export function OnboardingLayout({ controls }: { controls?: ReactNode }) {
   return (
     <div className="@container relative flex min-h-full flex-col bg-card">
       {controls === undefined ? null : (
-        <div className="absolute top-3 right-4 z-10 @max-phone:right-3">{controls}</div>
+        <header className="absolute top-3 right-4 z-10 @max-phone:right-3">{controls}</header>
       )}
       <main className="flex w-full flex-1 flex-col">
         <div
