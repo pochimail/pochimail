@@ -40,13 +40,13 @@ function NextUpStep({ object, state, title, description, className, ...props }: 
       data-slot="next-up-step"
       data-state={state}
       aria-current={state === "now" ? "step" : undefined}
-      className={cn(
-        "grid grid-cols-[52px_minmax(0,1fr)] items-center gap-3 opacity-72 data-[state]:opacity-100",
-        className,
-      )}
+      className={cn("group grid grid-cols-[52px_minmax(0,1fr)] items-center gap-3", className)}
       {...props}
     >
-      <ObjectIcon name={object} className="w-13 forced-colors:hidden" />
+      <ObjectIcon
+        name={object}
+        className="w-13 opacity-72 group-data-[state]:opacity-100 forced-colors:hidden"
+      />
       <div className="min-w-0 break-words">
         <p className="m-0 flex flex-wrap items-center gap-1 text-ui font-semibold">
           {state === "done" ? (
