@@ -2,7 +2,7 @@
 
 import { bundledManifest } from "@pochimail/ai/manifest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -14,6 +14,7 @@ import type { AppSettings } from "#shared/settings.ts";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 type Saved = Pick<AppSettings, "autonomy" | "capabilities">;
@@ -174,6 +175,28 @@ describe("Setup screen", () => {
     const steps = await screen.findByRole("list", { name: "Step 2 of 2" });
     const items = within(steps).getAllByRole("listitem");
     expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step"]);
+  });
+
+  // Guards: the whole page sliding with Pochi, a step that cuts in with reduced motion, or Pochi hopping then.
+  it.each([
+    [false, true],
+    [true, false],
+  ])("slides only the step in; reduced motion %s hops %s", async (reduced, hops) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduced && query.includes("reduce"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    harness();
+    const step = (await screen.findAllByRole("checkbox"))[0]?.closest(".animate-screen-in");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Connected." });
+    expect(step).toBeTruthy();
+    expect(step?.contains(heading)).toBe(false);
+    expect(step?.contains(screen.getByRole("region", { name: "What comes next" }))).toBe(false);
+    expect(document.querySelector('[class*="motion-reduce:animate-none"] form')).toBeNull();
+    await waitFor(() =>
+      expect(document.querySelector(".animate-presence-hop") !== null).toBe(hops),
+    );
   });
 
   it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice or a user left on Setup)", async () => {

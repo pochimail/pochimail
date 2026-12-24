@@ -62,7 +62,15 @@ export function SetupPage() {
           )
         }
       />
-      <GateStage>
+      <GateStage
+        next={
+          <GateNext t={t}>
+            <ConnectStep state="done" t={t} />
+            <QuestionStep state="now" t={t} />
+            <ReadStep state={phase === "reading" ? "now" : undefined} t={t} />
+          </GateNext>
+        }
+      >
         {settings.data ? (
           <SetupForm initial={settings.data.capabilities} onPhase={setPhase} />
         ) : null}
@@ -81,11 +89,6 @@ export function SetupPage() {
             action={{ label: t("setup.retry"), onClick: () => void settings.refetch() }}
           />
         ) : null}
-        <GateNext t={t}>
-          <ConnectStep state="done" t={t} />
-          <QuestionStep state="now" t={t} />
-          <ReadStep state={phase === "reading" ? "now" : undefined} t={t} />
-        </GateNext>
       </GateStage>
     </>
   );
