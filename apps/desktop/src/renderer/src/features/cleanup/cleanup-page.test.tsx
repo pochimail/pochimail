@@ -222,7 +222,7 @@ describe("Clean up page", () => {
   });
 
   // Guards: an account added after another finished, whose partial read is offered as moves
-  it("holds every move while a newly added account reads, even before its read starts", async () => {
+  it("holds every move while a newly added account reads", async () => {
     setup("/cleanup", {
       accounts: 2,
       read: ["a1"],
@@ -231,10 +231,13 @@ describe("Clean up page", () => {
     expect(await screen.findByText("Moves are taking shape: 900 emails read so far.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
     cleanup();
+  });
 
+  // Guards: "reading" said of an account that no scan is reading.
+  it("claims no read for an unfinished account that no scan reads", async () => {
     setup("/cleanup", { accounts: 2, read: ["a1"] });
-    expect(await screen.findByText("Moves are taking shape: 0 emails read so far.")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
+    await screen.findAllByRole("link", { name: /^Review/ });
+    expect(screen.queryByText(/Moves are taking shape/)).toBeNull();
   });
 
   // Guards: a cleared mailbox that reads as an empty page instead of what was done and what is left

@@ -192,3 +192,63 @@ describe("sync.now over the real IPC layer", () => {
     });
   }
 });
+
+describe("the check the app runs at launch", () => {
+  const unread = async () => {
+    const kit = await createSyncKit(1);
+    kits.push(kit);
+    kit.gmails[0]?.add(mail(1, "box0"));
+    return kit;
+  };
+
+  it("reads an account whose first read never finished and says why it failed", async () => {
+    // Guards: a relaunch after a failed first read that stays silent, so the screens claim to read.
+    const kit = await unread();
+    kit.gmails[0]?.failNext(500, { times: 50 });
+    const id = await kit.connect("one@example.test", { waitForScan: false });
+    await vi.waitFor(() => expect(kit.events.some((e) => e.type === "ScanFailed")).toBe(true));
+    await kit.restart();
+    kit.events.length = 0;
+
+    await kit.call("sync.now", {});
+
+    await vi.waitFor(() =>
+      expect(kit.events).toContainEqual(
+        expect.objectContaining({ type: "ScanFailed", accountId: id }),
+      ),
+    );
+  });
+
+  it("says when a rate limit on the first read ends", async () => {
+    // Guards: a rate limit reported with no resume time, so the screen cannot say when.
+    const kit = await unread();
+    kit.gmails[0]?.failNext(429, { retryAfter: "120" });
+    await kit.connect("one@example.test", { waitForScan: false });
+
+    await vi.waitFor(() =>
+      expect(kit.events).toContainEqual(
+        expect.objectContaining({
+          type: "ScanFailed",
+          reason: "rate-limited",
+          resumeAt: Date.parse("2026-11-26T09:02:00.000Z"),
+        }),
+      ),
+    );
+  });
+
+  it("leaves a paused read paused", async () => {
+    // Guards: a launch check that resumes what the user paused.
+    const kit = await unread();
+    const release = kit.hold();
+    const id = await kit.connect("one@example.test", { waitForScan: false });
+    const jobs = async () =>
+      (await kit.call("scan.status", { accountIds: [id] })) as OutputOf<"scan.status">;
+    const [job] = await jobs();
+    await kit.call("scan.pause", { jobId: job?.jobId });
+
+    await kit.call("sync.now", {});
+
+    expect((await jobs()).map((each) => each.status)).toEqual(["paused"]);
+    release();
+  });
+});

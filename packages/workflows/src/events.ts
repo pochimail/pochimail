@@ -30,7 +30,11 @@ export const scanEvents = [
   ),
   defineEvent(
     "ScanFailed",
-    z.object({ accountId: accountIdSchema, errorCode: z.enum(ERROR_CODES) }),
+    z.object({
+      accountId: accountIdSchema,
+      errorCode: z.enum(ERROR_CODES),
+      resumeAt: timestampSchema.optional(),
+    }),
   ),
 ] as const;
 

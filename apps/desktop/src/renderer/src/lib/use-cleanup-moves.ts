@@ -8,6 +8,7 @@ import { sectionQuery } from "./query/review-queries.ts";
 import { useScanFailure } from "./scan-failure.ts";
 import { useScanStatus, useSeenProgress } from "./scan-status.tsx";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";
+import { useChecking } from "./use-start-scan.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
 export type CleanupMoves =
@@ -39,12 +40,17 @@ export function useReading(accountIds: readonly string[]): ReadState {
     (id, index) =>
       seen[id]?.event.phase !== "done" && digests[index]?.data?.generatedAt === undefined,
   );
-  const reading = readingOf(useScanStatus(unread), useScanFailure(), unread.length > 0);
+  const scan = useScanStatus(unread);
+  const failure = useScanFailure();
+  const checking = useChecking();
+  const reading = readingOf(scan, failure?.afterFirstRead ? undefined : failure, unread.length > 0);
+  const unknown =
+    unread.length > 0 && !scan.active && failure === undefined && (checking || !scan.known);
   const retry = () => {
     for (const digest of digests) if (digest.isError) void digest.refetch();
   };
   if (unsettled("isError")) return { status: "failed", reading: null, retry };
-  if (unsettled("isPending")) return { status: "pending", reading: null, retry };
+  if (unsettled("isPending") || unknown) return { status: "pending", reading: null, retry };
   return { status: "settled", reading, retry };
 }
 

@@ -2,22 +2,14 @@ import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { ScanProgress, ScanProgressPaused } from "@pochimail/ui/components/scan-progress";
 import { ScanStatusAction, ScanStatusLine } from "@pochimail/ui/components/scan-status-line";
 import { SidebarLayoutContext } from "@pochimail/ui/components/sidebar";
-import { toast } from "@pochimail/ui/components/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@pochimail/ui/components/tooltip";
-import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useContext, useEffect } from "react";
-import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
 import { isMacDesktop } from "#renderer/lib/platform.ts";
-import { queryRoots } from "#renderer/lib/query/keys.ts";
-import { clearScanFailure, useScanFailure } from "#renderer/lib/scan-failure.ts";
-import { type ScanLineAction, scanLineView } from "#renderer/lib/scan-line-view.ts";
-import { useLiveScanAccountIds, useScanStatus } from "#renderer/lib/scan-status.tsx";
-import { readWords, scanWords } from "#renderer/lib/scan-words.ts";
-import { useNow } from "#renderer/lib/use-now.ts";
-import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { ScanLineAction } from "#renderer/lib/scan-line-view.ts";
+import { readWords } from "#renderer/lib/scan-words.ts";
+import { useScanLine } from "#renderer/lib/use-scan-line.ts";
 
 const ACTIONS: Record<
   ScanLineAction,
@@ -75,40 +67,11 @@ function ScanAction({
 
 export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
   const t = useT();
-  const locale = useLocale();
-  const client = useWorkerClient();
-  const queryClient = useQueryClient();
-  const live = useLiveScanAccountIds();
-  const scan = useScanStatus([...new Set([...accountIds, ...live])]);
-  const selectedScanning = useScanStatus(accountIds).active;
-  const failure = useScanFailure();
-  const now = useNow();
-  const { news } = useWhatsNew();
+  const line = useScanLine(accountIds);
   const hint = isMacDesktop() ? "⌘R" : "Ctrl+R";
-  const failed = () => toast.error(t("scan.line.actionFailed"));
-
-  const start = useMutation({
-    mutationFn: () => {
-      clearScanFailure(accountIds);
-      return Promise.all(accountIds.map((accountId) => client.call("scan.start", { accountId })));
-    },
-    onError: failed,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus }),
-  });
-  const pause = useMutation({ mutationFn: scan.pause, onError: failed });
-  const resume = useMutation({ mutationFn: scan.resume, onError: failed });
-  const reconnect = useReconnect();
-  const needsReauth = useNeedsReauth();
-  const lost = needsReauth.find((entry) => accountIds.includes(entry.accountId));
-  const signIn = useMutation({
-    mutationFn: async () => {
-      if (lost !== undefined) await reconnect(lost.accountId);
-    },
-  });
   const rail = useContext(SidebarLayoutContext) !== "full";
 
-  const canStart = accountIds.length > 0 && !start.isPending && !selectedScanning;
-  const startScan = start.mutate;
+  const { canStart, start: startScan } = line;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "r" || event.shiftKey || event.altKey) return;
@@ -120,16 +83,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [canStart, startScan]);
 
-  const view = scanLineView({
-    scan,
-    failure,
-    now,
-    fresh: news?.total ?? 0,
-    canStart: accountIds.length > 0,
-    canReconnect: lost !== undefined,
-  });
-  const words = scanWords(view.words, now, locale, t);
-  const run = { scan: start, rescan: start, retry: start, pause, resume, reconnect: signIn };
+  const { view, words, scan } = line;
   const { action, count } = view;
   const value = scan.total === null ? undefined : scan.percent;
   const Bar = scan.paused ? ScanProgressPaused : ScanProgress;
@@ -142,12 +96,7 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
       progress={count === null ? null : <Bar value={value}>{words}</Bar>}
       action={
         action === null ? null : (
-          <ScanAction
-            action={action}
-            hint={hint}
-            pending={run[action].isPending}
-            onRun={() => run[action].mutate()}
-          />
+          <ScanAction action={action} hint={hint} pending={line.pending} onRun={line.act} />
         )
       }
     >

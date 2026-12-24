@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
+import { clearScanFailure } from "#renderer/lib/scan-failure.ts";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
@@ -12,6 +13,7 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 
 afterEach(() => {
   cleanup();
+  clearScanFailure();
   vi.unstubAllGlobals();
   window.localStorage.clear();
 });
@@ -122,6 +124,7 @@ const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 
 };
 
 type Fixtures = {
+  jobs?: OutputOf<"scan.status">;
   overviews: Record<string, Overview>;
   senders?: Record<string, readonly SenderRow[]>;
   mailboxes?: Record<string, Mailbox>;
@@ -153,7 +156,9 @@ const setup = (
     weekAsked: 0,
     history: true,
     failActivity: false,
-    jobs: [] as OutputOf<"scan.status">,
+    jobs: initial.jobs ?? [],
+    listeners: [] as ((event: EventOf<"app.events">) => void)[],
+    started: [] as string[],
     failOverview: false,
     failMailbox: initial.failMailbox ?? false,
     sections: initial.sections,
@@ -221,6 +226,11 @@ const setup = (
         state.reconnected.push(accountId);
         return { status: "cancelled" as const };
       },
+      "sync.now": () => ({ results: [] }),
+      "scan.start": ({ accountId }) => {
+        state.started.push(accountId);
+        return { jobId: `job-${accountId}` };
+      },
       "scan.resume": ({ jobId }) => {
         state.resumed.push(jobId);
         return undefined;
@@ -279,7 +289,10 @@ const setup = (
       }),
     },
     subscriptions: {
-      "app.events": () => undefined,
+      "app.events": (_input, emit) => {
+        state.listeners.push(emit);
+        return undefined;
+      },
       "scan.progress": ({ accountId }, emit) => {
         state.emitters.set(accountId, [...(state.emitters.get(accountId) ?? []), emit]);
         return () => {
@@ -680,9 +693,41 @@ describe("states without a plan", () => {
   });
 
   it("says it is syncing, with no button of its own, for a connected account with no mail (guards 'Connect an account' after a connect, and a second Scan button)", async () => {
-    setup({ overviews: { all: empty } });
+    setup({
+      overviews: { all: empty },
+      jobs: [{ accountId: "a1", jobId: "job-a1", status: "running", processed: 0 }],
+    });
     expect(await screen.findByRole("heading", { name: "Syncing your first emails" })).toBeTruthy();
     expect(main().queryByRole("button")).toBeNull();
+  });
+});
+
+describe("a check that failed", () => {
+  const failAll = async (state: ReturnType<typeof setup>) => {
+    await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
+    for (const send of state.listeners)
+      send({ type: "ScanFailed", accountId: "a1", reason: "unknown" });
+  };
+
+  // Guards: "Syncing your first emails" left up after the first read failed, with no way to try again.
+  it("replaces the first-read state with why it stopped, and Try again reads again", async () => {
+    const state = setup({ overviews: { all: empty } });
+    await failAll(state);
+    expect(
+      await screen.findByRole("heading", { name: "I couldn’t check your mail." }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Syncing your first emails" })).toBeNull();
+    await userEvent.setup().click(main().getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(state.started).toEqual(["a1", "a2"]));
+  });
+
+  // Guards: "Nothing needs you today" above a mailbox that can no longer be checked.
+  it("says so in the masthead over the figures already read", async () => {
+    const state = setup({ overviews: { all: quiet } });
+    await screen.findByRole("heading", { name: "Your mailbox" });
+    await failAll(state);
+    expect(await voice().findByText("I couldn’t check your mail.")).toBeTruthy();
+    expect(voice().getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
 

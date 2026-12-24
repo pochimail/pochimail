@@ -250,6 +250,9 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
               type: "ScanFailed",
               accountId: event.payload.accountId,
               reason: scanFailureReason(event.payload.errorCode),
+              ...(event.payload.resumeAt === undefined
+                ? {}
+                : { resumeAt: Date.parse(event.payload.resumeAt) }),
             }),
           ),
           deps.events.subscribe("DigestReady", (event) =>
