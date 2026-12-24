@@ -48,7 +48,7 @@ export const cleanupDoneMessages = {
     },
     "cleanup.done.empty": { text: "New moves land here after each check", params: [] },
     "cleanup.done.empty.detail": {
-      text: "When enough old email piles up again, I group it into moves, biggest first. Nothing waits on you now.",
+      text: "When enough old email piles up, I group it into moves, biggest first. Nothing waits on you now.",
       params: [],
     },
     "cleanup.done.stays": { text: "What stays", params: [] },
@@ -150,7 +150,7 @@ export const cleanupDoneMessages = {
     "cleanup.next.done.call.detail": { text: "ときどき開くメールは、推測しません", params: [] },
     "cleanup.done.empty": { text: "新しい片付けは確認のたびにここに届きます", params: [] },
     "cleanup.done.empty.detail": {
-      text: "古いメールがまたたまったら、大きい順に片付けにまとめます。今は何も待っていません。",
+      text: "古いメールがたまったら、大きい順に片付けにまとめます。今は何も待っていません。",
       params: [],
     },
     "cleanup.done.stays": { text: "残るもの", params: [] },

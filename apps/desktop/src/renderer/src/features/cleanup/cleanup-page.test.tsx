@@ -274,6 +274,18 @@ describe("Clean up page", () => {
     expect(screen.queryByText(/Nothing to clear/)).toBeNull();
   });
 
+  // Guards: a mailbox that never had a move told that email piles up "again", or sent to an empty Activity
+  it("says nothing happened before and links no Activity until a first move", async () => {
+    setup("/cleanup", { sure: 0, started: false });
+    expect(await screen.findByText("Nothing to clear yet.")).toBeTruthy();
+    expect(screen.queryByText(/piles up again/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "See it in Activity" })).toBeNull();
+    cleanup();
+
+    setup("/cleanup", { sure: 0 });
+    expect(await screen.findByRole("link", { name: "See it in Activity" })).toBeTruthy();
+  });
+
   // Guards: a signed-out account whose emails silently drop out of the moves, or that blocks the others
   it("names a signed-out account with Sign in again and keeps the other moves ready", async () => {
     setup("/cleanup", { accounts: 2, lost: ["a2"] });

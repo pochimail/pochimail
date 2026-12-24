@@ -21,11 +21,13 @@ function Ready({
   cleanup,
   reading,
   done,
+  moved,
   t,
 }: {
   readonly cleanup: Cleanup;
   readonly reading: Reading | null;
   readonly done: boolean;
+  readonly moved: boolean;
   readonly t: T;
 }) {
   if (holdsMoves(reading)) {
@@ -42,7 +44,7 @@ function Ready({
   if (done) {
     return (
       <>
-        <CleanupDone cleanup={cleanup} t={t} />
+        <CleanupDone cleanup={cleanup} moved={moved} t={t} />
         <NextTime yourCall={cleanup.yourCalls.length > 0} t={t} />
       </>
     );
@@ -159,7 +161,13 @@ export function CleanupPage() {
             </ul>
           )}
           {moves.status === "ready" && (
-            <Ready cleanup={moves.cleanup} reading={reading} done={done} t={t} />
+            <Ready
+              cleanup={moves.cleanup}
+              reading={reading}
+              done={done}
+              moved={started.data === true}
+              t={t}
+            />
           )}
         </PageBody>
       </main>
