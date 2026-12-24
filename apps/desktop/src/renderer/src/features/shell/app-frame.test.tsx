@@ -448,7 +448,7 @@ describe("screen slide", () => {
     const before = screenLayer();
     expect(before?.className).toContain("animate-screen-in");
 
-    await userEvent.click(nav.getByRole("link", { name: "Documents" }));
+    await userEvent.click(nav.getByRole("link", { name: /^Documents/ }));
     await waitFor(() => expect(screenLayer()).not.toBe(before));
     expect(screenLayer()?.className).toContain("animate-screen-in");
     expect(await brandMascot()).toBe(mascot);

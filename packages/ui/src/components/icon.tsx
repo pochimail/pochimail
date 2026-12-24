@@ -44,6 +44,22 @@ const GLYPHS = {
       </>
     ),
   },
+  cpu: {
+    lines: (
+      <>
+        <rect x="6" y="6" width="12" height="12" rx="2" />
+        <path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" />
+      </>
+    ),
+  },
+  device: {
+    lines: (
+      <>
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M8 20h8M12 16v4" />
+      </>
+    ),
+  },
   down: { lines: <path d="M6 9l6 6 6-6" />, size: 16, stroke: 2 },
   ext: {
     lines: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
@@ -53,6 +69,14 @@ const GLYPHS = {
   flag: {
     lines: <path d="M5 21V4h13l-2.5 4.5L18 13H5" />,
     plane: "M5 4h13l-2.5 4.5L18 13H5z",
+  },
+  globe: {
+    lines: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+      </>
+    ),
   },
   hash: { lines: <path d="M10 4L8 20M16 4l-2 16M5 9h15M4 15h15" /> },
   lock: {
@@ -64,6 +88,18 @@ const GLYPHS = {
     ),
     size: 14,
     stroke: 2,
+  },
+  mail: {
+    lines: (
+      <>
+        <path d="M4 6h16v12H4z" />
+        <path d="M4 7l8 6 8-6" />
+      </>
+    ),
+    plane: "M4 7l8 6 8-6V6H4z",
+  },
+  moon: {
+    lines: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
   },
   news: {
     lines: (
@@ -142,6 +178,10 @@ const GLYPHS = {
       </>
     ),
   },
+  shield: {
+    lines: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
+    plane: "M12 3l8 3v6c0 5-3.5 8-8 9z",
+  },
   stamp: {
     lines: (
       <>
@@ -151,6 +191,14 @@ const GLYPHS = {
     ),
     size: 12,
     stroke: 2,
+  },
+  sun: {
+    lines: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" />
+      </>
+    ),
   },
   trash: {
     lines: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,

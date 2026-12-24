@@ -1,6 +1,6 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { BellIcon, CpuIcon, PaperclipIcon, RefreshCwIcon, SunIcon, UserIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
@@ -24,36 +24,36 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
         <SettingsColumns>
           <SettingsNav aria-label={t("settings.sections")}>
             <SettingsNavItem target="settings-accounts">
-              <UserIcon aria-hidden="true" />
+              <Icon name="person" />
               {t("settings.accounts")}
             </SettingsNavItem>
             <SettingsNavItem
               target="settings-documents"
               className="hidden group-has-[#settings-documents]/settings:block"
             >
-              <PaperclipIcon aria-hidden="true" />
+              <Icon name="clip" />
               {t("documents.title")}
             </SettingsNavItem>
             <SettingsNavItem target="settings-notifications">
-              <BellIcon aria-hidden="true" />
+              <Icon name="alert" />
               {t("settings.notifications")}
             </SettingsNavItem>
             <SettingsNavItem
               target="settings-ai"
               className="hidden group-has-[#settings-ai]/settings:block"
             >
-              <CpuIcon aria-hidden="true" />
+              <Icon name="cpu" />
               {t("settings.ai")}
             </SettingsNavItem>
             <SettingsNavItem target="settings-appearance">
-              <SunIcon aria-hidden="true" />
+              <Icon name="sun" />
               {t("settings.appearance")}
             </SettingsNavItem>
             <SettingsNavItem
               target="settings-updates"
               className="hidden group-has-[#settings-updates]/settings:block"
             >
-              <RefreshCwIcon aria-hidden="true" />
+              <Icon name="refresh" />
               {t("settings.updates")}
             </SettingsNavItem>
           </SettingsNav>

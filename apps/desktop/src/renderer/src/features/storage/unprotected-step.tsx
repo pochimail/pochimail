@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
+import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { KeyRoundIcon, MailIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NOTE_LIST_CLASS, NoteRow, TITLE_CLASS } from "./prompt-parts.tsx";
 import type { StorageApi } from "./storage-api.ts";
@@ -40,12 +40,12 @@ export function UnprotectedStep({
       </DialogHeader>
       <ul className={NOTE_LIST_CLASS}>
         <NoteRow
-          icon={<KeyRoundIcon />}
+          icon={<Icon name="key" />}
           title={t("storage.unprotected.open.title")}
           body={t("storage.unprotected.open.body")}
         />
         <NoteRow
-          icon={<MailIcon />}
+          icon={<Icon name="mail" />}
           title={t("storage.unprotected.safe.title")}
           body={t("storage.unprotected.safe.body")}
         />

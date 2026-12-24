@@ -1,4 +1,4 @@
-import { MailIcon } from "lucide-react";
+import { Icon } from "@pochimail/ui/components/icon";
 
 export function ProviderIcon({ provider }: { provider: string }) {
   if (provider === "google") {
@@ -32,12 +32,14 @@ export function ProviderIcon({ provider }: { provider: string }) {
   }
   if (provider !== "microsoft") {
     return (
-      <MailIcon
+      <span
         aria-hidden="true"
-        className="size-4 shrink-0"
+        className="inline-flex size-4 shrink-0"
         data-provider="generic"
         data-slot="provider-icon"
-      />
+      >
+        <Icon name="mail" className="size-4" />
+      </span>
     );
   }
   return (

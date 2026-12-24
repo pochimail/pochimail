@@ -6,25 +6,18 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { SegmentedRadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey, UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn } from "@pochimail/ui/lib/utils";
-import {
-  ChevronDownIcon,
-  GlobeIcon,
-  type LucideIcon,
-  MonitorIcon,
-  MoonIcon,
-  SunIcon,
-} from "lucide-react";
 import { SETTINGS_LOCALES, THEMES, type Theme } from "#shared/settings.ts";
 import { useAppearance } from "./appearance.tsx";
 
-const THEME_ICONS: Record<Theme, LucideIcon> = {
-  system: MonitorIcon,
-  light: SunIcon,
-  dark: MoonIcon,
+const THEME_ICONS: Record<Theme, IconName> = {
+  system: "device",
+  light: "sun",
+  dark: "moon",
 };
 const LOCALE_LABELS: Record<UserLocale, MessageKey> = {
   en: "appearance.locale.en",
@@ -47,7 +40,6 @@ export function ThemeSegments({ compact = false }: { compact?: boolean }) {
     >
       {THEMES.map((value) => {
         const label = t(`appearance.theme.${value}`);
-        const Icon = THEME_ICONS[value];
         return (
           <SegmentedRadioItem
             key={value}
@@ -56,7 +48,7 @@ export function ThemeSegments({ compact = false }: { compact?: boolean }) {
             title={label}
             className={cn(compact && "h-7 min-w-8 px-2")}
           >
-            {compact ? <Icon aria-hidden="true" className="size-3.5" /> : label}
+            {compact ? <Icon name={THEME_ICONS[value]} className="size-3.5" /> : label}
           </SegmentedRadioItem>
         );
       })}
@@ -81,16 +73,16 @@ export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
           <span className="sr-only">{t("appearance.language")}</span>
           {compact ? (
             <>
-              <GlobeIcon aria-hidden="true" className="@phone:hidden" />
+              <Icon name="globe" className="size-4 @phone:hidden" />
               <span className="max-w-40 truncate @max-phone:hidden">
                 {t(LOCALE_LABELS[locale])}
               </span>
-              <ChevronDownIcon aria-hidden="true" className="@max-phone:hidden" />
+              <Icon name="down" className="@max-phone:hidden" />
             </>
           ) : (
             <>
               {t(LOCALE_LABELS[locale])}
-              <ChevronDownIcon aria-hidden="true" />
+              <Icon name="down" />
             </>
           )}
         </Button>

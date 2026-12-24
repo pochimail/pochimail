@@ -1,10 +1,10 @@
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { KeyRoundIcon, type LucideIcon, MonitorIcon, ShieldIcon } from "lucide-react";
 
-const PROMISES: readonly (readonly ["local" | "readOnly" | "password", LucideIcon])[] = [
-  ["local", MonitorIcon],
-  ["readOnly", ShieldIcon],
-  ["password", KeyRoundIcon],
+const PROMISES: readonly (readonly ["local" | "readOnly" | "password", IconName])[] = [
+  ["local", "device"],
+  ["readOnly", "shield"],
+  ["password", "key"],
 ];
 
 export function ConnectPromises({ device }: { device: string }) {
@@ -14,9 +14,9 @@ export function ConnectPromises({ device }: { device: string }) {
       aria-label={t("connect.promises.heading")}
       className="m-0 flex list-none flex-col gap-2.5 p-0 text-left text-ui leading-snug"
     >
-      {PROMISES.map(([promise, Icon]) => (
+      {PROMISES.map(([promise, icon]) => (
         <li key={promise} className="flex items-start gap-2.5">
-          <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <Icon name={icon} className="mt-0.5 size-4 text-muted-foreground" />
           <span>
             <span className="font-semibold">
               {t(`connect.promise.${promise}.title`, { device })}

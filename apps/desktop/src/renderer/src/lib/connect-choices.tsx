@@ -1,6 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import gmailLogo from "./gmail.svg";
 
@@ -17,7 +17,7 @@ export const GmailRow = ({ onStart, children }: { onStart: () => void; children:
   <Button variant="secondary" size="lg" className={providerRow} onClick={onStart}>
     <GmailLogo />
     <span className="min-w-0 flex-1 text-left">{children}</span>
-    <ChevronRightIcon className="size-4 shrink-0 text-foreground-tertiary" aria-hidden="true" />
+    <Icon name="chev" className="size-4 text-foreground-tertiary" />
   </Button>
 );
 
@@ -51,7 +51,7 @@ export const ProblemState = ({ onRetry, onBack }: { onRetry: () => void; onBack:
     <div className="flex w-full flex-col items-center gap-3">
       <GmailRow onStart={onRetry}>{t("connect.retry")}</GmailRow>
       <Button variant="ghost" size="sm" onClick={onBack}>
-        <ArrowLeftIcon aria-hidden="true" />
+        <Icon name="back" />
         {t("connect.back")}
       </Button>
     </div>

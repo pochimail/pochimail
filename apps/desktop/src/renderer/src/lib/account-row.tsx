@@ -1,5 +1,5 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
-import { TriangleAlertIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
 
@@ -44,7 +44,7 @@ export function SignedOutGlyph() {
       aria-hidden="true"
       className="grid size-8.5 place-items-center rounded-lg border-[1.5px] border-dashed border-ink-2"
     >
-      <TriangleAlertIcon className="size-4" />
+      <Icon name="warn" />
     </span>
   );
 }

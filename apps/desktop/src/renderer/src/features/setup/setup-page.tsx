@@ -1,12 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
 import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ArchiveIcon, type LucideIcon, PaperclipIcon, TagsIcon, UsersIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   ConnectStep,
@@ -29,11 +29,11 @@ const phasePose = { saving: "docs", reading: "thinking" } as const satisfies Rec
 >;
 
 const CAPABILITY_ICON = {
-  "catch-what-matters": UsersIcon,
-  declutter: ArchiveIcon,
-  organize: TagsIcon,
-  "save-documents": PaperclipIcon,
-} as const satisfies Record<Capability, LucideIcon>;
+  "catch-what-matters": "people",
+  declutter: "archive",
+  organize: "promo",
+  "save-documents": "clip",
+} as const satisfies Record<Capability, IconName>;
 
 const CARD_GRID =
   "m-0 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-2.5 border-0 p-0";
@@ -155,11 +155,10 @@ function SetupForm({
       <ModelsProgress />
       <fieldset aria-label={t("setup.capabilities.heading")} className={CARD_GRID}>
         {CAPABILITIES.map((capability) => {
-          const Icon = CAPABILITY_ICON[capability];
           return (
             <CheckboxCard
               key={capability}
-              icon={<Icon />}
+              icon={<Icon name={CAPABILITY_ICON[capability]} />}
               checked={capabilities[capability]}
               onCheckedChange={(checked) => toggle(capability, checked === true)}
               title={t(`setup.capability.${capability}.title`)}
