@@ -61,12 +61,12 @@ export const fr = {
   "tray.open": entry("Ouvrir Pochimail", []),
   "tray.quit": entry("Quitter Pochimail", []),
 
-  "welcome.headline": entry("Bonjour, je suis Pochi.", []),
-  "welcome.description": entry("Connectez un compte pour commencer.", []),
+  "welcome.headline": entry("Connectez vos e-mails", []),
+  "welcome.description": entry(
+    "Vos e-mails restent sur votre {device}. Je ne change rien sans votre accord.",
+    ["device"],
+  ),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
-  "onboarding.next.title": entry("La suite", []),
-  "onboarding.next.connect": entry("Connecter un compte", []),
-  "onboarding.next.read": entry("Je lis vos e-mails", []),
 
   ...connectMessages.fr,
   ...storageMessages.fr,

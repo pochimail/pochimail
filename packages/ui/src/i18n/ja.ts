@@ -61,12 +61,12 @@ export const ja = {
   "tray.open": entry("Pochimailを開く", []),
   "tray.quit": entry("Pochimailを終了", []),
 
-  "welcome.headline": entry("こんにちは、Pochiです。", []),
-  "welcome.description": entry("アカウントを接続して始めましょう。", []),
+  "welcome.headline": entry("メールを接続", []),
+  "welcome.description": entry(
+    "メールはこの{device}の外に出ません。許可をもらうまで、何も変更しません。",
+    ["device"],
+  ),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
-  "onboarding.next.title": entry("このあと", []),
-  "onboarding.next.connect": entry("アカウントを接続", []),
-  "onboarding.next.read": entry("メールボックスを読みます", []),
 
   ...connectMessages.ja,
   ...storageMessages.ja,

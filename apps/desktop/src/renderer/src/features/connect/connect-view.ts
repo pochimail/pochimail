@@ -24,7 +24,12 @@ export function gateOf(waiting: boolean, problem: ProblemKey | undefined, answer
       alert: false,
     };
   if (problem !== undefined)
-    return { title: "shell.error.title", says: problem, pose: "signedOut", alert: true };
+    return {
+      title: "connect.failed.title",
+      says: problem === "connect.failed" ? "connect.failed.unchanged" : problem,
+      pose: "signedOut",
+      alert: true,
+    };
   return {
     title: "welcome.headline",
     says: undefined,

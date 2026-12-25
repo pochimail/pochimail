@@ -66,7 +66,7 @@ describe("first-run redirect from app.state", () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Hi, I’m Pochi." })).toBeTruthy(),
+      expect(screen.getByRole("heading", { name: "Connect your email" })).toBeTruthy(),
     );
     expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
     fake.close();
@@ -76,7 +76,7 @@ describe("first-run redirect from app.state", () => {
     const fake = createFakeAppClient(true);
     render(<App workerClient={fake.client} />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
-    expect(screen.queryByRole("heading", { name: "Hi, I’m Pochi." })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Connect your email" })).toBeNull();
     fake.close();
   });
 
@@ -92,7 +92,7 @@ describe("first-run redirect from app.state", () => {
   it("moves focus to the first step's heading", async () => {
     const fake = createFakeAppClient(false);
     render(<App workerClient={fake.client} />);
-    const heading = await screen.findByRole("heading", { name: "Hi, I’m Pochi." });
+    const heading = await screen.findByRole("heading", { name: "Connect your email" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     fake.close();
   });

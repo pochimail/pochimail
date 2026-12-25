@@ -6,9 +6,10 @@ describe("gateOf", () => {
   it("announces a failure, not a cancellation or a wait", () => {
     expect(gateOf(true, undefined, false)).toMatchObject({ pose: "thinking", alert: false });
     expect(gateOf(false, "connect.failed", false)).toMatchObject({
-      says: "connect.failed",
+      says: "connect.failed.unchanged",
       alert: true,
     });
+    expect(gateOf(false, "connect.noAddress", false)).toMatchObject({ says: "connect.noAddress" });
     expect(gateOf(false, "connect.cancelled", true)).toMatchObject({
       title: "state.signInCancelled.title",
       alert: false,

@@ -74,12 +74,9 @@ export function useConnectAccount(onConnected: (connected: Connected) => Promise
     cancelling: cancel.isPending || cancel.isSuccess,
     start: () => {
       connect.reset();
+      cancel.reset();
       connect.mutate();
     },
     cancel: () => cancel.mutate(),
-    back: () => {
-      connect.reset();
-      cancel.reset();
-    },
   };
 }
