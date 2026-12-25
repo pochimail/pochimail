@@ -1,6 +1,14 @@
 import type { Page } from "@playwright/test";
 
 export async function settledDocuments(page: Page): Promise<void> {
+  const report = () =>
+    page.evaluate(() =>
+      JSON.stringify({
+        disabled: [...document.querySelectorAll("main button:disabled")].map((b) => b.textContent),
+        main: document.querySelector("main")?.textContent?.slice(0, 250),
+      }),
+    );
+  setTimeout(() => void report().then(console.log, console.log), 20_000).unref();
   await page.waitForFunction(
     () =>
       document.querySelector('main [data-slot="skeleton"]') === null &&
