@@ -38,7 +38,7 @@ import {
   sessionEgress,
   webPreferences,
 } from "./security.ts";
-import { focusOrCreateWindow, holdSingleInstanceLock } from "./single-instance.ts";
+import { focusOrCreateWindow, holdSingleInstanceLock, onSecondLaunch } from "./single-instance.ts";
 import { smokeRuntimes } from "./smoke-runtimes.ts";
 import { smokeStorage } from "./smoke-storage.ts";
 import { registerStorageCalls } from "./storage-calls.ts";
@@ -220,12 +220,12 @@ const openScreen = (screen: NotificationScreen): void => {
   if (contents?.isLoading()) contents.once("did-finish-load", send);
   else send();
 };
-const holdsLock = holdSingleInstanceLock(app, openOrFocus);
+const holdsLock = holdSingleInstanceLock(app);
 
 if (holdsLock)
   void app.whenReady().then(async () => {
-    const browser = session.defaultSession;
-    if (!(await finishPendingErase({ app, dialog, browser, logger }))) return;
+    const erased = finishPendingErase({ app, dialog, browser: session.defaultSession, logger });
+    if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
       app.dock?.setIcon(nativeImage.createFromPath(devIconPath));

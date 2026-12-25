@@ -12,6 +12,8 @@ import { STORAGE_FILES } from "./storage-gate.ts";
 import { UPDATE_PREFERENCES_FILE } from "./updater/update-preferences.ts";
 
 const PENDING_FILE = "erase.pending";
+// Windows keeps a file locked for a moment after the process that held it has gone.
+const RETRY_LOCKED = { maxRetries: 5, retryDelay: 100 };
 
 const localFiles = (userData: string): string[] => {
   const database = databasePathFor(userData);
@@ -54,9 +56,9 @@ export const finishPendingErase = async (deps: {
   try {
     await deps.browser.clearStorageData();
     await deps.browser.clearCache();
-    for (const path of localFiles(userData)) rmSync(path, { force: true });
-    rmSync(join(userData, MODELS_DIR), { recursive: true, force: true });
-    rmSync(pending);
+    for (const path of localFiles(userData)) rmSync(path, { force: true, ...RETRY_LOCKED });
+    rmSync(join(userData, MODELS_DIR), { recursive: true, force: true, ...RETRY_LOCKED });
+    rmSync(pending, RETRY_LOCKED);
     return true;
   } catch (cause) {
     deps.logger.error(`local data could not be erased (${causeName(cause)})`, {

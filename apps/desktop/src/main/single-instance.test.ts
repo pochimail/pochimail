@@ -3,6 +3,7 @@ import {
   type FocusableWindow,
   focusOrCreateWindow,
   holdSingleInstanceLock,
+  onSecondLaunch,
 } from "./single-instance.ts";
 
 const appWith = (lock: boolean) => {
@@ -32,21 +33,45 @@ describe("holdSingleInstanceLock", () => {
   // Guards: a second process starting a window, worker, tray or storage gate on the database the first one has open.
   it("quits and starts nothing when the lock is refused", () => {
     const { app, listeners } = appWith(false);
-    const openOrFocus = vi.fn();
-    expect(holdSingleInstanceLock(app, openOrFocus)).toBe(false);
+    expect(holdSingleInstanceLock(app)).toBe(false);
     expect(app.quit).toHaveBeenCalledOnce();
     expect(listeners).toHaveLength(0);
-    expect(openOrFocus).not.toHaveBeenCalled();
   });
 
-  // Guards: a second launch that does nothing, or one that kills the instance that holds the lock.
-  it("keeps running and brings the window forward on a second launch", () => {
+  // Guards: the instance that holds the lock quitting on its own start.
+  it("keeps running when it holds the lock", () => {
+    const { app } = appWith(true);
+    expect(holdSingleInstanceLock(app)).toBe(true);
+    expect(app.quit).not.toHaveBeenCalled();
+  });
+});
+
+describe("onSecondLaunch", () => {
+  // Guards: a second launch opening a window, and so the worker and the database, while files are being erased.
+  it("does nothing on a second launch while the erase is pending, then brings the window forward", async () => {
     const { app, listeners } = appWith(true);
     const openOrFocus = vi.fn();
-    expect(holdSingleInstanceLock(app, openOrFocus)).toBe(true);
-    expect(app.quit).not.toHaveBeenCalled();
+    let finishErase: (done: boolean) => void = () => {};
+    const listening = onSecondLaunch(
+      app,
+      new Promise((resolve) => (finishErase = resolve)),
+      openOrFocus,
+    );
+
+    for (const listener of listeners) listener();
+    expect(openOrFocus).not.toHaveBeenCalled();
+
+    finishErase(true);
+    expect(await listening).toBe(true);
     listeners[0]?.();
     expect(openOrFocus).toHaveBeenCalledOnce();
+  });
+
+  // Guards: a second launch opening the app half erased after the erase failed.
+  it("never listens when the erase failed", async () => {
+    const { app, listeners } = appWith(true);
+    expect(await onSecondLaunch(app, Promise.resolve(false), vi.fn())).toBe(false);
+    expect(listeners).toHaveLength(0);
   });
 });
 
