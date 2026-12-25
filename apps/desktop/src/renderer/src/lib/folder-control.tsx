@@ -6,7 +6,11 @@ import { Fragment, type ReactNode } from "react";
 
 export function shortFolder(path: string): string {
   const names = path.split(/[\\/]/u);
-  const start = names.findIndex((name) => name !== "" && name !== "~" && !/^[a-z]:$/iu.test(name));
+  while (names.at(-1) === "") names.pop();
+  const isShare = names[0] === "" && names[1] === "";
+  const start = isShare
+    ? 3
+    : names.findIndex((name) => name !== "" && name !== "~" && !/^[a-z]:$/iu.test(name));
   if (start < 0 || names.length - start <= 2) return path;
   const separator = path.includes("\\") ? "\\" : "/";
   return [...names.slice(0, start + 1), "…", names.at(-1)].join(separator);
@@ -31,7 +35,8 @@ export function FolderText({
 
 export function FolderLine({ path }: { readonly path: string }) {
   const short = shortFolder(path);
-  const cut = Math.max(short.lastIndexOf("/"), short.lastIndexOf("\\"), 0);
+  const trimmed = short.replace(/[\\/]+$/u, "");
+  const cut = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"), 0);
   return (
     <span title={path} className="flex min-w-0">
       <span aria-hidden="true" className="truncate">
