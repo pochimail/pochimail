@@ -1,42 +1,33 @@
 const ACT_PAGE = {};
 {
-  const days = [3, 0, 5, 2, 8, 1, 0, 4, 12, 3, 0, 2, 6, 1, 9, 0, 3, 2, 14, 4, 1, 0, 7, 3, 2, 18, 5, 0, 6, 11];
-  const act = (g, title, meter, time, end, cls = "", line = "") => `<div class="act"><span class="g ${cls}">${ICON[g]}</span><div style="min-width:0"><b class="ell" style="display:block">${title}</b>${line ? `<span class="cap">${line}</span>` : ""}</div><div>${meter}</div><span class="time">${time}</span><div class="end">${end}</div></div>`;
-  const sum = (a, d = days) => `<div class="sum">
-    <div><div class="fig">${a}</div><div class="cap">emails in 30 days</div></div>
-    <div style="justify-self:end;min-width:0"><div class="days" aria-label="Emails handled per day, last 30 days">${d.map((v, i) => `<i class="${i === 29 ? "today" : ""}" style="height:${Math.max(2, (v / Math.max(1, ...d)) * 60)}px"></i>`).join("")}</div>
-    <div class="row cap" style="justify-content:space-between;margin-top:6px;gap:10px"><span>Nov 10</span><span>Today</span></div></div></div>`;
-  const filters = (a = 6, b = 1) => `<div class="row wrap" style="gap:8px;margin-top:22px"><span class="chip on">All</span><span class="chip">Can undo <span class="n">${a}</span></span><span class="chip">Needs a look <span class="n">${b}</span></span></div>`;
-  const head = mast({ u: "activity", title: "Activity" });
-  const today = () => `<div style="margin-top:26px"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Today</h2><span class="cap">The Trash empties after about 30 days.</span></div>
-    ${act("warn", "Archived 3 of 4 alert emails", "", "10:42", `<span class="btn sm ghost">Undo 3</span>`, "warn")}
-    <div class="subnote"><div class="subrow">${ICON.warn}<span class="grow">1 didn’t change. Undo restores the 3 that did.</span></div></div>
-    ${act("trash", "Moved 742 promotions to the Trash", "", "10:31", `<span class="btn sm">Undo</span>`)}
-    ${act("unsub", "Unsubscribed from 37 senders, archived 13,232 emails", "", "9:58", `<span class="cap row" style="gap:4px;white-space:nowrap">${ICON.lock} Can’t be undone</span><span class="btn sm ghost">Undo archive</span>`)}</div>`;
-  const yesterday = () => `<div style="margin-top:22px"><h2>Yesterday</h2>
-    ${act("warn", "Couldn’t archive 12 emails", "", "5:12", "", "warn")}
-    ${act("archive", "Archived 18 emails", "", "4:02", `<span class="btn sm">Undo</span>`, "", "Automatic")}</div>`;
-  const earlier = () => `<div style="margin-top:22px"><h2>Earlier this month</h2>
-    ${act("archive", "Archived 2,830 alert emails", "", "Dec 3", `<span class="btn sm">Undo</span>`)}
-    ${act("trash", "Moved 1,204 promotions to the Trash", "", "Dec 1", `<span class="btn sm">Undo</span>`)}
-    <div style="padding:10px 0;border-top:1px solid var(--border)"><span class="btn sm">Show more</span></div></div>`;
-  const body = () => `${sum("4,212")}${filters()}${today()}${yesterday()}${earlier()}`;
+  const lit = (c) => `color-mix(in oklab, ${c} 76%, var(--paper-lit))`;
+  const box = (x, y, w, h, d, base) => `<path d="M${x},${y} l${d * 0.7},${-d * 0.5} h${w} l${-d * 0.7},${d * 0.5}z" fill="${lit(base)}"/><path d="M${x + w},${y} l${d * 0.7},${-d * 0.5} v${h} l${-d * 0.7},${d * 0.5}z" fill="color-mix(in oklab, ${base} 80%, var(--shade-ink))"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${base}"/>`;
+  const env = (x, y, w, h, r) => `<g transform="translate(${x} ${y}) rotate(${r})">${box(0, 0, w, h, 3, "var(--paper)")}<path d="M1,1 L${w / 2},${h * 0.58} L${w - 1},1" fill="none" stroke="var(--paper-shade)" stroke-width="1.6"/></g>`;
+  const ground = (cx, cy, w) => `<ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="4" fill="var(--shadow-ink)"/>`;
+  const ART = {
+    archive: `${ground(54, 72, 38)}${env(30, 18, 30, 22, -8)}${env(50, 20, 28, 20, 9)}${box(20, 36, 62, 34, 12, "var(--kraft)")}${box(17, 30, 68, 9, 13, "var(--kraft)")}<rect x="38" y="48" width="26" height="12" rx="1.5" fill="var(--paper)"/>`,
+    trash: `${ground(52, 73, 30)}${env(36, 12, 30, 22, 16)}<path d="M28,30 h48 l-6,42 h-36z" fill="var(--metal)"/><path d="M64,30 h12 l-6,42 h-9z" fill="var(--metal-shade)"/><rect x="25" y="26" width="54" height="7" rx="3.5" fill="var(--metal-lit)"/>`,
+    unsubscribe: `${ground(52, 73, 36)}${box(20, 14, 58, 58, 9, "var(--u-accent)")}<rect x="24" y="33" width="50" height="16" rx="3" fill="var(--metal-lit)"/><g transform="rotate(-20 49 41)"><rect x="34" y="37" width="30" height="9" fill="var(--kraft)"/></g>`,
+  };
+  const art = (kind, stray) => `<svg viewBox="0 0 104 80" data-u="activity" aria-hidden="true">${ART[kind]}${stray ? env(76, 58, 26, 17, 14) : ""}</svg>`;
+  const tiles = (n = ["1,248", "744", "32"]) => `<div class="tiles" data-u="activity">${[["archive", "Archived"], ["trash", "Trash"], ["unsubscribe", "Unsubscribed"]].map(([k, label], i) => `<span class="tile">${art(k)}<span>${label}</span><span class="n">${n[i]}</span></span>`).join("")}</div>`;
+  const undoBtn = (label = "Undo") => `<span class="btn sm">${label}</span>`;
+  const row = (kind, who, n, end = undoBtn(), note = "", alert = false) => `<div class="act">${art(kind, alert)}<div>${who}${note ? `<span class="note ${alert ? "alert" : ""}">${note}</span>` : ""}</div><span class="n">${n}</span><div class="end">${end}</div>${ICON.chev}</div>`;
+  const day = (title, rows) => `<div style="margin-top:22px"><h2>${title}</h2>${rows}</div>`;
+  const today = (first) => day("Today", `${first}${row("trash", "Daily Deals", "2")}${row("unsubscribe", "Harbor Weekly, Garden Supply +28", "30", "Can’t be undone")}`);
+  const earlier = () => `${day("Yesterday", `${row("archive", "Cloud Monitor", "3", undoBtn(), "1 unchanged", true)}${row("trash", "Trail Outfitters, Daily Deals +9", "742")}`)}${day("Nov 12", row("archive", "Harbor Weekly, Reading Club +12", "1,204", undoBtn("Undo archive"), "2 unsubscribed"))}`;
+  const first = () => row("archive", "Status Monitor, Build Alerts +3", "41", undoBtn(), "Automatic");
+  const body = () => `${tiles()}${today(first())}${earlier()}<div style="padding-top:12px"><span class="btn sm ghost">Show more</span></div>`;
   ACT_PAGE.body = body;
-  const page = () => `${head}<div class="pad" style="padding-top:8px">${body()}</div>`;
-  const undoing = () => `${head}<div class="pad" style="padding-top:8px">${sum("4,212")}${filters()}
-    <div style="margin-top:26px"><h2>Today</h2>
-    ${act("undo", "Putting back 742 promotions…", `<div class="meter"><i style="width:55%;background:var(--pick-ink)"></i></div>`, "10:31", "")}
-    ${act("unsub", "Unsubscribed from 37 senders, archived 13,232 emails", "", "9:58", `<span class="cap row" style="gap:4px;white-space:nowrap">${ICON.lock} Can’t be undone</span><span class="btn sm ghost">Undo archive</span>`)}</div>${yesterday()}${earlier()}
-    <div class="toast"><span>Put back 742 promotions.</span></div></div>`;
-  const empty = () => `${head}<div class="pad" style="padding-top:8px">
-    ${sum("0", days.map(() => 0))}
-    <div style="margin-top:26px">${emptyP({ page: true, obj: "ledger", u: "activity", title: "Nothing done yet" })}
-      <div class="row" style="justify-content:center;margin-top:4px"><span class="btn">Go to Overview</span></div></div></div>`;
-  const many = Array.from({ length: 10 }, (_, i) => act(i % 3 === 0 ? "archive" : i % 3 === 1 ? "trash" : "unsub", i === 1 ? "Moved 104,882 promotions from 3,412 senders to the Trash across all three accounts, after you approved" : `${["Archived", "Moved", "Left"][i % 3]} ${fmt(2400 * (i + 1))} ${["alert emails", "promotions to the Trash", "newsletters, emails archived"][i % 3]}`, "", `${9 - (i % 9)}:${String((i * 7) % 60).padStart(2, "0")}`, i % 3 === 2 ? `<span class="cap row" style="gap:4px;white-space:nowrap">${ICON.lock} Can’t be undone</span><span class="btn sm ghost">Undo archive</span>` : `<span class="btn sm">Undo</span>`)).join("");
-  const extreme = () => `${head}<div class="pad" style="padding-top:8px">${sum("212,480", days.map((v) => v * 4))}${filters("1,240", "3")}<div style="margin-top:26px"><h2>This week</h2>${many}<div style="padding:10px 0;border-top:1px solid var(--border)"><span class="btn sm">Show more</span></div></div></div>`;
-  screen("activity", "30 days, batch rows, a partial failure", "populated", () => shell("activity", page()), { note: "One confirmation is one row across accounts. A partial failure says how many didn’t change. Dashed icon = needs a look. Unsubscribe rows say ‘final’ next to the archive Undo." });
-  screen("activity", "Undo in progress", "scanning", () => shell("activity", undoing()), { note: "Undo is an act like any other: a working bar, then a toast that says where the emails are now." });
-  screen("activity", "Nothing done yet", "empty", () => shell("activity", empty()), { note: "Explains what will appear and points to the plan." });
-  screen("activity", "A year of acts, long names", "extreme", () => shell("activity", extreme(), { tall: true }), { note: "Six-digit figures fit; long titles cut with an ellipsis; the 30-day strip scales its bars." });
-  screen("activity", "Narrow", "populated", () => shell("activity", page(), { narrow: true }), { note: "At 720 the time folds away; the act and its buttons stay." });
+  const head = mast({ u: "activity", title: "Activity" });
+  const page = (inner = body()) => `${head}<div class="pad" style="padding-top:8px">${inner}</div>`;
+  const picks = [["Status Monitor", 14], ["Build Alerts", 12], ["Uptime Check", 8], ["Server Reports", 4], ["Release Notes", 3]];
+  const sheet = () => `<div class="scrim"></div><div class="sheet" data-u="activity"><div class="row" style="gap:16px"><span style="width:84px">${art("archive")}</span><div class="grow"><h2 style="font:450 24px/1.2 var(--font-display)">41 archived</h2><div class="cap">Today at 10:42</div></div><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div><div style="margin-top:14px"><span class="btn sm ghost">Pick none</span></div>${picks.map(([name, n]) => `<div class="pickrow"><span class="pick-box">${ICON.check}</span><span>${name}</span><span class="n">${n}</span></div>`).join("")}<div style="margin-top:14px"><span class="btn primary">Undo 41</span></div></div>`;
+  const undoing = () => page(`${tiles()}${today(`<div class="act">${art("archive")}<div>Putting back 41 emails…</div><span></span><div class="meter"><i style="width:55%"></i></div></div>`)}${earlier()}`);
+  const empty = () => page(`${tiles(["0", "0", "0"])}<div style="margin-top:26px">${emptyP({ page: true, obj: "ledger", u: "activity", title: "Nothing yet" })}<div class="row" style="justify-content:center;margin-top:4px"><span class="btn">Go to Overview</span></div></div>`);
+  screen("activity", "Tiles and days", "populated", () => shell("activity", page()), { note: "A tile filters the list and clears it. A row opens its senders." });
+  screen("activity", "One action’s senders", "populated", () => shell("activity", page() + sheet()), { note: "Every sender is picked; the one button follows the picks. An unsubscribe has no box." });
+  screen("activity", "Undo in progress", "scanning", () => shell("activity", undoing()));
+  screen("activity", "Nothing yet", "empty", () => shell("activity", empty()));
+  screen("activity", "Narrow", "populated", () => shell("activity", page(), { narrow: true }));
 }

@@ -1,5 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
+import { PickButton } from "@pochimail/ui/components/pick-button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -39,31 +40,6 @@ function details(row: SectionRow, t: T, account: string | undefined): string {
   ]
     .filter((part) => part !== "")
     .join(t("list.separator"));
-}
-
-function PickButton({
-  picked,
-  label,
-  onPick,
-}: {
-  readonly picked: boolean;
-  readonly label: string;
-  readonly onPick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={picked}
-      aria-label={label}
-      onClick={onPick}
-      className={cn(
-        "relative z-10 flex size-5 shrink-0 items-center justify-center rounded-bar border border-ink-3",
-        picked && "border-pick bg-pick-soft text-pick-ink",
-      )}
-    >
-      {picked && <Icon name="check" className="size-3.5" />}
-    </button>
-  );
 }
 
 function ProtectedConfirm({

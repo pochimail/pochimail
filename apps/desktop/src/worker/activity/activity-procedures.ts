@@ -1,13 +1,18 @@
 import type { ActionLog } from "@pochimail/actions/model/action";
-import type { Clock } from "@pochimail/kernel/clock";
 import { InvalidStateError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { ACTIVITY_PAGE_SIZE } from "#shared/ipc/cleanup-contract.ts";
+import { ACTIVITY_PAGE_SIZE, ROW_SENDERS } from "#shared/ipc/cleanup-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
-import { type ActionEntry, type Entry, FILTERS, groupByConfirmation } from "./activity-batches.ts";
-import { createActivityDetail } from "./activity-detail.ts";
+import {
+  type ActionEntry,
+  countsOf,
+  type Entry,
+  groupByConfirmation,
+  matches,
+} from "./activity-batches.ts";
+import { createActivityDetail, senderPreview } from "./activity-detail.ts";
 
 const KINDS: readonly Entry["kind"][] = ["archive", "unarchive", "trash", "untrash", "unsubscribe"];
 
@@ -64,6 +69,7 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
     actionId: first.actionId,
     ...(first.batchId === undefined ? {} : { batchId: first.batchId }),
     kind: KINDS.find((k) => k === first.command.kind) ?? "other",
+    restored,
     messageCount: first.command.messageIds.length - undoneSoFar,
     changedCount: changed - undoneSoFar,
     outcome: outcomeOf(state, rows),
@@ -74,7 +80,8 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
           row.command.kind !== first.command.kind &&
           row.command.messageIds.some((id) => !restoredIds.has(id)),
       ),
-    at: last.at,
+    // An undo does not move the action to another day.
+    at: applied.at(-1)?.at ?? last.at,
     undo: undoOf(state),
     cancelled:
       applied.length === 0 && failures.some((row) => row.errorCode === "operation.cancelled"),
@@ -108,10 +115,11 @@ const newestFirst = (a: Entry, b: Entry): number => {
 async function allActions(
   uow: Uow,
   workspaceId: WorkspaceId,
+  byAction: readonly ActionLog[][],
   accountIds: readonly string[] | undefined,
 ): Promise<ActionEntry[]> {
   const actions: ActionEntry[] = [];
-  for (const rows of await rowsByAction(uow, workspaceId)) {
+  for (const rows of byAction) {
     const entry = collapse(rows);
     const first = rows[0];
     if (entry === undefined || first === undefined) continue;
@@ -127,57 +135,51 @@ async function allActions(
   return actions;
 }
 
-const dayOf = (date: Date): string =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((part) => String(part).padStart(2, "0"))
-    .join("-");
-
-const DAYS = 30;
-
-function daysOf(actions: readonly ActionEntry[], now: Date) {
-  const emails = new Map<string, number>();
-  for (const action of actions) {
-    if (action.outcome === "undone" || action.kind === "unsubscribe") continue;
-    const day = dayOf(new Date(action.at));
-    emails.set(day, (emails.get(day) ?? 0) + action.changedCount);
-  }
-  return Array.from({ length: DAYS }, (_, index) => {
-    const date = dayOf(
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1 - index)),
-    );
-    return { date, emails: emails.get(date) ?? 0 };
-  });
-}
-
 const started =
   (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow }) =>
   async ({ accountIds }: { accountIds?: string[] | undefined }) => ({
     started: unwrapOrThrow(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
   });
 
+const keyOf = (row: { readonly batchId?: string | undefined; readonly actionId: string }) =>
+  row.batchId ?? row.actionId;
+
 export function createActivityProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: Uow;
-  readonly clock: Clock;
 }): Handlers["procedures"] {
   const { uow, workspaceId } = deps;
   return {
     "activity.started": started(deps),
     "activity.detail": createActivityDetail(deps),
     "activity.list": async ({ accountIds, show, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
-      const actions = await allActions(uow, workspaceId, accountIds);
+      const rows = await rowsByAction(uow, workspaceId);
+      const actions = await allActions(uow, workspaceId, rows, accountIds);
       const all = groupByConfirmation(actions);
       all.reverse();
       all.sort(newestFirst);
-      const entries = show === undefined ? all : all.filter(FILTERS[show]);
+      const entries = show === undefined ? all : all.filter((entry) => matches(entry, show));
       const start = cursor === undefined ? 0 : Number.parseInt(cursor, 10);
       if (!Number.isInteger(start) || start < 0) throw new InvalidStateError("Bad cursor");
       const end = start + limit;
+      const page = entries.slice(start, end);
+      const logs = new Map<string, ActionLog[]>();
+      for (const row of rows.flat()) logs.set(keyOf(row), [...(logs.get(keyOf(row)) ?? []), row]);
+      const listed = [];
+      for (const entry of page) {
+        const preview = await senderPreview(
+          uow,
+          workspaceId,
+          logs.get(keyOf(entry)) ?? [],
+          accountIds,
+          ROW_SENDERS,
+        );
+        listed.push({ ...entry, senders: preview });
+      }
       return {
-        entries: entries.slice(start, end),
+        entries: listed,
         nextCursor: end < entries.length ? String(end) : null,
-        counts: { undo: all.filter(FILTERS.undo).length, look: all.filter(FILTERS.look).length },
-        days: daysOf(actions, deps.clock.now()),
+        counts: countsOf(actions),
       };
     },
   };

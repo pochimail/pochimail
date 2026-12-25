@@ -7,7 +7,9 @@ const batchId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 
 export const ACTIVITY_PAGE_SIZE = 50;
-const UNDO_SENDERS_MAX = 1_000;
+export const UNDO_SENDERS_MAX = 1_000;
+export const ACTIVITY_SHOWS = ["archive", "trash", "unsubscribe"] as const;
+export const ROW_SENDERS = 2;
 
 const senders = z
   .array(z.object({ accountId, senderKey: z.string().max(200) }))
@@ -44,7 +46,7 @@ export const cleanupQueries = {
   "activity.list": {
     input: z.object({
       accountIds: z.array(accountId).max(100).optional(),
-      show: z.enum(["undo", "look"]).optional(),
+      show: z.enum(ACTIVITY_SHOWS).optional(),
       limit: z.number().int().min(1).max(200).optional(),
       cursor: z.string().min(1).max(200).optional(),
     }),
@@ -59,6 +61,19 @@ export const cleanupQueries = {
             changedCount: count,
             unsubscribed: count,
             accounts: count,
+            restored: count,
+            senders: z.object({
+              total: count,
+              first: z
+                .array(
+                  z.object({
+                    accountId,
+                    messageId: z.string().min(1).max(200),
+                    domain: z.string().max(255).nullable(),
+                  }),
+                )
+                .max(ROW_SENDERS),
+            }),
             automatic: z.boolean(),
             outcome: z.enum(ENTRY_OUTCOMES),
             undoFailed: z.boolean(),
@@ -68,8 +83,7 @@ export const cleanupQueries = {
         )
         .max(200),
       nextCursor: z.string().nullable(),
-      counts: z.object({ undo: count, look: count }),
-      days: z.array(z.object({ date: z.iso.date(), emails: count })).length(30),
+      counts: z.object({ archive: count, trash: count, unsubscribe: count }),
     }),
   },
   "activity.detail": {

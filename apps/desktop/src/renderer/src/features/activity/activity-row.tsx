@@ -1,233 +1,128 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Icon, type IconName } from "@pochimail/ui/components/icon";
+import { Icon } from "@pochimail/ui/components/icon";
 import { ScanProgress } from "@pochimail/ui/components/scan-progress";
-import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
-import type { ReactNode } from "react";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { ActivityObject } from "@pochimail/ui/illustrations/activity-objects";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
+import { useId } from "react";
+import { type ActivityEntry, drawingOf, needsLook, notesOf, titleOf } from "./activity-words.ts";
 
-export type ActivityEntry = OutputOf<"activity.list">["entries"][number];
+const ROW = "relative -mx-2 flex min-h-13 items-center gap-3 rounded-md px-2 py-1.5 @tablet:gap-4";
+const ART = "h-9 w-11 shrink-0 @tablet:h-10 @tablet:w-13";
+const FIGURE = "shrink-0 text-right font-display text-title-sm leading-none tabular-nums";
+const END = "flex w-24 shrink-0 justify-center text-center @tablet:w-30";
 
-const KEY = {
-  archive: "activity.archived",
-  trash: "activity.trash",
-  unsubscribe: "activity.unsubscribe",
-  unarchive: "activity.restored",
-  untrash: "activity.restored",
-  other: "activity.other",
-} as const;
-
-const ICON: Readonly<Record<ActivityEntry["kind"], IconName>> = {
-  archive: "archive",
-  trash: "trash",
-  unsubscribe: "unsub",
-  unarchive: "undo",
-  untrash: "undo",
-  other: "archive",
-};
-
-const needsLook = (entry: ActivityEntry) =>
-  entry.outcome === "partial" || entry.outcome === "failed" || entry.undoFailed;
-
-const titleOf = (entry: ActivityEntry, t: T): string => {
-  const params = { count: entry.messageCount };
-  if (entry.outcome === "failed") return t("activity.failed.title", params);
-  if (entry.outcome === "refused") return t("activity.refused.title", params);
-  if (entry.outcome === "partial")
-    return t("activity.partial.title", { ...params, changed: entry.changedCount });
-  if (entry.unsubscribed > 0 && (entry.kind === "archive" || entry.kind === "trash"))
-    return t(
-      entry.kind === "archive" ? "activity.leftAndArchived.title" : "activity.leftAndTrashed.title",
-      {
-        ...params,
-        senders: entry.unsubscribed,
-      },
-    );
-  return t(`${KEY[entry.kind]}.title`, params);
-};
-
-const detailOf = (entry: ActivityEntry, t: T): string | null => {
-  const stillLeft = entry.unsubscribed > 0;
-  if (entry.undoFailed)
-    return t(stillLeft ? "activity.undoFailed.unsubscribed.detail" : "activity.undoFailed.detail");
-  if (entry.outcome === "failed") return t("activity.failed.detail");
-  if (entry.outcome === "refused") return t("activity.refused.detail");
-  if (entry.outcome === "undone")
-    return stillLeft ? t("activity.undone.unsubscribed.detail") : null;
-  if (entry.outcome === "partial")
-    return t("activity.partial.detail", {
-      rest: entry.messageCount - entry.changedCount,
-      changed: entry.changedCount,
-    });
-  return null;
-};
-
-function Final({ children }: { readonly children: string }) {
-  return (
-    <span className="flex items-center gap-1 text-caption whitespace-nowrap text-muted-foreground">
-      <Icon name="lock" />
-      {children}
-    </span>
-  );
-}
-
-function UndoEnd({
+function End({
   entry,
   busy,
+  describedBy,
   onUndo,
 }: {
   readonly entry: ActivityEntry;
   readonly busy: boolean;
+  readonly describedBy: string;
   readonly onUndo: () => void;
 }) {
   const t = useT();
-  const undoArchive = entry.unsubscribed > 0 && entry.kind === "archive";
-  return (
-    <>
-      {entry.unsubscribed > 0 ? <Final>{t("activity.cantUndo")}</Final> : null}
-      <Button
-        variant={undoArchive ? "ghost" : "secondary"}
-        size="sm"
-        disabled={busy}
-        onClick={onUndo}
-      >
-        {entry.outcome === "partial"
-          ? t("activity.undoCount", { count: entry.changedCount })
-          : t(undoArchive ? "activity.undoArchive" : "action.undo")}
-      </Button>
-    </>
-  );
-}
-
-function Trailing({
-  entry,
-  busy,
-  onUndo,
-}: {
-  readonly entry: ActivityEntry;
-  readonly busy: boolean;
-  readonly onUndo: () => void;
-}) {
-  const t = useT();
-  if (entry.undo === "irreversible") return <Final>{t("activity.cantUndo")}</Final>;
-  if (entry.outcome === "undone")
-    return <span className="text-ui font-semibold">{t("activity.undone")}</span>;
+  const quiet = "text-caption text-muted-foreground";
+  if (entry.undo === "irreversible") return <span className={quiet}>{t("activity.cantUndo")}</span>;
+  if (entry.outcome === "undone") return <span className={quiet}>{t("activity.undone")}</span>;
   if (entry.undo === "unavailable")
     return entry.outcome === "applied" ? (
-      <span className="text-ui text-muted-foreground">{t("activity.undoUnavailable")}</span>
+      <span className={quiet}>{t("activity.undoUnavailable")}</span>
     ) : null;
-  return <UndoEnd entry={entry} busy={busy} onUndo={onUndo} />;
-}
-
-function Glyph({ look, children }: { readonly look: boolean; readonly children: ReactNode }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-md [&_svg]:size-4",
-        look ? "border border-dashed border-foreground-tertiary" : "bg-muted",
+    <Button
+      variant="secondary"
+      size="sm"
+      className="relative z-10 h-auto min-h-8 w-full whitespace-normal"
+      aria-describedby={describedBy}
+      disabled={busy}
+      onClick={onUndo}
+    >
+      {t(
+        entry.unsubscribed > 0 && entry.kind === "archive" ? "activity.undoArchive" : "action.undo",
       )}
-    >
-      {children}
-    </span>
+    </Button>
   );
 }
-
-function When({ at, children }: { readonly at: string; readonly children: string }) {
-  return (
-    <time
-      dateTime={at}
-      className="hidden w-16 shrink-0 text-right text-ui tabular-nums text-muted-foreground @tablet:block"
-    >
-      {children}
-    </time>
-  );
-}
-
-const LINE = "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2";
-const TEXT = "flex min-w-0 flex-1 basis-56 items-center gap-4";
-const END = "flex flex-wrap items-center justify-end gap-x-3 gap-y-1 @tablet:min-w-60";
-const TITLE = "m-0 line-clamp-2 text-body font-semibold break-words";
 
 export function ActivityRow({
   entry,
-  time,
+  names,
   busy,
+  onOpen,
   onUndo,
 }: {
   readonly entry: ActivityEntry;
-  readonly time: string;
+  /** The senders of the row in a few words; empty when none is known. */
+  readonly names: string;
   readonly busy: boolean;
+  readonly onOpen: () => void;
   readonly onUndo: () => void;
 }) {
   const t = useT();
-  const look = needsLook(entry);
-  const icon = look ? "warn" : ICON[entry.kind];
-  const detail = detailOf(entry, t);
-  const rowLine = [
-    entry.automatic ? t("activity.automatic") : null,
-    entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
-    look ? null : detail,
-  ]
-    .filter((part) => part !== null)
-    .join(t("list.separator"));
+  const locale = useLocale();
+  const titleId = useId();
+  const title = titleOf(entry, t);
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(entry.at));
+  const count = entry.changedCount > 0 ? entry.changedCount : entry.messageCount;
   return (
-    <li className="flex flex-col gap-2 border-b py-3">
-      <div className={LINE}>
-        <div className={TEXT}>
-          <Glyph look={look}>
-            <Icon name={icon} />
-          </Glyph>
-          <div className="min-w-0 flex-1">
-            <p className={TITLE}>{titleOf(entry, t)}</p>
-            {rowLine === "" ? null : (
-              <p className="m-0 text-ui break-words text-muted-foreground">{rowLine}</p>
-            )}
-          </div>
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-4">
-          <When at={entry.at}>{time}</When>
-          <div className={END}>
-            <Trailing entry={entry} busy={busy} onUndo={onUndo} />
-          </div>
-        </div>
+    <li className={cn(ROW, "hover:bg-accent")}>
+      <ActivityObject name={drawingOf(entry)} stray={needsLook(entry)} className={ART} />
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <button
+          type="button"
+          title={time}
+          onClick={onOpen}
+          className={cn("min-w-0 text-left text-body", ROW_ACTION)}
+        >
+          {names === "" ? (
+            <span
+              id={titleId}
+              className={cn("line-clamp-2 break-words", needsLook(entry) && "text-destructive")}
+            >
+              {title}
+            </span>
+          ) : (
+            <>
+              <span id={titleId} className="sr-only">
+                {title}
+              </span>{" "}
+              <span className="line-clamp-2 break-words">{names}</span>
+            </>
+          )}
+        </button>
+        {notesOf(entry, t).map(({ text, alert }) => (
+          <span
+            key={text}
+            className={cn("text-caption", alert ? "text-destructive" : "text-muted-foreground")}
+          >
+            {text}
+          </span>
+        ))}
       </div>
-      {look ? (
-        <p className="m-0 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-ui break-words">
-          <Icon name="warn" className="mt-0.5 size-3.5" />
-          {detail}
-        </p>
-      ) : null}
+      {names === "" ? null : (
+        <span aria-hidden="true" className={FIGURE}>
+          {count.toLocaleString(locale)}
+        </span>
+      )}
+      <div className={END}>
+        <End entry={entry} busy={busy} describedBy={titleId} onUndo={onUndo} />
+      </div>
+      <Icon name="chev" className="size-4 shrink-0 text-muted-foreground" />
     </li>
   );
 }
 
-export function UndoingRow({
-  entry,
-  time,
-}: {
-  readonly entry: ActivityEntry;
-  readonly time: string;
-}) {
+export function UndoingRow({ entry }: { readonly entry: ActivityEntry }) {
   const t = useT();
   const title = t("activity.undoing.title", { count: entry.changedCount });
   return (
-    <li aria-busy="true" className="flex flex-col gap-2 border-b py-3">
-      <div className={LINE}>
-        <div className={TEXT}>
-          <Glyph look={false}>
-            <Icon name="undo" />
-          </Glyph>
-          <div className="min-w-0 flex-1">
-            <p className={TITLE}>{title}</p>
-          </div>
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-4">
-          <ScanProgress className="w-30">{title}</ScanProgress>
-          <When at={entry.at}>{time}</When>
-          <div className={END} />
-        </div>
-      </div>
+    <li aria-busy="true" className={ROW}>
+      <ActivityObject name={drawingOf(entry)} className={ART} />
+      <p className="m-0 min-w-0 flex-1 text-body break-words">{title}</p>
+      <ScanProgress className="w-30 shrink-0">{title}</ScanProgress>
     </li>
   );
 }

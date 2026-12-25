@@ -2,43 +2,56 @@ import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import { toast } from "@pochimail/ui/components/sonner";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import {
   type ActivityShow,
   activityQuery,
   activityStartedQuery,
 } from "#renderer/lib/query/activity-query.ts";
-import { queryRoots } from "#renderer/lib/query/keys.ts";
-import { MOVE_KEY, useMoving } from "#renderer/lib/query/review-queries.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import type { InputOf } from "#shared/ipc/contract.ts";
-import { dayGroupHeading, groupByDay, rowWhen } from "./activity-days.ts";
+import { dayGroupHeading, groupByDay } from "./activity-days.ts";
 import { ActivityEmpty } from "./activity-empty.tsx";
-import { ActivityFilters } from "./activity-filters.tsx";
-import { type ActivityEntry, ActivityRow, UndoingRow } from "./activity-row.tsx";
-import { ActivitySummary } from "./activity-summary.tsx";
+import { ActivityRow, UndoingRow } from "./activity-row.tsx";
+import { ActivitySheet } from "./activity-sheet.tsx";
+import { ActivityTiles } from "./activity-tiles.tsx";
+import type { ActivityEntry } from "./activity-words.ts";
+import { useActivityUndo } from "./use-activity-undo.ts";
 
-function RowsLoading() {
+function Loading({ label }: { readonly label: string }) {
   return (
-    <div aria-hidden="true" className="flex flex-col border-t">
-      {[0, 1, 2].map((row) => (
-        <div key={row} className="flex items-center gap-4 border-b py-3">
-          <Skeleton className="size-9 shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-3/5" />
-            <Skeleton className="h-3 w-2/5" />
-          </div>
-          <Skeleton className="h-8 w-20 shrink-0" />
-        </div>
-      ))}
+    <div role="status" aria-label={label} className="flex flex-col gap-6">
+      <div className="grid grid-cols-3 gap-2.5">
+        {[0, 1, 2].map((tile) => (
+          <Skeleton key={tile} className="h-38 rounded-2xl @tablet:h-43" />
+        ))}
+      </div>
+      <div className="flex flex-col gap-2">
+        {[0, 1, 2].map((row) => (
+          <Skeleton key={row} className="h-13" />
+        ))}
+      </div>
     </div>
   );
+}
+
+/** "First, Second +3": the biggest senders of a row. */
+function useRowSenders(entries: readonly ActivityEntry[]) {
+  const t = useT();
+  const { nameOf, settled } = useSenderNames(entries.flatMap((entry) => entry.senders.first));
+  return ({ senders }: ActivityEntry): string => {
+    const names = senders.first.map(
+      (sender) =>
+        nameOf(sender.accountId, sender.messageId) ??
+        (settled ? (sender.domain ?? t("review.row.unknownSender")) : "…"),
+    );
+    const more = senders.total - names.length;
+    return `${names.join(t("list.separator"))}${more > 0 ? ` +${more}` : ""}`;
+  };
 }
 
 export function ActivityPage() {
@@ -46,42 +59,30 @@ export function ActivityPage() {
   const locale = useLocale();
   const navigate = useNavigate();
   const client = useWorkerClient();
-  const queryClient = useQueryClient();
-  const { account } = useSearch({ strict: false });
-  const [show, setShow] = useState<ActivityShow | undefined>(undefined);
-  const scope = account === undefined ? {} : { accountIds: [account] };
+  const { account, show, open } = useSearch({ strict: false });
   const started = useQuery(activityStartedQuery(client, account));
   const list = useInfiniteQuery({
     ...activityQuery(client, account, show),
     placeholderData: (previous) => previous,
   });
-  const undoTarget = (entry: ActivityEntry): InputOf<"cleanup.undo"> =>
-    entry.batchId === undefined
-      ? { actionId: entry.actionId }
-      : { batchId: entry.batchId, ...scope };
-  const moving = useMoving();
-  const undo = useMutation({
-    mutationKey: MOVE_KEY,
-    mutationFn: (entry: ActivityEntry) => client.call("cleanup.undo", undoTarget(entry)),
-    onSuccess: (result, entry) => {
-      if (result.failed > 0) toast.error(t("activity.undoFailed"));
-      else if (result.undone > 0) {
-        const key = entry.unsubscribed > 0 ? "activity.putBack.unsubscribed" : "activity.putBack";
-        toast(t(key, { count: entry.changedCount }));
-      }
-    },
-    onError: () => toast.error(t("activity.undoFailed")),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryRoots.activity });
-      void queryClient.invalidateQueries({ queryKey: queryRoots.overview });
-    },
-  });
+  const undo = useActivityUndo(account);
 
   const entries: ActivityEntry[] = list.data?.pages.flatMap((page) => page.entries) ?? [];
+  const namesOf = useRowSenders(entries);
+  const opened = entries.find((entry) => entry.actionId === open);
+  const showOnly = (next: ActivityShow | undefined) =>
+    void navigate({ to: ".", search: (prev) => ({ ...prev, show: next }), replace: true });
+  const openRow = (actionId: string | undefined) =>
+    void navigate({
+      to: ".",
+      search: (prev) => ({ ...prev, open: actionId }),
+      replace: actionId === undefined,
+    });
   const firstPage = list.data?.pages[0];
   const nothingYet =
     show === undefined &&
     (firstPage === undefined ? started.data === false && !list.isError : entries.length === 0);
+  const now = new Date();
   const retry = { label: t("overview.retry"), onClick: () => void list.refetch() };
 
   return (
@@ -90,12 +91,7 @@ export function ActivityPage() {
         <MastheadTitle>{t("activity.title")}</MastheadTitle>
       </Masthead>
       <PageBody page="activity">
-        {list.isPending && !nothingYet && (
-          <div role="status" aria-label={t("activity.loading")} className="flex flex-col gap-6">
-            <Skeleton className="h-48" />
-            <RowsLoading />
-          </div>
-        )}
+        {list.isPending && !nothingYet && <Loading label={t("activity.loading")} />}
         {list.isError && firstPage === undefined && (
           <EmptyState
             role="alert"
@@ -116,44 +112,30 @@ export function ActivityPage() {
                 action={retry}
               />
             )}
-            <ActivitySummary days={firstPage.days} locale={locale} t={t} />
-            <ActivityFilters
-              counts={firstPage.counts}
-              show={show}
-              onShow={setShow}
-              locale={locale}
-              t={t}
-            />
+            <ActivityTiles counts={firstPage.counts} show={show} onShow={showOnly} />
             {entries.length === 0 ? (
               <p role="status" className="m-0 text-ui text-muted-foreground">
                 {t("activity.filter.empty")}
               </p>
             ) : null}
-            {groupByDay(entries, new Date()).map(({ key, group, rows }, index) => (
-              <section key={key} className="flex min-w-0 flex-col gap-2">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <h2 className={SECTION_TITLE_CLASS}>{dayGroupHeading(group, locale, t)}</h2>
-                  {index === 0 && (
-                    <p className="m-0 max-w-prose text-caption text-muted-foreground">
-                      {t("activity.intro")}
-                    </p>
-                  )}
-                </div>
-                <ul className="m-0 flex list-none flex-col border-t p-0">
-                  {rows.map((entry) => {
-                    const time = rowWhen(new Date(entry.at), group, locale);
-                    return undo.isPending && undo.variables.actionId === entry.actionId ? (
-                      <UndoingRow key={entry.actionId} entry={entry} time={time} />
+            {groupByDay(entries, now).map(({ key, group, rows }) => (
+              <section key={key} className="flex min-w-0 flex-col gap-1">
+                <h2 className={SECTION_TITLE_CLASS}>{dayGroupHeading(group, locale, now, t)}</h2>
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {rows.map((entry) =>
+                    undo.undoingId === entry.actionId ? (
+                      <UndoingRow key={entry.actionId} entry={entry} />
                     ) : (
                       <ActivityRow
                         key={entry.actionId}
                         entry={entry}
-                        time={time}
-                        busy={moving}
-                        onUndo={() => undo.mutate(entry)}
+                        names={namesOf(entry)}
+                        busy={undo.busy}
+                        onOpen={() => openRow(entry.actionId)}
+                        onUndo={() => undo.run({ entry })}
                       />
-                    );
-                  })}
+                    ),
+                  )}
                 </ul>
               </section>
             ))}
@@ -170,6 +152,21 @@ export function ActivityPage() {
           </>
         )}
       </PageBody>
+      {opened === undefined ? null : (
+        <ActivitySheet
+          entry={opened}
+          account={account}
+          busy={undo.busy}
+          undoing={undo.undoingId === opened.actionId}
+          onUndo={(skipped) =>
+            undo.run(
+              { entry: opened, skipped },
+              { onSuccess: (result) => result.failed === 0 && openRow(undefined) },
+            )
+          }
+          onClose={() => openRow(undefined)}
+        />
+      )}
     </main>
   );
 }

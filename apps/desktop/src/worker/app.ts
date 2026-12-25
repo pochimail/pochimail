@@ -186,7 +186,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         flush,
       }),
       ...models.procedures,
-      ...createActivityProcedures({ workspaceId, uow, clock }),
+      ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),
       ...createArrivalsProcedures({ workspaceId, uow }),
       ...createReviewProcedures({

@@ -58,6 +58,17 @@ const undoOf = ({ moved, changed }: Tally) => {
   return changed.size > 0 ? ("available" as const) : ("unavailable" as const);
 };
 
+async function rankedTallies(
+  uow: WorkflowUnitOfWork,
+  workspaceId: WorkspaceId,
+  logs: readonly ActionLog[],
+  scope: readonly string[] | undefined,
+): Promise<Tally[]> {
+  return (await tallies(uow, workspaceId, logs))
+    .filter((tally) => scope === undefined || scope.includes(tally.accountId))
+    .sort((a, b) => sizeOf(b) - sizeOf(a) || senderId(a).localeCompare(senderId(b)));
+}
+
 async function domainsOf(
   uow: WorkflowUnitOfWork,
   workspaceId: WorkspaceId,
@@ -75,6 +86,26 @@ async function domainsOf(
   return domains;
 }
 
+export async function senderPreview(
+  uow: WorkflowUnitOfWork,
+  workspaceId: WorkspaceId,
+  logs: readonly ActionLog[],
+  scope: readonly string[] | undefined,
+  shown: number,
+) {
+  const all = await rankedTallies(uow, workspaceId, logs, scope);
+  const first = all.slice(0, shown);
+  const domains = await domainsOf(uow, workspaceId, first);
+  return {
+    total: all.length,
+    first: first.map((tally) => ({
+      accountId: tally.accountId,
+      messageId: tally.messageId,
+      domain: domains.get(senderId(tally)) ?? null,
+    })),
+  };
+}
+
 export function createActivityDetail({
   workspaceId,
   uow,
@@ -88,10 +119,7 @@ export function createActivityDetail({
         ? await uow.reads.actionLog.listForBatch(workspaceId, input.batchId)
         : await uow.reads.actionLog.listForAction(workspaceId, unwrap(ActionId(input.actionId))),
     );
-    const scope = input.accountIds;
-    const all = (await tallies(uow, workspaceId, logs))
-      .filter((tally) => scope === undefined || scope.includes(tally.accountId))
-      .sort((a, b) => sizeOf(b) - sizeOf(a) || senderId(a).localeCompare(senderId(b)));
+    const all = await rankedTallies(uow, workspaceId, logs, input.accountIds);
     const start = input.cursor === undefined ? 0 : Number.parseInt(input.cursor, 10);
     if (!Number.isInteger(start) || start < 0) throw new InvalidStateError("Bad cursor");
     const end = start + (input.limit ?? ACTIVITY_PAGE_SIZE);

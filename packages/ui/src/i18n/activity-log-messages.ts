@@ -1,11 +1,6 @@
 export const activityLogMessages = {
   en: {
     "activity.undoArchive": { text: "Undo archive", params: [] },
-    "activity.earlierThisMonth": { text: "Earlier this month", params: [] },
-    "activity.summary.handled": {
-      text: "{count, plural, one {email} other {emails}} in 30 days",
-      params: ["count"],
-    },
     "activity.undoing.title": {
       text: "Putting back {count, plural, one {# email} other {# emails}}…",
       params: ["count"],
@@ -28,14 +23,25 @@ export const activityLogMessages = {
       params: [],
     },
     "activity.empty.plan": { text: "Go to Overview", params: [] },
+    "activity.note.unchanged": { text: "{count, number} unchanged", params: ["count"] },
+    "activity.note.undoFailed": { text: "Undo incomplete", params: [] },
+    "activity.note.restored": { text: "{count, number} put back", params: ["count"] },
+    "activity.note.unsubscribed": { text: "{count, number} unsubscribed", params: ["count"] },
+    "activity.tile.archive": { text: "Archived", params: [] },
+    "activity.tile.trash": { text: "Trash", params: [] },
+    "activity.tile.unsubscribe": { text: "Unsubscribed", params: [] },
+    "activity.sheet.archive": { text: "{count, number} archived", params: ["count"] },
+    "activity.sheet.trash": { text: "{count, number} moved to Trash", params: ["count"] },
+    "activity.pickAll": { text: "Pick all", params: [] },
+    "activity.pickNone": { text: "Pick none", params: [] },
+    "activity.unsubscribeFinal": { text: "Unsubscribes can’t be undone.", params: [] },
+    "activity.undoPartial": {
+      text: "{count, plural, one {Put back # email.} other {Put back # emails.}} Not put back: {rest, number}.",
+      params: ["count", "rest"],
+    },
   },
   fr: {
     "activity.undoArchive": { text: "Annuler l’archivage", params: [] },
-    "activity.earlierThisMonth": { text: "Plus tôt ce mois-ci", params: [] },
-    "activity.summary.handled": {
-      text: "{count, plural, one {e-mail} other {e-mails}} en 30 jours",
-      params: ["count"],
-    },
     "activity.undoing.title": {
       text: "Restauration de {count, plural, one {# e-mail} other {# e-mails}}…",
       params: ["count"],
@@ -58,14 +64,40 @@ export const activityLogMessages = {
       params: [],
     },
     "activity.empty.plan": { text: "Aller à la vue d’ensemble", params: [] },
+    "activity.note.unchanged": {
+      text: "{count, plural, one {# inchangé} other {# inchangés}}",
+      params: ["count"],
+    },
+    "activity.note.undoFailed": { text: "Annulation incomplète", params: [] },
+    "activity.note.restored": {
+      text: "{count, plural, one {# restauré} other {# restaurés}}",
+      params: ["count"],
+    },
+    "activity.note.unsubscribed": {
+      text: "{count, plural, one {# désabonnement} other {# désabonnements}}",
+      params: ["count"],
+    },
+    "activity.tile.archive": { text: "Archivés", params: [] },
+    "activity.tile.trash": { text: "Corbeille", params: [] },
+    "activity.tile.unsubscribe": { text: "Désabonnements", params: [] },
+    "activity.sheet.archive": {
+      text: "{count, plural, one {# e-mail archivé} other {# e-mails archivés}}",
+      params: ["count"],
+    },
+    "activity.sheet.trash": {
+      text: "{count, plural, one {# e-mail à la corbeille} other {# e-mails à la corbeille}}",
+      params: ["count"],
+    },
+    "activity.pickAll": { text: "Tout cocher", params: [] },
+    "activity.pickNone": { text: "Tout décocher", params: [] },
+    "activity.unsubscribeFinal": { text: "Un désabonnement ne peut pas être annulé.", params: [] },
+    "activity.undoPartial": {
+      text: "{count, plural, one {# e-mail restauré.} other {# e-mails restaurés.}} Non restaurés : {rest, number}.",
+      params: ["count", "rest"],
+    },
   },
   ja: {
     "activity.undoArchive": { text: "アーカイブを取り消す", params: [] },
-    "activity.earlierThisMonth": { text: "今月", params: [] },
-    "activity.summary.handled": {
-      text: "{count, plural, other {件}}（過去30日間）",
-      params: ["count"],
-    },
     "activity.undoing.title": {
       text: "{count, plural, other {#件のメール}}を元に戻しています…",
       params: ["count"],
@@ -88,5 +120,33 @@ export const activityLogMessages = {
       params: [],
     },
     "activity.empty.plan": { text: "概要を開く", params: [] },
+    "activity.note.unchanged": { text: "{count, plural, other {#件は未変更}}", params: ["count"] },
+    "activity.note.undoFailed": { text: "一部を戻せませんでした", params: [] },
+    "activity.note.restored": {
+      text: "{count, plural, other {#件を戻しました}}",
+      params: ["count"],
+    },
+    "activity.note.unsubscribed": {
+      text: "{count, plural, other {配信停止#件}}",
+      params: ["count"],
+    },
+    "activity.tile.archive": { text: "アーカイブ", params: [] },
+    "activity.tile.trash": { text: "ゴミ箱", params: [] },
+    "activity.tile.unsubscribe": { text: "配信停止", params: [] },
+    "activity.sheet.archive": {
+      text: "{count, plural, other {#件をアーカイブ}}",
+      params: ["count"],
+    },
+    "activity.sheet.trash": {
+      text: "{count, plural, other {#件をゴミ箱へ移動}}",
+      params: ["count"],
+    },
+    "activity.pickAll": { text: "すべて選択", params: [] },
+    "activity.pickNone": { text: "選択を解除", params: [] },
+    "activity.unsubscribeFinal": { text: "配信停止は元に戻せません。", params: [] },
+    "activity.undoPartial": {
+      text: "{count, plural, other {#件のメールを元に戻しました。}}戻せなかったメール：{rest, number}件",
+      params: ["count", "rest"],
+    },
   },
 } as const;

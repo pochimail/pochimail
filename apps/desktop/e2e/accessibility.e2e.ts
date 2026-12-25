@@ -47,6 +47,7 @@ const DIALOGS: readonly (readonly [route: string, opener: (page: Page) => Locato
         .first(),
   ],
   ["documents", (page) => page.getByRole("button", { name: /^Save [\d,]+ documents$/u })],
+  ["activity", (page) => page.getByRole("button", { name: /^Archived [\d,]+ emails/u })],
   [
     "settings",
     (page) =>
