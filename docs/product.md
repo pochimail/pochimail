@@ -20,7 +20,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 - A rule never deletes and never acts on People. Every rule can be turned off or removed in Settings.
 
 ## Invariants
-- You keep the control: nothing is deleted without your approval. Deleted emails go to the Trash, and you can undo.
+- Nothing is deleted without your approval. Deleted email goes to the Trash.
 - Email from real people is never selected for cleanup without approval ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
 - Every batch is previewed, every action is logged and undoable. Unsubscribe is the exception and the UI says so first ([ADR 0013](adr/0013-unsubscribe-suggested-user-decides.md)).
 
@@ -34,9 +34,12 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 ## Principles
 1. Local first: no server, no cloud AI, no telemetry in v1.
 2. The assistant proposes, the user decides.
-3. Safe by default: preview, protect people, log, undo.
-4. Never block the user: background work with live progress, usable while sorting, usable offline with the last synced data.
-5. Privacy is the first message wherever data is processed.
+3. Never block the user: background work with live progress, usable while sorting, usable offline with the last synced data.
+4. Privacy is the first message wherever data is processed.
+5. A number, label or option earns its place when the user can act on it.
+6. An error the user can do nothing about is a bug: recover, or say the next step.
+7. Every language reads as written by a native, not translated.
+8. Offer only what works today.
 
 ## Flow
 Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
@@ -49,4 +52,4 @@ Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sor
 - **Teams** (later): shared workspaces and handover when someone leaves. v1 keeps `workspaceId` on every entity.
 
 ## Voice
-Pochi speaks in the first person, briefly and warmly: "Here's what I found", "I haven't changed anything yet". Plain language, no jargon. Rules for wording are in [design.md](design.md).
+Pochi speaks in the first person, briefly and warmly: "Here's what I found", "I haven't changed anything yet". Rules for wording are in [design.md](design.md).

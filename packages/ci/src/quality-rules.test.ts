@@ -96,6 +96,9 @@ it("allows only listed documents, within their word budget", () => {
   expect(docProblems([{ path: "packages/AGENTS.md", words: 120 }])).toEqual([]);
   expect(docProblems([{ path: "packages/mailbox/README.md", words: 120 }])).toEqual([]);
   expect(docProblems([{ path: "CLAUDE.md", words: 1 }])).toHaveLength(1);
+  expect(docProblems([{ path: ".claude/skills/verify/SKILL.md", words: 400 }])).toEqual([]);
+  expect(docProblems([{ path: ".claude/skills/verify/SKILL.md", words: 401 }])).toHaveLength(1);
+  expect(docProblems([{ path: ".claude/skills/verify/notes.md", words: 1 }])).toHaveLength(1);
 });
 
 // Guards: code samples inflating the count.
@@ -116,4 +119,11 @@ it("allows media and root folders only in their listed places", () => {
       "docs/design/screens/v5/overview.png",
     ]),
   ).toEqual([]);
+});
+
+// Guards: the skills allowance turning into a home for other tool files.
+it("allows skills under .claude and nothing else there", () => {
+  expect(strayFileProblems([".claude/skills/verify/SKILL.md"])).toEqual([]);
+  expect(strayFileProblems([".claude/settings.json"])).toHaveLength(1);
+  expect(strayFileProblems([".claude/skills/verify/run.sh"])).toHaveLength(1);
 });

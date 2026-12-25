@@ -1,16 +1,26 @@
 # Security
 
-Pochimail handles a whole mailbox. Local only: no Pochimail server, no telemetry. Report vulnerabilities privately ([SECURITY.md](../SECURITY.md)). Reasons live in ADRs [0002](adr/0002-electron-process-model-and-ipc.md), [0005](adr/0005-local-storage.md), [0007](adr/0007-oauth-credentials-scopes.md), [0008](adr/0008-notifications-and-privacy.md), [0012](adr/0012-delete-moves-to-trash-with-approval.md), [0013](adr/0013-unsubscribe-suggested-user-decides.md), [0014](adr/0014-store-reports-and-actions-not-mail.md).
+Pochimail handles a whole mailbox. Report vulnerabilities privately ([SECURITY.md](../SECURITY.md)). Reasons live in ADRs [0002](adr/0002-electron-process-model-and-ipc.md), [0005](adr/0005-local-storage.md), [0007](adr/0007-oauth-credentials-scopes.md), [0008](adr/0008-notifications-and-privacy.md), [0012](adr/0012-delete-moves-to-trash-with-approval.md), [0013](adr/0013-unsubscribe-suggested-user-decides.md), [0014](adr/0014-store-reports-and-actions-not-mail.md).
 
 ## Rules
-- **Storage**: the database is encrypted. Its key and OAuth refresh tokens live only in the OS keychain (`safeStorage`), never in files or logs. On Linux `basic_text` the key comes from a passphrase (scrypt, never stored) unless the user chooses no protection. There, refresh tokens persist only under a passphrase subkey, never the `basic_text` wrap; without protection the user signs in at each launch. The packaged smoke proves the keychain key survives a restart on macOS and Windows. Access tokens stay in memory. Erase everything revokes access, then deletes local data. Client ids come from env or config, never hard-coded.
+- **Storage**: the database is encrypted. Its key and OAuth refresh tokens live only in the OS keychain (`safeStorage`), never in files or logs. On Linux `basic_text` the key comes from a passphrase (scrypt, never stored) unless the user chooses no protection. There, refresh tokens persist only under a passphrase subkey, never the `basic_text` wrap; without protection the user signs in at each launch. The packaged smoke proves the keychain key survives a restart on macOS and Windows. Access tokens stay in memory. Erase everything revokes access, then deletes local data.
 - **Scopes**: least privilege, requested incrementally. Never a delete scope and never `https://mail.google.com/`.
 - **Electron**: `contextIsolation`, sandbox, no `nodeIntegration`, a narrow preload through `contextBridge`, strict CSP, navigation and new-window blocking, `webSecurity` on, Fuses set, a supported Electron major.
 - **Email is hostile**: never execute or render remote content, block remote images, never follow links in bodies. Unsubscribe only through RFC 8058 one-click or `mailto:`. Attachments are written only when the user saves them, marked as downloaded, never opened automatically. Never persist bodies, subjects, snippets or addresses ([ADR 0014](adr/0014-store-reports-and-actions-not-mail.md)).
 - **The model never acts**: it classifies and explains, with schema-constrained output validated by zod. Actions come from policies and user approval.
 - **Supply chain**: pinned lockfile, few dependencies (ask before a heavy one), `osv-scanner` in CI, pnpm's `minimumReleaseAge` (3 days; no exclusion without an ADR note). Releases carry an SBOM ([release.md](release.md)).
-- **Releases**: SHA-256 checksums and signed provenance for every installer, not the SBOM or notes; SHA-256 checks on model files. v1 builds are unsigned until signing secrets exist. The update notice only reads a version file and opens the download page. No paid audit for v1: a Reviewer-bot pass and a public call for review ([SECURITY.md](../SECURITY.md)).
-- **Logs** redact names, addresses, subjects, attachment names and tokens. No crash reporting in v1.
+- **Releases**: SHA-256 checksums and signed provenance for every installer, SHA-256 checks on model files; signing and review status are in [release.md](release.md) and [SECURITY.md](../SECURITY.md).
+
+## Who we defend against
+- A sender: hostile markup, attachments, links, text aimed at the model.
+- A renderer taken over by email content.
+- Someone holding a copy of the app's files.
+- Any host outside the allow-list.
+- A tampered dependency, release or model.
+
+Out of scope: a compromised OS account, an unlocked stolen machine, a compromised provider.
+
+When unsure: store less, send nothing, ask the user, keep it undoable.
 
 ## Assets and trust boundaries
 | Asset | Protection |
@@ -40,7 +50,7 @@ Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker,
 | Phishing app or fork using our client id | Ids from config, verified publisher status |
 | Compromised dependency, release or model | Pinned versions, release-age gate, release checksums (signing once enabled), model hashes |
 
-Accepted risks: a same-user process can write the database file, and decrypted memory can reach swap. A compromised renderer can approve actions (a token for `cleanup.apply` would come from the same renderer) and pick "store without protection" at first launch; delete stays Trash-only and undoable. The packaged smoke hook needs control of the environment. Out of scope: a compromised OS account, an unlocked stolen machine, a compromised provider.
+Accepted risks: a same-user process can write the database file, and decrypted memory can reach swap. A compromised renderer can approve actions (a token for `cleanup.apply` would come from the same renderer) and pick "store without protection" at first launch; delete stays Trash-only and undoable. The packaged smoke hook needs control of the environment.
 
 ## Network allow-list
 Enforced by `session.webRequest` on the default session and, in the worker, by each `packages/net` client on every request and redirect; utility processes have no session filter. One shared registry. No wildcard, no plaintext HTTP, blocked requests log the host only. Adding a host: update this table and ask the maintainer.

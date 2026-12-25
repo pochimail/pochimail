@@ -1,6 +1,6 @@
 # Contributing
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md) first. Packages that need area rules have their own short `AGENTS.md`, and each has a README saying what it owns. Any coding agent that supports AGENTS.md picks them up; do not add tool-specific instruction files.
+Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md) first. Packages that need area rules have their own short `AGENTS.md`, and each has a README saying what it owns. Any coding agent that supports AGENTS.md picks them up. Skills, plain Markdown any agent can follow, live in `.claude/skills/`; add no other tool-specific instruction files.
 
 ## Setup
 Node and pnpm versions are pinned in `.nvmrc` and `package.json`.
@@ -8,7 +8,7 @@ Node and pnpm versions are pinned in `.nvmrc` and `package.json`.
 pnpm install
 pnpm check                                # what CI runs
 pnpm --filter @pochimail/desktop dev      # the app
-POCHIMAIL_DEMO=1 pnpm --filter @pochimail/desktop dev   # fixture mailbox, no account
+POCHIMAIL_DEMO=small pnpm --filter @pochimail/desktop dev   # fixture mailbox, no account
 ```
 
 ## Real accounts
