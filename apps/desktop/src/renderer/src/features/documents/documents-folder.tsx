@@ -2,7 +2,7 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { FolderControl, folderTrail } from "#renderer/lib/folder-control.tsx";
+import { FolderControl, FolderText } from "#renderer/lib/folder-control.tsx";
 import { type Kinds, savedIn } from "./documents-view.ts";
 import type { useDocuments } from "./use-documents.ts";
 
@@ -28,10 +28,12 @@ function FolderGone({
         <Icon name="folder" className="size-4" />
       </span>
       <span className="min-w-48 flex-1 break-words">
-        {t("documents.gone.notice", {
-          folder: folderTrail(gone.folder).join(" › "),
-          count: savedIn(found.kinds, gone.folder),
-        })}
+        <FolderText
+          path={gone.folder}
+          say={(folder) =>
+            t("documents.gone.notice", { folder, count: savedIn(found.kinds, gone.folder) })
+          }
+        />
       </span>
       <Button size="sm" disabled={busy} onClick={() => onChoose(gone.kind)}>
         {t("documents.default.again")}

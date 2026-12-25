@@ -282,7 +282,6 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .act .g.warn { background: transparent; border: 1.5px dashed var(--ink-2); }
 .meter { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--ink-5); }
 .meter i { background: var(--ink-1); }
-.meter b { background-image: repeating-linear-gradient(-45deg, var(--ink-2) 0 2px, transparent 2px 5px); }
 .time { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; text-align: right; }
 .end { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
 .subnote { padding: 0 0 12px 52px; margin-top: -4px; }

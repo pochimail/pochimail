@@ -4,6 +4,7 @@ import { KindIcon } from "@pochimail/ui/components/kind-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pochimail/ui/components/tabs";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
+import { FolderText } from "#renderer/lib/folder-control.tsx";
 import { DocumentRows, RowsLoading } from "./document-rows.tsx";
 import { destinationText } from "./documents-copy.ts";
 import type { DocumentRow, Kinds } from "./documents-view.ts";
@@ -63,7 +64,14 @@ export function Library({
       <TabsContent value={shown} className="flex min-w-0 flex-col gap-6">
         <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-3 text-ui">
           <span className="min-w-0 wrap-anywhere text-muted-foreground">
-            {destinationText(t, destination)}
+            {destination?.own ? (
+              <FolderText
+                path={destination.folder}
+                say={(folder) => destinationText(t, { ...destination, folder })}
+              />
+            ) : (
+              destinationText(t, destination)
+            )}
           </span>
           <Button
             variant="link"
