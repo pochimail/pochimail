@@ -44,17 +44,18 @@ export function Library({
       }}
       className="min-w-0 gap-4"
     >
-      <TabsList className="flex w-full flex-wrap justify-start rounded-2xl">
+      <TabsList className="grid w-full grid-cols-6 items-stretch gap-2 rounded-none bg-transparent p-0">
         {found.kinds.map((row) => (
           <TabsTrigger
             key={row.kind}
             value={row.kind}
             disabled={row.count === 0}
-            className="gap-2 px-3 font-medium disabled:pointer-events-none disabled:opacity-50"
+            className="min-w-0 flex-col justify-start gap-1 rounded-2xl border-2 bg-(--u-wall) px-1 pt-3 pb-2 text-center font-medium whitespace-normal disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-foreground data-[state=active]:bg-(--u-wall)"
+            data-u="documents"
           >
-            <KindIcon kind={row.kind} className="size-4" />
-            {t(`documents.kind.${row.kind}`)}{" "}
-            <span className="tabular-nums text-muted-foreground">
+            <KindIcon kind={row.kind} className="h-20 w-full" />
+            <span className="wrap-break-word">{t(`documents.kind.${row.kind}`)}</span>{" "}
+            <span className="mt-auto font-display text-title-sm text-foreground tabular-nums">
               {row.count.toLocaleString(locale)}
             </span>
           </TabsTrigger>

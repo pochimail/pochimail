@@ -8,7 +8,7 @@ import type { Sheet } from "./documents-view.ts";
 function LoadingSheet({ t }: { readonly t: T }) {
   return (
     <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-6">
-      <Skeleton className="h-9 rounded-2xl" />
+      <Skeleton className="h-43 rounded-2xl" />
       <RowsLoading />
     </div>
   );
