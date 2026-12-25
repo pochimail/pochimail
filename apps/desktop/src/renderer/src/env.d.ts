@@ -11,6 +11,7 @@ interface Window {
     openGmailMessage: (message: import("#shared/gmail-message.ts").GmailMessage) => Promise<void>;
     showInFinder: (path: string) => Promise<void>;
     chooseFolder: () => Promise<string | null>;
+    eraseEverything: () => Promise<void>;
     setWindowTheme: (theme: import("#shared/window-chrome.ts").WindowTheme) => Promise<void>;
     updates: {
       state: () => Promise<import("#shared/update-calls.ts").UpdateState>;

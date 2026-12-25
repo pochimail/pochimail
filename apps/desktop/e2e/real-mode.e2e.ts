@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -106,8 +106,37 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await second.open("/settings");
       await expect(page.getByRole("region", { name: "Accounts" }).getByText(ADDRESS)).toBeVisible();
       expect(second.problems).toEqual([]);
+
+      writeFileSync(join(userData, "statement.pdf"), "saved");
+      await second.app.evaluate(({ app }) => {
+        app.relaunch = () => {};
+      });
+      const quit = second.app.waitForEvent("close");
+      await page.getByRole("button", { name: copy("erase.open") }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: copy("erase.confirm") })
+        .click();
+      await quit;
+      expect(oauth.requests().some((request) => request.path === "/revoke")).toBe(true);
     } finally {
       await second.close();
+    }
+
+    const third = await launchApp({ real: { seam, userData }, storage: "kept" });
+    try {
+      // Linux CI has no keychain, so a fresh start asks how to store data before Welcome.
+      await expect(
+        third.page
+          .getByRole("button", { name: copy("connect.gmail") })
+          .or(third.page.getByRole("button", { name: copy("storage.unprotected.choose") })),
+      ).toBeVisible();
+      for (const gone of ["secrets.json", "models", "erase.pending", "db.key.plain"])
+        expect(existsSync(join(userData, gone)), gone).toBe(false);
+      expect(readFileSync(join(userData, "statement.pdf"), "utf8")).toBe("saved");
+      expect(third.problems).toEqual([]);
+    } finally {
+      await third.close();
     }
   } finally {
     await models.close();

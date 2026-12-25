@@ -26,10 +26,11 @@ import { appMenuTemplate } from "./app-menu.ts";
 import { sendBackOnSwipe } from "./back-swipe.ts";
 import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
+import { finishPendingErase, restartToErase } from "./erase-local-data.ts";
 import { hostEnvironments } from "./host-env.ts";
 import { registerOsCalls } from "./os-calls.ts";
 import { createOsScope } from "./os-scope.ts";
-import { createSecretVault, type SecretVault } from "./secret-vault.ts";
+import { createSecretVault, SECRETS_FILE, type SecretVault } from "./secret-vault.ts";
 import {
   hardenWebContents,
   isAppUrl,
@@ -87,7 +88,7 @@ let secretVault: SecretVault | undefined;
 const processSecretVault = (): SecretVault => {
   secretVault ??= createSecretVault({
     vault: e2eVaultOr(safeStorage),
-    file: join(app.getPath("userData"), "secrets.json"),
+    file: join(app.getPath("userData"), SECRETS_FILE),
     platform: process.platform,
     passphraseKey: () => processStorageGate().passphraseKey(),
     logger,
@@ -222,7 +223,9 @@ const openScreen = (screen: NotificationScreen): void => {
 const holdsLock = holdSingleInstanceLock(app, openOrFocus);
 
 if (holdsLock)
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    const browser = session.defaultSession;
+    if (!(await finishPendingErase({ app, dialog, browser, logger }))) return;
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
       app.dock?.setIcon(nativeImage.createFromPath(devIconPath));
@@ -234,6 +237,7 @@ if (holdsLock)
       chooseFolder,
       isAppUrl: appUrl,
       scope: osScope.current,
+      eraseEverything: () => restartToErase(app, process.env.APPIMAGE),
     });
     registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), isAppUrl: appUrl });
     registerWindowChrome({ ipc: ipcMain, isAppUrl: appUrl, platform: process.platform, windows });

@@ -7,6 +7,8 @@ import { writeFileAtomic } from "./atomic-write.ts";
 import { isSealed, seal, unseal } from "./secret-seal.ts";
 import { type KeyProtection, type KeyVault, keyProtection } from "./storage-key.ts";
 
+export const SECRETS_FILE = "secrets.json";
+
 export type SecretVault = {
   get: (key: string) => Promise<Result<string | null, SecretStoreError>>;
   set: (key: string, value: string) => Promise<Result<void, SecretStoreError>>;

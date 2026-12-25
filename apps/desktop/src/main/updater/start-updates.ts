@@ -7,7 +7,7 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 import { isReleaseBuild } from "#main/release-build.ts";
 import { updateChannels, VERSION_FILE_URL } from "#shared/update-calls.ts";
 import { registerUpdateCalls, type UpdateCallDeps } from "./update-calls.ts";
-import { createUpdatePreferences } from "./update-preferences.ts";
+import { createUpdatePreferences, UPDATE_PREFERENCES_FILE } from "./update-preferences.ts";
 import { createUpdateService } from "./update-service.ts";
 
 const realTimer: Timer = {
@@ -44,7 +44,7 @@ export const startUpdates = (deps: StartUpdatesDeps): void => {
     fetchVersionFile: () => read(VERSION_FILE_URL),
     timer: deps.timer ?? realTimer,
     preferences: createUpdatePreferences(
-      join(deps.app.getPath("userData"), "update-preferences.json"),
+      join(deps.app.getPath("userData"), UPDATE_PREFERENCES_FILE),
     ),
     logger: deps.logger,
   });

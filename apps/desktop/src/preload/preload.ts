@@ -82,6 +82,7 @@ const api = {
     ipcRenderer.invoke(osChannels.showInFinder, folderPathSchema.parse(path)),
   chooseFolder: async (): Promise<string | null> =>
     chosenFolderSchema.parse(await ipcRenderer.invoke(osChannels.chooseFolder)),
+  eraseEverything: (): Promise<void> => ipcRenderer.invoke(osChannels.eraseEverything),
   setWindowTheme: (theme: WindowTheme): Promise<void> =>
     ipcRenderer.invoke(windowChromeChannels.setTheme, windowThemeSchema.parse(theme)),
   updates: {

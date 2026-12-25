@@ -27,6 +27,7 @@ describe("preload surface", () => {
     expect(key).toBe("pochimail");
     expect(Object.keys(api).sort()).toEqual([
       "chooseFolder",
+      "eraseEverything",
       "onOpenScreen",
       "openGmailMessage",
       "openGmailSearch",
