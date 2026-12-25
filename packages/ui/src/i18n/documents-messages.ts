@@ -34,7 +34,7 @@ export const documentsMessages = {
     },
     "documents.says.allSaved": { text: "All saved", params: [] },
     "documents.says.finding": {
-      text: "{count, number} documents found so far. Saving waits until I finish.",
+      text: "{count, number} documents found so far. You can save them all once I finish.",
       params: ["count"],
     },
     "documents.says.reading": {
@@ -112,7 +112,7 @@ export const documentsMessages = {
     },
     "documents.says.allSaved": { text: "Tout est enregistré", params: [] },
     "documents.says.finding": {
-      text: "{count, number} documents trouvés pour l’instant. L’enregistrement attendra la fin de la lecture.",
+      text: "{count, number} documents trouvés pour l’instant. Vous pourrez tout enregistrer après la lecture.",
       params: ["count"],
     },
     "documents.says.reading": {
@@ -186,7 +186,7 @@ export const documentsMessages = {
     },
     "documents.says.allSaved": { text: "すべて保存済みです", params: [] },
     "documents.says.finding": {
-      text: "これまでに{count, number}件の書類が見つかりました。読み込みが終わってから保存します。",
+      text: "これまでに{count, number}件の書類が見つかりました。読み込みが終わると、まとめて保存できます。",
       params: ["count"],
     },
     "documents.says.reading": {

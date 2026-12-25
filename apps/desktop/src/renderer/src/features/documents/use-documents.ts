@@ -48,11 +48,12 @@ export function useDocuments() {
   const answer: SaveAnswer | undefined = save.isError ? { status: "failed" } : save.data;
   const lastSave = answered ? answer : undefined;
 
-  useDocumentReading(accountIds, refresh);
+  const reading = useDocumentReading(accountIds, refresh, scanning);
 
   return {
     accountIds,
     scanning,
+    reading,
     provider: providers.size === 1 ? [...providers][0] : undefined,
     kinds,
     chooseFolder,

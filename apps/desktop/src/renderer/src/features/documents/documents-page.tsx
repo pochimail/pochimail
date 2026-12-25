@@ -114,21 +114,26 @@ export function DocumentsPage() {
   const status = loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError });
   const shown = found === undefined ? undefined : shownKind(found.kinds, search.kind);
   const list = useDocumentFiles(d.accountIds, shown);
-  const sheet = d.otherTypes.isLoading ? "loading" : sheetOf({ status, found });
+  const sheet = d.otherTypes.isLoading
+    ? "loading"
+    : sheetOf({ status, found, readFailed: d.reading.failed });
   const pochi = pochiSays({
     status,
     found,
     answer: d.lastSave,
     folderFailed: d.chooseFolder.isError,
     reading: d.scanning,
+    readFailed: d.reading.failed,
   });
   const busy = d.save.isPending || d.chooseFolder.isPending || d.hide.isPending;
-  const reading = d.scanning || (found?.unread ?? 0) > 0;
   const on: Record<Exclude<Action, "none">, () => void> = {
     save: () => setConfirming(true),
     "choose-folder": () => d.chooseFolder.mutate(null),
     "choose-again": () => d.chooseFolder.mutate(found?.unreachable?.kind ?? null),
-    retry: () => void d.kinds.refetch(),
+    retry: () => {
+      d.reading.retry();
+      void d.kinds.refetch();
+    },
     "retry-save": d.retrySave,
   };
   const show = (kind: DocumentKind) => {
@@ -173,7 +178,7 @@ export function DocumentsPage() {
               )
             }
             savingId={d.save.isPending ? d.save.variables?.fileId : undefined}
-            blocked={busy || reading || found.unreachable !== null}
+            blocked={busy || found.unreachable !== null}
             onShow={show}
             onSave={(file) => d.save.mutate({ accountIds: [file.accountId], fileId: file.id })}
             onChangeFolder={(kind) => d.chooseFolder.mutate(kind)}

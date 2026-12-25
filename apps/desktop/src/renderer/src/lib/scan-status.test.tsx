@@ -69,6 +69,15 @@ const setup = (accountIds: readonly string[]) => {
 };
 
 describe("scan status across two scans of one account", () => {
+  it("leaves a running scan that ended without a done event", async () => {
+    // Guards: a done event lost before the subscription, leaving the screens scanning for good.
+    const scan = setup(["a1"]);
+    await scan.setJobs([{ accountId: "a1", jobId: "j1", status: "running", processed: 0 }]);
+    await waitFor(() => expect(scan.text()).toContain("active"));
+    scan.state.jobs = [];
+    await waitFor(() => expect(scan.text()).toContain("idle"), { timeout: 5000 });
+  });
+
   it("does not show 100% from the first scan's done event while the second scan has sent nothing yet", async () => {
     // Guards: a rescan (for example Sync now) that starts at the old scan's 100% until its first event.
     const scan = setup(["a1"]);

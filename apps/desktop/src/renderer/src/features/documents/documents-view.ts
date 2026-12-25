@@ -75,6 +75,7 @@ export function pochiSays(input: {
   readonly answer?: SaveAnswer | undefined;
   readonly folderFailed?: boolean;
   readonly reading?: boolean;
+  readonly readFailed?: boolean;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
   if (input.status === "no-account") return pochi({ kind: "no-account" }, "sleepy");
@@ -83,6 +84,7 @@ export function pochiSays(input: {
   if (input.found.unreachable !== null)
     return pochi({ kind: "folder-gone" }, "signedOut", "choose-again");
   if (input.answer !== undefined) return afterSave(input.answer);
+  if (input.readFailed === true) return pochi({ kind: "error" }, "idle", "retry");
   const { count, unread } = summaryOf(input.found);
   if (count === 0 && unread > 0) return pochi({ kind: "reading", unread }, "thinking");
   if (count === 0) return pochi({ kind: "empty" }, "sleepy");
@@ -109,11 +111,13 @@ export type Sheet = "loading" | "error" | "no-account" | "reading" | "empty" | "
 export function sheetOf(input: {
   readonly status: ReturnType<typeof loadStatus>;
   readonly found: Kinds | undefined;
+  readonly readFailed?: boolean;
 }): Sheet {
   if (input.status === "no-account") return "no-account";
   if (input.found === undefined) return input.status === "error" ? "error" : "loading";
   const { count, unread } = summaryOf(input.found);
   if (count > 0) return "library";
+  if (input.readFailed === true) return "error";
   return unread > 0 ? "reading" : "empty";
 }
 

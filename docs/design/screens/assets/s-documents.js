@@ -15,7 +15,7 @@
   const other = () => `${top(undefined, dest(), ready)}${tabs("Other")}${saving("Default folder")}
     <div class="row" style="gap:10px;margin-top:14px"><span class="btn sm">Hide 112 small pictures</span></div>
     ${month("December 2026", `${row("Harbor Energy", "Dec 12", false)}${row("Atlas Water", "Dec 3", true)}`)}</div>`;
-  const reading = () => `${top("1,200 emails still being read", dest(), { pose: "reading", say: "41 documents found so far. Saving waits until I finish." })}
+  const reading = () => `${top("1,200 emails still being read", dest(), { pose: "reading", say: "41 documents found so far. You can save them all once I finish." })}
     ${tabs("Invoices", [["doc", "Invoices", 24], ["sheet", "Payslips", 6], ["key", "IDs", 1], ["contract", "Contracts", 0], ["cal", "Tickets", 8], ["clip", "Other", 2]])}${saving()}
     ${month("December 2026", `${row("Harbor Energy", "Dec 12", false, { held: true })}${row("Northwind Telecom", "Dec 9", false, { held: true })}`)}</div>`;
   const empty = () => `${top(undefined, dest(), { pose: "idle", say: "No documents yet" })}
@@ -30,7 +30,7 @@
     <div style="margin-top:12px"><span class="btn sm ghost">Show more</span></div></div>`;
   screen("documents", "Invoices", "populated", () => shell("documents", main()), { note: "Kinds are tabs with their count. One list by month; the whole row opens the folder when saved, the email when not, and the icon at its end says which." });
   screen("documents", "Other", "populated", () => shell("documents", other()), { note: "The same list. Small pictures can be hidden; Hide asks first." });
-  screen("documents", "While Pochi reads", "scanning", () => shell("documents", reading(), { status: "scanning", counts: { documents: 41 } }), { note: "Real rows appear as they are read. Saving waits for the end." });
+  screen("documents", "While Pochi reads", "scanning", () => shell("documents", reading(), { status: "scanning", counts: { documents: 41 } }), { note: "Real rows appear as they are read. Each can be saved at once; saving them all waits for the end." });
   screen("documents", "No documents yet", "empty", () => shell("documents", empty(), { counts: { documents: 0 } }), { note: "Says what will show here." });
   screen("documents", "The folder can’t be reached", "error", () => shell("documents", error()), { note: "Dashed = needs you. The path control shows the problem; saved files are safe and the sentence says so." });
   screen("documents", "18,240 documents, long names and paths", "extreme", () => shell("documents", extreme(), { counts: { documents: 18240 } }), { note: "Sender names cut with an ellipsis; the folder path wraps. No sideways scroll." });

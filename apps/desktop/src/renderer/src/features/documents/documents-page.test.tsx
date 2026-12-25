@@ -65,7 +65,7 @@ interface Setup {
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly folderFails?: boolean;
   readonly failing?: boolean;
-  readonly failingRead?: number;
+  readonly failsReadAfterSave?: boolean;
   readonly accounts?: boolean;
   readonly hidden?: number;
   readonly provider?: "google" | "microsoft";
@@ -93,7 +93,7 @@ const setup = (options: Setup = {}) => {
   const hides: InputOf<"documents.hideSmallPictures">[] = [];
   let indexCalls = 0;
   const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
-  let reads = 0;
+  let failed = false;
   let listed = 0;
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -116,8 +116,11 @@ const setup = (options: Setup = {}) => {
       }),
       "scan.status": () => [],
       "documents.kinds": () => {
-        reads += 1;
-        if (options.failing || reads === options.failingRead) throw new Error("failed");
+        const failsNow = options.failsReadAfterSave === true && saves.length === 1 && !failed;
+        if (options.failing || failsNow) {
+          failed = true;
+          throw new Error("failed");
+        }
         return current.kinds;
       },
       "documents.otherTypes": () => ({
@@ -272,6 +275,23 @@ describe("documents screen", () => {
     expect(atlas?.textContent).toContain("Saved");
     expect(within(atlas as HTMLElement).queryByRole("button", { name: /^Save/u })).toBeNull();
     expect(rowsOf("March 2025")).toHaveLength(1);
+  });
+
+  // Guards: a failed read that looks like reading forever, locks the rows already listed, or cannot be tried again.
+  it("says a read failed, keeps the rows savable and reads again on Try again", async () => {
+    const user = userEvent.setup();
+    const { indexCalls } = setup({
+      kinds: library([kind("invoice", 3, 1, own("/finance"))], { unread: 5 }),
+      index: async (calls) => {
+        if (calls === 1) throw new Error("offline");
+        return { indexed: 0, more: false };
+      },
+    });
+    expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
+    expect((await harborRow()).hasAttribute("disabled")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(indexCalls()).toBe(2));
+    await waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
   });
 
   // Guards: a long list cut off with no way to the rest, or a next page replacing the first.
@@ -456,14 +476,14 @@ describe("documents screen", () => {
     );
   });
 
-  // Guards: a save started while documents are still being read, which would save some twice.
-  it("waits for the read before any save", async () => {
+  // Guards: saving everything before the read ends, or a listed row locked until it does.
+  it("holds Save all while reading and lets a listed row be saved", async () => {
     setup({ kinds: library([kind("invoice", 3, 1, own("/finance"))], { unread: 1200 }) });
     expect(
-      await screen.findByText("3 documents found so far. Saving waits until I finish."),
+      await screen.findByText("3 documents found so far. You can save them all once I finish."),
     ).toBeTruthy();
     const held = await screen.findAllByRole("button", { name: saveOne });
-    expect(held.every((button) => button.hasAttribute("disabled"))).toBe(true);
+    expect(held.some((button) => button.hasAttribute("disabled"))).toBe(false);
     expect(screen.queryByRole("button", { name: /^Save \d/u })).toBeNull();
   });
 
@@ -490,7 +510,7 @@ describe("documents screen", () => {
   it("keeps the library when a refresh fails, and Try again reads the counts again", async () => {
     const user = userEvent.setup();
     setup({
-      failingRead: 2,
+      failsReadAfterSave: true,
       save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
     });
     await user.click(await harborRow());

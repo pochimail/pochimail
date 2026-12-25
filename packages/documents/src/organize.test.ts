@@ -1,6 +1,7 @@
 // Guards: files dumped loose, named after the sender's raw file name or saved twice, and kinds or the backfill that
 // decide what Documents shows.
 
+import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
@@ -204,6 +205,18 @@ describe("cancelling and duplicates", () => {
     expect(
       unwrap(await new ListDuplicates({ catalog }).execute(ws, [a1], { offset: 0, limit: 5 })),
     ).toEqual([]);
+  });
+});
+
+describe("a provider that fails", () => {
+  // Guards: a failed listing reported as nothing left to read, so nobody is told or can try again.
+  it("returns the failure and reads the same messages the next time", async () => {
+    const { source, catalog } = setup();
+    source.attach(info("m1", "a.pdf"), bytes(1));
+    const index = new IndexAttachments({ catalog, source });
+    source.faults.failWith(new ProviderFailed("offline"), { times: 1 });
+    expect((await index.execute(ws, a1, live())).ok).toBe(false);
+    expect(unwrap(await index.execute(ws, a1, live())).indexed).toBeGreaterThan(0);
   });
 });
 
