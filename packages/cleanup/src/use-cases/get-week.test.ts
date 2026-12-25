@@ -10,7 +10,7 @@ const clock = { now: () => new Date("2026-12-06T12:00:00.000Z") };
 function week() {
   const cleanup = createInMemoryCleanup();
   const asked: { ids: readonly AccountId[]; since: string }[] = [];
-  const counts = { received: 214, archived: 30, trashed: 12, unsubscribed: 3 };
+  const counts = { received: 214, archived: 30, autoArchived: 5, trashed: 12, unsubscribed: 3 };
   const uow = {
     ...cleanup.uow,
     reads: {

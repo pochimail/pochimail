@@ -1,7 +1,7 @@
 const ACT_PAGE = {};
 {
   const days = [3, 0, 5, 2, 8, 1, 0, 4, 12, 3, 0, 2, 6, 1, 9, 0, 3, 2, 14, 4, 1, 0, 7, 3, 2, 18, 5, 0, 6, 11];
-  const act = (g, title, meter, time, end, cls = "") => `<div class="act"><span class="g ${cls}">${ICON[g]}</span><div style="min-width:0"><b class="ell" style="display:block">${title}</b></div><div>${meter}</div><span class="time">${time}</span><div class="end">${end}</div></div>`;
+  const act = (g, title, meter, time, end, cls = "", line = "") => `<div class="act"><span class="g ${cls}">${ICON[g]}</span><div style="min-width:0"><b class="ell" style="display:block">${title}</b>${line ? `<span class="cap">${line}</span>` : ""}</div><div>${meter}</div><span class="time">${time}</span><div class="end">${end}</div></div>`;
   const m = (ok, failed = 0) => `<div class="meter" title="${fmt(ok)} changed${failed ? `, ${fmt(failed)} not` : ""}"><i style="width:${(ok / (ok + failed)) * 100}%"></i>${failed ? `<b style="width:${Math.max(4, (failed / (ok + failed)) * 100)}%"></b>` : ""}</div>`;
   const sum = (a, d = days) => `<div class="sum">
     <div><div class="fig">${a}</div><div class="cap">emails in 30 days</div></div>
@@ -15,7 +15,8 @@ const ACT_PAGE = {};
     ${act("trash", "Moved 742 promotions to the Trash", m(742), "10:31", `<span class="btn sm">Undo</span>`)}
     ${act("unsub", "Unsubscribed from 37 senders, archived 13,232 emails", m(13232), "9:58", `<span class="cap row" style="gap:4px;white-space:nowrap">${ICON.lock} Can’t be undone</span><span class="btn sm ghost">Undo archive</span>`)}</div>`;
   const yesterday = () => `<div style="margin-top:22px"><h2>Yesterday</h2>
-    ${act("warn", "Couldn’t archive 12 emails", m(0, 12), "5:12", "", "warn")}</div>`;
+    ${act("warn", "Couldn’t archive 12 emails", m(0, 12), "5:12", "", "warn")}
+    ${act("archive", "Archived 18 emails", m(18), "4:02", `<span class="btn sm">Undo</span>`, "", "Automatic")}</div>`;
   const earlier = () => `<div style="margin-top:22px"><h2>Earlier this month</h2>
     ${act("archive", "Archived 2,830 alert emails", m(2830), "Dec 3", `<span class="btn sm">Undo</span>`)}
     ${act("trash", "Moved 1,204 promotions to the Trash", m(1204), "Dec 1", `<span class="btn sm">Undo</span>`)}

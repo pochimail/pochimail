@@ -26,7 +26,13 @@ export const overviewQueries = {
   },
   "overview.week": {
     input: z.object({ accountId: accountId.optional() }),
-    output: z.object({ received: count, archived: count, trashed: count, unsubscribed: count }),
+    output: z.object({
+      received: count,
+      archived: count,
+      autoArchived: count,
+      trashed: count,
+      unsubscribed: count,
+    }),
   },
   "overview.mailbox": {
     input: z.object({ accountId: accountId.optional() }),

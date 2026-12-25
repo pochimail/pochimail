@@ -271,6 +271,47 @@ describe("activity over the real IPC layer", () => {
     close();
   });
 
+  // Guards: Autopilot's actions read as the user's, or a dropped queued batch asking the user to retry what changed nothing.
+  it("marks a rule's batch and hides a withdrawn one only when it changed nothing", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = open(adapters);
+    const row = async (n: number, batch: string, outcome: "applied" | "failed") => {
+      const messageIds = [`removed-${n}`];
+      const entry = actionLogSchema.parse({
+        schemaVersion: 1,
+        id: `log_00000000-0000-4000-8000-00000000000${n}`,
+        workspaceId: adapters.workspaceId,
+        actionId: unwrap(ActionId(`act_00000000-0000-4000-8000-00000000000${n}`)),
+        idempotencyKey: `rule-${n}`,
+        batchId: batch,
+        outcome,
+        command: { kind: "archive", messageIds },
+        inverse: outcome === "applied" ? { kind: "unarchive", messageIds } : null,
+        irreversible: false,
+        ...(outcome === "failed" ? { errorCode: "operation.cancelled" } : {}),
+        at: `2099-01-0${n}T00:00:00.000Z`,
+      });
+      const saved = await adapters.uow.run((tx) => tx.repositories.actionLog.append(entry));
+      expect(saved.ok).toBe(true);
+    };
+    await row(1, "rule_newsletter_dropped", "failed");
+    await row(2, "rule_newsletter_half", "applied");
+    await row(3, "rule_newsletter_half", "failed");
+
+    const { entries } = await client.call("activity.list", { limit: 200 });
+    expect(entries.filter((e) => e.at.startsWith("2099"))).toMatchObject([
+      {
+        automatic: true,
+        batchId: "rule_newsletter_half",
+        outcome: "partial",
+        changedCount: 1,
+        messageCount: 2,
+      },
+    ]);
+    expect(entries.some((e) => e.batchId === "rule_newsletter_dropped")).toBe(false);
+    close();
+  });
+
   // Guards: the first-time view reading another account's actions, or failing the reply for a scope with none.
   it("activity.started answers for the whole log and for one account", async () => {
     const { adapters } = await makeAdapters();

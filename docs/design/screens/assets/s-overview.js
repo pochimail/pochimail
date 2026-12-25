@@ -39,7 +39,7 @@ const OV_PAGE = {};
   const quiet = () => page({ pose: "sleepy", say: "Nothing needs you today.", },
     [["6", "new since your last check"], ["0", "waiting on you"], ["0.1 GB", "can go"], ["0", "documents to save"]],
     `<div class="sec-h"><h2>This week</h2><span class="link cap">See it in Activity</span></div>
-     <div class="kv"><span>Emails in</span><span class="dots"></span><span class="num">214</span></div><div class="kv"><span>Handled by you</span><span class="dots"></span><span class="num">1,240</span></div><div class="kv"><span>Freed</span><span class="dots"></span><span class="num">0.4 GB</span></div>
+     <div class="kv"><span>Emails in</span><span class="dots"></span><span class="num">214</span></div><div class="kv"><span>Handled by you</span><span class="dots"></span><span class="num">1,240</span></div><div class="kv"><span>Archived automatically</span><span class="dots"></span><span class="num">96</span></div><div class="kv"><span>Freed</span><span class="dots"></span><span class="num">0.4 GB</span></div>
      <div style="margin-top:18px">${emptyP({ obj: "pigeonholes", u: "cleanup", title: "No plan today" })}</div>`,
     `${waitEmpty()}${mailbox({ ...BIG, stays: 98, keep: "6.3 GB", go: "0.1 GB", rows: BIG.rows.map(([a, b, , d]) => [a, b, "", d]) })}`);
   const error = () => page({ pose: "signedout", say: "me@work.example signed out, so I can’t read it.", acts: `<span class="btn primary">Sign in again</span>` },

@@ -132,7 +132,8 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     handledAmong: async () => ok([]),
     monthlyCounts: async () => ok([]),
     classifiedCounts: async () => ok([]),
-    recentCounts: async () => ok({ received: 0, archived: 0, trashed: 0, unsubscribed: 0 }),
+    recentCounts: async () =>
+      ok({ received: 0, archived: 0, autoArchived: 0, trashed: 0, unsubscribed: 0 }),
     attention: async (ws) =>
       ok(attentionOf([...facts].filter(([k]) => k.startsWith(`${ws}/`)).map(([, f]) => f))),
     decisions: async (ws, ids) =>

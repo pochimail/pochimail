@@ -23,6 +23,7 @@ const entry = (over: Partial<ActivityEntry> & Pick<ActivityEntry, "actionId" | "
   changedCount: over.messageCount ?? 96,
   unsubscribed: 0,
   accounts: 1,
+  automatic: false,
   outcome: "applied" as const,
   undoFailed: false,
   at: AT,
@@ -33,6 +34,7 @@ const entry = (over: Partial<ActivityEntry> & Pick<ActivityEntry, "actionId" | "
 const READY: ActivityEntry[] = [
   entry({ actionId: "a", kind: "archive", messageCount: 4, changedCount: 3, outcome: "partial" }),
   entry({ actionId: "b", kind: "trash", messageCount: 742, accounts: 2 }),
+  entry({ actionId: "g", kind: "archive", messageCount: 18, automatic: true }),
   entry({ actionId: "c", kind: "archive", messageCount: 13_232, unsubscribed: 37 }),
   entry({ actionId: "d", kind: "unsubscribe", messageCount: 5, undo: "irreversible" }),
   entry({

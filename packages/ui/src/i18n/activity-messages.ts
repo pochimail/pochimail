@@ -8,6 +8,7 @@ export const activityMessages = {
       text: "Unsubscribed from {senders, plural, one {# sender} other {# senders}}, moved {count, plural, one {# email} other {# emails}} to the Trash",
       params: ["senders", "count"],
     },
+    "activity.automatic": { text: "Automatic", params: [] },
     "activity.accounts": {
       text: "{count, plural, one {# account} other {# accounts}}",
       params: ["count"],
@@ -91,6 +92,7 @@ export const activityMessages = {
       text: "{senders, plural, one {# désabonnement} other {# désabonnements}}, {count, plural, one {# e-mail mis à la corbeille} other {# e-mails mis à la corbeille}}",
       params: ["senders", "count"],
     },
+    "activity.automatic": { text: "Automatique", params: [] },
     "activity.accounts": {
       text: "{count, plural, one {# compte} other {# comptes}}",
       params: ["count"],
@@ -177,6 +179,7 @@ export const activityMessages = {
       text: "{senders, number}件の配信を停止し、{count, number}件をゴミ箱へ移動しました",
       params: ["senders", "count"],
     },
+    "activity.automatic": { text: "自動", params: [] },
     "activity.accounts": { text: "{count, plural, other {アカウント#件}}", params: ["count"] },
     "activity.undoCount": { text: "{count, number}件を元に戻す", params: ["count"] },
     "activity.filter.label": { text: "表示", params: [] },
