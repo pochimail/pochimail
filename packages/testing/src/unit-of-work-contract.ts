@@ -1,9 +1,10 @@
 import { StorageError } from "@pochimail/kernel/errors";
-import type { TopicId, WorkspaceId } from "@pochimail/kernel/ids";
+import type { MessageId, TopicId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
 import { expect } from "vitest";
+import { makeActionLog, makeIncomingMessage, WS_A } from "./fixtures.ts";
 import type { UnitOfWork } from "./uow-types.ts";
 
 export interface UnitOfWorkHarness {
@@ -98,6 +99,31 @@ export const unitOfWorkChecks: readonly Check<UnitOfWorkHarness>[] = [
       expect(r.ok).toBe(false);
       expect(await h.uow.reads.topics.list(ws)).toEqual(ok([]));
       expect(await h.committedOutbox()).toEqual([]);
+    },
+  ),
+  check(
+    "rolls back edits to existing records (guards a failed write leaking into stored rows)",
+    async (h) => {
+      const message = makeIncomingMessage(1);
+      const stored = () => h.uow.reads.messages.get(WS_A, message.id);
+      await writeThrough(h, async (tx) => {
+        await tx.repositories.messages.upsertMany([message]);
+        await tx.repositories.topics.save(topic);
+      });
+      const before = await stored();
+      await h.uow.run(async (tx) => {
+        const { messages, topics, actionLog } = tx.repositories;
+        await messages.upsertMany([{ ...message, opened: !message.opened }]);
+        await messages.setCategory(WS_A, message.id, "newsletter");
+        await messages.setTopics(WS_A, message.id, ["t-9" as TopicId]);
+        await actionLog.append(
+          makeActionLog(1, { command: { kind: "archive", messageIds: [message.id as MessageId] } }),
+        );
+        await topics.save({ ...topic, name: "Changed" });
+        return err(new StorageError("later failure"));
+      });
+      expect(await stored()).toEqual(before);
+      expect(await h.uow.reads.topics.list(ws)).toEqual(ok([topic]));
     },
   ),
   check(

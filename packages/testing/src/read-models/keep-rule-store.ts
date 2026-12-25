@@ -1,7 +1,7 @@
 import type { KeepRule } from "@pochimail/cleanup/model/keep-rule";
 import { ok, type Result } from "@pochimail/kernel/result";
 import type { Data } from "../in-memory-store-data.ts";
-import { key } from "../in-memory-store-data.ts";
+import { copy, key } from "../in-memory-store-data.ts";
 import type { ReadRepositories, WriteRepositories } from "../uow-types.ts";
 
 export const keepRuleReads = (
@@ -11,9 +11,9 @@ export const keepRuleReads = (
   list: (ws, acc, hash) =>
     guarded(() =>
       ok(
-        [...data().keepRules.values()].filter(
-          (r) => r.workspaceId === ws && r.accountId === acc && r.senderHash === hash,
-        ),
+        [...data().keepRules.values()]
+          .filter((r) => r.workspaceId === ws && r.accountId === acc && r.senderHash === hash)
+          .map(copy),
       ),
     ) as never,
 });

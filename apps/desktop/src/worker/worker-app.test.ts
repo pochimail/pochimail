@@ -342,6 +342,40 @@ describe("worker app over the real IPC layer", () => {
     close();
   });
 
+  it("the end of a scan lets the worker answer between pages of mail (guards pages that time out while suggestions and the digest are built)", async () => {
+    let jobs = 0;
+    const adapters = await createFixtureAdapters({
+      scale: "small",
+      timer: createFakeTimer(),
+      logger: silent,
+      classifier: groundTruth(),
+      newJobId: () => `job-${++jobs}`,
+    });
+    let turn = 0;
+    let running = true;
+    const count = () => {
+      turn += 1;
+      if (running) setImmediate(count);
+    };
+    setImmediate(count);
+    const turns: number[] = [];
+    const facts = adapters.uow.reads.mailboxFacts;
+    const query: typeof facts.query = (...args) => {
+      turns.push(turn);
+      return facts.query(...args);
+    };
+    const reads = { ...adapters.uow.reads, mailboxFacts: { ...facts, query } };
+    const { app, client, close } = await connect({
+      adapters: { ...adapters, uow: { ...adapters.uow, reads } },
+    });
+    await client.call("scan.start", { accountId: mailbox.accounts[0]?.id ?? "" });
+    await app.idle();
+    running = false;
+    expect(turns.length).toBeGreaterThan(1);
+    expect(new Set(turns).size).toBe(turns.length);
+    close();
+  });
+
   it("settings changes keep the fields the patch did not name (guards a toggle silently resetting the rules, or the page inventing or backdating one)", async () => {
     const { client, adapters, close } = await connect();
     await client.call("settings.update", { notifications: false });
