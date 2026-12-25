@@ -33,7 +33,7 @@ const done = (saved: number, failed: number, next: string | null): Answer => ({
 });
 
 describe("saving a selection", () => {
-  const selection: Selection = { accountIds: ["a1"], kind: "invoice" };
+  const selection: Selection = { accountIds: ["a1"], fileId: "m1/1" };
 
   it("adds the goes up, each starting after the last one, until none is left", async () => {
     const { client, calls } = clientAnswering([

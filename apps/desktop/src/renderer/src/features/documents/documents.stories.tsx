@@ -5,7 +5,7 @@ import { actionText, saysText } from "./documents-copy.ts";
 import { DocumentsMasthead } from "./documents-masthead.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
 import { type KindRow, type Kinds, pochiSays, type SaveAnswer, sheetOf } from "./documents-view.ts";
-import { KindCards } from "./kind-cards.tsx";
+import { Library } from "./library.tsx";
 
 const LONG_PATH =
   "/Volumes/Shared drives/Household administration and paperwork/Finance/Invoices and receipts from utility companies/2026";
@@ -54,6 +54,16 @@ const HUGE = kinds([
 ]);
 const noop = () => {};
 
+const LIST = {
+  files: [],
+  query: {
+    isError: false,
+    isPending: true,
+    isPlaceholderData: false,
+    hasNextPage: false,
+  },
+} as unknown as React.ComponentProps<typeof Library>["list"];
+
 function Page({
   found,
   status = "ready",
@@ -72,12 +82,12 @@ function Page({
     <main className="@container flex w-full flex-col bg-card">
       <DocumentsMasthead
         title={t("documents.title")}
-        note={found === undefined ? undefined : t("documents.found", { count: 2400 })}
+        note={undefined}
         pose={pochi.state}
         says={saysText(t, pochi.says)}
       >
         {pochi.action === "none" ? undefined : (
-          <Button onClick={noop}>{actionText(t, pochi.action, pochi.says, 1600)}</Button>
+          <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>
         )}
       </DocumentsMasthead>
       <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
@@ -85,7 +95,18 @@ function Page({
           <DocumentsStates sheet={sheet} unread={found?.unread ?? 0} t={t} />
         ) : (
           found !== undefined && (
-            <KindCards kinds={found.kinds} shown="invoice" onShow={noop} onChange={noop} t={t} />
+            <Library
+              found={found}
+              shown="invoice"
+              list={LIST}
+              other={null}
+              savingId={undefined}
+              blocked={false}
+              onShow={noop}
+              onSave={noop}
+              onChangeFolder={noop}
+              t={t}
+            />
           )
         )}
       </div>

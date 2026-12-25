@@ -6,7 +6,7 @@ const GROUPS = [
   ["overview", "Overview", "The morning post. Rethought: the one thing to do first in the masthead, a glance line, then the plan beside who is waiting and the mailbox."],
   ["needs", "Waiting on you", "A sheet from Overview: who is waiting on your reply, across accounts, oldest first."],
   ["cleanup", "Clean up", "The sorting office. One page by action: the whole mailbox in one bar, a few moves, biggest first, an act per sender."],
-  ["documents", "Documents", "The archive. Kinds as tabs, issuers as rows, one mark per month, the folder you choose."],
+  ["documents", "Documents", "The archive. Kinds as tabs, one list by month, the folder you choose."],
   ["activity", "Activity", "The postmark ledger. Everything Pochi did, one row per confirmation, with Undo."],
   ["settings", "Settings", "The workbench. Accounts, folders and appearance."],
   ["motion", "Motion", "Each clip loops. Reduced motion turns every move into a 200 ms cross-fade, Pochi stays still, scenes stop."],

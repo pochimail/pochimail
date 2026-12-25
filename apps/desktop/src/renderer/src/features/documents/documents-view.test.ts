@@ -1,10 +1,11 @@
-// Guards: Pochi telling the wrong number or the wrong reason, a "Save all" that counts saved documents or has nowhere to go, a month shown saved that is not, and a confirmation that mixes destinations.
+// Guards: Pochi telling the wrong number or the wrong reason, a Save that counts saved documents or has nowhere to go, a document listed under the wrong month, and a confirmation that mixes destinations.
 import { describe, expect, it } from "vitest";
 import {
+  byMonth,
+  type DocumentRow,
   firstKind,
   type KindRow,
   type Kinds,
-  monthsOf,
   pochiSays,
   saveGroups,
   sheetOf,
@@ -75,7 +76,7 @@ describe("what Pochi says", () => {
     });
   });
 
-  // Guards: Save all offered while the mailbox or its documents are still being read, which would save some twice.
+  // Guards: Save offered while the mailbox or its documents are still being read, which would save some twice.
   it("offers no save until the read ends", () => {
     const found = library([kind("invoice", 5, 1, "/docs")]);
     const finding = { says: { kind: "finding", count: 5 }, state: "thinking", action: "none" };
@@ -147,24 +148,25 @@ describe("what the page shows under the masthead", () => {
   });
 });
 
-describe("the months of an issuer", () => {
-  it("marks a month saved only when all of it is, and counts each state", () => {
-    const months = monthsOf([
-      { count: 2, saved: 2 },
-      { count: 2, saved: 1 },
-      { count: 1, saved: 0 },
-      { count: 0, saved: 0 },
-      ...Array.from({ length: 8 }, () => ({ count: 0, saved: 0 })),
+describe("the months of the list", () => {
+  it("keeps the newest first and puts each document under its own month", () => {
+    const at = (receivedAt: string): DocumentRow => ({
+      id: receivedAt,
+      accountId: "a1",
+      domain: null,
+      receivedAt,
+      saved: false,
+      path: null,
+    });
+    const months = byMonth([
+      at("2026-12-02T10:00:00.000Z"),
+      at("2026-12-01T00:00:00.000Z"),
+      at("2025-12-31T23:59:00.000Z"),
     ]);
-    expect(months.slice(0, 4).map((each) => each.state)).toEqual([
-      "saved",
-      "missing",
-      "missing",
-      "none",
+    expect(months.map((each) => [each.month, each.rows.length])).toEqual([
+      ["2026-12", 2],
+      ["2025-12", 1],
     ]);
-    expect(months.map((each) => each.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(months.filter((each) => each.state === "saved")).toHaveLength(1);
-    expect(months.filter((each) => each.state === "missing")).toHaveLength(2);
   });
 });
 

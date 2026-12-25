@@ -1,5 +1,5 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { Action, KindRow, Month, Says } from "./documents-view.ts";
+import type { Action, KindRow, Says } from "./documents-view.ts";
 
 export function saysText(t: T, says: Says): string {
   switch (says.kind) {
@@ -19,8 +19,6 @@ export function saysText(t: T, says: Says): string {
       return t("documents.says.unsaved", { count: says.count });
     case "choose-folder":
       return t("documents.says.chooseFolder", { count: says.count });
-    case "small-pictures":
-      return t("documents.says.smallPictures", { count: says.count, small: says.small });
     case "all-saved":
       return t("documents.says.allSaved", { count: says.count });
     case "saved":
@@ -40,17 +38,10 @@ export function saysText(t: T, says: Says): string {
   }
 }
 
-export function leadText(t: T, says: Says): string | undefined {
-  if (says.kind !== "small-pictures") return undefined;
-  return t("documents.says.smallPictures.lead", { left: says.count - says.small });
-}
-
-export function actionText(t: T, action: Exclude<Action, "none">, says: Says, unsaved: number) {
+export function actionText(t: T, action: Exclude<Action, "none">, unsaved: number) {
   switch (action) {
     case "save":
       return t("documents.save", { count: unsaved });
-    case "hide":
-      return t("documents.other.hide", { count: says.kind === "small-pictures" ? says.small : 0 });
     case "choose-folder":
       return t("documents.folder.choose");
     case "choose-again":
@@ -67,29 +58,18 @@ export function destinationText(t: T, destination: KindRow["destination"]): stri
   return t("documents.folder.default");
 }
 
-export function shortMonthNames(locale: string): string[] {
-  const format = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
-  return Array.from({ length: 12 }, (_, month) =>
-    format.format(new Date(Date.UTC(2026, month, 1))),
-  );
-}
-
-export function monthOfYear(locale: string, year: string, month: number): string {
+export function monthOfYear(locale: string, month: string): string {
   return new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(Date.UTC(Number(year), month - 1, 1)));
+  }).format(new Date(`${month}-01T00:00:00Z`));
 }
 
-export function markText(t: T, locale: string, year: string, month: Month): string {
-  const name = monthOfYear(locale, year, month.month);
-  if (month.state === "none") return t("documents.months.mark.none", { month: name });
-  if (month.state === "saved")
-    return t("documents.months.mark.saved", { month: name, count: month.count });
-  return t("documents.months.mark.missing", {
-    month: name,
-    count: month.count,
-    missing: month.count - month.saved,
-  });
+export function dayOf(locale: string, at: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(at));
 }

@@ -1,4 +1,4 @@
-// Guards: a document told as the wrong kind, a folder rule that picks the wrong folder, and a card, a month strip or a save that disagree with the store.
+// Guards: a document told as the wrong kind, a folder rule that picks the wrong folder, and a tab or a save that disagree with the store.
 
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
@@ -11,11 +11,8 @@ import { createFakeAttachmentSource } from "./testing/fake-attachment-source.ts"
 import { createFakeFolderWriter } from "./testing/fake-folder-writer.ts";
 import { createInMemoryAttachmentCatalog } from "./testing/in-memory-attachment-catalog.ts";
 import { createInMemorySavedDocumentStore } from "./testing/in-memory-saved-document-store.ts";
-import { jpegHeader, pngHeader } from "./testing/picture-headers.ts";
 import { IndexAttachments } from "./use-cases/index-attachments.ts";
-import { ListDocumentIssuers } from "./use-cases/list-document-issuers.ts";
 import { ListDocumentKinds } from "./use-cases/list-document-kinds.ts";
-import { ReadSavedDocument } from "./use-cases/read-saved-document.ts";
 import { ResolveDestinations } from "./use-cases/resolve-destinations.ts";
 import { SaveDocuments } from "./use-cases/save-documents.ts";
 import {
@@ -156,7 +153,7 @@ async function library(
 }
 
 describe("the Documents library", () => {
-  it("indexes the kind told from the name and shows all six kinds, with 0 for the empty ones (guards a missing card)", async () => {
+  it("indexes the kind told from the name and shows all six kinds, with 0 for the empty ones (guards a missing tab)", async () => {
     const { catalog, destinations, writer } = await library({
       m1: "Invoice.pdf",
       m2: "Payslip.pdf",
@@ -197,20 +194,7 @@ describe("the Documents library", () => {
     });
   });
 
-  it("answers the newest year when none is asked for, and says where the next page starts (guards an empty strip or a lost issuer)", async () => {
-    const { catalog } = await library({ m1: "Invoice.pdf" });
-    const issuers = new ListDocumentIssuers({ catalog });
-    const page = unwrap(
-      await issuers.execute(ws, { accountIds: [a1], kind: "invoice" }, { offset: 0 }),
-    );
-    expect(page.year).toBe("2026");
-    expect(page.issuers.map((i) => i.domain)).toEqual(["harbor.example"]);
-    expect(page.nextOffset).toBeNull();
-    const none = unwrap(await issuers.execute(ws, { accountIds: [a1], kind: "id" }, { offset: 0 }));
-    expect(none).toEqual({ years: [], year: null, issuers: [], nextOffset: null });
-  });
-
-  it("saves only what is not saved, into the kind's folder, and refuses when a kind has no folder (guards saving twice or nowhere)", async () => {
+  it("saves only what is not saved, into the kind's folder, and refuses when a kind has no folder (guards saving twice, nowhere, or more than the one asked for)", async () => {
     const { catalog, store, writer, destinations, save } = await library(
       { m1: "Invoice.pdf", m2: "Boarding-pass.pdf" },
       { default: null, kinds: { invoice: "/finance" } },
@@ -219,17 +203,14 @@ describe("the Documents library", () => {
     const refused = await everything.execute(ws, { accountIds: [a1] }, live());
     expect(!refused.ok && refused.error.code).toBe("domain.invalid_state");
     expect(writer.files().size).toBe(0);
-    const done = unwrap(
-      await everything.execute(ws, { accountIds: [a1], kind: "invoice" }, live()),
-    );
+    const one = { accountIds: [a1], fileId: "m1/1" };
+    const done = unwrap(await everything.execute(ws, one, live()));
     expect(done).toEqual({ saved: 1, alreadySaved: 0, failed: 0, next: null });
     expect([...writer.files().keys()]).toEqual([
       "/finance/harbor.example/2026/2026-01-10 Harbor invoice.pdf",
     ]);
     expect(unwrap(await store.savedFrom(ws, a1, ["m1" as never])).size).toBe(1);
-    const again = unwrap(
-      await everything.execute(ws, { accountIds: [a1], kind: "invoice" }, live()),
-    );
+    const again = unwrap(await everything.execute(ws, one, live()));
     expect(again).toEqual({ saved: 0, alreadySaved: 0, failed: 0, next: null });
   });
 
@@ -284,79 +265,5 @@ describe("the Documents library", () => {
     expect(second.ok ? null : second.error).toBeInstanceOf(SaveInProgress);
     finish?.();
     expect(unwrap(await first).saved).toBe(1);
-  });
-});
-
-describe("reading a saved document back", () => {
-  const key = { accountId: a1, id: "m1/1" };
-
-  const picture = pngHeader(800, 1100);
-
-  async function saved(path: string | null, bytes = picture) {
-    const store = createInMemorySavedDocumentStore();
-    const writer = createFakeFolderWriter();
-    if (path !== null) writer.seed(`/docs/${path}`, bytes);
-    unwrap(
-      await store.add({
-        schemaVersion: 1,
-        workspaceId: ws,
-        accountId: a1,
-        messageId: "m1" as never,
-        partId: "1",
-        sha256: "a".repeat(64),
-        destination: "/docs",
-        path,
-        savedAt: "2026-01-01T00:00:00.000Z",
-      }),
-    );
-    return new ReadSavedDocument({ store, writer });
-  }
-
-  it("answers an image of the device and nothing else (guards a PDF from an email reaching the window to be parsed)", async () => {
-    expect(unwrap(await (await saved("a.png")).execute(ws, key))).toEqual(picture);
-    const photo = jpegHeader(4000, 3000);
-    expect(unwrap(await (await saved("a.JPG", photo)).execute(ws, key))).toEqual(photo);
-    expect(unwrap(await (await saved("a.pdf")).execute(ws, key))).toBeNull();
-    expect(unwrap(await (await saved("a.xlsx")).execute(ws, key))).toBeNull();
-  });
-
-  // Guards: a small file that decodes to gigabytes of pixels in the window, or a format whose size is not read.
-  it("answers nothing for more than 40 million pixels or a picture that is not a PNG or JPEG", async () => {
-    expect(
-      unwrap(await (await saved("a.png", pngHeader(40_000, 40_000))).execute(ws, key)),
-    ).toBeNull();
-    expect(
-      unwrap(await (await saved("a.jpg", jpegHeader(8000, 6000))).execute(ws, key)),
-    ).toBeNull();
-    expect(unwrap(await (await saved("a.gif", new Uint8Array(64))).execute(ws, key))).toBeNull();
-  });
-
-  // Guards: a fill byte before the real 8000x8000 frame making the size check skip to a 1x1 decoy frame further on.
-  it("reads a JPEG's real frame past fill bytes, not a decoy", async () => {
-    const decoyAt = 4 + 0xc000;
-    const hostile = new Uint8Array(decoyAt + 64);
-    const real = jpegHeader(8000, 8000).subarray(8, 20);
-    hostile.set([0xff, 0xd8, 0xff]);
-    hostile.set(real, 3);
-    hostile.set(jpegHeader(1, 1).subarray(8, 20), decoyAt);
-    expect(unwrap(await (await saved("a.jpg", hostile)).execute(ws, key))).toBeNull();
-    const stuffed = jpegHeader(1, 1);
-    stuffed.set([0xff, 0xd8, 0xff, 0x00]);
-    expect(unwrap(await (await saved("a.jpg", stuffed)).execute(ws, key))).toBeNull();
-    expect(
-      unwrap(await (await saved("a.png", new Uint8Array([1, 2, 3]))).execute(ws, key)),
-    ).toBeNull();
-  });
-
-  it("answers nothing for a file never placed, gone, too big, not saved or an unreadable id (guards a broken thumbnail)", async () => {
-    expect(unwrap(await (await saved(null)).execute(ws, key))).toBeNull();
-    expect(
-      unwrap(await (await saved("a.png", new Uint8Array(700_001))).execute(ws, key)),
-    ).toBeNull();
-    const reader = await saved("a.png");
-    expect(unwrap(await reader.execute(ws, { accountId: a1, id: "m9/1" }))).toBeNull();
-    expect(unwrap(await reader.execute(ws, { accountId: a1, id: "nonsense" }))).toBeNull();
-    const gone = await saved("a.png");
-    expect(unwrap(await gone.execute(ws, { accountId: a1, id: "m1/2" }))).toBeNull();
   });
 });

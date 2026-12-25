@@ -74,17 +74,17 @@ const milliseconds = async (run: () => Promise<unknown>) => {
 };
 
 describe("the Documents library on 100k messages with a document each", () => {
-  // Guards: a card, a year strip or an issuer page that reads documents one by one instead of one indexed aggregate.
-  it("counts kinds and years, pages issuers and lists the unsaved in well under a second each", {
+  // Guards: a tab count or a page of the list that reads documents one by one instead of one indexed aggregate.
+  it("counts kinds, pages the list and finds the unsaved in well under a second each", {
     timeout: SEED_TIMEOUT_MS,
   }, async () => {
     const catalog = await seedLibrary();
     const accountIds = [ACCOUNT_1];
-    const query = { accountIds, kind: "invoice", year: "2026" } as const;
     const timings = {
       kinds: await milliseconds(() => catalog.kinds(WS_A, accountIds)),
-      years: await milliseconds(() => catalog.years(WS_A, accountIds, "invoice")),
-      issuers: await milliseconds(() => catalog.issuers(WS_A, query, { offset: 0, limit: 25 })),
+      files: await milliseconds(() =>
+        catalog.files(WS_A, { accountIds, documentKinds: ["invoice"] }, { offset: 0, limit: 50 }),
+      ),
       unsaved: await milliseconds(() =>
         catalog.files(WS_A, { accountIds, unsaved: true }, { offset: 0, limit: 501 }),
       ),
@@ -101,14 +101,6 @@ describe("the Documents library on 100k messages with a document each", () => {
     expect(kinds).toHaveLength(KINDS.length);
     expect(kinds.reduce((total, k) => total + k.count, 0)).toBe(MESSAGES);
     expect(kinds.reduce((total, k) => total + k.saved, 0)).toBe(Math.floor(MESSAGES / 3));
-    expect(unwrap(await catalog.years(WS_A, accountIds, "invoice")).map((y) => y.year)).toEqual([
-      "2026",
-      "2025",
-      "2024",
-    ]);
-    const page = unwrap(await catalog.issuers(WS_A, query, { offset: 0, limit: 25 }));
-    expect(page).toHaveLength(25);
-    expect(page.every((issuer) => issuer.months.length === 12)).toBe(true);
     expect(unwrap(await catalog.unreadCount(WS_A, accountIds))).toBe(MESSAGES / 100);
     for (const [name, ms] of Object.entries(timings)) expect(ms, name).toBeLessThan(CI_LIMIT_MS);
   });

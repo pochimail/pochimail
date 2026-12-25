@@ -69,8 +69,8 @@ describe("scroll position", () => {
   it("keeps the position when only the filter changes", async () => {
     const { router } = await setup(["/documents"]);
     const box = scrolledTo(268);
-    await router.navigate({ to: "/documents", search: { year: "2025" } });
-    await waitFor(() => expect(router.state.resolvedLocation?.search.year).toBe("2025"));
+    await router.navigate({ to: "/documents", search: { kind: "ticket" } });
+    await waitFor(() => expect(router.state.resolvedLocation?.search.kind).toBe("ticket"));
     expect(box.scrollTop).toBe(268);
   });
 });

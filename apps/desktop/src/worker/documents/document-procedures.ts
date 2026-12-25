@@ -7,11 +7,9 @@ import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-docume
 import { HideSmallPictures } from "@pochimail/documents/use-cases/hide-small-pictures";
 import { IndexAttachments } from "@pochimail/documents/use-cases/index-attachments";
 import { ListDocumentFiles } from "@pochimail/documents/use-cases/list-document-files";
-import { ListDocumentIssuers } from "@pochimail/documents/use-cases/list-document-issuers";
 import { ListDocumentKinds } from "@pochimail/documents/use-cases/list-document-kinds";
 import { ListDuplicates } from "@pochimail/documents/use-cases/list-duplicates";
 import { ListOtherTypes } from "@pochimail/documents/use-cases/list-other-types";
-import { ReadSavedDocument } from "@pochimail/documents/use-cases/read-saved-document";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
 import {
@@ -45,8 +43,6 @@ export interface DocumentAdapters {
 interface DocumentProcedureDeps {
   readonly workspaceId: WorkspaceId;
   readonly kinds: ListDocumentKinds;
-  readonly issuers: ListDocumentIssuers;
-  readonly preview: ReadSavedDocument;
   readonly save: SaveUnsavedDocuments;
   readonly chooseFolder: () => Promise<string | null>;
   readonly keepFolders: (change: (current: DocumentFolders) => DocumentFolders) => Promise<void>;
@@ -68,11 +64,7 @@ const cursorOf = (raw: {
 type LibraryProcedures = ReturnType<typeof createDocumentLibraryProcedures>;
 type Procedures = Pick<
   Handlers["procedures"],
-  | "documents.kinds"
-  | "documents.issuers"
-  | "documents.preview"
-  | "documents.chooseFolder"
-  | "documents.save"
+  "documents.kinds" | "documents.chooseFolder" | "documents.save"
 >;
 
 const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
@@ -84,40 +76,16 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
       if (!found.ok) throw found.error;
       return { ...found.value, kinds: [...found.value.kinds] };
     },
-    "documents.issuers": async ({ accountIds, kind, year, offset }) => {
-      const page = await deps.issuers.execute(
-        workspaceId,
-        { accountIds: accountIdsOf(accountIds), kind, year },
-        { offset: offset ?? 0 },
-      );
-      if (!page.ok) throw page.error;
-      return {
-        ...page.value,
-        years: [...page.value.years],
-        issuers: page.value.issuers.map((issuer) => ({
-          ...issuer,
-          months: [...issuer.months],
-        })),
-      };
-    },
-    "documents.preview": async ({ accountId, id }) => {
-      const owner = AccountId(accountId);
-      if (!owner.ok) return { status: "none" as const };
-      const read = await deps.preview.execute(workspaceId, { accountId: owner.value, id });
-      if (!read.ok) throw read.error;
-      if (read.value === null) return { status: "none" as const };
-      return { status: "ok" as const, base64: Buffer.from(read.value).toString("base64") };
-    },
     "documents.chooseFolder": async ({ kind }) => {
       const folder = await deps.chooseFolder();
       if (folder !== null) await deps.keepFolders((current) => withFolder(current, kind, folder));
     },
-    "documents.save": async ({ accountIds, kind, domain, datePrefix, after }) => {
+    "documents.save": async ({ accountIds, fileId, after }) => {
       const start = after === undefined ? ok(undefined) : cursorOf(after);
       if (!start.ok) return { status: "failed" as const };
       const outcome = await deps.save.execute(
         workspaceId,
-        { accountIds: accountIdsOf(accountIds), kind, domain, datePrefix, after: start.value },
+        { accountIds: accountIdsOf(accountIds), fileId, after: start.value },
         live(),
       );
       if (outcome.ok) return { status: "done" as const, ...outcome.value };
@@ -178,8 +146,6 @@ export const composeDocumentProcedures = (deps: {
         destinations,
         writer: documents.writer,
       }),
-      issuers: new ListDocumentIssuers({ catalog: documents.catalog }),
-      preview: new ReadSavedDocument({ store: documents.store, writer: documents.writer }),
       save: new SaveUnsavedDocuments({ catalog: documents.catalog, destinations, save }),
       chooseFolder: documents.chooseFolder,
       keepFolders: async (change) => {
@@ -191,7 +157,7 @@ export const composeDocumentProcedures = (deps: {
     }),
     ...createDocumentLibraryProcedures({
       workspaceId,
-      files: new ListDocumentFiles({ catalog: documents.catalog, source }),
+      files: new ListDocumentFiles({ catalog: documents.catalog }),
       store: documents.store,
       duplicates: new ListDuplicates({ catalog: documents.catalog }),
       index,

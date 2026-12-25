@@ -7,7 +7,7 @@ import type { OutputOf } from "#shared/ipc/contract.ts";
 
 export type Kinds = OutputOf<"documents.kinds">;
 export type KindRow = Kinds["kinds"][number];
-export type IssuerRow = OutputOf<"documents.issuers">["issuers"][number];
+export type DocumentRow = OutputOf<"documents.files">["files"][number];
 export type SaveAnswer =
   | {
       readonly status: "done";
@@ -39,21 +39,13 @@ export type Says =
   | { readonly kind: "reading"; readonly unread: number }
   | { readonly kind: "finding"; readonly count: number }
   | { readonly kind: "unsaved" | "choose-folder" | "all-saved"; readonly count: number }
-  | { readonly kind: "small-pictures"; readonly count: number; readonly small: number }
   | { readonly kind: "saved"; readonly count: number }
   | { readonly kind: "saved-some"; readonly saved: number; readonly failed: number }
   | {
       readonly kind: "no-folder" | "save-failed" | "save-busy" | "folder-failed" | "folder-gone";
     };
 
-export type Action =
-  | "save"
-  | "choose-folder"
-  | "choose-again"
-  | "hide"
-  | "retry"
-  | "retry-save"
-  | "none";
+export type Action = "save" | "choose-folder" | "choose-again" | "retry" | "retry-save" | "none";
 
 export interface Pochi {
   readonly says: Says;
@@ -83,8 +75,6 @@ export function pochiSays(input: {
   readonly answer?: SaveAnswer | undefined;
   readonly folderFailed?: boolean;
   readonly reading?: boolean;
-  readonly shown?: DocumentKind | undefined;
-  readonly smallPictures?: number | undefined;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
   if (input.status === "no-account") return pochi({ kind: "no-account" }, "sleepy");
@@ -97,15 +87,11 @@ export function pochiSays(input: {
   if (count === 0 && unread > 0) return pochi({ kind: "reading", unread }, "thinking");
   if (count === 0) return pochi({ kind: "empty" }, "sleepy");
   if (unread > 0 || input.reading === true) return pochi({ kind: "finding", count }, "thinking");
-  return libraryPochi(input.found, input.shown === "other" ? (input.smallPictures ?? 0) : 0);
+  return libraryPochi(input.found);
 }
 
-function libraryPochi(found: Kinds, small: number): Pochi {
+function libraryPochi(found: Kinds): Pochi {
   const { count, unsaved, needsFolder } = summaryOf(found);
-  if (small > 0) {
-    const other = found.kinds.find((kind) => kind.kind === "other")?.count ?? small;
-    return pochi({ kind: "small-pictures", count: other, small }, "idle", "hide");
-  }
   if (unsaved === 0) return pochi({ kind: "all-saved", count }, "sleepy");
   return needsFolder
     ? pochi({ kind: "choose-folder", count: unsaved }, "idle", "choose-folder")
@@ -131,14 +117,6 @@ export function sheetOf(input: {
   return unread > 0 ? "reading" : "empty";
 }
 
-export function showsMeanwhile(input: {
-  readonly sheet: Sheet;
-  readonly found: Kinds | undefined;
-  readonly scanning: boolean;
-}): boolean {
-  return input.sheet === "library" && (input.scanning || (input.found?.unread ?? 0) > 0);
-}
-
 export function firstKind(kinds: readonly KindRow[]): DocumentKind | undefined {
   return (
     kinds.find((kind) => unsavedIn(kind) > 0)?.kind ?? kinds.find((kind) => kind.count > 0)?.kind
@@ -149,21 +127,15 @@ export function shownKind(kinds: readonly KindRow[], asked: DocumentKind | undef
   return kinds.some((kind) => kind.kind === asked && kind.count > 0) ? asked : firstKind(kinds);
 }
 
-type MonthState = "saved" | "missing" | "none";
-
-export interface Month {
-  readonly month: number;
-  readonly state: MonthState;
-  readonly count: number;
-  readonly saved: number;
-}
-
-export function monthsOf(months: IssuerRow["months"]): Month[] {
-  const stateOf = (each: IssuerRow["months"][number]): MonthState => {
-    if (each.count === 0) return "none";
-    return each.saved === each.count ? "saved" : "missing";
-  };
-  return months.map((each, at) => ({ ...each, month: at + 1, state: stateOf(each) }));
+export function byMonth(files: readonly DocumentRow[]) {
+  const months = new Map<string, DocumentRow[]>();
+  for (const file of files) {
+    const month = file.receivedAt.slice(0, 7);
+    const rows = months.get(month);
+    if (rows === undefined) months.set(month, [file]);
+    else rows.push(file);
+  }
+  return [...months].map(([month, rows]) => ({ month, rows }));
 }
 
 export function loadStatus(input: { readonly noAccount: boolean; readonly failed: boolean }) {

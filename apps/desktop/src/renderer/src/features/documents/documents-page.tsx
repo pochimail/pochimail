@@ -4,10 +4,9 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
-import { actionText, leadText, saysText } from "./documents-copy.ts";
-import { DocumentsFolder, FolderGone } from "./documents-folder.tsx";
+import { actionText, saysText } from "./documents-copy.ts";
+import { DocumentsFolders } from "./documents-folder.tsx";
 import { DocumentsMasthead } from "./documents-masthead.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
 import {
@@ -18,21 +17,20 @@ import {
   pochiSays,
   saveGroups,
   sheetOf,
-  showsMeanwhile,
+  shownKind,
   summaryOf,
 } from "./documents-view.ts";
 import { HideDialog } from "./hide-dialog.tsx";
 import { Library } from "./library.tsx";
-import { OtherArea } from "./other-types.tsx";
 import { SaveDialog } from "./save-dialog.tsx";
-import { useShownIssuers } from "./use-document-issuers.ts";
+import { SmallPictures } from "./small-pictures.tsx";
+import { useDocumentFiles } from "./use-document-files.ts";
 import { useDocuments } from "./use-documents.ts";
 
-const noteOf = (t: T, summary: ReturnType<typeof summaryOf> | undefined) => {
-  if (summary === undefined || summary.count === 0) return undefined;
-  const unread = summary.unread > 0 ? [t("documents.unread", { count: summary.unread })] : [];
-  return [t("documents.found", { count: summary.count }), ...unread].join(t("list.separator"));
-};
+const noteOf = (t: T, found: Kinds | undefined) =>
+  found === undefined || found.unread === 0
+    ? undefined
+    : t("documents.unread", { count: found.unread });
 
 function PochiAction({
   pochi,
@@ -50,8 +48,8 @@ function PochiAction({
   const action = pochi.action;
   if (action === "none") return null;
   return (
-    <Button variant={action === "hide" ? "pick" : "primary"} disabled={busy} onClick={on[action]}>
-      {actionText(t, action, pochi.says, unsaved)}
+    <Button disabled={busy} onClick={on[action]}>
+      {actionText(t, action, unsaved)}
     </Button>
   );
 }
@@ -114,85 +112,70 @@ export function DocumentsPage() {
   const found = d.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
   const status = loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError });
-  const { shown, issuers } = useShownIssuers(d.accountIds, found, search);
-  const sheet =
-    issuers.query.isLoading || d.otherTypes.isLoading ? "loading" : sheetOf({ status, found });
+  const shown = found === undefined ? undefined : shownKind(found.kinds, search.kind);
+  const list = useDocumentFiles(d.accountIds, shown);
+  const sheet = d.otherTypes.isLoading ? "loading" : sheetOf({ status, found });
   const pochi = pochiSays({
     status,
     found,
     answer: d.lastSave,
     folderFailed: d.chooseFolder.isError,
     reading: d.scanning,
-    shown,
-    smallPictures: d.otherTypes.data?.counts["small-picture"],
   });
   const busy = d.save.isPending || d.chooseFolder.isPending || d.hide.isPending;
-  const meanwhile = showsMeanwhile({ sheet, found, scanning: d.scanning });
+  const reading = d.scanning || (found?.unread ?? 0) > 0;
   const on: Record<Exclude<Action, "none">, () => void> = {
     save: () => setConfirming(true),
-    hide: () => setHiding(true),
     "choose-folder": () => d.chooseFolder.mutate(null),
     "choose-again": () => d.chooseFolder.mutate(found?.unreachable?.kind ?? null),
     retry: () => void d.kinds.refetch(),
     "retry-save": d.retrySave,
   };
-  const folder = found !== undefined && <DocumentsFolder found={found} d={d} busy={busy} t={t} />;
-  const scope = (next: { kind?: DocumentKind; year?: string }) => {
+  const show = (kind: DocumentKind) => {
     d.save.reset();
     if (!d.chooseFolder.isPending) d.chooseFolder.reset();
-    void navigate({ to: ".", search: (previous) => ({ ...previous, year: undefined, ...next }) });
+    void navigate({ to: ".", search: (previous) => ({ ...previous, kind }) });
   };
 
   return (
     <main className="@container flex w-full flex-col">
       <DocumentsMasthead
         title={t("documents.title")}
-        note={noteOf(t, summary)}
+        note={noteOf(t, found)}
         pose={pochi.state}
         says={saysText(t, pochi.says)}
-        lead={leadText(t, pochi.says)}
       >
         {pochi.action === "none" ? undefined : (
           <PochiAction pochi={pochi} unsaved={summary?.unsaved ?? 0} busy={busy} on={on} t={t} />
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
-        {!meanwhile && sheet !== "loading" && folder}
         {found !== undefined && (
-          <FolderGone
-            found={found}
-            busy={busy}
-            onChoose={(kind) => d.chooseFolder.mutate(kind)}
-            t={t}
-          />
+          <DocumentsFolders found={found} d={d} busy={busy} loading={sheet === "loading"} t={t} />
         )}
         {sheet !== "library" && (
           <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} t={t} />
         )}
-        {sheet === "library" && found !== undefined && (
+        {sheet === "library" && found !== undefined && shown !== undefined && (
           <Library
             found={found}
-            accountIds={d.accountIds}
             shown={shown}
-            issuers={issuers}
-            meanwhile={
-              meanwhile ? (
-                <aside aria-labelledby="meanwhile-title" className="flex min-w-0 flex-col gap-3">
-                  <h2 id="meanwhile-title" className={SECTION_TITLE_CLASS}>
-                    {t("documents.meanwhile.title")}
-                  </h2>
-                  <p className="m-0 text-ui text-muted-foreground">
-                    {t("documents.meanwhile.body")}
-                  </p>
-                  {folder}
-                </aside>
-              ) : undefined
+            list={list}
+            other={
+              d.otherTypes.data !== undefined && (
+                <SmallPictures
+                  types={d.otherTypes.data}
+                  offered={shown === "other"}
+                  d={d}
+                  onHide={() => setHiding(true)}
+                  t={t}
+                />
+              )
             }
-            other={<OtherArea shown={shown} d={d} onHide={on.hide} t={t} />}
-            gone={found.unreachable !== null}
-            saving={d.save.isPending}
-            onScope={scope}
-            onSave={(selection) => d.save.mutate(selection)}
+            savingId={d.save.isPending ? d.save.variables?.fileId : undefined}
+            blocked={busy || reading || found.unreachable !== null}
+            onShow={show}
+            onSave={(file) => d.save.mutate({ accountIds: [file.accountId], fileId: file.id })}
             onChangeFolder={(kind) => d.chooseFolder.mutate(kind)}
             t={t}
           />

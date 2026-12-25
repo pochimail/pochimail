@@ -37,19 +37,11 @@ export const queryKeys = {
   digest: (accountId?: string) =>
     accountId === undefined ? (["digest"] as const) : (["digest", accountId] as const),
   documents: () => ["documents"] as const,
-  documentIssuers: (accountIds: readonly string[], kind: string, year: string | undefined) =>
-    ["documents", "issuers", accountIds, kind, year ?? "newest"] as const,
-  documentThumbnail: (accountId: string, id: string, width: number) =>
-    ["document-thumbnail", accountId, id, width] as const,
   documentKinds: (accountIds: readonly string[]) => ["documents", "kinds", accountIds] as const,
   documentOtherTypes: (accountIds: readonly string[]) =>
     ["documents", "other-types", accountIds] as const,
-  documentFiles: (
-    accountIds: readonly string[],
-    kind: string,
-    domain: string,
-    year: string | undefined,
-  ) => ["documents", "files", accountIds, kind, domain, year ?? "any"] as const,
+  documentFiles: (accountIds: readonly string[], kind: string) =>
+    ["documents", "files", accountIds, kind] as const,
   settings: () => ["settings"] as const,
   modelsStatus: () => ["models", "status"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,

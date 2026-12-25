@@ -74,56 +74,8 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
     ]);
     expect(unwrap(await s.catalog.kinds(ws, []))).toEqual([]);
   }),
-  check("years list the years of one kind, newest first (guards a wrong year strip)", async (s) => {
-    const { ws, account } = s;
-    await seeded(s);
-    expect(unwrap(await s.catalog.years(ws, [account], "invoice"))).toEqual([
-      { year: "2026", count: 3 },
-      { year: "2025", count: 1 },
-    ]);
-    expect(unwrap(await s.catalog.years(ws, [account], "contract"))).toEqual([]);
-  }),
   check(
-    "an issuer's months count its documents and saved ones, with the newest to read a name from and a saved picture to show (guards a wrong month strip, or a PDF offered to draw)",
-    async (s) => {
-      const { ws, account } = s;
-      await seeded(s);
-      await s.markSaved("m3", "1");
-      const issuers = unwrap(
-        await s.catalog.issuers(ws, { accountIds: [account], kind: "invoice", year: "2026" }, page),
-      );
-      expect(issuers.map((i) => [i.domain, i.count, i.saved])).toEqual([["harbor.example", 3, 2]]);
-      const [harbor] = issuers;
-      expect(harbor?.months.map((m) => m.count)).toEqual([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
-      expect(harbor?.months[2]).toEqual({ count: 2, saved: 1 });
-      expect(harbor?.bytes).toBe(300);
-      expect(harbor?.newest).toEqual({ accountId: account, messageId: "m3" });
-      expect(harbor?.preview).toEqual({ accountId: account, id: "m1/1" });
-      const older = unwrap(
-        await s.catalog.issuers(ws, { accountIds: [account], kind: "invoice", year: "2025" }, page),
-      );
-      expect(older.map((i) => [i.domain, i.count])).toEqual([["", 1]]);
-      expect(older[0]?.preview).toBeNull();
-    },
-  ),
-  check("issuers come newest first and page (guards a skipped or repeated issuer)", async (s) => {
-    const { ws, account } = s;
-    await seeded(s);
-    await s.addMessage({ messageId: "m6", receivedAt: day(12), domain: "atlas.example" });
-    unwrap(
-      await s.catalog.record(ws, account, ["m6" as MessageId], [record(account, "m6", "invoice")]),
-    );
-    const query = { accountIds: [account], kind: "invoice", year: "2026" } as const;
-    expect(unwrap(await s.catalog.issuers(ws, query, page)).map((i) => i.domain)).toEqual([
-      "atlas.example",
-      "harbor.example",
-    ]);
-    expect(
-      unwrap(await s.catalog.issuers(ws, query, { offset: 1, limit: 1 })).map((i) => i.domain),
-    ).toEqual(["harbor.example"]);
-  }),
-  check(
-    "files filter by kind, issuer, date and saved state (guards saving something that is saved or of another kind)",
+    "files filter by kind, id and saved state (guards saving something that is saved or of another kind)",
     async (s) => {
       const { ws, account } = s;
       await seeded(s);
@@ -132,20 +84,18 @@ export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
       expect(
         await ids({ accountIds: [account], unsaved: true, documentKinds: ["invoice"] }),
       ).toEqual(["m3", "m2", "m4"]);
-      expect(await ids({ accountIds: [account], domain: "", documentKinds: ["invoice"] })).toEqual([
-        "m4",
-      ]);
-      expect(await ids({ accountIds: [account], datePrefix: "2026-03", unsaved: true })).toEqual([
-        "m2",
-      ]);
+      expect(await ids({ accountIds: [account], fileId: "m2/1" })).toEqual(["m2"]);
+      expect(await ids({ accountIds: [account], fileId: "m2/2" })).toEqual([]);
+      expect(await ids({ accountIds: [account], fileId: "m1/1", unsaved: true })).toEqual([]);
       expect(await ids({ accountIds: [account], documentKinds: ["payslip"] })).toEqual(["m5"]);
-      const harbor = unwrap(
-        await s.catalog.files(ws, { accountIds: [account], domain: "harbor.example" }, page),
+      const invoices = unwrap(
+        await s.catalog.files(ws, { accountIds: [account], documentKinds: ["invoice"] }, page),
       );
-      expect(harbor.map((f) => [f.messageId, f.saved])).toEqual([
+      expect(invoices.map((f) => [f.messageId, f.saved])).toEqual([
         ["m3", false],
         ["m2", false],
         ["m1", true],
+        ["m4", false],
       ]);
     },
   ),

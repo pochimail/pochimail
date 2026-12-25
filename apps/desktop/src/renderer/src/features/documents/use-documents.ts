@@ -37,7 +37,7 @@ export function useDocuments() {
   });
   const [countsAfterSave, setCountsAfterSave] = useState<number>();
   const save = useMutation({
-    mutationFn: (selection: Omit<Selection, "accountIds"> = {}) =>
+    mutationFn: (selection: Partial<Selection> = {}) =>
       saveBatches(client, { accountIds, ...selection }),
     onSettled: async () => {
       await refresh();

@@ -4,7 +4,7 @@ import { launchApp } from "./app.ts";
 import { COLOR_SCHEMES } from "./baselines.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
-import { settledPages, settledSection } from "./settled-pages.ts";
+import { settledDocuments, settledSection } from "./settled-pages.ts";
 import { expectAccessible, expectKeyboardFocus } from "./test-support/accessibility.ts";
 
 const POPUP = '[role="menu"], [role="dialog"]';
@@ -46,7 +46,7 @@ const DIALOGS: readonly (readonly [route: string, opener: (page: Page) => Locato
         .getByRole("button")
         .first(),
   ],
-  ["documents", (page) => page.getByRole("button", { name: /^Save all \d+$/u })],
+  ["documents", (page) => page.getByRole("button", { name: /^Save [\d,]+ documents$/u })],
   [
     "settings",
     (page) =>
@@ -68,10 +68,9 @@ async function auditDialogsAndPanels(page: Page, open: (route: string) => Promis
   await settledSection(page);
   await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
   await audit(page, "sender panel");
-  await open("/documents");
-  await page.getByRole("button", { name: /^Invoices \d/u }).click();
-  await expect(page.getByText(copy("documents.details.newestFirst"))).toBeVisible();
-  await audit(page, "document details");
+  await open("/documents?kind=other");
+  await settledDocuments(page);
+  await audit(page, "other documents");
 }
 
 for (const colorScheme of COLOR_SCHEMES) {
@@ -111,7 +110,7 @@ for (const colorScheme of COLOR_SCHEMES) {
             ? page.getByRole("link", { name: copy(ready) })
             : page.getByRole("heading", { level: 1, name: copy(ready) }),
         ).toBeVisible();
-        if (route === "documents") await settledPages(page);
+        if (route === "documents") await settledDocuments(page);
         if (route === "type/newsletter") await settledSection(page);
         await audit(page, route);
         await auditPopups(page, route);

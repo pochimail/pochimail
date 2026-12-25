@@ -8,8 +8,7 @@ import { BASE_KINDS, type DocumentKind } from "../model/document-kind.ts";
 export interface CatalogFilter {
   readonly accountIds: readonly AccountId[];
   readonly documentKinds?: readonly DocumentKind[];
-  readonly domain?: string;
-  readonly datePrefix?: string;
+  readonly fileId?: string;
   readonly unsaved?: boolean;
 }
 
@@ -24,26 +23,6 @@ export interface CatalogKind {
   readonly kind: DocumentKind;
   readonly count: number;
   readonly saved: number;
-}
-
-export interface CatalogYear {
-  readonly year: string;
-  readonly count: number;
-}
-
-export interface CatalogMonth {
-  readonly count: number;
-  readonly saved: number;
-}
-
-export interface CatalogIssuer {
-  readonly domain: string;
-  readonly count: number;
-  readonly saved: number;
-  readonly bytes: number;
-  readonly months: readonly CatalogMonth[];
-  readonly newest: { readonly accountId: AccountId; readonly messageId: MessageId };
-  readonly preview: { readonly accountId: AccountId; readonly id: string } | null;
 }
 
 export interface DuplicateGroup {
@@ -95,20 +74,6 @@ export interface AttachmentCatalog {
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
   ): AsyncResult<readonly CatalogKind[], StorageError>;
-  years(
-    ws: WorkspaceId,
-    accountIds: readonly AccountId[],
-    kind: DocumentKind,
-  ): AsyncResult<readonly CatalogYear[], StorageError>;
-  issuers(
-    ws: WorkspaceId,
-    query: {
-      readonly accountIds: readonly AccountId[];
-      readonly kind: DocumentKind;
-      readonly year: string;
-    },
-    page: { readonly offset: number; readonly limit: number },
-  ): AsyncResult<readonly CatalogIssuer[], StorageError>;
   unreadCount(ws: WorkspaceId, accountIds: readonly AccountId[]): AsyncResult<number, StorageError>;
   duplicates(
     ws: WorkspaceId,

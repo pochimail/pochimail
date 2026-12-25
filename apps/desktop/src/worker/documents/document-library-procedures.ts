@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { parseDocumentId } from "@pochimail/documents/model/saved-document";
-import type { CatalogFilter } from "@pochimail/documents/ports/attachment-catalog";
 import type { SavedDocumentStore } from "@pochimail/documents/ports/saved-document-store";
 import type { HideSmallPictures } from "@pochimail/documents/use-cases/hide-small-pictures";
 import type { IndexAttachments } from "@pochimail/documents/use-cases/index-attachments";
@@ -39,18 +38,6 @@ export interface LibraryDeps {
   readonly show: Pick<ShowHiddenPictures, "execute">;
 }
 
-const filterOf = (input: {
-  accountIds: readonly string[];
-  domain?: string | undefined;
-  datePrefix?: string | undefined;
-}): CatalogFilter => ({
-  accountIds: accountIdsOf(input.accountIds),
-  ...(input.domain === undefined ? {} : { domain: input.domain }),
-  ...(input.datePrefix === undefined ? {} : { datePrefix: input.datePrefix }),
-});
-
-const FILE_PAGE_BUDGET_MS = 5_000;
-
 export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
   const { workspaceId } = deps;
   const live = () => new AbortController().signal;
@@ -64,15 +51,11 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
   };
   return {
     "documents.files": async (input) => {
-      const page = await deps.files.execute(
-        workspaceId,
-        {
-          filter: filterOf(input),
-          offset: input.offset ?? 0,
-          ...(input.kind === undefined ? {} : { kind: input.kind }),
-        },
-        AbortSignal.timeout(FILE_PAGE_BUDGET_MS),
-      );
+      const page = await deps.files.execute(workspaceId, {
+        accountIds: accountIdsOf(input.accountIds),
+        offset: input.offset ?? 0,
+        ...(input.kind === undefined ? {} : { kind: input.kind }),
+      });
       if (!page.ok) throw page.error;
       return {
         nextOffset: page.value.nextOffset,

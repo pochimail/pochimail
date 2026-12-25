@@ -41,13 +41,11 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   ): {
     account?: string;
     kind?: DocumentKind | undefined;
-    year?: string | undefined;
   } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
     kind: DOCUMENT_KINDS.find((kind) => kind === search.kind),
-    year: typeof search.year === "string" && /^\d{4}$/.test(search.year) ? search.year : undefined,
   }),
 });
 

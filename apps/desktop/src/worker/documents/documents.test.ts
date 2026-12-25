@@ -1,7 +1,6 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
-import { jpegHeader } from "@pochimail/documents/testing/picture-headers";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   closeHarnesses,
@@ -50,7 +49,7 @@ const message = (id: string, day: number, owner: string) => ({
   opened: true,
 });
 const pdf = (n: number) => new Uint8Array(2000).fill(n);
-const SCAN = jpegHeader(1200, 1600, 50_000);
+const SCAN = new Uint8Array(50_000).fill(9);
 
 const indexAll = async (h: RuntimeHarness, accountId: string) => {
   for (let more = true; more; ) more = (await h.client.call("documents.index", { accountId })).more;
@@ -230,34 +229,17 @@ describe("documents over the real worker", () => {
     expect((await countOf(h, ["not-an-account"], "other"))?.count).toBe(0);
   });
 
-  // Guards: a thumbnail of a file that is not on this device, of a PDF, or of a different file than the issuer's newest saved picture.
-  it("lists the issuer's months and answers the bytes of a saved picture only", async () => {
+  // Guards: a row's own save taking other documents with it, or marking them saved.
+  it("saves only the file asked for", async () => {
     const { h, accountId } = await scannedMailbox();
-    const page = await h.client.call("documents.issuers", {
-      accountIds: [accountId],
-      kind: "other",
-    });
-    expect(page.year).toBe("2026");
-    expect(page.issuers.map((i) => [i.domain, i.count, i.saved, i.preview])).toEqual([
-      ["example.test", 2, 0, null],
-    ]);
-    expect(page.issuers[0]?.months[0]).toEqual({ count: 2, saved: 0 });
-
-    await chooseDefault(h, folder());
-    await h.client.call("documents.save", { accountIds: [accountId] });
-    const saved = await h.client.call("documents.issuers", {
-      accountIds: [accountId],
-      kind: "other",
-    });
-    const preview = saved.issuers[0]?.preview;
-    expect(preview).not.toBeNull();
-    expect(await h.client.call("documents.preview", { accountId, id: preview?.id ?? "" })).toEqual({
-      status: "ok",
-      base64: Buffer.from(SCAN).toString("base64"),
-    });
-    expect(await h.client.call("documents.preview", { accountId, id: "m1/99" })).toEqual({
-      status: "none",
-    });
+    const target = folder();
+    await chooseDefault(h, target);
+    const [first] = (await h.client.call("documents.files", { accountIds: [accountId] })).files;
+    expect(
+      await h.client.call("documents.save", { accountIds: [accountId], fileId: first?.id }),
+    ).toEqual({ status: "done", saved: 1, alreadySaved: 0, failed: 0, next: null });
+    expect(filesIn(target)).toHaveLength(1);
+    expect(await countOf(h, [accountId], "other")).toMatchObject({ count: 2, saved: 1 });
   });
 
   // Guards: an attachment name or byte in the database, and saved files touched when an account is removed.
@@ -280,8 +262,8 @@ describe("documents over the real worker", () => {
 });
 
 describe("library over the real worker", () => {
-  // Guards: a backfill that stores a name, or a list that cannot show the live name.
-  it("keeps no name for the mail already stored, and lists files with their live names", async () => {
+  // Guards: a backfill that stores a name, or a list that needs the provider.
+  it("keeps no name for the mail already stored, and lists files while Gmail cannot be reached", async () => {
     const { h, accountId } = await scannedMailbox();
     const dump = JSON.stringify(h.sql("SELECT * FROM attachment"));
     expect(dump).not.toContain(NAME_MARKER);
@@ -289,18 +271,12 @@ describe("library over the real worker", () => {
       { document_kind: "other" },
       { document_kind: "other" },
     ]);
-    const files = await h.client.call("documents.files", { accountIds: [accountId] });
-    expect(files.files.map((f) => [f.kind, f.name])).toEqual(
-      expect.arrayContaining([
-        ["other", `${NAME_MARKER}.pdf`],
-        ["other", "scan.jpg"],
-      ]),
-    );
     h.setGmailOffline(true);
     const offline = await h.client.call("documents.files", {
       accountIds: [accountId],
       kind: "other",
     });
-    expect(offline.files.map((f) => f.name)).toEqual([null, null]);
+    expect(offline.files).toHaveLength(2);
+    expect(JSON.stringify(offline)).not.toContain(NAME_MARKER);
   });
 });

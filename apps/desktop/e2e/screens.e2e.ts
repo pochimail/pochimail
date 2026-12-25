@@ -3,7 +3,7 @@ import { launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
-import { settledPages, settledSection } from "./settled-pages.ts";
+import { settledDocuments, settledSection } from "./settled-pages.ts";
 import { checkWithNewMail } from "./test-support/whats-new.ts";
 
 skipUnlessBaselineOs();
@@ -71,7 +71,7 @@ for (const colorScheme of COLOR_SCHEMES) {
             ? page.getByRole("link", { name: copy("section.allMoves") })
             : page.getByRole("heading", { level: 1, name: title }),
         ).toBeVisible();
-        if (name === "documents") await settledPages(page);
+        if (name === "documents") await settledDocuments(page);
         if (name === "notifications") await settledSection(page);
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
       }
