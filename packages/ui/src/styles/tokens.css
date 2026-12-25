@@ -173,11 +173,11 @@
   --u-accent: #7289A1;
 }
 [data-u="activity"] {
-  --u-wall: #F8F1EA;
-  --u-light: #FFF9F0;
-  --u-far: #EDE1D5;
-  --u-ground: #DDCABB;
-  --u-accent: #9B776A;
+  --u-wall: #F2EBF1;
+  --u-light: #FBF9FB;
+  --u-far: #E8DCE6;
+  --u-ground: #DBC9D8;
+  --u-accent: #9C6E95;
 }
 [data-u="setup"] {
   --u-wall: #FAF1EE;
@@ -224,11 +224,11 @@
   --u-accent: #4D6074;
 }
 .dark [data-u="activity"] {
-  --u-wall: #221D18;
-  --u-light: #2F2721;
-  --u-far: #1D1712;
-  --u-ground: #1A120C;
-  --u-accent: #715248;
+  --u-wall: #211C21;
+  --u-light: #2D252C;
+  --u-far: #1B161B;
+  --u-ground: #171017;
+  --u-accent: #7A5274;
 }
 .dark [data-u="setup"] {
   --u-wall: #221D1B;

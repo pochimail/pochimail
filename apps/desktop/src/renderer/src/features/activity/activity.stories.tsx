@@ -2,27 +2,22 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
-import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { ActivityEmpty } from "./activity-empty.tsx";
-import { ActivityFilters } from "./activity-filters.tsx";
-import { type ActivityEntry, ActivityRow, UndoingRow } from "./activity-row.tsx";
-import { ActivitySummary } from "./activity-summary.tsx";
+import { ActivityRow, UndoingRow } from "./activity-row.tsx";
+import { ActivityTiles } from "./activity-tiles.tsx";
+import type { ActivityEntry } from "./activity-words.ts";
 
 const AT = "2026-12-20T10:31:00.000Z";
-const days = (scale: number) =>
-  [
-    3, 0, 5, 2, 8, 1, 0, 4, 12, 3, 0, 2, 6, 1, 9, 0, 3, 2, 14, 4, 1, 0, 7, 3, 2, 18, 5, 0, 6, 11,
-  ].map((emails, i) => ({
-    date: `2026-11-${String(i + 1).padStart(2, "0")}`,
-    emails: emails * scale,
-  }));
 const entry = (over: Partial<ActivityEntry> & Pick<ActivityEntry, "actionId" | "kind">) => ({
   messageCount: 96,
   changedCount: over.messageCount ?? 96,
   unsubscribed: 0,
   accounts: 1,
+  restored: 0,
+  senders: { total: 2, first: [] },
   automatic: false,
   outcome: "applied" as const,
   undoFailed: false,
@@ -75,7 +70,6 @@ function Page({
   readonly children?: React.ReactNode;
 }) {
   const t = useT();
-  const locale = useLocale();
   return (
     <main className="@container flex w-full flex-col bg-card">
       <Masthead u="activity">
@@ -94,31 +88,24 @@ function Page({
                 action={{ label: t("overview.retry"), onClick: () => undefined }}
               />
             )}
-            <ActivitySummary days={days(scale)} locale={locale} t={t} />
-            <ActivityFilters
-              counts={{ undo: 1_240 * scale, look: 2 }}
+            <ActivityTiles
+              counts={{ archive: 1_248 * scale, trash: 744 * scale, unsubscribe: 32 * scale }}
               show={undefined}
               onShow={() => undefined}
-              locale={locale}
-              t={t}
             />
-            <section className="flex min-w-0 flex-col gap-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <h2 className={SECTION_TITLE_CLASS}>{t("activity.today")}</h2>
-                <p className="m-0 max-w-prose text-caption text-muted-foreground">
-                  {t("activity.intro")}
-                </p>
-              </div>
-              <ul className="m-0 flex list-none flex-col border-t p-0">
+            <section className="flex min-w-0 flex-col gap-1">
+              <h2 className={SECTION_TITLE_CLASS}>{t("activity.today")}</h2>
+              <ul className="m-0 flex list-none flex-col p-0">
                 {rows.map((row) =>
                   row.actionId === undoing ? (
-                    <UndoingRow key={row.actionId} entry={row} time="10:31" />
+                    <UndoingRow key={row.actionId} entry={row} />
                   ) : (
                     <ActivityRow
                       key={row.actionId}
                       entry={row}
-                      time="10:31"
+                      names={row.outcome === "failed" ? "" : "Status Monitor, Build Alerts +3"}
                       busy={undoing !== undefined}
+                      onOpen={() => undefined}
                       onUndo={() => undefined}
                     />
                   ),

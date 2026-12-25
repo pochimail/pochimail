@@ -23,6 +23,8 @@ export const queryKeys = {
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   activity: (accountId?: string, show?: string) =>
     ["activity", accountId ?? "all", show ?? "all"] as const,
+  activityDetail: (id: string, accountId?: string) =>
+    ["activity", "detail", id, accountId ?? "all"] as const,
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
   senderPages: (type: string, accountIds: readonly string[], confidence: string) =>
     ["review", "senders", type, accountIds, confidence] as const,

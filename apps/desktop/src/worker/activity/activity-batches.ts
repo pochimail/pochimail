@@ -1,7 +1,9 @@
 import { ruleTypeOfBatch } from "@pochimail/actions/policies/accepted-rules";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 
-export type Entry = OutputOf<"activity.list">["entries"][number];
+type ListedEntry = OutputOf<"activity.list">["entries"][number];
+export type Entry = Omit<ListedEntry, "senders">;
+export type Show = NonNullable<InputOf<"activity.list">["show"]>;
 
 export type ActionEntry = Omit<Entry, "unsubscribed" | "accounts" | "automatic"> & {
   readonly accountId: string | null;
@@ -45,6 +47,9 @@ function mergeConfirmation(parts: readonly [ActionEntry, ...ActionEntry[]]): Ent
         part.accountId === null ? [] : [part.accountId],
       ),
     ).size,
+    restored: main.every((part) => part.outcome === "undone")
+      ? 0
+      : sum(moves, (part) => part.restored),
     automatic: ruleTypeOfBatch(first.batchId ?? "") !== undefined,
     outcome: outcomeOf(main, changedCount),
     undoFailed: parts.some((part) => part.undoFailed),
@@ -67,8 +72,14 @@ export function groupByConfirmation(actions: readonly ActionEntry[]): Entry[] {
   });
 }
 
-export const FILTERS = {
-  undo: (entry: Entry) => entry.undo === "available",
-  look: (entry: Entry) =>
-    entry.outcome === "partial" || entry.outcome === "failed" || entry.undoFailed,
-} as const;
+export const matches = (entry: Entry, show: Show): boolean =>
+  entry.kind === show || (show === "unsubscribe" && entry.unsubscribed > 0);
+
+export function countsOf(actions: readonly ActionEntry[]): Record<Show, number> {
+  const of = (kind: Show) =>
+    sum(
+      actions.filter((action) => action.kind === kind && action.outcome !== "undone"),
+      (action) => action.changedCount,
+    );
+  return { archive: of("archive"), trash: of("trash"), unsubscribe: of("unsubscribe") };
+}

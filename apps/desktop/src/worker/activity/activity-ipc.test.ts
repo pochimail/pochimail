@@ -97,7 +97,10 @@ describe("activity over the real IPC layer", () => {
       outcome: "refused",
       undo: "unavailable",
     });
-    const serialized = JSON.stringify(reply);
+    // Provider message ids are opaque; the fixture's happen to look like addresses.
+    const serialized = JSON.stringify(reply, (key, value) =>
+      key === "messageId" ? undefined : value,
+    );
     expect(serialized).not.toContain("@");
     for (const account of mailbox.accounts) expect(serialized).not.toContain(account.address);
     close();
@@ -233,17 +236,12 @@ describe("activity over the real IPC layer", () => {
       outcome: "partial",
       undo: "available",
     });
-    const look = await client.call("activity.list", { show: "look" });
-    expect(look.entries[0]?.batchId).toBe(batchId);
-    expect(look.counts.look).toBeGreaterThanOrEqual(1);
-    const { days } = listed;
-    expect(days).toHaveLength(30);
-    expect(days.at(-1)?.emails).toBeGreaterThanOrEqual(first.length + 1);
-    const left = listed.entries.find((e) => e.kind === "unsubscribe");
-    const moved = listed.entries
-      .filter((e) => e.kind !== "unsubscribe" && e.at === left?.at)
-      .reduce((sum, e) => sum + e.changedCount, 0);
-    expect(days.at(-2)?.emails).toBe(moved);
+    const archived = await client.call("activity.list", { show: "archive" });
+    expect(archived.entries[0]?.batchId).toBe(batchId);
+    expect(archived.entries.every((e) => e.kind === "archive")).toBe(true);
+    expect(archived.counts.archive).toBeGreaterThanOrEqual(first.length + 1);
+    expect(listed.entries[0]?.senders.total).toBeGreaterThanOrEqual(1);
+    expect(listed.entries[0]?.senders.first.length).toBeLessThanOrEqual(2);
 
     spy.calls.length = 0;
     expect(await client.call("cleanup.undo", { batchId, accountIds: [other] })).toMatchObject({
@@ -336,6 +334,7 @@ describe("activity over the real IPC layer", () => {
     if (chosen === undefined) throw new Error("no sender");
     const senders = [{ accountId: chosen.accountId, senderKey: chosen.senderKey }];
 
+    const [acted] = (await client.call("activity.list", { limit: 1 })).entries;
     spy.calls.length = 0;
     const [first, again] = await Promise.all([
       client.call("cleanup.undo", { batchId, senders }),
@@ -352,6 +351,8 @@ describe("activity over the real IPC layer", () => {
     const [row] = (await client.call("activity.list", { limit: 1 })).entries;
     expect(row).toMatchObject({
       outcome: "applied",
+      restored: chosen.emails,
+      at: acted?.at,
       messageCount: ids.length - chosen.emails,
       changedCount: ids.length - chosen.emails,
       undo: "available",

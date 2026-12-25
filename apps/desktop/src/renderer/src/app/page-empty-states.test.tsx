@@ -29,11 +29,7 @@ const setup = (path: string) => {
       "activity.list": () => ({
         entries: [],
         nextCursor: null,
-        counts: { undo: 0, look: 0 },
-        days: Array.from({ length: 30 }, (_, i) => ({
-          date: `2026-11-${String(i + 1).padStart(2, "0")}`,
-          emails: 0,
-        })),
+        counts: { archive: 0, trash: 0, unsubscribe: 0 },
       }),
       "overview.get": () => ({
         scanned: 0,

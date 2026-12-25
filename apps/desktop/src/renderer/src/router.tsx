@@ -10,6 +10,7 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
+import { ACTIVITY_SHOWS } from "#shared/ipc/cleanup-contract.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { ActivityPage } from "./features/activity/activity-page.tsx";
 import { CleanupPage } from "./features/cleanup/cleanup-page.tsx";
@@ -27,6 +28,7 @@ import { TopicPage } from "./features/topic/topic-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
 import { isCleanupType } from "./lib/cleanup-types.ts";
 import { ErrorScreen } from "./lib/error-screen.tsx";
+import type { ActivityShow } from "./lib/query/activity-query.ts";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
 import { WhatsNewProvider } from "./lib/whats-new-context.tsx";
 
@@ -152,6 +154,15 @@ const documentsRoute = createRoute({
 const activityRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/activity",
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { show?: ActivityShow | undefined; open?: string | undefined } => {
+    const show = ACTIVITY_SHOWS.find((each) => each === search.show);
+    return {
+      ...(show === undefined ? {} : { show }),
+      ...(typeof search.open === "string" && search.open !== "" ? { open: search.open } : {}),
+    };
+  },
   component: ActivityPage,
 });
 

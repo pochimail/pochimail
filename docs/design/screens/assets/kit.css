@@ -269,25 +269,24 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .docrow { display: grid; grid-template-columns: minmax(0,1fr) 72px 96px 72px 16px; gap: 12px; align-items: center; min-height: 48px; padding: 0 8px; border-top: 1px solid var(--border); font-size: 14px; cursor: pointer; }
 .docrow:hover { background: var(--muted); }
 .detail { border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; align-self: start; min-width: 0; box-shadow: var(--paper-shadow); }
-.sum { display: grid; grid-template-columns: repeat(3, auto) minmax(0,1fr); gap: 40px; align-items: end; margin-top: 24px; }
-.win.narrow .sum { grid-template-columns: repeat(3, auto); gap: 24px; }
-.win.narrow .sum > :last-child { grid-column: 1 / -1; justify-self: stretch !important; }
-.days { display: flex; align-items: flex-end; gap: 4px; height: 64px; }
-.days i { flex: 0 1 12px; border-radius: 2px 2px 0 0; background: var(--ink-2); }
-.days i.auto { background: var(--pick); }
-.days i.today { outline: 2px solid var(--ring); outline-offset: 1px; }
-.act { display: grid; grid-template-columns: 38px minmax(0,1fr) 120px 56px auto; gap: 14px; align-items: center; padding: 12px 8px; margin: 0 -8px; border-top: 1px solid var(--border); border-radius: 10px; }
-.win.narrow .act { grid-template-columns: 38px minmax(0,1fr) auto; }
-.win.narrow .act > :nth-child(3), .win.narrow .act > :nth-child(4) { display: none; }
-.act .g { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--ink-5); }
-.act .g.auto { background: var(--pick-soft); color: var(--pick-ink); }
-.act .g.warn { background: transparent; border: 1.5px dashed var(--ink-2); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px 10px; border: 2px solid transparent; border-radius: 16px; background: var(--u-wall); font-size: 14px; font-weight: 500; color: var(--muted-foreground); cursor: pointer; }
+.tile svg { width: 100%; height: 76px; }
+.tile .n { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--foreground); }
+.act { display: grid; grid-template-columns: 52px minmax(0,1fr) auto 120px 16px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; margin: 0 -8px; border-radius: 10px; }
+.act > svg:first-child { width: 52px; height: 40px; }
+.act .n { font-family: var(--font-display); font-size: 22px; text-align: right; }
+.act .end { display: grid; justify-items: center; font-size: 13px; color: var(--muted-foreground); }
+.act .note { font-size: 13px; color: var(--muted-foreground); margin-left: 12px; white-space: nowrap; }
+.act .note.alert { color: var(--destructive); }
+.win.narrow .tile svg { height: 56px; }
+.win.narrow .act { grid-template-columns: 44px minmax(0,1fr) auto 112px 14px; gap: 10px; }
+.win.narrow .act > svg:first-child { width: 44px; height: 34px; }
 .meter { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--ink-5); }
 .meter i { background: var(--ink-1); }
-.time { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; text-align: right; }
-.end { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
-.subnote { padding: 0 0 12px 52px; margin-top: -4px; }
-.subrow { display: flex; gap: 10px; align-items: center; font-size: 13px; padding: 6px 12px; border-radius: 10px; background: var(--muted); }
+.pickrow { display: grid; grid-template-columns: 20px minmax(0,1fr) auto; gap: 14px; align-items: center; min-height: 44px; }
+.pickrow .n { font-family: var(--font-display); font-size: 20px; }
+.pick-box { width: 20px; height: 20px; display: grid; place-items: center; border-radius: var(--radius-bar, 4px); border: 1px solid var(--pick-ink); background: var(--pick-soft); color: var(--pick-ink); }
 .who { font-size: 13px; color: var(--muted-foreground); }
 .set { display: grid; grid-template-columns: 200px minmax(0,1fr); gap: 40px; margin-top: 26px; }
 .win.narrow .set { grid-template-columns: minmax(0,1fr); gap: 0; }

@@ -22,6 +22,41 @@ export const activityQuery = (
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
+export type ActivityTarget = { readonly batchId: string } | { readonly actionId: string };
+
+export const activityTarget = (entry: {
+  readonly actionId: string;
+  readonly batchId?: string | undefined;
+}): ActivityTarget =>
+  entry.batchId === undefined ? { actionId: entry.actionId } : { batchId: entry.batchId };
+
+export const activityDetailPage = (
+  client: RpcClient,
+  target: ActivityTarget,
+  account: string | undefined,
+  cursor: string | undefined,
+) =>
+  client.call("activity.detail", {
+    ...target,
+    ...(account === undefined ? {} : { accountIds: [account] }),
+    ...(cursor === undefined ? {} : { cursor }),
+  });
+
+export const activityDetailQuery = (
+  client: RpcClient,
+  target: ActivityTarget,
+  account: string | undefined,
+) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.activityDetail(
+      "batchId" in target ? target.batchId : target.actionId,
+      account,
+    ),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => activityDetailPage(client, target, account, pageParam),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+
 export const activityStartedQuery = (client: RpcClient, account: string | undefined) =>
   queryOptions({
     queryKey: queryKeys.activityStarted(account),
