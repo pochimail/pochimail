@@ -1,0 +1,42 @@
+name: macOS
+
+# Until the release, the macOS jobs run here, on main after each merge, not in pull requests or the merge queue: GitHub often has no free macOS runner. A failed run shows as a red mark on the commit. Restore them before releasing (docs/release.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# No concurrency group: every merged commit gets its own run and none is cancelled.
+jobs:
+  check-macos:
+    name: check (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check
+
+  package-macos:
+    name: package (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/package
+
+  e2e-macos:
+    name: e2e (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/e2e

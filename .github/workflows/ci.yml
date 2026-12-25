@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-  # GitHub merge queue: every required job below (check, package and e2e x3, eval, osv-scanner) runs for real on merge_group; only the macOS/Windows jobs are skipped, and only on pull_request. There is no push trigger: the queue already ran the identical commit.
+  # GitHub merge queue: every job below runs for real on merge_group; only the Windows jobs are skipped, and only on pull_request. There is no push trigger: the queue already ran the identical commit. The macOS jobs live in macos.yml until the release.
   merge_group:
     types: [checks_requested]
 
@@ -16,23 +16,12 @@ concurrency:
 
 jobs:
   # Required status checks (branch protection), names must stay stable:
-  #   check, package and e2e, each as (ubuntu-latest) (macos-latest) (windows-latest), plus eval and osv-scanner
-  # Pull requests get fast Linux feedback only. macOS and Windows are skipped on pull_request (GitHub treats a skipped required check as passing) and run for real on merge_group, so no PR or merge-queue entry can reach main without the 3-OS gate. Direct pushes by admins are a branch-protection setting (enforce_admins), not covered here.
+  #   check (ubuntu-latest), check (windows-latest), eval and osv-scanner
+  # Pull requests get fast Linux feedback only. Windows is skipped on pull_request (GitHub treats a skipped required check as passing) and runs for real on merge_group, so no PR or merge-queue entry can reach main without the Linux and Windows gate. Direct pushes by admins are a branch-protection setting (enforce_admins), not covered here.
   # These are explicit jobs, not a matrix: a matrix job skipped by a job-level `if` reports the unexpanded name `check (${{ matrix.os }})`, so the required names would never appear and the PR would block. The steps live once, in .github/actions/check.
   check-linux:
     name: check (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/check
-
-  check-macos:
-    name: check (macos-latest)
-    if: github.event_name != 'pull_request'
-    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,22 +40,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/check
 
-  # Unsigned packaging smoke build per OS (brief §5.9); the steps live once, in .github/actions/package. Required checks: package (ubuntu-latest), package (macos-latest), package (windows-latest).
-  # Same shape as `check`: one explicit job per required name, never a matrix. macOS and Windows are skipped on pull_request (a skipped required check counts as passing, so PRs are not blocked) and run for real on merge_group. Every package job runs in parallel with check; on every OS the action only builds when the PR or queue entry touches packaging inputs, otherwise it succeeds without building (documented in the action).
+  # Unsigned packaging smoke build per OS (brief §5.9); the steps live once, in .github/actions/package.
+  # Same shape as `check`: one explicit job per OS, never a matrix. Windows is skipped on pull_request and runs for real on merge_group. Every package job runs in parallel with check; on every OS the action only builds when the PR or queue entry touches packaging inputs, otherwise it succeeds without building (documented in the action).
   package-linux:
     name: package (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/package
-
-  package-macos:
-    name: package (macos-latest)
-    if: github.event_name != 'pull_request'
-    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,22 +63,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/package
 
-  # Electron end-to-end tests (M4-19, ADR 0017); the steps live once, in .github/actions/e2e. Required checks: e2e (ubuntu-latest), e2e (macos-latest), e2e (windows-latest). Same OS policy as `package`: PRs run Linux, the merge queue runs all three.
+  # Electron end-to-end tests (M4-19, ADR 0017); the steps live once, in .github/actions/e2e. Same OS policy as `package`: PRs run Linux, the merge queue adds Windows.
   e2e-linux:
     name: e2e (ubuntu-latest)
     # The Linux runner is pinned: the baselines are rasterised there, and `ubuntu-latest` moves.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/e2e
-
-  e2e-macos:
-    name: e2e (macos-latest)
-    if: github.event_name != 'pull_request'
-    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
