@@ -10,7 +10,7 @@ Run from the repository root, after `pnpm install`. Tests passing is not enough 
 ## Launch
 
 ```sh
-V="${TMPDIR:-/tmp}/pochimail-verify-$(basename "$PWD")"
+V="${TMPDIR:-/tmp}/pochimail-verify-$(printf %s "$PWD" | cksum | cut -d' ' -f1)"
 APP_LANG=en-US   # then fr, ja
 mkdir -p "$V/profile"
 printf '{"mode":"unprotected"}' > "$V/profile/storage-protection.json"
@@ -30,7 +30,7 @@ for i in $(seq 60); do curl -sf "http://127.0.0.1:$(cat "$V/port")/json/list" | 
 Playwright attaches to the running app. For your flow, add clicks such as `await page.getByRole("button", { name: "See who" }).click()`.
 
 ```sh
-V="${TMPDIR:-/tmp}/pochimail-verify-$(basename "$PWD")"
+V="${TMPDIR:-/tmp}/pochimail-verify-$(printf %s "$PWD" | cksum | cut -d' ' -f1)"
 (cd apps/desktop && PORT="$(cat "$V/port")" OUT="$V" ROUTES="overview cleanup documents activity settings" \
 node --input-type=module <<'EOF'
 import { chromium } from "@playwright/test";
@@ -67,7 +67,7 @@ Open the images. Check:
 ## Stop
 
 ```sh
-V="${TMPDIR:-/tmp}/pochimail-verify-$(basename "$PWD")"
+V="${TMPDIR:-/tmp}/pochimail-verify-$(printf %s "$PWD" | cksum | cut -d' ' -f1)"
 pkill -f -- "--user-data-dir=$V/profile"
 ```
 

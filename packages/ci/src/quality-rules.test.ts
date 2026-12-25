@@ -125,4 +125,5 @@ it("allows media and root folders only in their listed places", () => {
 it("allows skills under .claude and nothing else there", () => {
   expect(strayFileProblems([".claude/skills/verify/SKILL.md"])).toEqual([]);
   expect(strayFileProblems([".claude/settings.json"])).toHaveLength(1);
+  expect(strayFileProblems([".claude/skills/verify/run.sh"])).toHaveLength(1);
 });

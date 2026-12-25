@@ -106,6 +106,8 @@ export const README_SECTIONS = [
 export const missingReadmeSections = (readme: string | null): string[] =>
   readme === null ? [...README_SECTIONS] : README_SECTIONS.filter((h) => !readme.includes(h));
 
+const SKILL_FILE = /^\.claude\/skills\/[^/]+\/SKILL\.md$/;
+
 const DOC_BUDGETS: readonly (readonly [pattern: RegExp, maxWords: number])[] = [
   [/^README\.md$/, 300],
   [/^AGENTS\.md$/, 700],
@@ -125,7 +127,7 @@ const DOC_BUDGETS: readonly (readonly [pattern: RegExp, maxWords: number])[] = [
   [/^\.github\/[^/]+\.md$/, 250],
   [/^\.github\/ISSUE_TEMPLATE\/[^/]+\.md$/, 200],
   [/^(apps|packages)\/(?:[^/]+\/)*AGENTS\.md$/, 200],
-  [/^\.claude\/skills\/[^/]+\/SKILL\.md$/, 400],
+  [SKILL_FILE, 400],
 ];
 
 export interface DocFile {
@@ -165,7 +167,7 @@ const ASSETS_BRANCH = "PR screenshots go on an assets/<issue>-<name> branch, not
 export function strayFileProblems(trackedPaths: readonly string[]): string[] {
   const strayDirs = new Set(
     trackedPaths
-      .filter((path) => path.includes("/") && !path.startsWith(`${SKILLS_DIR}/`))
+      .filter((path) => path.includes("/") && !SKILL_FILE.test(path))
       .map((path) => path.slice(0, path.indexOf("/")))
       .filter((dir) => !ROOT_DIRS.has(dir)),
   );
