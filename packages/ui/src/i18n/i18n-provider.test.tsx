@@ -60,6 +60,7 @@ it("keeps the global locale in step with the provider", () => {
     </I18nProvider>,
   );
   expect(getLocale()).toBe("ja");
+  expect(document.documentElement.lang).toBe("ja");
 });
 
 // Guards: stories and tests that render a component without a provider going blank or throwing.

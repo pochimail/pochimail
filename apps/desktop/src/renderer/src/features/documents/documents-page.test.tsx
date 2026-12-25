@@ -512,7 +512,7 @@ describe("documents screen", () => {
     expect(screen.getByText(/1 saved file is safe where it was\./u)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Invoices 3/u })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Save all/u })).toBeNull();
-    const held = await screen.findAllByRole("button", { name: "Waiting · 2" });
+    const held = await screen.findAllByRole("button", { name: "2 waiting" });
     for (const button of held) expect((button as HTMLButtonElement).disabled).toBe(true);
     await user.click(screen.getAllByRole("button", { name: "Choose again…" })[0] as HTMLElement);
     expect(chosen).toEqual([{ kind: "invoice" }]);

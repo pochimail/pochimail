@@ -18,7 +18,7 @@ export const modelsMessages = {
   fr: {
     "models.title": { text: "Pochi prépare son cerveau", params: [] },
     "models.hint": {
-      text: "Cela se fait une seule fois, en arrière-plan. En attendant, Pochi organise déjà vos emails avec des règles simples.",
+      text: "Une seule fois, en arrière-plan. En attendant, Pochi trie déjà vos e-mails avec des règles simples.",
       params: [],
     },
     "models.left.gb": { text: "Encore {size, number} Go", params: ["size"] },
@@ -28,7 +28,7 @@ export const modelsMessages = {
     "models.eta.many": { text: "Environ {minutes, number} minutes", params: ["minutes"] },
     "models.verifying": { text: "Vérification du téléchargement", params: [] },
     "models.paused": {
-      text: "En pause tant que vous êtes hors ligne. Il reprend tout seul.",
+      text: "En pause tant que vous êtes hors ligne. Le téléchargement reprendra tout seul.",
       params: [],
     },
     "models.failed": { text: "Le téléchargement n’a pas abouti.", params: [] },
@@ -37,17 +37,17 @@ export const modelsMessages = {
   ja: {
     "models.title": { text: "Pochiの頭脳を準備しています", params: [] },
     "models.hint": {
-      text: "この準備は一度だけ、バックグラウンドで行われます。その間もPochiは簡単なルールでメールを整理します。",
+      text: "準備は最初の一度だけ、バックグラウンドで行います。その間もPochiは簡単なルールでメールを整理します。",
       params: [],
     },
-    "models.left.gb": { text: "残り{size, number} GB", params: ["size"] },
-    "models.left.mb": { text: "残り{size, number} MB", params: ["size"] },
+    "models.left.gb": { text: "残り{size, number}GB", params: ["size"] },
+    "models.left.mb": { text: "残り{size, number}MB", params: ["size"] },
     "models.eta.soon": { text: "1分未満", params: [] },
     "models.eta.few": { text: "数分", params: [] },
     "models.eta.many": { text: "約{minutes, number}分", params: ["minutes"] },
     "models.verifying": { text: "ダウンロードを確認しています", params: [] },
     "models.paused": { text: "オフラインのため一時停止中です。自動で再開します。", params: [] },
     "models.failed": { text: "ダウンロードが完了しませんでした。", params: [] },
-    "models.retry": { text: "もう一度試す", params: [] },
+    "models.retry": { text: "再試行", params: [] },
   },
 };

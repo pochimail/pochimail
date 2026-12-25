@@ -3,10 +3,10 @@ import type { SiteKey } from "./en.ts";
 export const ja: Readonly<Record<SiteKey, string>> = {
   "meta.home.title": "Pochimail：メールのためのプライベートなアシスタント",
   "meta.home.description":
-    "Pochimailは、複数のメールボックスの全体像を示し、整理を提案する無料のオープンソースアシスタントです。メールがお使いのコンピューターの外へ出ることはありません。",
+    "Pochimailは、複数のメールボックスの全体像を示し、整理を提案する無料のオープンソースのアシスタントです。メールがお使いのパソコンの外へ出ることはありません。",
   "meta.privacy.title": "プライバシーポリシー | Pochimail",
   "meta.privacy.description":
-    "Pochimailがデータをどう扱うか：すべてお使いのコンピューター上に留まります。Google APIサービスの限定的使用に関する声明を含みます。",
+    "Pochimailがデータをどう扱うか：すべてお使いのパソコン上に留まります。Google APIサービスの限定的使用に関する声明を含みます。",
   "nav.skip": "本文へスキップ",
   "nav.main": "メイン",
   "nav.language": "言語",
@@ -19,16 +19,15 @@ export const ja: Readonly<Record<SiteKey, string>> = {
     "このサイトはCookieを使用せず、サードパーティのスクリプト、フォント、トラッカーを読み込みません。GitHub Pagesでホストされています。",
   "home.lead":
     "すでにお持ちのメールアカウントのためのプライベートなアシスタントです。メールボックスの全体像を示し、大切なものを知らせ、整理を提案し、重要な書類を保存します。",
-  "home.promiseLine": "**メールがお使いのコンピューターの外へ出ることはありません。**",
+  "home.promiseLine": "**メールがお使いのパソコンの外へ出ることはありません。**",
   "home.mascotAlt": "Pochimailのアシスタント、Pochi：小さなぬいぐるみの封筒",
   "home.promise.title": "プライバシーの約束",
-  "home.promise.1":
-    "**メールはこのコンピューターに留まります。** Pochimailのサーバーはありません。",
+  "home.promise.1": "**メールはこのパソコンに留まります。** Pochimailのサーバーはありません。",
   "home.promise.2":
     "**AIはローカルのみ。** モデルはお使いのデバイス上で動作し、一度だけダウンロードしてチェックサムで検証します。",
   "home.promise.3": "**テレメトリーなし**、クラッシュレポートもありません。",
   "home.promise.4":
-    "**決めるのはあなたです。** 自動運転をオンにしない限り、承認なしに何も変わりません。自動運転は確度が高くリスクの低い操作だけを行い、あとでお知らせします。",
+    "**決めるのはあなたです。** オートパイロットをオンにしない限り、承認なしに何も変わりません。オートパイロットは確度が高くリスクの低い操作だけを行い、あとでお知らせします。",
   "home.promise.5":
     "**メールの内容は保存しません**：保存するのはID、日付、件数、Pochimailが行ったことだけです。",
   "home.promise.details":

@@ -10,7 +10,7 @@ export const whatsNewMessages = {
   fr: {
     "new.badge": { text: "+{count, number}", params: ["count"] },
     "new.toast": {
-      text: "Vérification terminée : {count, plural, one {# nouvel email} other {# nouveaux emails}}",
+      text: "Analyse terminée : {count, plural, one {# nouvel e-mail} other {# nouveaux e-mails}}",
       params: ["count"],
     },
     "new.toastAction": { text: "Voir les nouveautés", params: [] },

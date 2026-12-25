@@ -84,11 +84,11 @@ export const activityMessages = {
   },
   fr: {
     "activity.leftAndArchived.title": {
-      text: "{senders, plural, one {# désabonnement} other {# désabonnements}}, {count, plural, one {# email archivé} other {# emails archivés}}",
+      text: "{senders, plural, one {# désabonnement} other {# désabonnements}}, {count, plural, one {# e-mail archivé} other {# e-mails archivés}}",
       params: ["senders", "count"],
     },
     "activity.leftAndTrashed.title": {
-      text: "{senders, plural, one {# désabonnement} other {# désabonnements}}, {count, plural, one {# email mis} other {# emails mis}} à la corbeille",
+      text: "{senders, plural, one {# désabonnement} other {# désabonnements}}, {count, plural, one {# e-mail mis à la corbeille} other {# e-mails mis à la corbeille}}",
       params: ["senders", "count"],
     },
     "activity.accounts": {
@@ -102,22 +102,22 @@ export const activityMessages = {
     "activity.filter.look": { text: "À vérifier", params: [] },
     "activity.filter.empty": { text: "Rien ici pour l’instant.", params: [] },
     "activity.days.caption": {
-      text: "{count, plural, one {# email modifié} other {# emails modifiés}} en 30 jours",
+      text: "{count, plural, one {# e-mail modifié} other {# e-mails modifiés}} en 30 jours",
       params: ["count"],
     },
     "activity.days.day": {
-      text: "{count, plural, one {# email} other {# emails}}",
+      text: "{count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
     },
-    "activity.intro": { text: "La corbeille se vide après environ 30 jours.", params: [] },
+    "activity.intro": { text: "La corbeille est vidée au bout d’environ 30 jours.", params: [] },
     "activity.today": { text: "Aujourd’hui", params: [] },
     "activity.yesterday": { text: "Hier", params: [] },
     "activity.archived.title": {
-      text: "{count, plural, one {# email archivé} other {# emails archivés}}",
+      text: "{count, plural, one {# e-mail archivé} other {# e-mails archivés}}",
       params: ["count"],
     },
     "activity.trash.title": {
-      text: "{count, plural, one {# email déplacé} other {# emails déplacés}} dans la corbeille",
+      text: "{count, plural, one {# e-mail mis à la corbeille} other {# e-mails mis à la corbeille}}",
       params: ["count"],
     },
     "activity.unsubscribe.title": {
@@ -125,39 +125,39 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.restored.title": {
-      text: "{count, plural, one {# email remis} other {# emails remis}} en place",
+      text: "{count, plural, one {# e-mail restauré} other {# e-mails restaurés}}",
       params: ["count"],
     },
     "activity.other.title": {
-      text: "{count, plural, one {# email modifié} other {# emails modifiés}}",
+      text: "{count, plural, one {# e-mail modifié} other {# e-mails modifiés}}",
       params: ["count"],
     },
     "activity.failed.title": {
-      text: "Impossible de modifier {count, plural, one {# email} other {# emails}}",
+      text: "Impossible de modifier {count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "Non confirmé. Vérifiez vos emails et réessayez dans Nettoyer.",
+      text: "Non confirmé. Vérifiez vos e-mails, puis réessayez dans Nettoyage.",
       params: [],
     },
     "activity.partial.title": {
-      text: "{changed, number} sur {count, plural, one {# email modifié} other {# emails modifiés}}",
+      text: "{changed, number} sur {count, plural, one {# e-mail modifié} other {# e-mails modifiés}}",
       params: ["changed", "count"],
     },
     "activity.partial.detail": {
-      text: "{rest, number} inchangés. Annuler rétablit les {changed, number} modifiés.",
+      text: "E-mails inchangés : {rest, number}. Annuler rétablit les {changed, number} modifiés.",
       params: ["rest", "changed"],
     },
     "activity.undoFailed.detail": {
-      text: "L’annulation n’est pas allée au bout : certains emails ne sont peut-être pas revenus. Réessayez Annuler.",
+      text: "L’annulation est incomplète : certains e-mails ne sont peut-être pas revenus. Cliquez de nouveau sur Annuler.",
       params: [],
     },
     "activity.refused.title": {
-      text: "{count, plural, one {# email laissé} other {# emails laissés}} tel quel",
+      text: "{count, plural, one {# e-mail laissé en place} other {# e-mails laissés en place}}",
       params: ["count"],
     },
     "activity.refused.detail": {
-      text: "Votre accord est requis, ou ils sont protégés.",
+      text: "Votre accord est nécessaire, ou l’e-mail est protégé.",
       params: [],
     },
     "activity.undone": { text: "Annulé", params: [] },
@@ -165,19 +165,19 @@ export const activityMessages = {
     "activity.undoUnavailable": { text: "Annulation indisponible", params: [] },
     "activity.undoFailed": { text: "Je n’ai pas pu annuler. Réessayez plus tard.", params: [] },
     "activity.loading": { text: "Chargement de votre activité", params: [] },
-    "activity.error.title": { text: "L’activité n’a pas pu se charger", params: [] },
+    "activity.error.title": { text: "L’activité n’a pas pu être chargée", params: [] },
     "activity.more": { text: "Afficher plus", params: [] },
   },
   ja: {
     "activity.leftAndArchived.title": {
-      text: "送信者{senders, number}件の配信を停止し、{count, number}件をアーカイブ",
+      text: "{senders, number}件の配信を停止し、{count, number}件をアーカイブしました",
       params: ["senders", "count"],
     },
     "activity.leftAndTrashed.title": {
-      text: "送信者{senders, number}件の配信を停止し、{count, number}件をゴミ箱に移動",
+      text: "{senders, number}件の配信を停止し、{count, number}件をゴミ箱へ移動しました",
       params: ["senders", "count"],
     },
-    "activity.accounts": { text: "{count, plural, other {#アカウント}}", params: ["count"] },
+    "activity.accounts": { text: "{count, plural, other {アカウント#件}}", params: ["count"] },
     "activity.undoCount": { text: "{count, number}件を元に戻す", params: ["count"] },
     "activity.filter.label": { text: "表示", params: [] },
     "activity.filter.all": { text: "すべて", params: [] },
@@ -197,11 +197,11 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.trash.title": {
-      text: "{count, plural, other {#件のメールをゴミ箱に移動しました}}",
+      text: "{count, plural, other {#件のメールをゴミ箱へ移動しました}}",
       params: ["count"],
     },
     "activity.unsubscribe.title": {
-      text: "{count, plural, other {#件の送信元}}の配信を停止しました",
+      text: "{count, plural, other {#件の送信元の配信を停止しました}}",
       params: ["count"],
     },
     "activity.restored.title": {
@@ -217,7 +217,7 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.failed.detail": {
-      text: "確認できませんでした。メールを確認し、「整理」でもう一度お試しください。",
+      text: "確認できませんでした。メールを確認して、「整理」からもう一度お試しください。",
       params: [],
     },
     "activity.partial.title": {
@@ -241,11 +241,11 @@ export const activityMessages = {
     "activity.cantUndo": { text: "元に戻せません", params: [] },
     "activity.undoUnavailable": { text: "元に戻せなくなりました", params: [] },
     "activity.undoFailed": {
-      text: "元に戻せませんでした。後でもう一度お試しください。",
+      text: "元に戻せませんでした。しばらくしてからもう一度お試しください。",
       params: [],
     },
     "activity.loading": { text: "アクティビティを読み込み中", params: [] },
     "activity.error.title": { text: "アクティビティを読み込めませんでした", params: [] },
-    "activity.more": { text: "もっと見る", params: [] },
+    "activity.more": { text: "さらに表示", params: [] },
   },
 } as const;

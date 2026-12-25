@@ -137,7 +137,7 @@ describe("required states (brief §6)", () => {
   it("renders French and Japanese copy from the catalog (guards a hard-coded English state)", () => {
     setLocale("fr");
     render(<RateLimitState provider="Google" minutes={1} onAction={() => {}} />);
-    expect(screen.getByRole("status", { name: "Google me ralentit" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Google limite mon rythme" })).toBeTruthy();
     cleanup();
     setLocale("ja");
     render(<EmptyCategoryState onAction={() => {}} />);

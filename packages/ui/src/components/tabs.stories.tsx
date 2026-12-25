@@ -33,7 +33,7 @@ export const Light: Story = {};
 export const Dark: Story = { decorators: [darkDecorator] };
 export const LongFrench: Story = {
   decorators: [narrowDecorator],
-  render: () => <Example first="Aujourd’hui" second="Votre boîte mail" />,
+  render: () => <Example first="Aujourd’hui" second="Votre boîte de messagerie" />,
 };
 export const LongJapanese: Story = {
   decorators: [narrowDecorator],

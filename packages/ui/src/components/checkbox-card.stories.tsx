@@ -33,6 +33,6 @@ export const LongJapanese: Story = {
   decorators: [narrowDecorator],
   args: {
     title: "大切なメールを見逃さない",
-    description: "返信を待っている人、期限、重要な送信者のメールを知らせます。",
+    description: "返信を待っている人、期限、重要な送信元のメールを知らせます。",
   },
 };

@@ -57,19 +57,19 @@ export const sectionPlanMessages = {
     "section.panel.decide": { text: "Que faire de cet expéditeur", params: [] },
     "section.panel.gmail": { text: "Ouvrir dans Gmail", params: [] },
     "section.panel.gmailFailed": { text: "Je n’ai pas pu ouvrir Gmail.", params: [] },
-    "section.panel.weekly": { text: "Emails par semaine, 6 derniers mois", params: [] },
+    "section.panel.weekly": { text: "E-mails par semaine sur 6 mois", params: [] },
     "section.panel.weeksAgo": {
       text: "{count, plural, =0 {Cette semaine} one {Il y a # semaine} other {Il y a # semaines}}",
       params: ["count"],
     },
     "section.protected.confirm": {
-      text: "Contient des emails protégés. Les {count, plural, one {# email} other {# emails}} seront sélectionnés.",
+      text: "La sélection contient des e-mails protégés : {count, plural, one {# e-mail sera sélectionné} other {# e-mails seront sélectionnés}}.",
       params: ["count"],
     },
-    "section.protected.pick": { text: "Le choisir quand même", params: [] },
+    "section.protected.pick": { text: "Sélectionner quand même", params: [] },
     "section.plan.label": { text: "Votre plan", params: [] },
     "section.plan.failed": {
-      text: "Je n’ai pas pu compter ce plan, donc rien ne se lance encore.",
+      text: "Je n’ai pas pu calculer ce plan, donc rien n’est lancé.",
       params: [],
     },
     "section.plan.senders": {
@@ -78,74 +78,74 @@ export const sectionPlanMessages = {
     },
     "section.plan.frees": { text: "libère {size}", params: ["size"] },
     "section.plan.moving": {
-      text: "{moved, number} emails déplacés sur {total, number}…",
+      text: "Déplacement des e-mails : {moved, number} sur {total, number}…",
       params: ["moved", "total"],
     },
     "section.plan.progress": { text: "Progression", params: [] },
     "section.done": {
-      text: "Fait : {moved, plural, one {# email déplacé} other {# emails déplacés}}{unsubscribed, plural, =0 {} one {, désabonné de # expéditeur} other {, désabonné de # expéditeurs}}.",
+      text: "Terminé : {moved, plural, one {# e-mail déplacé} other {# e-mails déplacés}}{unsubscribed, plural, =0 {} one {, désabonnement de # expéditeur} other {, désabonnement de # expéditeurs}}.",
       params: ["moved", "unsubscribed"],
     },
     "section.done.left": {
-      text: "{count, plural, one {# email laissé} other {# emails laissés}} tel quel : protégé ou non modifié.",
+      text: "{count, plural, one {# e-mail laissé en place : protégé ou non modifié.} other {# e-mails laissés en place : protégés ou non modifiés.}}",
       params: ["count"],
     },
     "section.undo": { text: "Annuler", params: [] },
     "section.undone": {
-      text: "Annulé : {moved, plural, one {# email est revenu à sa place} other {# emails sont revenus à leur place}}.{unsubscribed, plural, =0 {} one { Vous restez désabonné de # expéditeur.} other { Vous restez désabonné de # expéditeurs.}}",
+      text: "Action annulée : {moved, plural, one {# e-mail est revenu à sa place} other {# e-mails sont revenus à leur place}}.{unsubscribed, plural, =0 {} one { Vous restez désabonné de # expéditeur.} other { Vous restez désabonné de # expéditeurs.}}",
       params: ["moved", "unsubscribed"],
     },
     "section.undo.partly": {
-      text: "Je n’ai pas pu tout annuler. Activité montre ce qui a changé.",
+      text: "Je n’ai pas pu tout annuler. L’activité indique ce qui a changé.",
       params: [],
     },
     "section.sender.none": {
-      text: "J’ai laissé les emails de cet expéditeur tels quels : ils sont protégés.",
+      text: "Les e-mails de cet expéditeur sont protégés, je n’y ai pas touché.",
       params: [],
     },
     "section.sender.queued": {
-      text: "J’ajouterai {count, plural, one {# email} other {# emails}} au sujet dès que la connexion reviendra.",
+      text: "J’ajouterai {count, plural, one {# e-mail} other {# e-mails}} au sujet au retour de la connexion.",
       params: ["count"],
     },
   },
   ja: {
     "section.panel.close": { text: "閉じる", params: [] },
-    "section.panel.decide": { text: "この送信者をどうするか", params: [] },
+    "section.panel.decide": { text: "この送信元の扱い", params: [] },
     "section.panel.gmail": { text: "Gmailで開く", params: [] },
     "section.panel.gmailFailed": { text: "Gmailを開けませんでした。", params: [] },
-    "section.panel.weekly": { text: "週ごとのメール、過去6か月", params: [] },
+    "section.panel.weekly": { text: "週ごとのメール数（過去6か月）", params: [] },
     "section.panel.weeksAgo": {
       text: "{count, plural, =0 {今週} other {#週間前}}",
       params: ["count"],
     },
     "section.protected.confirm": {
-      text: "保護されたメールが含まれます。{count, number}件すべてが選択されます。",
+      text: "保護中のメールが含まれています。{count, number}件すべてが選択されます。",
       params: ["count"],
     },
-    "section.protected.pick": { text: "それでも選ぶ", params: [] },
+    "section.protected.pick": { text: "それでも選択", params: [] },
     "section.plan.label": { text: "プラン", params: [] },
     "section.plan.failed": {
-      text: "このプランを数えられなかったため、まだ何も実行しません。",
+      text: "プランの件数を集計できなかったため、まだ何も実行していません。",
       params: [],
     },
-    "section.plan.senders": { text: "{count, number}人の送信者", params: ["count"] },
-    "section.plan.frees": { text: "{size}を解放", params: ["size"] },
+    "section.plan.senders": { text: "送信元{count, number}件", params: ["count"] },
+    "section.plan.frees": { text: "{size}の空き容量", params: ["size"] },
     "section.plan.moving": {
-      text: "{total, number}件中{moved, number}件を移動中…",
+      text: "{total, number}件中{moved, number}件のメールを移動中…",
       params: ["moved", "total"],
     },
     "section.plan.progress": { text: "進行状況", params: [] },
     "section.done": {
-      text: "完了：{moved, number}件を移動しました{unsubscribed, plural, =0 {} other {、#人の配信を停止しました}}。",
+      text: "完了：{moved, number}件のメールを移動しました{unsubscribed, plural, =0 {} other {（#件の送信元の配信を停止）}}。",
       params: ["moved", "unsubscribed"],
     },
     "section.done.left": {
-      text: "{count, number}件はそのままです：保護されているか変更できませんでした。",
+      text: "{count, number}件は保護中または変更できないため、そのままです。",
       params: ["count"],
     },
     "section.undo": { text: "元に戻す", params: [] },
     "section.undone": {
-      text: "元に戻しました：{moved, number}件は元の場所にあります。{unsubscribed, plural, =0 {} other {#人の送信者の配信停止はそのままです。}}",
+      text: "元に戻しました：{moved, number}件は元の場所にあります。{unsubscribed, plural, =0 {} other {#件の送信元の配信停止はそのままです。}}",
       params: ["moved", "unsubscribed"],
     },
     "section.undo.partly": {
@@ -153,7 +153,7 @@ export const sectionPlanMessages = {
       params: [],
     },
     "section.sender.none": {
-      text: "この送信者のメールは保護されているため、そのままにしました。",
+      text: "この送信元のメールは保護されているため、そのままにしました。",
       params: [],
     },
     "section.sender.queued": {

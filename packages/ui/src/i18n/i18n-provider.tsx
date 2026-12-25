@@ -11,7 +11,10 @@ export function I18nProvider({
   readonly locale: UserLocale;
   readonly children: ReactNode;
 }) {
-  useLayoutEffect(() => setLocale(locale), [locale]);
+  useLayoutEffect(() => {
+    setLocale(locale);
+    document.documentElement.lang = locale;
+  }, [locale]);
   return <LocaleContext value={locale}>{children}</LocaleContext>;
 }
 

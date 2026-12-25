@@ -54,24 +54,24 @@ export const sectionConfirmMessages = {
   fr: {
     "section.impact.summary": { text: "Ce qui part et ce qui reste", params: [] },
     "section.impact.leave": { text: "quittent la boîte de réception", params: [] },
-    "section.impact.trash": { text: "vont à la corbeille", params: [] },
+    "section.impact.trash": { text: "vont dans la corbeille", params: [] },
     "section.impact.stay": { text: "restent", params: [] },
     "section.impact.undo": { text: "Annulation possible pendant {days}", params: ["days"] },
     "section.impact.undo.days": { text: "30 jours", params: [] },
     "section.act.archive": {
-      text: "Archiver {count, plural, one {# email} other {# emails}}",
+      text: "Archiver {count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
     },
     "section.act.archive.title": {
-      text: "Archiver {count, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
+      text: "Archiver {count, plural, one {# e-mail} other {# e-mails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["count", "senders"],
     },
     "section.act.unsubscribe": {
-      text: "Se désabonner et archiver {count, plural, one {# email} other {# emails}}",
+      text: "Se désabonner et archiver {count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
     },
     "section.act.unsubscribe.title": {
-      text: "Se désabonner et archiver {count, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
+      text: "Se désabonner et archiver {count, plural, one {# e-mail} other {# e-mails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["count", "senders"],
     },
     "section.act.unsubscribeOnly": {
@@ -79,19 +79,19 @@ export const sectionConfirmMessages = {
       params: ["senders"],
     },
     "section.act.trash": {
-      text: "Mettre {count, plural, one {# email} other {# emails}} à la corbeille",
+      text: "Mettre {count, plural, one {# e-mail} other {# e-mails}} à la corbeille",
       params: ["count"],
     },
     "section.act.trash.title": {
-      text: "Mettre {count, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}} à la corbeille",
+      text: "Mettre à la corbeille {count, plural, one {# e-mail} other {# e-mails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["count", "senders"],
     },
     "section.act.mixed": {
-      text: "Ranger {count, plural, one {# email} other {# emails}}",
+      text: "Nettoyer {count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
     },
     "section.act.mixed.title": {
-      text: "Ranger {count, plural, one {# email} other {# emails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
+      text: "Nettoyer {count, plural, one {# e-mail} other {# e-mails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
       params: ["count", "senders"],
     },
     "section.act.keep": {
@@ -99,23 +99,23 @@ export const sectionConfirmMessages = {
       params: ["senders"],
     },
     "section.confirm.unsubscribe": {
-      text: "Je vous désabonne de {count, plural, one {# expéditeur} other {# expéditeurs}}. Cette partie est irréversible.",
+      text: "Je vais vous désabonner de {count, plural, one {# expéditeur} other {# expéditeurs}}. Cette opération est irréversible.",
       params: ["count"],
     },
   },
   ja: {
-    "section.impact.summary": { text: "移るものと残るもの", params: [] },
+    "section.impact.summary": { text: "移動するものと残るもの", params: [] },
     "section.impact.leave": { text: "受信トレイから移動", params: [] },
-    "section.impact.trash": { text: "ゴミ箱へ", params: [] },
-    "section.impact.stay": { text: "残る", params: [] },
-    "section.impact.undo": { text: "{days}間は元に戻せます", params: ["days"] },
+    "section.impact.trash": { text: "ゴミ箱へ移動", params: [] },
+    "section.impact.stay": { text: "そのまま", params: [] },
+    "section.impact.undo": { text: "{days}は元に戻せます", params: ["days"] },
     "section.impact.undo.days": { text: "30日間", params: [] },
     "section.act.archive": {
       text: "{count, number}件のメールをアーカイブ",
       params: ["count"],
     },
     "section.act.archive.title": {
-      text: "{senders, number}人の送信者の{count, number}件のメールをアーカイブ",
+      text: "{senders, number}件の送信元のメール{count, number}件をアーカイブ",
       params: ["count", "senders"],
     },
     "section.act.unsubscribe": {
@@ -123,11 +123,11 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.unsubscribe.title": {
-      text: "配信を停止し、{senders, number}人の送信者の{count, number}件のメールをアーカイブ",
+      text: "{senders, number}件の送信元の配信を停止し、メール{count, number}件をアーカイブ",
       params: ["count", "senders"],
     },
     "section.act.unsubscribeOnly": {
-      text: "{senders, number}人の送信者の配信を停止",
+      text: "{senders, number}件の送信元の配信を停止",
       params: ["senders"],
     },
     "section.act.trash": {
@@ -135,7 +135,7 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.trash.title": {
-      text: "{senders, number}人の送信者の{count, number}件のメールをゴミ箱へ移動",
+      text: "{senders, number}件の送信元のメール{count, number}件をゴミ箱へ移動",
       params: ["count", "senders"],
     },
     "section.act.mixed": {
@@ -143,15 +143,15 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.mixed.title": {
-      text: "{senders, number}人の送信者の{count, number}件のメールを整理",
+      text: "{senders, number}件の送信元のメール{count, number}件を整理",
       params: ["count", "senders"],
     },
     "section.act.keep": {
-      text: "{senders, number}人の送信者を残す",
+      text: "{senders, number}件の送信元を残す",
       params: ["senders"],
     },
     "section.confirm.unsubscribe": {
-      text: "{count, number}人の送信者の配信を停止します。この部分は元に戻せません。",
+      text: "{count, number}件の送信元の配信を停止します。この操作は元に戻せません。",
       params: ["count"],
     },
   },

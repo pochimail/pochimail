@@ -140,7 +140,7 @@ function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"h2">) 
     <h2
       data-slot="sidebar-group-label"
       className={cn(
-        "px-2 pt-1 pb-1 @min-desktop:[@media(max-height:45rem)]:pt-0 font-semibold text-overline text-muted-foreground uppercase tracking-overline @max-desktop:hidden",
+        "px-2 pt-1 pb-1 @min-desktop:[@media(max-height:45rem)]:pt-0 font-semibold text-overline text-muted-foreground @max-desktop:hidden",
         className,
       )}
       {...props}

@@ -20,23 +20,23 @@ export const policyFr: Policy = [
     title: "Où vos données sont traitées",
     blocks: [
       {
-        p: "Pochimail lit et trie vos e-mails sur votre propre ordinateur, avec des modèles qui tournent sur cet ordinateur. Le projet n’exploite aucun serveur qui reçoive vos e-mails, les détails de vos comptes ou votre usage. L’app ne contacte que ces services, directement depuis votre ordinateur :",
+        p: "Pochimail lit et trie vos e-mails sur votre propre ordinateur, avec des modèles qui tournent sur cet ordinateur. Le projet n’exploite aucun serveur qui reçoive vos e-mails, les détails de vos comptes ou votre usage. L’application ne contacte que ces services, directement depuis votre ordinateur :",
       },
       {
         ul: [
           "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
-          "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte mail. S’il existe une version plus récente, l’app vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
-          "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte mail.",
+          "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte de messagerie. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
+          "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte de messagerie.",
         ],
       },
       {
-        p: "Comme pour tout site web ou téléchargement, GitHub et Hugging Face voient votre adresse IP lorsque vous les contactez. Ils ne reçoivent rien de votre boîte mail.",
+        p: "Comme pour tout site web ou téléchargement, GitHub et Hugging Face voient votre adresse IP lorsque vous les contactez. Ils ne reçoivent rien de votre boîte de messagerie.",
       },
     ],
   },
   {
     id: "google-data",
-    title: "Les données Google auxquelles l’app accède, et pourquoi",
+    title: "Les données Google auxquelles l’application accède, et pourquoi",
     blocks: [
       {
         p: "Vous connectez un compte Gmail via la page de connexion de Google, dans votre propre navigateur. Pochimail ne voit jamais votre mot de passe Google. Elle demande l’accès par étapes, et seulement autant que la fonction choisie l’exige.",
@@ -69,7 +69,7 @@ export const policyFr: Policy = [
         },
       },
       {
-        p: "Pochimail ne demande jamais l’autorisation de supprimer définitivement des e-mails ni un accès complet à votre boîte mail.",
+        p: "Pochimail ne demande jamais l’autorisation de supprimer définitivement des e-mails ni un accès complet à votre boîte de messagerie.",
       },
     ],
   },
@@ -85,7 +85,7 @@ export const policyFr: Policy = [
         ],
       },
       {
-        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’app le récupère auprès de Gmail à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
+        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de Gmail à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
       },
       {
         p: "La base de données locale est chiffrée. Sa clé est conservée dans le stockage sécurisé de votre système d’exploitation.",
@@ -106,7 +106,7 @@ export const policyFr: Policy = [
     title: "Modèles locaux et apprentissage",
     blocks: [
       {
-        p: "Pochimail trie les e-mails avec des règles et de petits modèles d’IA qui tournent sur votre ordinateur. Vos e-mails, et tout ce qui en est dérivé, ne quittent jamais l’appareil. **Les données d’utilisateur Google ne servent pas à développer, améliorer ni entraîner un modèle d’IA ou d’apprentissage automatique généraliste.** L’app n’apprend que de vos propres corrections, et garde ce qu’elle apprend sur votre ordinateur sous forme de règles liées à une empreinte d’expéditeur et à une catégorie.",
+        p: "Pochimail trie les e-mails avec des règles et de petits modèles d’IA qui tournent sur votre ordinateur. Vos e-mails, et tout ce qui en est dérivé, ne quittent jamais l’appareil. **Les données d’utilisateur Google ne servent pas à développer, améliorer ni entraîner un modèle d’IA ou d’apprentissage automatique généraliste.** L’application n’apprend que de vos propres corrections, et garde ce qu’elle apprend sur votre ordinateur sous forme de règles liées à une empreinte d’expéditeur et à une catégorie.",
       },
     ],
   },
@@ -137,9 +137,9 @@ export const policyFr: Policy = [
     blocks: [
       {
         ul: [
-          "**Dans Pochimail :** utilisez *Supprimer le compte*. Cela révoque l’accès chez Google et supprime les jetons et les données locales de ce compte. Les documents enregistrés restent dans le dossier que vous avez choisi.",
+          "**Dans Pochimail :** utilisez *Retirer le compte*. Cela révoque l’accès chez Google et supprime les jetons et les données locales de ce compte. Les documents enregistrés restent dans le dossier que vous avez choisi.",
           "**Chez Google :** ouvrez la [page des autorisations de votre compte Google](https://myaccount.google.com/permissions), choisissez Pochimail et retirez son accès.",
-          "**Tout sur cet ordinateur :** supprimez chaque compte dans l’app, puis effacez le dossier de données de Pochimail (un désinstalleur peut le laisser) et les dossiers où vous avez enregistré des documents, si vous voulez aussi les supprimer.",
+          "**Tout sur cet ordinateur :** retirez chaque compte dans l’application, puis effacez le dossier de données de Pochimail (un désinstalleur peut le laisser) et les dossiers où vous avez enregistré des documents, si vous voulez aussi les supprimer.",
         ],
       },
       {

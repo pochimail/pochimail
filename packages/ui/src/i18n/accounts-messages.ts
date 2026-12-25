@@ -36,22 +36,22 @@ export const accountsMessages = {
     "accounts.provider.google": { text: "Gmail", params: [] },
     "accounts.provider.microsoft": { text: "Outlook", params: [] },
     "accounts.needsReauth": { text: "Déconnecté", params: [] },
-    "accounts.reconnect": { text: "Reconnecter", params: [] },
-    "accounts.remove": { text: "Supprimer", params: [] },
-    "accounts.remove.title": { text: "Supprimer {address} ?", params: ["address"] },
+    "accounts.reconnect": { text: "Se reconnecter", params: [] },
+    "accounts.remove": { text: "Retirer", params: [] },
+    "accounts.remove.title": { text: "Retirer {address} ?", params: ["address"] },
     "accounts.remove.body": {
-      text: "Pochimail révoque son accès et supprime ce qu’il a gardé de ce compte sur cet appareil ({device}). Vos emails et fichiers enregistrés restent.",
+      text: "Pochimail révoque son accès et supprime ce qu’il a enregistré pour ce compte sur cet {device}. Vos e-mails et les fichiers enregistrés sont conservés.",
       params: ["device"],
     },
-    "accounts.remove.confirm": { text: "Supprimer le compte", params: [] },
+    "accounts.remove.confirm": { text: "Retirer le compte", params: [] },
     "accounts.remove.cancel": { text: "Garder le compte", params: [] },
     "accounts.remove.failed": {
-      text: "Je n’ai pas pu supprimer ce compte. Rien n’a été modifié.",
+      text: "Je n’ai pas pu retirer ce compte. Rien n’a été modifié.",
       params: [],
     },
     "accounts.removed": { text: "{address} a été retiré.", params: ["address"] },
     "accounts.removed.notRevoked": {
-      text: "J’ai supprimé {address}. {provider} peut encore lister Pochimail parmi ses applications connectées : vous pouvez l’y retirer.",
+      text: "J’ai retiré {address}. {provider} affiche peut-être encore Pochimail parmi les applications connectées : vous pouvez l’y retirer.",
       params: ["address", "provider"],
     },
     "reconnect.failed": {
@@ -59,7 +59,7 @@ export const accountsMessages = {
       params: [],
     },
     "reconnect.wrongAccount": {
-      text: "Cette connexion concernait un autre compte. Choisissez celui auquel je n’ai plus accès.",
+      text: "Vous vous êtes connecté avec un autre compte. Choisissez celui auquel je n’ai plus accès.",
       params: [],
     },
   },
@@ -72,7 +72,7 @@ export const accountsMessages = {
     "accounts.remove": { text: "削除", params: [] },
     "accounts.remove.title": { text: "{address}を削除しますか？", params: ["address"] },
     "accounts.remove.body": {
-      text: "Pochimailはアクセス権を取り消し、この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。",
+      text: "Pochimailはアクセス権を取り消し、このアカウントについてこの{device}に保存したデータを削除します。メールと保存したファイルは残ります。",
       params: ["device"],
     },
     "accounts.remove.confirm": { text: "アカウントを削除", params: [] },
@@ -83,7 +83,7 @@ export const accountsMessages = {
     },
     "accounts.removed": { text: "{address}を削除しました。", params: ["address"] },
     "accounts.removed.notRevoked": {
-      text: "{address}を削除しました。{provider}の連携アプリ一覧にPochimailが残っている場合があります。そちらから削除できます。",
+      text: "{address}を削除しました。{provider}の連携アプリ一覧にPochimailが残っている場合は、そこから削除できます。",
       params: ["address", "provider"],
     },
     "reconnect.failed": {
@@ -91,7 +91,7 @@ export const accountsMessages = {
       params: [],
     },
     "reconnect.wrongAccount": {
-      text: "別のアカウントでサインインされました。アクセスできなくなったアカウントを選んでください。",
+      text: "別のアカウントでログインされました。アクセスできなくなったアカウントを選んでください。",
       params: [],
     },
   },

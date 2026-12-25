@@ -34,5 +34,5 @@ it("re-renders a mounted screen when the OS language changes", () => {
     window.dispatchEvent(new Event("languagechange"));
   });
   expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
-  expect(heading.textContent).toBe("ドキュメント");
+  expect(heading.textContent).toBe("書類");
 });
