@@ -1,5 +1,5 @@
-import { Button } from "@pochimail/ui/components/button";
-import { cn } from "@pochimail/ui/lib/utils";
+import { Icon } from "@pochimail/ui/components/icon";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 type RecommendationRowProps = Omit<React.ComponentProps<"li">, "children"> & {
@@ -25,7 +25,7 @@ function RecommendationRow({
     <li
       data-slot="recommendation-row"
       className={cn(
-        "@container grid list-none grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 py-3.5",
+        "@container relative grid list-none grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 -mx-2 px-2 py-3.5 hover:bg-accent",
         size
           ? "@phone:grid-cols-[34px_minmax(0,1fr)_auto_auto]"
           : "@phone:grid-cols-[34px_minmax(0,1fr)_auto]",
@@ -53,15 +53,18 @@ function RecommendationRow({
           {size}
         </span>
       ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
+      <button
+        type="button"
         data-slot="recommendation-review"
-        className="col-start-3 row-start-1 @phone:col-start-auto @phone:row-start-auto"
+        className={cn(
+          "col-start-3 row-start-1 flex items-center gap-1 justify-self-end text-ui font-semibold @phone:col-start-auto @phone:row-start-auto",
+          ROW_ACTION,
+        )}
         onClick={onReview}
       >
         {reviewLabel}
-      </Button>
+        <Icon name="chev" className="size-4" />
+      </button>
     </li>
   );
 }

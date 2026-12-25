@@ -256,6 +256,8 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .xf { transition: opacity 260ms var(--ease-soft); }
 .move { display: grid; grid-template-columns: 6px 38px minmax(0,1fr) auto auto; gap: 14px; align-items: center; padding: 14px 16px 14px 0; border: 1px solid var(--border); border-radius: 14px; margin-top: 10px; overflow: hidden; background: var(--card); box-shadow: var(--lift); }
 .move:hover { background: var(--muted); }
+.go-cue { display: inline-flex; align-items: center; justify-self: end; gap: 4px; font-size: 13px; font-weight: 600; }
+.go-cue.pick { color: var(--pick-ink); }
 .move > .edge { align-self: stretch; margin: -14px 0; }
 .move .fig { font-size: 24px; text-align: right; }
 .move.dashed { border-style: dashed; border-color: var(--ink-3); box-shadow: none; }

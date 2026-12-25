@@ -3,7 +3,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useId } from "react";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
@@ -68,7 +68,7 @@ function Row({
           aria-label={t(`documents.row.open.${opening.target}`, { sender })}
           aria-describedby={`${dateId} ${statusId}`}
           onClick={opening.open}
-          className="min-w-0 text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+          className={cn("min-w-0 text-left", ROW_ACTION)}
         >
           {name}
         </button>

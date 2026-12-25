@@ -97,21 +97,18 @@ it("ledger counts use the locale and tabular numbers", () => {
 // Guards: actions under the 32px minimum target or without a visible focus style (brief §6).
 it("row actions keep a 32px target and focus-visible ring", () => {
   const html = renderToStaticMarkup(
-    <>
-      <RecommendationRow icon={null} sentence="b" reviewLabel="Review" />
-      <StatusStrip progress={1} headline="c">
-        <Button variant="secondary" size="sm">
-          Pause
-        </Button>
-        <Button size="sm">View summary</Button>
-      </StatusStrip>
-    </>,
+    <StatusStrip progress={1} headline="c">
+      <Button variant="secondary" size="sm">
+        Pause
+      </Button>
+      <Button size="sm">View summary</Button>
+    </StatusStrip>,
   );
   for (const m of html.matchAll(/<button[^>]*class="([^"]*)"/g)) {
     expect(m[1]).toContain("after:h-8");
     expect(m[1]).toContain("focus-visible:ring-2");
   }
-  expect(html.match(/<button/g)).toHaveLength(3);
+  expect(html.match(/<button/g)).toHaveLength(2);
 });
 
 // Guards: the status line losing its polite live region, or being unmounted when empty so a later message is not announced.

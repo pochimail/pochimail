@@ -1,3 +1,4 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
@@ -48,13 +49,11 @@ function Moves({
 
 function FoundMove({
   move,
-  className,
   tag,
   t,
   children,
 }: {
   readonly move: Cleanup["moves"][number];
-  readonly className?: string;
   readonly tag?: ReactNode;
   readonly t: T;
   readonly children: ReactNode;
@@ -62,7 +61,7 @@ function FoundMove({
   const locale = useLocale();
   const copy = moveCopy(move, t);
   return (
-    <MoveRow edge={move.act} icon={ACT_ICON[move.act]} className={className}>
+    <MoveRow edge={move.act} icon={ACT_ICON[move.act]}>
       <MoveTitle>
         {tag === undefined ? (
           copy.title
@@ -106,6 +105,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
             className={moveActionClass(index === 0)}
           >
             {t("cleanup.move.review", { count: move.senders })}
+            <Icon name="chev" className="size-4" />
           </Link>
         </FoundMove>
       ))}
@@ -119,6 +119,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
           </MoveFigure>
           <Link to="/documents" search={carryAccount} className={moveActionClass(false)}>
             {t("cleanup.documents.open")}
+            <Icon name="chev" className="size-4" />
           </Link>
         </MoveRow>
       )}
@@ -137,6 +138,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
             className={moveActionClass(false)}
           >
             {t("cleanup.call.start")}
+            <Icon name="chev" className="size-4" />
           </Link>
         </MoveRow>
       ))}
@@ -151,12 +153,7 @@ export function WaitingMoves({ cleanup, t }: { readonly cleanup: Cleanup; readon
   return (
     <Moves title={t("cleanup.moves.shaping")}>
       {cleanup.moves.map((move) => (
-        <FoundMove
-          key={move.type}
-          move={move}
-          className="cursor-default hover:bg-transparent"
-          t={t}
-        >
+        <FoundMove key={move.type} move={move} t={t}>
           <button type="button" disabled className={moveActionClass(false)}>
             {t("cleanup.move.wait")}
           </button>
