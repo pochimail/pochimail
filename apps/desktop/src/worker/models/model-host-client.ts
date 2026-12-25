@@ -24,6 +24,7 @@ import {
   completionSchema,
   embeddingsSchema,
   type HostRequest,
+  hostProgressSchema,
   hostResponseSchema,
 } from "#shared/model-host-protocol.ts";
 import {
@@ -80,26 +81,15 @@ export const createModelHostClient = (options: {
   let choice: string | undefined;
   const restartListeners: (() => void)[] = [];
   const startBody = () => (choice === undefined ? {} : { choice });
-  let cancelSilence: (() => void) | undefined;
-
-  const stopSilence = (): void => {
-    cancelSilence?.();
-    cancelSilence = undefined;
-  };
-  const failSilent = (): void => {
-    cancelSilence = undefined;
-    for (const [id, entry] of pending) {
-      if (!entry.sent) continue;
+  const armDeadline = (id: number, entry: Pending, ms: number): void => {
+    entry.cancelDeadline?.();
+    entry.cancelDeadline = options.timer.set(() => {
       pending.delete(id);
-      callIsolated(() => transport?.post({ id, method: "cancel" } satisfies HostRequest));
+      if (entry.sent)
+        callIsolated(() => transport?.post({ id, method: "cancel" } satisfies HostRequest));
       entry.settle({ ok: false, error: new AiUnavailable() });
-    }
+    }, ms);
   };
-  const watchSilence = (): void => {
-    if (![...pending.values()].some((entry) => entry.sent)) stopSilence();
-    else cancelSilence ??= options.timer.set(failSilent, silenceMs);
-  };
-
   const send = (entry: Pending): void => {
     entry.cancelDeadline?.();
     entry.cancelDeadline = undefined;
@@ -107,13 +97,23 @@ export const createModelHostClient = (options: {
       transport?.post(entry.request);
       entry.sent = transport !== undefined;
     });
-    watchSilence();
+    if (entry.sent) armDeadline(entry.request.id, entry, silenceMs);
   };
-  const armDeadline = (id: number, entry: Pending): void => {
-    entry.cancelDeadline = options.timer.set(() => {
-      pending.delete(id);
-      entry.settle({ ok: false, error: new AiUnavailable() });
-    }, waitMs);
+
+  const receive = (data: unknown): void => {
+    const progress = hostProgressSchema.safeParse(data);
+    if (progress.success) {
+      const running = pending.get(progress.data.id);
+      if (running) armDeadline(progress.data.id, running, silenceMs);
+      return;
+    }
+    const response = parse(data);
+    if (!response.success) return;
+    const entry = pending.get(response.data.id);
+    if (!entry) return;
+    entry.cancelDeadline?.();
+    pending.delete(response.data.id);
+    entry.settle(response);
   };
 
   const call = <M extends Method>(
@@ -136,13 +136,12 @@ export const createModelHostClient = (options: {
         if (pending.delete(id)) {
           entry.cancelDeadline?.();
           if (entry.sent) transport?.post({ id, method: "cancel" } satisfies HostRequest);
-          watchSilence();
           resolve({ ok: false, error: new Cancelled() });
         }
       };
       signal.addEventListener("abort", onAbort, { once: true });
       if (transport) send(entry);
-      else armDeadline(id, entry);
+      else armDeadline(id, entry, waitMs);
     });
 
   const hostError = (
@@ -220,7 +219,6 @@ export const createModelHostClient = (options: {
     },
     markUnavailable() {
       unavailable = true;
-      stopSilence();
       for (const [id, entry] of pending) {
         entry.cancelDeadline?.();
         pending.delete(id);
@@ -231,22 +229,14 @@ export const createModelHostClient = (options: {
       unavailable = false;
       transport = next;
       next.onMessage((data) => {
-        if (transport !== next) return;
-        const response = parse(data);
-        if (!response.success) return;
-        stopSilence();
-        const entry = pending.get(response.data.id);
-        pending.delete(response.data.id);
-        watchSilence();
-        entry?.settle(response);
+        if (transport === next) receive(data);
       });
       next.onClose(() => {
         if (transport !== next) return;
         transport = undefined;
-        stopSilence();
         for (const [id, entry] of pending) {
           entry.sent = false;
-          armDeadline(id, entry);
+          armDeadline(id, entry, waitMs);
         }
       });
       for (const entry of pending.values()) send(entry);

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createRpcClient } from "./client.ts";
 import { describeRpcContract } from "./rpc.contract.ts";
 import { serveRpc } from "./server.ts";
@@ -35,6 +35,22 @@ it("waits past the usual limit for a call that waits on Gmail", async () => {
   const client = createRpcClient(fromDomPort(port1), { timeoutMs: 20 });
   expect(await client.call("cleanup.undo", { batchId: "b1" })).toEqual(undone);
   expect(await client.call("sync.now", {})).toEqual({ results: [] });
+  port1.close();
+  port2.close();
+});
+
+// Guards: a call that waits on Gmail pending forever when its answer never comes.
+it("gives up on a call that waits on Gmail after ten minutes", async () => {
+  vi.useFakeTimers();
+  const { port1, port2 } = new MessageChannel();
+  const client = createRpcClient(fromDomPort(port1));
+  let code: string | undefined;
+  void client.call("sync.now", {}).catch((error: { code: string }) => (code = error.code));
+  await vi.advanceTimersByTimeAsync(10 * 60_000 - 1);
+  expect(code).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(code).toBe("TIMEOUT");
+  vi.useRealTimers();
   port1.close();
   port2.close();
 });

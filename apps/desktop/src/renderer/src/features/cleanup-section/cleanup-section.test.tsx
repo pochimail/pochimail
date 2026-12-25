@@ -539,6 +539,44 @@ describe("a cleanup section", () => {
     );
     expect(await screen.findByText(/Added 2 emails to the topic/u)).toBeTruthy();
   });
+  // Guards: the same sender's mail sent twice because the page was left and opened again while it was still moving.
+  it.each([
+    ["a move to another type", "move"],
+    ["adding to a topic", "label"],
+    ["the Undo of a move", "moveBack"],
+    ["the Undo of a topic", "unlabel"],
+  ])("offers no second move during %s", async (_name, slow) => {
+    const user = userEvent.setup();
+    const never = () => new Promise<never>(() => {});
+    let retypes = 0;
+    const { router } = setup("/type/promotion", {
+      "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
+      "review.senderMessages": () => ({ messageIds: ["m1", "m2"], more: false }),
+      "cleanup.retype": ({ messageIds }) => {
+        retypes += 1;
+        if (slow === "move" || retypes > 1) return never();
+        return { moved: 2, previous: [{ type: "promotion" as const, messageIds }] };
+      },
+      "cleanup.apply": ({ messageIds }) =>
+        slow === "label"
+          ? never()
+          : { batchId: "b1", applied: messageIds.length, queued: 0, refused: 0, failed: 0 },
+      "cleanup.undo": never,
+    });
+    const open = async (menu: string, item: string) => {
+      await user.click(await screen.findByRole("button", { name: "Sender call" }));
+      await user.click(await screen.findByRole("button", { name: menu }));
+      await user.click(await screen.findByRole("menuitem", { name: item }));
+    };
+    if (slow === "label" || slow === "unlabel") await open("Add to a topic", "Travel");
+    else await open("Move to…", "Personal");
+    if (slow === "moveBack" || slow === "unlabel")
+      await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await router.navigate({ to: "/overview" });
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "promotion" } });
+    expect(await screen.findByText(/Moving your email/u)).toBeTruthy();
+  });
+
   // Guards: a sender moved out of the section still counted in the plan, so the bar says 10 emails while 20 move (shown ≠ acted), or z bringing it back.
   it("forgets a moved sender in the plan and its undo steps, so the bar says what the plan moves", async () => {
     const user = userEvent.setup();
