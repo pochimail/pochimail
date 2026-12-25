@@ -53,12 +53,6 @@ function fakeApp(current: ModelsStatus, locale: "en" | "fr" | "ja" = "en") {
     procedures: {
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
         locale,
       }),

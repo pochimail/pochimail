@@ -20,12 +20,6 @@ function fakeApp(notifications: boolean) {
     procedures: {
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: state.notifications,
         locale: "en" as const,
       }),

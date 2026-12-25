@@ -10,50 +10,27 @@ import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { ModelsStatus } from "#shared/models-status.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
-import type { AppSettings } from "#shared/settings.ts";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-type Saved = Pick<AppSettings, "rules" | "capabilities">;
-
 type Options = {
-  failSave?: boolean;
   failScanOnce?: string[];
-  settingsFailures?: number;
-  holdSave?: boolean;
   holdScan?: boolean;
   models?: ModelsStatus;
 };
 
 const harness = (opts: Options = {}) => {
-  let settingsFailures = opts.settingsFailures ?? 0;
   const failScan = new Set(opts.failScanOnce ?? []);
-  let releaseSave = () => {};
   let releaseScan = () => {};
-  const saveGate = opts.holdSave
-    ? new Promise<void>((resolve) => {
-        releaseSave = resolve;
-      })
-    : Promise.resolve();
   const scanGate = opts.holdScan
     ? new Promise<void>((resolve) => {
         releaseScan = resolve;
       })
     : Promise.resolve();
   const calls: string[] = [];
-  const patches: object[] = [];
-  let saved: Saved = {
-    rules: [],
-    capabilities: {
-      "catch-what-matters": true,
-      declutter: true,
-      organize: true,
-      "save-documents": true,
-    },
-  };
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -93,24 +70,7 @@ const harness = (opts: Options = {}) => {
         newsletter: 0,
         promotion: 0,
       }),
-      "settings.get": () => {
-        if (settingsFailures > 0) {
-          settingsFailures -= 1;
-          throw new Error("unreadable");
-        }
-        return { ...saved, notifications: true };
-      },
-      "settings.update": async (patch) => {
-        await saveGate;
-        if (opts.failSave) throw new Error("disk full");
-        calls.push("settings.update");
-        patches.push(patch);
-        saved = {
-          rules: saved.rules,
-          capabilities: patch.capabilities ?? saved.capabilities,
-        };
-        return undefined;
-      },
+      "settings.get": () => ({ rules: [], notifications: true }),
       "scan.start": async ({ accountId }) => {
         await scanGate;
         calls.push(`scan.start:${accountId}`);
@@ -129,29 +89,23 @@ const harness = (opts: Options = {}) => {
   return {
     router,
     calls,
-    patches,
-    saved: () => saved,
-    releaseSave: () => releaseSave(),
     releaseScan: () => releaseScan(),
   };
 };
 
 beforeAll(async () => {
   harness();
-  await screen.findAllByRole("checkbox", {}, { timeout: 30_000 });
+  await screen.findByRole("button", { name: "Read my mailbox" }, { timeout: 30_000 });
   cleanup();
 }, 60_000);
 
 describe("Setup screen", () => {
-  // Guards: Setup asking for an autonomy mode again (ADR 0021), or losing the address.
-  it("asks one question with every capability on", async () => {
+  // Guards: Setup asking a question or an autonomy mode again (ADR 0021), or losing the address.
+  it("asks nothing before reading", async () => {
     harness();
-    const boxes = await screen.findAllByRole("checkbox");
-    expect(boxes).toHaveLength(4);
-    for (const box of boxes) expect(box.getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
     expect(await screen.findByRole("heading", { level: 1, name: "Connected." })).toBeTruthy();
-    expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
   });
 
   // Guards: step dots hidden from screen readers, so the step list has no label or current step.
@@ -180,23 +134,18 @@ describe("Setup screen", () => {
     );
   });
 
-  it("Read my mailbox saves the choice, starts every account's scan and opens Overview (guards a dropped choice, a user left on Setup or sent back to it)", async () => {
+  it("Read my mailbox starts every account's scan and opens Overview (guards a user left on Setup or sent back to it)", async () => {
     const h = harness();
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Declutter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Read my mailbox" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
-    expect(h.calls).toEqual(["settings.update", "scan.start:acc-1", "scan.start:acc-2"]);
-    expect(h.saved().capabilities.declutter).toBe(false);
-    expect(h.patches).toEqual([{ capabilities: h.saved().capabilities }]);
+    expect(h.calls).toEqual(["scan.start:acc-1", "scan.start:acc-2"]);
     expect(h.router.history.canGoBack()).toBe(false);
   });
 
-  it("shows saving, then reading while the real save and scan-start calls run (guards unused poses)", async () => {
-    const h = harness({ holdSave: true, holdScan: true });
+  it("shows reading while the scan-start calls run (guards an unused pose)", async () => {
+    const h = harness({ holdScan: true });
     const pose = () => document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose");
     fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
-    await waitFor(() => expect(pose()).toBe("docs"));
-    h.releaseSave();
     await waitFor(() => expect(pose()).toBe("reading"));
     h.releaseScan();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
@@ -214,14 +163,6 @@ describe("Setup screen", () => {
     ]);
   });
 
-  it("stays on Setup with an alert when saving fails (guards moving on with a scan nobody configured)", async () => {
-    const h = harness({ failSave: true });
-    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't start checking/);
-    expect(h.calls).toEqual([]);
-    expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
-  });
-
   it("a retry after one account's scan failed starts only that account (guards a duplicate scan on the account that already runs)", async () => {
     const h = harness({ failScanOnce: ["acc-2"] });
     fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
@@ -231,26 +172,6 @@ describe("Setup screen", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
     expect(h.calls.filter((call) => call === "scan.start:acc-1")).toHaveLength(1);
     expect(h.calls.filter((call) => call === "scan.start:acc-2")).toHaveLength(2);
-  });
-
-  it("disables Read my mailbox when no capability is checked (guards a scan with nothing enabled)", async () => {
-    const h = harness();
-    for (const box of await screen.findAllByRole("checkbox")) fireEvent.click(box);
-    const button = screen.getByRole("button", { name: "Read my mailbox" }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    expect(screen.getByText("Choose at least one thing for me to help with.")).toBeTruthy();
-    fireEvent.click(button);
-    expect(h.calls).toEqual([]);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Organize" }));
-    expect(button.disabled).toBe(false);
-  });
-
-  it("shows an error and a retry when the saved choices cannot be read (guards an empty screen with no way out)", async () => {
-    harness({ settingsFailures: 1 });
-    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't load your choices/);
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: "Read my mailbox" })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   // Guards: Setup asking for a model choice or naming a model, tier or file, and no sign of the download.
@@ -308,7 +229,7 @@ describe("Setup screen", () => {
         models: [],
       },
     });
-    await screen.findByRole("checkbox", { name: "Declutter" });
+    await screen.findByRole("button", { name: "Read my mailbox" });
     expect(screen.queryByText("Getting Pochi's brain ready")).toBeNull();
     expect(ready.calls).toEqual([]);
     cleanup();

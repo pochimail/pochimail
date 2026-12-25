@@ -120,12 +120,6 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
       }),
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
       }),
     },

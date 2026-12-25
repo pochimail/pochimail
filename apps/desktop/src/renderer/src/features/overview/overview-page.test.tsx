@@ -283,12 +283,6 @@ const setup = (
       },
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
         ...(locale !== undefined ? { locale } : {}),
       }),

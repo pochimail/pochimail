@@ -10,7 +10,6 @@ import {
   GateNext,
   GateStage,
   GateSteps,
-  QuestionStep,
   ReadStep,
 } from "#renderer/lib/onboarding-gate.tsx";
 import { useConnectAccount } from "#renderer/lib/use-connect-account.ts";
@@ -21,7 +20,6 @@ import { gateOf, routeAfterConnect } from "./connect-view.ts";
 const ConnectNext = ({ t }: { t: T }) => (
   <GateNext t={t}>
     <ConnectStep state="now" t={t} />
-    <QuestionStep state={undefined} t={t} />
     <ReadStep state={undefined} t={t} />
   </GateNext>
 );

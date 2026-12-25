@@ -91,12 +91,6 @@ const fakeWorker = (fake: Fake) => {
       }),
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
         theme: fake.dark === true ? ("dark" as const) : ("light" as const),
         locale: fake.locale ?? "en",

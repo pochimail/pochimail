@@ -2,13 +2,7 @@ import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
-import {
-  CAPABILITIES,
-  ruleSchema,
-  SETTINGS_LOCALES,
-  THEMES,
-  TIDY_CADENCES,
-} from "#shared/settings.ts";
+import { ruleSchema, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
@@ -24,13 +18,6 @@ const rulesSchema = z.array(ruleSchema).max(ruleSchema.shape.type.options.length
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
 const tidyCadenceSchema = z.enum(TIDY_CADENCES);
-const capabilitiesSchema = z.object(
-  Object.fromEntries(CAPABILITIES.map((name) => [name, z.boolean()])) as Record<
-    (typeof CAPABILITIES)[number],
-    z.ZodBoolean
-  >,
-);
-
 const queries = {
   ...mailboxQueries,
   ...reviewQueries,
@@ -66,7 +53,6 @@ const queries = {
     input: z.undefined(),
     output: z.object({
       rules: rulesSchema,
-      capabilities: capabilitiesSchema,
       notifications: z.boolean(),
       theme: themeSchema.optional(),
       locale: localeSchema.nullable().optional(),
@@ -155,7 +141,6 @@ const mutations = {
   },
   "settings.update": {
     input: z.object({
-      capabilities: capabilitiesSchema.optional(),
       notifications: z.boolean().optional(),
       theme: themeSchema.optional(),
       locale: localeSchema.nullable().optional(),

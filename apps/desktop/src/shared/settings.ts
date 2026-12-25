@@ -15,7 +15,6 @@ import { modelId } from "./models-status.ts";
 
 export interface AppSettings {
   readonly rules: Rule[];
-  readonly capabilities: Capabilities;
   readonly notifications: boolean;
   readonly theme: Theme;
   readonly locale: UserLocale | null;
@@ -36,25 +35,8 @@ export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 export const SETTINGS_LOCALES = USER_LOCALES;
 
-export const CAPABILITIES = [
-  "catch-what-matters",
-  "declutter",
-  "organize",
-  "save-documents",
-] as const;
-export type Capability = (typeof CAPABILITIES)[number];
-type Capabilities = { readonly [K in Capability]: boolean };
-
-const DEFAULT_CAPABILITIES: Capabilities = {
-  "catch-what-matters": true,
-  declutter: true,
-  organize: true,
-  "save-documents": true,
-};
-
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   rules: [],
-  capabilities: DEFAULT_CAPABILITIES,
   notifications: true,
   theme: "system",
   locale: null,
@@ -86,16 +68,8 @@ export function normalizeSettings(raw: unknown): AppSettings {
   const theme = THEMES.find((value) => value === row.theme);
   const locale = SETTINGS_LOCALES.find((value) => value === row.locale) ?? null;
   const tidyCadence = TIDY_CADENCES.find((value) => value === row.tidyCadence);
-  const saved = isRecord(row.capabilities) ? row.capabilities : {};
-  const capabilities = Object.fromEntries(
-    CAPABILITIES.map((name) => {
-      const value = saved[name];
-      return [name, typeof value === "boolean" ? value : DEFAULT_CAPABILITIES[name]];
-    }),
-  ) as { -readonly [K in Capability]: boolean };
   return {
     rules: readRules(row.rules),
-    capabilities,
     notifications:
       typeof row.notifications === "boolean"
         ? row.notifications
