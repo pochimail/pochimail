@@ -31,9 +31,9 @@ export const documentsStatesMessages = {
     "documents.issuers.empty.body": { text: "Choose another year or kind.", params: [] },
   },
   fr: {
-    "documents.next.read.title": { text: "Je lis vos emails", params: [] },
+    "documents.next.read.title": { text: "Je lis vos e-mails", params: [] },
     "documents.next.read.body": {
-      text: "Encore {count, plural, one {# email} other {# emails}} avec un document",
+      text: "Encore {count, plural, one {# e-mail contenant un document} other {# e-mails contenant un document}}",
       params: ["count"],
     },
     "documents.next.issuers.title": {
@@ -43,25 +43,25 @@ export const documentsStatesMessages = {
     "documents.next.issuers.body": { text: "Un repère par mois", params: [] },
     "documents.empty.title": { text: "Les émetteurs apparaîtront ici, un par ligne", params: [] },
     "documents.empty.body": {
-      text: "Les factures, fiches de paie, pièces d’identité, contrats et billets joints aux emails s’affichent ici.",
+      text: "Les factures, bulletins de paie, pièces d’identité, contrats et billets reçus par e-mail s’affichent ici.",
       params: [],
     },
     "documents.error.body": { text: "Ils s’afficheront dès que je pourrai les lire.", params: [] },
     "documents.noAccount.title": {
-      text: "Les documents apparaissent une fois un compte connecté",
+      text: "Connectez un compte pour voir vos documents",
       params: [],
     },
     "documents.noAccount.body": {
-      text: "Je cherche les pièces jointes dans vos emails.",
+      text: "Je cherche les pièces jointes de vos e-mails.",
       params: [],
     },
     "documents.default.again": { text: "Choisir à nouveau…", params: [] },
     "documents.legend.how": {
-      text: "Les mois en pointillés ne sont que dans les emails.",
+      text: "Les mois en pointillés ne sont que dans les e-mails.",
       params: [],
     },
     "documents.reading.note": {
-      text: "L’enregistrement attend la fin de ma lecture, pour ne rien enregistrer deux fois.",
+      text: "L’enregistrement commencera après la lecture, pour éviter les doublons.",
       params: [],
     },
     "documents.meanwhile.title": { text: "En attendant", params: [] },
@@ -79,26 +79,26 @@ export const documentsStatesMessages = {
   ja: {
     "documents.next.read.title": { text: "メールを読んでいます", params: [] },
     "documents.next.read.body": {
-      text: "書類つきのメールが残り{count, plural, other {#件}}",
+      text: "書類付きのメールが残り{count, plural, other {#件}}",
       params: ["count"],
     },
     "documents.next.issuers.title": { text: "発行元が1行ずつ並びます", params: [] },
-    "documents.next.issuers.body": { text: "月ごとに1つの印", params: [] },
+    "documents.next.issuers.body": { text: "月ごとに印が1つ付きます", params: [] },
     "documents.empty.title": { text: "発行元がここに1行ずつ並びます", params: [] },
     "documents.empty.body": {
       text: "メールに添付された請求書、給与明細、身分証、契約書、チケットがここに表示されます。",
       params: [],
     },
     "documents.error.body": { text: "読み込めるようになると、ここに表示されます。", params: [] },
-    "documents.noAccount.title": { text: "アカウントをつなぐと書類が表示されます", params: [] },
+    "documents.noAccount.title": { text: "アカウントを接続すると書類が表示されます", params: [] },
     "documents.noAccount.body": { text: "メールの添付ファイルを探します。", params: [] },
-    "documents.default.again": { text: "もう一度選ぶ…", params: [] },
+    "documents.default.again": { text: "選び直す…", params: [] },
     "documents.legend.how": { text: "点線の月はメール内にしかありません。", params: [] },
     "documents.reading.note": {
       text: "読み終えるまで保存は待ちます。同じものを二度保存しないためです。",
       params: [],
     },
-    "documents.meanwhile.title": { text: "その間に", params: [] },
+    "documents.meanwhile.title": { text: "待っている間に", params: [] },
     "documents.meanwhile.body": { text: "ファイルの保存先を確認してください。", params: [] },
     "documents.pane.empty.title": { text: "ここに書類が開きます", params: [] },
     "documents.pane.empty.body": { text: "発行元を選ぶとファイルが表示されます。", params: [] },

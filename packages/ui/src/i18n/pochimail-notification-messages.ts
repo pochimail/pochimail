@@ -27,16 +27,16 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "Notifications", params: [] },
     "settings.notifications.label": { text: "Afficher les notifications", params: [] },
     "settings.notifications.hint": {
-      text: "Pochi vous prévient quand une analyse est terminée ou que votre résumé est prêt. Seulement des nombres, jamais de noms ni d’objets.",
+      text: "Pochi vous prévient à la fin d’une analyse ou quand votre résumé est prêt. Uniquement des nombres, jamais de noms ni d’objets.",
       params: [],
     },
     "settings.saveFailed": {
       text: "Je n’ai pas pu enregistrer ce réglage. Veuillez réessayer.",
       params: [],
     },
-    "notify.scan-complete.title": { text: "Tri terminé", params: [] },
+    "notify.scan-complete.title": { text: "Analyse terminée", params: [] },
     "notify.scan-complete.body": {
-      text: "{count, plural, one {# email vérifié} other {# emails vérifiés}}",
+      text: "{count, plural, one {# e-mail analysé} other {# e-mails analysés}}",
       params: ["count"],
     },
     "notify.digest-ready.title": { text: "Votre résumé est prêt", params: [] },
@@ -44,9 +44,9 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, one {# élément à voir} other {# éléments à voir}}",
       params: ["count"],
     },
-    "notify.review-waiting.title": { text: "En attente de votre examen", params: [] },
+    "notify.review-waiting.title": { text: "En attente de votre avis", params: [] },
     "notify.review-waiting.body": {
-      text: "{count, plural, one {# email à examiner} other {# emails à examiner}}",
+      text: "{count, plural, one {# e-mail à vérifier} other {# e-mails à vérifier}}",
       params: ["count"],
     },
   },
@@ -54,24 +54,24 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "通知", params: [] },
     "settings.notifications.label": { text: "通知を表示", params: [] },
     "settings.notifications.hint": {
-      text: "スキャンの完了やダイジェストの準備ができたときにお知らせします。表示されるのは件数だけで、名前や件名は含まれません。",
+      text: "確認の完了やまとめの準備ができたときに、Pochiがお知らせします。表示するのは件数だけで、名前や件名は含みません。",
       params: [],
     },
     "settings.saveFailed": {
       text: "設定を保存できませんでした。もう一度お試しください。",
       params: [],
     },
-    "notify.scan-complete.title": { text: "スキャンが完了しました", params: [] },
+    "notify.scan-complete.title": { text: "確認が完了しました", params: [] },
     "notify.scan-complete.body": {
       text: "{count, plural, other {#件のメールを確認しました}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "ダイジェストの準備ができました", params: [] },
+    "notify.digest-ready.title": { text: "まとめの準備ができました", params: [] },
     "notify.digest-ready.body": {
       text: "{count, plural, other {確認するものが#件あります}}",
       params: ["count"],
     },
-    "notify.review-waiting.title": { text: "確認をお待ちしています", params: [] },
+    "notify.review-waiting.title": { text: "確認が必要です", params: [] },
     "notify.review-waiting.body": {
       text: "{count, plural, other {確認するメールが#件あります}}",
       params: ["count"],

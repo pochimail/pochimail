@@ -39,7 +39,7 @@ function ConnectedList({ t }: { readonly t: T }) {
     <section aria-labelledby="add-account-connected" className="min-w-0">
       <h3
         id="add-account-connected"
-        className="m-0 text-overline font-semibold tracking-overline text-muted-foreground uppercase"
+        className="m-0 text-overline font-semibold text-muted-foreground"
       >
         {t("connect.connected")}
       </h3>

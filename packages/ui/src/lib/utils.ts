@@ -20,7 +20,7 @@ const twMerge = extendTailwindMerge({
         },
       ],
       "font-weight": [{ font: ["title"] }],
-      tracking: [{ tracking: ["title", "overline"] }],
+      tracking: [{ tracking: ["title"] }],
       rounded: [{ rounded: ["bar", "check"] }],
     },
   },

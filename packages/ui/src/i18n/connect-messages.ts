@@ -57,12 +57,12 @@ export const connectMessages = {
     "connect.title": { text: "Ajouter un compte", params: [] },
     "connect.gmail": { text: "Continuer avec Gmail", params: [] },
     "connect.waiting": {
-      text: "J’attends que vous vous connectiez dans votre navigateur…",
+      text: "En attente de votre connexion dans le navigateur…",
       params: [],
     },
     "connect.waiting.title": { text: "Continuez dans votre navigateur", params: [] },
     "connect.waiting.say": {
-      text: "Connectez-vous sur la page de Google, dans votre navigateur.",
+      text: "Connectez-vous sur la page de Google affichée dans votre navigateur.",
       params: [],
     },
     "connect.cancelled": {
@@ -74,7 +74,7 @@ export const connectMessages = {
       params: [],
     },
     "connect.notConfigured": {
-      text: "Cette version n’a pas de connexion Google configurée.",
+      text: "Cette version ne permet pas la connexion avec Google.",
       params: [],
     },
     "connect.providerFailed": {
@@ -82,12 +82,12 @@ export const connectMessages = {
       params: [],
     },
     "connect.storageUnavailable": {
-      text: "Je ne peux pas encore ouvrir mon stockage local. Redémarrez Pochimail, puis réessayez. Rien n’a été modifié.",
+      text: "Je n’arrive pas encore à ouvrir mon stockage local. Redémarrez Pochimail, puis réessayez. Rien n’a été modifié.",
       params: [],
     },
     "connect.cancel": { text: "Annuler", params: [] },
     "connect.noAddress": {
-      text: "Google n’a pas partagé votre adresse email, je n’ai donc pas pu connecter votre compte. Rien n’a été modifié.",
+      text: "Google n’a pas communiqué votre adresse e-mail, je n’ai donc pas pu connecter votre compte. Rien n’a été modifié.",
       params: [],
     },
     "connect.retry": { text: "Réessayer", params: [] },
@@ -100,11 +100,11 @@ export const connectMessages = {
     "connect.back": { text: "Retour", params: [] },
     "connect.promises.heading": { text: "Confidentialité", params: [] },
     "connect.promise.local.title": {
-      text: "Vos emails sont traités uniquement sur votre {device}.",
+      text: "Vos e-mails sont traités uniquement sur votre {device}.",
       params: ["device"],
     },
     "connect.promise.local.body": {
-      text: "Aucun serveur Pochimail, aucune IA dans le cloud.",
+      text: "Aucun serveur Pochimail ni IA dans le cloud.",
       params: [],
     },
     "connect.promise.readOnly.title": { text: "Je commence en lecture seule.", params: [] },
@@ -122,40 +122,40 @@ export const connectMessages = {
     ...accountsMessages.ja,
     "connect.title": { text: "アカウントを追加", params: [] },
     "connect.gmail": { text: "Gmailで続行", params: [] },
-    "connect.waiting": { text: "ブラウザでのサインインをお待ちしています…", params: [] },
+    "connect.waiting": { text: "ブラウザでのログインを待っています…", params: [] },
     "connect.waiting.title": { text: "ブラウザで続けてください", params: [] },
     "connect.waiting.say": {
       text: "ブラウザに表示されたGoogleのページでログインしてください。",
       params: [],
     },
     "connect.cancelled": {
-      text: "サインインはキャンセルされました。アカウントは接続されていません。",
+      text: "ログインがキャンセルされました。アカウントは接続されていません。",
       params: [],
     },
     "connect.failed": {
-      text: "アカウントを接続できませんでした。何も変更していません。",
+      text: "アカウントを接続できませんでした。何も変更されていません。",
       params: [],
     },
     "connect.notConfigured": {
-      text: "このビルドにはGoogleサインインが設定されていません。",
+      text: "このビルドではGoogleログインが設定されていません。",
       params: [],
     },
     "connect.providerFailed": {
-      text: "Googleでのサインインを完了できませんでした。接続を確認してもう一度お試しください。何も変更していません。",
+      text: "Googleでのログインを完了できませんでした。接続を確認して、もう一度お試しください。何も変更されていません。",
       params: [],
     },
     "connect.storageUnavailable": {
-      text: "ローカルストレージをまだ開けません。Pochimailを再起動してもう一度お試しください。何も変更していません。",
+      text: "ローカルの保存領域をまだ開けません。Pochimailを再起動して、もう一度お試しください。何も変更されていません。",
       params: [],
     },
     "connect.cancel": { text: "キャンセル", params: [] },
     "connect.noAddress": {
-      text: "Googleからメールアドレスが共有されなかったため、アカウントを接続できませんでした。何も変更していません。",
+      text: "Googleからメールアドレスが提供されなかったため、アカウントを接続できませんでした。何も変更されていません。",
       params: [],
     },
-    "connect.retry": { text: "もう一度試す", params: [] },
+    "connect.retry": { text: "再試行", params: [] },
     "connect.already": {
-      text: "{address} はすでに接続されています。別のアカウントを選ぶか、開いてください。",
+      text: "{address}はすでに接続されています。別のアカウントを選ぶか、このアカウントを開いてください。",
       params: ["address"],
     },
     "connect.already.open": { text: "開く", params: [] },
@@ -177,7 +177,7 @@ export const connectMessages = {
     },
     "connect.promise.password.title": { text: "パスワードを見ることはありません。", params: [] },
     "connect.promise.password.body": {
-      text: "サインインはGoogleで行います。",
+      text: "ログインはGoogleで行います。",
       params: [],
     },
   },

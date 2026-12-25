@@ -33,28 +33,28 @@ export const activityLogMessages = {
     "activity.undoArchive": { text: "Annuler l’archivage", params: [] },
     "activity.earlierThisMonth": { text: "Plus tôt ce mois-ci", params: [] },
     "activity.summary.handled": {
-      text: "{count, plural, one {email} other {emails}} en 30 jours",
+      text: "{count, plural, one {e-mail} other {e-mails}} en 30 jours",
       params: ["count"],
     },
     "activity.undoing.title": {
-      text: "Je remets {count, plural, one {# email} other {# emails}} en place…",
+      text: "Restauration de {count, plural, one {# e-mail} other {# e-mails}}…",
       params: ["count"],
     },
     "activity.putBack": {
-      text: "{count, plural, one {# email remis} other {# emails remis}} en place. Ils sont là où ils étaient avant.",
+      text: "{count, plural, one {# e-mail restauré. Il est revenu à sa place.} other {# e-mails restaurés. Ils sont revenus à leur place.}}",
       params: ["count"],
     },
     "activity.putBack.unsubscribed": {
-      text: "{count, plural, one {# email remis} other {# emails remis}} en place. Ils sont là où ils étaient avant. Vous restez désabonné.",
+      text: "{count, plural, one {# e-mail restauré. Il est revenu à sa place.} other {# e-mails restaurés. Ils sont revenus à leur place.}} Vous restez désabonné.",
       params: ["count"],
     },
     "activity.undone.unsubscribed.detail": { text: "Vous restez désabonné.", params: [] },
     "activity.undoFailed.unsubscribed.detail": {
-      text: "L’annulation n’est pas allée au bout : certains emails ne sont peut-être pas revenus. Vous restez désabonné. Réessayez Annuler.",
+      text: "L’annulation est incomplète : certains e-mails ne sont peut-être pas revenus. Vous restez désabonné. Cliquez de nouveau sur Annuler.",
       params: [],
     },
     "activity.error.stale": {
-      text: "Je n’ai pas pu actualiser votre activité. Ce que vous voyez n’est peut-être plus à jour.",
+      text: "Je n’ai pas pu actualiser l’activité. L’affichage n’est peut-être plus à jour.",
       params: [],
     },
     "activity.empty.plan": { text: "Aller à la vue d’ensemble", params: [] },

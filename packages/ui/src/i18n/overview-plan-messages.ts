@@ -61,27 +61,27 @@ export const overviewPlanMessages = {
       params: ["address", "read"],
     },
     "overview.mast.alongside.detail": {
-      text: "Ses actions rejoindront votre plan quand j’aurai fini.",
+      text: "Ses actions s’ajouteront à votre plan à la fin.",
       params: [],
     },
     "overview.alongside.accounts": { text: "Comptes", params: [] },
     "overview.plan.title": { text: "Le plan de Pochi", params: [] },
     "overview.pochi.first.title": {
-      text: "{count, plural, =0 {Rien à nettoyer} one {# email à nettoyer} other {# emails à nettoyer}}",
+      text: "{count, plural, =0 {Rien à nettoyer} one {# e-mail à nettoyer} other {# e-mails à nettoyer}}",
       params: ["count"],
     },
     "overview.pochi.sorting.title": {
-      text: "Je trie encore {count, plural, one {# email} other {# emails}}.",
+      text: "Je trie encore {count, plural, one {# e-mail} other {# e-mails}}.",
       params: ["count"],
     },
     "overview.pochi.reading.title": {
-      text: "Je trie vos emails : {read, number} lus pour l’instant. {found, plural, =0 {Rien trouvé pour l’instant.} one {# plan trouvé pour l’instant.} other {# plans trouvés pour l’instant.}}",
+      text: "Tri de vos e-mails : {read, number} lus. {found, plural, =0 {Rien à proposer pour l’instant.} one {# plan trouvé.} other {# plans trouvés.}}",
       params: ["read", "found"],
     },
-    "overview.pochi.checking.title": { text: "Lecture de vos emails", params: [] },
+    "overview.pochi.checking.title": { text: "Lecture de vos e-mails", params: [] },
     "overview.pochi.quiet.title": { text: "Rien ne vous attend aujourd’hui.", params: [] },
     "overview.waiting.title": {
-      text: "{count, plural, one {# personne vous attend} other {# personnes vous attendent}}",
+      text: "{count, plural, one {# personne attend votre réponse} other {# personnes attendent votre réponse}}",
       params: ["count"],
     },
     "overview.waiting.detail": {
@@ -98,46 +98,46 @@ export const overviewPlanMessages = {
     },
     "overview.see.waiting": { text: "Voir qui", params: [] },
     "overview.see.deadlines": { text: "Voir les échéances", params: [] },
-    "overview.see.important": { text: "Voir les emails importants", params: [] },
+    "overview.see.important": { text: "Voir les e-mails importants", params: [] },
     "overview.see.promotions": { text: "Voir les promotions", params: [] },
     "overview.see.alerts": { text: "Voir les alertes", params: [] },
-    "overview.see.newsletters": { text: "Voir les newsletters", params: [] },
+    "overview.see.newsletters": { text: "Voir les lettres d’information", params: [] },
   },
   ja: {
     "overview.mast.alongside.title": {
-      text: "{address} を読み込み中：{total, number}通中{read, number}通。",
+      text: "{address}を読み込み中：{total, number}件中{read, number}件",
       params: ["address", "read", "total"],
     },
     "overview.mast.alongside.unknown": {
-      text: "{address} を読み込み中：これまで{read, number}通。",
+      text: "{address}を読み込み中：{read, number}件",
       params: ["address", "read"],
     },
     "overview.mast.alongside.detail": {
-      text: "読み込みが終わると、プランに加わります。",
+      text: "読み込みが終わると、このアカウントの操作もプランに追加します。",
       params: [],
     },
     "overview.alongside.accounts": { text: "アカウント", params: [] },
     "overview.plan.title": { text: "Pochiのプラン", params: [] },
     "overview.pochi.first.title": {
-      text: "{count, plural, =0 {整理するものはありません} other {整理できるメール#件}}",
+      text: "{count, plural, =0 {整理するものはありません} other {整理できるメールが#件あります}}",
       params: ["count"],
     },
     "overview.pochi.sorting.title": {
-      text: "{count, plural, other {#件のメールをまだ仕分けています。}}",
+      text: "{count, plural, other {残り#件のメールを仕分けています。}}",
       params: ["count"],
     },
     "overview.pochi.reading.title": {
-      text: "メールを仕分けています：これまでに{read, number}件を読みました。{found, plural, =0 {まだ何も見つかっていません。} other {これまでに#件のプランが見つかりました。}}",
+      text: "メールを仕分けています。{read, number}件を読み込みました。{found, plural, =0 {提案はまだありません。} other {#件のプランが見つかりました。}}",
       params: ["read", "found"],
     },
     "overview.pochi.checking.title": { text: "メールを読み込んでいます", params: [] },
     "overview.pochi.quiet.title": { text: "今日、対応が必要なものはありません。", params: [] },
     "overview.waiting.title": {
-      text: "{count, plural, other {#人があなたの返信を待っています}}",
+      text: "{count, plural, other {#人が返信を待っています}}",
       params: ["count"],
     },
     "overview.waiting.detail": {
-      text: "{days, plural, =0 {まだ返信していません} other {いちばん古いものは#日待っています}}",
+      text: "{days, plural, =0 {まだ返信していません} other {最も古いものは#日前から待っています}}",
       params: ["days"],
     },
     "overview.deadlines.title": {
@@ -145,10 +145,10 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.important.title": {
-      text: "{count, plural, other {よく返信する送信者が#件あります}}",
+      text: "{count, plural, other {よく返信する送信者が#件います}}",
       params: ["count"],
     },
-    "overview.see.waiting": { text: "対象の人を見る", params: [] },
+    "overview.see.waiting": { text: "相手を確認", params: [] },
     "overview.see.deadlines": { text: "期限を見る", params: [] },
     "overview.see.important": { text: "大切なメールを見る", params: [] },
     "overview.see.promotions": { text: "広告メールを見る", params: [] },

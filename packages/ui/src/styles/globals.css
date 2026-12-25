@@ -10,6 +10,9 @@
 }
 
 @layer base {
+  :lang(ja) :is(h1, h2, h3) {
+    word-break: auto-phrase;
+  }
   a[href],
   button:not(:disabled, [aria-disabled="true"]),
   [role="button"]:not([aria-disabled="true"]),

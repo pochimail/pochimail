@@ -93,7 +93,7 @@ function SenderGroups({
       <section key={group} aria-labelledby={`waiting-${group}`} className="flex flex-col">
         <h3
           id={`waiting-${group}`}
-          className="m-0 border-b pb-1 text-overline text-muted-foreground uppercase"
+          className="m-0 border-b pb-1 text-overline text-muted-foreground"
         >
           {t(`waiting.group.${group}`)}
         </h3>

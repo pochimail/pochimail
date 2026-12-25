@@ -8,7 +8,8 @@ const catalogs = [messages, fr, ja];
 describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
   it("never writes 'mails' in any catalog (guards the old word creeping back)", () => {
     for (const catalog of catalogs)
-      for (const message of Object.values(catalog)) expect(message.text).not.toMatch(/\bmails\b/iu);
+      for (const message of Object.values(catalog))
+        expect(message.text).not.toMatch(/(?<!e[-\u2011])\bmails\b/iu);
     expect(messages["overview.email.count"].text).toMatch(/\bemails\b/);
   });
 
@@ -52,7 +53,7 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
       "Your email is only processed on this {device}.",
     );
     expect(fr["connect.promise.local.title"].text).toBe(
-      "Vos emails sont traités uniquement sur votre {device}.",
+      "Vos e-mails sont traités uniquement sur votre {device}.",
     );
     expect(ja["connect.promise.local.title"].text).toBe(
       "メールはこの{device}の中だけで処理します。",

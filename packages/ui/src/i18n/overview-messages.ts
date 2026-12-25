@@ -34,11 +34,11 @@ export const overviewMessages = {
   fr: {
     "overview.title": { text: "Vue d’ensemble", params: [] },
     "overview.promise.device": {
-      text: "Vos emails ne quittent jamais votre {device}.",
+      text: "Vos e-mails ne quittent jamais votre {device}.",
       params: ["device"],
     },
     "overview.email.count": {
-      text: "{count, plural, =0 {Aucun email} one {# email} other {# emails}}",
+      text: "{count, plural, =0 {Aucun e-mail} one {# e-mail} other {# e-mails}}",
       params: ["count"],
     },
     "overview.accounts": {
@@ -46,19 +46,19 @@ export const overviewMessages = {
       params: ["count"],
     },
     "overview.clean.never": {
-      text: "Rien ne change sans votre accord. Les emails qui semblent importants ne sont jamais sélectionnés.",
+      text: "Rien ne change sans votre accord. Les e-mails qui semblent importants ne sont jamais sélectionnés.",
       params: [],
     },
     "overview.sorting": {
-      text: "Je vérifie vos emails en privé sur votre {device}",
+      text: "J’analyse vos e-mails en privé sur votre {device}",
       params: ["device"],
     },
     "overview.pause": { text: "Pause", params: [] },
     "overview.resume": { text: "Reprendre", params: [] },
-    "overview.empty.title": { text: "Aucun email pour l’instant", params: [] },
-    "overview.empty.description": { text: "Connectez un compte email.", params: [] },
+    "overview.empty.title": { text: "Aucun e-mail pour l’instant", params: [] },
+    "overview.empty.description": { text: "Connectez un compte de messagerie.", params: [] },
     "overview.empty.action": { text: "Connecter un compte", params: [] },
-    "overview.syncing.title": { text: "Synchronisation de vos premiers emails", params: [] },
+    "overview.syncing.title": { text: "Synchronisation de vos premiers e-mails", params: [] },
     "overview.worker.unavailable": {
       text: "Je n’ai pas pu charger la vue d’ensemble.",
       params: [],
@@ -82,7 +82,7 @@ export const overviewMessages = {
       params: [],
     },
     "overview.sorting": {
-      text: "この{device}の中だけでメールを確認しています。",
+      text: "この{device}内だけでメールを確認しています",
       params: ["device"],
     },
     "overview.pause": { text: "一時停止", params: [] },
@@ -90,9 +90,9 @@ export const overviewMessages = {
     "overview.empty.title": { text: "まだメールがありません", params: [] },
     "overview.empty.description": { text: "メールアカウントを接続してください。", params: [] },
     "overview.empty.action": { text: "アカウントを接続する", params: [] },
-    "overview.syncing.title": { text: "最初のメールを同期しています", params: [] },
+    "overview.syncing.title": { text: "最初のメールを同期中", params: [] },
     "overview.worker.unavailable": { text: "概要を読み込めませんでした。", params: [] },
-    "overview.retry": { text: "もう一度試す", params: [] },
+    "overview.retry": { text: "再試行", params: [] },
     "overview.loading": { text: "概要を読み込んでいます", params: [] },
   },
 } as const;

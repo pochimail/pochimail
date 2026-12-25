@@ -53,9 +53,9 @@ describe("t() (design › Writing, P13)", () => {
   });
 
   it("uses French plural and number rules (guards English rules and grouping in French)", () => {
-    expect(t("overview.email.count", { count: 0 }, { locale: "fr" })).toBe("Aucun email");
-    expect(t("overview.email.count", { count: 1 }, { locale: "fr" })).toBe("1 email");
-    expect(t("overview.email.count", { count: 1240 }, { locale: "fr" })).toBe("1\u202f240 emails");
+    expect(t("overview.email.count", { count: 0 }, { locale: "fr" })).toBe("Aucun e-mail");
+    expect(t("overview.email.count", { count: 1 }, { locale: "fr" })).toBe("1 e-mail");
+    expect(t("overview.email.count", { count: 1240 }, { locale: "fr" })).toBe("1\u202f240 e-mails");
   });
 
   it("follows French 'one' for 0 and 1 (guards the English plural category being hard-coded)", () => {
