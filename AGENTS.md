@@ -2,6 +2,8 @@
 
 Rules for every change, by people or any coding agent. Some packages add their own `AGENTS.md`; the nearest one to the file you edit applies on top of this one. Reasons live in [docs/adr/](docs/adr/); the map is [ARCHITECTURE.md](ARCHITECTURE.md). An accepted ADR wins over any rule.
 
+Decide with [product](docs/product.md), [design](docs/design.md) and [security](docs/security.md). Check your change with the [verify skill](.claude/skills/verify/SKILL.md).
+
 ## Work
 1. Work only from a GitHub issue, written as in CONTRIBUTING.md "Writing an issue". Read only what the issue lists, plus the README of each package you touch.
 2. Before code, post a plan of at most 6 lines: files, each new file's single responsibility, reuse, deletions. Wait for approval.

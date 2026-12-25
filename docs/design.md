@@ -1,6 +1,6 @@
 # Design system
 
-Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow. A screen that differs from its reference is rejected.
+Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow.
 
 ## Direction
 Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi (and, in v5, masthead scenes); data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
@@ -8,8 +8,6 @@ Calm, sober, editorial: screens read like a typeset document, not a dashboard of
 - Ledgers (rows, dotted leaders, tabular numbers), never stat tiles. Containers only where content needs one (list blocks).
 - **Catch what matters**: people waiting on you, deadlines, things to remember. Old conversations never count.
 - **Clean up**: a few moves, biggest first ([ADR 0023](adr/0023-cleanup-one-page-by-action.md)). Space freed by deleting is shown apart from email you can archive ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
-- **Saved attachments** go to the user's own storage ([ADR 0010](adr/0010-saved-attachments-go-to-user-storage.md)).
-- **Review lists** (proposed): label the emails in the provider and open that list in the user's mail app.
 - Every type and topic is listed, muted when empty ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
 
 ## Tokens
@@ -59,15 +57,18 @@ The app holds still: nothing moves on hover, on press or when a list updates, an
 Loading: one still skeleton per view, shaped like the final layout. Never one skeleton after another, never an empty state while loading. A running or finished action always says so.
 
 ## Screen rules
+When two answers fit, take the calmer, shorter one that reuses more.
 - Delete text the reader can act without; secondary explanation goes in a tooltip. Each fact once per page, one term per concept, no tech jargon.
 - Say Gmail only where the service matters (connect, sign-in, opening it); elsewhere email or mailbox. No "X, not Y".
 - One label per input; buttons name the action. No slogans, eyebrows, all caps or separator characters.
-- Delete unactionable data. Few borders, never nested. Badges for exceptions, colour for meaning.
+- Cut words and unactionable data, keep visuals: no screen looks bare.
+- Few borders, never nested. Badges for exceptions, colour for meaning.
 - Related items sit close, controls by what they change, content above the fold, one dominant element and filled button per view.
-- Full rows click, with a cue before hover. Long lists end in "Show more"; tabs and filters live in the URL.
+- Full rows click, with a cue before hover; a button on a row does something else. Long lists end in "Show more"; tabs and filters live in the URL.
 - Nothing shifts on load, hover or selection, weight included. A fix applies to sibling pages.
 
 ## Writing
+- French and Japanese are rewritten naturally, never word for word.
 - "email", never "mails". "Pochi" or "I" for the assistant. "Review" opens a list, "Undo" reverses. Screen titles are functional, never greetings.
 - Reassure about privacy and reversibility where data is read or changed. One primary action per state.
 - Use `{device}`, never "Mac". Realistic mock data.

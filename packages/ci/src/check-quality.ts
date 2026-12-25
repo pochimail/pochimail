@@ -9,6 +9,7 @@ import {
   judge,
   keyOf,
   missingReadmeSections,
+  SKILLS_DIR,
   type SourceFile,
   strayFileProblems,
 } from "./quality-rules.ts";
@@ -71,7 +72,8 @@ const docPaths: string[] = [];
     if (
       SKIP_DIR.has(name) ||
       name === ".git" ||
-      (dir === "" && name.startsWith(".") && name !== ".github")
+      (dir === "" && name.startsWith(".") && name !== ".github" && name !== ".claude") ||
+      (dir === ".claude" && `${dir}/${name}` !== SKILLS_DIR)
     )
       continue;
     const rel = dir ? `${dir}/${name}` : name;
