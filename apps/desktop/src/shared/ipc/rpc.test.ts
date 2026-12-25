@@ -21,7 +21,15 @@ describeRpcContract("MessageChannel", () => {
 // Guards: a move or a check still running at Gmail being reported as failed because the screen stopped waiting.
 it("waits past the usual limit for a call that waits on Gmail", async () => {
   const slow = <T>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), 60));
-  const undone = { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
+  const undone = {
+    undone: 1,
+    alreadyUndone: 0,
+    irreversible: 0,
+    notApplied: 0,
+    failed: 0,
+    emailsUndone: 1,
+    emailsRemaining: 0,
+  };
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();

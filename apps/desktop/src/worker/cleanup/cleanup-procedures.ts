@@ -1,5 +1,7 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
+import type { ActionLog } from "@pochimail/actions/model/action";
+import { stillChanged } from "@pochimail/actions/model/undo-state";
 import { UndoAction, type UndoOutcome } from "@pochimail/actions/use-cases/undo-action";
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import type { MoveToType } from "@pochimail/classification/use-cases/move-to-type";
@@ -11,9 +13,10 @@ import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
+import { senderId, sendersOf } from "#worker/common/action-senders.ts";
 import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
@@ -33,7 +36,9 @@ export interface CleanupProcedureDeps {
 type Procedures = Handlers["procedures"];
 type Undo = OutputOf<"cleanup.undo">;
 
-const COUNT_KEY: Record<UndoOutcome["status"], keyof Undo> = {
+type CountKey = Exclude<keyof Undo, "emailsUndone" | "emailsRemaining">;
+
+const COUNT_KEY: Record<UndoOutcome["status"], CountKey> = {
   undone: "undone",
   "already-undone": "alreadyUndone",
   irreversible: "irreversible",
@@ -46,6 +51,19 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   return result.value;
 };
 
+const touches = (entry: ActionLog, only: ReadonlySet<MessageId> | undefined): boolean =>
+  entry.command.messageIds.some((id) => only?.has(id) ?? true);
+
+const emailsLeft = (
+  logs: readonly ActionLog[],
+  actions: ReadonlySet<ActionId>,
+  only: ReadonlySet<MessageId> | undefined,
+): number =>
+  stillChanged(logs)
+    .filter(({ entry }) => actions.has(entry.actionId) && !entry.irreversible)
+    .flatMap(({ messageIds }) => messageIds)
+    .filter((id) => only?.has(id) ?? true).length;
+
 export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures {
   const { uow, workspaceId } = deps;
   const apply = createApplyProcedure(deps);
@@ -56,17 +74,77 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       clock: deps.clock,
       ids: deps.ids,
     });
+  const logsOf = async (input: InputOf<"cleanup.undo">) =>
+    unwrapOrThrow(
+      "batchId" in input
+        ? await uow.reads.actionLog.listForBatch(workspaceId, input.batchId)
+        : await uow.reads.actionLog.listForAction(
+            workspaceId,
+            unwrapOrThrow(ActionId(input.actionId)),
+          ),
+    );
+  const idsFrom = async (
+    senders: NonNullable<InputOf<"cleanup.undo">["senders"]>,
+    logs: readonly ActionLog[],
+  ): Promise<Set<MessageId>> => {
+    const wanted = new Set(senders.map(senderId));
+    const found = await sendersOf(
+      uow,
+      workspaceId,
+      logs.flatMap((entry) => entry.command.messageIds),
+    );
+    return new Set([...found].flatMap(([id, from]) => (wanted.has(senderId(from)) ? [id] : [])));
+  };
   const undoOne = async (
     actionId: ActionId,
     account: Account | undefined,
+    messageIds: ReadonlySet<MessageId> | undefined,
   ): Promise<UndoOutcome["status"][]> => {
     if (account === undefined) return ["failed"];
     const done = await undoerFor(account).execute(
-      { workspaceId, actionId },
+      { workspaceId, actionId, ...(messageIds === undefined ? {} : { messageIds }) },
       new AbortController().signal,
     );
     return unwrapOrThrow(done).outcomes.map((outcome) => outcome.status);
   };
+  const undoEach = async (
+    input: InputOf<"cleanup.undo">,
+    logs: readonly ActionLog[],
+    only: ReadonlySet<MessageId> | undefined,
+    counts: Undo,
+  ): Promise<Set<ActionId>> => {
+    const scope = "accountIds" in input ? input.accountIds : undefined;
+    const reached = new Set<ActionId>();
+    const firstOfAction = new Map(logs.map((entry) => [entry.actionId, entry] as const));
+    for (const entry of [...firstOfAction.values()].reverse()) {
+      if (!logs.some((row) => row.actionId === entry.actionId && touches(row, only))) continue;
+      const account = await accountOfEntry(uow, workspaceId, entry);
+      if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;
+      reached.add(entry.actionId);
+      for (const status of await undoOne(entry.actionId, account, only))
+        counts[COUNT_KEY[status]] += 1;
+    }
+    return reached;
+  };
+  const undo = async (input: InputOf<"cleanup.undo">): Promise<Undo> => {
+    const logs = await logsOf(input);
+    const only = input.senders === undefined ? undefined : await idsFrom(input.senders, logs);
+    const counts: Undo = {
+      undone: 0,
+      alreadyUndone: 0,
+      irreversible: 0,
+      notApplied: 0,
+      failed: 0,
+      emailsUndone: 0,
+      emailsRemaining: 0,
+    };
+    const reached = await undoEach(input, logs, only, counts);
+    counts.emailsRemaining = emailsLeft(await logsOf(input), reached, only);
+    counts.emailsUndone = emailsLeft(logs, reached, only) - counts.emailsRemaining;
+    await deps.flush();
+    return counts;
+  };
+  let lastUndo: Promise<unknown> = Promise.resolve();
   return {
     "cleanup.suggestions": async ({ accountIds }) => {
       const out: OutputOf<"cleanup.suggestions"> = [];
@@ -133,31 +211,10 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       if (deps.move === undefined) throw new Error("Moving to another type is not available");
       return retype({ workspaceId, clock: deps.clock, uow, move: deps.move })(input);
     },
-    "cleanup.undo": async (input) => {
-      const logs = unwrapOrThrow(
-        "batchId" in input
-          ? await uow.reads.actionLog.listForBatch(workspaceId, input.batchId)
-          : await uow.reads.actionLog.listForAction(
-              workspaceId,
-              unwrapOrThrow(ActionId(input.actionId)),
-            ),
-      );
-      const counts: Undo = {
-        undone: 0,
-        alreadyUndone: 0,
-        irreversible: 0,
-        notApplied: 0,
-        failed: 0,
-      };
-      const scope = "accountIds" in input ? input.accountIds : undefined;
-      const firstOfAction = new Map(logs.map((entry) => [entry.actionId, entry] as const));
-      for (const entry of [...firstOfAction.values()].reverse()) {
-        const account = await accountOfEntry(uow, workspaceId, entry);
-        if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;
-        for (const status of await undoOne(entry.actionId, account)) counts[COUNT_KEY[status]] += 1;
-      }
-      await deps.flush();
-      return counts;
+    "cleanup.undo": (input) => {
+      const next = lastUndo.then(() => undo(input));
+      lastUndo = Promise.allSettled([next]);
+      return next;
     },
   };
 }

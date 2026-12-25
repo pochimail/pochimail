@@ -23,14 +23,15 @@ export function recentCountsOver(db: Database): Pick<MailboxFacts, "recentCounts
         return recentRow.parse(
           one(
             `WITH handled AS (
-               SELECT l.command_kind AS kind, l.message_count AS emails,
+               SELECT l.command_kind AS kind,
+                 sum(l.message_count) - coalesce((
+                   SELECT sum(u.message_count) FROM action_log u
+                   WHERE u.workspace_id = l.workspace_id AND u.action_id = l.action_id AND u.outcome = 'undone'
+                 ), 0) AS emails,
                  coalesce(substr(l.batch_id, 1, ?) = ?, 0) AS automatic FROM action_log l
                WHERE l.workspace_id = ? AND l.account_id IN (${marks}) AND l.outcome = 'applied' AND l.at >= ?
                  AND l.command_kind IN ('archive', 'trash', 'unsubscribe')
-                 AND NOT EXISTS (
-                   SELECT 1 FROM action_log u
-                   WHERE u.workspace_id = l.workspace_id AND u.action_id = l.action_id AND u.outcome = 'undone'
-                 )
+               GROUP BY l.action_id, l.command_kind
              )
              SELECT
                (SELECT count(*) FROM message

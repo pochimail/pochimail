@@ -72,7 +72,15 @@ const setup = (
       "cleanup.undo": async (input) => {
         await server.undoGate;
         undone.push(input);
-        return { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
+        return {
+          undone: 1,
+          alreadyUndone: 0,
+          irreversible: 0,
+          notApplied: 0,
+          failed: 0,
+          emailsUndone: 1,
+          emailsRemaining: 0,
+        };
       },
       "settings.get": () => ({
         rules: [],

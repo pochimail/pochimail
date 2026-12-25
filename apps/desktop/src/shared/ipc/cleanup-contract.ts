@@ -7,11 +7,23 @@ const batchId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 
 export const ACTIVITY_PAGE_SIZE = 50;
+const UNDO_SENDERS_MAX = 1_000;
+
+const senders = z
+  .array(z.object({ accountId, senderKey: z.string().max(200) }))
+  .min(1)
+  .max(UNDO_SENDERS_MAX);
 
 const APPLY_KINDS = ["archive", "trash", "label", "unsubscribe"] as const;
 const ENTRY_KINDS = ["archive", "unarchive", "trash", "untrash", "unsubscribe", "other"] as const;
 const ENTRY_OUTCOMES = ["applied", "partial", "undone", "failed", "refused"] as const;
 const UNDO_STATES = ["available", "irreversible", "unavailable"] as const;
+
+const detailPage = {
+  accountIds: z.array(accountId).max(100).optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+  cursor: z.string().min(1).max(200).optional(),
+};
 
 export const cleanupQueries = {
   "cleanup.suggestions": {
@@ -58,6 +70,29 @@ export const cleanupQueries = {
       nextCursor: z.string().nullable(),
       counts: z.object({ undo: count, look: count }),
       days: z.array(z.object({ date: z.iso.date(), emails: count })).length(30),
+    }),
+  },
+  "activity.detail": {
+    input: z.union([
+      z.object({ batchId, ...detailPage }).strict(),
+      z.object({ actionId, ...detailPage }).strict(),
+    ]),
+    output: z.object({
+      senders: z
+        .array(
+          z.object({
+            accountId,
+            senderKey: z.string().max(200),
+            messageId: z.string().min(1).max(200),
+            domain: z.string().max(255).nullable(),
+            emails: count,
+            undone: count,
+            unsubscribed: z.boolean(),
+            undo: z.enum(UNDO_STATES),
+          }),
+        )
+        .max(200),
+      nextCursor: z.string().nullable(),
     }),
   },
   "activity.started": {
@@ -108,8 +143,14 @@ export const cleanupMutations = {
   },
   "cleanup.undo": {
     input: z.union([
-      z.object({ batchId, accountIds: z.array(accountId).max(100).optional() }).strict(),
-      z.object({ actionId }).strict(),
+      z
+        .object({
+          batchId,
+          accountIds: z.array(accountId).max(100).optional(),
+          senders: senders.optional(),
+        })
+        .strict(),
+      z.object({ actionId, senders: senders.optional() }).strict(),
     ]),
     output: z.object({
       undone: count,
@@ -117,6 +158,8 @@ export const cleanupMutations = {
       irreversible: count,
       notApplied: count,
       failed: count,
+      emailsUndone: count,
+      emailsRemaining: count,
     }),
   },
 } as const;

@@ -7,6 +7,7 @@ import { ACTIVITY_PAGE_SIZE } from "#shared/ipc/cleanup-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 import { type ActionEntry, type Entry, FILTERS, groupByConfirmation } from "./activity-batches.ts";
+import { createActivityDetail } from "./activity-detail.ts";
 
 const KINDS: readonly Entry["kind"][] = ["archive", "unarchive", "trash", "untrash", "unsubscribe"];
 
@@ -14,6 +15,9 @@ const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: E
   if (!result.ok) throw result.error;
   return result.value;
 };
+
+const emailsIn = (rows: readonly ActionLog[]): number =>
+  rows.reduce((sum, row) => sum + row.command.messageIds.length, 0);
 
 interface Settled {
   readonly applied: readonly ActionLog[];
@@ -45,21 +49,31 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
   const settled = rows.filter((row) => row.outcome !== "pending");
   if (first === undefined || last === undefined || settled.length === 0) return undefined;
   const applied = settled.filter((row) => row.outcome === "applied");
-  const undone = settled.filter((row) => row.outcome === "undone").length;
+  const undone = settled.filter((row) => row.outcome === "undone");
+  const restoredIds = new Set(undone.flatMap((row) => row.command.messageIds));
+  const changed = emailsIn(applied);
+  const restored = emailsIn(undone);
   const failures = settled.filter((row) => row.outcome === "failed");
   const state: Settled = {
     applied,
-    reversed: applied.length > 0 && undone >= applied.length,
+    reversed: applied.length > 0 && restored >= changed,
     failed: failures.some((row) => row.command.kind === first.command.kind),
   };
+  const undoneSoFar = state.reversed ? 0 : restored;
   return {
     actionId: first.actionId,
     ...(first.batchId === undefined ? {} : { batchId: first.batchId }),
     kind: KINDS.find((k) => k === first.command.kind) ?? "other",
-    messageCount: first.command.messageIds.length,
-    changedCount: applied.reduce((sum, row) => sum + row.command.messageIds.length, 0),
+    messageCount: first.command.messageIds.length - undoneSoFar,
+    changedCount: changed - undoneSoFar,
     outcome: outcomeOf(state, rows),
-    undoFailed: !state.reversed && failures.some((row) => row.command.kind !== first.command.kind),
+    undoFailed:
+      !state.reversed &&
+      failures.some(
+        (row) =>
+          row.command.kind !== first.command.kind &&
+          row.command.messageIds.some((id) => !restoredIds.has(id)),
+      ),
     at: last.at,
     undo: undoOf(state),
     cancelled:
@@ -149,6 +163,7 @@ export function createActivityProcedures(deps: {
   const { uow, workspaceId } = deps;
   return {
     "activity.started": started(deps),
+    "activity.detail": createActivityDetail(deps),
     "activity.list": async ({ accountIds, show, limit = ACTIVITY_PAGE_SIZE, cursor }) => {
       const actions = await allActions(uow, workspaceId, accountIds);
       const all = groupByConfirmation(actions);

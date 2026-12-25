@@ -27,6 +27,13 @@ interface MailboxState {
   mutations: number;
 }
 
+function move(state: MailboxState, kind: Command["kind"], ids: readonly string[]): void {
+  for (const id of ids) {
+    if (kind === "archive" || kind === "trash") state.archived.add(id);
+    if (kind === "unarchive" || kind === "untrash") state.archived.delete(id);
+  }
+}
+
 function applyOne(
   state: MailboxState,
   command: Command,
@@ -34,7 +41,7 @@ function applyOne(
   const ids = command.messageIds.map(String);
   if (state.partlyAt !== null && ids.includes(state.partlyAt)) {
     const done = command.messageIds.slice(0, ids.indexOf(state.partlyAt));
-    for (const id of done) state.archived.add(String(id));
+    move(state, command.kind, done.map(String));
     state.mutations++;
     const part = { ...command, messageIds: done };
     return err(
@@ -45,10 +52,7 @@ function applyOne(
     );
   }
   if (ids.some((id) => state.failing.has(id))) return err(new ProviderFailed("provider is down"));
-  for (const id of ids) {
-    if (command.kind === "archive") state.archived.add(id);
-    if (command.kind === "unarchive") state.archived.delete(id);
-  }
+  move(state, command.kind, ids);
   state.mutations++;
   return ok({ command, inverse: inverseOf(command) });
 }
@@ -56,7 +60,7 @@ function applyOne(
 export function createActionHarness(
   capabilities: MailProviderCapabilities,
   uow: ActionsUnitOfWork,
-): ActionHarness & { failPartlyAt(id: string): void } {
+): ActionHarness & { failPartlyAt(id: string | null): void } {
   const state: MailboxState = {
     archived: new Set(),
     failing: new Set(),
