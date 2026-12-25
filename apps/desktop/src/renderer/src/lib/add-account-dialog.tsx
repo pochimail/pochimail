@@ -13,7 +13,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
-import { GmailRow, ProblemState, WaitingState } from "#renderer/lib/connect-choices.tsx";
+import { ConnectGmailButton, RetryButton, WaitingState } from "#renderer/lib/connect-choices.tsx";
 import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 
@@ -125,11 +125,11 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
             <Notice>
               <span className="min-w-0 flex-1">{t(problemSays(connect.problem))}</span>
             </Notice>
-            <ProblemState onRetry={connect.start} onBack={connect.back} />
+            <RetryButton onRetry={connect.start} />
           </>
         )}
         {!connect.waiting && connect.problem === undefined && (
-          <GmailRow onStart={connect.start}>{t("connect.gmail")}</GmailRow>
+          <ConnectGmailButton onStart={connect.start} />
         )}
         <ConnectedList t={t} />
       </DialogContent>

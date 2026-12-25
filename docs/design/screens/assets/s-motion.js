@@ -79,23 +79,17 @@
     }
   }
 
-  const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Hi, I’m Pochi.</span>", say: "<span data-l>Connect an account to start.</span>", sayCls: "say-sm", size: 120 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage" data-stage>${prov("Continue with Gmail")}</div><div style="width:100%" data-next>${SETUP_STEPS(1)}</div></div></div>`);
-  const SETUP_STEPS = (n) => nextUp("What comes next", [
-    { obj: "mailbox", u: "setup", t: "Connect an account", state: n > 1 ? "done" : "now" },
-    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", state: n === 2 ? "now" : "" }]);
-  const PROMISES = `<div style="margin-top:18px;width:100%"><div class="prom">${ICON.device}<span><b>Your email stays on this computer.</b> No server, no cloud AI.</span></div><div class="prom">${ICON.shield}<span><b>I start read-only.</b> I ask before my first change.</span></div><div class="prom">${ICON.key}<span><b>I never see your password.</b></span></div></div>`;
-  const prov = (t, f, o) => `${provRow(t, f)}${f ? `<p class="cap" style="margin-top:14px">Your browser shows Google’s own page. When you approve, it comes back here by itself.</p>` : PROMISES}`;
-  const provRow = (t, f) => `<div class="prov ${f ? "focus" : ""}"><span class="logo" style="background:var(--provider-google-blue)">G</span><span class="ell">${t}</span><span class="grow"></span>${ICON.chev}</div>`;
+  const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Connect your email</span>", say: "<span data-l>Your email stays on this computer. I change nothing until you say yes.</span>", sayCls: "say-sm", size: 120, acts: "<span data-stage>" + provRow("Connect Gmail") + "</span>" }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}`);
+  const provRow = (t) => `<span class="btn primary lg">${t}</span>`;
   async function setupPlay(root, alive) {
     while (alive()) {
       const p = pa(root); const st = root.querySelector("[data-stage]"); const h = root.querySelector("[data-h]"); const l = root.querySelector("[data-l]");
-      const nx = root.querySelector("[data-next]");
-      h.textContent = "Hi, I’m Pochi."; l.textContent = "Connect an account to start."; p.pose("idle"); st.innerHTML = prov("Continue with Gmail"); nx.innerHTML = SETUP_STEPS(1);
+      h.textContent = "Connect your email"; l.textContent = "Your email stays on this computer. I change nothing until you say yes."; p.pose("idle"); st.innerHTML = provRow("Connect Gmail");
       await wait(1600); if (!alive()) return;
-      st.innerHTML = prov("Finish signing in in your browser…", true); p.pose("reading"); h.textContent = "Over to your browser."; l.textContent = "Approve there; I’ll wait.";
+      st.innerHTML = `<span class="btn lg">Cancel</span>`; p.pose("reading"); h.textContent = "Continue in your browser"; l.textContent = "Sign in on Google’s page.";
       await wait(2400); if (!alive()) return;
-      p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "You can use the app while I read."; nx.innerHTML = SETUP_STEPS(2);
-      st.innerHTML = `<span class="btn primary lg" style="width:100%">Read my mailbox</span>`;
+      p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "You can use the app while I read.";
+      st.innerHTML = provRow("Read my mailbox");
       await wait(3200); if (!alive()) return; p.state("");
     }
   }

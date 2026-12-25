@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Guards: a Connect screen that keeps Microsoft, traps the person in an error or waiting state, skips Setup on a first
-// account, shows Setup again when adding one, drops the three promises, or assumes a Mac.
+// account, shows Setup again when adding one, loses the provider list, or assumes a Mac.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,7 +20,7 @@ afterEach(() => {
 const harness = (
   outcomes: OutputOf<"accounts.connect">[],
   existing = 0,
-  hang = false,
+  hang: boolean | "always" = false,
   listFails: boolean | "after-first" = false,
   throwFirst = false,
   initialEntries = ["/connect"],
@@ -54,7 +54,8 @@ const harness = (
       "accounts.connect": async () => {
         connects += 1;
         if (throwFirst && connects === 1) throw new Error("ipc failed");
-        if (hang && connects === 1) await new Promise<void>((resolve) => (release = resolve));
+        if (hang && (hang === "always" || connects === 1))
+          await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
       "settings.get": () => ({
@@ -103,65 +104,43 @@ const harness = (
   return { router, connects: () => connects };
 };
 
-const gmail = () => screen.getByRole("button", { name: /Continue with Gmail/ });
+const findGmail = () => screen.findByRole("button", { name: "Connect Gmail" });
 
 describe("Connect screen", () => {
-  it("offers a real Gmail button only, with Pochi, the welcome and the three promises", async () => {
+  it("offers Connect Gmail, with the promise and the three drawings", async () => {
     harness([]);
-    const provider = await screen.findByRole("button", { name: /Continue with Gmail/ });
-    expect(screen.queryByRole("button", { name: /Continue with Google/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Microsoft/ })).toBeNull();
-    expect(screen.queryByText(/IMAP/)).toBeNull();
-    expect(screen.queryByText(/version 1\.1/)).toBeNull();
-    expect(provider.querySelectorAll("svg")).toHaveLength(1);
-    const well = provider.querySelector("span[aria-hidden='true']");
-    expect(well?.className).toContain("size-6.5");
-    const logo = well?.querySelector("img");
-    expect(logo?.getAttribute("width")).toBe("20");
-    expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain("<title>Gmail</title>");
-    expect(provider.className).toContain("hover:bg-muted");
-    expect(provider.className).toContain("rounded-xl");
-    expect(screen.getByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
-    expect(document.querySelector('[data-slot="pochi"]')).toBeTruthy();
-    expect(await screen.findByText("Your email is only processed on this computer.")).toBeTruthy();
-    const promises = screen.getByRole("list", { name: "Privacy" });
-    expect(promises.querySelectorAll("li")).toHaveLength(3);
-    expect(promises.textContent).toContain("I start read-only.");
-    expect(promises.textContent).toContain("I never see your password.");
+    await findGmail();
+    expect(screen.getByRole("heading", { level: 1, name: "Connect your email" })).toBeTruthy();
+    expect(
+      screen.getByText("Your email stays on this computer. I change nothing until you say yes."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(3);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText("Outlook")).toBeNull();
   });
 
-  // Guards: a blank stage while the browser sign-in runs, or a mailbox that keeps swaying with reduced motion.
-  it.each([
-    [false, true],
-    [true, false],
-  ])(
-    "fills the waiting stage with a mailbox; reduced motion %s sways %s",
-    async (reduced, sways) => {
-      vi.stubGlobal("matchMedia", (query: string) => ({
-        matches: reduced && query.includes("reduce"),
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
-      harness([], 0, true);
-      fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
-      await screen.findByRole("button", { name: "Cancel" });
-      const objects = [...document.querySelectorAll('[data-slot="object-icon"]')];
-      const mailbox = objects.filter((icon) => icon.classList.contains("w-20"));
-      expect(mailbox).toHaveLength(1);
-      expect(mailbox[0]?.classList.contains("animate-presence-sway")).toBe(sways);
-    },
-  );
-
-  // Guards: wording that names a platform, such as Mac, instead of the computer.
-  it("says this computer, never a platform name", async () => {
-    harness([]);
-    expect(await screen.findByText("Your email is only processed on this computer.")).toBeTruthy();
-    expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
+  // Guards: a list that the keyboard cannot reach or leave, or that lets Outlook be chosen.
+  it("opens the list by keyboard, with Gmail ticked and Outlook off, and Escape closes it", async () => {
+    const h = harness([]);
+    const arrow = await screen.findByRole("button", { name: "Choose provider" });
+    arrow.focus();
+    await userEvent.keyboard("{Enter}");
+    const [first, second, ...rest] = await screen.findAllByRole("menuitemradio");
+    expect(rest).toHaveLength(0);
+    expect(first?.textContent).toBe("Gmail");
+    expect(first?.getAttribute("aria-checked")).toBe("true");
+    expect(second?.textContent).toBe("OutlookLater");
+    expect(second?.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(arrow);
+    expect(h.connects()).toBe(0);
   });
 
   it("a first account goes to Setup and leaves nothing to go back to", async () => {
     const h = harness([{ status: "connected", accountId: "acc-1" }]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
     // Guards: going back from a later screen into the sign-in that is done.
     expect(h.router.history.canGoBack()).toBe(false);
@@ -170,7 +149,7 @@ describe("Connect screen", () => {
 
   it("adding an account to an existing setup skips Setup", async () => {
     const h = harness([{ status: "connected", accountId: "acc-9" }], 1);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/overview"));
   });
 
@@ -183,7 +162,7 @@ describe("Connect screen", () => {
       return Promise.resolve();
     }) as typeof navigate;
 
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     await waitFor(() =>
       expect(document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose")).toBe(
         "happy",
@@ -194,39 +173,33 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
   });
 
-  it("a cancelled sign-in offers retry and Back instead of a dead end", async () => {
+  it("a cancelled sign-in offers Try again instead of a dead end", async () => {
     const h = harness([{ status: "cancelled" }, { status: "connected", accountId: "acc-1" }]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     expect(await screen.findByText(/Sign-in was cancelled/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("button", { name: /Continue with Gmail/ })).toBeTruthy();
-    expect(screen.queryByText(/Sign-in was cancelled/)).toBeNull();
-    fireEvent.click(gmail());
+    expect(screen.getByText("Nothing was connected.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
     expect(h.connects()).toBe(2);
   });
 
-  it("a failure offers retry and Back; Back restores the sign-in button", async () => {
+  it("a failure says nothing was changed and offers Try again", async () => {
     const h = harness([
       { status: "failed", reason: "unknown" },
       { status: "connected", accountId: "acc-1" },
     ]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
-    expect((await screen.findByRole("alert")).textContent).toContain("I couldn’t connect");
-    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("button", { name: /Continue with Gmail/ })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(gmail());
+    fireEvent.click(await findGmail());
+    expect((await screen.findByRole("alert")).textContent).toBe("Nothing was changed.");
+    expect(screen.getByRole("heading", { level: 1, name: "Couldn’t connect" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
     expect(h.connects()).toBe(2);
   });
 
   it("an IPC error stays recoverable through Try again", async () => {
     const h = harness([{ status: "connected", accountId: "acc-1" }], 0, false, false, true);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
-    expect((await screen.findByRole("alert")).textContent).toContain("I couldn’t connect");
+    fireEvent.click(await findGmail());
+    expect((await screen.findByRole("alert")).textContent).toBe("Nothing was changed.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
     expect(h.connects()).toBe(2);
@@ -237,7 +210,7 @@ describe("Connect screen", () => {
       { status: "failed", reason: "not-configured" },
       { status: "connected", accountId: "acc-1" },
     ]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     expect((await screen.findByRole("alert")).textContent).toContain("no Google sign-in");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
@@ -248,7 +221,7 @@ describe("Connect screen", () => {
       { status: "failed", reason: "no-address" },
       { status: "connected", accountId: "acc-1" },
     ]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     expect((await screen.findByRole("alert")).textContent).toContain("email address");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
@@ -259,9 +232,8 @@ describe("Connect screen", () => {
       { status: "failed", reason: "provider-failed" },
       { status: "connected", accountId: "acc-1" },
     ]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     expect((await screen.findByRole("alert")).textContent).toContain("Check your connection");
-    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
   });
@@ -271,9 +243,8 @@ describe("Connect screen", () => {
       { status: "failed", reason: "storage-unavailable" },
       { status: "connected", accountId: "acc-1" },
     ]);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     expect((await screen.findByRole("alert")).textContent).toContain("Restart Pochimail");
-    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
   });
@@ -281,25 +252,26 @@ describe("Connect screen", () => {
   // Guards: the first page ignoring an address that is already connected and leaving the person on sign-in.
   it("an address already connected opens Overview instead of Setup", async () => {
     const h = harness([{ status: "already-connected", accountId: "acc-1" }], 0, false, true);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/overview"));
   });
 
   it("a failing account list does not hide a connect: it goes to Setup as a first account", async () => {
     const h = harness([{ status: "connected", accountId: "acc-1" }], 0, false, true);
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
+    fireEvent.click(await findGmail());
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("Cancel while waiting shows a clear waiting state, stops the sign-in and stays recoverable", async () => {
+  it("Cancel while waiting stops the sign-in and stays recoverable", async () => {
     const h = harness(
       [{ status: "cancelled" }, { status: "connected", accountId: "acc-1" }],
       0,
       true,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Continue with Gmail/ }));
-    expect(await screen.findByText(/Waiting for you to sign in/)).toBeTruthy();
+    fireEvent.click(await findGmail());
+    expect(await screen.findByText("Sign in on Google’s page.")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(3);
     const cancelButton = screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement;
     fireEvent.click(cancelButton);
     await waitFor(() => expect(cancelButton.disabled || !cancelButton.isConnected).toBe(true));
@@ -318,7 +290,9 @@ describe("Connect screen", () => {
   // Guards: an old Add account link with no account left showing nothing to sign in with.
   it("an old Add account link with no account opens the first page", async () => {
     const h = harness([], 0, false, false, false, ["/connect?add=true"]);
-    expect(await screen.findByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Connect your email" }),
+    ).toBeTruthy();
     expect(h.router.state.location.search).toEqual({});
   });
 
@@ -348,7 +322,7 @@ describe("Connect screen", () => {
       ["/settings?add=true"],
     );
     const dialog = await screen.findByRole("dialog", { name: "Add an account" });
-    await userEvent.click(within(dialog).getByRole("button", { name: /Continue with Gmail/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Connect Gmail" }));
     expect((await within(dialog).findByRole("alert")).textContent).toContain(
       "a@example.test is already connected",
     );
@@ -365,7 +339,7 @@ describe("Connect screen", () => {
     ]);
     const dialog = await screen.findByRole("dialog", { name: "Add an account" });
     await within(dialog).findByText("a@example.test");
-    await userEvent.click(within(dialog).getByRole("button", { name: /Continue with Gmail/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Connect Gmail" }));
     const retry = await within(dialog).findByRole(
       "button",
       { name: "Try again" },
@@ -381,15 +355,18 @@ describe("Connect screen", () => {
       "/settings?add=true",
     ]);
     const dialog = await screen.findByRole("dialog", { name: "Add an account" });
-    await userEvent.click(within(dialog).getByRole("button", { name: /Continue with Gmail/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Connect Gmail" }));
     await waitFor(() => expect(h.router.state.location.search).toEqual({ account: "acc-9" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  // Guards: the first step offering an exit that leads nowhere.
-  it("first-run Connect has no Back control", async () => {
-    harness([]);
-    await screen.findByRole("button", { name: /Continue with Gmail/ });
-    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  // Guards: a second sign-in that can no longer be cancelled after the first was.
+  it("cancels a second sign-in too", async () => {
+    harness([], 0, "always");
+    fireEvent.click(await findGmail());
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    const again = (await screen.findByRole("button", { name: "Cancel" })) as HTMLButtonElement;
+    expect(again.disabled).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
+import { GateActs, GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
 import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -24,7 +24,7 @@ export function SetupPage() {
         says={t("setup.useMeanwhile")}
         size="gateShort"
       >
-        <div className="mt-4 flex flex-col items-start gap-2 pl-25.5 @min-tablet/masthead:[@media(min-height:820px)]:pl-36.5">
+        <GateActs>
           <Button size="lg" className="min-w-56" disabled={start.isPending} onClick={start.run}>
             {t("setup.start")}
           </Button>
@@ -33,7 +33,7 @@ export function SetupPage() {
               {t("setup.error")}
             </p>
           ) : null}
-        </div>
+        </GateActs>
       </GateMasthead>
       <div className="flex w-full flex-1 flex-col gap-4 p-5 @tablet:p-8">
         <ModelsProgress />

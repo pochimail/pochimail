@@ -1,19 +1,13 @@
 {
   const steps = (n) => `<span class="steps" style="margin:0">${[1, 2].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}<span style="margin-left:6px">Step ${n} of 2</span></span>`;
   const G = `<span class="logo" style="background:var(--provider-google-blue)">G</span>`;
-  const promises = `<div style="margin-top:22px;width:100%">
-    <div class="prom">${ICON.device}<span><b>Your email stays on this computer.</b> No Pochimail server, no cloud AI.</span></div>
-    <div class="prom">${ICON.shield}<span><b>I start read-only.</b> I ask before my first change, and you can undo it.</span></div>
-    <div class="prom">${ICON.key}<span><b>I never see your password.</b> You sign in with Google.</span></div></div>`;
   const PHASES = (step, now) => [
     { obj: "mailbox", u: "setup", t: "Connect an account", state: step > 1 ? "done" : now ? "now" : "" },
     { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", state: step === 2 ? "now" : "" },
   ];
   const gate = (m, stage) => bare(`${mast({ u: "setup", sub: steps(m.step), sayCls: "say-sm", size: m.size ?? (m.narrow ?? UI.narrow ? 84 : 128), ...m })}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage">${stage}</div><div style="width:100%">${nextUp("What comes next", PHASES(m.step, true))}</div></div></div>`, { narrow: m.narrow });
-  const connect = (o = {}) => gate({ narrow: o.narrow, step: 1, title: o.h ?? "Hi, I’m Pochi.", pose: o.pose ?? "idle", state: o.state, say: o.lead ?? "I tidy the email accounts you already have, right here on this computer. Connect one to start; add more any time." },
-    `${o.err ? `<div class="notice" style="width:100%;text-align:left;margin-bottom:6px"><span class="glyph warn">${ICON.warn}</span><span class="grow">${o.err}</span></div>` : ""}
-     <div class="prov ${o.waiting ? "focus" : ""}">${G}<span class="ell">${o.waiting ? "Finish signing in in your browser…" : o.err ? "Try again" : "Continue with Gmail"}</span><span class="grow"></span>${o.waiting ? `<span class="cap">Cancel</span>` : ICON.chev}</div>
-     ${o.waiting ? "" : promises}`);
+  const split = `<span class="row" style="gap:1px"><span class="btn primary lg">${G}Connect Gmail</span><span class="btn primary lg">${ICON.chev}</span></span>`;
+  const connect = (o = {}) => bare(`${mast({ u: "setup", sub: steps(1), title: o.h ?? "Connect your email", pose: o.pose ?? "idle", state: o.state, say: o.say ?? "Your email stays on this computer. I change nothing until you say yes.", sayCls: "say-sm", size: o.narrow ?? UI.narrow ? 84 : 128, acts: o.acts ?? split, narrow: o.narrow })}<div class="stagewrap"><div class="col" style="width:min(860px,100%)">${preview()}</div></div>`, { narrow: o.narrow });
   const art = (inner) => `<svg viewBox="0 0 200 196" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden" aria-hidden="true">${DEFS}<rect x="-600" y="176" width="1400" height="40" fill="var(--u-far)"/>${inner}</svg>`;
   const tile = (u, title, inner) => `<div data-u="${u}" style="display:flex;flex-direction:column;min-height:208px;overflow:hidden;border-radius:16px;background:var(--u-wall);text-align:left"><b style="padding:14px 16px 0">${title}</b><div style="position:relative;flex:1">${art(inner)}</div></div>`;
   const preview = () => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;width:100%;margin-top:20px">
@@ -27,9 +21,9 @@
   const menu = (list) => `<div class="menu" style="top:132px;left:12px;width:320px"><div class="mi" style="background:var(--muted)"><span class="dot"></span><b class="grow">All accounts</b>${ICON.check}</div>${accts(list)}<div class="rule" style="margin:6px 0"></div><div class="mi">${ICON.plus}<span>Add another account</span></div></div>`;
   const two = ["me@example.com", "me@work.example"];
   const six = ["me@example.com", "me@work.example", "family.receipts.and.subscriptions@example.com", "accounts-payable-department@long-company-name.example", "old-address-from-school@example.net", "shop@example.org"];
-  screen("setup", "Connect: one step, three promises", "populated", () => connect(), { note: "The front gate: Pochi by the mailbox. Welcome and connect are one step. Providers are whole pressable rows with thickness." });
-  screen("setup", "Waiting for the sign-in in the browser", "scanning", () => connect({ waiting: true, pose: "reading", h: "Over to your browser.", lead: "I opened Google’s sign-in page. Approve there and come back; I’ll wait." }), { note: "Pochi reads (glasses, slow sway) while the browser does the work." });
-  screen("setup", "Sign-in did not finish", "error", () => connect({ pose: "signedout", h: "That didn’t go through.", lead: "Nothing was saved, and I have no access to anything.", err: "Google said the sign-in was cancelled. Try again, or use another account." }), { note: "No stamp, the key in hand: the same signed-out Pochi as everywhere." });
+  screen("setup", "Connect: one split button", "populated", () => connect(), { note: "The front gate. The arrow lists Gmail, ticked, and Outlook, marked Later." });
+  screen("setup", "Waiting for the sign-in in the browser", "scanning", () => connect({ pose: "reading", h: "Continue in your browser", say: "Sign in on Google’s page.", acts: `<span class="btn lg">Cancel</span>` }), { note: "Pochi reads (glasses, slow sway) while the browser does the work." });
+  screen("setup", "Sign-in did not finish", "error", () => connect({ pose: "signedout", h: "Sign-in was cancelled", say: "Nothing was connected.", acts: `<span class="btn primary lg">${G}Try again</span>` }), { note: "A failure reads the same way, under Couldn’t connect." });
   screen("setup", "Connected, then read", "populated", () => ready(), { note: "Nothing to choose. Pochi hops once on arrival." });
   screen("setup", "Account switcher", "populated", () => shell("overview", bg() + menu(two)), { note: "Accounts live in the switcher; Add another account sits at its foot." });
   screen("setup", "Six accounts, long addresses", "extreme", () => shell("overview", bg() + menu(six), { accounts: "All accounts · 6" }), { note: "Long addresses cut with an ellipsis." });

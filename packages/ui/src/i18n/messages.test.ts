@@ -48,36 +48,22 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
       }
   });
 
-  it("promises local processing, not storage, in the Connect privacy promise", () => {
-    expect(messages["connect.promise.local.title"].text).toBe(
-      "Your email is only processed on this {device}.",
+  // Guards: the first step dropping where email stays, or the promise to ask before any change (ADR 0012, 0021).
+  it("says on the first step that email stays here and nothing changes without a yes", () => {
+    expect(messages["welcome.description"].text).toBe(
+      "Your email stays on this {device}. I change nothing until you say yes.",
     );
-    expect(fr["connect.promise.local.title"].text).toBe(
-      "Vos e-mails sont traités uniquement sur votre {device}.",
+    expect(fr["welcome.description"].text).toBe(
+      "Vos e-mails restent sur votre {device}. Je ne change rien sans votre accord.",
     );
-    expect(ja["connect.promise.local.title"].text).toBe(
-      "メールはこの{device}の中だけで処理します。",
+    expect(ja["welcome.description"].text).toBe(
+      "メールはこの{device}の外に出ません。許可をもらうまで、何も変更しません。",
     );
-    for (const catalog of catalogs)
-      expect(catalog["connect.promise.local.title"].params).toContain("device");
   });
   it("keeps screen titles functional and never ships placeholder tokens (guards greeting titles)", () => {
     for (const catalog of catalogs) expect(catalog["overview.title"].params).toEqual([]);
     expect(messages["overview.title"].text).toBe("Overview");
     for (const catalog of catalogs)
       for (const message of Object.values(catalog)) expect(message.text).not.toMatch(/\[[A-Z]\]/u);
-  });
-
-  // Guards: the first step dropping the promise to ask before any change (ADR 0012, 0021).
-  it("promises to start read-only and ask before the first change in every catalog", () => {
-    expect(messages["connect.promise.readOnly.body"].text).toBe(
-      "I ask before my first change, and you can undo it.",
-    );
-    expect(fr["connect.promise.readOnly.body"].text).toBe(
-      "Je demande avant mon premier changement, et vous pouvez l’annuler.",
-    );
-    expect(ja["connect.promise.readOnly.body"].text).toBe(
-      "最初の変更の前に確認します。変更は元に戻せます。",
-    );
   });
 });
