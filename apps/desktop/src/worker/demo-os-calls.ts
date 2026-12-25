@@ -17,7 +17,6 @@ export const createDemoFolderWriter = (home: string): FolderWriter => {
   return {
     write: async (folder, ...file) => files.write(await made(folder), ...file),
     reachable: async (folder) => files.reachable(await made(folder)),
-    read: (folder, ...file) => files.read(inDemoHome(home, folder), ...file),
   };
 };
 

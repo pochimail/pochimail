@@ -50,12 +50,6 @@ const marks: Mark[] = [
     system: "CanvasText",
   },
   {
-    entry: "data:DocGlyph",
-    selector: '[data-slot="doc-glyph"]',
-    property: "borderTopColor",
-    system: "CanvasText",
-  },
-  {
     entry: "data:ScanStatusLine",
     selector: "kbd",
     property: "borderTopColor",

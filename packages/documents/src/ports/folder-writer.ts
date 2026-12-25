@@ -8,10 +8,5 @@ export interface FolderWriter {
     fileName: string,
     bytes: Uint8Array,
   ): AsyncResult<string, StorageError>;
-  read(
-    folder: string,
-    path: string,
-    maxBytes: number,
-  ): AsyncResult<Uint8Array | null, StorageError>;
   reachable(folder: string): Promise<boolean>;
 }

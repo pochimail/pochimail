@@ -1,7 +1,7 @@
 // Guards: files dumped loose, named after the sender's raw file name or saved twice, and kinds or the backfill that
 // decide what Documents shows.
 
-import { Offline } from "@pochimail/kernel/errors";
+import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
@@ -183,24 +183,18 @@ describe("backfill and listing", () => {
     source.attach(info("m2", "Contract v1.pdf"), bytes(2));
     source.attach(info("m3", "Invoice 77.pdf"), bytes(3));
     await new IndexAttachments({ catalog, source }).execute(ws, a1, live());
-    const list = new ListDocumentFiles({ catalog, source });
-    const all = unwrap(await list.execute(ws, { filter: { accountIds: [a1] }, offset: 0 }, live()));
-    expect(all.files.map((f) => f.kind)).toEqual(["contract", "contract", "invoice"]);
+    const list = new ListDocumentFiles({ catalog });
+    const all = unwrap(await list.execute(ws, { accountIds: [a1], offset: 0 }));
+    expect(all.files.map((f) => f.id)).toEqual(["m1/1", "m2/1", "m3/1"]);
     const invoices = unwrap(
-      await list.execute(ws, { filter: { accountIds: [a1] }, kind: "invoice", offset: 0 }, live()),
+      await list.execute(ws, { accountIds: [a1], kind: "invoice", offset: 0 }),
     );
     expect(invoices.files.map((f) => f.id)).toEqual(["m3/1"]);
-    source.faults.failWith(new Offline(), { times: 5 });
-    const offline = unwrap(
-      await list.execute(ws, { filter: { accountIds: [a1] }, offset: 0 }, live()),
-    );
-    expect(offline.files.every((f) => f.name === null)).toBe(true);
-    expect(offline.files.map((f) => f.kind)).toEqual(["contract", "contract", "invoice"]);
   });
 });
 
 describe("cancelling and duplicates", () => {
-  // Guards: a cancelled backfill or list reported as success or empty, and a duplicates list that is not passed through.
+  // Guards: a cancelled backfill reported as success or empty, and a duplicates list that is not passed through.
   it("stops with Cancelled and lists duplicates from the catalog", async () => {
     const { source, catalog } = setup();
     source.attach(info("m1", "a.pdf"), bytes(1));
@@ -208,16 +202,21 @@ describe("cancelling and duplicates", () => {
     stop.abort();
     const indexed = await new IndexAttachments({ catalog, source }).execute(ws, a1, stop.signal);
     expect(!indexed.ok && indexed.error.code).toBe("operation.cancelled");
-    await new IndexAttachments({ catalog, source }).execute(ws, a1, live());
-    const listed = await new ListDocumentFiles({ catalog, source }).execute(
-      ws,
-      { filter: { accountIds: [a1] }, offset: 0 },
-      stop.signal,
-    );
-    expect(!listed.ok && listed.error.code).toBe("operation.cancelled");
     expect(
       unwrap(await new ListDuplicates({ catalog }).execute(ws, [a1], { offset: 0, limit: 5 })),
     ).toEqual([]);
+  });
+});
+
+describe("a provider that fails", () => {
+  // Guards: a failed listing reported as nothing left to read, so nobody is told or can try again.
+  it("returns the failure and reads the same messages the next time", async () => {
+    const { source, catalog } = setup();
+    source.attach(info("m1", "a.pdf"), bytes(1));
+    const index = new IndexAttachments({ catalog, source });
+    source.faults.failWith(new ProviderFailed("offline"), { times: 1 });
+    expect((await index.execute(ws, a1, live())).ok).toBe(false);
+    expect(unwrap(await index.execute(ws, a1, live())).indexed).toBeGreaterThan(0);
   });
 });
 
@@ -233,14 +232,10 @@ describe("paging", () => {
     await index.execute(ws, a1, live());
     await index.execute(ws, a1, live());
     await index.execute(ws, a1, live());
-    const list = new ListDocumentFiles({ catalog, source });
-    const first = unwrap(
-      await list.execute(ws, { filter: { accountIds: [a1] }, offset: 0 }, live()),
-    );
+    const list = new ListDocumentFiles({ catalog });
+    const first = unwrap(await list.execute(ws, { accountIds: [a1], offset: 0 }));
     expect(first.nextOffset).toBe(50);
-    const rest = unwrap(
-      await list.execute(ws, { filter: { accountIds: [a1] }, offset: 50 }, live()),
-    );
+    const rest = unwrap(await list.execute(ws, { accountIds: [a1], offset: 50 }));
     expect(rest.nextOffset).toBeNull();
     expect(first.files.length + rest.files.length).toBe(60);
   });

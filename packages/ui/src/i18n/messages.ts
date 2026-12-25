@@ -5,8 +5,7 @@ import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
 import { cleanupMessages } from "./cleanup-messages.ts";
 import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
-import { documentsDetailsMessages } from "./documents-details-messages.ts";
-import { documentsIssuerMessages } from "./documents-issuer-messages.ts";
+import { documentsListMessages } from "./documents-list-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
 import { documentsStatesMessages } from "./documents-states-messages.ts";
@@ -58,8 +57,7 @@ export const messages = {
   ...activityMessages.en,
   ...activityLogMessages.en,
   ...documentsMessages.en,
-  ...documentsIssuerMessages.en,
-  ...documentsDetailsMessages.en,
+  ...documentsListMessages.en,
   ...documentsOtherMessages.en,
   ...documentsStatesMessages.en,
   ...overviewMessages.en,

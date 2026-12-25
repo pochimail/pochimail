@@ -6,7 +6,7 @@ import { FolderControl, folderTrail } from "#renderer/lib/folder-control.tsx";
 import { type Kinds, savedIn } from "./documents-view.ts";
 import type { useDocuments } from "./use-documents.ts";
 
-export function FolderGone({
+function FolderGone({
   found,
   busy,
   onChoose,
@@ -40,7 +40,7 @@ export function FolderGone({
   );
 }
 
-export function DocumentsFolder({
+function DefaultFolder({
   found,
   d,
   busy,
@@ -72,5 +72,31 @@ export function DocumentsFolder({
     >
       {t("documents.default.gone")}
     </FolderControl>
+  );
+}
+
+export function DocumentsFolders({
+  found,
+  d,
+  busy,
+  loading,
+  t,
+}: {
+  readonly found: Kinds;
+  readonly d: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
+  readonly busy: boolean;
+  readonly loading: boolean;
+  readonly t: T;
+}) {
+  return (
+    <>
+      {!loading && <DefaultFolder found={found} d={d} busy={busy} t={t} />}
+      <FolderGone
+        found={found}
+        busy={busy}
+        onChoose={(kind) => d.chooseFolder.mutate(kind)}
+        t={t}
+      />
+    </>
   );
 }

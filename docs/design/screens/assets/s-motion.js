@@ -101,22 +101,17 @@
     }
   }
 
-  const docs = () => shell("documents", `${mast({ u: "documents", title: "Documents", sub: "2,400 found in your email", say: "<span data-say>1,600 are only in email.</span>", sayCls: "say-sm", size: 90, acts: `<span class="btn primary">Save all 1,600…</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="pad" style="padding-top:16px">
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><h2>Saving, kind by kind</h2><span class="crumb">${ICON.folder}<span>Documents</span>${ICON.chev}<span>Pochimail</span></span></div>
-    <div class="kinds" style="margin-top:12px">${[["doc", "Invoices", 1359], ["sheet", "Payslips", 309], ["key", "IDs", 75], ["doc", "Contracts", 163], ["cal", "Tickets", 296], ["doc", "Other", 198]].map(([ic, l, n], i) => `<div class="kind" data-kind="${i}"><div class="k">${ICON[ic]}<span class="ell">${l}</span></div><div class="n">${fmt(n)}</div><div class="bar"><i style="width:0%"></i></div><div class="cap ell" data-saved>waiting</div></div>`).join("")}</div>
-    <div class="dcols" style="margin-top:18px"><section style="min-width:0"><h2>Invoices by issuer</h2>${[["HE", "Harbor Energy", "154 documents"], ["NT", "Northwind Telecom", "73 documents"], ["AW", "Atlas Water", "66 documents"]].map(([m, n, d], r) => `<div class="iss" style="grid-template-columns:34px minmax(0,1fr) auto 16px"><span class="mono">${m}</span><div class="ell"><b>${n}</b><div class="cap">${d}</div></div><div class="months">${[...Array(12)].map((_, i) => `<i class="mk ${(i + r) % 3 ? "g" : "s"}" data-mk></i>`).join("")}</div><span class="chev">${ICON.chev}</span></div>`).join("")}</section>
-    <aside>${emptyP({ obj: "folder", u: "documents", title: "A saved file opens here", body: "Choose an issuer to see where its files are saved." })}</aside></div>
+  const docs = () => shell("documents", `${mast({ u: "documents", title: "Documents", sub: "", say: "<span data-say>1,600 documents not saved</span>", sayCls: "say-sm", size: 90, acts: `<span class="btn primary">Save 1,600 documents</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="pad" style="padding-top:16px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><h2>December 2026</h2><span class="crumb">${ICON.folder}<span>Documents</span>${ICON.chev}<span>Pochimail</span></span></div>
+    <div style="margin-top:12px">${["Harbor Energy", "Northwind Telecom", "Atlas Water", "Pixel Cloud"].map((n) => `<div class="docrow"><b class="ell">${n}</b><span class="cap">Dec 12</span><span data-row>Not saved</span><span></span>${ICON.folder}</div>`).join("")}</div>
     ${nextUp("What comes next", [{ obj: "folder", u: "documents", t: "Each kind to its folder", d: "Invoices, Payslips, IDs… inside Pochimail", state: "now" }, { obj: "envelope", u: "overview", t: "Named by month and issuer", d: "2026-11 harbor-energy invoice.pdf" }])}</div>`);
   async function docsPlay(root, alive) {
     while (alive()) {
       const p = pa(root); const say = root.querySelector("[data-say]"); say.classList.add("xf");
-      p.pose("idle"); await setText(say, "1,600 are only in email."); await wait(1600); if (!alive()) return;
-      const kinds = [...root.querySelectorAll("[data-kind]")]; kinds.forEach((k) => { k.querySelector(".bar i").style.width = "0%"; k.querySelector("[data-saved]").textContent = "waiting"; });
-      root.querySelectorAll("[data-mk]").forEach((m, i) => { if (i % 3) { m.classList.remove("s"); m.classList.add("g"); } });
+      const rows = [...root.querySelectorAll("[data-row]")]; rows.forEach((r) => { r.textContent = "Not saved"; });
+      p.pose("idle"); await setText(say, "1,600 documents not saved"); await wait(1600); if (!alive()) return;
       p.pose("docs"); await setText(say, "Saving 1,600 documents, each kind to its folder.");
-      const PCT = [34, 30, 40, 36, 31, 35];
-      root.querySelectorAll("[data-mk].g").forEach((m, i) => setTimeout(() => { m.classList.remove("g"); m.classList.add("s"); }, (UI.rm ? 60 : 110) * i));
-      for (let i = 0; i < kinds.length; i++) { if (!alive()) return; const k = kinds[i]; k.querySelector(".bar i").style.width = `${PCT[i] + 50}%`; k.querySelector("[data-saved]").textContent = "saving…"; await wait(UI.rm ? 250 : 450); k.querySelector("[data-saved]").textContent = "saved"; }
+      for (const row of rows) { if (!alive()) return; row.textContent = "Saved"; await wait(UI.rm ? 250 : 450); }
       await wait(600); if (!alive()) return;
       p.pose("happy"); p.state("celebrate"); await setText(say, "Saved 1,600 documents to your folders."); await wait(2600); if (!alive()) return; p.state("");
     }

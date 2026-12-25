@@ -2,20 +2,14 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { RowsLoading } from "./document-rows.tsx";
 import type { Sheet } from "./documents-view.ts";
-import { IssuerRowsLoading } from "./issuer-section.tsx";
-
-const KIND_SLOTS = ["invoice", "payslip", "id", "contract", "ticket", "other"] as const;
 
 function LoadingSheet({ t }: { readonly t: T }) {
   return (
     <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-6">
-      <div className="grid grid-cols-6 gap-3 @max-scene:grid-cols-3 @max-compact:grid-cols-1">
-        {KIND_SLOTS.map((slot) => (
-          <Skeleton key={slot} className="h-28 @max-compact:h-12" />
-        ))}
-      </div>
-      <IssuerRowsLoading />
+      <Skeleton className="h-9 rounded-2xl" />
+      <RowsLoading />
     </div>
   );
 }
@@ -34,11 +28,7 @@ function ReadingNext({ unread, t }: { readonly unread: number; readonly t: T }) 
         }
         description={t("documents.next.read.body", { count: unread })}
       />
-      <NextUpStep
-        object="cabinet"
-        title={t("documents.next.issuers.title")}
-        description={t("documents.next.issuers.body")}
-      />
+      <NextUpStep object="cabinet" title={t("documents.next.list.title")} />
       <NextUpStep
         object="folder"
         title={t("overview.next.documents.title")}

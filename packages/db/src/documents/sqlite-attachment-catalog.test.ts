@@ -104,7 +104,7 @@ describe("sqlite attachment catalog", () => {
     expect(
       unwrap(await catalog.files(WS_A, { ...filter, documentKinds: ["id"] }, page)),
     ).toHaveLength(1);
-    expect(unwrap(await catalog.files(WS_A, { ...filter, datePrefix: "1999" }, page))).toEqual([]);
+    expect(unwrap(await catalog.files(WS_A, { ...filter, fileId: "none/1" }, page))).toEqual([]);
     expect(unwrap(await catalog.files(WS_A, { accountIds: [] }, page))).toEqual([]);
     expect(unwrap(await catalog.files(WS_A, filter, { offset: 2, limit: 5 }))).toHaveLength(1);
     const files = unwrap(

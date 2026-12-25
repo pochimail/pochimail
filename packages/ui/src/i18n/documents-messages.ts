@@ -2,10 +2,6 @@ export const documentsMessages = {
   en: {
     "documents.loading": { text: "Loading your documents", params: [] },
     "documents.error.title": { text: "Documents didn’t load", params: [] },
-    "documents.found": {
-      text: "{count, plural, one {# document} other {# documents}} found in your email",
-      params: ["count"],
-    },
     "documents.unread": {
       text: "{count, plural, one {# email} other {# emails}} still being read",
       params: ["count"],
@@ -18,30 +14,27 @@ export const documentsMessages = {
     "documents.folder.choose": { text: "Choose folder", params: [] },
     "documents.change": { text: "Change", params: [] },
     "documents.change.for": { text: "Change the folder for {kind}", params: ["kind"] },
-    "documents.save": { text: "Save all {count, number}", params: ["count"] },
+    "documents.save": {
+      text: "Save {count, plural, one {# document} other {# documents}}",
+      params: ["count"],
+    },
     "documents.kind.invoice": { text: "Invoices", params: [] },
     "documents.kind.payslip": { text: "Payslips", params: [] },
     "documents.kind.id": { text: "IDs", params: [] },
     "documents.kind.contract": { text: "Contracts", params: [] },
     "documents.kind.ticket": { text: "Tickets", params: [] },
     "documents.kind.other": { text: "Other", params: [] },
-    "documents.kind.none": { text: "None yet", params: [] },
-    "documents.kind.showing": { text: "Showing", params: [] },
-    "documents.progress": {
-      text: "{saved, number} of {count, number} saved",
-      params: ["saved", "count"],
-    },
     "documents.says.unsaved": {
-      text: "{count, plural, one {# document} other {# documents}} to save",
+      text: "{count, plural, one {# document} other {# documents}} not saved",
       params: ["count"],
     },
     "documents.says.chooseFolder": {
-      text: "{count, plural, one {# document} other {# documents}} to save. Choose a folder.",
+      text: "{count, plural, one {# document} other {# documents}} not saved. Choose a folder.",
       params: ["count"],
     },
     "documents.says.allSaved": { text: "All saved", params: [] },
     "documents.says.finding": {
-      text: "{count, number} documents found so far. Saving waits until I finish.",
+      text: "{count, number} documents found so far. You can save them all once I finish.",
       params: ["count"],
     },
     "documents.says.reading": {
@@ -70,14 +63,23 @@ export const documentsMessages = {
       params: [],
     },
     "documents.retry": { text: "Try again", params: [] },
+    "documents.file.showFailed": {
+      text: "I couldn’t show that file. It may have been moved, or its drive isn’t connected.",
+      params: [],
+    },
+    "documents.default.gone": { text: "Can’t reach", params: [] },
+    "documents.says.folderGone": {
+      text: "I can’t reach your folder, so saving waits.",
+      params: [],
+    },
+    "documents.gone.notice": {
+      text: "The folder {folder} isn’t there. If it’s on a drive, plug it in, or choose another folder. {count, plural, =0 {Nothing was saved there yet.} one {# saved file is safe where it was.} other {# saved files are safe where they were.}}",
+      params: ["folder", "count"],
+    },
   },
   fr: {
     "documents.loading": { text: "Chargement de vos documents", params: [] },
     "documents.error.title": { text: "Les documents n’ont pas pu être chargés", params: [] },
-    "documents.found": {
-      text: "{count, plural, one {# document trouvé} other {# documents trouvés}} dans vos e-mails",
-      params: ["count"],
-    },
     "documents.unread": {
       text: "{count, plural, one {# e-mail} other {# e-mails}} en cours de lecture",
       params: ["count"],
@@ -90,30 +92,27 @@ export const documentsMessages = {
     "documents.folder.choose": { text: "Choisir un dossier", params: [] },
     "documents.change": { text: "Modifier", params: [] },
     "documents.change.for": { text: "Changer le dossier : {kind}", params: ["kind"] },
-    "documents.save": { text: "Tout enregistrer ({count, number})", params: ["count"] },
+    "documents.save": {
+      text: "Enregistrer {count, plural, one {# document} other {# documents}}",
+      params: ["count"],
+    },
     "documents.kind.invoice": { text: "Factures", params: [] },
     "documents.kind.payslip": { text: "Bulletins de paie", params: [] },
     "documents.kind.id": { text: "Pièces d’identité", params: [] },
     "documents.kind.contract": { text: "Contrats", params: [] },
     "documents.kind.ticket": { text: "Billets", params: [] },
     "documents.kind.other": { text: "Autres", params: [] },
-    "documents.kind.none": { text: "Aucun pour l’instant", params: [] },
-    "documents.kind.showing": { text: "Affiché", params: [] },
-    "documents.progress": {
-      text: "{saved, number} sur {count, number} enregistrés",
-      params: ["saved", "count"],
-    },
     "documents.says.unsaved": {
-      text: "{count, plural, one {# document à enregistrer} other {# documents à enregistrer}}",
+      text: "{count, plural, one {# document non enregistré} other {# documents non enregistrés}}",
       params: ["count"],
     },
     "documents.says.chooseFolder": {
-      text: "{count, plural, one {# document à enregistrer} other {# documents à enregistrer}}. Choisissez un dossier.",
+      text: "{count, plural, one {# document non enregistré} other {# documents non enregistrés}}. Choisissez un dossier.",
       params: ["count"],
     },
     "documents.says.allSaved": { text: "Tout est enregistré", params: [] },
     "documents.says.finding": {
-      text: "{count, number} documents trouvés pour l’instant. L’enregistrement attendra la fin de la lecture.",
+      text: "{count, number} documents trouvés pour l’instant. Vous pourrez tout enregistrer après la lecture.",
       params: ["count"],
     },
     "documents.says.reading": {
@@ -145,14 +144,19 @@ export const documentsMessages = {
       params: [],
     },
     "documents.retry": { text: "Réessayer", params: [] },
+    "documents.default.gone": { text: "Introuvable", params: [] },
+    "documents.says.folderGone": {
+      text: "Votre dossier est inaccessible, l’enregistrement attend.",
+      params: [],
+    },
+    "documents.gone.notice": {
+      text: "Le dossier {folder} est introuvable. S’il est sur un disque externe, branchez-le, ou choisissez un autre dossier. {count, plural, =0 {Rien n’y avait encore été enregistré.} one {# fichier enregistré reste là où il était.} other {# fichiers enregistrés restent là où ils étaient.}}",
+      params: ["folder", "count"],
+    },
   },
   ja: {
     "documents.loading": { text: "書類を読み込み中", params: [] },
     "documents.error.title": { text: "書類を読み込めませんでした", params: [] },
-    "documents.found": {
-      text: "メールで{count, plural, other {#件の書類}}が見つかりました",
-      params: ["count"],
-    },
     "documents.unread": {
       text: "{count, plural, other {#件のメール}}を読み込み中",
       params: ["count"],
@@ -165,30 +169,24 @@ export const documentsMessages = {
     "documents.folder.choose": { text: "フォルダを選択", params: [] },
     "documents.change": { text: "変更", params: [] },
     "documents.change.for": { text: "{kind}の保存先を変更", params: ["kind"] },
-    "documents.save": { text: "すべて保存（{count, number}件）", params: ["count"] },
+    "documents.save": { text: "{count, number}件の書類を保存", params: ["count"] },
     "documents.kind.invoice": { text: "請求書", params: [] },
     "documents.kind.payslip": { text: "給与明細", params: [] },
     "documents.kind.id": { text: "身分証", params: [] },
     "documents.kind.contract": { text: "契約書", params: [] },
     "documents.kind.ticket": { text: "チケット", params: [] },
     "documents.kind.other": { text: "その他", params: [] },
-    "documents.kind.none": { text: "まだありません", params: [] },
-    "documents.kind.showing": { text: "表示中", params: [] },
-    "documents.progress": {
-      text: "{count, number}件中{saved, number}件保存",
-      params: ["saved", "count"],
-    },
     "documents.says.unsaved": {
-      text: "未保存の書類が{count, number}件あります",
+      text: "未保存の書類が{count, plural, other {#件}}あります",
       params: ["count"],
     },
     "documents.says.chooseFolder": {
-      text: "未保存の書類が{count, number}件あります。フォルダを選んでください。",
+      text: "未保存の書類が{count, plural, other {#件}}あります。フォルダを選んでください。",
       params: ["count"],
     },
     "documents.says.allSaved": { text: "すべて保存済みです", params: [] },
     "documents.says.finding": {
-      text: "これまでに{count, number}件の書類が見つかりました。読み込みが終わってから保存します。",
+      text: "これまでに{count, number}件の書類が見つかりました。読み込みが終わると、まとめて保存できます。",
       params: ["count"],
     },
     "documents.says.reading": {
@@ -214,5 +212,14 @@ export const documentsMessages = {
       params: [],
     },
     "documents.retry": { text: "再試行", params: [] },
+    "documents.default.gone": { text: "見つかりません", params: [] },
+    "documents.says.folderGone": {
+      text: "フォルダが見つからないため、保存を保留しています。",
+      params: [],
+    },
+    "documents.gone.notice": {
+      text: "フォルダ {folder} が見つかりません。外付けドライブにある場合は接続するか、別のフォルダを選んでください。{count, plural, =0 {このフォルダにはまだ何も保存していません。} other {保存済みの#件は元の場所に残っています。}}",
+      params: ["folder", "count"],
+    },
   },
 } as const;

@@ -1,7 +1,5 @@
 import { BarChart } from "@pochimail/ui/components/bar-chart";
 import * as barChartStories from "@pochimail/ui/components/bar-chart.stories";
-import { DocGlyph } from "@pochimail/ui/components/doc-glyph";
-import * as docGlyphStories from "@pochimail/ui/components/doc-glyph.stories";
 import { GrowthLine } from "@pochimail/ui/components/growth-line";
 import * as growthLineStories from "@pochimail/ui/components/growth-line.stories";
 import { Mascot } from "@pochimail/ui/components/mascot";
@@ -84,7 +82,6 @@ export const dataEntries: GalleryEntry[] = [
   },
   { id: "Sparkline", render: () => <Sparkline {...sparklineStories.default.args} /> },
   { id: "GrowthLine", render: () => <GrowthLine {...growthLineStories.default.args} /> },
-  { id: "DocGlyph", render: () => <DocGlyph {...docGlyphStories.default.args} /> },
   {
     id: "ScanStatusLine",
     render: () => <ScanStatusLine {...scanStatusLineStories.default.args} />,

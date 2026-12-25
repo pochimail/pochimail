@@ -2,20 +2,9 @@ import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { OTHER_TYPES, type OtherType } from "@pochimail/documents/ports/attachment-catalog";
 import { FILE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-files";
-import { ISSUER_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-issuers";
 import { DUPLICATE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-duplicates";
-import { PREVIEW_MAX_BYTES } from "@pochimail/documents/use-cases/read-saved-document";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
-
-const documentFilter = {
-  accountIds: z.array(accountId).max(100),
-  domain: z.string().max(255).optional(),
-  datePrefix: z
-    .string()
-    .regex(/^\d{4}(-\d{2})?$/)
-    .optional(),
-};
 
 const kind = z.enum(DOCUMENT_KINDS);
 const saveCursor = z.object({
@@ -24,14 +13,12 @@ const saveCursor = z.object({
   messageId: z.string().min(1).max(200),
   partId: z.string().min(1).max(200),
 });
-const year = z.string().regex(/^\d{4}$/);
 const hideTime = z.string().datetime();
-const PREVIEW_MAX_CHARS = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
 
 export const documentsQueries = {
   "documents.files": {
     input: z.object({
-      ...documentFilter,
+      accountIds: z.array(accountId).max(100),
       kind: kind.optional(),
       offset: z.number().int().nonnegative().optional(),
     }),
@@ -41,19 +28,13 @@ export const documentsQueries = {
           z.object({
             id: z.string().min(1).max(400),
             accountId,
-            kind,
             domain: z.string().max(255).nullable(),
             receivedAt: z.string().max(40),
-            sizeBytes: z.number().int().nonnegative(),
-            mimeType: z.string().max(255),
-            extension: z.string().max(16),
-            name: z.string().max(1000).nullable(),
-            duplicates: count,
             saved: z.boolean(),
             path: z.string().max(4096).nullable(),
           }),
         )
-        .max(FILE_PAGE_SIZE * 12),
+        .max(FILE_PAGE_SIZE),
       nextOffset: z.number().int().nonnegative().nullable(),
     }),
   },
@@ -75,39 +56,6 @@ export const documentsQueries = {
       unread: count,
       unreachable: z.object({ folder: z.string().max(1000), kind: kind.nullable() }).nullable(),
     }),
-  },
-  "documents.issuers": {
-    input: z.object({
-      accountIds: z.array(accountId).max(100),
-      kind,
-      year: year.optional(),
-      offset: z.number().int().nonnegative().optional(),
-    }),
-    output: z.object({
-      years: z.array(z.object({ year, count })).max(200),
-      year: year.nullable(),
-      issuers: z
-        .array(
-          z.object({
-            domain: z.string().max(255),
-            count,
-            saved: count,
-            bytes: z.number().int().nonnegative(),
-            months: z.array(z.object({ count, saved: count })).length(12),
-            newest: z.object({ accountId, messageId: z.string().min(1).max(200) }),
-            preview: z.object({ accountId, id: z.string().min(1).max(400) }).nullable(),
-          }),
-        )
-        .max(ISSUER_PAGE_SIZE),
-      nextOffset: z.number().int().nonnegative().nullable(),
-    }),
-  },
-  "documents.preview": {
-    input: z.object({ accountId, id: z.string().min(1).max(400) }),
-    output: z.discriminatedUnion("status", [
-      z.object({ status: z.literal("ok"), base64: z.string().max(PREVIEW_MAX_CHARS) }),
-      z.object({ status: z.literal("none") }),
-    ]),
   },
   "documents.otherTypes": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
@@ -161,9 +109,7 @@ export const documentsMutations = {
   "documents.save": {
     input: z.object({
       accountIds: z.array(accountId).max(100),
-      kind: kind.optional(),
-      domain: documentFilter.domain,
-      datePrefix: documentFilter.datePrefix,
+      fileId: z.string().min(1).max(400).optional(),
       after: saveCursor.optional(),
     }),
     output: z.discriminatedUnion("status", [

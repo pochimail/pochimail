@@ -12,6 +12,7 @@ import { useWorkerClient } from "./worker-context.tsx";
 
 const OVERVIEW_EVERY_MS = 1000;
 const CATEGORIES_EVERY_MS = 2000;
+const LIVE_JOBS_EVERY_MS = 2000;
 
 type ScanState = {
   readonly jobs: readonly ScanJob[];
@@ -47,6 +48,7 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
     queryKey: queryKeys.scanStatus(accountIds),
     queryFn: () => client.call("scan.status", { accountIds: [...accountIds] }),
     enabled: accountIds.length > 0,
+    refetchInterval: (query) => (query.state.data?.length ? LIVE_JOBS_EVERY_MS : false),
   });
 
   const live = [...new Set(jobs.data?.map((job) => job.accountId))];

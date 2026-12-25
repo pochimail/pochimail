@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { mkdir, readFile, realpath, stat, unlink, writeFile } from "node:fs/promises";
-import { extname, isAbsolute, join, relative, sep } from "node:path";
+import { mkdir, stat, unlink, writeFile } from "node:fs/promises";
+import { extname, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { StorageError } from "@pochimail/kernel/errors";
@@ -82,17 +82,4 @@ export const createNodeFolderWriter = (mark = markDownloaded): FolderWriter => (
       (info) => info.isDirectory(),
       () => false,
     ),
-  async read(folder, path, maxBytes) {
-    try {
-      const target = await realpath(join(folder, path));
-      const inside = relative(await realpath(folder), target);
-      if (inside.startsWith("..") || isAbsolute(inside)) return ok(null);
-      const info = await stat(target);
-      if (!info.isFile() || info.size > maxBytes) return ok(null);
-      return ok(new Uint8Array(await readFile(target)));
-    } catch (cause) {
-      if ((cause as { code?: unknown }).code === "ENOENT") return ok(null);
-      return failed("Could not read the file", cause);
-    }
-  },
 });

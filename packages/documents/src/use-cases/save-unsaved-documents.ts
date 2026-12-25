@@ -2,7 +2,6 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { type Cancelled, InvalidStateError, type StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
-import type { DocumentKind } from "../model/document-kind.ts";
 import { documentId } from "../model/saved-document.ts";
 import type { AttachmentCatalog, CatalogFilter, FileCursor } from "../ports/attachment-catalog.ts";
 import type { ResolveDestinations } from "./resolve-destinations.ts";
@@ -12,9 +11,7 @@ export const SAVE_LIMIT = 50;
 
 export interface SaveSelection {
   readonly accountIds: readonly AccountId[];
-  readonly kind?: DocumentKind | undefined;
-  readonly domain?: string | undefined;
-  readonly datePrefix?: string | undefined;
+  readonly fileId?: string | undefined;
   readonly after?: FileCursor | undefined;
 }
 
@@ -61,9 +58,7 @@ export class SaveUnsavedDocuments {
     const filter: CatalogFilter = {
       accountIds: selection.accountIds,
       unsaved: true,
-      ...(selection.kind === undefined ? {} : { documentKinds: [selection.kind] }),
-      ...(selection.domain === undefined ? {} : { domain: selection.domain }),
-      ...(selection.datePrefix === undefined ? {} : { datePrefix: selection.datePrefix }),
+      ...(selection.fileId === undefined ? {} : { fileId: selection.fileId }),
     };
     const found = await this.deps.catalog.files(ws, filter, {
       offset: 0,

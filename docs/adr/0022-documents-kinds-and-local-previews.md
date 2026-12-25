@@ -1,6 +1,6 @@
 # 0022 — Documents: kind cards, month strips and previews made on the device
 
-Status: Accepted (2026-12-04) · Related: [ADR 0010](0010-saved-attachments-go-to-user-storage.md), [ADR 0014](0014-store-reports-and-actions-not-mail.md), [ADR 0020](0020-data-views-status-line-presence-glyph.md)
+Status: Superseded by [ADR 0025](0025-documents-one-list-by-month.md) (was accepted 2026-12-04) · Related: [ADR 0010](0010-saved-attachments-go-to-user-storage.md), [ADR 0014](0014-store-reports-and-actions-not-mail.md), [ADR 0020](0020-data-views-status-line-presence-glyph.md)
 
 ## Context
 Documents must read at a glance from 15 to 100,000+ emails: six kinds, saved or not, a folder per kind, one stack per issuer, and a real picture where one is on the device. Saved files come from email attachments, so they are untrusted.

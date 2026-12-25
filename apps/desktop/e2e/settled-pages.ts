@@ -1,15 +1,14 @@
 import type { Page } from "@playwright/test";
 
-export async function settledPages(page: Page): Promise<void> {
-  const count = () => page.locator('[data-slot="doc-preview"] img').count();
-  let steady = 0;
-  let last = -1;
-  for (let tries = 0; steady < 4 && tries < 100; tries += 1) {
-    await page.waitForTimeout(250);
-    const now = await count();
-    steady = now === last ? steady + 1 : 0;
-    last = now;
-  }
+export async function settledDocuments(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      document.querySelector('main [data-slot="skeleton"]') === null &&
+      document.querySelector('main [data-slot="pochi-presence"][data-state="thinking"]') === null &&
+      [...document.querySelectorAll('[role="tabpanel"] li [title]')].every(
+        (sender) => (sender.getAttribute("title") ?? "").trim() !== "",
+      ),
+  );
 }
 
 export async function settledSection(page: Page): Promise<void> {

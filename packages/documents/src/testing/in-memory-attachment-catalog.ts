@@ -8,7 +8,6 @@ import { documentId } from "../model/saved-document.ts";
 import {
   type AttachmentCatalog,
   type CatalogFilter,
-  type CatalogIssuer,
   type FileCursor,
   OTHER_TYPES,
   type OtherType,
@@ -28,8 +27,6 @@ export interface InMemoryAttachmentCatalog extends AttachmentCatalog {
   addMessage(message: CatalogMessage): void;
 }
 
-const MONTHS = 12;
-
 type StoredRecord = AttachmentRecord & { sha256: string | null; hiddenAt: string | null };
 
 interface Row {
@@ -44,12 +41,11 @@ const recordKey = (accountId: string, messageId: string, partId: string) =>
 const savedKey = (accountId: string, messageId: string, partId: string) =>
   `${accountId}/${documentId(messageId, partId)}`;
 
-const matches = (filter: CatalogFilter, { record, message, saved }: Row): boolean =>
+const matches = (filter: CatalogFilter, { record, saved }: Row): boolean =>
   record.hiddenAt === null &&
   filter.accountIds.includes(record.accountId) &&
   (filter.documentKinds?.includes(record.documentKind) ?? true) &&
-  (filter.domain === undefined || (message.domain ?? "") === filter.domain) &&
-  (filter.datePrefix === undefined || message.receivedAt.startsWith(filter.datePrefix)) &&
+  (filter.fileId === undefined || documentId(record.messageId, record.partId) === filter.fileId) &&
   !(filter.unsaved === true && saved);
 
 const byCatalogOrder = (a: FileCursor, b: FileCursor): number => {
@@ -72,32 +68,6 @@ const isSmallPicture = (record: AttachmentRecord, smallBelow: number) =>
   record.kind === "image" && record.sizeBytes < smallBelow;
 
 const newestFirst = (rows: Row[]) => rows.sort((a, b) => byCatalogOrder(cursorOf(a), cursorOf(b)));
-
-const issuerOf = (domain: string, rows: readonly [Row, ...Row[]]): CatalogIssuer => {
-  const months = Array.from({ length: MONTHS }, (_, month) => {
-    const inMonth = rows.filter(
-      ({ message }) => Number(message.receivedAt.slice(5, 7)) === month + 1,
-    );
-    return { count: inMonth.length, saved: inMonth.filter((row) => row.saved).length };
-  });
-  const [newest] = rows;
-  const preview = rows.find((row) => row.saved && row.record.kind === "image");
-  return {
-    domain,
-    count: rows.length,
-    saved: months.reduce((total, month) => total + month.saved, 0),
-    bytes: rows.reduce((total, row) => total + row.record.sizeBytes, 0),
-    months,
-    newest: { accountId: newest.record.accountId, messageId: newest.record.messageId },
-    preview:
-      preview === undefined
-        ? null
-        : {
-            accountId: preview.record.accountId,
-            id: documentId(preview.record.messageId, preview.record.partId),
-          },
-  };
-};
 
 export function createInMemoryAttachmentCatalog(
   initial: readonly CatalogMessage[] = [],
@@ -203,34 +173,6 @@ export function createInMemoryAttachmentCatalog(
         });
       }
       return ok([...counts].map(([kind, entry]) => ({ kind, ...entry })));
-    },
-    async years(ws, accountIds, kind) {
-      const counts = new Map<string, number>();
-      for (const { message } of await match(ws, { accountIds, documentKinds: [kind] })) {
-        const year = message.receivedAt.slice(0, 4);
-        counts.set(year, (counts.get(year) ?? 0) + 1);
-      }
-      return ok(
-        [...counts]
-          .map(([year, count]) => ({ year, count }))
-          .sort((a, b) => b.year.localeCompare(a.year)),
-      );
-    },
-    async issuers(ws, query, { offset, limit }) {
-      const byDomain = new Map<string, [Row, ...Row[]]>();
-      const rows = await match(ws, {
-        accountIds: query.accountIds,
-        documentKinds: [query.kind],
-        datePrefix: query.year,
-      });
-      for (const row of newestFirst(rows)) {
-        const domain = row.message.domain ?? "";
-        const same = byDomain.get(domain);
-        if (same === undefined) byDomain.set(domain, [row]);
-        else same.push(row);
-      }
-      const issuers = [...byDomain].map(([domain, same]) => issuerOf(domain, same));
-      return ok(issuers.slice(offset, offset + limit));
     },
     async otherTypes(ws, accountIds, smallBelow) {
       const counts = Object.fromEntries(OTHER_TYPES.map((type) => [type, 0])) as Record<

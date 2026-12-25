@@ -1,27 +1,19 @@
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import { Cancelled, type StorageError } from "@pochimail/kernel/errors";
+import type { AsyncResult } from "@pochimail/kernel/common";
+import type { StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
-import { err, ok } from "@pochimail/kernel/result";
+import { ok } from "@pochimail/kernel/result";
 import type { CatalogFile } from "../model/attachment-record.ts";
 import type { DocumentKind } from "../model/document-kind.ts";
 import { documentId } from "../model/saved-document.ts";
-import { groupBy } from "../policies/group-by.ts";
-import type { AttachmentCatalog, CatalogFilter } from "../ports/attachment-catalog.ts";
-import type { AttachmentSource } from "../ports/attachment-source.ts";
+import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 
 export const FILE_PAGE_SIZE = 50;
 
 export interface DocumentFile {
   readonly id: string;
   readonly accountId: AccountId;
-  readonly kind: DocumentKind;
   readonly domain: string | null;
   readonly receivedAt: string;
-  readonly sizeBytes: number;
-  readonly mimeType: string;
-  readonly extension: string;
-  readonly name: string | null;
-  readonly duplicates: number;
   readonly saved: boolean;
 }
 
@@ -31,72 +23,35 @@ export interface DocumentFilePage {
 }
 
 export interface FileQuery {
-  readonly filter: Omit<CatalogFilter, "documentKinds">;
+  readonly accountIds: readonly AccountId[];
   readonly kind?: DocumentKind;
   readonly offset: number;
 }
 
 export class ListDocumentFiles {
-  constructor(
-    private readonly deps: {
-      readonly catalog: Pick<AttachmentCatalog, "files">;
-      readonly source: AttachmentSource;
-    },
-  ) {}
+  constructor(private readonly deps: { readonly catalog: Pick<AttachmentCatalog, "files"> }) {}
 
-  async execute(
-    ws: WorkspaceId,
-    query: FileQuery,
-    signal: CancelSignal,
-  ): AsyncResult<DocumentFilePage, StorageError | Cancelled> {
+  async execute(ws: WorkspaceId, query: FileQuery): AsyncResult<DocumentFilePage, StorageError> {
     const stored = await this.deps.catalog.files(
       ws,
-      { ...query.filter, ...(query.kind === undefined ? {} : { documentKinds: [query.kind] }) },
+      {
+        accountIds: query.accountIds,
+        ...(query.kind === undefined ? {} : { documentKinds: [query.kind] }),
+      },
       { offset: query.offset, limit: FILE_PAGE_SIZE },
     );
     if (!stored.ok) return stored;
-    const names = await this.names(stored.value, signal);
-    if (!names.ok) return names;
     return ok({
-      files: stored.value.map((file) => rowOf(file, names.value)),
+      files: stored.value.map(rowOf),
       nextOffset: stored.value.length < FILE_PAGE_SIZE ? null : query.offset + stored.value.length,
     });
   }
-
-  private async names(
-    files: readonly CatalogFile[],
-    signal: CancelSignal,
-  ): AsyncResult<ReadonlyMap<string, string>, Cancelled> {
-    const names = new Map<string, string>();
-    const byAccount = groupBy(files, (f) => f.accountId);
-    for (const [accountId, own] of byAccount) {
-      const listed = await this.deps.source.list(
-        accountId,
-        [...new Set(own.map((f) => f.messageId))],
-        signal,
-      );
-      if (listed.ok)
-        for (const info of listed.value)
-          names.set(documentId(info.messageId, info.partId), info.name);
-      else if (listed.error instanceof Cancelled) return err(listed.error);
-    }
-    return ok(names);
-  }
 }
 
-const rowOf = (file: CatalogFile, names: ReadonlyMap<string, string>): DocumentFile => {
-  const id = documentId(file.messageId, file.partId);
-  return {
-    id,
-    accountId: file.accountId,
-    kind: file.documentKind,
-    domain: file.domain,
-    receivedAt: file.receivedAt,
-    sizeBytes: file.sizeBytes,
-    mimeType: file.mimeType,
-    extension: file.extension,
-    name: names.get(id) ?? null,
-    duplicates: file.copies - 1,
-    saved: file.saved,
-  };
-};
+const rowOf = (file: CatalogFile): DocumentFile => ({
+  id: documentId(file.messageId, file.partId),
+  accountId: file.accountId,
+  domain: file.domain,
+  receivedAt: file.receivedAt,
+  saved: file.saved,
+});

@@ -1,113 +1,108 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { type ReactNode, useState } from "react";
-import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
-import { DetailsEmpty, DetailsPane, IssuerDetails } from "./details-pane.tsx";
-import type { IssuerRow, Kinds } from "./documents-view.ts";
-import { IssuerSection } from "./issuer-section.tsx";
-import { KindCards } from "./kind-cards.tsx";
-import type { Selection } from "./save-batches.ts";
-import type { useDocumentIssuers } from "./use-document-issuers.ts";
+import { Button } from "@pochimail/ui/components/button";
+import { KindIcon } from "@pochimail/ui/components/kind-icon";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pochimail/ui/components/tabs";
+import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { ReactNode } from "react";
+import { DocumentRows, RowsLoading } from "./document-rows.tsx";
+import { destinationText } from "./documents-copy.ts";
+import type { DocumentRow, Kinds } from "./documents-view.ts";
+import type { useDocumentFiles } from "./use-document-files.ts";
 
 export function Library({
   found,
-  accountIds,
   shown,
-  issuers,
-  meanwhile,
+  list,
   other,
-  gone,
-  saving,
-  onScope,
+  savingId,
+  blocked,
+  onShow,
   onSave,
   onChangeFolder,
   t,
 }: {
   readonly found: Kinds;
-  readonly accountIds: readonly string[];
-  readonly shown: DocumentKind | undefined;
-  readonly issuers: ReturnType<typeof useDocumentIssuers>;
-  readonly meanwhile: ReactNode;
+  readonly shown: DocumentKind;
+  readonly list: ReturnType<typeof useDocumentFiles>;
   readonly other: ReactNode;
-  readonly gone: boolean;
-  readonly saving: boolean;
-  readonly onScope: (scope: { kind?: DocumentKind; year?: string }) => void;
-  readonly onSave: (selection: Omit<Selection, "accountIds">) => void;
+  readonly savingId: string | undefined;
+  readonly blocked: boolean;
+  readonly onShow: (kind: DocumentKind) => void;
+  readonly onSave: (file: DocumentRow) => void;
   readonly onChangeFolder: (kind: DocumentKind) => void;
   readonly t: T;
 }) {
-  const names = useSenderNames(issuers.issuers.map((issuer) => issuer.newest));
-  const [picked, setPicked] = useState<string>();
-  const current = issuers.issuers.find((issuer) => issuer.domain === picked) ?? issuers.issuers[0];
-
-  const unknown = names.settled ? t("review.row.unknownSender") : "\u00a0";
-  const nameOf = (issuer: IssuerRow) =>
-    names.nameOf(issuer.newest.accountId, issuer.newest.messageId) ??
-    (issuer.domain === "" ? unknown : issuer.domain);
-  const selectionOf = (issuer: IssuerRow) => ({
-    ...(shown === undefined ? {} : { kind: shown }),
-    domain: issuer.domain,
-    ...(issuers.year === undefined ? {} : { datePrefix: issuers.year }),
-  });
-  const kindRow = found.kinds.find((row) => row.kind === shown);
-
+  const locale = useLocale();
+  const { query, files } = list;
+  const destination = found.kinds.find((row) => row.kind === shown)?.destination ?? null;
   return (
-    <>
-      <KindCards
-        kinds={found.kinds}
-        shown={shown}
-        onShow={(kind) => onScope({ kind })}
-        onChange={onChangeFolder}
-        t={t}
-      />
-      {other}
-      {shown !== undefined && (
-        <div
-          className="grid gap-8 @min-desktop:grid-cols-[minmax(0,1fr)_20rem]"
-          inert={issuers.query.isPlaceholderData}
-        >
-          <IssuerSection
-            kind={shown}
-            years={issuers.years}
-            year={issuers.year}
-            issuers={issuers.issuers}
-            nameOf={nameOf}
-            selected={meanwhile === undefined ? current : undefined}
-            reading={meanwhile !== undefined}
-            gone={gone}
-            failed={issuers.query.isError}
-            hasMore={issuers.query.hasNextPage}
-            loadingMore={issuers.query.isFetchingNextPage}
-            saving={saving}
-            onYear={(next) => onScope({ kind: shown, year: next })}
-            onSelect={(issuer) => setPicked(issuer.domain)}
-            onSave={(issuer) => onSave(selectionOf(issuer))}
-            onMore={() => void issuers.query.fetchNextPage()}
-            onRetry={() => void issuers.query.refetch()}
-            t={t}
-          />
-          {meanwhile ?? (
-            <DetailsPane>
-              {current === undefined ? (
-                <DetailsEmpty t={t} />
-              ) : (
-                <IssuerDetails
-                  accountIds={accountIds}
-                  issuer={current}
-                  name={nameOf(current)}
-                  kind={shown}
-                  year={issuers.year}
-                  destination={kindRow?.destination ?? null}
-                  saving={saving}
-                  gone={gone}
-                  onSave={() => onSave(selectionOf(current))}
-                  t={t}
-                />
-              )}
-            </DetailsPane>
-          )}
+    <Tabs
+      value={shown}
+      onValueChange={(value) => {
+        const next = found.kinds.find((row) => row.kind === value)?.kind;
+        if (next !== undefined) onShow(next);
+      }}
+      className="min-w-0 gap-4"
+    >
+      <TabsList className="flex w-full flex-wrap justify-start rounded-2xl">
+        {found.kinds.map((row) => (
+          <TabsTrigger
+            key={row.kind}
+            value={row.kind}
+            disabled={row.count === 0}
+            className="gap-2 px-3 font-medium disabled:pointer-events-none disabled:opacity-50"
+          >
+            <KindIcon kind={row.kind} className="size-4" />
+            {t(`documents.kind.${row.kind}`)}{" "}
+            <span className="tabular-nums text-muted-foreground">
+              {row.count.toLocaleString(locale)}
+            </span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent value={shown} className="flex min-w-0 flex-col gap-6">
+        <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-3 text-ui">
+          <span className="min-w-0 wrap-anywhere text-muted-foreground">
+            {destinationText(t, destination)}
+          </span>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto min-h-0 p-0"
+            aria-label={t("documents.change.for", { kind: t(`documents.kind.${shown}`) })}
+            onClick={() => onChangeFolder(shown)}
+          >
+            {t("documents.change")}
+          </Button>
+        </p>
+        {other}
+        {query.isError && (
+          <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
+            {t("documents.error.title")}
+            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+              {t("documents.retry")}
+            </Button>
+          </p>
+        )}
+        {query.isPending && (
+          <div role="status" aria-label={t("documents.loading")}>
+            <RowsLoading />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-col gap-6" inert={query.isPlaceholderData}>
+          <DocumentRows files={files} savingId={savingId} blocked={blocked} onSave={onSave} t={t} />
         </div>
-      )}
-    </>
+        {query.hasNextPage && (
+          <Button
+            variant="ghost"
+            className="self-start"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {t("documents.more")}
+          </Button>
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }

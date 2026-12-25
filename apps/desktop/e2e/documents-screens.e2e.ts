@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { type ColorScheme, launchApp } from "./app.ts";
 import { COLOR_SCHEMES, skipUnlessBaselineOs } from "./baselines.ts";
 import { copy } from "./copy.ts";
-import { settledPages } from "./settled-pages.ts";
+import { settledDocuments } from "./settled-pages.ts";
 
 skipUnlessBaselineOs();
 
@@ -28,8 +28,8 @@ async function shoot(options: {
   });
   try {
     await open(options.path ?? "/documents");
-    await expect(page.getByText(options.ready)).toBeVisible({ timeout: 30_000 });
-    await settledPages(page);
+    await expect(page.getByText(options.ready).first()).toBeVisible({ timeout: 30_000 });
+    await settledDocuments(page);
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot(`${options.name}.png`, {
       mask: [page.locator('[data-slot="scan-status-line"]')],
@@ -42,25 +42,25 @@ async function shoot(options: {
 
 for (const colorScheme of COLOR_SCHEMES) {
   for (const size of SIZES) {
-    // Guards: an unintended change to the Documents layout at this window size and colour scheme (cards, strips, preview).
+    // Guards: an unintended change to the Documents layout at this window size and colour scheme (tabs, months, rows).
     test(`documents at ${size.width}x${size.height}, ${colorScheme}`, async () => {
       await shoot({
         name: `documents-${size.width}x${size.height}-${colorScheme}`,
         documents: 1000,
         size,
         colorScheme,
-        ready: copy("documents.found", { count: 1000 }),
+        ready: copy("documents.more"),
       });
     });
   }
 }
 
-// Guards: a library that stops reading well at 15, 10,000 or 100,000+ documents, or an empty one that shows cards with nothing in them.
+// Guards: a library that stops reading well at 15, 10,000 or 100,000+ documents, or an empty one that shows tabs with nothing in them.
 for (const [documents, ready] of [
   [0, copy("documents.says.empty")],
-  [15, copy("documents.found", { count: 15 })],
-  [10_000, copy("documents.found", { count: 10_000 })],
-  [100_000, copy("documents.found", { count: 100_000 })],
+  [15, copy("documents.kind.invoice")],
+  [10_000, copy("documents.more")],
+  [100_000, copy("documents.more")],
 ] as const) {
   test(`documents with ${documents} documents`, async () => {
     await shoot({
@@ -73,14 +73,14 @@ for (const [documents, ready] of [
   });
 }
 
-// Guards: an unintended change to Other by type and the offer to hide small pictures.
-test("documents, Other by type", async () => {
+// Guards: an unintended change to Other and the offer to hide small pictures.
+test("documents, Other", async () => {
   await shoot({
     name: "documents-other-light",
     documents: 1000,
     size: SIZES[0],
     colorScheme: "light",
-    ready: copy("documents.other.title"),
+    ready: copy("documents.more"),
     path: "/documents?kind=other",
   });
 });

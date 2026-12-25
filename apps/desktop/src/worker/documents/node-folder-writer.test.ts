@@ -1,13 +1,6 @@
 // Guards: the real folder writer corrupting a file, replacing one the person already has, or failing quietly.
 import { execFileSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { folderWriterContract } from "@pochimail/documents/testing/folder-writer-contract";
@@ -101,12 +94,4 @@ it("numbers a taken name before the extension and reports a folder that does not
   expect(readdirSync(folder).sort()).toEqual(["a (1).pdf", "a.pdf"]);
   const missing = await writer.write(join(folder, "nope"), ["PDFs"], "a.pdf", new Uint8Array([1]));
   expect(!missing.ok && missing.error.code).toBe("storage.failed");
-});
-
-it("never reads through a link that leads out of the folder (guards a preview of the person's other files)", async () => {
-  const folder = fresh();
-  const outside = fresh();
-  writeFileSync(join(outside, "secret.pdf"), "private");
-  symlinkSync(join(outside, "secret.pdf"), join(folder, "linked.pdf"));
-  expect(unwrap(await createNodeFolderWriter().read(folder, "linked.pdf", 1000))).toBeNull();
 });

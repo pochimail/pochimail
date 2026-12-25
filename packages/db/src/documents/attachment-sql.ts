@@ -20,13 +20,9 @@ export function where(ws: string, filter: CatalogFilter): { sql: string; params:
     parts.push("a.document_kind IN (SELECT value FROM json_each(?))");
     params.push(JSON.stringify(filter.documentKinds));
   }
-  if (filter.domain !== undefined) {
-    parts.push(filter.domain === "" ? "sd.domain IS NULL" : "sd.domain = ?");
-    if (filter.domain !== "") params.push(filter.domain);
-  }
-  if (filter.datePrefix !== undefined) {
-    parts.push("substr(m.received_at, 1, length(?)) = ?");
-    params.push(filter.datePrefix, filter.datePrefix);
+  if (filter.fileId !== undefined) {
+    parts.push("a.message_id || '/' || a.part_id = ?");
+    params.push(filter.fileId);
   }
   if (filter.unsaved === true) parts.push(`NOT ${IS_SAVED}`);
   return { sql: parts.join(" AND "), params };
