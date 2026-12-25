@@ -14,7 +14,6 @@ import { WeeklyChart } from "./weekly-chart.tsx";
 
 const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash"];
 
-// The CSS breakpoint says where the panel goes; this only reads what it says.
 export function usePanelPlace() {
   const [columns, setColumns] = useState<HTMLElement | null>(null);
   const subscribe = useCallback(

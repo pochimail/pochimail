@@ -15,3 +15,6 @@ Status: Accepted (2026-11-17)
 
 ## Alternatives considered
 Crash reporting (needs an outbound host; deferred to v1.x).
+
+## Amendment 2026-12-12
+Microsoft hosts join the allow-list in v1.2, not v1.1 ([#442](https://github.com/pochimail/pochimail/issues/442)).

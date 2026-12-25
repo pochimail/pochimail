@@ -9,8 +9,17 @@ import { MailBar } from "./mail-bar.tsx";
 
 export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanup.unsaved === 0;
 
-export function CleanupDone({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
+export function CleanupDone({
+  cleanup,
+  moved,
+  t,
+}: {
+  readonly cleanup: Cleanup;
+  readonly moved: boolean;
+  readonly t: T;
+}) {
   const [call] = cleanup.yourCalls;
+  const stays = cleanup.emails > 0 || call !== undefined || moved;
   return (
     <div className="flex flex-col gap-6">
       <EmptyState
@@ -20,32 +29,36 @@ export function CleanupDone({ cleanup, t }: { readonly cleanup: Cleanup; readonl
         title={t("cleanup.done.empty")}
         description={t("cleanup.done.empty.detail")}
       />
-      <section aria-labelledby="stays-title" className="flex flex-col gap-4">
-        <h2 id="stays-title" className={SECTION_TITLE_CLASS}>
-          {t("cleanup.done.stays")}
-        </h2>
-        {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} t={t} />}
-        <div className="flex flex-wrap gap-2">
-          {call && (
-            <Link
-              to="/type/$typeId"
-              params={{ typeId: call.type }}
-              search={carryAccount}
-              hash={YOUR_CALL}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              {t("cleanup.done.call")}
-            </Link>
-          )}
-          <Link
-            to="/activity"
-            search={carryAccount}
-            className={buttonVariants({ variant: "ghost" })}
-          >
-            {t("cleanup.done.activity")}
-          </Link>
-        </div>
-      </section>
+      {stays && (
+        <section aria-labelledby="stays-title" className="flex flex-col gap-4">
+          <h2 id="stays-title" className={SECTION_TITLE_CLASS}>
+            {t("cleanup.done.stays")}
+          </h2>
+          {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} t={t} />}
+          <div className="flex flex-wrap gap-2">
+            {call && (
+              <Link
+                to="/type/$typeId"
+                params={{ typeId: call.type }}
+                search={carryAccount}
+                hash={YOUR_CALL}
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                {t("cleanup.done.call")}
+              </Link>
+            )}
+            {moved && (
+              <Link
+                to="/activity"
+                search={carryAccount}
+                className={buttonVariants({ variant: "ghost" })}
+              >
+                {t("cleanup.done.activity")}
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -6,10 +6,6 @@ import { ok } from "@pochimail/kernel/result";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 import { SMALL_PICTURE_BYTES } from "./list-other-types.ts";
 
-/**
- * Hides the small pictures of kind Other once the person confirmed: they leave the counts, the lists and Save all.
- * Nothing changes in the mailbox or on disk. The hide is marked with its time, so Show them again undoes exactly it.
- */
 export class HideSmallPictures {
   constructor(
     private readonly deps: {

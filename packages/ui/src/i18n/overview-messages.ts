@@ -1,10 +1,6 @@
 export const overviewMessages = {
   en: {
     "overview.title": { text: "Overview", params: [] },
-    "overview.privacy": {
-      text: "Everything stays on this device. Nothing is sent anywhere.",
-      params: [],
-    },
     "overview.promise.device": {
       text: "Your email never leaves this {device}.",
       params: ["device"],
@@ -44,10 +40,6 @@ export const overviewMessages = {
   },
   fr: {
     "overview.title": { text: "Vue d’ensemble", params: [] },
-    "overview.privacy": {
-      text: "Tout reste sur cet appareil. Rien n’est envoyé nulle part.",
-      params: [],
-    },
     "overview.promise.device": {
       text: "Vos emails ne quittent jamais votre {device}.",
       params: ["device"],
@@ -90,10 +82,6 @@ export const overviewMessages = {
   },
   ja: {
     "overview.title": { text: "概要", params: [] },
-    "overview.privacy": {
-      text: "すべてこの端末の中に留まります。どこにも送信されません。",
-      params: [],
-    },
     "overview.promise.device": {
       text: "メールがこの{device}の外に出ることはありません。",
       params: ["device"],

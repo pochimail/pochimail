@@ -22,3 +22,6 @@ Status: Accepted (2026-11-17) · Amended by [0011](0011-v1-providers-google-and-
 
 ## To verify
 Google's CASA answer; loopback and PKCE rules and unverified token lifetime; consent behaviour of personal Outlook.com accounts for unverified apps.
+
+## Amendment 2026-12-12
+Read v1.1 above as v1.2: Outlook and IMAP moved there ([#442](https://github.com/pochimail/pochimail/issues/442)).

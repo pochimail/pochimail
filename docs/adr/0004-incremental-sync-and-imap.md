@@ -26,3 +26,6 @@ Provider presets (Yahoo, iCloud, Fastmail, GMX…) come from a bundled snapshot 
 
 ## Alternatives considered
 IMAP IDLE for Gmail and Microsoft (scope too broad).
+
+## Amendment 2026-12-12
+Outlook and IMAP move to v1.2 ([#442](https://github.com/pochimail/pochimail/issues/442)).

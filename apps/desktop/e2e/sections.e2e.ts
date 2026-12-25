@@ -3,11 +3,10 @@ import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { FIRST_SCAN_PACE_MS, startChecking, waitForScan, walkToSetup } from "./onboarding.ts";
 
-// `sheets`: how many sheets an opened sender takes, one below the desktop breakpoint.
 const SIZES = [
-  { width: 720, height: 560, sheets: 1 },
-  { width: 1024, height: 768, sheets: 1 },
-  { width: 1280, height: 800, sheets: 0 },
+  { width: 720, height: 560, panelSheets: 1 },
+  { width: 1024, height: 768, panelSheets: 1 },
+  { width: 1280, height: 800, panelSheets: 0 },
 ] as const;
 
 async function scanned() {
@@ -88,10 +87,9 @@ test("a section and its sender panel fit the window, and the sidebar fits at 102
       await page.waitForFunction((next) => innerWidth === next.width, size);
       await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
       expect(await overflow(), `list and panel at ${size.width}`).toBe(0);
-      // Under the desktop breakpoint the panel is a sheet over the page: close it to reach the list.
       const sheet = page.getByRole("dialog");
-      await expect(sheet, `sheet at ${size.width}`).toHaveCount(size.sheets);
-      if (size.sheets > 0) {
+      await expect(sheet, `sheet at ${size.width}`).toHaveCount(size.panelSheets);
+      if (size.panelSheets > 0) {
         await expect(
           sheet.getByRole("button", { name: copy("section.action.trash") }),
         ).toBeInViewport();

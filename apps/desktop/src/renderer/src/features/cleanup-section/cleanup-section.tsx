@@ -35,7 +35,6 @@ import { useSendersReady } from "./use-senders-ready.ts";
 const latestOf = (rows: readonly SectionRow[], row: SectionRow | null): SectionRow | null =>
   row === null ? null : (rows.find((each) => rowKey(each) === rowKey(row)) ?? row);
 
-// Behind a sheet the list cannot be seen, so the keys stay on the sender it shows.
 const keyedRows = (walked: readonly SectionRow[], covering: SectionRow | null) =>
   covering === null ? walked : [covering];
 

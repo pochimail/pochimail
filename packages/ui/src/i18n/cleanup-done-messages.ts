@@ -1,6 +1,7 @@
 export const cleanupDoneMessages = {
   en: {
     "cleanup.done.title": { text: "Nothing to clear. Every move is done.", params: [] },
+    "cleanup.none.title": { text: "Nothing to clear yet.", params: [] },
     "cleanup.done.detail": {
       text: "{count, plural, =0 {New mail shows up here after each check.} one {In the last 30 days you cleared # email. New mail shows up here after each check.} other {In the last 30 days you cleared # emails. New mail shows up here after each check.}}",
       params: ["count"],
@@ -47,13 +48,14 @@ export const cleanupDoneMessages = {
     },
     "cleanup.done.empty": { text: "New moves land here after each check", params: [] },
     "cleanup.done.empty.detail": {
-      text: "When enough old email piles up again, I group it into moves, biggest first. Nothing waits on you now.",
+      text: "When enough old email piles up, I group it into moves, biggest first. Nothing waits on you now.",
       params: [],
     },
     "cleanup.done.stays": { text: "What stays", params: [] },
   },
   fr: {
     "cleanup.done.title": { text: "Rien à ranger. Tous les rangements sont faits.", params: [] },
+    "cleanup.none.title": { text: "Rien à ranger pour l’instant.", params: [] },
     "cleanup.done.detail": {
       text: "{count, plural, =0 {Le nouveau courrier apparaît ici après chaque vérification.} one {Ces 30 derniers jours, vous avez rangé # email. Le nouveau courrier apparaît ici après chaque vérification.} other {Ces 30 derniers jours, vous avez rangé # emails. Le nouveau courrier apparaît ici après chaque vérification.}}",
       params: ["count"],
@@ -113,6 +115,7 @@ export const cleanupDoneMessages = {
   },
   ja: {
     "cleanup.done.title": { text: "片付けるものはありません。すべて完了しました。", params: [] },
+    "cleanup.none.title": { text: "まだ片付けるものはありません。", params: [] },
     "cleanup.done.detail": {
       text: "{count, plural, =0 {新しいメールは確認のたびにここに表示されます。} other {この30日間で#件を片付けました。新しいメールは確認のたびにここに表示されます。}}",
       params: ["count"],
@@ -147,7 +150,7 @@ export const cleanupDoneMessages = {
     "cleanup.next.done.call.detail": { text: "ときどき開くメールは、推測しません", params: [] },
     "cleanup.done.empty": { text: "新しい片付けは確認のたびにここに届きます", params: [] },
     "cleanup.done.empty.detail": {
-      text: "古いメールがまたたまったら、大きい順に片付けにまとめます。今は何も待っていません。",
+      text: "古いメールがたまったら、大きい順に片付けにまとめます。今は何も待っていません。",
       params: [],
     },
     "cleanup.done.stays": { text: "残るもの", params: [] },

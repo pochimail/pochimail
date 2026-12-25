@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 // jsdom applies no Tailwind: this states what the CSS says under the desktop breakpoint.
-const underDesktop = () => {
+const injectUnderDesktopCss = () => {
   const style = document.createElement("style");
   style.dataset.testStyle = "";
   style.textContent = '[data-slot="section-columns"] { --sender-panel: sheet; }';
@@ -193,14 +193,12 @@ const confirmPlan = async (user: ReturnType<typeof userEvent.setup>, bar: HTMLEl
   await user.click(within(bar).getByRole("button"));
 };
 
-// The button is there before it can run: its count is read first.
 const readyButton = async (name: string) => {
   const button = await screen.findByRole<HTMLButtonElement>("button", { name });
   await waitFor(() => expect(button.disabled).toBe(false));
   return button;
 };
 
-// A real run is seen working before it ends; the fake would otherwise answer within one render.
 const confirmSeenWorking = async (user: ReturnType<typeof userEvent.setup>) => {
   let end = () => {};
   const running = new Promise<void>((resolve) => {
@@ -1318,7 +1316,7 @@ describe("a cleanup section", () => {
 
   // Guards: under the desktop breakpoint, a sender panel laid out under the plan bar instead of over the page, or a sheet that loses the person's place.
   it("opens a sender in a sheet under the desktop breakpoint, and Escape returns to its name", async () => {
-    underDesktop();
+    injectUnderDesktopCss();
     const user = userEvent.setup();
     setup("/type/promotion");
     const name = await screen.findByRole("button", { name: "Sender call" });
@@ -1332,7 +1330,7 @@ describe("a cleanup section", () => {
 
   // Guards: j moving behind the sheet, so e then decides a sender the person cannot see.
   it("keeps the keys on the sender in the sheet", async () => {
-    underDesktop();
+    injectUnderDesktopCss();
     const user = userEvent.setup();
     setup("/type/promotion");
     await user.click(await screen.findByRole("button", { name: "Sender sure1" }));
@@ -1346,7 +1344,6 @@ describe("a cleanup section", () => {
   // Guards: "Done" still claiming the move after Undo, or an undo that hides that the unsubscribe stands (AGENTS.md rule 15).
   it("says what Undo restored and that the unsubscribe stands", async () => {
     const user = userEvent.setup();
-    // The unsubscribe shares the run's batch, so its action comes back as irreversible.
     setup("/type/newsletter", {
       "cleanup.undo": () => ({
         undone: 1,
