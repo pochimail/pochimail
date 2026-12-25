@@ -113,7 +113,7 @@ export function OverviewContent({
   const quiet = today.line.kind === "quiet";
   const reading = READING.has(today.line.kind);
   const week = useWeekQuery(account, quiet);
-  const nothingFoundYet = reading && today.items.length === 0;
+  const nothingFoundYet = reading && sorted === 0 && today.items.length === 0;
   const rows =
     mailbox.data === undefined || counts.data === undefined
       ? undefined
@@ -171,7 +171,7 @@ export function OverviewContent({
                 />
               </>
             )}
-            {!quiet && today.items.length === 0 && (
+            {!quiet && !reading && today.items.length === 0 && (
               <EmptyState size="panel" object="pigeonholes" title={t("overview.plan.rest.title")} />
             )}
           </div>

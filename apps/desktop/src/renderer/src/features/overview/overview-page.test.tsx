@@ -483,7 +483,10 @@ describe("one screen", () => {
 
   // Guards: the first read showing zeros beside a blank plan column, with nothing about what is coming.
   it("shows what reading gives while nothing has been found yet", async () => {
-    const state = setup({ overviews: { all: { ...empty, scanned: 5 } } });
+    const state = setup({
+      overviews: { all: { ...empty, scanned: 5 } },
+      counts: { all: countsOf(mailboxOf({ notification: 0 })) },
+    });
     state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 5 }];
     expect(await screen.findByRole("heading", { level: 2, name: "Documents" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Your mailbox" })).toBeNull();
