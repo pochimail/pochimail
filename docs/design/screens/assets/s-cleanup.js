@@ -28,7 +28,7 @@
 
   const reading = () => `${top("41,200 emails read so far", "reading", "Moves are taking shape: 41,200 emails read so far.", "The bar grows as I read. Moves appear when I’m sure of them; I suggest nothing until the read ends.")}<div class="pad" style="padding-top:14px">
     <div class="ibar" style="height:22px;margin-top:18px"><i class="sw-trash" style="flex:7400"></i><i class="sw-leave" style="flex:12300"></i><i class="sw-unsub" style="flex:3900"></i><i class="sw-call" style="flex:6900"></i><i class="sw-stay" style="flex:10700"></i><i class="skel" style="flex:63000"></i></div>
-    <div class="ikeys"><span><i class="sw skel"></i>shimmer: not read yet, about 63,000 to go</span></div>
+    <div class="ikeys"><span><i class="sw skel"></i>grey: not read yet, about 63,000 to go</span></div>
     <h2 style="margin-top:22px">Taking shape</h2>
     ${move("sw-leave", "archive", "Archive 12,300 alert emails", "260 senders · never opened, sure of the kind", "12,300", "Wait")}
     ${move("sw-trash", "trash", "Move 7,400 promotions you never open to the Trash", "340 senders · never opened, sure of the kind", "7,400", "Wait", { dim: false })}

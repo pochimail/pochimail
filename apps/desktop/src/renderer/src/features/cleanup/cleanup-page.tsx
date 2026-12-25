@@ -1,4 +1,5 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -13,7 +14,7 @@ import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-mo
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { CleanupDone, isDone } from "./cleanup-done.tsx";
-import { ReadyMoves, shimmers, WaitingMoves } from "./cleanup-moves.tsx";
+import { moveSkeletons, ReadyMoves, WaitingMoves } from "./cleanup-moves.tsx";
 import { AfterAMove, NextTime, WhenTheReadEnds } from "./cleanup-next.tsx";
 import { MailBar } from "./mail-bar.tsx";
 
@@ -156,9 +157,13 @@ export function CleanupPage() {
             />
           )}
           {moves.status === "pending" && (
-            <ul aria-hidden className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {shimmers(0)}
-            </ul>
+            <div aria-hidden className="flex flex-col gap-6.5">
+              <Skeleton className="h-10" />
+              <div className="flex flex-col gap-2.5">
+                <Skeleton className="h-6 w-1/3" />
+                <ul className="m-0 flex list-none flex-col gap-2.5 p-0">{moveSkeletons(0)}</ul>
+              </div>
+            </div>
           )}
           {moves.status === "ready" && (
             <Ready

@@ -213,7 +213,7 @@ const FLOOR = `<rect x="0" y="176" width="540" height="40" fill="var(--u-far)"/>
 const scene = (inner, light = "") => `<svg viewBox="0 0 540 196" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="scene-anim">${DEFS}${light}${FLOOR}${inner}</svg>`;
 const SCENE = {
   overview: () => scene(`${OBJ.door(380, 182, 116, 176)}${OBJ.mat(330, 190, 150)}
-    <g class="mail-drop">${OBJ.envelope(420, 152, 50, 32, { r: 14 })}</g>${OBJ.envelope(356, 176, 54, 34, { r: -8 })}${OBJ.envelope(388, 184, 50, 32, { r: 6, stamp: false })}
+    <g>${OBJ.envelope(420, 152, 50, 32, { r: 14 })}</g>${OBJ.envelope(356, 176, 54, 34, { r: -8 })}${OBJ.envelope(388, 184, 50, 32, { r: 6, stamp: false })}
     <g class="far-prop">${OBJ.plant(240, 182)}${OBJ.tray(140, 182, 76, 2)}</g>`, OBJ.windowLight(150, 0, 120, 176, 80)),
   cleanup: () => scene(`${OBJ.pigeonholes(330, 182, 5, 4, 32)}<g class="far-prop">${OBJ.sack(240, 186, 0.9)}${OBJ.bundle(140, 184, 4, 62)}</g>${OBJ.bundle(290, 186, 3, 52)}`, OBJ.windowLight(100, 0, 110, 176, 70)),
   documents: () => scene(`${OBJ.cabinet(420, 184, 76, 140)}${OBJ.folder(330, 186, 74, 54)}<g class="far-prop">${OBJ.folder(250, 186, 66, 46, "var(--u-accent)")}${OBJ.letter(190, 132, 40, 50, -6)}${OBJ.tray(120, 184, 70, 3)}</g>`, OBJ.windowLight(130, 0, 110, 176, 70)),
@@ -295,12 +295,6 @@ function shell(active, content, o = {}) {
   </div>`;
 }
 const bare = (inner, o = {}) => `<div class="win ${o.narrow ?? UI.narrow ? "narrow" : ""}">${titlebar()}<div class="onb" data-u="setup" style="margin:0 8px 8px;border-radius:16px">${inner}</div></div>`;
-function countUp(el, from, to, ms = 600) {
-  if (UI.rm) { el.textContent = fmt(to); return; }
-  const t0 = performance.now();
-  const step = (t) => { const k = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
 function impact({ title, segs, foot = [], act, actCls = "primary", float = false, cancel = true }) {
   const total = segs.reduce((s, x) => s + x[1], 0);
   return `<div class="impact ${float ? "float" : ""}">

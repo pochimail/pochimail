@@ -70,11 +70,7 @@ function StatusStrip({
           </span>
           <span className="tabular-nums">{pct}%</span>
           {status ? (
-            <span
-              key={status}
-              data-slot="status-finding"
-              className="animate-finding-in break-words"
-            >
+            <span key={status} data-slot="status-finding" className="break-words">
               {status}
             </span>
           ) : null}

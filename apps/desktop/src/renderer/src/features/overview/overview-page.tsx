@@ -1,4 +1,3 @@
-import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -14,9 +13,11 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { alongsideOf, failedCheck, type MastheadAction, mastheadView } from "./masthead-view.ts";
 import { NoFiguresState } from "./no-figures-state.tsx";
 import { OverviewContent } from "./overview-content.tsx";
+import { OverviewLoading } from "./overview-loading.tsx";
 import { OverviewMasthead } from "./overview-masthead.tsx";
 import { rowCopy } from "./plan-copy.ts";
 import { type AttentionFilter, type PlanItem, planItems } from "./plan-view.ts";
+import { useContentPending } from "./use-overview-queries.ts";
 import { useToday } from "./use-today.ts";
 import { WaitingSheet } from "./waiting-sheet.tsx";
 
@@ -77,6 +78,13 @@ export function OverviewPage() {
     else if (action.kind === "retry") line.act();
     else void scan.resume();
   };
+  const pending = useContentPending(
+    account,
+    accountIds,
+    today?.line.kind === "quiet",
+    overview.data?.waiting ?? 0,
+  );
+  const loading = view === "loading" || (view === "content" && (today === undefined || pending));
   const sheetItem =
     overview.data && planItems(overview.data, moves).find((item) => item.id === sheet);
 
@@ -85,13 +93,7 @@ export function OverviewPage() {
       <main className="@container flex w-full flex-col">
         <OverviewMasthead view={masthead} onAct={act} t={t} />
         <PageBody page="overview">
-          {(view === "loading" || (view === "content" && today === undefined)) && (
-            <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-3">
-              <Skeleton className="h-16" />
-              <Skeleton className="h-16" />
-              <Skeleton className="h-40" />
-            </div>
-          )}
+          {loading && <OverviewLoading t={t} />}
           <NoFiguresState
             view={view}
             t={t}
@@ -99,7 +101,7 @@ export function OverviewPage() {
             onConnect={() => void navigate({ to: "/connect" })}
             stopped={line}
           />
-          {view === "content" && today !== undefined && overview.data !== undefined && (
+          {!loading && view === "content" && today !== undefined && overview.data !== undefined && (
             <OverviewContent
               today={today}
               data={overview.data}

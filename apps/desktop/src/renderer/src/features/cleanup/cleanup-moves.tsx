@@ -12,7 +12,7 @@ import {
   MoveDetail,
   MoveFigure,
   MoveRow,
-  MoveShimmer,
+  MoveSkeleton,
   MoveTitle,
   moveActionClass,
   waitingMoveClass,
@@ -146,8 +146,8 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
   );
 }
 
-export const shimmers = (found: number) =>
-  CLEANUP_TYPES.slice(found).map((type) => <MoveShimmer key={type} />);
+export const moveSkeletons = (found: number) =>
+  CLEANUP_TYPES.slice(found).map((type) => <MoveSkeleton key={type} />);
 
 export function WaitingMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
   return (
@@ -164,7 +164,7 @@ export function WaitingMoves({ cleanup, t }: { readonly cleanup: Cleanup; readon
           </button>
         </FoundMove>
       ))}
-      {shimmers(cleanup.moves.length)}
+      {moveSkeletons(cleanup.moves.length)}
     </Moves>
   );
 }

@@ -201,11 +201,9 @@ describe("what is new after a check", () => {
     await waitFor(() => expect(pochi()?.getAttribute("data-state")).toBe("celebrate"));
     expect(pochi()?.querySelector(".animate-presence-hop") === null).toBe(reduced);
     const fresh = await screen.findByRole("link", { name: /new since your last check/ });
-    const figure = fresh.querySelector('[data-slot="count-up"] [aria-hidden="true"]');
-    if (reduced) expect(figure?.textContent).toBe("4");
-    else await waitFor(() => expect(figure?.textContent).toBe("4"), { timeout: 2000 });
+    expect(fresh.textContent).toMatch(/^4/);
     const ledger = within(await screen.findByRole("region", { name: "Your mailbox" }));
-    expect((await ledger.findByText("+4")).className).toContain("animate-finding-in");
+    expect((await ledger.findByText("+4")).className).not.toContain("animate-");
   });
 
   // Guards: new people mail pointed out forever because it has no section to open, or a next step to a list that is gone (ADR 0021).

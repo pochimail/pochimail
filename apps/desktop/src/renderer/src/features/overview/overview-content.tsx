@@ -1,4 +1,3 @@
-import { CountUp } from "@pochimail/ui/components/count-up";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -6,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { Move } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
-import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "#renderer/lib/whats-new.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
@@ -38,9 +37,7 @@ function NewFigure({
   const people = news.types.personal ?? 0;
   const figure = (
     <>
-      <GlanceValue>
-        <CountUp value={news.total} format={(total) => total.toLocaleString(locale)} />
-      </GlanceValue>
+      <GlanceValue>{news.total.toLocaleString(locale)}</GlanceValue>
       <GlanceCaption>
         {t("overview.glance.new")}
         {people > 0 && ` · ${t("overview.glance.people", { count: people })}`}
@@ -56,6 +53,26 @@ function NewFigure({
           {figure}
         </Link>
       )}
+    </GlanceItem>
+  );
+}
+
+function DocumentsFigure({
+  moves,
+  t,
+  locale,
+}: {
+  readonly moves: CleanupMoves;
+  readonly t: T;
+  readonly locale: string;
+}) {
+  const unsaved = moves.status === "ready" ? moves.cleanup.unsaved : undefined;
+  return (
+    <GlanceItem>
+      <Link to="/documents" search={carryAccount}>
+        <GlanceValue>{unsaved?.toLocaleString(locale) ?? "\u00a0"}</GlanceValue>
+        <GlanceCaption>{t("overview.glance.documents", { count: unsaved ?? 0 })}</GlanceCaption>
+      </Link>
     </GlanceItem>
   );
 }
@@ -154,16 +171,7 @@ export function OverviewContent({
             <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
           </Link>
         </GlanceItem>
-        {moves.status === "ready" && (
-          <GlanceItem>
-            <Link to="/documents" search={carryAccount}>
-              <GlanceValue>{moves.cleanup.unsaved.toLocaleString(locale)}</GlanceValue>
-              <GlanceCaption>
-                {t("overview.glance.documents", { count: moves.cleanup.unsaved })}
-              </GlanceCaption>
-            </Link>
-          </GlanceItem>
-        )}
+        <DocumentsFigure moves={moves} t={t} locale={locale} />
       </GlanceLine>
       <div className="grid items-start gap-x-10 gap-y-6.5 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
         <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">

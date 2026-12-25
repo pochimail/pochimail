@@ -89,7 +89,9 @@ export function ActivityPage() {
       <PageBody page="activity">
         {list.isPending && !nothingYet && (
           <div role="status" aria-label={t("activity.loading")} className="flex flex-col gap-6">
-            <Skeleton className="h-24 w-full max-w-88" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-6 w-24" />
             <RowsLoading />
           </div>
         )}

@@ -79,7 +79,7 @@ export function AppFrame() {
         <Sidebar>
           <SidebarHeader>
             <SidebarBrand>
-              <Mascot size="mini" className="w-7" data-hover-pochi="" />
+              <Mascot size="mini" className="w-7" />
               <span className="@min-phone:@max-desktop:sr-only">{t("nav.brand")}</span>
             </SidebarBrand>
             <AccountMenu />
@@ -117,9 +117,7 @@ export function AppFrame() {
         </Sidebar>
         <SidebarInset ref={screen}>
           {pathname !== "/overview" && <ScanNotice accountIds={accountIds} />}
-          <div key={pathname} className="animate-screen-in fill-mode-backwards">
-            <Outlet />
-          </div>
+          <Outlet />
         </SidebarInset>
       </SidebarLayout>
       <WhatsNewToast />

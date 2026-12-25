@@ -25,11 +25,8 @@ export interface RowControls {
   readonly onCancel: () => void;
 }
 
-const NameSkeleton = () => (
-  <span
-    aria-hidden="true"
-    className="inline-block h-4 w-32 animate-pulse rounded bg-muted align-middle"
-  />
+const NamePending = () => (
+  <span aria-hidden="true" className="inline-block h-4 w-32 align-middle" />
 );
 
 function details(row: SectionRow, t: T, account: string | undefined): string {
@@ -140,11 +137,11 @@ function SenderRow({
               onClick={() => controls.onOpen(row)}
               className="min-w-0 truncate text-left text-ui font-semibold hover:underline aria-current:underline"
             >
-              {name ?? <NameSkeleton />}
+              {name ?? <NamePending />}
             </button>
           ) : (
             <span className="min-w-0 truncate text-ui font-semibold">
-              {name ?? <NameSkeleton />}
+              {name ?? <NamePending />}
             </span>
           )}
           <span className="flex min-w-0 gap-1 text-caption text-muted-foreground">

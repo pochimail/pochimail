@@ -7,13 +7,13 @@ import type { IssuerRow, Kinds } from "./documents-view.ts";
 import { IssuerSection } from "./issuer-section.tsx";
 import { KindCards } from "./kind-cards.tsx";
 import type { Selection } from "./save-batches.ts";
-import { useDocumentIssuers } from "./use-document-issuers.ts";
+import type { useDocumentIssuers } from "./use-document-issuers.ts";
 
 export function Library({
   found,
   accountIds,
   shown,
-  year,
+  issuers,
   mailbox,
   meanwhile,
   other,
@@ -27,7 +27,7 @@ export function Library({
   readonly found: Kinds;
   readonly accountIds: readonly string[];
   readonly shown: DocumentKind | undefined;
-  readonly year: string | undefined;
+  readonly issuers: ReturnType<typeof useDocumentIssuers>;
   readonly mailbox: string;
   readonly meanwhile: ReactNode;
   readonly other: ReactNode;
@@ -38,7 +38,6 @@ export function Library({
   readonly onChangeFolder: (kind: DocumentKind) => void;
   readonly t: T;
 }) {
-  const issuers = useDocumentIssuers({ accountIds, kind: shown, year });
   const names = useSenderNames(issuers.issuers.map((issuer) => issuer.newest));
   const [picked, setPicked] = useState<string>();
   const current = issuers.issuers.find((issuer) => issuer.domain === picked) ?? issuers.issuers[0];
@@ -65,7 +64,10 @@ export function Library({
       />
       {other}
       {shown !== undefined && (
-        <div className="grid gap-8 @min-desktop:grid-cols-[minmax(0,1fr)_20rem]">
+        <div
+          className="grid gap-8 @min-desktop:grid-cols-[minmax(0,1fr)_20rem]"
+          inert={issuers.query.isPlaceholderData}
+        >
           <IssuerSection
             kind={shown}
             years={issuers.years}
@@ -76,7 +78,6 @@ export function Library({
             mailbox={mailbox}
             reading={meanwhile !== undefined}
             gone={gone}
-            loading={issuers.query.isPending}
             failed={issuers.query.isError}
             hasMore={issuers.query.hasNextPage}
             loadingMore={issuers.query.isFetchingNextPage}

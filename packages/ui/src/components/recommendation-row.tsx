@@ -1,5 +1,4 @@
 import { Button } from "@pochimail/ui/components/button";
-import { MOTION, MOTION_FADE_EASE, transition } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
@@ -10,7 +9,6 @@ type RecommendationRowProps = Omit<React.ComponentProps<"li">, "children"> & {
   size?: string;
   onReview?: () => void;
   reviewLabel: string;
-  folded?: boolean;
 };
 
 function RecommendationRow({
@@ -21,32 +19,17 @@ function RecommendationRow({
   size,
   onReview,
   reviewLabel,
-  folded = false,
-  style,
   ...props
 }: RecommendationRowProps) {
   return (
     <li
       data-slot="recommendation-row"
-      data-folded={folded ? "true" : undefined}
-      style={{
-        transition: transition(
-          { property: "height", ms: MOTION.rowFoldMs },
-          { property: "padding-block", ms: MOTION.rowFoldMs },
-          { property: "opacity", ms: MOTION.rowFadeMs, ease: MOTION_FADE_EASE },
-        ),
-        ...style,
-      }}
-      inert={folded}
-      aria-hidden={folded ? true : undefined}
       className={cn(
-        "h-auto overflow-hidden [interpolate-size:allow-keywords]",
         "@container grid list-none grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 py-3.5",
         size
           ? "@phone:grid-cols-[34px_minmax(0,1fr)_auto_auto]"
           : "@phone:grid-cols-[34px_minmax(0,1fr)_auto]",
         className,
-        folded && "h-0 py-0 opacity-0",
       )}
       {...props}
     >

@@ -96,7 +96,7 @@ export function MailboxLedger({
                     <span className="font-normal">{name}</span>
                   )}
                   {(fresh[row.type] ?? 0) > 0 && (
-                    <span className="ml-2 inline-block animate-finding-in fill-mode-backwards text-caption font-medium text-pick-ink tabular-nums">
+                    <span className="ml-2 text-caption font-medium text-pick-ink tabular-nums">
                       {t("new.badge", { count: fresh[row.type] ?? 0 })}
                     </span>
                   )}

@@ -1,14 +1,8 @@
 export const MOTION = {
   pressMs: 150,
   panelMs: 220,
-  screenMs: 220,
   sheetMs: 250,
   progressMs: 600,
-  countUpMs: 600,
-  storageBarMs: 700,
-  storageBarHatchedDelayMs: 140,
-  rowFoldMs: 260,
-  rowFadeMs: 200,
   toastMs: 220,
   switchMs: 180,
   undoMs: 5000,
@@ -27,17 +21,12 @@ export const MOTION = {
   presencePoseFadeMs: 240,
   reducedFadeMs: 200,
   scanGlideMs: 2400,
-  skeletonShimmerMs: 1600,
   flapMs: 420,
   letterMs: 520,
-  mailDropMs: 900,
-  tickerSlotMs: 1600,
 } as const;
 
-export const MOTION_FADE_EASE = "ease-out";
 export const MOTION_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 export const MOTION_SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
-export const easeOutCubic = (k: number) => 1 - (1 - k) ** 3;
 
 export function transition(
   ...parts: { property: string; ms: number; delayMs?: number; ease?: string }[]

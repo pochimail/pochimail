@@ -32,10 +32,9 @@ describe("scenes", () => {
     expect(html).toMatch(new RegExp(`^<svg[^>]*data-u="${u}"`));
   });
 
-  // Guards: a looping scene; the one-shot mail drop is the only motion and Reduced motion stills it.
-  it("animates nothing but the mail drop", () => {
-    const motion = drawn.flatMap(({ html }) => html.match(/animate-[\w-]+/g) ?? []);
-    expect(motion).toEqual(["animate-mail-drop"]);
+  // Guards: a scene that moves behind the page title.
+  it("animates nothing", () => {
+    expect(drawn.flatMap(({ html }) => html.match(/animate-[\w-]+/g) ?? [])).toEqual([]);
   });
 
   // Guards: two illustrations on one screen sharing a filter id, so one blurs with the other's filter.

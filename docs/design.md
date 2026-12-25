@@ -40,33 +40,37 @@ Text field: muted label above, 44px high, 10px radius, 1px border; focus is a 2p
 Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reachable, visible `focus-visible`. One `h1` per screen, headings never skipped. Progress uses `role="status"` with `aria-live="polite"`. Forced colors keep borders and focus. Copy survives French and Japanese expansion; long names get ellipsis and tooltip.
 
 ## Anti-patterns
-No cards inside cards, icon-tile stacks, numbered section labels, eyebrow chips, thin borders with wide shadows, app-wide beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
+No icon-tile stacks, numbered labels, thin borders with wide shadows, beige "AI" themes, pulsing dots, generic spinners (use skeletons and real progress), gradients, emoji.
 
 ## Motion
-150ms press and hover, 220ms panels and toasts, easing `cubic-bezier(0.22, 1, 0.36, 1)`, pressables sink 2 px onto their edge. Loops: Pochi's breathing, blink and sways, the scan hairline, the skeleton shimmer. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to the reference screens. Motion is always on, with no setting; the system’s reduced motion preference turns it into 200 ms cross-fades, final values shown, Pochi still. Documents pose: flap 420ms, letter 520ms. v5 will add a letter through the slot (900ms, once) and the reading ticker (1.6s loop); each joins the catalog with its gallery entry.
+The app holds still: nothing moves on hover, on press or when a list updates, and hover colours change at once. Motion only explains a change, with easing `cubic-bezier(0.22, 1, 0.36, 1)`. Loops: Pochi's breathing, blink and sways, and the scan hairline. Timings live in `packages/ui/src/lib/motion.ts`, pinned by a test to the reference screens. The system’s reduced motion preference turns motion into 200 ms cross-fades, Pochi still. Documents pose: flap 420ms, letter 520ms.
 
-## Motion catalog
 | Moment | Motion |
 |---|---|
-| Live progress | Line glides (600ms); each finding slides up 8px and fades in |
-| Numbers arrive | Count up once from 0 (600ms) |
-| Storage settles | The bar shows what stays against what can be deleted ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)) |
-| Clean up, then undo | Row folds away (260ms); dark Undo toast for 5s; Undo unfolds the row |
-| Scan, total unknown | A short segment glides along the sidebar's 3px scan bar, the only scan bar (2.4s); dashed and still without motion |
-| Loading | A skeleton shimmers (1.6s sweep); still with reduced motion |
-| Pochi present | Breathes (5.2s), blinks (5.3s); leans toward a row (700ms spring, back in 900ms); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
+| Live progress | Line glides (600ms); findings appear in place |
+| Scan, total unknown | A short segment glides along the sidebar's 3px scan bar, the only scan bar (2.4s); dashed without motion |
+| Pochi present | Breathes (5.2s), blinks (5.3s); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
 | Pochi idle flourish | Glance, nod or tilt (800ms) every 9–18s |
 | Pochi finds something | Squish, bounce up 14px, settle (620ms) |
-| Sheet arrives | Scrim fades, sheet slides in (about 250ms); no stamp, overshoot or rotation |
-| Choices respond | Checkmark draws itself; switch thumb glides (150–220ms) |
-| Screen to screen | Pochi stays; content slides in 16px (220–240ms) |
-| Panels and menus | Fade and 4px scale-up (220ms) |
+| Sheet arrives | Scrim fades, sheet slides in (250ms) |
+| Panels and menus | Fade (220ms) |
+| Switch | Thumb glides (180ms) |
+
+Loading: one still skeleton per view, shaped like the final layout. Never one skeleton after another, never an empty state while loading. A running or finished action always says so.
+
+## Screen rules
+- Delete text the reader can act without; secondary explanation goes in a tooltip. Each fact once per page, one term per concept, no tech jargon.
+- One label per input. Buttons name the exact action. No slogans, eyebrow labels, all caps, or words joined by separator characters.
+- Delete data nobody can act on. Few borders, never nested. Badges only for exceptions, colour only for meaning.
+- Related items sit close, controls next to what they change, main content above the fold, one dominant element and one filled button per view.
+- A full row is clickable, with a cue before hover. Long lists end in "Show more". Tabs and filters live in the URL.
+- Nothing shifts on load, hover or selection; selection never changes weight. A fix applies to every sibling page.
 
 ## Writing
 - "email/emails", never "mails". "Pochi" or "I" for the assistant. "Review" opens a list, "Undo" reverses. Screen titles are functional ("Overview"), never greetings.
 - Reassure about privacy and reversibility where data is read or changed. One primary action per state.
-- Use `{device}`, never "Mac". Realistic mock data, never "[X]".
-- Every empty, error, offline and update state, and every motion, is a feature with its own tests. Required states: sign-in cancelled, offline (a status line, never a pop-up), account needs reconnecting, model download failed (rules fallback), rate limit (auto-resume), empty list, update ready.
+- Use `{device}`, never "Mac". Realistic mock data.
+- Every empty, error, offline and update state has tests. Required states: sign-in cancelled, offline (a status line, never a pop-up), account needs reconnecting, model download failed (rules fallback), rate limit (auto-resume), empty list, update ready.
 
 ## Pochi
 A felt envelope, no mouth; charcoal in dark mode. Pochi mirrors the app state: reading while sorting, sleepy when paused. Never in a panel or a list.

@@ -156,12 +156,11 @@ const brandMascot = async () =>
   (await screen.findByText("Pochimail")).parentElement?.querySelector('[data-slot="mascot"]');
 
 describe("Pochi in the signed-in shell", () => {
-  it("keeps one small, hoverable Pochi beside the brand (guards losing Pochi after Setup)", async () => {
+  it("keeps one small Pochi beside the brand (guards losing Pochi after Setup)", async () => {
     setup();
     const mascot = await brandMascot();
     expect(mascot).not.toBeNull();
     expect(mascot?.className).toContain("w-7");
-    expect(mascot?.hasAttribute("data-hover-pochi")).toBe(true);
   });
 
   // Guards: a theme-blind mascot, a light Pochi drawn on the dark sidebar.
@@ -432,24 +431,5 @@ describe("app frame", () => {
     setup("/overview", "dark");
     await sidebar();
     await waitFor(() => expect(setWindowTheme).toHaveBeenLastCalledWith("dark"));
-  });
-});
-
-describe("screen slide", () => {
-  const screenLayer = () =>
-    document.querySelector('[data-slot="sidebar-inset"]')?.firstElementChild;
-
-  // Guards: a route change that does not replay the slide.
-  it("replays the slide on a route change while the sidebar and its Pochi stay", async () => {
-    setup();
-    const nav = await sidebar();
-    const mascot = await brandMascot();
-    const before = screenLayer();
-    expect(before?.className).toContain("animate-screen-in");
-
-    await userEvent.click(nav.getByRole("link", { name: /^Documents/ }));
-    await waitFor(() => expect(screenLayer()).not.toBe(before));
-    expect(screenLayer()?.className).toContain("animate-screen-in");
-    expect(await brandMascot()).toBe(mascot);
   });
 });

@@ -82,9 +82,7 @@ export function GateStage({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-223 flex-1 flex-col items-center justify-center gap-5 px-4 pt-4 pb-6 @phone:px-8">
-      <div className="animate-screen-in fill-mode-backwards flex w-full flex-col items-center gap-5">
-        {children}
-      </div>
+      <div className="flex w-full flex-col items-center gap-5">{children}</div>
       {next}
     </div>
   );

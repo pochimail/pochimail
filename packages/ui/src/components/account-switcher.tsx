@@ -12,7 +12,7 @@ import type * as React from "react";
 const ALL_ACCOUNTS = "__all__";
 
 const ACCOUNT_SWITCHER_TRIGGER =
-  "flex min-h-9 min-w-0 items-center gap-2 rounded-md border border-border bg-card px-3 text-start text-ui font-medium shadow-(--lift) outline-hidden transition-[background-color,box-shadow,translate] duration-(--duration-press) ease-(--ease-out) hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:translate-y-(--press-shift) active:shadow-none motion-reduce:transition-none @max-desktop:justify-center @max-desktop:px-0 @min-phone:@max-desktop:w-full [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+  "flex min-h-9 min-w-0 items-center gap-2 rounded-md border border-border bg-card px-3 text-start text-ui font-medium shadow-(--lift) outline-hidden hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 @max-desktop:justify-center @max-desktop:px-0 @min-phone:@max-desktop:w-full [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 function AccountSwitcher({ ...props }: React.ComponentProps<typeof DropdownMenu>) {
   return <DropdownMenu {...props} />;

@@ -26,7 +26,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="size-3.5 animate-check-draw motion-reduce:animate-none [stroke-dasharray:1]"
+          className="size-3.5"
         >
           <path d="M20 6 9 17l-5-5" pathLength="1" />
         </svg>

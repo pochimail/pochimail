@@ -1,5 +1,5 @@
 {
-  const M = { press: 150, panel: 220, screen: 220, sheet: 250, progress: 600, count: 600, fold: 260, toast: 220, undo: 5000, hop: 1200, look: 700, back: 900, pose: 240 };
+  const M = { press: 150, panel: 220, sheet: 250, progress: 600, toast: 220, undo: 5000, hop: 1200, look: 700, back: 900, pose: 240 };
   const pa = (root) => pochiApi(root.querySelector(".pochi[data-pochi='m']"));
   const setText = async (el, html) => { el.style.opacity = 0; await wait(UI.rm ? 200 : 200); el.innerHTML = html; el.style.opacity = 1; };
 
@@ -21,13 +21,12 @@
       for (let k = 0; k < rows.length; k++) {
         await wait(UI.rm ? 500 : 700); if (!alive()) return;
         bar.style.width = `${(k + 1) * 20}%`; num.textContent = `${(k + 1) * 82} of 412`;
-        finds.insertAdjacentHTML("beforeend", `<div class="ledger find">${ICON[rows[k][0]]}<span class="lbl">${rows[k][1]}</span><span class="dots"></span><span class="num plus">+${rows[k][2]}</span></div>`);
-        const f = finds.lastElementChild; void f.offsetWidth; f.classList.add("in");
+        finds.insertAdjacentHTML("beforeend", `<div class="ledger">${ICON[rows[k][0]]}<span class="lbl">${rows[k][1]}</span><span class="dots"></span><span class="num plus">+${rows[k][2]}</span></div>`);
       }
       await wait(600); if (!alive()) return;
       st.innerHTML = STATUS.done({ newTotal: 38 }); p.pose("happy"); p.state("celebrate");
       await setText(say, "Done. 38 came in since your last check."); await setText(lead, "Two people are waiting on you; the oldest wrote 2 days ago.");
-      countUp(root.querySelector('[data-g="0"]'), 0, 38, M.count);
+      root.querySelector('[data-g="0"]').textContent = "38";
       await wait(3600); if (!alive()) return;
       p.state(""); st.innerHTML = STATUS.idle();
     }
@@ -42,15 +41,11 @@
     while (alive()) {
       list.innerHTML = html; const p = pa(root); p.pose("idle"); main.querySelectorAll(".impact,.toast").forEach((n) => n.remove());
       await wait(1400); if (!alive()) return;
-      const b = list.querySelector('[data-b="0"]'); b.classList.add("press"); await wait(M.press); b.classList.remove("press");
       main.insertAdjacentHTML("beforeend", impact({ float: true, title: "Move 1,960 promotions to the Trash", segs: [["sw-trash", 1960, "to the Trash", "120 senders · after you approve"], ["sw-keep", 118, "stay", "2 senders you chose Keep"]], foot: [["undo", "Undo <b>30 days</b>, in Activity"]], act: "Move 1,960 to the Trash" }));
       const imp = main.querySelector(".impact"); imp.classList.add("fade-in"); p.pose("lean");
       await wait(2200); if (!alive()) return;
-      const a = imp.querySelector(".btn.primary"); a.classList.add("press"); await wait(M.press); a.classList.remove("press");
       imp.style.transition = "opacity 200ms"; imp.style.opacity = 0; await wait(200); imp.remove(); p.pose("idle");
-      const row = list.querySelector('[data-m="0"]'); const h = row.offsetHeight; row.style.height = `${h}px`; row.style.transition = UI.rm ? "opacity 200ms linear" : `height ${M.fold}ms var(--ease-out), opacity 200ms, margin ${M.fold}ms var(--ease-out), padding ${M.fold}ms var(--ease-out)`; void row.offsetWidth;
-      row.style.opacity = 0; if (!UI.rm) { row.style.height = "0px"; row.style.marginTop = "0px"; row.style.paddingTop = "0px"; row.style.paddingBottom = "0px"; row.style.borderWidth = "0px"; }
-      await wait(M.fold); if (UI.rm) row.remove();
+      list.querySelector('[data-m="0"]').remove();
       main.insertAdjacentHTML("beforeend", `<div class="toast fade-in"><img src="${P("happy")}" width="24" alt=""><span>Moved 1,960 promotions to the Trash.</span><span class="btn sm">Undo</span></div>`);
       p.pose("happy"); p.state("celebrate");
       await wait(3600); if (!alive()) return;
@@ -86,7 +81,7 @@
     }
   }
 
-  const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Hi, I’m Pochi.</span>", say: "<span data-l>Connect an account to start.</span>", sayCls: "say-sm", size: 120 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage" data-stage style="transition:opacity 240ms, transform 240ms var(--ease-out)">${prov("Continue with Gmail")}</div><div style="width:100%" data-next>${SETUP_STEPS(1)}</div></div></div>`);
+  const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Hi, I’m Pochi.</span>", say: "<span data-l>Connect an account to start.</span>", sayCls: "say-sm", size: 120 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage" data-stage>${prov("Continue with Gmail")}</div><div style="width:100%" data-next>${SETUP_STEPS(1)}</div></div></div>`);
   const SETUP_STEPS = (n) => nextUp("What comes next", [
     { obj: "mailbox", u: "setup", t: "Connect an account", d: "On Google’s own page", state: n > 1 ? "done" : "now" },
     { obj: "envelope", u: "overview", t: "One question", d: "What should I help with?", state: n > 2 ? "done" : n === 2 ? "now" : "" },
@@ -103,9 +98,7 @@
       st.innerHTML = prov("Finish signing in in your browser…", true); p.pose("reading"); h.textContent = "Over to your browser."; l.textContent = "Approve there; I’ll wait.";
       await wait(2400); if (!alive()) return;
       p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "me@example.com is ready. What should I help with?"; nx.innerHTML = SETUP_STEPS(2);
-      st.style.opacity = 0; st.style.transform = UI.rm ? "none" : "translateX(-16px)"; await wait(240);
       st.innerHTML = `${[["people", "Catch what matters", "People waiting on you, deadlines"], ["archive", "Declutter", "Alerts, newsletters, promotions you never open"], ["folder", "Organize", "Put email into clear types and topics, as labels"], ["clip", "Save documents", "Invoices, payslips and IDs, to your folders"]].map(([ic, t, d]) => `<div class="help on"><span class="glyph pick">${ICON[ic]}</span><div><b>${t}</b><div class="cap">${d}</div></div><span class="check on"></span></div>`).join("")}<span class="btn primary lg" style="width:100%;margin-top:14px">Read my mailbox</span>`;
-      st.style.transform = UI.rm ? "none" : "translateX(16px)"; void st.offsetWidth; st.style.opacity = 1; st.style.transform = "none";
       await wait(3200); if (!alive()) return; p.state("");
     }
   }
@@ -132,10 +125,10 @@
   }
 
   const NOTE_RM = " Reduced motion: 200 ms cross-fades, final values, Pochi still.";
-  screen("motion", "A check: start, progress, what’s new", "motion", check, { play: checkPlay, note: "Status swaps (200 ms); Pochi puts glasses on; the one sidebar bar glides (600 ms); findings rise 8 px (320 ms); done: Pochi hops once (1.2 s), the figure counts up (600 ms)." + NOTE_RM });
-  screen("motion", "Confirm, act, fold, Undo", "motion", fold, { play: foldPlay, note: "Press collapses the 2 px edge (150 ms); the impact card rises (220 ms) and Pochi leans toward it (700 ms spring); the move folds (260 ms); the toast rises (220 ms) with Undo for 5 s." + NOTE_RM });
+  screen("motion", "A check: start, progress, what’s new", "motion", check, { play: checkPlay, note: "Status swaps (200 ms); Pochi puts glasses on; the one sidebar bar glides (600 ms); findings and figures appear in place; done: Pochi hops once (1.2 s)." + NOTE_RM });
+  screen("motion", "Confirm, act, Undo", "motion", fold, { play: foldPlay, note: "Nothing moves on press; the impact card rises (220 ms) and Pochi leans toward it (700 ms spring); the move leaves the list at once; the toast rises (220 ms) with Undo for 5 s." + NOTE_RM });
   screen("motion", "Pochi’s states", "motion", states, { play: statesPlay, note: "Every change is a transition between rows of one pose table: layers fade (240 ms), eyes and hands move (500–600 ms), the flap folds (420 ms). Loops: breathing, blink, reading sway, sleepy breath." + NOTE_RM });
   screen("motion", "Sheet and toast", "motion", nav2, { play: nav2Play, note: "Scrim fades and the sheet slides in (250 ms); no stamp, overshoot or rotation." + NOTE_RM });
-  screen("motion", "Setup steps", "motion", setup, { play: setupPlay, note: "Pochi reads while the browser sign-in runs, hops when it lands, the step slides 16 px (240 ms)." + NOTE_RM });
+  screen("motion", "Setup steps", "motion", setup, { play: setupPlay, note: "Pochi reads while the browser sign-in runs, hops when it lands, the step changes in place." + NOTE_RM });
   screen("motion", "Working on documents", "motion", docs, { play: docsPlay, note: "The docs pose: the flap folds open and a letter with a paperclip rises (520 ms). Real progress stays in the sidebar bar." + NOTE_RM });
 }

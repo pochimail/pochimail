@@ -1,9 +1,7 @@
-import { useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { MOTION, MOTION_EASE } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import * as React from "react";
+import type * as React from "react";
 
 const segmentVariants = cva("", {
   variants: {
@@ -31,13 +29,6 @@ type StorageBarProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 function StorageBar({ className, segments, summary, ...props }: StorageBarProps) {
   const t = useT();
-  const motion = useMotionEnabled();
-  const [settled, setSettled] = React.useState(!motion);
-  React.useEffect(() => {
-    if (!motion) return;
-    const frame = requestAnimationFrame(() => setSettled(true));
-    return () => cancelAnimationFrame(frame);
-  }, [motion]);
   const description = t("storageBar.description", {
     summary,
     items: segments
@@ -54,12 +45,7 @@ function StorageBar({ className, segments, summary, ...props }: StorageBarProps)
             data-slot="storage-segment"
             data-pattern={s.pattern}
             style={{
-              flex: `${settled || !motion ? s.value : 0} 1 0`,
-              ...(motion
-                ? {
-                    transition: `flex-grow ${MOTION.storageBarMs}ms ${MOTION_EASE} ${s.pattern === "hatched" ? MOTION.storageBarHatchedDelayMs : 0}ms`,
-                  }
-                : {}),
+              flex: `${s.value} 1 0`,
             }}
             className={cn(
               segmentVariants({ pattern: s.pattern }),

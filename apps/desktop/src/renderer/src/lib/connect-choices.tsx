@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import gmailLogo from "./gmail.svg";
 
 const providerRow =
-  "h-13 w-full justify-start gap-3 rounded-xl border-0 bg-card px-4.5 text-body font-medium shadow-(--lift) inset-ring inset-ring-border hover:bg-muted active:translate-y-(--press-shift) active:shadow-none";
+  "h-13 w-full justify-start gap-3 rounded-xl border-0 bg-card px-4.5 text-body font-medium shadow-(--lift) inset-ring inset-ring-border hover:bg-muted";
 
 const GmailLogo = () => (
   <span aria-hidden="true" className="flex size-6.5 shrink-0 items-center justify-center">
@@ -33,9 +33,7 @@ export const WaitingState = ({
     <div className="flex w-full flex-col items-center gap-4">
       <div className="flex min-h-13 w-full items-center gap-3 rounded-xl bg-card px-4.5 text-body font-medium outline-2 outline-primary">
         <GmailLogo />
-        <span className="min-w-0 flex-1 animate-pulse text-left motion-reduce:animate-none">
-          {t("connect.waiting")}
-        </span>
+        <span className="min-w-0 flex-1 text-left">{t("connect.waiting")}</span>
         <Button variant="ghost" size="sm" disabled={disabled} onClick={onCancel}>
           {t("connect.cancel")}
         </Button>

@@ -18,7 +18,6 @@ import {
   pochiSays,
   saveGroups,
   sheetOf,
-  shownKind,
   showsMeanwhile,
   summaryOf,
 } from "./documents-view.ts";
@@ -26,6 +25,7 @@ import { HideDialog } from "./hide-dialog.tsx";
 import { Library } from "./library.tsx";
 import { OtherArea } from "./other-types.tsx";
 import { SaveDialog } from "./save-dialog.tsx";
+import { useShownIssuers } from "./use-document-issuers.ts";
 import { useDocuments } from "./use-documents.ts";
 
 const noteOf = (t: T, summary: ReturnType<typeof summaryOf> | undefined) => {
@@ -119,9 +119,10 @@ export function DocumentsPage() {
     d.provider === undefined ? t("documents.mailbox.any") : t(`accounts.provider.${d.provider}`);
   const found = d.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
-  const shown = found === undefined ? undefined : shownKind(found.kinds, search.kind);
   const status = loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError });
-  const sheet = sheetOf({ status, found });
+  const { shown, issuers } = useShownIssuers(d.accountIds, found, search);
+  const sheet =
+    issuers.query.isLoading || d.otherTypes.isLoading ? "loading" : sheetOf({ status, found });
   const pochi = pochiSays({
     status,
     found,
@@ -162,7 +163,7 @@ export function DocumentsPage() {
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
-        {!meanwhile && folder}
+        {!meanwhile && sheet !== "loading" && folder}
         {found !== undefined && (
           <FolderGone
             found={found}
@@ -179,7 +180,7 @@ export function DocumentsPage() {
             found={found}
             accountIds={d.accountIds}
             shown={shown}
-            year={search.kind === shown ? search.year : undefined}
+            issuers={issuers}
             mailbox={mailbox}
             meanwhile={
               meanwhile ? (

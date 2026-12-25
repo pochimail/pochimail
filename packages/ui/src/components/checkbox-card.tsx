@@ -19,7 +19,7 @@ function CheckboxCard({ className, title, description, icon, id, ...props }: Che
       data-slot="checkbox-card"
       htmlFor={checkboxId}
       className={cn(
-        "group/card flex min-w-0 cursor-pointer items-center gap-3.5 rounded-xl bg-card px-4 py-3 text-left shadow-(--lift) inset-ring inset-ring-border transition-[background-color,box-shadow,translate] duration-(--duration-press) ease-(--ease-out) hover:bg-muted has-[:enabled]:active:translate-y-(--press-shift) has-[:enabled]:active:shadow-none has-[[data-state=checked]]:inset-ring-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:shadow-none motion-reduce:transition-none forced-colors:border",
+        "group/card flex min-w-0 cursor-pointer items-center gap-3.5 rounded-xl bg-card px-4 py-3 text-left shadow-(--lift) inset-ring inset-ring-border hover:bg-muted has-[[data-state=checked]]:inset-ring-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:shadow-none forced-colors:border",
         className,
       )}
     >
