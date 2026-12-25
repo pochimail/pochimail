@@ -133,7 +133,7 @@ test("clean up with every move done", async () => {
   const running = await cleanupAfterScan("light", SIZES[0], { documents: 0 });
   try {
     const { page } = running;
-    const review = page.getByRole("main").getByRole("link", { name: /^Review/u });
+    const review = page.getByRole("main").getByRole("link", { name: /^Review \d/u });
     const done = page.getByText(copy("cleanup.done.title"));
     await expect(review.first()).toBeVisible();
     while (!(await done.isVisible())) {
