@@ -3,6 +3,8 @@
 Direct download only: GitHub Releases, no app store. **v1 ships unsigned on every OS.** The workflow already carries the signing steps; they run only when an OS's secrets exist, so turning signing on later means adding secrets, not code.
 
 ## Cut a release
+First, once: move the jobs of `macos.yml` back into `ci.yml`, then add `check (macos-latest)` back to the required checks of `main`.
+
 1. Tag the tip of `main` `vX.Y.Z` (plain version, no suffix) and push the tag; a tag on an older commit is refused. Workflow `release.yml` builds on macOS, Windows and Linux, runs the packaging smoke, installs and launches each installer, and drafts a GitHub Release.
 2. The draft holds five installers, `SHA256SUMS`, `latest.json` (`{"version":"X.Y.Z"}`, nothing else) and `pochimail-sbom.cdx.json` (CycloneDX). Each installer has signed build provenance: `gh attestation verify <file> -R pochimail/pochimail`. Read the notes, then publish. The app's update notice reads `latest.json` from the latest published Release and only opens the download page (nothing installs itself, [security.md](security.md)).
 3. Dry run: start the workflow by hand from `main`. Same build and checks, no Release; the files stay as a workflow artifact for 7 days.
