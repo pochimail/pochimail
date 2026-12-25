@@ -4,6 +4,7 @@ export async function settledDocuments(page: Page): Promise<void> {
   await page.waitForFunction(
     () =>
       document.querySelector('main [data-slot="skeleton"]') === null &&
+      document.querySelector('[role="tabpanel"] button:disabled') === null &&
       [...document.querySelectorAll('[role="tabpanel"] li [title]')].every(
         (sender) => (sender.getAttribute("title") ?? "").trim() !== "",
       ),
