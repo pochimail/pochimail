@@ -115,7 +115,7 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.archive.title": {
-      text: "{senders, number}件の送信者のメール{count, number}件をアーカイブ",
+      text: "{senders, number}件の送信元のメール{count, number}件をアーカイブ",
       params: ["count", "senders"],
     },
     "section.act.unsubscribe": {
@@ -123,11 +123,11 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.unsubscribe.title": {
-      text: "{senders, number}件の送信者の配信を停止し、メール{count, number}件をアーカイブ",
+      text: "{senders, number}件の送信元の配信を停止し、メール{count, number}件をアーカイブ",
       params: ["count", "senders"],
     },
     "section.act.unsubscribeOnly": {
-      text: "{senders, number}件の送信者の配信を停止",
+      text: "{senders, number}件の送信元の配信を停止",
       params: ["senders"],
     },
     "section.act.trash": {
@@ -135,7 +135,7 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.trash.title": {
-      text: "{senders, number}件の送信者のメール{count, number}件をゴミ箱へ移動",
+      text: "{senders, number}件の送信元のメール{count, number}件をゴミ箱へ移動",
       params: ["count", "senders"],
     },
     "section.act.mixed": {
@@ -143,15 +143,15 @@ export const sectionConfirmMessages = {
       params: ["count"],
     },
     "section.act.mixed.title": {
-      text: "{senders, number}件の送信者のメール{count, number}件を整理",
+      text: "{senders, number}件の送信元のメール{count, number}件を整理",
       params: ["count", "senders"],
     },
     "section.act.keep": {
-      text: "{senders, number}件の送信者を残す",
+      text: "{senders, number}件の送信元を残す",
       params: ["senders"],
     },
     "section.confirm.unsubscribe": {
-      text: "{count, number}件の送信者の配信を停止します。この操作は元に戻せません。",
+      text: "{count, number}件の送信元の配信を停止します。この操作は元に戻せません。",
       params: ["count"],
     },
   },

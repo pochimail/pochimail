@@ -110,7 +110,7 @@ export const sectionPlanMessages = {
   },
   ja: {
     "section.panel.close": { text: "閉じる", params: [] },
-    "section.panel.decide": { text: "この送信者の扱い", params: [] },
+    "section.panel.decide": { text: "この送信元の扱い", params: [] },
     "section.panel.gmail": { text: "Gmailで開く", params: [] },
     "section.panel.gmailFailed": { text: "Gmailを開けませんでした。", params: [] },
     "section.panel.weekly": { text: "週ごとのメール数（過去6か月）", params: [] },
@@ -128,7 +128,7 @@ export const sectionPlanMessages = {
       text: "プランの件数を集計できなかったため、まだ何も実行していません。",
       params: [],
     },
-    "section.plan.senders": { text: "送信者{count, number}件", params: ["count"] },
+    "section.plan.senders": { text: "送信元{count, number}件", params: ["count"] },
     "section.plan.frees": { text: "{size}の空き容量", params: ["size"] },
     "section.plan.moving": {
       text: "{total, number}件中{moved, number}件のメールを移動中…",
@@ -136,7 +136,7 @@ export const sectionPlanMessages = {
     },
     "section.plan.progress": { text: "進行状況", params: [] },
     "section.done": {
-      text: "完了：{moved, number}件のメールを移動しました{unsubscribed, plural, =0 {} other {（#件の送信者の配信を停止）}}。",
+      text: "完了：{moved, number}件のメールを移動しました{unsubscribed, plural, =0 {} other {（#件の送信元の配信を停止）}}。",
       params: ["moved", "unsubscribed"],
     },
     "section.done.left": {
@@ -145,7 +145,7 @@ export const sectionPlanMessages = {
     },
     "section.undo": { text: "元に戻す", params: [] },
     "section.undone": {
-      text: "元に戻しました：{moved, number}件は元の場所にあります。{unsubscribed, plural, =0 {} other {#件の送信者の配信停止はそのままです。}}",
+      text: "元に戻しました：{moved, number}件は元の場所にあります。{unsubscribed, plural, =0 {} other {#件の送信元の配信停止はそのままです。}}",
       params: ["moved", "unsubscribed"],
     },
     "section.undo.partly": {
@@ -153,7 +153,7 @@ export const sectionPlanMessages = {
       params: [],
     },
     "section.sender.none": {
-      text: "この送信者のメールは保護されているため、そのままにしました。",
+      text: "この送信元のメールは保護されているため、そのままにしました。",
       params: [],
     },
     "section.sender.queued": {

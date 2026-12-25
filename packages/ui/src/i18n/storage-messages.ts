@@ -150,7 +150,7 @@ export const storageMessages = {
     },
     "storage.unprotected.open.title": { text: "読める状態になるもの", params: [] },
     "storage.unprotected.open.body": {
-      text: "ファイルにアクセスできる人は、送信者、日付、メールの分類を読めます。",
+      text: "ファイルにアクセスできる人は、送信元、日付、メールの分類を読めます。",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "影響を受けないもの", params: [] },

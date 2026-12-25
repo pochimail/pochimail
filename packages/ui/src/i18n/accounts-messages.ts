@@ -51,7 +51,7 @@ export const accountsMessages = {
     },
     "accounts.removed": { text: "{address} a été retiré.", params: ["address"] },
     "accounts.removed.notRevoked": {
-      text: "J’ai retiré {address}. {provider} affiche peut-être encore Pochimail parmi les applications connectées : vous pouvez l’y supprimer.",
+      text: "J’ai retiré {address}. {provider} affiche peut-être encore Pochimail parmi les applications connectées : vous pouvez l’y retirer.",
       params: ["address", "provider"],
     },
     "reconnect.failed": {

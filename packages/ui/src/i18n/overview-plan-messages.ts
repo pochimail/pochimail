@@ -141,11 +141,11 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, other {#件の送信者のメールに期限があります}}",
+      text: "{count, plural, other {#件の送信元のメールに期限があります}}",
       params: ["count"],
     },
     "overview.important.title": {
-      text: "{count, plural, other {よく返信する送信者が#件います}}",
+      text: "{count, plural, other {よく返信する送信元が#件います}}",
       params: ["count"],
     },
     "overview.see.waiting": { text: "相手を確認", params: [] },

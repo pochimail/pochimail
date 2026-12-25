@@ -201,7 +201,7 @@ export const activityMessages = {
       params: ["count"],
     },
     "activity.unsubscribe.title": {
-      text: "{count, plural, other {#件の送信者の配信を停止しました}}",
+      text: "{count, plural, other {#件の送信元の配信を停止しました}}",
       params: ["count"],
     },
     "activity.restored.title": {
@@ -239,7 +239,7 @@ export const activityMessages = {
     "activity.refused.detail": { text: "承認が必要か、保護されています。", params: [] },
     "activity.undone": { text: "元に戻しました", params: [] },
     "activity.cantUndo": { text: "元に戻せません", params: [] },
-    "activity.undoUnavailable": { text: "元に戻せません", params: [] },
+    "activity.undoUnavailable": { text: "元に戻せなくなりました", params: [] },
     "activity.undoFailed": {
       text: "元に戻せませんでした。しばらくしてからもう一度お試しください。",
       params: [],

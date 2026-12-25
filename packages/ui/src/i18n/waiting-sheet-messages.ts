@@ -43,7 +43,7 @@ export const waitingSheetMessages = {
     "waiting.group.today": { text: "今日", params: [] },
     "waiting.age.days": { text: "{count, number}日", params: ["count"] },
     "waiting.age.hours": { text: "{count, number}時間", params: ["count"] },
-    "waiting.noDomain": { text: "ドメインのない送信者", params: [] },
+    "waiting.noDomain": { text: "ドメインのない送信元", params: [] },
     "waiting.open": { text: "{domain}をGmailで開く", params: ["domain"] },
     "waiting.empty.title": { text: "対応が必要な相手はいません。", params: [] },
   },

@@ -115,7 +115,7 @@ export const sectionMessages = {
   },
   ja: {
     "section.note": {
-      text: "{senders, number}件の送信者から{emails, number}件のメール",
+      text: "{senders, number}件の送信元から{emails, number}件のメール",
       params: ["emails", "senders"],
     },
     "section.next": { text: "次：{name}", params: ["name"] },
@@ -125,19 +125,19 @@ export const sectionMessages = {
     "section.row.act": { text: "{name}の操作：{act}", params: ["name", "act"] },
     "section.pochi.working": { text: "メールを移動しています", params: [] },
     "section.pochi.notification": {
-      text: "一度も開いていない送信者{senders, number}件、メール{emails, number}件",
+      text: "一度も開いていない送信元{senders, number}件、メール{emails, number}件",
       params: ["senders", "emails"],
     },
     "section.pochi.newsletter": {
-      text: "一度も開いていない送信者{senders, number}件、メール{emails, number}件",
+      text: "一度も開いていない送信元{senders, number}件、メール{emails, number}件",
       params: ["senders", "emails"],
     },
     "section.pochi.promotion": {
-      text: "一度も開いていない送信者{senders, number}件、メール{emails, number}件",
+      text: "一度も開いていない送信元{senders, number}件、メール{emails, number}件",
       params: ["senders", "emails"],
     },
     "section.pochi.none": {
-      text: "{count, plural, =0 {対応は不要です。} other {#件の送信者の扱いを選んでください。}}",
+      text: "{count, plural, =0 {対応は不要です。} other {#件の送信元の扱いを選んでください。}}",
       params: ["count"],
     },
     "section.group.sure": { text: "おすすめ", params: [] },
@@ -162,6 +162,6 @@ export const sectionMessages = {
     "section.decision.unsubscribe": { text: "配信停止", params: [] },
     "section.decision.trash": { text: "ゴミ箱", params: [] },
     "section.error": { text: "このセクションを読み込めませんでした。", params: [] },
-    "section.pochi.preparing": { text: "送信者を整理中", params: [] },
+    "section.pochi.preparing": { text: "送信元を整理中", params: [] },
   },
 } as const;

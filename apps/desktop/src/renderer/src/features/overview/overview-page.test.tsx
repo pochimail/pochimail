@@ -861,7 +861,7 @@ describe("languages", () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "fr");
     expect(await screen.findAllByText("7 personnes attendent votre réponse")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Le plan de Pochi" })).toBeTruthy();
-    expect(await screen.findByRole("heading", { name: "Votre messagerie" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Votre boîte de messagerie" })).toBeTruthy();
   });
 
   it("speaks Japanese", async () => {

@@ -21,7 +21,7 @@ export const overviewMailboxMessages = {
     "overview.week.activity": { text: "See it in Activity", params: [] },
   },
   fr: {
-    "overview.mailbox.title": { text: "Votre messagerie", params: [] },
+    "overview.mailbox.title": { text: "Votre boîte de messagerie", params: [] },
     "overview.mailbox.scope": {
       text: "{count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
@@ -30,7 +30,7 @@ export const overviewMailboxMessages = {
     "overview.mailbox.space.stays": { text: "Reste", params: [] },
     "overview.mailbox.space.canGo": { text: "À libérer", params: [] },
     "overview.mailbox.space.summary": {
-      text: "La part de votre messagerie à conserver et celle que vous pouvez libérer",
+      text: "La part de votre boîte de messagerie à conserver et celle que vous pouvez libérer",
       params: [],
     },
     "overview.mailbox.types.trend": { text: "{type} : e-mails par mois", params: ["type"] },

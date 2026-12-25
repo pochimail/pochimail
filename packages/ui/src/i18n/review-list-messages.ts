@@ -46,7 +46,7 @@ export const reviewListMessages = {
     },
   },
   ja: {
-    "review.row.unknownSender": { text: "送信者不明", params: [] },
+    "review.row.unknownSender": { text: "送信元不明", params: [] },
     "review.list.more": { text: "さらに表示", params: [] },
     "review.row.suspicious": { text: "不審", params: [] },
     "review.row.protected": { text: "保護中", params: [] },
@@ -59,7 +59,7 @@ export const reviewListMessages = {
     "review.failed": { text: "実行できませんでした。何も失われていません。", params: [] },
     "review.action.move": { text: "移動先…", params: [] },
     "review.done.move": {
-      text: "{count, plural, other {#件のメールを移動しました}}。これらの送信者から今後届くメールも同じ場所に振り分けます。",
+      text: "{count, plural, other {#件のメールを移動しました}}。これらの送信元から今後届くメールも同じ場所に振り分けます。",
       params: ["count"],
     },
     "review.action.label": { text: "トピックに追加", params: [] },

@@ -25,12 +25,12 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
-          "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte mail. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
-          "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte mail.",
+          "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte de messagerie. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
+          "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte de messagerie.",
         ],
       },
       {
-        p: "Comme pour tout site web ou téléchargement, GitHub et Hugging Face voient votre adresse IP lorsque vous les contactez. Ils ne reçoivent rien de votre boîte mail.",
+        p: "Comme pour tout site web ou téléchargement, GitHub et Hugging Face voient votre adresse IP lorsque vous les contactez. Ils ne reçoivent rien de votre boîte de messagerie.",
       },
     ],
   },
@@ -69,7 +69,7 @@ export const policyFr: Policy = [
         },
       },
       {
-        p: "Pochimail ne demande jamais l’autorisation de supprimer définitivement des e-mails ni un accès complet à votre boîte mail.",
+        p: "Pochimail ne demande jamais l’autorisation de supprimer définitivement des e-mails ni un accès complet à votre boîte de messagerie.",
       },
     ],
   },
