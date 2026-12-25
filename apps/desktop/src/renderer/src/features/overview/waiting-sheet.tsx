@@ -55,7 +55,7 @@ export function SenderRow({
   return (
     <li
       className={cn(
-        "relative flex min-h-12 items-center gap-3 px-2 py-2",
+        "relative -mx-2 flex min-h-12 items-center gap-3 px-2 py-2",
         open !== undefined && "hover:bg-accent",
       )}
     >

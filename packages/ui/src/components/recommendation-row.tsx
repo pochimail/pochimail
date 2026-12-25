@@ -25,7 +25,7 @@ function RecommendationRow({
     <li
       data-slot="recommendation-row"
       className={cn(
-        "@container relative grid list-none grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 px-2 py-3.5 hover:bg-accent",
+        "@container relative grid list-none grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 -mx-2 px-2 py-3.5 hover:bg-accent",
         size
           ? "@phone:grid-cols-[34px_minmax(0,1fr)_auto_auto]"
           : "@phone:grid-cols-[34px_minmax(0,1fr)_auto]",
