@@ -12,6 +12,7 @@ import {
 import type { Handlers } from "#shared/ipc/server.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
+import type { OsScopeMessage } from "#shared/os-scope.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
 import { createWorkerApp } from "./app.ts";
@@ -21,6 +22,7 @@ import { createModelHostClient } from "./models/model-host-client.ts";
 import { acceptPorts } from "./ports.ts";
 import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
 import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
+import { republishingOsScope } from "./runtime/publish-os-scope.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
 
 const timer: Timer = {
@@ -183,6 +185,22 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
   };
 };
 
+const withDemoOsScope = async (demo: Handlers): Promise<Handlers> => {
+  const publish = async (): Promise<void> => {
+    const accounts = (await demo.procedures["accounts.list"]?.(undefined)) ?? [];
+    const message: OsScopeMessage = {
+      type: "os-scope",
+      folders: [],
+      gmailAccounts: accounts
+        .filter((account) => account.provider === "google")
+        .map((account) => account.displayName),
+    };
+    process.parentPort.postMessage(message);
+  };
+  await publish();
+  return { ...demo, procedures: republishingOsScope(demo.procedures, publish) };
+};
+
 const realHandlers = async (): Promise<Handlers> => {
   const start = await started;
   const network = e2eNetwork(process.env);
@@ -238,6 +256,7 @@ const handlers: Promise<Handlers> =
             demoSignedOut(process.env.POCHIMAIL_DEMO_SIGNED_OUT),
           ),
         )
+        .then(withDemoOsScope)
         .catch((cause: unknown) => {
           logger.error(`demo data failed to load (${causeName(cause)})`, { operation: "start" });
           return emptyHandlers;

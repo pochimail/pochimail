@@ -204,4 +204,28 @@ describe("worker entry", () => {
     delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
     close();
   });
+
+  // Guards: Open in Gmail doing nothing in the demo because main was never told which accounts are connected, or keeping one that was removed.
+  it("tells main which demo accounts are connected", async () => {
+    process.env.POCHIMAIL_DEMO = "small";
+    process.env.POCHIMAIL_DEMO_FIRST_RUN = "1";
+    const { client, sent, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
+    const connectedInMain = () => sent.at(-1);
+    const listed = async () => ({
+      type: "os-scope",
+      folders: [],
+      gmailAccounts: (await client.call("accounts.list"))
+        .filter((account) => account.provider === "google")
+        .map((account) => account.displayName),
+    });
+    expect(await client.call("accounts.list")).toEqual([]);
+    expect(connectedInMain()).toEqual(await listed());
+    await client.call("accounts.connect", { provider: "google" });
+    expect(connectedInMain()).toEqual(await listed());
+    const [first] = await client.call("accounts.list");
+    await client.call("accounts.remove", { accountId: first?.id ?? "" });
+    expect(connectedInMain()).toEqual(await listed());
+    delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
+    close();
+  });
 });
