@@ -8,6 +8,7 @@ import { moveCopy } from "#renderer/lib/move-copy.ts";
 import { holdsMoves, moveOf } from "#renderer/lib/moves.ts";
 import { YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
+import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { PlanBar, PlanFailed } from "./plan-bar.tsx";
@@ -91,7 +92,8 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const totals = data.totals.data;
   const outside = useOutsideTotals(type, data.accountIds, exceptOf(shaped.plan), totals);
   const busy = actions.apply.isPending;
-  const locked = busy || senders.preparing;
+  const moving = useMoving();
+  const locked = moving || senders.preparing;
   const emails = emailsOf(totals);
   const { columnsRef, inSheet } = usePanelPlace();
   const openedNow = latestOf(loaded, opened);
@@ -148,7 +150,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
         <SectionStatus
           type={type}
           totals={totals}
-          busy={busy}
+          busy={moving}
           senders={senders}
           outcome={outcome}
           undo={actions.undo.data}

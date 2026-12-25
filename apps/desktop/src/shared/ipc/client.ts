@@ -18,6 +18,19 @@ type Pending = {
   reject: (error: RpcError) => void;
   timer: ReturnType<typeof setTimeout>;
 };
+const GMAIL_CALL_TIMEOUT_MS = 10 * 60_000;
+const LONG_TIMEOUTS: Partial<Record<ProcedureName, number>> = {
+  "accounts.connect": CONNECT_CALL_TIMEOUT_MS,
+  "accounts.reconnect": CONNECT_CALL_TIMEOUT_MS,
+  "documents.save": CONNECT_CALL_TIMEOUT_MS,
+  "documents.chooseFolder": CONNECT_CALL_TIMEOUT_MS,
+  "accounts.remove": GMAIL_CALL_TIMEOUT_MS,
+  "cleanup.apply": GMAIL_CALL_TIMEOUT_MS,
+  "cleanup.undo": GMAIL_CALL_TIMEOUT_MS,
+  "documents.index": GMAIL_CALL_TIMEOUT_MS,
+  "review.indexSenders": GMAIL_CALL_TIMEOUT_MS,
+  "sync.now": GMAIL_CALL_TIMEOUT_MS,
+};
 type Listener = {
   topic: SubscriptionName;
   onEvent: (event: never) => void;
@@ -106,18 +119,10 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
         return Promise.reject(new RpcError("BAD_INPUT", `invalid input for ${name}`));
       return new Promise<OutputOf<N>>((resolve, reject) => {
         const id = nextId++;
-        const timer = setTimeout(
-          () => {
-            pending.delete(id);
-            reject(new RpcError("TIMEOUT", "worker did not answer"));
-          },
-          name === "accounts.connect" ||
-            name === "accounts.reconnect" ||
-            name === "documents.save" ||
-            name === "documents.chooseFolder"
-            ? CONNECT_CALL_TIMEOUT_MS
-            : timeoutMs,
-        );
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new RpcError("TIMEOUT", "worker did not answer"));
+        }, LONG_TIMEOUTS[name] ?? timeoutMs);
         pending.set(id, {
           timer,
           reject,

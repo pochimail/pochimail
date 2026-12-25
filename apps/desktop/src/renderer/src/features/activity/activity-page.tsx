@@ -14,6 +14,7 @@ import {
   activityStartedQuery,
 } from "#renderer/lib/query/activity-query.ts";
 import { queryRoots } from "#renderer/lib/query/keys.ts";
+import { MOVE_KEY, useMoving } from "#renderer/lib/query/review-queries.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { InputOf } from "#shared/ipc/contract.ts";
@@ -58,7 +59,9 @@ export function ActivityPage() {
     entry.batchId === undefined
       ? { actionId: entry.actionId }
       : { batchId: entry.batchId, ...scope };
+  const moving = useMoving();
   const undo = useMutation({
+    mutationKey: MOVE_KEY,
     mutationFn: (entry: ActivityEntry) => client.call("cleanup.undo", undoTarget(entry)),
     onSuccess: (result, entry) => {
       if (result.failed > 0) toast.error(t("activity.undoFailed"));
@@ -146,7 +149,7 @@ export function ActivityPage() {
                         key={entry.actionId}
                         entry={entry}
                         time={time}
-                        busy={undo.isPending}
+                        busy={moving}
                         onUndo={() => undo.mutate(entry)}
                       />
                     );

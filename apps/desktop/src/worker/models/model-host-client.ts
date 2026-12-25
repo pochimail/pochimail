@@ -24,6 +24,7 @@ import {
   completionSchema,
   embeddingsSchema,
   type HostRequest,
+  hostProgressSchema,
   hostResponseSchema,
 } from "#shared/model-host-protocol.ts";
 import {
@@ -66,9 +67,11 @@ export interface ModelHostClient {
 export const createModelHostClient = (options: {
   timer: Timer;
   waitMs?: number;
+  silenceMs?: number;
   embedderDimensions?: number;
 }): ModelHostClient => {
   const waitMs = options.waitMs ?? 30_000;
+  const silenceMs = options.silenceMs ?? 180_000;
   const pending = new Map<number, Pending>();
   let transport: Transport | undefined;
   let unavailable = false;
@@ -78,7 +81,15 @@ export const createModelHostClient = (options: {
   let choice: string | undefined;
   const restartListeners: (() => void)[] = [];
   const startBody = () => (choice === undefined ? {} : { choice });
-
+  const armDeadline = (id: number, entry: Pending, ms: number): void => {
+    entry.cancelDeadline?.();
+    entry.cancelDeadline = options.timer.set(() => {
+      pending.delete(id);
+      if (entry.sent)
+        callIsolated(() => transport?.post({ id, method: "cancel" } satisfies HostRequest));
+      entry.settle({ ok: false, error: new AiUnavailable() });
+    }, ms);
+  };
   const send = (entry: Pending): void => {
     entry.cancelDeadline?.();
     entry.cancelDeadline = undefined;
@@ -86,12 +97,23 @@ export const createModelHostClient = (options: {
       transport?.post(entry.request);
       entry.sent = transport !== undefined;
     });
+    if (entry.sent) armDeadline(entry.request.id, entry, silenceMs);
   };
-  const armDeadline = (id: number, entry: Pending): void => {
-    entry.cancelDeadline = options.timer.set(() => {
-      pending.delete(id);
-      entry.settle({ ok: false, error: new AiUnavailable() });
-    }, waitMs);
+
+  const receive = (data: unknown): void => {
+    const progress = hostProgressSchema.safeParse(data);
+    if (progress.success) {
+      const running = pending.get(progress.data.id);
+      if (running) armDeadline(progress.data.id, running, silenceMs);
+      return;
+    }
+    const response = parse(data);
+    if (!response.success) return;
+    const entry = pending.get(response.data.id);
+    if (!entry) return;
+    entry.cancelDeadline?.();
+    pending.delete(response.data.id);
+    entry.settle(response);
   };
 
   const call = <M extends Method>(
@@ -119,7 +141,7 @@ export const createModelHostClient = (options: {
       };
       signal.addEventListener("abort", onAbort, { once: true });
       if (transport) send(entry);
-      else armDeadline(id, entry);
+      else armDeadline(id, entry, waitMs);
     });
 
   const hostError = (
@@ -207,18 +229,15 @@ export const createModelHostClient = (options: {
       unavailable = false;
       transport = next;
       next.onMessage((data) => {
-        if (transport !== next) return;
-        const response = parse(data);
-        if (!response.success) return;
-        const entry = pending.get(response.data.id);
-        if (!entry) return;
-        pending.delete(response.data.id);
-        entry.settle(response);
+        if (transport === next) receive(data);
       });
       next.onClose(() => {
         if (transport !== next) return;
         transport = undefined;
-        for (const [id, entry] of pending) armDeadline(id, entry);
+        for (const [id, entry] of pending) {
+          entry.sent = false;
+          armDeadline(id, entry, waitMs);
+        }
       });
       for (const entry of pending.values()) send(entry);
       if (attachments++ === 0) return;

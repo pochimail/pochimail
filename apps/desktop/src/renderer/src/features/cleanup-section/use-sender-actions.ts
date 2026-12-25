@@ -3,7 +3,7 @@ import { toast, undoToast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { invalidateAfterCleanup } from "#renderer/lib/query/review-queries.ts";
+import { invalidateAfterCleanup, MOVE_KEY } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
@@ -16,6 +16,7 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
   const queryClient = useQueryClient();
   const refresh = () => invalidateAfterCleanup(queryClient);
   const moveBack = useMutation({
+    mutationKey: MOVE_KEY,
     mutationFn: async ({ row, was }: { row: SectionRow; was: readonly Moved[] }) => {
       onLeft(row);
       for (const group of was) await client.call("cleanup.retype", group);
@@ -24,6 +25,7 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
     onSettled: refresh,
   });
   const move = useMutation({
+    mutationKey: MOVE_KEY,
     mutationFn: async ({ row, to }: { row: SectionRow; to: EmailType }) => {
       const was: Moved[] = [];
       let moved = 0;
@@ -66,6 +68,7 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
   });
 
   const unlabel = useMutation({
+    mutationKey: MOVE_KEY,
     mutationFn: async (batchIds: readonly string[]) => {
       for (const batchId of batchIds) await client.call("cleanup.undo", { batchId });
     },
@@ -73,6 +76,7 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
     onSettled: refresh,
   });
   const label = useMutation({
+    mutationKey: MOVE_KEY,
     mutationFn: async ({ row, name }: { row: SectionRow; name: string }) => {
       const { messageIds } = await client.call("review.senderMessages", {
         accountId: row.accountId,

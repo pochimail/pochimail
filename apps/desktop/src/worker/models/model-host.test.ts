@@ -5,12 +5,14 @@ import {
   createFakeLlmProvider,
 } from "@pochimail/classification/testing/fake-ai";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { makeMessage } from "@pochimail/classification/testing/samples";
+import { createCancelSource } from "@pochimail/kernel/common";
 import { createLogger } from "@pochimail/logger/logger";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
 import { describe, expect, it, vi } from "vitest";
 import { superviseModelHost } from "#main/model-host-supervisor.ts";
-import { serveModelHost } from "#model-host/serve.ts";
+import { type ModelHostEngine, serveModelHost } from "#model-host/serve.ts";
 import { DEMO_SEED } from "#shared/demo.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -130,6 +132,95 @@ describe("model host process", () => {
     });
     timer.advance(1_000);
     expect(await result).toEqual({ ok: false, error: expect.any(AiUnavailable) });
+  });
+
+  const connect = (engine: Partial<ModelHostEngine>) => {
+    const timer = createFakeTimer();
+    const client = createModelHostClient({ timer });
+    const { port1, port2 } = new MessageChannel();
+    port1.start();
+    port2.start();
+    serveModelHost(
+      fromDomPort(port2),
+      { llm: createFakeLlmProvider(), embedder: createFakeEmbedder(), ...engine },
+      timer,
+    );
+    client.attach(fromDomPort(port1));
+    const close = () => {
+      port1.close();
+      port2.close();
+    };
+    return { timer, client, close };
+  };
+  const delivered = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const live = () => createCancelSource().signal;
+
+  it("a request never answered fails after three minutes although others are answered, and is cancelled there (guards a scan reading forever)", async () => {
+    let cancelled = false;
+    const { timer, client, close } = connect({
+      classifier: {
+        classify: (messages, signal) =>
+          messages.length > 1
+            ? new Promise(() => signal.addEventListener("abort", () => (cancelled = true)))
+            : Promise.resolve({ ok: true, value: [] }),
+      },
+    });
+    let settled: unknown;
+    void client.classifier
+      .classify([makeMessage(1), makeMessage(2)], live())
+      .then((result) => (settled = result));
+    timer.advance(179_999);
+    await client.classifier.classify([makeMessage(3)], live());
+    expect(settled).toBeUndefined();
+    timer.advance(1);
+    await vi.waitFor(() =>
+      expect(settled).toEqual({ ok: false, error: expect.any(AiUnavailable) }),
+    );
+    await vi.waitFor(() => expect(cancelled).toBe(true));
+    close();
+  });
+
+  it("a slow classification that keeps working is never cut off (guards a slow machine failing its scan)", async () => {
+    const releases: (() => void)[] = [];
+    const truth = createGroundTruthClassifier(labels);
+    const { timer, client, close } = connect({
+      classifier: {
+        classify: async (messages, signal) => {
+          await new Promise<void>((resolve) => releases.push(resolve));
+          return truth.classify(messages, signal);
+        },
+      },
+    });
+    const messages = Array.from({ length: 40 }, (_, n) => makeMessage(n));
+    const result = client.classifier.classify(messages, live());
+    for (let part = 0; part < 3; part += 1) {
+      await vi.waitFor(() => expect(releases).toHaveLength(part + 1));
+      await delivered();
+      timer.advance(170_000);
+      releases[part]?.();
+    }
+    expect(await result).toMatchObject({ ok: true });
+    close();
+  });
+
+  it("a long completion is kept alive by the model process itself (guards a slow answer read as none)", async () => {
+    let release = () => {};
+    const { timer, client, close } = connect({
+      llm: {
+        ...createFakeLlmProvider(),
+        complete: () =>
+          new Promise((resolve) => (release = () => resolve({ ok: true, value: "done" }))),
+      },
+    });
+    const result = client.llm.complete({ prompt: "hi" }, live());
+    await delivered();
+    for (let beat = 0; beat < 20; beat += 1) {
+      timer.advance(30_000);
+      await delivered();
+    }
+    release();
+    expect(await result).toEqual({ ok: true, value: "done" });
+    close();
   });
 
   it("a malformed request is dropped and the host stays up (guards a bad message killing the model host)", async () => {

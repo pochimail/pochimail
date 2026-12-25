@@ -74,6 +74,8 @@ export const hostResponseSchema = z.discriminatedUnion("ok", [
 ]);
 export type HostResponse = z.infer<typeof hostResponseSchema>;
 
+export const hostProgressSchema = z.object({ id, progress: z.literal(true) });
+
 export const hostControlSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("port") }),
   z.object({ type: z.literal("ping"), n: id }),

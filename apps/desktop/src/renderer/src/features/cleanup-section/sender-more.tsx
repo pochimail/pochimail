@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
@@ -27,7 +28,7 @@ export function SenderMore({
   const { accountIds } = useSelectedAccounts();
   const topics = useTopics(accountIds, accountIds.length > 0).data ?? [];
   const { move, label } = useSenderActions(type, onLeft);
-  const busy = move.isPending || label.isPending;
+  const busy = useMoving();
   return (
     <div className="flex flex-wrap gap-1">
       <DropdownMenu>
