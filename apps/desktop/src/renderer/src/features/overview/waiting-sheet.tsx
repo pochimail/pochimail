@@ -51,15 +51,7 @@ export function SenderRow({
             logFailure("gmail.open", error);
             toast.error(t("section.panel.gmailFailed"));
           });
-  const text = (
-    <>
-      <span className="truncate font-semibold">{name}</span>
-      <span id={countId} className="truncate text-muted-foreground">
-        {showAccount && account !== undefined && `${account.displayName}${t("list.separator")}`}
-        {t("review.row.emails", { count: row.emails })}
-      </span>
-    </>
-  );
+  const title = <span className="block truncate font-semibold">{name}</span>;
   return (
     <li
       className={cn(
@@ -68,19 +60,25 @@ export function SenderRow({
       )}
     >
       <Monogram issuer={name} />
-      {open === undefined ? (
-        <span className="flex min-w-0 flex-1 flex-col text-ui">{text}</span>
-      ) : (
-        <button
-          type="button"
-          aria-label={t("waiting.open", { domain: name })}
-          aria-describedby={`${countId} ${ageId}`}
-          onClick={open}
-          className={cn("flex min-w-0 flex-1 flex-col text-left text-ui", ROW_ACTION)}
-        >
-          {text}
-        </button>
-      )}
+      <div className="flex min-w-0 flex-1 flex-col text-ui">
+        {open === undefined ? (
+          title
+        ) : (
+          <button
+            type="button"
+            aria-label={t("waiting.open", { domain: name })}
+            aria-describedby={`${countId} ${ageId}`}
+            onClick={open}
+            className={cn("min-w-0 text-left", ROW_ACTION)}
+          >
+            {title}
+          </button>
+        )}
+        <span id={countId} className="truncate text-muted-foreground">
+          {showAccount && account !== undefined && `${account.displayName}${t("list.separator")}`}
+          {t("review.row.emails", { count: row.emails })}
+        </span>
+      </div>
       <span id={ageId} className="shrink-0 text-ui text-muted-foreground tabular-nums">
         {t(age.unit === "days" ? "waiting.age.days" : "waiting.age.hours", { count: age.count })}
       </span>
