@@ -1,8 +1,12 @@
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createLogger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { causeName } from "#shared/cause-name.ts";
 import {
   DEMO_PACED_PAGE_SIZE,
+  type DemoScale,
   demoDocuments,
   demoFirstRun,
   demoScale,
@@ -15,6 +19,7 @@ import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
 import { createWorkerApp } from "./app.ts";
+import { createDemoFolderWriter, withDemoOsCalls } from "./demo-os-calls.ts";
 import { createMainPowerMonitor } from "./environment/power-adapter.ts";
 import { createWindowActivity } from "./environment/window-activity-adapter.ts";
 import { createModelHostClient } from "./models/model-host-client.ts";
@@ -216,32 +221,34 @@ const paceOptions = {
   ...(pageDelayMs === undefined ? {} : { pageDelayMs, pageSize: DEMO_PACED_PAGE_SIZE }),
   ...(documentCount === undefined ? {} : { documents: documentCount }),
 };
+const demoHandlers = async (scale: DemoScale): Promise<Handlers> => {
+  const { createFixtureAdapters } = await import("./fixture-adapters.ts");
+  const home = await mkdtemp(join(tmpdir(), "pochimail-demo-"));
+  const adapters = await createFixtureAdapters({
+    scale,
+    writer: createDemoFolderWriter(home),
+    timer,
+    logger,
+    classifier: modelHost.classifier,
+    newJobId: () => crypto.randomUUID(),
+    ...paceOptions,
+  });
+  const app = createWorkerApp({ ...adapters, power: power.monitor, activity: windowActivity });
+  const connectable = withDemoConnect(
+    app.handlers,
+    demoFirstRun(process.env.POCHIMAIL_DEMO_FIRST_RUN),
+    demoSignedOut(process.env.POCHIMAIL_DEMO_SIGNED_OUT),
+  );
+  return withDemoOsCalls(connectable, home, (message) => process.parentPort.postMessage(message));
+};
+
 const handlers: Promise<Handlers> =
   scale === undefined
     ? realHandlers()
-    : import("./fixture-adapters.ts")
-        .then(({ createFixtureAdapters }) =>
-          createFixtureAdapters({
-            scale,
-            timer,
-            logger,
-            classifier: modelHost.classifier,
-            newJobId: () => crypto.randomUUID(),
-            ...paceOptions,
-          }),
-        )
-        .then((adapters) =>
-          withDemoConnect(
-            createWorkerApp({ ...adapters, power: power.monitor, activity: windowActivity })
-              .handlers,
-            demoFirstRun(process.env.POCHIMAIL_DEMO_FIRST_RUN),
-            demoSignedOut(process.env.POCHIMAIL_DEMO_SIGNED_OUT),
-          ),
-        )
-        .catch((cause: unknown) => {
-          logger.error(`demo data failed to load (${causeName(cause)})`, { operation: "start" });
-          return emptyHandlers;
-        });
+    : demoHandlers(scale).catch((cause: unknown) => {
+        logger.error(`demo data failed to load (${causeName(cause)})`, { operation: "start" });
+        return emptyHandlers;
+      });
 
 acceptPorts(process.parentPort, (port) => {
   let dispose: (() => void) | undefined;
