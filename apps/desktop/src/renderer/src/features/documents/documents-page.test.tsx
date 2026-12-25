@@ -516,7 +516,7 @@ describe("documents screen", () => {
       ),
     });
     expect(await screen.findByText("I can’t reach your folder, so saving waits.")).toBeTruthy();
-    expect(screen.getByText("Can’t reach")).toBeTruthy();
+    expect(await screen.findByText("Can’t reach")).toBeTruthy();
     expect(screen.getByText(/^The folder Backup › Pochimail isn’t there\./u)).toBeTruthy();
     expect(screen.getByText(/1 saved file is safe where it was\./u)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Invoices 3/u })).toBeTruthy();

@@ -183,7 +183,7 @@ function SidebarMenuItem({
 }
 
 const sidebarMenuButtonVariants = cva(
-  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-ui outline-hidden transition-[background-color,box-shadow] duration-(--duration-press) hover:bg-card/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:shadow-(--paper-shadow) aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground aria-[current=page]:[&_svg]:text-foreground @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
+  "flex min-h-9 @min-desktop:[@media(max-height:45rem)]:min-h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-ui outline-hidden hover:bg-card/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:shadow-(--paper-shadow) aria-disabled:opacity-60 aria-disabled:hover:bg-transparent [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground aria-[current=page]:[&_svg]:text-foreground @max-desktop:justify-center @max-phone:min-h-12 @max-phone:flex-col @max-phone:justify-center @max-phone:gap-0.5 @max-phone:px-1 @max-phone:text-overline",
   {
     variants: {
       tone: {

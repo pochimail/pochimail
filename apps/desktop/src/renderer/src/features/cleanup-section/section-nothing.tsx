@@ -62,9 +62,10 @@ export function SectionNothing({
       <PageBody page="cleanup">
         {state === "loading" && (
           <div aria-hidden className="flex flex-col gap-2">
-            <Skeleton className="h-12" />
-            <Skeleton className="h-12" />
-            <Skeleton className="h-12" />
+            <Skeleton className="h-7 w-1/3" />
+            <Skeleton className="h-15" />
+            <Skeleton className="h-15" />
+            <Skeleton className="h-15" />
           </div>
         )}
         {state === "failed" && (

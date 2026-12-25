@@ -84,31 +84,3 @@ test("documents, Other by type", async () => {
     path: "/documents?kind=other",
   });
 });
-
-for (const [size, moved] of [
-  [SIZES[0], "0px 2px"],
-  [SIZES[2], "none"],
-] as const) {
-  // Guards: a kind card that sinks on press where it has no edge to sink onto (the compact ledger row).
-  test(`a kind card pressed at ${size.width}x${size.height}`, async () => {
-    const { page, open, close, problems } = await launchApp({
-      documents: 1000,
-      size,
-      exactSize: true,
-    });
-    try {
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      await open("/documents");
-      const card = page.locator('[data-slot="kind-card"]').nth(1);
-      await card.locator('[data-slot="kind-card-select"]').hover();
-      await page.mouse.down();
-      await expect
-        .poll(() => card.evaluate((element) => getComputedStyle(element).translate))
-        .toBe(moved);
-      await page.mouse.up();
-      expect(problems).toEqual([]);
-    } finally {
-      await close();
-    }
-  });
-}

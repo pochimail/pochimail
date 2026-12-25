@@ -43,7 +43,7 @@ export function IssuerRow({
   const id = useId();
   return (
     <li
-      className={`relative -mx-2.5 grid items-center gap-x-3.5 rounded-xl p-2.5 transition-colors hover:bg-muted has-[[aria-pressed=true]]:bg-muted motion-reduce:transition-none ${ISSUER_COLUMNS}`}
+      className={`relative -mx-2.5 grid items-center gap-x-3.5 rounded-xl p-2.5 hover:bg-muted/50 has-[[aria-pressed=true]]:bg-muted ${ISSUER_COLUMNS}`}
     >
       <Monogram issuer={name} />
       <button

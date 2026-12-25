@@ -1,9 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Checkbox } from "@pochimail/ui/components/checkbox";
-import { CountUp } from "@pochimail/ui/components/count-up";
-import { Icon } from "@pochimail/ui/components/icon";
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
-import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import {
   Sheet,
   SheetContent,
@@ -12,9 +9,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@pochimail/ui/components/sheet";
-import { Toaster, undoToast } from "@pochimail/ui/components/sonner";
 import { StatusStrip } from "@pochimail/ui/components/status-strip";
-import { StorageBar } from "@pochimail/ui/components/storage-bar";
 import { Switch } from "@pochimail/ui/components/switch";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
@@ -69,99 +64,6 @@ export const LiveProgress: Story = {
   },
 };
 
-export const NumbersArrive: Story = {
-  render: () => {
-    const [run, setRun] = useState(0);
-    return (
-      <div className="flex flex-col gap-2">
-        <ul className="m-0 flex list-none flex-col gap-2 p-0" key={run}>
-          <li className="font-display text-title-sm tabular-nums">
-            <CountUp value={7} />
-          </li>
-          <li className="font-display text-title-sm tabular-nums">
-            <CountUp value={12940} format={(n) => n.toLocaleString("en")} />
-          </li>
-        </ul>
-        <Button variant="secondary" size="sm" onClick={() => setRun((r) => r + 1)}>
-          Replay
-        </Button>
-      </div>
-    );
-  },
-};
-
-const settled = [
-  { id: "keep", label: "Keep", value: 33, size: "3.3 GB", pattern: "solid" as const },
-  { id: "clean", label: "Can clean", value: 31, size: "3.1 GB", pattern: "hatched" as const },
-];
-
-export const StorageSettles: Story = {
-  render: () => {
-    const [run, setRun] = useState(0);
-    const [cleaned, setCleaned] = useState(false);
-    const segments = cleaned
-      ? settled.map((s) => (s.id === "clean" ? { ...s, value: 4 } : s))
-      : settled;
-    return (
-      <div className="flex flex-col gap-4">
-        <StorageBar key={run} segments={segments} summary="6.4 GB used" />
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setCleaned(false);
-              setRun((r) => r + 1);
-            }}
-          >
-            Replay
-          </Button>
-          <Button size="sm" onClick={() => setCleaned(true)}>
-            Clean up
-          </Button>
-        </div>
-      </div>
-    );
-  },
-};
-
-export const CleanUpThenUndo: Story = {
-  render: () => {
-    const [folded, setFolded] = useState(false);
-    return (
-      <>
-        <Toaster />
-        <ul className="m-0 list-none p-0">
-          <RecommendationRow
-            folded={folded}
-            icon={<Icon name="trash" />}
-            sentence="Archive 1,204 old promotions"
-            reason="You haven’t opened them in a year"
-            size="1.2 GB"
-            reviewLabel="Review"
-          />
-          <RecommendationRow
-            icon={<Icon name="unsub" />}
-            sentence="Unsubscribe from 120 newsletters"
-            size="640 MB"
-            reviewLabel="Review"
-          />
-        </ul>
-        <Button
-          size="sm"
-          disabled={folded}
-          onClick={() => {
-            setFolded(true);
-            undoToast("1,204 emails archived", () => setFolded(false));
-          }}
-        >
-          Archive 1,204
-        </Button>
-      </>
-    );
-  },
-};
-
 export const SheetArrives: Story = {
   render: () => (
     <Sheet>
@@ -185,28 +87,4 @@ export const ChoicesRespond: Story = {
       <Switch aria-label="Setting" />
     </div>
   ),
-};
-
-export const ScreenToScreen: Story = {
-  render: () => {
-    const [step, setStep] = useState(0);
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="flex gap-1.5">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className={`h-1.5 rounded-full transition-[width,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${i === step ? "w-6 bg-primary" : "w-1.5 bg-muted"}`}
-            />
-          ))}
-        </div>
-        <div key={step} className="animate-screen-in font-display text-2xl">
-          Step {step + 1}
-        </div>
-        <Button size="sm" onClick={() => setStep((s) => (s + 1) % 3)}>
-          Next
-        </Button>
-      </div>
-    );
-  },
 };

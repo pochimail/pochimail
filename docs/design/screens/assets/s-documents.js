@@ -37,7 +37,7 @@
       ${iss(false, "HE", "Harbor Energy", "9 so far", ["", "", "", "", "", "", "", "", "g", "g", "g", ""], "Wait")}
       ${iss(false, "NT", "Northwind Telecom", "6 so far", ["", "", "", "", "", "", "", "", "", "g", "g", ""], "Wait")}
       ${[1, 2, 3].map(() => `<div class="iss" style="cursor:default"><span class="mono skel"></span><div><div class="skel" style="width:50%;height:13px"></div><div class="skel" style="width:30%;margin-top:6px"></div></div><div class="skel" style="width:300px;height:12px"></div><span></span><span></span></div>`).join("")}
-      <p class="cap" style="margin-top:10px">Shimmer = issuers I’m still reading. Saving waits until I finish, so nothing is saved twice.</p></section>
+      <p class="cap" style="margin-top:10px">Skeleton = issuers I’m still reading. Saving waits until I finish, so nothing is saved twice.</p></section>
     <aside class="detail"><h2>Meanwhile</h2><p class="cap" style="margin:6px 0 12px">Check where files go. You can change it later; saved files move with it.</p>${crumb(["Documents", "Pochimail"])}<div style="margin-top:12px"><span class="btn sm">Choose folder…</span></div></aside></div></div>`;
   const empty = () => `${top("None found yet", dest(), { pose: "idle", say: "No documents in this mailbox yet." })}
     ${kinds("", [["doc", "Invoices", 0, 0], ["sheet", "Payslips", 0, 0], ["key", "IDs", 0, 0], ["doc", "Contracts", 0, 0], ["cal", "Tickets", 0, 0], ["doc", "Other", 0, 0]])}
@@ -57,7 +57,7 @@
       <p class="cap" style="margin-top:10px">609 more issuers · loads as you scroll</p>${legend}</section>${detail({ long: LONGP })}</div></div>`;
   screen("documents", "Invoices, with an issuer open", "populated", () => shell("documents", main()), { note: "Kinds are tabs: the selected one has a 2 px ink border and ‘Showing’. Marks: solid ink = saved, dashed = only in Gmail, pale = none that month; the legend says it under the list." });
   screen("documents", "Other, by type", "populated", () => shell("documents", other()), { note: "One sage action where Pochi is sure (small pictures); the rest is grouped by type so the bucket reads in a glance. Hide asks first." });
-  screen("documents", "While Pochi reads", "scanning", () => shell("documents", reading(), { status: "scanning", counts: { documents: 41 } }), { note: "Real issuers appear first with their months filling in; shimmering rows are still being read and the caption says so. Saving waits for the end." });
+  screen("documents", "While Pochi reads", "scanning", () => shell("documents", reading(), { status: "scanning", counts: { documents: 41 } }), { note: "Real issuers appear first with their months filling in; skeleton rows are still being read and the caption says so. Saving waits for the end." });
   screen("documents", "No documents yet", "empty", () => shell("documents", empty(), { counts: { documents: 0 } }), { note: "Says what will show here and offers the one useful step now." });
   screen("documents", "The folder can’t be reached", "error", () => shell("documents", error()), { note: "Dashed = needs you. The path control itself shows the problem; saved files are safe and the sentence says so." });
   screen("documents", "18,240 documents, long names and paths", "extreme", () => shell("documents", extreme(), { counts: { documents: 18240 } }), { note: "Paths collapse in the middle with ‘…’ and each part cuts with an ellipsis; the full path shows on hover. No sideways scroll." });

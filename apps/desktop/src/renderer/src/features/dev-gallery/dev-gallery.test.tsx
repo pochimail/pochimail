@@ -58,7 +58,7 @@ const designMoments = (): string[] => {
     resolve(import.meta.dirname, "../../../../../../../docs/design.md"),
     "utf8",
   );
-  const table = doc.split("## Motion catalog")[1]?.split("\n## ")[0] ?? "";
+  const table = doc.split("## Motion\n")[1]?.split("\n## ")[0] ?? "";
   return table
     .split("\n")
     .filter((l) => l.startsWith("| ") && !l.startsWith("| Moment") && !l.startsWith("|---"))
@@ -67,19 +67,13 @@ const designMoments = (): string[] => {
 
 const momentEntry: Record<string, string> = {
   "Live progress": "LiveProgress",
-  "Numbers arrive": "NumbersArrive",
-  "Storage settles": "StorageSettles",
-  "Clean up, then undo": "CleanUpThenUndo",
-  "Pochi at rest": "PochiAtRest",
-  "Pochi present": "PochiPresent",
   "Scan, total unknown": "ScanProgressUnknown",
+  "Pochi present": "PochiPresent",
   "Pochi idle flourish": "PochiIdleFlourish",
   "Pochi finds something": "PochiFindsSomething",
   "Sheet arrives": "SheetArrives",
-  "Choices respond": "ChoicesRespond",
-  "Screen to screen": "ScreenToScreen",
-  Loading: "Loading",
   "Panels and menus": "SheetArrives",
+  Switch: "ChoicesRespond",
 };
 const stateEntry: Record<string, string> = {
   SignInCancelledState: "SignInCancelled",
@@ -117,13 +111,7 @@ describe("dev gallery", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Dark theme" }));
     await waitFor(() => expect(root.classList.contains("dark")).toBe(true));
 
-    const figure = () =>
-      document.querySelector(
-        '[data-gallery-entry="motion:NumbersArrive"] [data-slot="count-up"] [aria-hidden]',
-      )?.textContent;
-    expect(figure()).not.toBe("7");
     fireEvent.click(screen.getByRole("switch", { name: "Reduce motion" }));
     await waitFor(() => expect(root.getAttribute("data-animations")).toBe("off"));
-    await waitFor(() => expect(figure()).toBe("7"));
   });
 });

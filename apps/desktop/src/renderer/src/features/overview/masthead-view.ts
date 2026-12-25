@@ -34,7 +34,7 @@ export const alongsideOf = (
   };
 };
 
-export const alongsideTitle = (alongside: Alongside, read: number, t: T): string =>
+const alongsideTitle = (alongside: Alongside, read: number, t: T): string =>
   alongside.total === null
     ? t("overview.mast.alongside.unknown", { address: alongside.address, read })
     : t("overview.mast.alongside.title", {

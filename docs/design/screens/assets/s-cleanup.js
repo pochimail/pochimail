@@ -28,7 +28,7 @@
 
   const reading = () => `${top("41,200 emails read so far", "reading", "Moves are taking shape: 41,200 emails read so far.", "The bar grows as I read. Moves appear when I’m sure of them; I suggest nothing until the read ends.")}<div class="pad" style="padding-top:14px">
     <div class="ibar" style="height:22px;margin-top:18px"><i class="sw-trash" style="flex:7400"></i><i class="sw-leave" style="flex:12300"></i><i class="sw-unsub" style="flex:3900"></i><i class="sw-call" style="flex:6900"></i><i class="sw-stay" style="flex:10700"></i><i class="skel" style="flex:63000"></i></div>
-    <div class="ikeys"><span><i class="sw skel"></i>shimmer: not read yet, about 63,000 to go</span></div>
+    <div class="ikeys"><span><i class="sw skel"></i>grey: not read yet, about 63,000 to go</span></div>
     <h2 style="margin-top:22px">Taking shape</h2>
     ${move("sw-leave", "archive", "Archive 12,300 alert emails", "260 senders · never opened, sure of the kind", "12,300", "Wait")}
     ${move("sw-trash", "trash", "Move 7,400 promotions you never open to the Trash", "340 senders · never opened, sure of the kind", "7,400", "Wait", { dim: false })}
@@ -58,7 +58,7 @@
 
   const o = { counts: { cleanup: "60,040", documents: 18240 }, accounts: "All accounts · 3" };
   screen("cleanup", "Full mailbox at a glance: three moves", "populated", () => shell("cleanup", full(), { ...o, tall: true }), { note: "One bar is the whole mailbox; every pattern in it is named beside its count. Moves are grouped by what happens, not by kind, so a 3,412-sender mailbox reads as five lines and the first button is the obvious next step." });
-  screen("cleanup", "While Pochi reads", "scanning", () => shell("cleanup", reading(), { ...o, counts: { cleanup: "…", documents: 6920 }, status: "unknown", read: "41,200", left: "Around 40 min for this size" }), { note: "The bar fills from the left as emails are read; the shimmering part is what is still unread, and it says so. Moves appear as soon as they are certain." });
+  screen("cleanup", "While Pochi reads", "scanning", () => shell("cleanup", reading(), { ...o, counts: { cleanup: "…", documents: 6920 }, status: "unknown", read: "41,200", left: "Around 40 min for this size" }), { note: "The bar fills from the left as emails are read; the skeleton part is what is still unread, and it says so. Moves appear as soon as they are certain." });
   screen("cleanup", "Every move done", "empty", () => shell("cleanup", done(), { ...o, counts: { cleanup: 0, documents: 18240 } }), { note: "Done reads as an achievement. The bar shows only what stays and your call, with the next optional step." });
   screen("cleanup", "A move waits on a signed-out account", "error", () => shell("cleanup", error(), { ...o, status: "error" }), { note: "Dashed = waiting on you. The other moves stay ready; the stuck one says why and offers the one fix." });
   screen("cleanup", "Small mailbox: 190 emails", "populated", () => shell("cleanup", small(), { ...o, counts: { cleanup: 113, documents: 7 }, accounts: "me@example.com" }), { note: "The same page scales down: three moves, the same bar and keys." });

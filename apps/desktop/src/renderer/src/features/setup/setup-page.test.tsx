@@ -177,23 +177,19 @@ describe("Setup screen", () => {
     expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step"]);
   });
 
-  // Guards: the whole page sliding with Pochi, a step that cuts in with reduced motion, or Pochi hopping then.
+  // Guards: the next step sliding in instead of appearing in place, or Pochi hopping with reduced motion.
   it.each([
     [false, true],
     [true, false],
-  ])("slides only the step in; reduced motion %s hops %s", async (reduced, hops) => {
+  ])("shows the step without sliding; reduced motion %s hops %s", async (reduced, hops) => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: reduced && query.includes("reduce"),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
     harness();
-    const step = (await screen.findAllByRole("checkbox"))[0]?.closest(".animate-screen-in");
-    const heading = await screen.findByRole("heading", { level: 1, name: "Connected." });
-    expect(step).toBeTruthy();
-    expect(step?.contains(heading)).toBe(false);
-    expect(step?.contains(screen.getByRole("region", { name: "What comes next" }))).toBe(false);
-    expect(document.querySelector('[class*="motion-reduce:animate-none"] form')).toBeNull();
+    await screen.findByRole("heading", { level: 1, name: "Connected." });
+    expect(document.querySelector('[class*="animate-screen"]')).toBeNull();
     await waitFor(() =>
       expect(document.querySelector(".animate-presence-hop") !== null).toBe(hops),
     );

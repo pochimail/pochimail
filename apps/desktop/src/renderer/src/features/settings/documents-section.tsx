@@ -35,9 +35,10 @@ export function DocumentsSection() {
     mutationFn: () => client.call("documents.chooseFolder", { kind: null }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() }),
   });
-  if (kinds.data === undefined && !kinds.isError) return null;
+  if (accountIds.length === 0) return null;
   return (
     <SettingsSection id="settings-documents" title={t("documents.title")}>
+      {kinds.isPending && <li aria-hidden="true" className={`${SETTINGS_ROW} h-16`} />}
       {kinds.data !== undefined && (
         <FolderRow
           folder={kinds.data.fallback}

@@ -42,7 +42,6 @@ export function IssuerSection({
   mailbox,
   reading,
   gone,
-  loading,
   failed,
   hasMore,
   loadingMore,
@@ -63,7 +62,6 @@ export function IssuerSection({
   readonly mailbox: string;
   readonly reading: boolean;
   readonly gone: boolean;
-  readonly loading: boolean;
   readonly failed: boolean;
   readonly hasMore: boolean;
   readonly loadingMore: boolean;
@@ -105,11 +103,6 @@ export function IssuerSection({
           </SegmentedRadioGroup>
         )}
       </header>
-      {loading && (
-        <div role="status" aria-label={t("documents.loading")}>
-          <IssuerRowsLoading />
-        </div>
-      )}
       {failed && (
         <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
           {t("documents.error.title")}
@@ -172,7 +165,7 @@ export function IssuerSection({
           )}
         </>
       )}
-      {reading && !loading && !failed && (
+      {reading && !failed && (
         <>
           <div aria-hidden="true">
             <IssuerRowsLoading />
@@ -180,7 +173,7 @@ export function IssuerSection({
           <p className="m-0 text-caption text-muted-foreground">{t("documents.reading.note")}</p>
         </>
       )}
-      {!reading && !loading && !failed && issuers.length === 0 && year !== undefined && (
+      {!reading && !failed && issuers.length === 0 && year !== undefined && (
         <EmptyState
           size="panel"
           object="cabinet"

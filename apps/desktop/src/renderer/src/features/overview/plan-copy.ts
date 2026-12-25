@@ -59,7 +59,7 @@ export type HeadlineCopy = {
     | undefined;
 };
 
-export const readingTitle = (read: number, found: number, t: T): string =>
+const readingTitle = (read: number, found: number, t: T): string =>
   t("overview.pochi.reading.title", { read, found });
 
 const titleOf = (line: PochiLine, t: T): { title: string; detail?: string } => {

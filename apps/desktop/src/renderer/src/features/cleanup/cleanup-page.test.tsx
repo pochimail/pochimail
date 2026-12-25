@@ -328,7 +328,7 @@ describe("Clean up page", () => {
     expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
   });
 
-  // Guards: the OS reduced-motion preference stopping Pochi's breathing and the shimmer, or a paused read that keeps them looping.
+  // Guards: the OS reduced-motion preference stopping Pochi's breathing, or a paused read that keeps them looping.
   it("keeps the loops under the OS reduced-motion preference while Pochi reads, and freezes them all when the read is paused", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(prefers-reduced-motion: reduce)",
@@ -339,7 +339,6 @@ describe("Clean up page", () => {
     await screen.findByRole("region", { name: "Taking shape" });
     const page = screen.getByRole("main");
     expect(page.querySelector(".animate-presence-breathe")).not.toBeNull();
-    expect(page.querySelector(".animate-skeleton-shimmer")).not.toBeNull();
     cleanup();
 
     setup("/cleanup", {

@@ -61,7 +61,7 @@ function OverviewScene(props: SceneProps) {
     <Scene u="overview" light={<WindowLight x={150} y={0} w={120} h={176} skew={80} />} {...props}>
       <Door x={380} y={182} w={116} h={176} />
       <Mat x={330} y={190} w={150} />
-      <g className="animate-mail-drop">
+      <g>
         <Envelope x={420} y={152} w={50} h={32} r={14} />
       </g>
       <Envelope x={356} y={176} w={54} h={34} r={-8} />

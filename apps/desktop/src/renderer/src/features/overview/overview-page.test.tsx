@@ -133,6 +133,7 @@ type Fixtures = {
   week?: Week;
   failMailbox?: boolean;
   sections?: Sections | "loading" | "failing";
+  documents?: "loading" | "failing";
 };
 
 const setup = (
@@ -198,13 +199,17 @@ const setup = (
           protected: none,
         };
       },
-      "documents.kinds": () => ({
-        kinds: [],
-        fallback: null,
-        folders: { default: null, kinds: {} },
-        unread: 0,
-        unreachable: null,
-      }),
+      "documents.kinds": async () => {
+        if (initial.documents === "loading") await new Promise(() => undefined);
+        if (initial.documents === "failing") throw new Error("down");
+        return {
+          kinds: [],
+          fallback: null,
+          folders: { default: null, kinds: {} },
+          unread: 0,
+          unreachable: null,
+        };
+      },
       "review.senders": ({ accountIds, type, review, sort, cursor }) => {
         state.sendersAsked.push(`${accountIds.join(",")}:${type}:${review}:${sort}`);
         const all = initial.senders?.[`${accountIds[0]}:${type}:${review}`] ?? [];
@@ -316,6 +321,10 @@ const main = () => within(screen.getByRole("main"));
 const voice = () => within(document.querySelector('[data-slot="masthead"]') as HTMLElement);
 const plan = () =>
   within(screen.getByRole("heading", { name: "Pochi’s plan" }).closest("section") as HTMLElement);
+const planReady = async () => {
+  await screen.findByRole("heading", { name: "Pochi’s plan" });
+  return plan();
+};
 const ledger = () =>
   within(screen.getByRole("heading", { name: "Your mailbox" }).closest("section") as HTMLElement);
 const ledgerReady = async () => {
@@ -357,9 +366,7 @@ describe("one screen", () => {
     expect(voice().getByText(WAITING)).toBeTruthy();
     expect(voice().getByText("The oldest has waited 9 days")).toBeTruthy();
     expect(voice().getByRole("button", { name: "See who" })).toBeTruthy();
-    const rows = plan()
-      .getAllByRole("listitem")
-      .map((row) => row.textContent ?? "");
+    const rows = (await planReady()).getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(4);
     expect(rows[0]).toContain("1 sender mentions a deadline");
     expect(rows[1]).toContain("2 senders are people you often reply to");
@@ -390,6 +397,21 @@ describe("one screen", () => {
     expect(screen.queryByText(/Nothing (needs you|else|to clear)/)).toBeNull();
   });
 
+  // Guards: a documents figure shown blank, or as zero, while the count is unread or unreadable.
+  it.each(["loading", "failing"] as const)(
+    "shows no documents figure while the count is %s",
+    async (documents) => {
+      setup({ overviews: { all: sorted }, documents });
+      const glance = await screen.findByRole("list", { name: "At a glance" });
+      expect(within(glance).queryByRole("link", { name: /documents/ })).toBeNull();
+      await waitFor(() =>
+        expect(glance.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+          documents === "loading" ? 1 : 0,
+        ),
+      );
+    },
+  );
+
   // Guards: moves that failed to load shown as an empty plan, with no way to read them again.
   it("offers a retry when the moves cannot be read", async () => {
     const user = userEvent.setup();
@@ -417,7 +439,7 @@ describe("one screen", () => {
     expect(voice().getByRole("button", { name: "Review newsletters" })).toBeTruthy();
     expect(voice().getByText("Leave 12 newsletters you never open · 52 MB")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Start here" })).toBeNull();
-    const rows = plan().getAllByRole("listitem");
+    const rows = (await planReady()).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     expect(rows.map((row) => row.textContent).join()).not.toContain("newsletters");
   });
@@ -456,7 +478,7 @@ describe("one screen", () => {
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
     expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
     expect(voice().queryByRole("button")).toBeNull();
-    expect(plan().getAllByRole("listitem")).toHaveLength(5);
+    expect((await planReady()).getAllByRole("listitem")).toHaveLength(5);
   });
 
   // Guards: a stale "still sorting" number while the scan has moved on.
@@ -477,7 +499,7 @@ describe("one screen", () => {
     state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 11_400 }];
     const reading = "Sorting your emails: 11,400 read so far. Found 5 plans so far.";
     expect((await screen.findAllByText(reading)).length).toBeGreaterThan(0);
-    expect(plan().getAllByRole("listitem")).toHaveLength(5);
+    expect((await planReady()).getAllByRole("listitem")).toHaveLength(5);
     expect(voice().queryByRole("button")).toBeNull();
     expect(screen.queryByText(/still sorting/)).toBeNull();
 
@@ -499,7 +521,7 @@ describe("one screen", () => {
     expect(
       (await screen.findAllByText("Reading ann@work.example.test: 3,120 so far.")).length,
     ).toBeGreaterThan(0);
-    expect(plan().getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect((await planReady()).getAllByRole("listitem").length).toBeGreaterThan(0);
     expect(screen.queryByText(/still sorting/)).toBeNull();
     expect(
       screen.getByRole("heading", { name: "When ann@work.example.test is read" }),
@@ -846,7 +868,7 @@ describe("languages", () => {
   it("speaks French", async () => {
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }, "/overview", "fr");
     expect(await screen.findAllByText("7 personnes vous attendent")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Le plan de Pochi" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Le plan de Pochi" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Votre boîte mail" })).toBeTruthy();
   });
 

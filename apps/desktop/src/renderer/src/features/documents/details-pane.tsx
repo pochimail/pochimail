@@ -3,7 +3,6 @@ import { DEFAULT_DOCUMENT_LAYOUT } from "@pochimail/documents/model/layout";
 import { placementOf } from "@pochimail/documents/policies/placement";
 import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -145,12 +144,7 @@ export function IssuerDetails({
       <p className="m-0 -mt-2 text-ui text-muted-foreground">
         {t("documents.details.newestFirst")}
       </p>
-      {files.isPending && (
-        <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-3">
-          <Skeleton className="h-11" />
-          <Skeleton className="h-11" />
-        </div>
-      )}
+      {files.isPending && <div aria-busy="true" className="h-25" />}
       {files.isError && (
         <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
           {t("documents.details.failed")}

@@ -6,7 +6,7 @@ function SidebarMenuNew({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="sidebar-menu-new"
       className={cn(
-        "shrink-0 animate-finding-in rounded-full bg-pick-soft px-1.5 text-caption font-medium text-pick-ink tabular-nums @max-desktop:hidden",
+        "shrink-0 rounded-full bg-pick-soft px-1.5 text-caption font-medium text-pick-ink tabular-nums @max-desktop:hidden",
         className,
       )}
       {...props}

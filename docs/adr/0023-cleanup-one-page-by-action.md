@@ -10,7 +10,7 @@ Clean up showed three places (alerts, newsletters, promotions), each with a Map 
 - **A move is one kind's sure senders with that kind's act**: archive alerts, unsubscribe then archive newsletters ([ADR 0013](0013-unsubscribe-suggested-user-decides.md)), move promotions to the Trash after approval ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)). Opening a move opens the existing section as its list; the user can change any sender before confirming.
 - **The kinds stay as data.** Types and confidence are unchanged ([ADR 0016](0016-fixed-types-and-automatic-topics.md)); a move is a view over them, so no new read, IPC or engine.
 - **`SenderMap` goes**, with the Map/List choice and its saved view. A section has one view, the list.
-- **`Skeleton` shimmers** where a real value will land, and stands still with reduced motion or Animations off.
+- **`Skeleton`** holds the place where a real value will land, and never moves.
 
 ## What it replaces
 - ADR 0020: `SenderMap` among the data views.

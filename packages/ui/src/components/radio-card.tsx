@@ -19,7 +19,7 @@ function RadioCard({ className, title, description, badge, id, ...props }: Radio
       data-slot="radio-card"
       htmlFor={radioId}
       className={cn(
-        "flex min-w-0 items-center gap-3 rounded-xl bg-card py-3 pr-4 pl-4 text-left shadow-(--lift) inset-ring inset-ring-border outline-primary transition-[box-shadow,translate] duration-(--duration-press) ease-(--ease-out) has-[:enabled]:active:translate-y-(--press-shift) has-[:enabled]:active:shadow-none has-[[data-state=checked]]:outline-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:shadow-none motion-reduce:transition-none",
+        "flex min-w-0 items-center gap-3 rounded-xl bg-card py-3 pr-4 pl-4 text-left shadow-(--lift) inset-ring inset-ring-border outline-primary has-[[data-state=checked]]:outline-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:shadow-none",
         className,
       )}
     >
