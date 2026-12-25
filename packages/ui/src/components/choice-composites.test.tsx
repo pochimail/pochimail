@@ -1,4 +1,3 @@
-import { CheckboxCard } from "@pochimail/ui/components/checkbox-card";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { MascotProvider } from "@pochimail/ui/components/mascot";
 import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
@@ -12,41 +11,6 @@ import { act, configure, getConfig, render, screen, waitFor } from "@testing-lib
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-describe("checkbox card", () => {
-  const cards = (
-    <fieldset aria-label="What should I help with?">
-      <CheckboxCard title="Declutter" description="Unsubscribe and archive." />
-      <CheckboxCard title="Organize" description="Sort email into categories." defaultChecked />
-    </fieldset>
-  );
-
-  // Guards: a card that looks selected but is not a real checkbox (no role, no announced state).
-  it("announces its checked state and toggles when the card text is clicked", async () => {
-    render(cards);
-    const declutter = screen.getByRole("checkbox", { name: "Declutter" });
-    expect(declutter.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByRole("checkbox", { name: "Organize" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    await userEvent.click(screen.getByText("Unsubscribe and archive."));
-    expect(declutter.getAttribute("aria-checked")).toBe("true");
-  });
-
-  // Guards: mouse-only cards (keyboard users cannot reach or toggle them), and a lost description.
-  it("is reachable with Tab, toggles with Space and exposes its description", async () => {
-    render(cards);
-    await userEvent.tab();
-    const declutter = screen.getByRole("checkbox", { name: "Declutter" });
-    expect(document.activeElement).toBe(declutter);
-    await userEvent.keyboard(" ");
-    expect(declutter.getAttribute("aria-checked")).toBe("true");
-    expect(declutter.getAttribute("aria-describedby")).toBeTruthy();
-    expect(
-      document.getElementById(declutter.getAttribute("aria-describedby") ?? "")?.textContent,
-    ).toBe("Unsubscribe and archive.");
-  });
-});
 
 describe("radio card", () => {
   const modes = (

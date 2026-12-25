@@ -117,16 +117,6 @@ export function ConnectStep({ state, t }: { readonly state: StepState; readonly 
   );
 }
 
-export function QuestionStep({ state, t }: { readonly state: StepState; readonly t: T }) {
-  return (
-    <NextUpStep
-      object="envelope"
-      state={state}
-      title={stepTitle(t("onboarding.next.question"), state, t)}
-    />
-  );
-}
-
 export function ReadStep({ state, t }: { readonly state: StepState; readonly t: T }) {
   return (
     <NextUpStep

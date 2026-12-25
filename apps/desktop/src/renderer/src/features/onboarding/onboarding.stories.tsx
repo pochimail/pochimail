@@ -51,12 +51,6 @@ const fakeWorker = (fake: Fake = {}) => {
         if (fake.settingsFail === true) throw new Error("settings");
         return {
           rules: [],
-          capabilities: {
-            "catch-what-matters": true,
-            declutter: true,
-            organize: true,
-            "save-documents": true,
-          },
           notifications: true,
           locale: fake.locale ?? "en",
         };

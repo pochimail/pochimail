@@ -86,12 +86,6 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       "activity.started": () => ({ started: true }),
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
       }),
     },

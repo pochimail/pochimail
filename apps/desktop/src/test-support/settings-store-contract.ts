@@ -14,7 +14,6 @@ const settingsStoreChecks: readonly Check<SettingsStore>[] = [
     async (s) => {
       expect(unwrap(await s.get(WS_1))).toEqual(DEFAULT_APP_SETTINGS);
       expect(DEFAULT_APP_SETTINGS.rules).toEqual([]);
-      expect(Object.values(DEFAULT_APP_SETTINGS.capabilities).every(Boolean)).toBe(true);
     },
   ),
   check(
@@ -23,7 +22,6 @@ const settingsStoreChecks: readonly Check<SettingsStore>[] = [
       const chosen: AppSettings = {
         ...DEFAULT_APP_SETTINGS,
         rules: RULES,
-        capabilities: { ...DEFAULT_APP_SETTINGS.capabilities, declutter: false },
         notifications: false,
         theme: "dark",
         locale: "ja",

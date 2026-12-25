@@ -30,12 +30,6 @@ function fakeApp(initial: Stored) {
     procedures: {
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
         ...stored,
       }),

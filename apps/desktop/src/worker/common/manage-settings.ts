@@ -77,7 +77,6 @@ export class ManageSettings {
     const current = read.value;
     const next: AppSettings = {
       rules: patch.rules ?? current.rules,
-      capabilities: patch.capabilities ?? current.capabilities,
       notifications: patch.notifications ?? current.notifications,
       theme: patch.theme ?? current.theme,
       locale: patch.locale !== undefined ? patch.locale : current.locale,

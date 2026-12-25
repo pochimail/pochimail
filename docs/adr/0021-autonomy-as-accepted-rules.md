@@ -15,7 +15,7 @@ Setup asked how much Pochi may do (Just look, Suggest, Autopilot) before the use
 - **Fewer screens**: the unreachable `/review` page, the "While you were away" sheet, the section action bar with checkboxes and "Pick all", and separate Trash and Unsubscribe dialogs go. "What I've done" moves to Activity. Keep it tidy and Notifications merge into Settings → Pochi's rhythm. One scan entry point: the status line and ⌘R.
 
 ## Consequences
-- Setup asks one question: what to help with.
+- Setup asks nothing (2026-12-25).
 - Settings swaps its autonomy choice for the list of rules, each with an off switch and Remove.
 - The policy module checks rules, not a level. Settings stores each rule's type and start.
 

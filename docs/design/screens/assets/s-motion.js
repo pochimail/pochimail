@@ -82,8 +82,7 @@
   const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Hi, I’m Pochi.</span>", say: "<span data-l>Connect an account to start.</span>", sayCls: "say-sm", size: 120 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage" data-stage>${prov("Continue with Gmail")}</div><div style="width:100%" data-next>${SETUP_STEPS(1)}</div></div></div>`);
   const SETUP_STEPS = (n) => nextUp("What comes next", [
     { obj: "mailbox", u: "setup", t: "Connect an account", state: n > 1 ? "done" : "now" },
-    { obj: "envelope", u: "overview", t: "One question", state: n > 2 ? "done" : n === 2 ? "now" : "" },
-    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", state: n === 3 ? "now" : "" }]);
+    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", state: n === 2 ? "now" : "" }]);
   const PROMISES = `<div style="margin-top:18px;width:100%"><div class="prom">${ICON.device}<span><b>Your email stays on this computer.</b> No server, no cloud AI.</span></div><div class="prom">${ICON.shield}<span><b>I start read-only.</b> I ask before my first change.</span></div><div class="prom">${ICON.key}<span><b>I never see your password.</b></span></div></div>`;
   const prov = (t, f, o) => `${provRow(t, f)}${f ? `<p class="cap" style="margin-top:14px">Your browser shows Google’s own page. When you approve, it comes back here by itself.</p>` : PROMISES}`;
   const provRow = (t, f) => `<div class="prov ${f ? "focus" : ""}"><span class="logo" style="background:var(--provider-google-blue)">G</span><span class="ell">${t}</span><span class="grow"></span>${ICON.chev}</div>`;
@@ -95,8 +94,8 @@
       await wait(1600); if (!alive()) return;
       st.innerHTML = prov("Finish signing in in your browser…", true); p.pose("reading"); h.textContent = "Over to your browser."; l.textContent = "Approve there; I’ll wait.";
       await wait(2400); if (!alive()) return;
-      p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "What should I help with?"; nx.innerHTML = SETUP_STEPS(2);
-      st.innerHTML = `${[["people", "Catch what matters", "People waiting on you, deadlines"], ["archive", "Declutter", "Alerts, newsletters, promotions you never open"], ["folder", "Organize", "Put email into clear types and topics, as labels"], ["clip", "Save documents", "Invoices, payslips and IDs, to your folders"]].map(([ic, t, d]) => `<div class="help on"><span class="glyph pick">${ICON[ic]}</span><div><b>${t}</b><div class="cap">${d}</div></div><span class="check on"></span></div>`).join("")}<span class="btn primary lg" style="width:100%;margin-top:14px">Read my mailbox</span>`;
+      p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "You can use the app while I read."; nx.innerHTML = SETUP_STEPS(2);
+      st.innerHTML = `<span class="btn primary lg" style="width:100%">Read my mailbox</span>`;
       await wait(3200); if (!alive()) return; p.state("");
     }
   }

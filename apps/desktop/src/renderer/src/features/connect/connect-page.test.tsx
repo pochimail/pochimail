@@ -59,12 +59,6 @@ const harness = (
       },
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
       }),
       "mailbox.types": () => ({
@@ -171,8 +165,7 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
     // Guards: going back from a later screen into the sign-in that is done.
     expect(h.router.history.canGoBack()).toBe(false);
-    // Guards: a Setup form that throws "ResizeObserver is not defined" in jsdom, but only when it mounts before the test ends.
-    expect((await screen.findAllByRole("checkbox")).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("button", { name: "Read my mailbox" })).toBeTruthy();
   });
 
   it("adding an account to an existing setup skips Setup", async () => {

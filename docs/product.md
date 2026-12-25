@@ -39,7 +39,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 5. Privacy is the first message wherever data is processed.
 
 ## Flow
-Welcome → Connect (Google) → Set up (one question: what to help with) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
+Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
 
 ## Scope
 - **v1**: macOS first, then Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.

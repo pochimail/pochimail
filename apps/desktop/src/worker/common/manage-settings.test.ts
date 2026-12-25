@@ -33,14 +33,13 @@ const legacyStore = (row: unknown): SettingsStore & { saved: () => unknown } => 
 };
 
 // Guards: an old autonomy choice turning a rule on, or crashing settings.get.
-it("a legacy autopilot row reads with no rule and every capability on", async () => {
+it("a legacy autopilot row reads with no rule", async () => {
   const settings = new ManageSettings({
     store: legacyStore({ autopilot: true, autonomy: "autopilot", notifications: false }),
   });
   const read = unwrap(await settings.get(WS));
   expect(read.rules).toEqual([]);
   expect(read.notifications).toBe(false);
-  expect(Object.values(read.capabilities)).toEqual([true, true, true, true]);
 });
 
 // Guards: a damaged or forbidden stored rule (personal mail, no start date) being applied.
@@ -82,12 +81,6 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
   await new ManageSettings({ store }).update(WS, { notifications: false });
   expect(store.saved()).toEqual({
     rules: [],
-    capabilities: {
-      "catch-what-matters": true,
-      declutter: true,
-      organize: true,
-      "save-documents": true,
-    },
     notifications: false,
     theme: DEFAULT_APP_SETTINGS.theme,
     locale: DEFAULT_APP_SETTINGS.locale,

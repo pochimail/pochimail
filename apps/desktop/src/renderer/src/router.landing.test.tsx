@@ -43,12 +43,6 @@ const createFakeAppClient = (hasConnectedAccount: boolean) => {
       "scan.status": () => [],
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
       }),
     },

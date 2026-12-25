@@ -24,12 +24,6 @@ const openGallery = async () => {
     procedures: {
       "settings.get": () => ({
         rules: [],
-        capabilities: {
-          "catch-what-matters": true,
-          declutter: true,
-          organize: true,
-          "save-documents": true,
-        },
         notifications: true,
         theme: "system" as const,
         locale: "en" as const,
