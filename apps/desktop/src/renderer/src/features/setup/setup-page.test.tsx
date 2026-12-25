@@ -108,6 +108,13 @@ describe("Setup screen", () => {
     expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
   });
 
+  // Guards: Setup left as one button over a blank area, with nothing about what reading gives.
+  it("shows what reading gives: clean up, who waits and documents", async () => {
+    harness();
+    for (const name of ["Clean up", "Waiting on you", "Documents"])
+      expect(await screen.findByRole("heading", { level: 2, name })).toBeTruthy();
+  });
+
   // Guards: step dots hidden from screen readers, so the step list has no label or current step.
   it("reads the steps as a list labelled Step 2 of 2 with the current step marked", async () => {
     harness();

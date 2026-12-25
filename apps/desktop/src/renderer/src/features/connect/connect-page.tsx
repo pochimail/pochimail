@@ -19,8 +19,8 @@ import { gateOf, routeAfterConnect } from "./connect-view.ts";
 
 const ConnectNext = ({ t }: { t: T }) => (
   <GateNext t={t}>
-    <ConnectStep state="now" t={t} />
-    <ReadStep state={undefined} t={t} />
+    <ConnectStep t={t} />
+    <ReadStep t={t} />
   </GateNext>
 );
 

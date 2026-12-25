@@ -481,6 +481,17 @@ describe("one screen", () => {
     expect((await planReady()).getAllByRole("listitem")).toHaveLength(5);
   });
 
+  // Guards: the first read showing zeros beside a blank plan column, with nothing about what is coming.
+  it("shows what reading gives while nothing has been found yet", async () => {
+    const state = setup({
+      overviews: { all: { ...empty, scanned: 5 } },
+      counts: { all: countsOf(mailboxOf({ notification: 0 })) },
+    });
+    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 5 }];
+    expect(await screen.findByRole("heading", { level: 2, name: "Documents" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Your mailbox" })).toBeNull();
+  });
+
   // Guards: a stale "still sorting" number while the scan has moved on.
   it("moves the sorting count as the scan goes", async () => {
     const state = setup({ overviews: { all: sorted }, unclassified: 360 });
