@@ -3,7 +3,7 @@ import { secretStoreContract } from "@pochimail/accounts/testing/secret-store-co
 import { Offline, RateLimited, StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { actionAppliedContract } from "./action-applied-contract.ts";
 import { attentionContract } from "./attention-contract.ts";
 import { createFakeClock } from "./fake-clock.ts";
@@ -11,6 +11,7 @@ import { createFakeMailProvider } from "./fake-mail-provider.ts";
 import { createFakePowerMonitor } from "./fake-power-monitor.ts";
 import { createFakeWindowActivity } from "./fake-window-activity.ts";
 import { figuresContract } from "./figures-contract.ts";
+import { makeIncomingMessage } from "./fixtures.ts";
 import { createInMemoryJobQueue } from "./in-memory-job-queue.ts";
 import { createInMemoryNotifier } from "./in-memory-notifier.ts";
 import { createFakeScheduler } from "./in-memory-scheduler.ts";
@@ -138,4 +139,16 @@ describe("controllable fakes", () => {
     monitor.goOffline();
     expect(seen).toEqual([false]);
   });
+});
+
+// Guards: a transaction that deep-copies the whole store, which blocks the demo worker past the IPC timeout.
+it("a transaction does not copy records it does not write", async () => {
+  const { uow } = createInMemoryUnitOfWork();
+  await uow.run(async (tx) =>
+    tx.repositories.messages.upsertMany([makeIncomingMessage(1), makeIncomingMessage(2)]),
+  );
+  const clone = vi.spyOn(globalThis, "structuredClone");
+  await uow.run(async () => ok(undefined));
+  expect(clone).not.toHaveBeenCalled();
+  clone.mockRestore();
 });

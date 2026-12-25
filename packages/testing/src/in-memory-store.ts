@@ -11,6 +11,7 @@ import {
   byText,
   copy,
   type Data,
+  draftOf,
   emptyData,
   key,
   paginate,
@@ -275,7 +276,6 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
       return ok(undefined);
     },
   };
-
   let queue: Promise<unknown> = Promise.resolve();
 
   function run<T, E>(
@@ -284,7 +284,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
   ): AsyncResult<T, E | StorageError | Cancelled> {
     const job = async (): Promise<Result<T, E | StorageError | Cancelled>> => {
       if (signal?.aborted) return err(new Cancelled());
-      const draft = copy(committed);
+      const draft = draftOf(committed);
       const outbox: Transaction["outbox"] = {
         append: async (entry) => {
           const failure = fail();

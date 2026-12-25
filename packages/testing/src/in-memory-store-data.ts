@@ -62,6 +62,14 @@ export const key = (...parts: string[]) => parts.join("\u0000");
 export const copy = <T>(value: T): T => structuredClone(value);
 export const byText = (a: string, b: string) => Number(a > b) - Number(a < b);
 
+export const draftOf = (data: Data): Data =>
+  Object.fromEntries(
+    Object.entries(data).map(([name, rows]) => [
+      name,
+      rows instanceof Map ? new Map(rows) : [...rows],
+    ]),
+  ) as unknown as Data;
+
 export function paginate<T>(sorted: readonly T[], page: PageRequest): Page<T> {
   const start = page.cursor === undefined ? 0 : Number(page.cursor);
   const items = sorted.slice(start, start + page.limit).map(copy);

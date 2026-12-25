@@ -30,6 +30,7 @@ import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
 import { wireRules } from "./cleanup/run-rules.ts";
 import { wireCleanup } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
+import { yieldBetweenPages } from "./common/yield-between-pages.ts";
 import {
   composeDocumentProcedures,
   type DocumentAdapters,
@@ -81,7 +82,8 @@ export interface WorkerApp {
 }
 
 export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
-  const { uow, workspaceId, clock } = adapters;
+  const { workspaceId, clock } = adapters;
+  const uow = yieldBetweenPages(adapters.uow);
   const bus = createInMemoryEventBus({
     parse: parseDomainEvent,
     logger: adapters.logger,
