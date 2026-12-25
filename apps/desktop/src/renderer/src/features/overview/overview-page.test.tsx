@@ -133,6 +133,7 @@ type Fixtures = {
   week?: Week;
   failMailbox?: boolean;
   sections?: Sections | "loading" | "failing";
+  documents?: "loading" | "failing";
 };
 
 const setup = (
@@ -198,13 +199,17 @@ const setup = (
           protected: none,
         };
       },
-      "documents.kinds": () => ({
-        kinds: [],
-        fallback: null,
-        folders: { default: null, kinds: {} },
-        unread: 0,
-        unreachable: null,
-      }),
+      "documents.kinds": async () => {
+        if (initial.documents === "loading") await new Promise(() => undefined);
+        if (initial.documents === "failing") throw new Error("down");
+        return {
+          kinds: [],
+          fallback: null,
+          folders: { default: null, kinds: {} },
+          unread: 0,
+          unreachable: null,
+        };
+      },
       "review.senders": ({ accountIds, type, review, sort, cursor }) => {
         state.sendersAsked.push(`${accountIds.join(",")}:${type}:${review}:${sort}`);
         const all = initial.senders?.[`${accountIds[0]}:${type}:${review}`] ?? [];
@@ -391,6 +396,21 @@ describe("one screen", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull());
     expect(screen.queryByText(/Nothing (needs you|else|to clear)/)).toBeNull();
   });
+
+  // Guards: a documents figure shown blank, or as zero, while the count is unread or unreadable.
+  it.each(["loading", "failing"] as const)(
+    "shows no documents figure while the count is %s",
+    async (documents) => {
+      setup({ overviews: { all: sorted }, documents });
+      const glance = await screen.findByRole("list", { name: "At a glance" });
+      expect(within(glance).queryByRole("link", { name: /documents/ })).toBeNull();
+      await waitFor(() =>
+        expect(glance.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+          documents === "loading" ? 1 : 0,
+        ),
+      );
+    },
+  );
 
   // Guards: moves that failed to load shown as an empty plan, with no way to read them again.
   it("offers a retry when the moves cannot be read", async () => {

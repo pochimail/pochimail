@@ -1,5 +1,6 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Move } from "#renderer/lib/moves.ts";
@@ -66,12 +67,19 @@ function DocumentsFigure({
   readonly t: T;
   readonly locale: string;
 }) {
-  const unsaved = moves.status === "ready" ? moves.cleanup.unsaved : undefined;
+  if (moves.status === "pending")
+    return (
+      <GlanceItem aria-hidden="true">
+        <Skeleton className="h-11" />
+      </GlanceItem>
+    );
+  if (moves.status !== "ready") return null;
+  const { unsaved } = moves.cleanup;
   return (
     <GlanceItem>
       <Link to="/documents" search={carryAccount}>
-        <GlanceValue>{unsaved?.toLocaleString(locale) ?? "\u00a0"}</GlanceValue>
-        <GlanceCaption>{t("overview.glance.documents", { count: unsaved ?? 0 })}</GlanceCaption>
+        <GlanceValue>{unsaved.toLocaleString(locale)}</GlanceValue>
+        <GlanceCaption>{t("overview.glance.documents", { count: unsaved })}</GlanceCaption>
       </Link>
     </GlanceItem>
   );
