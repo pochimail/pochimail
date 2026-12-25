@@ -5,14 +5,13 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { type ReactNode, useId } from "react";
 
-type StepState = "done" | "now" | undefined;
-
 export function GateMasthead({
   back,
   title,
   step,
   pose,
   says,
+  size = "gate",
   children,
 }: {
   readonly back?: ReactNode;
@@ -20,10 +19,11 @@ export function GateMasthead({
   readonly step: ReactNode;
   readonly pose: Exclude<PochiState, "lookToward">;
   readonly says: ReactNode;
+  readonly size?: "gate" | "gateShort";
   readonly children?: ReactNode;
 }) {
   return (
-    <Masthead u="setup" size="gate">
+    <Masthead u="setup" size={size}>
       {back}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <MastheadTitle>{title}</MastheadTitle>
@@ -96,33 +96,21 @@ export function GateNext({ t, children }: { readonly t: T; readonly children: Re
   );
 }
 
-function stepTitle(title: string, state: StepState, t: T) {
-  return state === "now" ? (
-    <>
-      {title}
-      <NextUpNow>{t("overview.next.now")}</NextUpNow>
-    </>
-  ) : (
-    title
-  );
-}
-
-export function ConnectStep({ state, t }: { readonly state: StepState; readonly t: T }) {
+export function ConnectStep({ t }: { readonly t: T }) {
   return (
     <NextUpStep
       object="mailbox"
-      state={state}
-      title={stepTitle(t("onboarding.next.connect"), state, t)}
+      state="now"
+      title={
+        <>
+          {t("onboarding.next.connect")}
+          <NextUpNow>{t("overview.next.now")}</NextUpNow>
+        </>
+      }
     />
   );
 }
 
-export function ReadStep({ state, t }: { readonly state: StepState; readonly t: T }) {
-  return (
-    <NextUpStep
-      object="pigeonholes"
-      state={state}
-      title={stepTitle(t("onboarding.next.read"), state, t)}
-    />
-  );
+export function ReadStep({ t }: { readonly t: T }) {
+  return <NextUpStep object="pigeonholes" title={t("onboarding.next.read")} />;
 }

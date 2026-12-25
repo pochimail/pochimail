@@ -32,11 +32,19 @@ const SIZES = {
   },
 } as const;
 
-type MastheadSize = keyof typeof SIZES;
+const SHORT_GATE = {
+  ...SIZES.gate,
+  scene: cn(SIZES.gate.scene, "[@media(max-height:620px)]:@max-tablet/masthead:hidden"),
+  body: cn(SIZES.gate.body, "@max-tablet/masthead:[@media(max-height:620px)]:py-6"),
+};
+
+const LOOKS = { ...SIZES, gateShort: SHORT_GATE };
+
+type MastheadSize = keyof typeof LOOKS;
 
 function Scene({ u, size }: { u: Universe; size: MastheadSize }) {
   const Drawing = SCENES[u];
-  const look = SIZES[size];
+  const look = LOOKS[size];
   return (
     <div aria-hidden className="forced-colors:hidden">
       <div className={look.ground} />
@@ -74,7 +82,7 @@ function Masthead({ u, size = "page", className, children, ...props }: MastheadP
       <div
         className={cn(
           "relative flex max-w-160 flex-col px-10 pt-7 pb-8.5 @max-strip/masthead:max-w-none @max-strip/masthead:px-5 @max-strip/masthead:pb-7",
-          SIZES[size].body,
+          LOOKS[size].body,
         )}
       >
         {children}

@@ -1,15 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ConnectStep,
-  GateMasthead,
-  GateNext,
-  GateStage,
-  GateSteps,
-  ReadStep,
-} from "#renderer/lib/onboarding-gate.tsx";
+import { GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
 import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
+import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { ModelsProgress } from "./models-progress.tsx";
 import { useStartReading } from "./use-start-reading.ts";
@@ -28,18 +22,10 @@ export function SetupPage() {
         step={<GateSteps current={2} t={t} />}
         pose={start.isPending ? "thinking" : restPose}
         says={t("setup.useMeanwhile")}
-      />
-      <GateStage
-        next={
-          <GateNext t={t}>
-            <ConnectStep state="done" t={t} />
-            <ReadStep state="now" t={t} />
-          </GateNext>
-        }
+        size="gateShort"
       >
-        <ModelsProgress />
-        <div className="flex w-full max-w-140 flex-col items-center gap-3">
-          <Button size="lg" className="w-full" disabled={start.isPending} onClick={start.run}>
+        <div className="mt-4 flex flex-col items-start gap-2 pl-25.5 @min-tablet/masthead:[@media(min-height:820px)]:pl-36.5">
+          <Button size="lg" className="min-w-56" disabled={start.isPending} onClick={start.run}>
             {t("setup.start")}
           </Button>
           {start.isError ? (
@@ -48,7 +34,11 @@ export function SetupPage() {
             </p>
           ) : null}
         </div>
-      </GateStage>
+      </GateMasthead>
+      <div className="flex w-full flex-1 flex-col gap-4 p-5 @tablet:p-8">
+        <ModelsProgress />
+        <ResultsPreview />
+      </div>
     </>
   );
 }

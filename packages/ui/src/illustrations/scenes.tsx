@@ -162,6 +162,53 @@ function NightScene(props: SceneProps) {
   );
 }
 
+type TileUniverse = Extract<Universe, "overview" | "cleanup" | "documents">;
+
+function Tile({
+  u,
+  children,
+  ...props
+}: SceneProps & Pick<StageProps, "u"> & { children: React.ReactNode }) {
+  return (
+    <Stage
+      data-slot="tile-scene"
+      u={u}
+      viewBox="0 0 200 196"
+      preserveAspectRatio="xMidYMax meet"
+      {...props}
+    >
+      <rect x="-600" y="176" width="1400" height="40" fill="var(--u-far)" />
+      {children}
+    </Stage>
+  );
+}
+
+const TILE_SCENES: Record<TileUniverse, (props: SceneProps) => React.ReactNode> = {
+  overview: (props) => (
+    <Tile u="overview" {...props}>
+      <Door x={52} y={182} w={96} h={150} />
+      <Mat x={24} y={192} w={140} />
+      <Envelope x={104} y={150} w={52} h={32} r={12} />
+      <Envelope x={38} y={158} w={54} h={34} r={-8} />
+      <Envelope x={78} y={162} w={50} h={30} r={5} stamp={false} />
+    </Tile>
+  ),
+  cleanup: (props) => (
+    <Tile u="cleanup" {...props}>
+      <Pigeonholes x={70} y={182} cols={4} rows={4} cell={28} />
+      <Sack x={14} y={186} s={0.85} />
+      <Bundle x={52} y={188} n={3} w={44} />
+    </Tile>
+  ),
+  documents: (props) => (
+    <Tile u="documents" {...props}>
+      <Cabinet x={112} y={184} w={66} h={138} />
+      <Folder x={22} y={186} w={72} h={54} />
+      <Folder x={64} y={192} w={52} h={36} base="var(--u-accent)" />
+    </Tile>
+  ),
+};
+
 const SCENES: Record<Universe, (props: SceneProps) => React.ReactNode> = {
   overview: OverviewScene,
   cleanup: CleanupScene,
@@ -172,4 +219,4 @@ const SCENES: Record<Universe, (props: SceneProps) => React.ReactNode> = {
   night: NightScene,
 };
 
-export { SCENES, type SceneProps };
+export { SCENES, type SceneProps, TILE_SCENES };

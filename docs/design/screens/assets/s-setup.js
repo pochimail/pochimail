@@ -14,8 +14,14 @@
     `${o.err ? `<div class="notice" style="width:100%;text-align:left;margin-bottom:6px"><span class="glyph warn">${ICON.warn}</span><span class="grow">${o.err}</span></div>` : ""}
      <div class="prov ${o.waiting ? "focus" : ""}">${G}<span class="ell">${o.waiting ? "Finish signing in in your browser…" : o.err ? "Try again" : "Continue with Gmail"}</span><span class="grow"></span>${o.waiting ? `<span class="cap">Cancel</span>` : ICON.chev}</div>
      ${o.waiting ? "" : promises}`);
+  const art = (inner) => `<svg viewBox="0 0 200 196" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden" aria-hidden="true">${DEFS}<rect x="-600" y="176" width="1400" height="40" fill="var(--u-far)"/>${inner}</svg>`;
+  const tile = (u, title, inner) => `<div data-u="${u}" style="display:flex;flex-direction:column;min-height:208px;overflow:hidden;border-radius:16px;background:var(--u-wall);text-align:left"><b style="padding:14px 16px 0">${title}</b><div style="position:relative;flex:1">${art(inner)}</div></div>`;
+  const preview = () => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;width:100%;margin-top:20px">
+    ${tile("cleanup", "Clean up", OBJ.pigeonholes(70, 182, 4, 4, 28) + OBJ.sack(14, 186, 0.85) + OBJ.bundle(52, 188, 3, 44))}
+    ${tile("overview", "Waiting on you", OBJ.door(52, 182, 96, 150) + OBJ.mat(24, 192, 140) + OBJ.envelope(104, 150, 52, 32, { r: 12 }) + OBJ.envelope(38, 158, 54, 34, { r: -8 }) + OBJ.envelope(78, 162, 50, 30, { r: 5, stamp: false }))}
+    ${tile("documents", "Documents", OBJ.cabinet(112, 184, 66, 138) + OBJ.folder(22, 186, 72, 54) + OBJ.folder(64, 192, 52, 36, "var(--u-accent)"))}</div>`;
   const ready = () => gate({ step: 2, title: "Connected.", pose: "happy", state: "celebrate", say: "You can use the app while I read." },
-    `<span class="btn primary lg" style="width:100%">Read my mailbox</span>`);
+    `<span class="btn primary lg" style="width:100%">Read my mailbox</span>${preview()}`);
   const bg = () => OV_PAGE.normal();
   const accts = (list) => list.map((a) => `<div class="mi"><span class="dot" style="background:var(--provider-google-blue)"></span><span class="grow ell">${a}</span></div>`).join("");
   const menu = (list) => `<div class="menu" style="top:132px;left:12px;width:320px"><div class="mi" style="background:var(--muted)"><span class="dot"></span><b class="grow">All accounts</b>${ICON.check}</div>${accts(list)}<div class="rule" style="margin:6px 0"></div><div class="mi">${ICON.plus}<span>Add another account</span></div></div>`;

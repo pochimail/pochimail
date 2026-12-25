@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
-import { SCENES } from "@pochimail/ui/illustrations/scenes";
+import { SCENES, TILE_SCENES } from "@pochimail/ui/illustrations/scenes";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -31,6 +31,16 @@ describe("scenes", () => {
   it.each(drawn)("$u paints with its own universe", ({ u, html }) => {
     expect(html).toMatch(new RegExp(`^<svg[^>]*data-u="${u}"`));
   });
+
+  // Guards: a tile drawing that crops or stretches instead of standing whole on the floor of its tile.
+  it.each(Object.entries(TILE_SCENES))(
+    "%s tile drawing is shown whole, bottom aligned",
+    (u, Art) => {
+      const html = renderToStaticMarkup(<Art />);
+      expect(html).toMatch(new RegExp(`^<svg[^>]*data-u="${u}"`));
+      expect(html).toContain('preserveAspectRatio="xMidYMax meet"');
+    },
+  );
 
   // Guards: a scene that moves behind the page title.
   it("animates nothing", () => {

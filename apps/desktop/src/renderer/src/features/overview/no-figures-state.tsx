@@ -1,5 +1,6 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
 import type { OverviewView } from "./overview-state.ts";
 
@@ -52,5 +53,10 @@ export function NoFiguresState({
     },
   } as const;
   if (view === "loading" || view === "content") return null;
-  return <EmptyState {...copy[view]} />;
+  return (
+    <>
+      <EmptyState {...copy[view]} />
+      {(view === "empty" || view === "syncing") && <ResultsPreview />}
+    </>
+  );
 }
