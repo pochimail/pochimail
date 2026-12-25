@@ -130,7 +130,7 @@ describe("Connect screen", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Hi, I’m Pochi." })).toBeTruthy();
     expect(document.querySelector('[data-slot="pochi"]')).toBeTruthy();
     expect(await screen.findByText("Your email is only processed on this computer.")).toBeTruthy();
-    const promises = screen.getByRole("list", { name: "My promises" });
+    const promises = screen.getByRole("list", { name: "Privacy" });
     expect(promises.querySelectorAll("li")).toHaveLength(3);
     expect(promises.textContent).toContain("I start read-only.");
     expect(promises.textContent).toContain("I never see your password.");
@@ -161,7 +161,7 @@ describe("Connect screen", () => {
   // Guards: wording that names a platform, such as Mac, instead of the computer.
   it("says this computer, never a platform name", async () => {
     harness([]);
-    expect(await screen.findByText(/right here on this computer/)).toBeTruthy();
+    expect(await screen.findByText("Your email is only processed on this computer.")).toBeTruthy();
     expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
   });
 
@@ -335,9 +335,7 @@ describe("Connect screen", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Account:/ }));
     const row = await screen.findByRole("menuitemradio", { name: "a@example.test" });
     await waitFor(() =>
-      expect(row.getAttribute("aria-describedby") && row.textContent).toContain(
-        "Ready · 48,210 emails",
-      ),
+      expect(row.getAttribute("aria-describedby") && row.textContent).toContain("48,210 emails"),
     );
     await userEvent.click(screen.getByRole("menuitem", { name: "Manage accounts" }));
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/settings"));

@@ -12,11 +12,8 @@ import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 export function FolderRow(props: FolderProps) {
   return (
     <li className={SETTINGS_ROW}>
-      <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-        <span className="text-body font-medium">{folderLabel(props.folder, props.t)}</span>
-        <span className="text-caption text-muted-foreground">
-          {props.t("documents.default.inside")}
-        </span>
+      <span className="min-w-48 flex-1 text-body font-medium">
+        {folderLabel(props.folder, props.t)}
       </span>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-ui">
         <FolderTrail {...props} />

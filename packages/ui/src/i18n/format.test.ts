@@ -21,7 +21,7 @@ describe("t() (design › Writing, P13)", () => {
         label: "Attachments",
         size: t("overview.size.gb", { size: 1.2 }),
       }),
-    ).toBe("Attachments · 1.2 GB");
+    ).toBe("Attachments, 1.2 GB");
   });
 
   // Guards: a 12 MB figure rounding to 0 GB in any locale.
@@ -34,7 +34,7 @@ describe("t() (design › Writing, P13)", () => {
         label: "Attachments",
         size: t("overview.size.mb", { size: 2.4 }),
       }),
-    ).toBe("Attachments · 2.4 MB");
+    ).toBe("Attachments, 2.4 MB");
   });
 
   // Guards: locale keys for the rounded boundaries (1023/1024 bytes and 999.96e6/1e9 bytes).

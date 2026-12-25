@@ -35,7 +35,6 @@ export function NoFiguresState({
     syncing: {
       object: "pigeonholes",
       title: t("overview.syncing.title"),
-      description: t("overview.syncing.description"),
     },
     stopped: {
       object: "plane",

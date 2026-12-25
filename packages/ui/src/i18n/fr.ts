@@ -11,7 +11,6 @@ import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
 import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
-import { explainMessages } from "./explain-messages.ts";
 import { menuMessages } from "./menu-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
@@ -56,7 +55,6 @@ export const fr = {
   ...whatsNewMessages.fr,
   ...overviewMailboxMessages.fr,
 
-  ...explainMessages.fr,
   ...menuMessages.fr,
   ...modelsMessages.fr,
   ...aiModelMessages.fr,
@@ -66,54 +64,33 @@ export const fr = {
   "tray.quit": entry("Quitter Pochimail", []),
 
   "welcome.headline": entry("Bonjour, je suis Pochi.", []),
-  "welcome.description": entry(
-    "Je range vos comptes email ici, sur votre {device}. Connectez-en un pour commencer, d’autres plus tard.",
-    ["device"],
-  ),
+  "welcome.description": entry("Connectez un compte pour commencer.", []),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
   "onboarding.next.title": entry("La suite", []),
   "onboarding.next.connect": entry("Connecter un compte", []),
-  "onboarding.next.connect.detail": entry("Sur la page de Google", []),
   "onboarding.next.question": entry("Une question", []),
-  "onboarding.next.question.detail": entry("Pour quoi vous aider ? Modifiable à tout moment", []),
   "onboarding.next.read": entry("Je lis votre boîte mail", []),
-  "onboarding.next.read.detail": entry("Votre plan s’affiche dans Vue d’ensemble", []),
 
   ...connectMessages.fr,
   ...storageMessages.fr,
   "setup.title": entry("Configuration", []),
   "setup.connected": entry("Connecté.", []),
-  "setup.ready": entry("{address} est prêt. Que dois-je faire pour vous ?", ["address"]),
   "setup.capabilities.heading": entry("Que dois-je faire pour vous ?", []),
   "setup.capability.catch-what-matters.title": entry("Repérer l'essentiel", []),
   "setup.capability.catch-what-matters.description": entry(
-    "Signaler les personnes qui vous attendent, les échéances et les expéditeurs importants.",
+    "Personnes qui vous attendent et échéances",
     [],
   ),
   "setup.capability.declutter.title": entry("Désencombrer", []),
-  "setup.capability.declutter.description": entry(
-    "Vous désabonner et archiver ce dont vous n'avez pas besoin.",
-    [],
-  ),
+  "setup.capability.declutter.description": entry("Se désabonner et archiver", []),
   "setup.capability.organize.title": entry("Organiser", []),
-  "setup.capability.organize.description": entry(
-    "Classer vos emails en catégories et sujets clairs, sous forme de libellés.",
-    [],
-  ),
+  "setup.capability.organize.description": entry("Libellés par type et sujet", []),
   "setup.capability.save-documents.title": entry("Enregistrer les documents", []),
-  "setup.capability.save-documents.description": entry(
-    "Repérer les pièces jointes importantes et les ranger dans un dossier.",
-    [],
-  ),
+  "setup.capability.save-documents.description": entry("Pièces jointes dans un dossier", []),
   "setup.capabilities.none": entry(
     "Choisissez au moins une chose pour laquelle je peux vous aider.",
     [],
   ),
-  "setup.rules": entry(
-    "Plusieurs choix possibles ; modifiable plus tard dans les réglages. Pas de pilote automatique à choisir maintenant : quand je repère une habitude, je vous propose une règle ; vous l’acceptez ou non.",
-    [],
-  ),
-  "setup.estimate": entry("Vous pouvez utiliser l’app pendant que je lis.", []),
   "setup.settingsError": entry("Je n'ai pas pu charger vos choix.", []),
   "setup.retry": entry("Réessayer", []),
   "setup.start": entry("Lire ma boîte mail", []),
@@ -124,7 +101,6 @@ export const fr = {
   "activity.title": entry("Activité", []),
 
   "settings.title": entry("Réglages", []),
-  "settings.description": entry("Tout ici reste sur cet ordinateur", []),
   "settings.sections": entry("Sections", []),
   ...settingsMessages.fr,
   ...pochimailNotificationMessages.fr,
@@ -134,13 +110,14 @@ export const fr = {
   "nav.cleanUp": entry("Nettoyer", []),
   "switcher.menu": entry("Compte", []),
   "switcher.all": entry("Tous les comptes", []),
-  "switcher.allCount": entry("Tous les comptes · {count, number}", ["count"]),
   "switcher.add": entry("Ajouter un compte…", []),
   "switcher.manage": entry("Gérer les comptes", []),
   "switcher.state.signedOut": entry("Déconnecté", []),
-  "switcher.state.reading": entry("Lecture · {count, number} pour l’instant", ["count"]),
+  "switcher.state.reading": entry("{count, plural, one {# email lu} other {# emails lus}}", [
+    "count",
+  ]),
   "switcher.state.readingStart": entry("Lecture…", []),
-  "switcher.state.ready": entry("Prêt · {count, number} emails", ["count"]),
+  "switcher.state.ready": entry("{count, plural, one {# email} other {# emails}}", ["count"]),
   "switcher.state.unread": entry("Pas encore lu", []),
   "nav.empty": entry("{name}, vide", ["name"]),
   "nav.topics": entry("Sujets", []),
@@ -162,56 +139,35 @@ export const fr = {
   "action.backToOverview": entry("Retour à la vue d’ensemble", []),
   "storageBar.description": entry("{summary} : {items}", ["summary", "items"]),
   "storageBar.descriptionItem": entry("{size} {label}", ["size", "label"]),
-  "storageBar.itemSeparator": entry(", ", []),
-  "storageBar.legendItem": entry("{label} · {size}", ["label", "size"]),
+  "list.separator": entry(", ", []),
+  "storageBar.legendItem": entry("{label}, {size}", ["label", "size"]),
   "state.signInCancelled.title": entry("Connexion annulée", []),
-  "state.signInCancelled.body": entry(
-    "Pas de souci. Je n’ai eu accès à rien. Vous pouvez réessayer quand vous voulez.",
-    [],
-  ),
+  "state.signInCancelled.body": entry("Rien n’a été connecté.", []),
   "state.signInCancelled.retry": entry("Réessayer", []),
   "state.signInCancelled.other": entry("Choisir un autre compte", []),
   "state.offline.title": entry("Vous êtes hors ligne", []),
   "state.offline.body": entry(
-    "Continuez comme d’habitude. Je me synchroniserai de nouveau et j’appliquerai ce que vous avez approuvé dès votre retour en ligne.",
+    "Les changements approuvés seront appliqués à votre retour en ligne.",
     [],
   ),
   "state.offline.dismiss": entry("Compris", []),
-  "state.reconnect.title": entry("J’ai perdu l’accès à votre compte {provider}", ["provider"]),
-  "state.reconnect.body": entry(
-    "{provider} vous demande de vous reconnecter. Vos résultats et vos réglages sont en sécurité.",
-    ["provider"],
-  ),
+  "state.reconnect.title": entry("Reconnectez-vous à {provider}", ["provider"]),
   "state.reconnect.action": entry("Reconnecter", []),
   "state.reconnect.remove": entry("Supprimer le compte", []),
   "state.modelFailed.title": entry("Le modèle de l’assistant n’a pas été téléchargé", []),
-  "state.modelFailed.body": entry(
-    "Je peux continuer à organiser vos emails avec des règles simples pendant que vous réessayez. Les résultats seront un peu moins précis.",
-    [],
-  ),
+  "state.modelFailed.body": entry("Règles simples utilisées pour l’instant.", []),
   "state.modelFailed.retry": entry("Réessayer le téléchargement", []),
   "state.modelFailed.rules": entry("Continuer avec les règles", []),
   "state.rateLimit.title": entry("{provider} me ralentit", ["provider"]),
   "state.rateLimit.body": entry(
-    "Les grandes boîtes de réception atteignent les limites de {provider}. Je reprendrai automatiquement dans {minutes, plural, one {# minute} other {# minutes}}.",
-    ["provider", "minutes"],
+    "Reprise dans {minutes, plural, one {# minute} other {# minutes}}.",
+    ["minutes"],
   ),
   "state.rateLimit.dismiss": entry("Compris", []),
   "state.emptyActivity.title": entry("Rien pour l’instant", []),
-  "state.emptyActivity.body": entry(
-    "Quand j’archive, je supprime ou je me désabonne pour vous, l’action apparaît ici avec un Annuler lorsque c’est possible.",
-    [],
-  ),
+  "state.emptyActivity.body": entry("Vos changements s’affichent ici.", []),
   "state.emptyCategory.title": entry("Rien à nettoyer ici", []),
-  "state.emptyCategory.body": entry(
-    "Cette catégorie est déjà en ordre. Je vous préviendrai si cela change.",
-    [],
-  ),
   "state.emptyCategory.action": entry("Retour à la vue d’ensemble", []),
   "state.nothingToDo.title": entry("Tout est à jour", []),
-  "state.nothingToDo.body": entry(
-    "Rien ne demande votre attention. Je vous préviendrai si cela change.",
-    [],
-  ),
   "state.nothingToDo.action": entry("Retour à la vue d’ensemble", []),
 } satisfies Catalog;

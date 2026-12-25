@@ -6,7 +6,6 @@ import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
-import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import type { PlanSummary } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
@@ -34,8 +33,6 @@ function actTitle(act: PlanAct, t: T): string {
   }
 }
 
-const noteOf = (...parts: string[]) => parts.filter((part) => part !== "").join(" · ");
-
 function useSegments(summary: PlanSummary, t: T): SpaceSegment[] {
   const locale = useLocale();
   const { archive, trash, unsubscribe, stays } = summary;
@@ -50,35 +47,22 @@ function useSegments(summary: PlanSummary, t: T): SpaceSegment[] {
       ? [{ id: pattern, pattern, value, valueLabel: value.toLocaleString(locale), label, note }]
       : [];
   const unsubscribes = unsubscribe.senders > 0 && unsubscribe.senders === archive.senders;
+  const sendersNote = (count: number) => t("section.plan.senders", { count });
   return [
     ...segment(
       unsubscribes ? "unsubscribe" : "archive",
       archive.emails,
       t("section.impact.leave"),
-      noteOf(
-        t("section.plan.senders", { count: archive.senders }),
-        t(unsubscribes ? "section.impact.toUnsubscribe" : "section.impact.toArchive"),
-      ),
+      sendersNote(archive.senders),
     ),
-    ...segment(
-      "trash",
-      trash.emails,
-      t("section.impact.trash"),
-      noteOf(
-        t("section.plan.senders", { count: trash.senders }),
-        t("section.impact.toTrash"),
-        trash.bytes > 0 ? t("section.plan.frees", { size: sizeLabel(trash.bytes, t) }) : "",
-      ),
-    ),
+    ...segment("trash", trash.emails, t("section.impact.trash"), sendersNote(trash.senders)),
     ...segment(
       "kept",
       stays.emails,
       t("section.impact.stay"),
       stays.one === null
-        ? t("section.impact.stays", { count: stays.senders })
-        : t(stays.one.kept ? "section.impact.kept" : "section.impact.out", {
-            name: nameOf(stays.one.row) ?? t("review.row.unknownSender"),
-          }),
+        ? sendersNote(stays.senders)
+        : (nameOf(stays.one.row) ?? t("review.row.unknownSender")),
     ),
   ];
 }
@@ -118,9 +102,6 @@ function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) 
   return (
     <ul className="m-0 flex min-w-0 flex-[1_1_18rem] list-none flex-wrap gap-x-5.5 gap-y-2 p-0 text-caption text-muted-foreground">
       {emailsOf(summary) > 0 && <UndoLine t={t} />}
-      {summary.archive.emails > 0 && (
-        <FootLine icon="archive">{t("section.impact.searchable")}</FootLine>
-      )}
       {summary.unsubscribe.senders > 0 && (
         <FootLine icon="unsub">
           <strong className="font-semibold text-foreground">

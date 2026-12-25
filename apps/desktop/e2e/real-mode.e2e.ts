@@ -83,7 +83,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       const mailbox = page.getByRole("region", { name: copy("overview.mailbox.title") });
       await expect(async () => {
         counts = (await mailbox.innerText()).replace(/\s+/g, " ");
-        await expect(mailbox.getByText(new RegExp(`^${MAILS} emails · `, "u"))).toBeVisible({
+        await expect(mailbox.getByRole("paragraph").getByText(`${MAILS} emails`)).toBeVisible({
           timeout: 1000,
         });
       }).toPass();

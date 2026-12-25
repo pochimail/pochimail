@@ -83,14 +83,12 @@ function HiddenPictures({
   lastHide,
   busy,
   failed,
-  mailbox,
   onShow,
   t,
 }: {
   readonly lastHide: OtherTypeCounts["lastHide"];
   readonly busy: boolean;
   readonly failed: boolean;
-  readonly mailbox: string;
   readonly onShow: (at: string) => void;
   readonly t: T;
 }) {
@@ -102,9 +100,7 @@ function HiddenPictures({
       <h2 id="hidden-pictures-title" className={SECTION_TITLE_CLASS}>
         {t("documents.other.kept.title")}
       </h2>
-      <p className="m-0 text-ui text-muted-foreground">
-        {t("documents.other.kept.body", { mailbox })}
-      </p>
+      <p className="m-0 text-ui text-muted-foreground">{t("documents.other.kept.body")}</p>
       {lastHide !== null && (
         <p role="status" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 text-ui">
           {t("documents.other.hidden", { count: lastHide.count })}
@@ -125,13 +121,11 @@ function HiddenPictures({
 export function OtherArea({
   shown,
   d,
-  mailbox,
   onHide,
   t,
 }: {
   readonly shown: DocumentKind | undefined;
   readonly d: Pick<ReturnType<typeof useDocuments>, "otherTypes" | "hide" | "show">;
-  readonly mailbox: string;
   readonly onHide: () => void;
   readonly t: T;
 }) {
@@ -143,7 +137,6 @@ export function OtherArea({
       lastHide={types.lastHide}
       busy={busy}
       failed={d.hide.isError || d.show.isError}
-      mailbox={mailbox}
       onShow={(at) => d.show.mutate(at)}
       t={t}
     />

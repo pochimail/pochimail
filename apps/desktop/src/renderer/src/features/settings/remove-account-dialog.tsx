@@ -14,6 +14,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
+import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 export function RemoveAccountDialog({
@@ -28,6 +29,7 @@ export function RemoveAccountDialog({
   const client = useWorkerClient();
   const t = useT();
   const queryClient = useQueryClient();
+  const device = useDeviceLabel();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,7 +65,7 @@ export function RemoveAccountDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("accounts.remove.title", { address: account.displayName })}</DialogTitle>
-          <DialogDescription>{t("accounts.remove.body", { provider })}</DialogDescription>
+          <DialogDescription>{t("accounts.remove.body", { device })}</DialogDescription>
         </DialogHeader>
         {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
         <DialogFooter>

@@ -220,7 +220,7 @@ describe("what is new after a check", () => {
       startedAt: 5_000,
     });
     const fresh = await screen.findByRole("link", { name: /new since your last check/ });
-    expect(readAloud(fresh)).toBe("6new since your last check · 5 from people");
+    expect(readAloud(fresh)).toBe("6new since your last check");
     expect(fresh.getAttribute("href")).toBe("/type/newsletter");
 
     const nav = await sidebar();

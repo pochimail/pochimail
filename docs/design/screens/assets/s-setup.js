@@ -6,17 +6,17 @@
     <div class="prom">${ICON.shield}<span><b>I start read-only.</b> I ask before my first change, and you can undo it.</span></div>
     <div class="prom">${ICON.key}<span><b>I never see your password.</b> You sign in with Google.</span></div></div>`;
   const PHASES = (step, now) => [
-    { obj: "mailbox", u: "setup", t: "Connect an account", d: "On Google’s own page", state: step > 1 ? "done" : now ? "now" : "" },
-    { obj: "envelope", u: "overview", t: "One question", d: "What should I help with? Change it any time", state: step > 2 ? "done" : step === 2 ? "now" : "" },
-    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", d: "Your plan appears on Overview", state: "" },
+    { obj: "mailbox", u: "setup", t: "Connect an account", state: step > 1 ? "done" : now ? "now" : "" },
+    { obj: "envelope", u: "overview", t: "One question", state: step > 2 ? "done" : step === 2 ? "now" : "" },
+    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", state: "" },
   ];
   const gate = (m, stage) => bare(`${mast({ u: "setup", sub: steps(m.step), sayCls: "say-sm", size: m.size ?? (m.narrow ?? UI.narrow ? 84 : 128), ...m })}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage">${stage}</div><div style="width:100%">${nextUp("What comes next", PHASES(m.step, true))}</div></div></div>`, { narrow: m.narrow });
   const connect = (o = {}) => gate({ narrow: o.narrow, step: 1, title: o.h ?? "Hi, I’m Pochi.", pose: o.pose ?? "idle", state: o.state, say: o.lead ?? "I tidy the email accounts you already have, right here on this computer. Connect one to start; add more any time." },
     `${o.err ? `<div class="notice" style="width:100%;text-align:left;margin-bottom:6px"><span class="glyph warn">${ICON.warn}</span><span class="grow">${o.err}</span></div>` : ""}
-     <div class="prov ${o.waiting ? "focus" : ""}">${G}<span class="ell">${o.waiting ? "Finish signing in in your browser…" : o.err ? "Try Gmail again" : "Continue with Gmail"}</span><span class="grow"></span>${o.waiting ? `<span class="cap">Cancel</span>` : ICON.chev}</div>
-     ${o.waiting ? `<p class="cap" style="margin-top:16px">Your browser shows Google’s own page. When you approve, it comes back here by itself.</p>` : promises}`);
+     <div class="prov ${o.waiting ? "focus" : ""}">${G}<span class="ell">${o.waiting ? "Finish signing in in your browser…" : o.err ? "Try again" : "Continue with Gmail"}</span><span class="grow"></span>${o.waiting ? `<span class="cap">Cancel</span>` : ICON.chev}</div>
+     ${o.waiting ? "" : promises}`);
   const help = (ic, t, d, on) => `<div class="help ${on ? "on" : ""}"><span class="glyph ${on ? "pick" : ""}">${ICON[ic]}</span><div><b>${t}</b><div class="cap">${d}</div></div><span class="check ${on ? "on" : ""}"></span></div>`;
-  const choose = () => gate({ step: 2, title: "Connected.", pose: "happy", state: "celebrate", say: `<span class="ell" style="display:block">me@example.com is ready. What should I help with?</span>` },
+  const choose = () => gate({ step: 2, title: "Connected.", pose: "happy", state: "celebrate", say: "What should I help with?" },
     `<div style="width:100%">${help("people", "Catch what matters", "People waiting on you, deadlines", true)}${help("archive", "Declutter", "Alerts, newsletters, promotions you never open", true)}${help("folder", "Organize", "Put email into clear types and topics, as labels", true)}${help("clip", "Save documents", "Invoices, payslips and IDs, to your folders", true)}</div>
      <p class="cap" style="margin:14px 0 18px;text-align:left;width:100%">Pick any; change it later in Settings. No autopilot to choose now: when I see a pattern twice, I suggest a rule.</p>
      <span class="btn primary lg" style="width:100%">Read my mailbox</span><p class="cap" style="margin-top:10px">You can use the app while I read.</p>`);

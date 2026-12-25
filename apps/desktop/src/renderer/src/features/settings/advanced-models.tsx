@@ -15,7 +15,11 @@ function Option({ model }: { model: ModelInfo }) {
       <span className="flex min-w-48 flex-1 flex-col gap-0.5">
         <span className="text-body font-medium">
           {model.name}
-          {model.recommended ? ` · ${t("ai.recommended")}` : ""}
+          {model.recommended ? (
+            <span className="ml-2 text-ui font-normal text-muted-foreground">
+              {t("ai.recommended")}
+            </span>
+          ) : null}
         </span>
         <span className="text-ui text-muted-foreground">
           {t("ai.option.detail", {
@@ -67,7 +71,6 @@ export function AdvancedModels({ models }: { models: readonly ModelInfo[] }) {
     <li className="border-t border-border py-2.5 first:border-t-0">
       <details>
         <summary className="text-body font-medium">{t("ai.advanced")}</summary>
-        <p className="mt-1 text-ui text-muted-foreground">{t("ai.advanced.hint")}</p>
         <ul className="m-0 list-none p-0">
           {options.map((model) => (
             <Option key={model.id} model={model} />

@@ -39,7 +39,6 @@ export function IssuerSection({
   issuers,
   nameOf,
   selected,
-  mailbox,
   reading,
   gone,
   failed,
@@ -59,7 +58,6 @@ export function IssuerSection({
   readonly issuers: readonly Issuer[];
   readonly nameOf: (issuer: Issuer) => string;
   readonly selected: Issuer | undefined;
-  readonly mailbox: string;
   readonly reading: boolean;
   readonly gone: boolean;
   readonly failed: boolean;
@@ -77,7 +75,7 @@ export function IssuerSection({
   const names = shortMonthNames(locale);
   const legend = [
     ["saved", t("documents.legend.saved")],
-    ["missing", t("documents.legend.missing", { mailbox })],
+    ["missing", t("documents.legend.missing")],
     ["none", t("documents.legend.none")],
   ] as const;
   return (
@@ -129,7 +127,6 @@ export function IssuerSection({
                 issuer={issuer}
                 name={nameOf(issuer)}
                 year={year ?? ""}
-                mailbox={mailbox}
                 selected={selected?.domain === issuer.domain}
                 reading={reading}
                 gone={gone}
@@ -160,7 +157,7 @@ export function IssuerSection({
                   {text}
                 </li>
               ))}
-              <li className="basis-full">{t("documents.legend.how", { mailbox })}</li>
+              <li className="basis-full">{t("documents.legend.how")}</li>
             </ul>
           )}
         </>

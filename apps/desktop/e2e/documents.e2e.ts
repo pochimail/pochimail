@@ -29,7 +29,7 @@ test("Documents shows the kinds, confirms by destination, saves and says they ar
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("~/Finance/Invoices")).toBeVisible();
     await dialog.getByRole("button", { name: /^Save all \d+$/u }).click();
-    await expect(page.getByText(/^I saved \d+ documents\./u)).toBeVisible();
+    await expect(page.getByText(/^Saved \d+ documents\./u)).toBeVisible();
     await expect(page.getByRole("button", { name: /^Save all/u })).toHaveCount(0);
     expect(running.problems).toEqual([]);
   } finally {

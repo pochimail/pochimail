@@ -49,7 +49,10 @@ test("a new user gets from the first step to the first finished scan, and can pa
       await page.getByRole("button", { name: copy("scan.line.pause") }).click();
       await expect(line).toHaveAttribute("data-status", "paused");
       await expect(page.getByRole("progressbar", { name: copy("scan.line.paused") })).toBeVisible();
-      await page.getByRole("button", { name: copy("scan.line.resume") }).click();
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: copy("scan.line.resume") })
+        .click();
       await expect(line).toHaveAttribute("data-status", "scanning");
     });
     await test.step("The status line says when the scan is done and offers to check again", async () => {

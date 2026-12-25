@@ -19,16 +19,15 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
   const mismatch = model.state === "failed" && status.failure === "hash-mismatch";
   return (
     <li className={SETTINGS_ROW}>
-      <span className="flex min-w-48 flex-1 flex-col gap-0.5">
+      <span
+        className="flex min-w-48 flex-1 flex-col gap-0.5"
+        title={[
+          t(`ai.role.${model.role}`),
+          t("ai.detail", { publisher: model.publisher, license: model.license }),
+          sizeLabel(model.diskBytes, t),
+        ].join(t("list.separator"))}
+      >
         <span className="text-body font-medium">{model.name}</span>
-        <span className="text-ui text-muted-foreground">{t(`ai.role.${model.role}`)}</span>
-        <span className="text-ui text-muted-foreground">
-          {t("ai.detail", {
-            publisher: model.publisher,
-            license: model.license,
-            size: sizeLabel(model.diskBytes, t),
-          })}
-        </span>
         <span
           role="status"
           className={
@@ -88,17 +87,6 @@ export function AiModelSection() {
             {inUse.map((model) => (
               <ModelRow key={model.id} model={model} status={status} />
             ))}
-            <li className={SETTINGS_ROW}>
-              <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-                <span className="text-body font-medium">{t("ai.runsLocal")}</span>
-                <span className="text-ui text-muted-foreground">
-                  {t(`explain.tier.${status.tier}`)}
-                </span>
-                <span className="text-ui text-muted-foreground">
-                  {t("ai.tier", { tier: status.tier })}
-                </span>
-              </span>
-            </li>
             <AdvancedModels models={status.models} />
           </ul>
         </details>

@@ -43,11 +43,11 @@ export function NotificationsSection() {
     <SettingsSection id="settings-notifications" title={t("settings.notifications")}>
       <li className={SETTINGS_ROW}>
         <Icon name="alert" className="size-4 text-muted-foreground" />
-        <span className="flex min-w-48 flex-1 flex-col gap-0.5">
+        <span title={t("settings.notifications.hint")} className="min-w-48 flex-1">
           <span id="settings-notifications-label" className="text-body font-medium">
             {t("settings.notifications.label")}
           </span>
-          <span id="settings-notifications-hint" className="text-ui text-muted-foreground">
+          <span id="settings-notifications-hint" className="sr-only">
             {t("settings.notifications.hint")}
           </span>
         </span>

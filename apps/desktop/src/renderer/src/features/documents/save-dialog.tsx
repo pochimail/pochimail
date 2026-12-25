@@ -1,6 +1,4 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
-import { DEFAULT_DOCUMENT_LAYOUT } from "@pochimail/documents/model/layout";
-import { placementOf } from "@pochimail/documents/policies/placement";
 import { Button } from "@pochimail/ui/components/button";
 import {
   Dialog,
@@ -14,21 +12,10 @@ import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { SaveGroup } from "./documents-view.ts";
 
-const exampleName = (kind: DocumentKind) =>
-  placementOf({
-    layout: DEFAULT_DOCUMENT_LAYOUT,
-    kind,
-    domain: "harbor.example",
-    receivedAt: "2026-03-12T00:00:00.000Z",
-    extension: "pdf",
-    accountFolder: "",
-  }).fileName;
-
 export function SaveDialog({
   groups,
   count,
   hidden,
-  mailbox,
   device,
   saving,
   onSave,
@@ -39,7 +26,6 @@ export function SaveDialog({
   readonly groups: readonly SaveGroup[];
   readonly count: number;
   readonly hidden: number;
-  readonly mailbox: string;
   readonly device: string;
   readonly saving: boolean;
   readonly onSave: () => void;
@@ -47,7 +33,6 @@ export function SaveDialog({
   readonly onCancel: () => void;
   readonly t: T;
 }) {
-  const first = groups[0]?.counts[0]?.kind ?? "invoice";
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onCancel())}>
       <DialogContent className="max-w-xl">
@@ -78,7 +63,7 @@ export function SaveDialog({
                         count: each.unsaved,
                       }),
                     )
-                    .join(" · ")}
+                    .join(t("list.separator"))}
                 </span>
               </div>
               <Button
@@ -93,7 +78,7 @@ export function SaveDialog({
           ))}
         </ul>
         <DialogDescription className="m-0 text-ui text-muted-foreground">
-          {t("documents.confirm.note", { example: exampleName(first), mailbox })}
+          {t("documents.confirm.note")}
         </DialogDescription>
         {hidden > 0 && (
           <p className="m-0 text-ui text-muted-foreground">

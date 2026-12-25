@@ -34,7 +34,7 @@ const moves = [
   move("promotion", "trash", 300),
   move("notification", "archive", 96),
 ];
-const returning = { returning: true, scanning: false, read: 0, unsorted: 0, sorted: 1000 };
+const returning = { returning: true, scanning: false, read: 0, unsorted: 0 };
 const first = { ...returning, returning: false };
 
 describe("planItems", () => {
@@ -64,7 +64,7 @@ describe("todayPlan", () => {
   // Guards: the first view starting with a person's mail instead of an undoable clean-up, or repeating it in the plan.
   it("before Pochi has acted, points to the first clean-up and leaves it out of the plan", () => {
     const today = todayPlan(busy, moves, first);
-    expect(today.line).toEqual({ kind: "first", emails: 1000 });
+    expect(today.line).toEqual({ kind: "first", emails: 1050 });
     expect(today.lead?.id).toBe("newsletter");
     expect(today.items.map((item) => item.id)).toEqual([
       "waiting",
@@ -126,7 +126,7 @@ describe("todayPlan", () => {
   // Guards: one email in the mailbox breaking the plan.
   it("handles a single email", () => {
     const only = move("promotion", "trash", 1);
-    const today = todayPlan({ ...base, scanned: 1 }, [only], { ...first, sorted: 1 });
+    const today = todayPlan({ ...base, scanned: 1 }, [only], first);
     expect(today.line).toEqual({ kind: "first", emails: 1 });
     expect(today.lead).toMatchObject({ id: "promotion", move: { emails: 1 } });
     expect(today.items).toEqual([]);

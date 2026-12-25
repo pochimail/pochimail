@@ -250,9 +250,9 @@ function mast(o) {
       ${sayRow}${o.acts ? `<div class="acts" ${o.say ? `style="padding-left:${(o.size ?? (narrow ? 60 : 76)) + 18}px"` : ""}>${o.acts}</div>` : ""}${o.extra ?? ""}</div>
     <div class="mast-edge">${DECKLE}</div></header>`;
 }
-const emptyP = (o) => `<div class="empty ${o.page ? "lg" : ""}" ${o.u ? `data-u="${o.u}"` : ""}>${objIcon(o.obj, o.u)}<div><h3>${o.title}</h3><p>${o.body}</p>${o.act ? `<span class="act-link">${o.act}</span>` : ""}</div></div>`;
+const emptyP = (o) => `<div class="empty ${o.page ? "lg" : ""}" ${o.u ? `data-u="${o.u}"` : ""}>${objIcon(o.obj, o.u)}<div><h3>${o.title}</h3>${o.body ? `<p>${o.body}</p>` : ""}${o.act ? `<span class="act-link">${o.act}</span>` : ""}</div></div>`;
 
-const nextUp = (title, steps) => `<section class="next"><div class="over">${title}</div><ol>${steps.map((x) => `<li class="${x.state ?? ""}" ${x.u ? `data-u="${x.u}"` : ""}>${objIcon(x.obj, x.u)}<div><b>${x.state === "done" ? `${ICON.check} ` : ""}${x.t}</b><span>${x.d}</span></div></li>`).join("")}</ol></section>`;
+const nextUp = (title, steps) => `<section class="next"><div class="over">${title}</div><ol>${steps.map((x) => `<li class="${x.state ?? ""}" ${x.u ? `data-u="${x.u}"` : ""}>${objIcon(x.obj, x.u)}<div><b>${x.state === "done" ? `${ICON.check} ` : ""}${x.t}</b>${x.d ? `<span>${x.d}</span>` : ""}</div></li>`).join("")}</ol></section>`;
 
 const DEFAULT_COUNTS = { cleanup: "60,040", documents: 2400 };
 const STATUS = {
@@ -261,7 +261,7 @@ const STATUS = {
   done: (o) => `<div class="l"><img src="${P("happy")}" alt=""><span class="grow ell">Checked just now · ${o.newTotal ?? 38} new</span></div><span class="btn sm full">${ICON.refresh}Check again <kbd>${KEY_()}</kbd></span>`,
   scanning: (o) => `<div class="l"><img src="${P("reading")}" alt=""><span class="grow ell">${o.verb ?? "Reading"} <span class="num muted">${o.read ?? "2,016 of 4,800"}</span></span><span class="btn sm ghost icon sact" title="Pause">${ICON.pause}</span></div><div class="bar"><i style="width:${o.percent ?? 42}%"></i></div><span class="cap">${o.left ?? "About 3 min left"}</span>`,
   unknown: (o) => `<div class="l"><img src="${P("reading")}" alt=""><span class="grow ell">Reading <span class="num muted">${o.read}</span></span><span class="btn sm ghost icon sact" title="Pause">${ICON.pause}</span></div><div class="bar unknown"><i></i></div><span class="cap">${o.left}</span>`,
-  paused: (o) => `<div class="l"><img src="${P("sleepy")}" alt=""><span class="grow ell muted">Paused at <span class="num">${o.read ?? "2,016 of 4,800"}</span></span></div><div class="bar"><i style="width:${o.percent ?? 42}%;background:var(--ink-3)"></i></div><span class="btn sm full">${ICON.play}Go on</span>`,
+  paused: (o) => `<div class="l"><img src="${P("sleepy")}" alt=""><span class="grow ell muted">Paused at <span class="num">${o.read ?? "2,016 of 4,800"}</span></span></div><div class="bar"><i style="width:${o.percent ?? 42}%;background:var(--ink-3)"></i></div><span class="btn sm full">${ICON.play}Resume</span>`,
   error: (o) => `<div class="l"><img src="${P("signedout")}" alt=""><span class="grow ell">${o.err ?? "Work account signed out"}</span></div><span class="btn sm primary full">${o.errAct ?? "Sign in again"}</span>`,
   offline: () => `<div class="l"><img src="${P("offline")}" alt=""><span class="grow ell">Offline · checked 2 h ago</span></div><span class="btn sm full">${ICON.refresh}Try now <kbd>${KEY_()}</kbd></span>`,
 };

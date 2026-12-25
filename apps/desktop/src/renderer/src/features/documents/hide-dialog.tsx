@@ -11,14 +11,12 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 
 export function HideDialog({
   count,
-  mailbox,
   hiding,
   onHide,
   onCancel,
   t,
 }: {
   readonly count: number;
-  readonly mailbox: string;
   readonly hiding: boolean;
   readonly onHide: () => void;
   readonly onCancel: () => void;
@@ -31,7 +29,7 @@ export function HideDialog({
           <DialogTitle>{t("documents.other.confirm.title", { count })}</DialogTitle>
         </DialogHeader>
         <DialogDescription className="m-0 text-ui text-muted-foreground">
-          {t("documents.other.confirm.note", { mailbox })}
+          {t("documents.other.confirm.note")}
         </DialogDescription>
         <DialogFooter>
           <Button variant="secondary" disabled={hiding} onClick={onCancel}>

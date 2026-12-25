@@ -22,7 +22,6 @@ export function SectionPage() {
               role="status"
               object="pigeonholes"
               title={t("state.emptyCategory.title")}
-              description={t("state.emptyCategory.body")}
               action={{
                 label: t("action.backToOverview"),
                 onClick: () => void navigate({ to: "/overview" }),

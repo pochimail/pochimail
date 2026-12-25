@@ -49,9 +49,6 @@ export function OverviewPage() {
   const reconnect = useReconnect();
   const now = useNow();
   const [sheet, setSheet] = useState<AttentionFilter | null>(null);
-  const scope =
-    list.find((item) => item.id === selected)?.displayName ??
-    t("overview.accounts", { count: accountIds.length });
   const lost = list.find((item) => signedOut.includes(item.id));
   const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
   const masthead =
@@ -109,7 +106,6 @@ export function OverviewPage() {
               accountIds={accountIds}
               loaded={loaded}
               sorted={sorted}
-              scope={scope}
               found={moves}
               alongside={alongside}
               onOpen={open}

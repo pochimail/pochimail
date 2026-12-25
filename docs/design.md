@@ -60,14 +60,15 @@ Loading: one still skeleton per view, shaped like the final layout. Never one sk
 
 ## Screen rules
 - Delete text the reader can act without; secondary explanation goes in a tooltip. Each fact once per page, one term per concept, no tech jargon.
-- One label per input. Buttons name the exact action. No slogans, eyebrow labels, all caps, or words joined by separator characters.
-- Delete data nobody can act on. Few borders, never nested. Badges only for exceptions, colour only for meaning.
-- Related items sit close, controls next to what they change, main content above the fold, one dominant element and one filled button per view.
-- A full row is clickable, with a cue before hover. Long lists end in "Show more". Tabs and filters live in the URL.
-- Nothing shifts on load, hover or selection; selection never changes weight. A fix applies to every sibling page.
+- Say Gmail only where the service matters (connect, sign-in, opening it); elsewhere email or mailbox. No "X, not Y".
+- One label per input; buttons name the action. No slogans, eyebrows, all caps or separator characters.
+- Delete unactionable data. Few borders, never nested. Badges for exceptions, colour for meaning.
+- Related items sit close, controls by what they change, content above the fold, one dominant element and filled button per view.
+- Full rows click, with a cue before hover. Long lists end in "Show more"; tabs and filters live in the URL.
+- Nothing shifts on load, hover or selection, weight included. A fix applies to sibling pages.
 
 ## Writing
-- "email/emails", never "mails". "Pochi" or "I" for the assistant. "Review" opens a list, "Undo" reverses. Screen titles are functional ("Overview"), never greetings.
+- "email", never "mails". "Pochi" or "I" for the assistant. "Review" opens a list, "Undo" reverses. Screen titles are functional, never greetings.
 - Reassure about privacy and reversibility where data is read or changed. One primary action per state.
 - Use `{device}`, never "Mac". Realistic mock data.
 - Every empty, error, offline and update state has tests. Required states: sign-in cancelled, offline (a status line, never a pop-up), account needs reconnecting, model download failed (rules fallback), rate limit (auto-resume), empty list, update ready.

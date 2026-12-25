@@ -49,13 +49,15 @@ export function SignedOutGlyph() {
   );
 }
 
-export function AccountText({ address, children }: { address: string; children: ReactNode }) {
+export function AccountText({ address, children }: { address: string; children?: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-col">
       <span title={address} className="truncate text-body font-semibold">
         {address}
       </span>
-      <span className="text-ui break-words text-muted-foreground">{children}</span>
+      {children === undefined ? null : (
+        <span className="text-ui break-words text-muted-foreground">{children}</span>
+      )}
     </span>
   );
 }

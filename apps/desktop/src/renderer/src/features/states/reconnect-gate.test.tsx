@@ -97,7 +97,7 @@ const setup = (
   };
 };
 
-const lostAccess = /I lost access to your Gmail account/;
+const lostAccess = /Sign in to Gmail again/;
 
 describe("the reconnect gate", () => {
   it("replaces a screen whose only account lost access, reconnects from it and returns when reconnected (guards an app that silently shows a dead account)", async () => {

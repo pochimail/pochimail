@@ -125,9 +125,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
       {cleanup.yourCalls.map((call) => (
         <MoveRow key={call.type} edge="kept" icon="people" className={waitingMoveClass}>
           <MoveTitle>{t("cleanup.call.title", { count: call.emails })}</MoveTitle>
-          <MoveDetail>
-            {t(TYPE_LABELS[call.type])} · {t("cleanup.call.detail")}
-          </MoveDetail>
+          <MoveDetail>{t("cleanup.call.detail", { type: t(TYPE_LABELS[call.type]) })}</MoveDetail>
           <MoveFigure value={number(call.emails)}>
             {t("cleanup.move.emails", { count: call.emails })}
           </MoveFigure>

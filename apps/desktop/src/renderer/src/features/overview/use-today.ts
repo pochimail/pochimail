@@ -46,7 +46,6 @@ export function useToday(
           scanning: busy && !alongside,
           read: scan.processed,
           unsorted: alongside ? 0 : unsorted,
-          sorted,
         });
   const retry = () => {
     totals.retry();

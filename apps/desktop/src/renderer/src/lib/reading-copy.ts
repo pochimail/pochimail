@@ -23,13 +23,11 @@ export function readingWords(reading: Reading, t: T): PochiWords {
       return {
         pose: "sleepy",
         title: t("cleanup.paused.title", { count: reading.read }),
-        detail: t("cleanup.paused.detail"),
       };
     case "reading":
       return {
         pose: "thinking",
         title: t("cleanup.reading.title", { count: reading.read }),
-        detail: t("cleanup.reading.detail"),
       };
   }
 }

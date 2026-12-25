@@ -64,9 +64,6 @@ test("clean up of one account", async () => {
     const switcher = page.locator('[data-slot="account-switcher-trigger"]');
     await switcher.click();
     await page.locator('[data-slot="account-switcher-item"]').nth(1).click();
-    await expect(
-      page.getByText(copy("cleanup.accounts", { count: 2 }), { exact: false }),
-    ).toHaveCount(0);
     await expect(switcher).toBeFocused();
     await switcher.blur();
     await shot(running, "cleanup-small-light.png");

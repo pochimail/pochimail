@@ -10,8 +10,7 @@ export const ACT_ICON: Readonly<Record<Act, IconName>> = {
 };
 
 export function moveCopy(move: Move, t: T) {
-  const senders = t("section.plan.senders", { count: move.senders });
-  const rule = t("cleanup.move.rule");
+  const rule = t("cleanup.move.rule", { count: move.senders });
   switch (move.act) {
     case "archive":
       return {
@@ -19,7 +18,7 @@ export function moveCopy(move: Move, t: T) {
           move.type === "newsletter"
             ? t("cleanup.move.archiveNewsletters", { count: move.emails })
             : t("cleanup.move.archive", { count: move.emails }),
-        detail: `${senders} · ${rule}`,
+        detail: rule,
       };
     case "unsubscribe":
       return {
@@ -30,12 +29,11 @@ export function moveCopy(move: Move, t: T) {
       return {
         title: t("cleanup.move.trash", { count: move.emails }),
         detail: [
-          senders,
           rule,
           ...(move.sizeBytes
             ? [t("section.plan.frees", { size: sizeLabel(move.sizeBytes, t) })]
             : []),
-        ].join(" · "),
+        ].join(t("list.separator")),
       };
   }
 }

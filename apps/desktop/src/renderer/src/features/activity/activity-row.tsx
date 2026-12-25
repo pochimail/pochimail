@@ -47,22 +47,20 @@ const titleOf = (entry: ActivityEntry, t: T): string => {
   return t(`${KEY[entry.kind]}.title`, params);
 };
 
-const detailOf = (entry: ActivityEntry, t: T): string => {
+const detailOf = (entry: ActivityEntry, t: T): string | null => {
   const stillLeft = entry.unsubscribed > 0;
   if (entry.undoFailed)
     return t(stillLeft ? "activity.undoFailed.unsubscribed.detail" : "activity.undoFailed.detail");
   if (entry.outcome === "failed") return t("activity.failed.detail");
   if (entry.outcome === "refused") return t("activity.refused.detail");
   if (entry.outcome === "undone")
-    return t(stillLeft ? "activity.undone.unsubscribed.detail" : "activity.undone.detail");
+    return stillLeft ? t("activity.undone.unsubscribed.detail") : null;
   if (entry.outcome === "partial")
     return t("activity.partial.detail", {
       rest: entry.messageCount - entry.changedCount,
       changed: entry.changedCount,
     });
-  return entry.kind === "archive" || entry.kind === "trash" || entry.kind === "unsubscribe"
-    ? t(`${KEY[entry.kind]}.detail`)
-    : t("activity.restored.detail");
+  return null;
 };
 
 function Final({ children }: { readonly children: string }) {
@@ -87,7 +85,7 @@ function UndoEnd({
   const undoArchive = entry.unsubscribed > 0 && entry.kind === "archive";
   return (
     <>
-      {entry.unsubscribed > 0 ? <Final>{t("activity.unsubscribeFinal")}</Final> : null}
+      {entry.unsubscribed > 0 ? <Final>{t("activity.cantUndo")}</Final> : null}
       <Button
         variant={undoArchive ? "ghost" : "secondary"}
         size="sm"
@@ -112,12 +110,7 @@ function Trailing({
   readonly onUndo: () => void;
 }) {
   const t = useT();
-  if (entry.undo === "irreversible")
-    return (
-      <Final>
-        {t(entry.kind === "unsubscribe" ? "activity.unsubscribeFinal" : "activity.cantUndo")}
-      </Final>
-    );
+  if (entry.undo === "irreversible") return <Final>{t("activity.cantUndo")}</Final>;
   if (entry.outcome === "undone")
     return <span className="text-ui font-semibold">{t("activity.undone")}</span>;
   if (entry.undo === "unavailable")
@@ -192,6 +185,12 @@ export function ActivityRow({
   const look = needsLook(entry);
   const icon = look ? "warn" : ICON[entry.kind];
   const detail = detailOf(entry, t);
+  const rowLine = [
+    entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
+    look ? null : detail,
+  ]
+    .filter((part) => part !== null)
+    .join(t("list.separator"));
   return (
     <li className="flex flex-col gap-2 border-b py-3">
       <div className={LINE}>
@@ -201,15 +200,8 @@ export function ActivityRow({
           </Glyph>
           <div className="min-w-0 flex-1">
             <p className={TITLE}>{titleOf(entry, t)}</p>
-            {look && entry.accounts < 2 ? null : (
-              <p className="m-0 text-ui break-words text-muted-foreground">
-                {[
-                  entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
-                  look ? null : detail,
-                ]
-                  .filter((part) => part !== null)
-                  .join(" · ")}
-              </p>
+            {rowLine === "" ? null : (
+              <p className="m-0 text-ui break-words text-muted-foreground">{rowLine}</p>
             )}
           </div>
         </div>
@@ -249,9 +241,6 @@ export function UndoingRow({
           </Glyph>
           <div className="min-w-0 flex-1">
             <p className={TITLE}>{title}</p>
-            <p className="m-0 text-ui break-words text-muted-foreground">
-              {t("activity.undoing.detail")}
-            </p>
           </div>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-4">

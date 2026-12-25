@@ -76,7 +76,6 @@ export function SectionGroups({
             key={confidence}
             title={t(`section.group.${confidence}`)}
             count={t("section.group.count", {
-              senders: totals[confidence].senders,
               emails: totals[confidence].emails,
             })}
             action={action[confidence]}

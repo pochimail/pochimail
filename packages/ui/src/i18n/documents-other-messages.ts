@@ -33,8 +33,8 @@ export const documentsOtherMessages = {
     "documents.other.hideRow": { text: "Hide", params: [] },
     "documents.other.kept.title": { text: "Hidden stays findable", params: [] },
     "documents.other.kept.body": {
-      text: "Hidden pictures stay in {mailbox}. Show them again from this card any time.",
-      params: ["mailbox"],
+      text: "Hidden pictures stay in your email. Show them again here.",
+      params: [],
     },
     "documents.other.hide": {
       text: "Hide {count, plural, one {# small picture} other {# small pictures}}",
@@ -45,8 +45,8 @@ export const documentsOtherMessages = {
       params: ["count"],
     },
     "documents.other.confirm.note": {
-      text: "They leave these counts and Save all. Nothing changes in {mailbox} or in your folders, and you can show them again.",
-      params: ["mailbox"],
+      text: "They leave these counts. Nothing changes in your email or folders.",
+      params: [],
     },
     "documents.other.hidden": {
       text: "{count, plural, one {# small picture} other {# small pictures}} hidden.",
@@ -93,8 +93,8 @@ export const documentsOtherMessages = {
     "documents.other.hideRow": { text: "Masquer", params: [] },
     "documents.other.kept.title": { text: "Masqué, mais retrouvable", params: [] },
     "documents.other.kept.body": {
-      text: "Les images masquées restent dans {mailbox}. Affichez-les à nouveau depuis cette carte quand vous voulez.",
-      params: ["mailbox"],
+      text: "Les images masquées restent dans vos emails. Réaffichez-les ici.",
+      params: [],
     },
     "documents.other.hide": {
       text: "Masquer {count, plural, one {# petite image} other {# petites images}}",
@@ -105,8 +105,8 @@ export const documentsOtherMessages = {
       params: ["count"],
     },
     "documents.other.confirm.note": {
-      text: "Elles sortent de ces comptes et de « Tout enregistrer ». Rien ne change dans {mailbox} ni dans vos dossiers, et vous pouvez les afficher à nouveau.",
-      params: ["mailbox"],
+      text: "Elles ne seront plus comptées. Rien ne change dans vos emails ni vos dossiers.",
+      params: [],
     },
     "documents.other.hidden": {
       text: "{count, plural, one {# petite image masquée} other {# petites images masquées}}.",
@@ -153,8 +153,8 @@ export const documentsOtherMessages = {
     "documents.other.hideRow": { text: "隠す", params: [] },
     "documents.other.kept.title": { text: "隠しても見つけられます", params: [] },
     "documents.other.kept.body": {
-      text: "隠した画像は{mailbox}に残ります。このカードからいつでも元に戻せます。",
-      params: ["mailbox"],
+      text: "非表示の画像はメールに残ります。ここから再表示できます。",
+      params: [],
     },
     "documents.other.hide": { text: "小さな画像{count, number}件を隠す", params: ["count"] },
     "documents.other.confirm.title": {
@@ -162,8 +162,8 @@ export const documentsOtherMessages = {
       params: ["count"],
     },
     "documents.other.confirm.note": {
-      text: "この数と「すべて保存」から外れます。{mailbox}やフォルダは変わらず、あとで元に戻せます。",
-      params: ["mailbox"],
+      text: "件数から除かれます。メールもフォルダも変わりません。",
+      params: [],
     },
     "documents.other.hidden": {
       text: "小さな画像{count, number}件を隠しました。",

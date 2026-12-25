@@ -38,7 +38,7 @@ export function MailBar({
           value: part.emails,
           valueLabel: part.emails.toLocaleString(locale),
           label: t(`cleanup.bar.${part.pattern}`),
-          note: t(`cleanup.bar.${part.pattern}.note`),
+          hint: t(`cleanup.bar.${part.pattern}.note`),
         })),
         ...unread,
       ]}

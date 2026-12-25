@@ -145,7 +145,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
     <>
       <CleanupMasthead {...headOf(type, totals, t)} aside={<AllMoves t={t} />} />
       <PageBody page="cleanup">
-        <p className="m-0 text-caption text-muted-foreground">{t("section.moveNote")}</p>
         <SectionStatus
           type={type}
           totals={totals}

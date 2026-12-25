@@ -1,7 +1,7 @@
 export const documentsMessages = {
   en: {
     "documents.loading": { text: "Loading your documents", params: [] },
-    "documents.error.title": { text: "I could not load your documents.", params: [] },
+    "documents.error.title": { text: "Documents didn’t load", params: [] },
     "documents.found": {
       text: "{count, plural, one {# document} other {# documents}} found in your email",
       params: ["count"],
@@ -11,7 +11,6 @@ export const documentsMessages = {
       params: ["count"],
     },
     "documents.default.to": { text: "Files go to", params: [] },
-    "documents.default.inside": { text: "Each kind gets a folder inside", params: [] },
     "documents.default.pick": { text: "Choose folder…", params: [] },
     "documents.default.none": { text: "No default folder yet", params: [] },
     "documents.folder.default": { text: "Default folder", params: [] },
@@ -33,37 +32,28 @@ export const documentsMessages = {
       params: ["saved", "count"],
     },
     "documents.says.unsaved": {
-      text: "{count, plural, one {# document is} other {# documents are}} only in {mailbox}. I’d save {count, plural, one {it} other {them}} where each kind goes.",
-      params: ["count", "mailbox"],
-    },
-    "documents.says.chooseFolder": {
-      text: "{count, plural, one {# document is} other {# documents are}} only in {mailbox}. Choose where they go and I’ll save them.",
-      params: ["count", "mailbox"],
-    },
-    "documents.says.allSaved": {
-      text: "All {count, number} documents are saved. Nothing needs you.",
+      text: "{count, plural, one {# document} other {# documents}} to save",
       params: ["count"],
     },
+    "documents.says.chooseFolder": {
+      text: "{count, plural, one {# document} other {# documents}} to save. Choose a folder.",
+      params: ["count"],
+    },
+    "documents.says.allSaved": { text: "All saved", params: [] },
     "documents.says.finding": {
-      text: "I’m finding documents as I read: {count, number} so far. Saving waits until I finish.",
+      text: "{count, number} documents found so far. Saving waits until I finish.",
       params: ["count"],
     },
     "documents.says.reading": {
-      text: "I’m reading {count, plural, one {# email} other {# emails}} with a document. They show up here as I go.",
+      text: "Reading {count, plural, one {# email} other {# emails}} with a document",
       params: ["count"],
     },
-    "documents.says.empty": {
-      text: "No documents yet. When an email carries one, I’ll show it here.",
-      params: [],
-    },
-    "documents.says.noAccount": {
-      text: "Connect an account and I’ll find your documents.",
-      params: [],
-    },
-    "documents.says.error": { text: "I could not load your documents.", params: [] },
+    "documents.says.empty": { text: "No documents yet", params: [] },
+    "documents.says.noAccount": { text: "Connect an account to find documents.", params: [] },
+    "documents.says.error": { text: "Documents didn’t load", params: [] },
     "documents.says.saved": {
-      text: "I saved {count, plural, one {# document} other {# documents}}. They are copies: nothing changed in {mailbox}.",
-      params: ["count", "mailbox"],
+      text: "Saved {count, plural, one {# document} other {# documents}}.",
+      params: ["count"],
     },
     "documents.says.savedSome": {
       text: "I saved {saved, number}; {failed, number} could not be saved.",
@@ -83,7 +73,7 @@ export const documentsMessages = {
   },
   fr: {
     "documents.loading": { text: "Chargement de vos documents", params: [] },
-    "documents.error.title": { text: "Je n’ai pas pu charger vos documents.", params: [] },
+    "documents.error.title": { text: "Les documents n’ont pas pu se charger", params: [] },
     "documents.found": {
       text: "{count, plural, one {# document trouvé} other {# documents trouvés}} dans vos emails",
       params: ["count"],
@@ -93,7 +83,6 @@ export const documentsMessages = {
       params: ["count"],
     },
     "documents.default.to": { text: "Les fichiers vont dans", params: [] },
-    "documents.default.inside": { text: "Chaque type y a son dossier", params: [] },
     "documents.default.pick": { text: "Choisir un dossier…", params: [] },
     "documents.default.none": { text: "Pas encore de dossier par défaut", params: [] },
     "documents.folder.default": { text: "Dossier par défaut", params: [] },
@@ -115,37 +104,31 @@ export const documentsMessages = {
       params: ["saved", "count"],
     },
     "documents.says.unsaved": {
-      text: "{count, plural, one {# document est} other {# documents sont}} seulement dans {mailbox}. Je {count, plural, one {l’enregistrerais} other {les enregistrerais}} là où va chaque type.",
-      params: ["count", "mailbox"],
-    },
-    "documents.says.chooseFolder": {
-      text: "{count, plural, one {# document est} other {# documents sont}} seulement dans {mailbox}. Choisissez où les mettre et je m’en occupe.",
-      params: ["count", "mailbox"],
-    },
-    "documents.says.allSaved": {
-      text: "Les {count, number} documents sont enregistrés. Rien ne vous attend.",
+      text: "{count, plural, one {# document à enregistrer} other {# documents à enregistrer}}",
       params: ["count"],
     },
+    "documents.says.chooseFolder": {
+      text: "{count, plural, one {# document à enregistrer} other {# documents à enregistrer}}. Choisissez un dossier.",
+      params: ["count"],
+    },
+    "documents.says.allSaved": { text: "Tout est enregistré", params: [] },
     "documents.says.finding": {
-      text: "Je trouve des documents en lisant : {count, number} pour l’instant. L’enregistrement attend la fin.",
+      text: "{count, number} documents trouvés pour l’instant. J’enregistrerai après la lecture.",
       params: ["count"],
     },
     "documents.says.reading": {
-      text: "Je lis {count, plural, one {# email} other {# emails}} avec un document. Ils apparaissent ici au fur et à mesure.",
+      text: "Lecture de {count, plural, one {# email avec un document} other {# emails avec un document}}",
       params: ["count"],
     },
-    "documents.says.empty": {
-      text: "Pas encore de document. Quand un email en contient un, je le montrerai ici.",
-      params: [],
-    },
+    "documents.says.empty": { text: "Aucun document pour l’instant", params: [] },
     "documents.says.noAccount": {
-      text: "Connectez un compte et je trouverai vos documents.",
+      text: "Connectez un compte pour trouver vos documents.",
       params: [],
     },
-    "documents.says.error": { text: "Je n’ai pas pu charger vos documents.", params: [] },
+    "documents.says.error": { text: "Les documents n’ont pas pu se charger", params: [] },
     "documents.says.saved": {
-      text: "J’ai enregistré {count, plural, one {# document} other {# documents}}. Ce sont des copies : rien n’a changé dans {mailbox}.",
-      params: ["count", "mailbox"],
+      text: "{count, plural, one {# document enregistré} other {# documents enregistrés}}.",
+      params: ["count"],
     },
     "documents.says.savedSome": {
       text: "J’en ai enregistré {saved, number} ; {failed, number} n’ont pas pu l’être.",
@@ -165,7 +148,7 @@ export const documentsMessages = {
   },
   ja: {
     "documents.loading": { text: "ドキュメントを読み込み中", params: [] },
-    "documents.error.title": { text: "ドキュメントを読み込めませんでした。", params: [] },
+    "documents.error.title": { text: "書類を読み込めませんでした", params: [] },
     "documents.found": {
       text: "メールで見つかった書類 {count, plural, other {#件}}",
       params: ["count"],
@@ -175,7 +158,6 @@ export const documentsMessages = {
       params: ["count"],
     },
     "documents.default.to": { text: "保存先", params: [] },
-    "documents.default.inside": { text: "種類ごとにこの中にフォルダを作ります", params: [] },
     "documents.default.pick": { text: "フォルダを選ぶ…", params: [] },
     "documents.default.none": { text: "既定のフォルダはまだありません", params: [] },
     "documents.folder.default": { text: "既定のフォルダ", params: [] },
@@ -197,35 +179,26 @@ export const documentsMessages = {
       params: ["saved", "count"],
     },
     "documents.says.unsaved": {
-      text: "{count, plural, other {#件}}の書類は{mailbox}にしかありません。種類ごとの保存先に保存しておきます。",
-      params: ["count", "mailbox"],
-    },
-    "documents.says.chooseFolder": {
-      text: "{count, plural, other {#件}}の書類は{mailbox}にしかありません。保存先を選んでください。保存しておきます。",
-      params: ["count", "mailbox"],
-    },
-    "documents.says.allSaved": {
-      text: "{count, number}件の書類はすべて保存済みです。対応は不要です。",
+      text: "保存する書類が{count, number}件あります",
       params: ["count"],
     },
+    "documents.says.chooseFolder": {
+      text: "保存する書類が{count, number}件あります。フォルダを選んでください。",
+      params: ["count"],
+    },
+    "documents.says.allSaved": { text: "すべて保存済みです", params: [] },
     "documents.says.finding": {
-      text: "読みながら書類を見つけています。いまのところ{count, number}件。保存は読み終えてからです。",
+      text: "これまでに{count, number}件の書類が見つかりました。読み込みが終わるまで保存は待ちます。",
       params: ["count"],
     },
     "documents.says.reading": {
-      text: "書類つきのメール{count, plural, other {#件}}を読んでいます。読み終えたものからここに表示します。",
+      text: "書類付きのメール{count, number}件を読み込んでいます",
       params: ["count"],
     },
-    "documents.says.empty": {
-      text: "まだ書類はありません。書類つきのメールが届くと、ここに表示します。",
-      params: [],
-    },
-    "documents.says.noAccount": { text: "アカウントを接続すると、書類を探します。", params: [] },
-    "documents.says.error": { text: "ドキュメントを読み込めませんでした。", params: [] },
-    "documents.says.saved": {
-      text: "{count, plural, other {#件}}の書類を保存しました。コピーなので、{mailbox}は変わっていません。",
-      params: ["count", "mailbox"],
-    },
+    "documents.says.empty": { text: "書類はまだありません", params: [] },
+    "documents.says.noAccount": { text: "アカウントを接続すると書類を探せます。", params: [] },
+    "documents.says.error": { text: "書類を読み込めませんでした", params: [] },
+    "documents.says.saved": { text: "書類{count, number}件を保存しました。", params: ["count"] },
     "documents.says.savedSome": {
       text: "{saved, number}件を保存しました。{failed, number}件は保存できませんでした。",
       params: ["saved", "failed"],

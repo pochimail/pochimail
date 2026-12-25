@@ -26,7 +26,6 @@ type Options = {
   holdSave?: boolean;
   holdScan?: boolean;
   models?: ModelsStatus;
-  address?: string;
 };
 
 const harness = (opts: Options = {}) => {
@@ -67,7 +66,7 @@ const harness = (opts: Options = {}) => {
         return undefined;
       },
       "accounts.list": () => [
-        { id: "acc-1", provider: "google" as const, displayName: opts.address ?? "a@example.test" },
+        { id: "acc-1", provider: "google" as const, displayName: "a@example.test" },
         { id: "acc-2", provider: "microsoft" as const, displayName: "b@example.test" },
       ],
       "overview.get": () => ({
@@ -144,29 +143,15 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("Setup screen", () => {
-  // Guards: Setup asking for an autonomy mode again (ADR 0021), or losing the address, the rules line or the reading note.
-  it("asks one question with every capability on, names the account and says the app stays usable", async () => {
+  // Guards: Setup asking for an autonomy mode again (ADR 0021), or losing the address.
+  it("asks one question with every capability on", async () => {
     harness();
     const boxes = await screen.findAllByRole("checkbox");
     expect(boxes).toHaveLength(4);
     for (const box of boxes) expect(box.getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText(/Autopilot|Just look|Suggest/)).toBeNull();
     expect(await screen.findByRole("heading", { level: 1, name: "Connected." })).toBeTruthy();
-    expect(
-      screen.getByText("a@example.test is ready. What should I help with?").getAttribute("title"),
-    ).toBe("a@example.test");
     expect(screen.getByRole("group", { name: /What should I help with\?/ })).toBeTruthy();
-    expect(screen.getByText(/No autopilot to choose now/)).toBeTruthy();
-    expect(screen.getByText("You can use the app while I read.")).toBeTruthy();
-  });
-
-  // Guards: a 70-character address that runs out of the masthead instead of wrapping.
-  it("wraps a 70-character address anywhere inside the greeting", async () => {
-    const address = `${"a".repeat(57)}@example.test`;
-    harness({ address });
-    const greeting = await screen.findByTitle(address);
-    expect(address).toHaveLength(70);
-    expect(greeting.className).toContain("wrap-anywhere");
   });
 
   // Guards: step dots hidden from screen readers, so the step list has no label or current step.
@@ -295,7 +280,7 @@ describe("Setup screen", () => {
   });
 
   // Guards: no progress at all while the machine is still being measured (tier unknown), as the macOS runner showed.
-  it("shows the download progress before the tier is known, without a tier line", async () => {
+  it("shows the download progress before the tier is known", async () => {
     harness({
       models: {
         state: "downloading",
@@ -309,9 +294,6 @@ describe("Setup screen", () => {
     });
     const region = await screen.findByRole("status", { name: /brain ready/ });
     expect(region.textContent).toContain("Getting Pochi's brain ready");
-    expect(region.textContent).not.toMatch(
-      /small local model|stronger local model|uses simple rules on this computer/,
-    );
   });
 
   it("shows nothing before sign-in or when the models are ready, and a failed download offers Try again", async () => {
@@ -328,7 +310,6 @@ describe("Setup screen", () => {
     });
     await screen.findByRole("checkbox", { name: "Declutter" });
     expect(screen.queryByText("Getting Pochi's brain ready")).toBeNull();
-    expect(await screen.findByText(/small local model/)).toBeTruthy();
     expect(ready.calls).toEqual([]);
     cleanup();
     const failed = harness({
@@ -345,29 +326,4 @@ describe("Setup screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(failed.calls.join()).toBe("models.retry"));
   });
-
-  // Guards: the weak-machine promise missing on T0, or shown on a machine that runs a model.
-  it.each([
-    ["T0", /uses simple rules on this computer/, /local model/],
-    ["T1", /small local model/, /simple rules/],
-    ["T2", /stronger local model/, /simple rules/],
-  ] as const)(
-    "says in plain words what a %s machine does, and not the others' words",
-    async (tier, shown, hidden) => {
-      harness({
-        models: {
-          state: "ready",
-          tier,
-          failure: null,
-          receivedBytes: 1,
-          totalBytes: 1,
-          etaSeconds: null,
-          models: [],
-        },
-      });
-      await screen.findByRole("checkbox", { name: "Declutter" });
-      await waitFor(() => expect(document.body.textContent).toMatch(shown));
-      expect(document.body.textContent).not.toMatch(hidden);
-    },
-  );
 });

@@ -14,7 +14,6 @@ export function Library({
   accountIds,
   shown,
   issuers,
-  mailbox,
   meanwhile,
   other,
   gone,
@@ -28,7 +27,6 @@ export function Library({
   readonly accountIds: readonly string[];
   readonly shown: DocumentKind | undefined;
   readonly issuers: ReturnType<typeof useDocumentIssuers>;
-  readonly mailbox: string;
   readonly meanwhile: ReactNode;
   readonly other: ReactNode;
   readonly gone: boolean;
@@ -75,7 +73,6 @@ export function Library({
             issuers={issuers.issuers}
             nameOf={nameOf}
             selected={meanwhile === undefined ? current : undefined}
-            mailbox={mailbox}
             reading={meanwhile !== undefined}
             gone={gone}
             failed={issuers.query.isError}
@@ -101,7 +98,6 @@ export function Library({
                   kind={shown}
                   year={issuers.year}
                   destination={kindRow?.destination ?? null}
-                  mailbox={mailbox}
                   saving={saving}
                   gone={gone}
                   onSave={() => onSave(selectionOf(current))}

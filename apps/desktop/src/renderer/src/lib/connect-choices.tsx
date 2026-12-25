@@ -38,7 +38,6 @@ export const WaitingState = ({
           {t("connect.cancel")}
         </Button>
       </div>
-      <p className="m-0 text-ui text-muted-foreground">{t("connect.waiting.detail")}</p>
     </div>
   );
 };

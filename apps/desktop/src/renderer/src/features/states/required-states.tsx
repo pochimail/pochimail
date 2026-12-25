@@ -48,7 +48,6 @@ function NeedsReconnectState({
       role="alert"
       object="mailbox"
       title={t("state.reconnect.title", { provider })}
-      description={t("state.reconnect.body", { provider })}
       action={{ label: t("state.reconnect.action"), onClick: onAction }}
       secondaryAction={{ label: t("state.reconnect.remove"), onClick: onSecondary }}
     />
@@ -80,7 +79,7 @@ function RateLimitState({
       role="status"
       object="plane"
       title={t("state.rateLimit.title", { provider })}
-      description={t("state.rateLimit.body", { provider, minutes })}
+      description={t("state.rateLimit.body", { minutes })}
       action={{ label: t("state.rateLimit.dismiss"), onClick: onAction }}
     />
   );
@@ -93,7 +92,6 @@ function EmptyCategoryState({ onAction }: Handler) {
       role="status"
       object="pigeonholes"
       title={t("state.emptyCategory.title")}
-      description={t("state.emptyCategory.body")}
       action={{ label: t("state.emptyCategory.action"), onClick: onAction }}
     />
   );
@@ -106,7 +104,6 @@ function NothingToDoState({ onAction }: Handler) {
       role="status"
       object="pigeonholes"
       title={t("state.nothingToDo.title")}
-      description={t("state.nothingToDo.body")}
       action={{ label: t("state.nothingToDo.action"), onClick: onAction }}
     />
   );

@@ -11,7 +11,6 @@ import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
 import { documentsStatesMessages } from "./documents-states-messages.ts";
 import { errorMessages } from "./error-messages.ts";
-import { explainMessages } from "./explain-messages.ts";
 import { menuMessages } from "./menu-messages.ts";
 import { type Catalog, entry } from "./messages.ts";
 import { modelsMessages } from "./models-messages.ts";
@@ -56,7 +55,6 @@ export const ja = {
   ...whatsNewMessages.ja,
   ...overviewMailboxMessages.ja,
 
-  ...explainMessages.ja,
   ...menuMessages.ja,
   ...modelsMessages.ja,
   ...aiModelMessages.ja,
@@ -66,51 +64,27 @@ export const ja = {
   "tray.quit": entry("Pochimailを終了", []),
 
   "welcome.headline": entry("こんにちは、Pochiです。", []),
-  "welcome.description": entry(
-    "お使いのメールを、この{device}の中で整理します。まず1つ接続しましょう。あとから追加もできます。",
-    ["device"],
-  ),
+  "welcome.description": entry("アカウントを接続して始めましょう。", []),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
   "onboarding.next.title": entry("このあと", []),
   "onboarding.next.connect": entry("アカウントを接続", []),
-  "onboarding.next.connect.detail": entry("Google のページで", []),
   "onboarding.next.question": entry("質問はひとつ", []),
-  "onboarding.next.question.detail": entry("何を手伝うか。いつでも変更できます", []),
   "onboarding.next.read": entry("メールボックスを読みます", []),
-  "onboarding.next.read.detail": entry("プランが「概要」に表示されます", []),
 
   ...connectMessages.ja,
   ...storageMessages.ja,
   "setup.title": entry("設定", []),
   "setup.connected": entry("接続しました。", []),
-  "setup.ready": entry("{address} の準備ができました。何をお手伝いしましょうか？", ["address"]),
   "setup.capabilities.heading": entry("何をお手伝いしましょうか？", []),
   "setup.capability.catch-what-matters.title": entry("大事なメールを見つける", []),
-  "setup.capability.catch-what-matters.description": entry(
-    "返信を待っている人、期限、重要な送信者をお知らせします。",
-    [],
-  ),
+  "setup.capability.catch-what-matters.description": entry("返信待ちの人と期限", []),
   "setup.capability.declutter.title": entry("整理して減らす", []),
-  "setup.capability.declutter.description": entry(
-    "不要なメールの配信停止とアーカイブを行います。",
-    [],
-  ),
+  "setup.capability.declutter.description": entry("配信停止とアーカイブ", []),
   "setup.capability.organize.title": entry("分類する", []),
-  "setup.capability.organize.description": entry(
-    "メールをカテゴリやトピックに分けて、ラベルとして付けます。",
-    [],
-  ),
+  "setup.capability.organize.description": entry("種類とトピック別のラベル", []),
   "setup.capability.save-documents.title": entry("書類を保存する", []),
-  "setup.capability.save-documents.description": entry(
-    "大切な添付ファイルを見つけて、フォルダーに保存します。",
-    [],
-  ),
+  "setup.capability.save-documents.description": entry("添付ファイルをフォルダに保存", []),
   "setup.capabilities.none": entry("お手伝いすることを1つ以上選んでください。", []),
-  "setup.rules": entry(
-    "複数選べます。あとから設定で変更できます。いま自動操縦を選ぶ必要はありません。パターンに気づいたらルールを提案します。使うかどうかはあなたが決めます。",
-    [],
-  ),
-  "setup.estimate": entry("読み込み中もアプリを使えます。", []),
   "setup.settingsError": entry("選択内容を読み込めませんでした。", []),
   "setup.retry": entry("もう一度試す", []),
   "setup.start": entry("メールボックスを読む", []),
@@ -121,7 +95,6 @@ export const ja = {
   "activity.title": entry("アクティビティ", []),
 
   "settings.title": entry("設定", []),
-  "settings.description": entry("ここにあるものはすべてこのコンピューターに残ります", []),
   "settings.sections": entry("セクション", []),
   ...settingsMessages.ja,
   ...pochimailNotificationMessages.ja,
@@ -131,13 +104,12 @@ export const ja = {
   "nav.cleanUp": entry("整理する", []),
   "switcher.menu": entry("アカウント", []),
   "switcher.all": entry("すべてのアカウント", []),
-  "switcher.allCount": entry("すべてのアカウント · {count, number}", ["count"]),
   "switcher.add": entry("アカウントを追加…", []),
   "switcher.manage": entry("アカウントを管理", []),
   "switcher.state.signedOut": entry("サインアウト済み", []),
-  "switcher.state.reading": entry("読み込み中 · これまで{count, number}通", ["count"]),
+  "switcher.state.reading": entry("{count, number}件を読み込みました", ["count"]),
   "switcher.state.readingStart": entry("読み込み中…", []),
-  "switcher.state.ready": entry("準備完了 · {count, number}通", ["count"]),
+  "switcher.state.ready": entry("メール{count, number}件", ["count"]),
   "switcher.state.unread": entry("まだ読んでいません", []),
   "nav.empty": entry("{name}、空", ["name"]),
   "nav.topics": entry("トピック", []),
@@ -159,56 +131,29 @@ export const ja = {
   "action.backToOverview": entry("概要に戻る", []),
   "storageBar.description": entry("{summary}：{items}", ["summary", "items"]),
   "storageBar.descriptionItem": entry("{label} {size}", ["size", "label"]),
-  "storageBar.itemSeparator": entry("、", []),
-  "storageBar.legendItem": entry("{label} · {size}", ["label", "size"]),
+  "list.separator": entry("、", []),
+  "storageBar.legendItem": entry("{label}、{size}", ["label", "size"]),
   "state.signInCancelled.title": entry("サインインをキャンセルしました", []),
-  "state.signInCancelled.body": entry(
-    "大丈夫です。どのアカウントにもアクセスしていません。準備ができたら、いつでもやり直せます。",
-    [],
-  ),
+  "state.signInCancelled.body": entry("何も接続されていません。", []),
   "state.signInCancelled.retry": entry("もう一度試す", []),
   "state.signInCancelled.other": entry("別のアカウントを選ぶ", []),
   "state.offline.title": entry("オフラインです", []),
-  "state.offline.body": entry(
-    "いつも通りお使いください。オンラインに戻ったら、すぐに同期して承認済みの内容を反映します。",
-    [],
-  ),
+  "state.offline.body": entry("オンラインに戻ると、承認した変更を適用します。", []),
   "state.offline.dismiss": entry("OK", []),
-  "state.reconnect.title": entry("{provider}アカウントにアクセスできなくなりました", ["provider"]),
-  "state.reconnect.body": entry(
-    "{provider}から再度サインインを求められています。整理の状況と設定は安全です。",
-    ["provider"],
-  ),
+  "state.reconnect.title": entry("{provider}にもう一度ログインしてください", ["provider"]),
   "state.reconnect.action": entry("再接続", []),
   "state.reconnect.remove": entry("アカウントを削除", []),
   "state.modelFailed.title": entry("アシスタントのモデルをダウンロードできませんでした", []),
-  "state.modelFailed.body": entry(
-    "再試行する間も、簡単なルールで整理を続けられます。結果の精度は少し下がります。",
-    [],
-  ),
+  "state.modelFailed.body": entry("当面は簡易ルールを使います。", []),
   "state.modelFailed.retry": entry("ダウンロードを再試行", []),
   "state.modelFailed.rules": entry("ルールで続ける", []),
   "state.rateLimit.title": entry("{provider}の制限で処理が遅くなっています", ["provider"]),
-  "state.rateLimit.body": entry(
-    "大きなメールボックスは{provider}の制限に達します。{minutes, plural, other {#分}}後に自動で再開します。",
-    ["provider", "minutes"],
-  ),
+  "state.rateLimit.body": entry("{minutes, number}分後に再開します。", ["minutes"]),
   "state.rateLimit.dismiss": entry("OK", []),
   "state.emptyActivity.title": entry("まだ何もありません", []),
-  "state.emptyActivity.body": entry(
-    "アーカイブ、削除、登録解除をしたときに、取り消せる場合は「元に戻す」と一緒にここに表示されます。",
-    [],
-  ),
+  "state.emptyActivity.body": entry("変更した内容がここに表示されます。", []),
   "state.emptyCategory.title": entry("ここに整理するものはありません", []),
-  "state.emptyCategory.body": entry(
-    "このカテゴリはすでにきれいです。変わったらお知らせします。",
-    [],
-  ),
   "state.emptyCategory.action": entry("概要に戻る", []),
   "state.nothingToDo.title": entry("確認が必要なものはありません", []),
-  "state.nothingToDo.body": entry(
-    "すべて整理済みで、返信を待っている人もいません。変わったらお知らせします。",
-    [],
-  ),
   "state.nothingToDo.action": entry("概要に戻る", []),
 } satisfies Catalog;

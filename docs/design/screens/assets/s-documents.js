@@ -8,29 +8,29 @@
   const iss = (on, mono, name, sub, m, act, tip) => `<div class="iss ${on ? "on" : ""}"><span class="mono">${mono}</span><div class="ell"><b>${name}</b><div class="cap ell">${sub}</div></div>${months(m, tip)}<span class="btn sm" style="justify-self:end">${act}</span><span class="chev">${ICON.chev}</span></div>`;
   const top = (sub, d = dest(), m = {}) => `${mast({ u: "documents", title: "Documents", sub, sayCls: "say-sm", size: 64, ...m })}<div class="pad" style="padding-top:16px"><div class="row" style="justify-content:flex-end">${d}</div>`;
   const monthHead = `<div class="iss" style="padding-top:12px;padding-bottom:0;cursor:default;background:none"><span></span><span></span><div class="months">${MN.map((m, i) => `<span style="white-space:nowrap;overflow:visible">${i % 3 === 0 ? m : ""}</span>`).join("")}</div><span></span><span></span></div>`;
-  const legend = `<div class="row cap wrap" style="gap:14px;margin:14px 0 0"><span><i class="mk s" style="display:inline-block;width:12px;height:8px"></i> saved</span><span><i class="mk g" style="display:inline-block;width:12px;height:8px"></i> only in Gmail</span><span><i class="mk" style="display:inline-block;width:12px;height:8px"></i> none that month</span><span>one mark per month, Jan → Dec</span></div>`;
+  const legend = `<div class="row cap wrap" style="gap:14px;margin:14px 0 0"><span><i class="mk s" style="display:inline-block;width:12px;height:8px"></i> saved</span><span><i class="mk g" style="display:inline-block;width:12px;height:8px"></i> only in email</span><span><i class="mk" style="display:inline-block;width:12px;height:8px"></i> none that month</span><span>one mark per month, Jan → Dec</span></div>`;
   const detail = (o = {}) => `<aside class="detail">
     <div class="row" style="justify-content:space-between;gap:10px"><h2 class="ell">Harbor Energy</h2><span class="cap">harbor-energy.example</span></div>
     <p class="cap" style="margin:4px 0 8px">Newest first.</p>
-    <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · November 2026</b><div class="cap">84 kB · received Nov 12 · only in Gmail</div><div class="row" style="margin-top:6px;gap:6px"><span class="btn sm ghost">Open in Gmail ${ICON.ext}</span></div></div></div>
+    <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · November 2026</b><div class="cap">84 kB · received Nov 12 · only in email</div><div class="row" style="margin-top:6px;gap:6px"><span class="btn sm ghost">Open in Gmail ${ICON.ext}</span></div></div></div>
     <div class="file"><div class="page">${ICON.doc}<span class="ext">PDF</span></div><div><b>Invoice · October 2026</b><div class="cap">79 kB · received Oct 11 · saved</div><div class="row wrap" style="margin-top:6px;gap:6px"><span class="btn sm">Show in folder</span><span class="btn sm ghost">Open in Gmail ${ICON.ext}</span></div></div></div>
     <dl class="kvs"><dt>Saved to</dt><dd>${crumb(o.long ?? ["Finance", "Invoices", "2026"])}</dd><dt>Named</dt><dd class="ell">2026-11-12 Harbor-energy invoice.pdf</dd><dt>Copies</dt><dd>Only this one</dd></dl>
     <div style="margin-top:12px"><span class="btn sm">Save 104</span></div>
     <p class="cap" style="margin:12px 0 0">PDFs are not drawn here, for safety. A saved photo or scan shows its page.</p></aside>`;
   const ROWS = () => `${monthHead}
-    ${iss(true, "HE", "Harbor Energy", "154 documents · 104 only in Gmail", ["s", "s", "g", "s", "g", "s", "s", "g", "s", "s", "g", ""], "Save 104", "March 2026 · 1 invoice · only in Gmail")}
-    ${iss(false, "NT", "Northwind Telecom", "73 documents · 42 only in Gmail", ["g", "s", "s", "g", "s", "g", "s", "s", "g", "s", "s", ""], "Save 42")}
-    ${iss(false, "AW", "Atlas Water", "66 documents · 40 only in Gmail", ["", "", "s", "", "", "g", "", "", "s", "", "", ""], "Save 40")}
-    ${iss(false, "PC", "Pixel Cloud", "62 documents · 46 only in Gmail", ["g", "g", "g", "s", "g", "g", "g", "g", "s", "g", "g", ""], "Save 46")}
-    ${iss(false, "SM", "Summit Mobile", "53 documents · 38 only in Gmail", ["s", "g", "s", "g", "s", "g", "s", "g", "s", "g", "", ""], "Save 38")}`;
-  const main = () => `${top("2,400 found in your email", dest(), { pose: "docs", say: "1,600 are only in Gmail. I’d save each kind to its folder.", acts: `<span class="btn primary">Save all 1,600…</span>` })}
+    ${iss(true, "HE", "Harbor Energy", "154 documents · 104 only in email", ["s", "s", "g", "s", "g", "s", "s", "g", "s", "s", "g", ""], "Save 104", "March 2026 · 1 invoice · only in email")}
+    ${iss(false, "NT", "Northwind Telecom", "73 documents · 42 only in email", ["g", "s", "s", "g", "s", "g", "s", "s", "g", "s", "s", ""], "Save 42")}
+    ${iss(false, "AW", "Atlas Water", "66 documents · 40 only in email", ["", "", "s", "", "", "g", "", "", "s", "", "", ""], "Save 40")}
+    ${iss(false, "PC", "Pixel Cloud", "62 documents · 46 only in email", ["g", "g", "g", "s", "g", "g", "g", "g", "s", "g", "g", ""], "Save 46")}
+    ${iss(false, "SM", "Summit Mobile", "53 documents · 38 only in email", ["s", "g", "s", "g", "s", "g", "s", "g", "s", "g", "", ""], "Save 38")}`;
+  const main = () => `${top("2,400 found in your email", dest(), { pose: "docs", say: "1,600 are only in email.", acts: `<span class="btn primary">Save all 1,600…</span>` })}
     ${kinds("Invoices")}
     <div class="dcols"><section style="min-width:0"><div class="row" style="gap:10px"><h2>Invoices by issuer</h2><span class="seg"><span class="on">2026</span><span>2025</span><span>2024</span></span></div>${ROWS()}${legend}</section>${detail()}</div></div>`;
   const tg = (ic, l, why, n, pick) => `<div class="typeg" style="cursor:default"><span class="glyph ${pick ? "pick" : ""}">${ICON[ic]}</span><div style="min-width:0"><b>${l}</b><div class="cap ell">${why}</div></div><span class="num cap">${n}</span>${pick ? `<span class="btn sm pick">Hide</span>` : "<span></span>"}</div>`;
   const other = () => `${top("2,400 found in your email", dest(), { pose: "idle", say: "198 files I couldn’t name. 112 are small pictures, most likely logos and signatures.", lead: "Hide them and 86 are left, grouped by type so you can decide in a few clicks.", acts: `<span class="btn pick">Hide 112 small pictures</span>` })}${kinds("Other")}
     <div class="dcols"><section><h2>Other, by type</h2>
       ${tg("image", "Small pictures", "Pictures under 50 kB, most likely logos and signatures", "112", true)}${tg("doc", "PDFs", "Not named as an invoice, payslip, ID, contract or ticket", "41")}${tg("image", "Photos and scans", "Larger pictures; a saved one shows in Details", "17")}${tg("sheet", "Spreadsheets", "XLSX, CSV, ODS", "12")}${tg("zip", "Archives", "ZIP, RAR, 7Z", "9")}${tg("doc", "Everything else", "DOCX, TXT, ICS and others", "7")}
-    </section><aside class="detail"><h2>Hidden stays findable</h2><p class="cap" style="margin:6px 0 0">Hidden pictures stay in Gmail. Show them again from this card any time.</p></aside></div></div>`;
+    </section><aside class="detail"><h2>Hidden stays findable</h2><p class="cap" style="margin:6px 0 0">Hidden pictures stay in your email. Show them again here.</p></aside></div></div>`;
   const reading = () => `${top("41 found so far · still reading", dest(), { pose: "reading", say: "I’m finding documents as I read: 41 so far, from 12 issuers." })}
     ${kinds("Invoices", [["doc", "Invoices", 24, 0], ["sheet", "Payslips", 6, 0], ["key", "IDs", 1, 0], ["doc", "Contracts", "…", 0], ["cal", "Tickets", 8, 0], ["doc", "Other", 2, 0]])}
     <div class="dcols"><section><h2>Invoices by issuer</h2>${monthHead}
@@ -48,12 +48,12 @@
     ${kinds("Invoices")}
     <div class="dcols"><section style="min-width:0"><div class="row" style="gap:10px"><h2>Invoices by issuer</h2></div>${ROWS().replaceAll("Save ", "Waiting · ")}${legend}</section>${detail()}</div></div>`;
   const LONGP = ["Shared drives", "Household administration and paperwork", "Finance", "Invoices and receipts from utility companies", "2026"];
-  const extreme = () => `${top("18,240 found in your email", dest(["Shared drives", "…", "Invoices and receipts from utility companies", "2026"]), { pose: "docs", say: "12,904 are only in Gmail.", acts: `<span class="btn primary">Save all 12,904…</span>` })}
+  const extreme = () => `${top("18,240 found in your email", dest(["Shared drives", "…", "Invoices and receipts from utility companies", "2026"]), { pose: "docs", say: "12,904 are only in email.", acts: `<span class="btn primary">Save all 12,904…</span>` })}
     ${kinds("Invoices", [["doc", "Invoices", 10412, 22], ["sheet", "Payslips", 1309, 60], ["key", "IDs", 275, 40], ["doc", "Contracts", 863, 36], ["cal", "Tickets", 2296, 11], ["doc", "Other", 3085, 5]])}
     <div class="dcols"><section style="min-width:0"><div class="row" style="gap:10px"><h2>Invoices by issuer</h2><span class="cap">612 issuers</span></div>${monthHead}
-      ${iss(true, "NE", "Northern Energy and Gas Distribution Company Limited", "1,204 documents · 980 only in Gmail", ["s", "s", "g", "s", "g", "s", "s", "g", "s", "s", "g", "g"], "Save 980")}
-      ${iss(false, "MU", "municipal-services-and-waste-collection.example", "640 documents · 640 only in Gmail", ["g", "g", "g", "g", "g", "g", "g", "g", "g", "g", "g", "g"], "Save 640")}
-      ${iss(false, "HE", "Harbor Energy", "154 documents · 104 only in Gmail", ["s", "s", "g", "s", "g", "s", "s", "g", "s", "s", "g", ""], "Save 104")}
+      ${iss(true, "NE", "Northern Energy and Gas Distribution Company Limited", "1,204 documents · 980 only in email", ["s", "s", "g", "s", "g", "s", "s", "g", "s", "s", "g", "g"], "Save 980")}
+      ${iss(false, "MU", "municipal-services-and-waste-collection.example", "640 documents · 640 only in email", ["g", "g", "g", "g", "g", "g", "g", "g", "g", "g", "g", "g"], "Save 640")}
+      ${iss(false, "HE", "Harbor Energy", "154 documents · 104 only in email", ["s", "s", "g", "s", "g", "s", "s", "g", "s", "s", "g", ""], "Save 104")}
       <p class="cap" style="margin-top:10px">609 more issuers · loads as you scroll</p>${legend}</section>${detail({ long: LONGP })}</div></div>`;
   screen("documents", "Invoices, with an issuer open", "populated", () => shell("documents", main()), { note: "Kinds are tabs: the selected one has a 2 px ink border and ‘Showing’. Marks: solid ink = saved, dashed = only in Gmail, pale = none that month; the legend says it under the list." });
   screen("documents", "Other, by type", "populated", () => shell("documents", other()), { note: "One sage action where Pochi is sure (small pictures); the rest is grouped by type so the bucket reads in a glance. Hide asks first." });

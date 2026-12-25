@@ -243,13 +243,13 @@ describe("app frame", () => {
   it("counts what the Clean up page clears, and both move together as the scan reads", async () => {
     const state = setup("/cleanup");
     const nav = await sidebar();
-    await screen.findByText("Two moves clear 17 emails. The rest stays.");
+    await screen.findByText("17 emails to clear");
     expect(cleanUp(nav).textContent).toBe("Clean up17");
 
     await waitFor(() => expect(state.emitters.length).toBeGreaterThan(0));
     state.mailboxes.a1 = { ...zero, notification: 10, newsletter: 5, promotion: 4 };
     state.progress({ accountId: "a1", phase: "classifying", processed: 4, total: 100 });
-    await screen.findByText("Three moves clear 21 emails. The rest stays.");
+    await screen.findByText("21 emails to clear");
     expect(cleanUp(nav).textContent).toBe("Clean up21");
   });
 
@@ -316,7 +316,7 @@ describe("app frame", () => {
   it("counts the accounts on the switcher and marks each account's provider with a dot, not All accounts (guards missing source marks)", async () => {
     setup();
     await sidebar();
-    await userEvent.click(await screen.findByRole("button", { name: "Account: All accounts · 2" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Account: All accounts" }));
 
     const google = await screen.findByRole("menuitemradio", { name: "ann@example.test" });
     const microsoft = await screen.findByRole("menuitemradio", { name: "ann@work.example.test" });

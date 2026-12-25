@@ -16,7 +16,6 @@ export function IssuerRow({
   issuer,
   name,
   year,
-  mailbox,
   selected,
   reading,
   gone,
@@ -28,7 +27,6 @@ export function IssuerRow({
   readonly issuer: Issuer;
   readonly name: string;
   readonly year: string;
-  readonly mailbox: string;
   readonly selected: boolean;
   readonly reading: boolean;
   readonly gone: boolean;
@@ -59,7 +57,8 @@ export function IssuerRow({
         </span>
         <span className="text-ui text-muted-foreground">
           {t("documents.issuer.meta", { count: issuer.count })}
-          {missing > 0 && ` · ${t("documents.issuer.onlyIn", { count: missing, mailbox })}`}
+          {missing > 0 &&
+            `${t("list.separator")}${t("documents.issuer.onlyIn", { count: missing })}`}
         </span>
       </button>
       <label htmlFor={id} className="relative cursor-pointer @max-compact:hidden">
@@ -69,7 +68,7 @@ export function IssuerRow({
           aria-label={t("documents.months.header", { year })}
         >
           {months.map((month) => {
-            const text = markText(t, locale, year, mailbox, month);
+            const text = markText(t, locale, year, month);
             return (
               <MonthStripMark
                 key={month.month}

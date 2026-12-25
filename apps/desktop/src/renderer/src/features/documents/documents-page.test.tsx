@@ -261,9 +261,7 @@ describe("documents screen", () => {
   // Guards: a second Pochi, a line without its number or reason, or a count the worker did not give.
   it("has one Pochi who says how many are only in Gmail and why he would save them", async () => {
     setup();
-    expect(
-      await screen.findByText("4 documents are only in Gmail. I’d save them where each kind goes."),
-    ).toBeTruthy();
+    expect(await screen.findByText("4 documents to save")).toBeTruthy();
     expect(page().querySelectorAll('[data-slot="pochi-presence"]')).toHaveLength(1);
     expect(screen.getByText("9 documents found in your email")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save all 4" })).toBeTruthy();
@@ -300,14 +298,14 @@ describe("documents screen", () => {
     const harbor = await screen.findByRole("button", {
       name: "Show the details of Harbor Energy",
     });
-    expect(within(harbor).getByText("3 documents · 2 only in Gmail")).toBeTruthy();
+    expect(within(harbor).getByText("3 documents, 2 only in email")).toBeTruthy();
     const strip = screen.getAllByRole("group", { name: "2026 by month" })[0];
     expect(strip).toBeDefined();
     const marks = within(strip as HTMLElement).getAllByRole("img");
     expect(marks).toHaveLength(12);
-    expect(marks[2]?.getAttribute("aria-label")).toBe("March 2026 · 2 documents · 1 only in Gmail");
-    expect(marks[2]?.getAttribute("title")).toBe("March 2026 · 2 documents · 1 only in Gmail");
-    expect(marks[0]?.getAttribute("aria-label")).toBe("January 2026 · nothing");
+    expect(marks[2]?.getAttribute("aria-label")).toBe("March 2026, 2 documents, 1 only in email");
+    expect(marks[2]?.getAttribute("title")).toBe("March 2026, 2 documents, 1 only in email");
+    expect(marks[0]?.getAttribute("aria-label")).toBe("January 2026, nothing");
     expect(screen.getByRole("button", { name: "Save 2 from Harbor Energy" })).toBeTruthy();
     expect(screen.getByText("All saved")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
@@ -329,15 +327,12 @@ describe("documents screen", () => {
     expect(within(dialog).getByText("Save 45 documents to this computer?")).toBeTruthy();
     expect(within(dialog).getByText("/finance")).toBeTruthy();
     expect(within(dialog).getByText("Invoices 34")).toBeTruthy();
-    expect(within(dialog).getByText("Contracts 2 · Tickets 9")).toBeTruthy();
-    expect(within(dialog).getByText(/2026-03-12 Harbor invoice\.pdf/u)).toBeTruthy();
+    expect(within(dialog).getByText("Contracts 2, Tickets 9")).toBeTruthy();
     expect(saves).toEqual([]);
 
     await user.click(within(dialog).getByRole("button", { name: "Save all 45" }));
     expect(saves).toEqual([{ accountIds: ["a1"] }]);
-    expect(
-      await screen.findByText("I saved 4 documents. They are copies: nothing changed in Gmail."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Saved 4 documents.")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -371,7 +366,7 @@ describe("documents screen", () => {
     await user.click(within(types).getByRole("button", { name: "Hide" }));
     expect(hides).toEqual([]);
     const row = await screen.findByRole("dialog", { name: "Hide 3 small pictures?" });
-    expect(within(row).getByText(/Nothing changes in Gmail/u)).toBeTruthy();
+    expect(within(row).getByText(/Nothing changes in your email/u)).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
@@ -415,11 +410,7 @@ describe("documents screen", () => {
         folders: { default: null, kinds: { id: "/ids" } },
       }),
     });
-    expect(
-      await screen.findByText(
-        "5 documents are only in Gmail. Choose where they go and I’ll save them.",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText("5 documents to save. Choose a folder.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Choose folder" }));
     expect(chosen).toEqual([{ kind: null }]);
     await user.click(screen.getByRole("button", { name: "Change the folder for Tickets" }));
@@ -455,10 +446,10 @@ describe("documents screen", () => {
     const user = userEvent.setup();
     setup();
     const details = await screen.findByRole("complementary", { name: "Harbor Energy" });
-    expect(await within(details).findByText("Invoice · November 2026")).toBeTruthy();
-    expect(within(details).getByText("84 kB · received Nov 12 · only in Gmail")).toBeTruthy();
-    expect(within(details).getByText("Invoice · October 2026")).toBeTruthy();
-    expect(within(details).getByText("84 kB · received Oct 11 · saved")).toBeTruthy();
+    expect(await within(details).findByText("Invoice, November 2026")).toBeTruthy();
+    expect(within(details).getByText("84 kB, received Nov 12, only in email")).toBeTruthy();
+    expect(within(details).getByText("Invoice, October 2026")).toBeTruthy();
+    expect(within(details).getByText("84 kB, received Oct 11, saved")).toBeTruthy();
     const fact = (label: string) =>
       within(details).getByText(label).nextElementSibling?.textContent;
     expect(fact("Saved to")).toBe("finance");
@@ -469,7 +460,7 @@ describe("documents screen", () => {
     await user.click(screen.getByRole("button", { name: "Show the details of Atlas Water" }));
     const atlas = await screen.findByRole("complementary", { name: "Atlas Water" });
     await vi.waitFor(() => expect(atlas.querySelector("img")).not.toBeNull());
-    expect(within(atlas).getByText("84 kB · received Mar 2 · saved")).toBeTruthy();
+    expect(within(atlas).getByText("84 kB, received Mar 2, saved")).toBeTruthy();
   });
 
   // Guards: a saved file with no way to it, an unsaved one offering a folder, or a failure that stays silent.
@@ -531,11 +522,7 @@ describe("documents screen", () => {
   // Guards: a mailbox still being read looking empty, or zero announced as news.
   it("says it is reading while no document is counted yet", async () => {
     setup({ kinds: library([], { unread: 1200 }) });
-    expect(
-      await screen.findByText(
-        "I’m reading 1,200 emails with a document. They show up here as I go.",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText("Reading 1,200 emails with a document")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Save all/u })).toBeNull();
     const next = screen.getByRole("region", { name: "When the read ends" });
     expect(within(next).getByText("1,200 emails with a document left")).toBeTruthy();
@@ -571,9 +558,7 @@ describe("documents screen", () => {
   it("waits for the read before any save, and shows where files go meanwhile", async () => {
     setup({ kinds: library([kind("invoice", 3, 1, own("/finance"))], { unread: 1200 }) });
     expect(
-      await screen.findByText(
-        "I’m finding documents as I read: 3 so far. Saving waits until I finish.",
-      ),
+      await screen.findByText("3 documents found so far. Saving waits until I finish."),
     ).toBeTruthy();
     const waits = await screen.findAllByRole("button", { name: "Wait" });
     expect(waits.every((wait) => wait.hasAttribute("disabled"))).toBe(true);
@@ -586,39 +571,22 @@ describe("documents screen", () => {
     ).toBeTruthy();
   });
 
-  // Guards: an Outlook account told, in a row or by Pochi, that its documents are only in Gmail.
-  it("names the account's own provider for documents not saved yet", async () => {
-    setup({ provider: "microsoft" });
-    const harbor = await screen.findByRole("button", {
-      name: "Show the details of Harbor Energy",
-    });
-    expect(within(harbor).getByText("3 documents · 2 only in Outlook")).toBeTruthy();
-    expect(screen.getByText("Only in Outlook")).toBeTruthy();
-    expect(
-      screen.getByText("4 documents are only in Outlook. I’d save them where each kind goes."),
-    ).toBeTruthy();
-  });
-
   it("sleeps when everything is saved and when there is nothing yet", async () => {
     setup({ kinds: library([kind("invoice", 3, 3, own("/finance"))]) });
-    expect(await screen.findByText("All 3 documents are saved. Nothing needs you.")).toBeTruthy();
+    expect(await screen.findByText("All saved")).toBeTruthy();
     expect(page().querySelector('[data-slot="pochi-presence"]')?.getAttribute("data-state")).toBe(
       "sleepy",
     );
     cleanup();
     setup({ kinds: library([]) });
-    expect(
-      await screen.findByText("No documents yet. When an email carries one, I’ll show it here."),
-    ).toBeTruthy();
+    expect(await screen.findByText("No documents yet")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "By issuer" })).toBeNull();
   });
 
   // Guards: a failed read shown as an empty library, or a failed save looking like success.
   it("offers a retry when the counts cannot be read", async () => {
     setup({ failing: true });
-    expect(
-      await screen.findByRole("region", { name: "I could not load your documents." }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Documents didn’t load" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
@@ -630,13 +598,11 @@ describe("documents screen", () => {
       save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
     });
     await user.click(await screen.findByRole("button", { name: "Save 2 from Harbor Energy" }));
-    expect(await screen.findByText("I could not load your documents.")).toBeTruthy();
+    expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Invoices \d/u })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    await vi.waitFor(() =>
-      expect(screen.queryByText("I could not load your documents.")).toBeNull(),
-    );
+    await vi.waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
     expect(screen.getByRole("heading", { name: "By issuer" })).toBeTruthy();
   });
 
@@ -666,9 +632,7 @@ describe("documents screen", () => {
     expect(await screen.findByText("I could not save these documents.")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByText("I saved 4 documents. They are copies: nothing changed in Gmail."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Saved 4 documents.")).toBeTruthy();
     expect(saves.map((save) => save.accountIds)).toEqual([["a1"], ["a1"]]);
   });
 
@@ -677,7 +641,7 @@ describe("documents screen", () => {
     const user = userEvent.setup();
     setup();
     await user.click(await screen.findByRole("button", { name: "Save 2 from Harbor Energy" }));
-    const saved = "I saved 4 documents. They are copies: nothing changed in Gmail.";
+    const saved = "Saved 4 documents.";
     expect(await screen.findByText(saved)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Tickets \d/u }));
     await vi.waitFor(() => expect(screen.queryByText(saved)).toBeNull());
@@ -726,8 +690,6 @@ describe("documents screen", () => {
   // Guards: the screen asking the worker for documents of no account.
   it("asks Pochi to wait for an account when none is connected", async () => {
     setup({ accounts: false });
-    expect(
-      await screen.findByText("Connect an account and I’ll find your documents."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Connect an account to find documents.")).toBeTruthy();
   });
 });

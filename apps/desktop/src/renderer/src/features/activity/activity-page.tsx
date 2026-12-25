@@ -84,7 +84,7 @@ export function ActivityPage() {
   return (
     <main className="@container flex w-full flex-col">
       <Masthead u="activity">
-        <MastheadTitle sub={t("activity.subtitle")}>{t("activity.title")}</MastheadTitle>
+        <MastheadTitle>{t("activity.title")}</MastheadTitle>
       </Masthead>
       <PageBody page="activity">
         {list.isPending && !nothingYet && (

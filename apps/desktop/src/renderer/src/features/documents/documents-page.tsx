@@ -31,7 +31,7 @@ import { useDocuments } from "./use-documents.ts";
 const noteOf = (t: T, summary: ReturnType<typeof summaryOf> | undefined) => {
   if (summary === undefined || summary.count === 0) return undefined;
   const unread = summary.unread > 0 ? [t("documents.unread", { count: summary.unread })] : [];
-  return [t("documents.found", { count: summary.count }), ...unread].join(" · ");
+  return [t("documents.found", { count: summary.count }), ...unread].join(t("list.separator"));
 };
 
 function PochiAction({
@@ -61,7 +61,6 @@ function DocumentsDialogs({
   found,
   confirming,
   hiding,
-  mailbox,
   onClose,
   t,
 }: {
@@ -72,7 +71,6 @@ function DocumentsDialogs({
   readonly found: Kinds | undefined;
   readonly confirming: boolean;
   readonly hiding: boolean;
-  readonly mailbox: string;
   readonly onClose: () => void;
   readonly t: T;
 }) {
@@ -84,7 +82,6 @@ function DocumentsDialogs({
         groups={saveGroups(found.kinds)}
         count={summaryOf(found).unsaved}
         hidden={types?.hidden ?? 0}
-        mailbox={mailbox}
         device={device}
         saving={d.save.isPending}
         onSave={() => d.save.mutate({}, { onSettled: onClose })}
@@ -97,7 +94,6 @@ function DocumentsDialogs({
     return (
       <HideDialog
         count={types?.counts["small-picture"] ?? 0}
-        mailbox={mailbox}
         hiding={d.hide.isPending}
         onHide={() => d.hide.mutate(undefined, { onSettled: onClose })}
         onCancel={onClose}
@@ -115,8 +111,6 @@ export function DocumentsPage() {
   const [confirming, setConfirming] = useState(false);
   const [hiding, setHiding] = useState(false);
 
-  const mailbox =
-    d.provider === undefined ? t("documents.mailbox.any") : t(`accounts.provider.${d.provider}`);
   const found = d.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
   const status = loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError });
@@ -155,7 +149,7 @@ export function DocumentsPage() {
         title={t("documents.title")}
         note={noteOf(t, summary)}
         pose={pochi.state}
-        says={saysText(t, pochi.says, mailbox)}
+        says={saysText(t, pochi.says)}
         lead={leadText(t, pochi.says)}
       >
         {pochi.action === "none" ? undefined : (
@@ -181,7 +175,6 @@ export function DocumentsPage() {
             accountIds={d.accountIds}
             shown={shown}
             issuers={issuers}
-            mailbox={mailbox}
             meanwhile={
               meanwhile ? (
                 <aside aria-labelledby="meanwhile-title" className="flex min-w-0 flex-col gap-3">
@@ -195,7 +188,7 @@ export function DocumentsPage() {
                 </aside>
               ) : undefined
             }
-            other={<OtherArea shown={shown} d={d} mailbox={mailbox} onHide={on.hide} t={t} />}
+            other={<OtherArea shown={shown} d={d} onHide={on.hide} t={t} />}
             gone={found.unreachable !== null}
             saving={d.save.isPending}
             onScope={scope}
@@ -210,7 +203,6 @@ export function DocumentsPage() {
         found={found}
         confirming={confirming}
         hiding={hiding}
-        mailbox={mailbox}
         onClose={() => {
           setConfirming(false);
           setHiding(false);

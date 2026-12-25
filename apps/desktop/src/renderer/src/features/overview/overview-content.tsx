@@ -1,5 +1,4 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
@@ -10,7 +9,7 @@ import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-mo
 import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "#renderer/lib/whats-new.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
-import { AlongsideAccounts, AlongsideNext } from "./alongside.tsx";
+import { AlongsideAccounts } from "./alongside.tsx";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { canGoSize, ledgerFigures, ledgerRows } from "./mailbox-view.ts";
@@ -35,14 +34,10 @@ function NewFigure({
   readonly locale: string;
 }) {
   const busiest = busiestType(news);
-  const people = news.types.personal ?? 0;
   const figure = (
     <>
       <GlanceValue>{news.total.toLocaleString(locale)}</GlanceValue>
-      <GlanceCaption>
-        {t("overview.glance.new")}
-        {people > 0 && ` · ${t("overview.glance.people", { count: people })}`}
-      </GlanceCaption>
+      <GlanceCaption>{t("overview.glance.new")}</GlanceCaption>
     </>
   );
   return (
@@ -85,34 +80,6 @@ function DocumentsFigure({
   );
 }
 
-function ReadNext({ t }: { readonly t: T }) {
-  return (
-    <NextUp title={t("overview.next.title")}>
-      <NextUpStep
-        object="pigeonholes"
-        state="now"
-        title={
-          <>
-            {t("overview.next.plan.title")}
-            <NextUpNow>{t("overview.next.now")}</NextUpNow>
-          </>
-        }
-        description={t("overview.next.plan.body")}
-      />
-      <NextUpStep
-        object="tray"
-        title={t("overview.next.waiting.title")}
-        description={t("overview.next.waiting.body")}
-      />
-      <NextUpStep
-        object="folder"
-        title={t("overview.next.documents.title")}
-        description={t("overview.next.documents.body")}
-      />
-    </NextUp>
-  );
-}
-
 export function OverviewContent({
   today,
   data,
@@ -120,7 +87,6 @@ export function OverviewContent({
   accountIds,
   loaded,
   sorted,
-  scope,
   found,
   alongside,
   onOpen,
@@ -132,7 +98,6 @@ export function OverviewContent({
   readonly accountIds: readonly string[];
   readonly loaded: boolean;
   readonly sorted: number;
-  readonly scope: string;
   readonly found: readonly Move[];
   readonly alongside: Alongside | undefined;
   readonly onOpen: (item: PlanItem) => void;
@@ -186,8 +151,6 @@ export function OverviewContent({
           {today.items.length > 0 && (
             <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
           )}
-          {reading && <ReadNext t={t} />}
-          {alongside !== undefined && <AlongsideNext alongside={alongside} t={t} />}
           {quiet && (
             <>
               <ReadSlot
@@ -200,17 +163,11 @@ export function OverviewContent({
                 size="panel"
                 object="pigeonholes"
                 title={t("overview.plan.quiet.title")}
-                description={t("overview.plan.quiet.body")}
               />
             </>
           )}
           {!quiet && !reading && today.items.length === 0 && (
-            <EmptyState
-              size="panel"
-              object="pigeonholes"
-              title={t("overview.plan.rest.title")}
-              description={t("overview.plan.rest.body")}
-            />
+            <EmptyState size="panel" object="pigeonholes" title={t("overview.plan.rest.title")} />
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
@@ -225,7 +182,6 @@ export function OverviewContent({
                   figures={ledgerFigures(data, found, rows)}
                   rows={rows}
                   fresh={news?.types ?? {}}
-                  scope={scope}
                   t={t}
                   locale={locale}
                 />

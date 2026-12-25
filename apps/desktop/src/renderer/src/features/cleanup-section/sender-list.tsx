@@ -4,7 +4,6 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
-import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
@@ -37,10 +36,9 @@ function details(row: SectionRow, t: T, account: string | undefined): string {
     row.confidence === "protected" ? t("review.row.protected") : "",
     t("review.row.emails", { count: row.emails }),
     row.opened > 0 ? t("section.row.opened", { count: row.opened }) : t("section.row.neverOpened"),
-    row.sizeBytes === null ? "" : sizeLabel(row.sizeBytes, t),
   ]
     .filter((part) => part !== "")
-    .join(" · ");
+    .join(t("list.separator"));
 }
 
 function PickButton({
@@ -146,7 +144,6 @@ function SenderRow({
           )}
           <span className="flex min-w-0 gap-1 text-caption text-muted-foreground">
             <span className="min-w-0 truncate">{details(row, t, account)}</span>
-            <span>·</span>
             <span className="shrink-0">
               {new Date(row.lastAt).toLocaleDateString(locale, { dateStyle: "medium" })}
             </span>

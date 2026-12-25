@@ -39,7 +39,7 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
     <Row>
       {signedOut ? <SignedOutGlyph /> : <AccountGlyph provider={account.provider} />}
       <AccountText address={account.displayName}>
-        {signedOut ? t("accounts.needsReauth", { provider }) : provider}
+        {signedOut ? t("accounts.needsReauth") : undefined}
       </AccountText>
       <AccountActions>
         {signedOut && (

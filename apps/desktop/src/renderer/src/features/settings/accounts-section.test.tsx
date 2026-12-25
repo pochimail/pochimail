@@ -102,9 +102,9 @@ describe("Settings › Accounts", () => {
   it("lists one row per account and removes only the chosen one after saying what happens (guards a removal without consent or of the wrong account)", async () => {
     const app = setup([ANN, BOB]);
     const dialog = await confirmRemoval("ann@example.test");
-    expect(dialog.getByText(/revoke my access at Gmail/)).toBeTruthy();
-    expect(dialog.getByText(/delete what Pochimail keeps/)).toBeTruthy();
-    expect(dialog.getByText(/mailbox and your saved documents aren’t touched/)).toBeTruthy();
+    expect(dialog.getByText(/Pochimail revokes its access/)).toBeTruthy();
+    expect(dialog.getByText(/deletes what it kept for this account/)).toBeTruthy();
+    expect(dialog.getByText(/email and saved files stay/)).toBeTruthy();
     expect(app.remove).not.toHaveBeenCalled();
 
     await userEvent.click(dialog.getByRole("button", { name: "Remove account" }));
@@ -113,7 +113,7 @@ describe("Settings › Accounts", () => {
     const section = await accountsSection();
     await waitFor(() => expect(section.queryByText("ann@example.test")).toBeNull());
     expect(section.getByText("bob@example.test")).toBeTruthy();
-    expect(await screen.findByText("I removed ann@example.test.")).toBeTruthy();
+    expect(await screen.findByText("Removed ann@example.test.")).toBeTruthy();
   });
 
   it("says the provider may still list Pochimail when it could not be told (guards a false 'revoked')", async () => {
@@ -158,7 +158,7 @@ describe("Settings › Accounts", () => {
       await section.findByRole("button", { name: "Reconnect: bob@example.test" }),
     ).toBeTruthy();
     expect(section.getAllByRole("button", { name: /Reconnect/ })).toHaveLength(1);
-    expect(section.getByText(/needs you to sign in again/)).toBeTruthy();
+    expect(section.getByText("Signed out")).toBeTruthy();
   });
 
   it("puts Reconnect before Remove on a signed-out account (guards Remove as the first way out)", async () => {

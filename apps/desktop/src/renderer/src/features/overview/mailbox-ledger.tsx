@@ -46,14 +46,12 @@ export function MailboxLedger({
   figures,
   rows,
   fresh,
-  scope,
   t,
   locale,
 }: {
   readonly figures: LedgerFigures;
   readonly rows: readonly Row[];
   readonly fresh: Readonly<Partial<Record<EmailType, number>>>;
-  readonly scope: string;
   readonly t: T;
   readonly locale: UserLocale;
 }) {
@@ -64,7 +62,7 @@ export function MailboxLedger({
           {t("overview.mailbox.title")}
         </h2>
         <p className="m-0 min-w-0 truncate text-caption text-muted-foreground">
-          {t("overview.mailbox.scope", { count: figures.emails, scope })}
+          {t("overview.mailbox.scope", { count: figures.emails })}
         </p>
       </div>
       {figures.size > 0 && <SpaceLine figures={figures} t={t} />}
@@ -123,7 +121,6 @@ export function MailboxLedger({
           );
         })}
       </ul>
-      <p className="m-0 text-caption text-muted-foreground">{t("overview.mailbox.types.lines")}</p>
     </section>
   );
 }
