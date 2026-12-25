@@ -1,8 +1,7 @@
-import { buttonVariants } from "@pochimail/ui/components/button";
 import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type ActPattern, ActSwatch } from "@pochimail/ui/components/space-bar";
-import { cn } from "@pochimail/ui/lib/utils";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 export function MoveRow({
@@ -20,7 +19,7 @@ export function MoveRow({
     <li
       data-slot="move-row"
       className={cn(
-        "relative grid cursor-pointer grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-0.5 overflow-hidden rounded-xl border py-3.5 pr-4 pl-5 shadow-(--lift) has-[:disabled]:shadow-none focus-within:ring-2 focus-within:ring-ring hover:bg-accent @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]",
+        "relative grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-0.5 overflow-hidden rounded-xl border py-3.5 pr-4 pl-5 has-[a,button:enabled]:shadow-(--lift) has-[a,button:enabled]:hover:bg-accent @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]",
         className,
       )}
     >
@@ -80,10 +79,11 @@ export function MoveFigure({
   );
 }
 
-export const waitingMoveClass = "border-dashed border-ink-3 shadow-none";
+export const waitingMoveClass = "border-dashed border-ink-3 has-[a,button:enabled]:shadow-none";
 
 export const moveActionClass = (suggested: boolean) =>
   cn(
-    buttonVariants({ variant: suggested ? "pick" : "secondary", size: "sm" }),
-    "col-start-3 row-span-2 row-start-1 @tablet:col-start-4 focus-visible:ring-0 focus-visible:ring-offset-0 static after:absolute after:inset-0 after:h-auto after:w-auto after:min-w-0 after:translate-none after:content-['']",
+    "col-start-3 row-span-2 row-start-1 flex items-center gap-1 justify-self-end text-ui font-semibold after:rounded-xl disabled:font-medium disabled:text-muted-foreground @tablet:col-start-4",
+    suggested && "text-pick-ink",
+    ROW_ACTION,
   );

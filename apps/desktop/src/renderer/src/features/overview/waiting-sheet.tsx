@@ -11,6 +11,8 @@ import {
 } from "@pochimail/ui/components/sheet";
 import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
+import { useId } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
@@ -39,35 +41,53 @@ export function SenderRow({
   const name = row.domain ?? t("waiting.noDomain");
   const domain = row.domain;
   const gmail = account?.provider === "google" ? account.displayName : undefined;
+  const countId = useId();
+  const ageId = useId();
+  const open =
+    gmail === undefined || domain === null
+      ? undefined
+      : () =>
+          void window.pochimail.openGmailSearch({ account: gmail, domain }).catch((error) => {
+            logFailure("gmail.open", error);
+            toast.error(t("section.panel.gmailFailed"));
+          });
+  const text = (
+    <>
+      <span className="truncate font-semibold">{name}</span>
+      <span id={countId} className="truncate text-muted-foreground">
+        {showAccount && account !== undefined && `${account.displayName}${t("list.separator")}`}
+        {t("review.row.emails", { count: row.emails })}
+      </span>
+    </>
+  );
   return (
-    <li className="flex min-h-12 items-center gap-3 py-2">
+    <li
+      className={cn(
+        "relative flex min-h-12 items-center gap-3 px-2 py-2",
+        open !== undefined && "hover:bg-accent",
+      )}
+    >
       <Monogram issuer={name} />
-      <p className="m-0 flex min-w-0 flex-1 flex-col text-ui">
-        <span className="truncate font-semibold">{name}</span>
-        <span className="truncate text-muted-foreground">
-          {showAccount && account !== undefined && `${account.displayName}${t("list.separator")}`}
-          {t("review.row.emails", { count: row.emails })}
-        </span>
-      </p>
-      <span className="shrink-0 text-ui text-muted-foreground tabular-nums">
+      {open === undefined ? (
+        <span className="flex min-w-0 flex-1 flex-col text-ui">{text}</span>
+      ) : (
+        <button
+          type="button"
+          aria-label={t("waiting.open", { domain: name })}
+          aria-describedby={`${countId} ${ageId}`}
+          onClick={open}
+          className={cn("flex min-w-0 flex-1 flex-col text-left text-ui", ROW_ACTION)}
+        >
+          {text}
+        </button>
+      )}
+      <span id={ageId} className="shrink-0 text-ui text-muted-foreground tabular-nums">
         {t(age.unit === "days" ? "waiting.age.days" : "waiting.age.hours", { count: age.count })}
       </span>
-      {gmail !== undefined && domain !== null ? (
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={t("waiting.open", { domain })}
-          onClick={() =>
-            void window.pochimail.openGmailSearch({ account: gmail, domain }).catch((error) => {
-              logFailure("gmail.open", error);
-              toast.error(t("section.panel.gmailFailed"));
-            })
-          }
-        >
-          <Icon name="ext" className="size-4" />
-        </Button>
+      {open === undefined ? (
+        <span aria-hidden="true" className="size-4 shrink-0" />
       ) : (
-        <span aria-hidden="true" className="size-8 shrink-0" />
+        <Icon name="ext" className="size-4 text-ink-2" />
       )}
     </li>
   );

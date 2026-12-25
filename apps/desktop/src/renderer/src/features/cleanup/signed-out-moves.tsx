@@ -1,3 +1,4 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -18,6 +19,7 @@ export function SignedOutMoves({ t }: { readonly t: T }) {
         className={moveActionClass(false)}
       >
         {t("cleanup.signedOut.action")}
+        <Icon name="chev" className="size-4" />
       </button>
     </MoveRow>
   ));

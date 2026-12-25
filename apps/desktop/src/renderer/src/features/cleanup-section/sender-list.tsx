@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -57,7 +57,7 @@ function PickButton({
       aria-label={label}
       onClick={onPick}
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-bar border border-ink-3",
+        "relative z-10 flex size-5 shrink-0 items-center justify-center rounded-bar border border-ink-3",
         picked && "border-pick bg-pick-soft text-pick-ink",
       )}
     >
@@ -119,7 +119,12 @@ function SenderRow({
       data-focused={focused ? "true" : undefined}
       className="border-b data-[focused=true]:bg-accent"
     >
-      <div className="flex min-w-0 items-center gap-3 px-2 py-3">
+      <div
+        className={cn(
+          "relative flex min-w-0 items-center gap-3 px-2 py-3",
+          controls && "hover:bg-accent",
+        )}
+      >
         {controls && (
           <PickButton
             picked={decision !== null}
@@ -133,9 +138,12 @@ function SenderRow({
               type="button"
               aria-current={controls.opened === key ? "true" : undefined}
               onClick={() => controls.onOpen(row)}
-              className="min-w-0 truncate text-left text-ui font-semibold hover:underline aria-current:underline"
+              className={cn(
+                "min-w-0 text-left text-ui font-semibold aria-current:underline",
+                ROW_ACTION,
+              )}
             >
-              {name ?? <NamePending />}
+              <span className="block truncate">{name ?? <NamePending />}</span>
             </button>
           ) : (
             <span className="min-w-0 truncate text-ui font-semibold">
@@ -160,6 +168,7 @@ function SenderRow({
             t={t}
           />
         )}
+        {controls && <Icon name="chev" className="size-4 text-muted-foreground" />}
       </div>
       {controls?.confirming === key && <ProtectedConfirm row={row} controls={controls} t={t} />}
     </li>

@@ -1,9 +1,11 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
+import { Icon } from "@pochimail/ui/components/icon";
 import { LedgerRow } from "@pochimail/ui/components/ledger-row";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import { Sparkline } from "@pochimail/ui/components/sparkline";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
@@ -73,9 +75,7 @@ export function MailboxLedger({
             <LedgerRow
               key={row.type}
               className={
-                isCleanupType(row.type)
-                  ? "relative rounded-sm focus-within:ring-2 focus-within:ring-ring hover:bg-accent"
-                  : undefined
+                isCleanupType(row.type) ? "relative rounded-sm hover:bg-accent" : undefined
               }
               locale={locale}
               count={row.emails}
@@ -86,7 +86,7 @@ export function MailboxLedger({
                       to="/type/$typeId"
                       params={{ typeId: row.type }}
                       search={carryAccount}
-                      className="font-normal outline-none after:absolute after:inset-0 after:content-['']"
+                      className={cn("font-normal", ROW_ACTION)}
                     >
                       {name}
                     </Link>
@@ -101,21 +101,28 @@ export function MailboxLedger({
                 </>
               }
               trend={
-                row.trend.length > 1 ? (
-                  <Sparkline
-                    className="w-18"
-                    data={row.trend.map((point) => ({
-                      id: point.month,
-                      label: monthLabel(point.month, locale),
-                      value: point.value,
-                      valueLabel: t("overview.email.count", { count: point.value }),
-                    }))}
-                  >
-                    {t("overview.mailbox.types.trend", { type: name })}
-                  </Sparkline>
-                ) : (
-                  <span aria-hidden="true" className="block w-18" />
-                )
+                <span className="flex items-center gap-2">
+                  {row.trend.length > 1 ? (
+                    <Sparkline
+                      className="w-18"
+                      data={row.trend.map((point) => ({
+                        id: point.month,
+                        label: monthLabel(point.month, locale),
+                        value: point.value,
+                        valueLabel: t("overview.email.count", { count: point.value }),
+                      }))}
+                    >
+                      {t("overview.mailbox.types.trend", { type: name })}
+                    </Sparkline>
+                  ) : (
+                    <span aria-hidden="true" className="block w-18" />
+                  )}
+                  {isCleanupType(row.type) ? (
+                    <Icon name="chev" className="size-4 text-muted-foreground" />
+                  ) : (
+                    <span aria-hidden="true" className="block size-4" />
+                  )}
+                </span>
               }
             />
           );
