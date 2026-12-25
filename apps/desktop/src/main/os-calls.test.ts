@@ -26,6 +26,7 @@ const setup = (folders: string[] = []) => {
     chooseFolder: vi.fn(async () => "/Users/me/Exports"),
     isAppUrl: (url: string) => url.startsWith("file:///app/"),
     scope: () => ({ folders, gmailAccounts: ["owner@example.test"] }),
+    eraseEverything: vi.fn(),
   } satisfies OsCallDeps;
   registerOsCalls(deps);
   const app = { senderFrame: { url: "file:///app/index.html" } } as never;

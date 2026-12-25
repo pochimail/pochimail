@@ -1,8 +1,10 @@
 import { closeSync, fsyncSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
 
+export const tempPathFor = (path: string): string => `${path}.tmp`;
+
 export const writeFileAtomic = (path: string, data: string | Buffer, mode = 0o600): void => {
-  const temp = `${path}.tmp`;
+  const temp = tempPathFor(path);
   rmSync(temp, { force: true });
   const fd = openSync(temp, "wx", mode);
   try {

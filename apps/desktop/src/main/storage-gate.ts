@@ -27,6 +27,12 @@ import {
   type PassphraseChoice,
 } from "./storage-passphrase.ts";
 
+export const STORAGE_FILES = {
+  choice: "storage-protection.json",
+  keychainKey: "db.key",
+  plainKey: "db.key.plain",
+} as const;
+
 type DatabaseKey = Result<Buffer | undefined, DatabaseKeyError>;
 type State =
   | { kind: "choose" }
@@ -43,9 +49,9 @@ export type StorageGateOptions = {
 
 export const createStorageGate = (options: StorageGateOptions) => {
   const { vault, platform, databaseFile, logger } = options;
-  const choiceFile = join(options.directory, "storage-protection.json");
-  const keychainKeyFile = join(options.directory, "db.key");
-  const plainKeyFile = join(options.directory, "db.key.plain");
+  const choiceFile = join(options.directory, STORAGE_FILES.choice);
+  const keychainKeyFile = join(options.directory, STORAGE_FILES.keychainKey);
+  const plainKeyFile = join(options.directory, STORAGE_FILES.plainKey);
 
   const decide = async (): Promise<State> => {
     const choice = readStorageChoice(choiceFile);

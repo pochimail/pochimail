@@ -6,6 +6,7 @@ export const osChannels = {
   chooseFolder: "os:choose-folder",
   openGmailSearch: "os:open-gmail-search",
   openGmailMessage: "os:open-gmail-message",
+  eraseEverything: "os:erase-everything",
 } as const;
 
 const mailAppSchemes = new Set(["mailto:", "message:"]);

@@ -25,14 +25,18 @@ export const focusOrCreateWindow = (
   window.focus();
 };
 
-export const holdSingleInstanceLock = (
+export const holdSingleInstanceLock = (app: SingleInstanceApp): boolean => {
+  if (app.requestSingleInstanceLock()) return true;
+  app.quit();
+  return false;
+};
+
+export const onSecondLaunch = async (
   app: SingleInstanceApp,
+  ready: Promise<boolean>,
   openOrFocus: () => void,
-): boolean => {
-  if (!app.requestSingleInstanceLock()) {
-    app.quit();
-    return false;
-  }
+): Promise<boolean> => {
+  if (!(await ready)) return false;
   app.on("second-instance", openOrFocus);
   return true;
 };

@@ -10,6 +10,7 @@ import { AiModelSection } from "./ai-model-section.tsx";
 import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";
 import { DocumentsSection } from "./documents-section.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
+import { PrivacySection } from "./privacy-section.tsx";
 import { SettingsColumns, SettingsNav, SettingsNavItem } from "./settings-nav.tsx";
 
 export function SettingsPage({ children }: { children?: ReactNode }) {
@@ -49,6 +50,10 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
               <Icon name="sun" />
               {t("settings.appearance")}
             </SettingsNavItem>
+            <SettingsNavItem target="settings-privacy">
+              <Icon name="lock" />
+              {t("settings.privacy")}
+            </SettingsNavItem>
             <SettingsNavItem
               target="settings-updates"
               className="hidden group-has-[#settings-updates]/settings:block"
@@ -76,6 +81,7 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
                 <LanguageDropdown />
               </li>
             </SettingsSection>
+            <PrivacySection />
             {children}
           </div>
         </SettingsColumns>

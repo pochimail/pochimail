@@ -17,6 +17,7 @@ export type OsCallDeps = {
   chooseFolder: () => Promise<string | null>;
   isAppUrl: (url: string) => boolean;
   scope: () => OsScope;
+  eraseEverything: () => void;
 };
 
 export const registerOsCalls = (deps: OsCallDeps): void => {
@@ -54,5 +55,9 @@ export const registerOsCalls = (deps: OsCallDeps): void => {
   deps.ipc.handle(
     osChannels.chooseFolder,
     guarded(async () => chosenFolderSchema.parse(await deps.chooseFolder())),
+  );
+  deps.ipc.handle(
+    osChannels.eraseEverything,
+    guarded(() => deps.eraseEverything()),
   );
 };

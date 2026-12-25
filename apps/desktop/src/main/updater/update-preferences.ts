@@ -3,6 +3,8 @@ import { z } from "zod";
 import { writeFileAtomic } from "#main/atomic-write.ts";
 import { versionSchema } from "#shared/update-calls.ts";
 
+export const UPDATE_PREFERENCES_FILE = "update-preferences.json";
+
 export type UpdatePrefs = {
   readonly autoCheck: boolean;
   readonly dismissedVersion: string | null;

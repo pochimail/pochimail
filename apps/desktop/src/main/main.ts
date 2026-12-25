@@ -26,10 +26,11 @@ import { appMenuTemplate } from "./app-menu.ts";
 import { sendBackOnSwipe } from "./back-swipe.ts";
 import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
+import { finishPendingErase, restartToErase } from "./erase-local-data.ts";
 import { hostEnvironments } from "./host-env.ts";
 import { registerOsCalls } from "./os-calls.ts";
 import { createOsScope } from "./os-scope.ts";
-import { createSecretVault, type SecretVault } from "./secret-vault.ts";
+import { createSecretVault, SECRETS_FILE, type SecretVault } from "./secret-vault.ts";
 import {
   hardenWebContents,
   isAppUrl,
@@ -37,7 +38,7 @@ import {
   sessionEgress,
   webPreferences,
 } from "./security.ts";
-import { focusOrCreateWindow, holdSingleInstanceLock } from "./single-instance.ts";
+import { focusOrCreateWindow, holdSingleInstanceLock, onSecondLaunch } from "./single-instance.ts";
 import { smokeRuntimes } from "./smoke-runtimes.ts";
 import { smokeStorage } from "./smoke-storage.ts";
 import { registerStorageCalls } from "./storage-calls.ts";
@@ -87,7 +88,7 @@ let secretVault: SecretVault | undefined;
 const processSecretVault = (): SecretVault => {
   secretVault ??= createSecretVault({
     vault: e2eVaultOr(safeStorage),
-    file: join(app.getPath("userData"), "secrets.json"),
+    file: join(app.getPath("userData"), SECRETS_FILE),
     platform: process.platform,
     passphraseKey: () => processStorageGate().passphraseKey(),
     logger,
@@ -219,10 +220,12 @@ const openScreen = (screen: NotificationScreen): void => {
   if (contents?.isLoading()) contents.once("did-finish-load", send);
   else send();
 };
-const holdsLock = holdSingleInstanceLock(app, openOrFocus);
+const holdsLock = holdSingleInstanceLock(app);
 
 if (holdsLock)
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    const erased = finishPendingErase({ app, dialog, browser: session.defaultSession, logger });
+    if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
       app.dock?.setIcon(nativeImage.createFromPath(devIconPath));
@@ -234,6 +237,7 @@ if (holdsLock)
       chooseFolder,
       isAppUrl: appUrl,
       scope: osScope.current,
+      eraseEverything: () => restartToErase(app, process.env.APPIMAGE),
     });
     registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), isAppUrl: appUrl });
     registerWindowChrome({ ipc: ipcMain, isAppUrl: appUrl, platform: process.platform, windows });

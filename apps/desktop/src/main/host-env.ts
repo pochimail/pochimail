@@ -2,6 +2,8 @@ import { join } from "node:path";
 import { type DemoScale, demoSwitches } from "#shared/demo.ts";
 import { e2eSeamEnv } from "#shared/e2e-seam.ts";
 
+export const MODELS_DIR = "models";
+
 const SYSTEM_ENV = [
   "PATH",
   "HOME",
@@ -36,7 +38,7 @@ export const hostEnvironments = (
     ...pick(env, SYSTEM_ENV),
     ...demoSwitches(demo, env),
     ...(demo === undefined && userData !== undefined
-      ? { POCHIMAIL_MODELS_DIR: join(userData, "models") }
+      ? { POCHIMAIL_MODELS_DIR: join(userData, MODELS_DIR) }
       : {}),
     ...e2eSeamEnv(env),
   };
