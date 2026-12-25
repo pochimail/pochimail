@@ -4,6 +4,7 @@ import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Move } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
@@ -112,6 +113,7 @@ export function OverviewContent({
   const quiet = today.line.kind === "quiet";
   const reading = READING.has(today.line.kind);
   const week = useWeekQuery(account, quiet);
+  const nothingFoundYet = reading && today.items.length === 0;
   const rows =
     mailbox.data === undefined || counts.data === undefined
       ? undefined
@@ -146,56 +148,60 @@ export function OverviewContent({
         </GlanceItem>
         <DocumentsFigure moves={moves} t={t} locale={locale} />
       </GlanceLine>
-      <div className="grid items-start gap-x-10 gap-y-6.5 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
-        <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
-          {today.items.length > 0 && (
-            <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
-          )}
-          {quiet && (
-            <>
-              <ReadSlot
-                ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}
-                failed={week.isError}
-                retry={() => void week.refetch()}
-                t={t}
-              />
-              <EmptyState
-                size="panel"
-                object="pigeonholes"
-                title={t("overview.plan.quiet.title")}
-              />
-            </>
-          )}
-          {!quiet && !reading && today.items.length === 0 && (
-            <EmptyState size="panel" object="pigeonholes" title={t("overview.plan.rest.title")} />
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
-          <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} t={t} />
-          {alongside !== undefined && <AlongsideAccounts t={t} />}
-        </div>
-        <div className="min-w-0 [grid-area:mail]">
-          <ReadSlot
-            ready={
-              rows && (
-                <MailboxLedger
-                  figures={ledgerFigures(data, found, rows)}
-                  rows={rows}
-                  fresh={news?.types ?? {}}
+      {nothingFoundYet ? (
+        <ResultsPreview className="min-h-[max(--spacing(52),calc(100vh---spacing(96)))]" />
+      ) : (
+        <div className="grid items-start gap-x-10 gap-y-6.5 [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
+          <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
+            {today.items.length > 0 && (
+              <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
+            )}
+            {quiet && (
+              <>
+                <ReadSlot
+                  ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}
+                  failed={week.isError}
+                  retry={() => void week.refetch()}
                   t={t}
-                  locale={locale}
                 />
-              )
-            }
-            failed={mailbox.isError || counts.isError}
-            retry={() => {
-              void mailbox.refetch();
-              void counts.refetch();
-            }}
-            t={t}
-          />
+                <EmptyState
+                  size="panel"
+                  object="pigeonholes"
+                  title={t("overview.plan.quiet.title")}
+                />
+              </>
+            )}
+            {!quiet && today.items.length === 0 && (
+              <EmptyState size="panel" object="pigeonholes" title={t("overview.plan.rest.title")} />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
+            <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} t={t} />
+            {alongside !== undefined && <AlongsideAccounts t={t} />}
+          </div>
+          <div className="min-w-0 [grid-area:mail]">
+            <ReadSlot
+              ready={
+                rows && (
+                  <MailboxLedger
+                    figures={ledgerFigures(data, found, rows)}
+                    rows={rows}
+                    fresh={news?.types ?? {}}
+                    t={t}
+                    locale={locale}
+                  />
+                )
+              }
+              failed={mailbox.isError || counts.isError}
+              retry={() => {
+                void mailbox.refetch();
+                void counts.refetch();
+              }}
+              t={t}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

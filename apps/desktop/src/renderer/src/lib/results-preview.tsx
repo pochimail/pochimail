@@ -1,5 +1,6 @@
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { TILE_SCENES } from "@pochimail/ui/illustrations/scenes";
+import { cn } from "@pochimail/ui/lib/utils";
 
 const TILES = [
   { u: "cleanup", title: "nav.cleanUp" },
@@ -7,10 +8,15 @@ const TILES = [
   { u: "documents", title: "documents.title" },
 ] as const;
 
-export function ResultsPreview() {
+export function ResultsPreview({ className }: { readonly className?: string }) {
   const t = useT();
   return (
-    <ul className="m-0 grid w-full flex-1 list-none grid-cols-3 gap-3 p-0 @tablet:gap-5">
+    <ul
+      className={cn(
+        "m-0 grid w-full flex-1 list-none grid-cols-3 gap-3 p-0 @tablet:gap-5",
+        className,
+      )}
+    >
       {TILES.map(({ u, title }) => {
         const Art = TILE_SCENES[u];
         return (
