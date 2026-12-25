@@ -2,6 +2,7 @@ import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/do
 import type { DocumentFolders } from "@pochimail/documents/model/folders";
 import { DEFAULT_DOCUMENT_LAYOUT } from "@pochimail/documents/model/layout";
 import { placementOf } from "@pochimail/documents/policies/placement";
+import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import { createFakeAttachmentSource } from "@pochimail/documents/testing/fake-attachment-source";
 import { createFakeFolderWriter } from "@pochimail/documents/testing/fake-folder-writer";
 import { createInMemoryAttachmentCatalog } from "@pochimail/documents/testing/in-memory-attachment-catalog";
@@ -23,7 +24,7 @@ export const DEMO_DOCUMENT_FOLDERS: DocumentFolders = {
   },
 };
 
-export const DEMO_CHOSEN_FOLDER = `/Users/demo/${"Archives_and_old_statements/".repeat(6)}Scanned_papers_kept`;
+export const DEMO_CHOSEN_FOLDER = `~/${"Archives_and_old_statements/".repeat(7)}Scanned_papers_kept`;
 
 const FIRST = [
   "Harbor",
@@ -162,7 +163,7 @@ async function saveSome(
     readonly workspaceId: WorkspaceId;
     readonly accountId: AccountId;
     readonly store: ReturnType<typeof createInMemorySavedDocumentStore>;
-    readonly writer: ReturnType<typeof createFakeFolderWriter>;
+    readonly writer: FolderWriter;
   },
   documents: readonly DemoDocument[],
 ) {
@@ -178,8 +179,9 @@ async function saveSome(
     });
     const destination =
       DEMO_DOCUMENT_FOLDERS.kinds[each.kind] ?? DEMO_DOCUMENT_FOLDERS.default ?? "";
-    const path = [...placed.segments, placed.fileName].join("/");
-    deps.writer.seed(`${destination}/${path}`, fileOf(each).bytes);
+    const { segments, fileName } = placed;
+    const written = await deps.writer.write(destination, segments, fileName, fileOf(each).bytes);
+    if (!written.ok) throw written.error;
     await deps.store.add({
       schemaVersion: 1,
       workspaceId: deps.workspaceId,
@@ -188,7 +190,7 @@ async function saveSome(
       partId: "1",
       sha256: hex(at),
       destination,
-      path,
+      path: written.value,
       savedAt: each.receivedAt,
     });
   }
@@ -198,11 +200,12 @@ export async function createDemoDocuments(options: {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId | undefined;
   readonly documents: readonly DemoDocument[];
+  readonly writer?: FolderWriter | undefined;
 }): Promise<DocumentAdapters> {
   const { workspaceId, accountId, documents } = options;
   const source = createFakeAttachmentSource();
   const store = createInMemorySavedDocumentStore();
-  const writer = createFakeFolderWriter();
+  const writer = options.writer ?? createFakeFolderWriter();
   const catalog = createInMemoryAttachmentCatalog([], store);
   if (accountId !== undefined) {
     for (const each of documents) {

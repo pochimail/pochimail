@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openStorage } from "@pochimail/db/open-storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { realSavedPath } from "#main/saved-path.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
@@ -29,6 +30,7 @@ const asWorkerPort = (port: MessagePort): WorkerPort => ({
 const originalParentPort = process.parentPort;
 const originalEnv = {
   POCHIMAIL_DEMO: process.env.POCHIMAIL_DEMO,
+  TMPDIR: process.env.TMPDIR,
   POCHIMAIL_GOOGLE_CLIENT_ID: process.env.POCHIMAIL_GOOGLE_CLIENT_ID,
 };
 const dirs: string[] = [];
@@ -213,7 +215,7 @@ describe("worker entry", () => {
     const connectedInMain = () => sent.at(-1);
     const listed = async () => ({
       type: "os-scope",
-      folders: [],
+      folders: [expect.stringContaining("pochimail-demo-")],
       gmailAccounts: (await client.call("accounts.list"))
         .filter((account) => account.provider === "google")
         .map((account) => account.displayName),
@@ -226,6 +228,27 @@ describe("worker entry", () => {
     await client.call("accounts.remove", { accountId: first?.id ?? "" });
     expect(connectedInMain()).toEqual(await listed());
     delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
+    close();
+  });
+
+  // Guards: Show in folder doing nothing in the demo because its saved documents are not real files in a folder main was told about.
+  it("keeps every saved demo document where main can show it", async () => {
+    process.env.POCHIMAIL_DEMO = "small";
+    process.env.TMPDIR = tempDir();
+    const { client, sent, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
+    const accountIds = (await client.call("accounts.list")).map((account) => account.id);
+    const shown = async () => {
+      const { files } = await client.call("documents.files", { accountIds });
+      const { folders } = sent.at(-1) as { folders: string[] };
+      const paths = files.flatMap((file) => file.path ?? []);
+      await Promise.all(paths.map((path) => realSavedPath(folders, path)));
+      return paths.length;
+    };
+    const seeded = await shown();
+    expect(seeded).toBeGreaterThan(0);
+    await client.call("documents.chooseFolder", { kind: null });
+    await client.call("documents.save", { accountIds });
+    expect(await shown()).toBeGreaterThan(seeded);
     close();
   });
 });

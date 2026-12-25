@@ -2,6 +2,7 @@ import type { Account } from "@pochimail/accounts/model/account";
 import { type ActionLog, actionLogSchema, inverseOf } from "@pochimail/actions/model/action";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in-memory-learned-rules";
+import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
@@ -44,6 +45,7 @@ export interface FixtureAdapterOptions {
   readonly pageSize?: number;
   readonly pageDelayMs?: number;
   readonly documents?: number;
+  readonly writer?: FolderWriter;
 }
 
 const hostOf = (from: string) => from.split("@").at(-1) ?? "";
@@ -233,6 +235,7 @@ export async function createFixtureAdapters(
       workspaceId,
       accountId: accounts[0]?.id,
       documents: demoDocuments,
+      writer: options.writer,
     }),
   };
 }
