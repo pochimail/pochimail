@@ -2,7 +2,6 @@ export const scanMessages = {
   en: {
     "scan.line.never": { text: "Nothing checked yet", params: [] },
     "scan.line.checked": { text: "Checked {when}", params: ["when"] },
-    "scan.line.done": { text: "Checked {when} · {count, number} new", params: ["when", "count"] },
     "scan.line.reading": { text: "Reading", params: [] },
     "scan.line.checking": { text: "Checking…", params: [] },
     "scan.line.waiting": {
@@ -45,10 +44,6 @@ export const scanMessages = {
   fr: {
     "scan.line.never": { text: "Rien n’a encore été vérifié", params: [] },
     "scan.line.checked": { text: "Vérifié {when}", params: ["when"] },
-    "scan.line.done": {
-      text: "Vérifié {when} · {count, number} nouveaux",
-      params: ["when", "count"],
-    },
     "scan.line.reading": { text: "Lecture en cours", params: [] },
     "scan.line.checking": { text: "Vérification…", params: [] },
     "scan.line.waiting": {
@@ -91,7 +86,6 @@ export const scanMessages = {
   ja: {
     "scan.line.never": { text: "まだ確認していません", params: [] },
     "scan.line.checked": { text: "{when}に確認", params: ["when"] },
-    "scan.line.done": { text: "{when}に確認 · 新着{count, number}件", params: ["when", "count"] },
     "scan.line.reading": { text: "読み込み中", params: [] },
     "scan.line.checking": { text: "確認中…", params: [] },
     "scan.line.waiting": {

@@ -33,7 +33,7 @@ function StorageBar({ className, segments, summary, ...props }: StorageBarProps)
     summary,
     items: segments
       .map((s) => t("storageBar.descriptionItem", { size: s.size, label: s.label }))
-      .join(t("storageBar.itemSeparator")),
+      .join(t("list.separator")),
   });
 
   return (

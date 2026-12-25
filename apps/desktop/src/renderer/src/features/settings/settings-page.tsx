@@ -18,7 +18,7 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
   return (
     <main className="@container flex w-full flex-col">
       <Masthead u="settings">
-        <MastheadTitle sub={t("settings.description")}>{t("settings.title")}</MastheadTitle>
+        <MastheadTitle>{t("settings.title")}</MastheadTitle>
       </Masthead>
       <PageBody page="settings">
         <SettingsColumns>

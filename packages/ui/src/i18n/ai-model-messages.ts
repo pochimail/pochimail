@@ -1,17 +1,9 @@
 export const aiModelMessages = {
   en: {
     "settings.ai": { text: "AI model", params: [] },
-    "ai.runsLocal": {
-      text: "Runs on this device only. Your mail is never sent to a model host.",
-      params: [],
-    },
-    "ai.tier": { text: "Detected level: {tier}", params: ["tier"] },
     "ai.role.generative": { text: "Explains why an email has its type", params: [] },
     "ai.role.embedding": { text: "Compares emails by meaning", params: [] },
-    "ai.detail": {
-      text: "{publisher} · {license} · {size} on disk",
-      params: ["publisher", "license", "size"],
-    },
+    "ai.detail": { text: "{publisher}, {license}", params: ["publisher", "license"] },
     "ai.state.ready": { text: "Ready", params: [] },
     "ai.state.not-downloaded": { text: "Not downloaded", params: [] },
     "ai.state.downloading": { text: "Downloading", params: [] },
@@ -23,11 +15,7 @@ export const aiModelMessages = {
     },
     "ai.failed.disk-full": { text: "There is not enough free disk space.", params: [] },
     "ai.verify": { text: "Check files", params: [] },
-    "ai.summary": { text: "Pochi runs on this {device}.", params: ["device"] },
-    "ai.summary.model": {
-      text: "Model: {name} · {state} · {size} on disk",
-      params: ["name", "state", "size"],
-    },
+    "ai.summary.model": { text: "{name}, {size}", params: ["name", "size"] },
     "ai.details": { text: "Details", params: [] },
     "ai.download": { text: "Download", params: [] },
     "ai.downloadAgain": { text: "Download again", params: [] },
@@ -44,12 +32,8 @@ export const aiModelMessages = {
     "ai.delete.cancel": { text: "Cancel", params: [] },
     "ai.delete.confirm": { text: "Delete", params: [] },
     "ai.advanced": { text: "Advanced", params: [] },
-    "ai.advanced.hint": {
-      text: "Pochimail picks the best model for this computer. You can choose a smaller, faster one.",
-      params: [],
-    },
     "ai.option.detail": {
-      text: "{size} · needs {ram, number} GB of memory",
+      text: "{size}, needs {ram, number} GB of memory",
       params: ["size", "ram"],
     },
     "ai.recommended": { text: "Recommended", params: [] },
@@ -60,17 +44,9 @@ export const aiModelMessages = {
   },
   fr: {
     "settings.ai": { text: "Modèle d’IA", params: [] },
-    "ai.runsLocal": {
-      text: "Fonctionne uniquement sur cet appareil. Vos emails ne sont jamais envoyés à un hébergeur de modèle.",
-      params: [],
-    },
-    "ai.tier": { text: "Niveau détecté : {tier}", params: ["tier"] },
     "ai.role.generative": { text: "Explique pourquoi un email a été classé", params: [] },
     "ai.role.embedding": { text: "Compare les emails par leur sens", params: [] },
-    "ai.detail": {
-      text: "{publisher} · {license} · {size} sur le disque",
-      params: ["publisher", "license", "size"],
-    },
+    "ai.detail": { text: "{publisher}, {license}", params: ["publisher", "license"] },
     "ai.state.ready": { text: "Prêt", params: [] },
     "ai.state.not-downloaded": { text: "Non téléchargé", params: [] },
     "ai.state.downloading": { text: "Téléchargement", params: [] },
@@ -82,11 +58,7 @@ export const aiModelMessages = {
     },
     "ai.failed.disk-full": { text: "Il n’y a pas assez d’espace disque libre.", params: [] },
     "ai.verify": { text: "Vérifier les fichiers", params: [] },
-    "ai.summary": { text: "Pochi fonctionne sur votre {device}.", params: ["device"] },
-    "ai.summary.model": {
-      text: "Modèle : {name} · {state} · {size} sur le disque",
-      params: ["name", "state", "size"],
-    },
+    "ai.summary.model": { text: "{name}, {size}", params: ["name", "size"] },
     "ai.details": { text: "Détails", params: [] },
     "ai.download": { text: "Télécharger", params: [] },
     "ai.downloadAgain": { text: "Télécharger de nouveau", params: [] },
@@ -103,12 +75,8 @@ export const aiModelMessages = {
     "ai.delete.cancel": { text: "Annuler", params: [] },
     "ai.delete.confirm": { text: "Supprimer", params: [] },
     "ai.advanced": { text: "Avancé", params: [] },
-    "ai.advanced.hint": {
-      text: "Pochimail choisit le meilleur modèle pour cet ordinateur. Vous pouvez en choisir un plus petit et plus rapide.",
-      params: [],
-    },
     "ai.option.detail": {
-      text: "{size} · demande {ram, number} Go de mémoire",
+      text: "{size}, nécessite {ram, number} Go de mémoire",
       params: ["size", "ram"],
     },
     "ai.recommended": { text: "Recommandé", params: [] },
@@ -122,17 +90,9 @@ export const aiModelMessages = {
   },
   ja: {
     "settings.ai": { text: "AIモデル", params: [] },
-    "ai.runsLocal": {
-      text: "このデバイス上だけで動作します。メールがモデルの提供元に送られることはありません。",
-      params: [],
-    },
-    "ai.tier": { text: "検出されたレベル：{tier}", params: ["tier"] },
     "ai.role.generative": { text: "メールがそのタイプになった理由を説明します", params: [] },
     "ai.role.embedding": { text: "メールを意味で比べます", params: [] },
-    "ai.detail": {
-      text: "{publisher} · {license} · ディスク使用量 {size}",
-      params: ["publisher", "license", "size"],
-    },
+    "ai.detail": { text: "{publisher}、{license}", params: ["publisher", "license"] },
     "ai.state.ready": { text: "準備完了", params: [] },
     "ai.state.not-downloaded": { text: "未ダウンロード", params: [] },
     "ai.state.downloading": { text: "ダウンロード中", params: [] },
@@ -144,11 +104,7 @@ export const aiModelMessages = {
     },
     "ai.failed.disk-full": { text: "ディスクの空き容量が足りません。", params: [] },
     "ai.verify": { text: "ファイルを確認", params: [] },
-    "ai.summary": { text: "Pochiはこの{device}の中で動いています。", params: ["device"] },
-    "ai.summary.model": {
-      text: "モデル：{name} · {state} · ディスク使用量 {size}",
-      params: ["name", "state", "size"],
-    },
+    "ai.summary.model": { text: "{name}、{size}", params: ["name", "size"] },
     "ai.details": { text: "詳細", params: [] },
     "ai.download": { text: "ダウンロード", params: [] },
     "ai.downloadAgain": { text: "もう一度ダウンロード", params: [] },
@@ -165,14 +121,7 @@ export const aiModelMessages = {
     "ai.delete.cancel": { text: "キャンセル", params: [] },
     "ai.delete.confirm": { text: "削除", params: [] },
     "ai.advanced": { text: "詳細設定", params: [] },
-    "ai.advanced.hint": {
-      text: "Pochimailはこのコンピュータに最適なモデルを選びます。より小さくて速いモデルも選べます。",
-      params: [],
-    },
-    "ai.option.detail": {
-      text: "{size} · メモリ {ram, number} GB が必要",
-      params: ["size", "ram"],
-    },
+    "ai.option.detail": { text: "{size}、メモリ{ram, number}GBが必要", params: ["size", "ram"] },
     "ai.recommended": { text: "おすすめ", params: [] },
     "ai.use": { text: "このモデルを使う", params: [] },
     "ai.inUse": { text: "使用中", params: [] },

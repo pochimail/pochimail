@@ -78,9 +78,6 @@ function Page({
     <main className="@container flex w-full flex-col bg-card">
       <Masthead u="activity">
         <MastheadTitle>{t("activity.title")}</MastheadTitle>
-        <p className="m-0 mt-1 text-ui break-words text-muted-foreground">
-          {t("activity.subtitle")}
-        </p>
       </Masthead>
       <div className="flex min-w-0 flex-col gap-8 px-5 pt-6 pb-16 @tablet:px-10">
         {children}

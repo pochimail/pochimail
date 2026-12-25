@@ -370,7 +370,7 @@ describe("one screen", () => {
     expect(rows).toHaveLength(4);
     expect(rows[0]).toContain("1 sender mentions a deadline");
     expect(rows[1]).toContain("2 senders are people you often reply to");
-    expect(rows[2]).toContain("Leave 12 newsletters you never open");
+    expect(rows[2]).toContain("Unsubscribe from 12 newsletters you never open");
     expect(rows[3]).toContain("Archive 120 alert emails");
     expect(rows[3]).toContain("3 MB");
   });
@@ -435,9 +435,9 @@ describe("one screen", () => {
   it("before Pochi has acted, points to the first clean-up from the headline, and the plan holds the rest", async () => {
     const state = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     state.history = false;
-    expect(await screen.findByText("I read all 900 emails. Nothing has changed yet.")).toBeTruthy();
+    expect(await screen.findByText("420 emails to clear")).toBeTruthy();
     expect(voice().getByRole("button", { name: "Review newsletters" })).toBeTruthy();
-    expect(voice().getByText("Leave 12 newsletters you never open · 52 MB")).toBeTruthy();
+    expect(voice().getByText("Unsubscribe from 12 newsletters you never open, 52 MB")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Start here" })).toBeNull();
     const rows = (await planReady()).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
@@ -450,7 +450,7 @@ describe("one screen", () => {
       document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
     const state = setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } });
     state.history = false;
-    await screen.findByText("I read all 900 emails. Nothing has changed yet.");
+    await screen.findByText("420 emails to clear");
     expect(pochi()?.getAttribute("data-state")).toBe("celebrate");
     expect(pochi()?.querySelector(".animate-presence-hop")).not.toBeNull();
     cleanup();
@@ -461,7 +461,7 @@ describe("one screen", () => {
       removeEventListener: () => {},
     }));
     setup({ overviews: { all: sorted }, mailboxes: { all: sortedMailbox } }).history = false;
-    await screen.findByText("I read all 900 emails. Nothing has changed yet.");
+    await screen.findByText("420 emails to clear");
     expect(pochi()?.getAttribute("data-state")).toBe("celebrate");
     expect(pochi()?.querySelector(".animate-presence-hop")).toBeNull();
   });
@@ -476,7 +476,7 @@ describe("one screen", () => {
     const state = setup({ overviews: { all: sorted }, unclassified: 360 });
     state.history = false;
     expect(await screen.findByText("I’m still sorting 360 emails.")).toBeTruthy();
-    expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
+    expect(screen.queryByText(/emails to clear/)).toBeNull();
     expect(voice().queryByRole("button")).toBeNull();
     expect((await planReady()).getAllByRole("listitem")).toHaveLength(5);
   });
@@ -523,12 +523,9 @@ describe("one screen", () => {
     ).toBeGreaterThan(0);
     expect((await planReady()).getAllByRole("listitem").length).toBeGreaterThan(0);
     expect(screen.queryByText(/still sorting/)).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "When ann@work.example.test is read" }),
-    ).toBeTruthy();
     const accounts = within(screen.getByRole("region", { name: "Accounts" }));
-    expect(accounts.getByText("Reading · 3,120 so far")).toBeTruthy();
-    expect(accounts.getByText(/^Ready · /)).toBeTruthy();
+    expect(accounts.getByText("3,120 emails read")).toBeTruthy();
+    expect(accounts.getByText(/^[\d,]+ emails$/)).toBeTruthy();
 
     await state.progress({ accountId: "a2", phase: "fetching", processed: 4000, total: 12_904 });
     expect(
@@ -550,7 +547,7 @@ describe("one screen", () => {
     const state = setup({ overviews: { all: sorted } });
     state.failActivity = true;
     expect(await screen.findByText(WAITING, {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.queryByText(/Nothing has changed yet/)).toBeNull();
+    expect(screen.queryByText(/emails to clear/)).toBeNull();
   });
 
   // Guards: an empty plan on a quiet day, an awake Pochi, or This week missing.
@@ -572,7 +569,7 @@ describe("one screen", () => {
       "Emails in214",
       "Archived30",
       "Moved to Trash12",
-      "Senders you left3",
+      "Unsubscribed3",
     ]);
     expect(week.getByRole("link", { name: "See it in Activity" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Pochi’s plan" })).toBeNull();
@@ -602,7 +599,7 @@ describe("one screen", () => {
   it("says it is still reading while a scan runs with nothing found", async () => {
     const state = setup({ overviews: { all: quiet } });
     state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 10 }];
-    expect(await screen.findByText("I’m still reading your emails.")).toBeTruthy();
+    expect(await screen.findByText("Reading your email")).toBeTruthy();
     expect(screen.queryByText("Nothing needs you today.")).toBeNull();
   });
 
@@ -625,7 +622,7 @@ describe("one screen", () => {
     }
     for (const [sentence, path] of [
       ["Archive 120 alert emails", "/type/notification"],
-      ["Leave 12 newsletters you never open", "/type/newsletter"],
+      ["Unsubscribe from 12 newsletters you never open", "/type/newsletter"],
     ] as const) {
       await user.click(rowButton(sentence));
       await waitFor(() => expect(router.state.location.pathname).toBe(path));
@@ -647,11 +644,6 @@ describe("one screen", () => {
     );
     await screen.findByText("2 people are waiting on you");
     expect(state.asked).toEqual(["a2"]);
-    expect(screen.queryByText(/Unsubscribe from/)).toBeNull();
-    expect(await (await ledgerReady()).findByText(/· ann@work\.example\.test$/u)).toBeTruthy();
-    cleanup();
-    setup({ overviews: { all: sorted } });
-    expect(await (await ledgerReady()).findByText(/· 2 accounts$/u)).toBeTruthy();
   });
 
   it("changes figures in place when a progress event arrives, without going back to a loading state (guards flicker and stale numbers)", async () => {
@@ -766,7 +758,7 @@ describe("Your mailbox", () => {
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
-    expect(ledger().getByText("900 emails · 2 accounts")).toBeTruthy();
+    expect(ledger().getByText("900 emails")).toBeTruthy();
     expect(screen.queryByText("1,500")).toBeNull();
   });
 
@@ -909,8 +901,8 @@ describe("Waiting on you", () => {
     ]);
     const rows = sheet.getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/older\.example · ann@work\.example\.test · 2 emails9 days/u);
-    expect(rows[1]).toMatch(/newer\.example · ann@example\.test · 2 emails2 days/u);
+    expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test, 2 emails9 days/u);
+    expect(rows[1]).toMatch(/newer\.exampleann@example\.test, 2 emails2 days/u);
     expect(rows[2]).toMatch(/today\.example.*3 h/u);
     expect(sheet.queryByRole("button", { name: "Open older.example in Gmail" })).toBeNull();
     const openGmailSearch = vi.fn(async () => undefined);
@@ -1031,16 +1023,8 @@ describe("the v5 Overview", () => {
     await screen.findByRole("heading", { name: "Pochi’s plan" });
     expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
     expect(screen.getByText("Pochi’s pick").closest("li")?.textContent).toContain(
-      "Leave 12 newsletters you never open",
+      "Unsubscribe from 12 newsletters you never open",
     );
-  });
-
-  // Guards: a read that ends the page early, with nothing saying what comes next.
-  it("says what comes when the read ends while it runs", async () => {
-    const state = setup({ overviews: { all: sorted }, unclassified: 800 });
-    state.jobs = [{ accountId: "a1", jobId: "j1", status: "running", processed: 40 }];
-    expect(await screen.findByRole("heading", { name: "When the read ends" })).toBeTruthy();
-    expect(screen.getByText("Your plan lands here")).toBeTruthy();
   });
 
   // Guards: a signed-out account the Overview never mentions, or Sign in again for another account.
@@ -1071,7 +1055,7 @@ describe("the v5 Overview", () => {
     const pochi = document.querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]');
     expect(pochi?.getAttribute("data-animated")).toBe("false");
     expect(pochi?.querySelector('[class*="animate-"]')).toBeNull();
-    await user.click(voice().getByRole("button", { name: "Go on" }));
+    await user.click(voice().getByRole("button", { name: "Resume" }));
     await waitFor(() => expect(state.resumed).toEqual(["j1"]));
   });
 });

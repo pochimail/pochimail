@@ -74,7 +74,7 @@ it("storage bar names every segment in its label and legend", () => {
     />,
   );
   expect(html).toContain('aria-label="6.4 GB used: 3.3 GB Worth keeping, 3.1 GB Can be cleaned"');
-  expect(html).toContain("Worth keeping · 3.3 GB");
+  expect(html).toContain("Worth keeping, 3.3 GB");
   expect(html).toContain('data-pattern="hatched"');
 });
 

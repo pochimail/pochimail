@@ -8,7 +8,6 @@ import { useLiveScanAccountIds, useScanStatus } from "./scan-status.tsx";
 import { scanWords } from "./scan-words.ts";
 import { useNow } from "./use-now.ts";
 import { useChecking, useStartScan } from "./use-start-scan.ts";
-import { useWhatsNew } from "./whats-new-context.tsx";
 
 export function useScanLine(accountIds: readonly string[]) {
   const t = useT();
@@ -19,7 +18,6 @@ export function useScanLine(accountIds: readonly string[]) {
   const failure = useScanFailure();
   const checking = useChecking();
   const now = useNow();
-  const { news } = useWhatsNew();
   const failed = () => toast.error(t("scan.line.actionFailed"));
 
   const start = useStartScan(accountIds);
@@ -38,7 +36,6 @@ export function useScanLine(accountIds: readonly string[]) {
     failure,
     checking,
     now,
-    fresh: news?.total ?? 0,
     canStart: accountIds.length > 0,
     canReconnect: lost !== undefined,
   });

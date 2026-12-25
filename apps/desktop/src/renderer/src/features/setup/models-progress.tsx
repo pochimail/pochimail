@@ -28,7 +28,9 @@ const detailOf = (t: T, status: ModelsStatus): string => {
   if (status.state === "verifying") return t("models.verifying");
   if (status.state === "paused-offline") return t("models.paused");
   const size = sizeLeft(t, Math.max(status.totalBytes - status.receivedBytes, 0));
-  return status.etaSeconds === null ? size : `${size} · ${timeLeft(t, status.etaSeconds)}`;
+  return status.etaSeconds === null
+    ? size
+    : `${size}${t("list.separator")}${timeLeft(t, status.etaSeconds)}`;
 };
 
 export function ModelsProgress() {
@@ -37,11 +39,6 @@ export function ModelsProgress() {
   const queryClient = useQueryClient();
   const status = useModelsStatus();
   if (!status) return null;
-  const tierLine =
-    status.tier === null ? null : (
-      <p className="text-ui text-muted-foreground">{t(`explain.tier.${status.tier}`)}</p>
-    );
-  if (status.state === "ready") return tierLine;
   if (!["downloading", "verifying", "paused-offline", "failed"].includes(status.state)) return null;
 
   const percent =
@@ -80,11 +77,11 @@ export function ModelsProgress() {
           >
             <span className="block h-full bg-primary" style={{ width: `${percent}%` }} />
           </span>
-          <p className="text-ui text-muted-foreground">{detail}</p>
-          <p className="text-ui text-muted-foreground">{t("models.hint")}</p>
+          <p className="text-ui text-muted-foreground" title={t("models.hint")}>
+            {detail}
+          </p>
         </>
       )}
-      {tierLine}
     </section>
   );
 }

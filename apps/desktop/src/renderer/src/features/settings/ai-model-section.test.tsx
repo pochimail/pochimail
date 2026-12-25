@@ -83,20 +83,15 @@ function fakeApp(current: ModelsStatus, locale: "en" | "fr" | "ja" = "en") {
 
 describe("Settings › AI model", () => {
   // Guards: the section missing a field of the issue, or a picker that is open by default.
-  it("shows each model in use with publisher, licence, size and state, and keeps the picker closed", async () => {
+  it("shows each model in use with publisher and licence on hover, size and state, and keeps the picker closed", async () => {
     fakeApp(status("T2", [embedding, big, small]));
     expect(await screen.findByRole("heading", { name: "AI model" })).toBeTruthy();
-    expect(screen.getByText(/^Pochi runs on this .+\.$/)).toBeTruthy();
-    expect(screen.getByText("Model: Big model · Ready · 5 GB on disk")).toBeTruthy();
+    expect(screen.getByText("Big model, 5 GB")).toBeTruthy();
     expect(screen.getByText("Details")).toBeTruthy();
-    expect(screen.getByText("Big model")).toBeTruthy();
+    expect(screen.getAllByText("Big model")[0]).toBeTruthy();
     expect(screen.getByText("Embedder")).toBeTruthy();
-    expect(screen.getByText("Test lab · Apache-2.0 · 5 GB on disk")).toBeTruthy();
+    expect(screen.getByTitle(/Test lab, Apache-2\.0, 5 GB/)).toBeTruthy();
     expect(screen.getAllByText("Ready")).toHaveLength(2);
-    expect(
-      screen.getByText("Runs on this device only. Your mail is never sent to a model host."),
-    ).toBeTruthy();
-    expect(screen.getByText("Detected level: T2")).toBeTruthy();
     for (const details of document.querySelectorAll("details")) expect(details.open).toBe(false);
     expect(screen.queryByRole("button", { name: /Back to recommended/ })).toBeNull();
   });
@@ -104,7 +99,7 @@ describe("Settings › AI model", () => {
   // Guards: a switch that needs no click on the model, a recommended reset shown when nothing differs.
   it("switches to a smaller model, and offers Back to recommended only once the choice differs", async () => {
     const fake = fakeApp(status("T2", [embedding, big, small]));
-    await screen.findByText("Big model");
+    await screen.findAllByText("Big model");
     await userEvent.click(screen.getByText("Advanced"));
     await userEvent.click(screen.getByRole("button", { name: "Use this model: Small model" }));
     await waitFor(() => expect(fake.calls).toEqual(["select:small"]));
@@ -127,7 +122,7 @@ describe("Settings › AI model", () => {
   // Guards: a delete with no confirmation, or a verify that does not reach the worker.
   it("verifies at once, and deletes only after the dialog says what is freed", async () => {
     const fake = fakeApp(status("T2", [embedding, big, small]));
-    await screen.findByText("Big model");
+    await screen.findAllByText("Big model");
     await userEvent.click(screen.getByRole("button", { name: "Check files" }));
     await waitFor(() => expect(fake.calls).toEqual(["verify"]));
     await userEvent.click(screen.getByRole("button", { name: "Delete: Big model" }));

@@ -78,7 +78,7 @@ function SenderPanel({
               row.sizeBytes === null ? "" : sizeLabel(row.sizeBytes, t),
             ]
               .filter((part) => part !== "")
-              .join(" · ")}
+              .join(t("list.separator"))}
           </p>
         </div>
         <Button

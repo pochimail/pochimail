@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
-import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { PlanOutcome } from "./plan-runner.ts";
@@ -77,7 +76,6 @@ const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
     ? t(`section.pochi.${type}`, {
         senders: totals.sure.senders,
         emails: totals.sure.emails,
-        size: sizeLabel(totals.sure.sizeBytes ?? 0, t),
       })
     : t("section.pochi.none", { count: totals.call.senders });
 

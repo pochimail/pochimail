@@ -5,7 +5,7 @@ import type { PlanItem, PochiLine, Today } from "./plan-view.ts";
 
 export type RowCopy = {
   readonly sentence: string;
-  readonly reason: string;
+  readonly reason?: string;
   readonly action: string;
 };
 
@@ -20,13 +20,11 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
     case "deadlines":
       return {
         sentence: t("overview.deadlines.title", { count: item.count }),
-        reason: t("overview.deadlines.detail"),
         action: t("overview.see.deadlines"),
       };
     case "important":
       return {
         sentence: t("overview.important.title", { count: item.count }),
-        reason: t("overview.important.detail"),
         action: t("overview.see.important"),
       };
     case "newsletter": {
@@ -36,13 +34,11 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
     case "promotion":
       return {
         sentence: moveCopy(item.move, t).title,
-        reason: t("overview.rec.promotions.reason"),
         action: t("overview.see.promotions"),
       };
     case "notification":
       return {
         sentence: moveCopy(item.move, t).title,
-        reason: t("overview.rec.notifications.reason"),
         action: t("overview.see.alerts"),
       };
   }
@@ -53,57 +49,40 @@ export const sizeOf = (item: PlanItem, t: T): string | undefined =>
 
 export type HeadlineCopy = {
   readonly title: string;
-  readonly detail: string | undefined;
   readonly action:
-    | { readonly label: string; readonly note: string; readonly target: PlanItem }
+    | { readonly label: string; readonly note: string | undefined; readonly target: PlanItem }
     | undefined;
 };
 
-const readingTitle = (read: number, found: number, t: T): string =>
-  t("overview.pochi.reading.title", { read, found });
-
-const titleOf = (line: PochiLine, t: T): { title: string; detail?: string } => {
+const titleOf = (line: PochiLine, t: T): string => {
   switch (line.kind) {
     case "first":
-      return {
-        title: t("overview.pochi.first.title", { count: line.emails }),
-        detail: t("overview.pochi.first.detail"),
-      };
+      return t("overview.pochi.first.title", { count: line.emails });
     case "lead":
-      return { title: rowCopy(line.item, t).sentence };
+      return rowCopy(line.item, t).sentence;
     case "sorting":
-      return {
-        title: t("overview.pochi.sorting.title", { count: line.emails }),
-        detail: t("overview.pochi.checking.detail"),
-      };
+      return t("overview.pochi.sorting.title", { count: line.emails });
     case "reading":
-      return {
-        title: readingTitle(line.read, line.found, t),
-        detail: t("overview.pochi.checking.detail"),
-      };
+      return t("overview.pochi.reading.title", { read: line.read, found: line.found });
     case "checking":
-      return {
-        title: t("overview.pochi.checking.title"),
-        detail: t("overview.pochi.checking.detail"),
-      };
+      return t("overview.pochi.checking.title");
     case "quiet":
-      return { title: t("overview.pochi.quiet.title"), detail: t("overview.pochi.quiet.detail") };
+      return t("overview.pochi.quiet.title");
   }
 };
 
 export const headlineCopy = ({ line, lead }: Today, t: T): HeadlineCopy => {
-  const { title, detail } = titleOf(line, t);
-  if (lead === undefined) return { title, detail, action: undefined };
+  const title = titleOf(line, t);
+  if (lead === undefined) return { title, action: undefined };
   const copy = rowCopy(lead, t);
-  const size = sizeOf(lead, t);
   const said = line.kind === "first" ? copy.sentence : copy.reason;
+  const facts = [said, sizeOf(lead, t)].filter((part) => part !== undefined);
   return {
     title,
-    detail,
     action: {
       label: copy.action,
       target: lead,
-      note: size === undefined ? said : t("overview.lead.note", { reason: said, size }),
+      note: facts.length === 0 ? undefined : facts.join(t("list.separator")),
     },
   };
 };

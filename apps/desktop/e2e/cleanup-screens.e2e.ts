@@ -64,9 +64,6 @@ test("clean up of one account", async () => {
     const switcher = page.locator('[data-slot="account-switcher-trigger"]');
     await switcher.click();
     await page.locator('[data-slot="account-switcher-item"]').nth(1).click();
-    await expect(
-      page.getByText(copy("cleanup.accounts", { count: 2 }), { exact: false }),
-    ).toHaveCount(0);
     await expect(switcher).toBeFocused();
     await switcher.blur();
     await shot(running, "cleanup-small-light.png");
@@ -136,7 +133,7 @@ test("clean up with every move done", async () => {
   const running = await cleanupAfterScan("light", SIZES[0], { documents: 0 });
   try {
     const { page } = running;
-    const review = page.getByRole("main").getByRole("link", { name: /^Review/u });
+    const review = page.getByRole("main").getByRole("link", { name: /^Review \d/u });
     const done = page.getByText(copy("cleanup.done.title"));
     await expect(review.first()).toBeVisible();
     while (!(await done.isVisible())) {

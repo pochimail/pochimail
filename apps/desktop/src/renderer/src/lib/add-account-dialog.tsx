@@ -3,7 +3,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
@@ -89,14 +88,13 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
   };
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : close())}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <div className="flex items-center gap-3.5">
           <ObjectIcon name="mailbox" className="w-14 shrink-0 forced-colors:hidden" />
           <DialogHeader className="min-w-0 flex-1 text-left">
             <DialogTitle className="font-display text-heading leading-heading font-title">
               {t("connect.title")}
             </DialogTitle>
-            <DialogDescription>{t("connect.description")}</DialogDescription>
           </DialogHeader>
           <DialogClose asChild>
             <Button

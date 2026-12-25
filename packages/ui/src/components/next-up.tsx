@@ -31,7 +31,7 @@ type NextUpStepProps = Omit<React.ComponentProps<"li">, "title"> & {
   object: ObjectName;
   state?: "done" | "now" | undefined;
   title: React.ReactNode;
-  description: React.ReactNode;
+  description?: React.ReactNode;
 };
 
 function NextUpStep({ object, state, title, description, className, ...props }: NextUpStepProps) {
@@ -58,7 +58,9 @@ function NextUpStep({ object, state, title, description, className, ...props }: 
             title
           )}
         </p>
-        <p className="m-0 text-caption text-muted-foreground">{description}</p>
+        {description === undefined ? null : (
+          <p className="m-0 text-caption text-muted-foreground">{description}</p>
+        )}
       </div>
     </li>
   );

@@ -114,7 +114,6 @@ export type MastheadCopy = {
   readonly title: string;
   readonly detail: string | undefined;
   readonly action: MastheadAction | undefined;
-  readonly note: string | undefined;
 };
 
 export const mastheadCopy = (view: MastheadView, t: T): MastheadCopy => {
@@ -125,52 +124,46 @@ export const mastheadCopy = (view: MastheadView, t: T): MastheadCopy => {
           view.total === null
             ? t("overview.mast.paused.unknown", { read: view.read })
             : t("overview.mast.paused.title", { read: view.read, total: view.total }),
-        detail: t("overview.mast.paused.detail"),
+        detail: undefined,
         action: { kind: "resume", label: t("overview.mast.paused.action") },
-        note: undefined,
       };
     case "offline":
       return {
         title: t("overview.mast.offline.title"),
-        detail: t("overview.mast.offline.detail"),
+        detail: undefined,
         action: undefined,
-        note: undefined,
       };
     case "failed":
       return {
         title: t("scan.stopped.title"),
         detail: view.words,
         action: view.retryable ? { kind: "retry", label: t("overview.retry") } : undefined,
-        note: undefined,
       };
     case "signedOut":
       return {
         title: t("overview.mast.signedOut.title", { name: view.name }),
-        detail: t("overview.mast.signedOut.detail"),
+        detail: undefined,
         action: {
           kind: "signIn",
           label: t("overview.mast.signedOut.action"),
           accountId: view.accountId,
         },
-        note: undefined,
       };
     case "alongside":
       return {
         title: alongsideTitle(view.alongside, view.alongside.read, t),
         detail: t("overview.mast.alongside.detail"),
         action: undefined,
-        note: undefined,
       };
     case "today": {
       const copy = headlineCopy(view.today, t);
       return {
         title: copy.title,
-        detail: copy.detail ?? copy.action?.note,
+        detail: copy.action?.note,
         action:
           copy.action === undefined
             ? undefined
             : { kind: "open", label: copy.action.label, target: copy.action.target },
-        note: copy.detail === undefined ? undefined : copy.action?.note,
       };
     }
   }

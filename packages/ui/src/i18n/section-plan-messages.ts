@@ -10,7 +10,7 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.protected.confirm": {
-      text: "I protect some of this sender’s emails: someone waiting, a deadline, a star or a file you kept. Picking it acts on all {count, plural, one {# email} other {# emails}}.",
+      text: "Includes protected emails. This selects all {count, plural, one {# email} other {# emails}}.",
       params: ["count"],
     },
     "section.protected.pick": { text: "Pick it anyway", params: [] },
@@ -63,7 +63,7 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.protected.confirm": {
-      text: "Je protège certains emails de cet expéditeur : quelqu’un attend, une échéance, une étoile ou un fichier gardé. Le choisir agit sur {count, plural, one {son # email} other {ses # emails}}.",
+      text: "Contient des emails protégés. Les {count, plural, one {# email} other {# emails}} seront sélectionnés.",
       params: ["count"],
     },
     "section.protected.pick": { text: "Le choisir quand même", params: [] },
@@ -119,7 +119,7 @@ export const sectionPlanMessages = {
       params: ["count"],
     },
     "section.protected.confirm": {
-      text: "この送信者のメールの一部は保護しています（返信待ち、期限、スター、保存したファイル）。選ぶと{count, number}件すべてに適用されます。",
+      text: "保護されたメールが含まれます。{count, number}件すべてが選択されます。",
       params: ["count"],
     },
     "section.protected.pick": { text: "それでも選ぶ", params: [] },
@@ -129,7 +129,7 @@ export const sectionPlanMessages = {
       params: [],
     },
     "section.plan.senders": { text: "{count, number}人の送信者", params: ["count"] },
-    "section.plan.frees": { text: "{size}の空き", params: ["size"] },
+    "section.plan.frees": { text: "{size}を解放", params: ["size"] },
     "section.plan.moving": {
       text: "{total, number}件中{moved, number}件を移動中…",
       params: ["moved", "total"],

@@ -2,7 +2,7 @@ export const storageMessages = {
   en: {
     "storage.passphrase.title": { text: "Lock your local data", params: [] },
     "storage.passphrase.description": {
-      text: "This computer has no password manager I can use, so I can’t keep the key to my local data safe on my own. A passphrase can.",
+      text: "No password manager is available here. A passphrase protects your local data.",
       params: [],
     },
     "storage.passphrase.label": { text: "Passphrase", params: [] },
@@ -14,7 +14,7 @@ export const storageMessages = {
     },
     "storage.passphrase.protects.title": { text: "What a passphrase protects", params: [] },
     "storage.passphrase.protects.body": {
-      text: "It locks the data I keep on this computer. You enter it each time you open Pochimail, and I can’t recover it if you lose it.",
+      text: "You enter it each time you open Pochimail. It can’t be recovered if you lose it.",
       params: [],
     },
     "storage.passphrase.submit": { text: "Use this passphrase", params: [] },
@@ -22,17 +22,17 @@ export const storageMessages = {
     "storage.unprotected.choose": { text: "Store without protection", params: [] },
     "storage.unprotected.title": { text: "Store without protection?", params: [] },
     "storage.unprotected.description": {
-      text: "I will keep the data on this computer unlocked. You can still choose a passphrase instead.",
+      text: "Your data on this computer stays unlocked.",
       params: [],
     },
     "storage.unprotected.open.title": { text: "What stays open", params: [] },
     "storage.unprotected.open.body": {
-      text: "Anyone who can read your files can read what I keep on this computer: senders, dates and how I organized your email.",
+      text: "Anyone who can read your files can read senders, dates and how your email is organized.",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "What is not affected", params: [] },
     "storage.unprotected.safe.body": {
-      text: "Your emails stay with your provider, and the files you saved to your own storage stay where they are.",
+      text: "Your email stays with your provider. Saved files stay where they are.",
       params: [],
     },
     "storage.unprotected.usePassphrase": { text: "Use a passphrase", params: [] },
@@ -44,7 +44,7 @@ export const storageMessages = {
     "storage.unlock.wrong": { text: "That isn’t the right passphrase.", params: [] },
     "storage.blocked.title": { text: "Pochimail can’t open its data right now", params: [] },
     "storage.blocked.description": {
-      text: "Your emails are safe with your provider. Close Pochimail and open it again. If this keeps happening, the details below can help whoever supports you.",
+      text: "Your emails are safe with your provider. Close Pochimail and open it again.",
       params: [],
     },
     "storage.blocked.details": {
@@ -59,7 +59,7 @@ export const storageMessages = {
   fr: {
     "storage.passphrase.title": { text: "Verrouillez vos données locales", params: [] },
     "storage.passphrase.description": {
-      text: "Cet ordinateur n’a pas de gestionnaire de mots de passe que je puisse utiliser, donc je ne peux pas protéger seul la clé de vos données locales. Une phrase secrète le peut.",
+      text: "Aucun gestionnaire de mots de passe n’est disponible. Une phrase secrète protège vos données locales.",
       params: [],
     },
     "storage.passphrase.label": { text: "Phrase secrète", params: [] },
@@ -74,7 +74,7 @@ export const storageMessages = {
     },
     "storage.passphrase.protects.title": { text: "Ce que protège une phrase secrète", params: [] },
     "storage.passphrase.protects.body": {
-      text: "Elle verrouille les données que je garde sur cet ordinateur. Vous la saisissez à chaque ouverture de Pochimail, et je ne peux pas la récupérer si vous la perdez.",
+      text: "Vous la saisissez à chaque ouverture de Pochimail. Si vous la perdez, elle est irrécupérable.",
       params: [],
     },
     "storage.passphrase.submit": { text: "Utiliser cette phrase secrète", params: [] },
@@ -82,17 +82,17 @@ export const storageMessages = {
     "storage.unprotected.choose": { text: "Stocker sans protection", params: [] },
     "storage.unprotected.title": { text: "Stocker sans protection ?", params: [] },
     "storage.unprotected.description": {
-      text: "Je garderai les données de cet ordinateur déverrouillées. Vous pouvez encore choisir une phrase secrète à la place.",
+      text: "Vos données sur cet ordinateur restent non verrouillées.",
       params: [],
     },
     "storage.unprotected.open.title": { text: "Ce qui reste accessible", params: [] },
     "storage.unprotected.open.body": {
-      text: "Toute personne qui peut lire vos fichiers peut lire ce que je garde sur cet ordinateur : expéditeurs, dates et la façon dont j’ai organisé vos emails.",
+      text: "Toute personne pouvant lire vos fichiers peut lire les expéditeurs, les dates et le classement de vos emails.",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "Ce qui n’est pas touché", params: [] },
     "storage.unprotected.safe.body": {
-      text: "Vos emails restent chez votre fournisseur, et les fichiers enregistrés dans votre propre stockage restent où ils sont.",
+      text: "Vos emails restent chez votre fournisseur. Les fichiers enregistrés ne bougent pas.",
       params: [],
     },
     "storage.unprotected.usePassphrase": { text: "Utiliser une phrase secrète", params: [] },
@@ -110,7 +110,7 @@ export const storageMessages = {
       params: [],
     },
     "storage.blocked.description": {
-      text: "Vos emails sont en sécurité chez votre fournisseur. Fermez Pochimail et rouvrez-le. Si cela continue, les détails ci-dessous peuvent aider votre dépannage.",
+      text: "Vos emails sont en sécurité chez votre fournisseur. Fermez puis rouvrez Pochimail.",
       params: [],
     },
     "storage.blocked.details": {
@@ -125,7 +125,7 @@ export const storageMessages = {
   ja: {
     "storage.passphrase.title": { text: "ローカルデータをロックする", params: [] },
     "storage.passphrase.description": {
-      text: "このコンピューターには私が使えるパスワードマネージャーがないため、ローカルデータの鍵を私だけで安全に保てません。パスフレーズなら保てます。",
+      text: "利用できるパスワード管理機能がありません。パスフレーズでローカルのデータを保護します。",
       params: [],
     },
     "storage.passphrase.label": { text: "パスフレーズ", params: [] },
@@ -137,7 +137,7 @@ export const storageMessages = {
     },
     "storage.passphrase.protects.title": { text: "パスフレーズが守るもの", params: [] },
     "storage.passphrase.protects.body": {
-      text: "このコンピューターに保存するデータをロックします。Pochimailを開くたびに入力が必要で、なくした場合は私には復元できません。",
+      text: "Pochimailを開くたびに入力します。紛失すると復元できません。",
       params: [],
     },
     "storage.passphrase.submit": { text: "このパスフレーズを使う", params: [] },
@@ -145,17 +145,17 @@ export const storageMessages = {
     "storage.unprotected.choose": { text: "保護せずに保存する", params: [] },
     "storage.unprotected.title": { text: "保護せずに保存しますか？", params: [] },
     "storage.unprotected.description": {
-      text: "このコンピューターのデータはロックせずに保存します。あとからパスフレーズを選ぶこともできます。",
+      text: "このコンピュータのデータはロックされません。",
       params: [],
     },
     "storage.unprotected.open.title": { text: "誰でも読める範囲", params: [] },
     "storage.unprotected.open.body": {
-      text: "ファイルを読める人なら、このコンピューターに保存した送信者、日付、メールの整理結果を読めます。",
+      text: "ファイルを読める人は、送信者、日付、メールの分類を読めます。",
       params: [],
     },
     "storage.unprotected.safe.title": { text: "影響しないもの", params: [] },
     "storage.unprotected.safe.body": {
-      text: "メール本体はプロバイダーに残り、ご自身のストレージに保存したファイルもそのままです。",
+      text: "メールはプロバイダーに残ります。保存したファイルはそのままです。",
       params: [],
     },
     "storage.unprotected.usePassphrase": { text: "パスフレーズを使う", params: [] },
@@ -167,7 +167,7 @@ export const storageMessages = {
     "storage.unlock.wrong": { text: "パスフレーズが正しくありません。", params: [] },
     "storage.blocked.title": { text: "Pochimailがデータを開けません", params: [] },
     "storage.blocked.description": {
-      text: "メールはプロバイダーに安全に残っています。Pochimailを閉じてもう一度開いてください。続く場合は、下の詳細がサポートの助けになります。",
+      text: "メールはプロバイダーで安全に保管されています。Pochimailを閉じて、もう一度開いてください。",
       params: [],
     },
     "storage.blocked.details": {

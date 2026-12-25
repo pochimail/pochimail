@@ -113,7 +113,6 @@ export function ConnectStep({ state, t }: { readonly state: StepState; readonly 
       object="mailbox"
       state={state}
       title={stepTitle(t("onboarding.next.connect"), state, t)}
-      description={t("onboarding.next.connect.detail")}
     />
   );
 }
@@ -124,7 +123,6 @@ export function QuestionStep({ state, t }: { readonly state: StepState; readonly
       object="envelope"
       state={state}
       title={stepTitle(t("onboarding.next.question"), state, t)}
-      description={t("onboarding.next.question.detail")}
     />
   );
 }
@@ -135,7 +133,6 @@ export function ReadStep({ state, t }: { readonly state: StepState; readonly t: 
       object="pigeonholes"
       state={state}
       title={stepTitle(t("onboarding.next.read"), state, t)}
-      description={t("onboarding.next.read.detail")}
     />
   );
 }

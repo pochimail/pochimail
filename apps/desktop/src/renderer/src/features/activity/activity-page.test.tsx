@@ -111,9 +111,9 @@ describe("activity screen", () => {
       entry({ actionId: "act-4", kind: "archive", outcome: "undone", undo: "unavailable" }),
       entry({ actionId: "act-5", kind: "trash", undo: "unavailable" }),
     ]);
-    expect(await screen.findByText("Left 3 senders and archived 28 emails")).toBeTruthy();
-    expect(screen.getByText(/^2 accounts · /)).toBeTruthy();
-    expect(screen.getAllByText("Unsubscribe is final")).toHaveLength(2);
+    expect(await screen.findByText("Unsubscribed from 3 senders, archived 28 emails")).toBeTruthy();
+    expect(screen.getByText("2 accounts")).toBeTruthy();
+    expect(screen.getAllByText("Can’t be undone")).toHaveLength(2);
     expect(screen.getByText("Unsubscribed from 5 senders")).toBeTruthy();
     expect(screen.getByText("Undone")).toBeTruthy();
     expect(screen.getByText("Undo unavailable")).toBeTruthy();
@@ -160,9 +160,7 @@ describe("activity screen", () => {
       }),
     ]);
     expect(await screen.findByText("Couldn’t change 4 emails")).toBeTruthy();
-    expect(
-      screen.getByText(/wasn’t confirmed\. Check your mail, then pick them again/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Not confirmed\. Check your email and try again/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     cleanup();
 
@@ -177,9 +175,7 @@ describe("activity screen", () => {
       entry({ actionId: "act-3", kind: "archive", messageCount: 2, undoFailed: true }),
     ]);
     expect(await screen.findByText("Changed 1 of 4 emails")).toBeTruthy();
-    expect(
-      screen.getByText("The other 3 didn’t change. Undo puts back only the 1 that did."),
-    ).toBeTruthy();
+    expect(screen.getByText("3 didn’t change. Undo restores the 1 that did.")).toBeTruthy();
     expect(screen.getByText("Archived 2 emails")).toBeTruthy();
     expect(
       screen.getByText(/Undo didn’t finish: some emails may not have moved back/),
@@ -219,11 +215,10 @@ describe("activity screen", () => {
   });
 
   // Guards: an empty log that renders a blank page, or one that does not say what will appear there.
-  it("shows the empty state with how a line gets here", async () => {
+  it("shows the empty state with one way to Overview", async () => {
     setup([]);
     expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "See Pochi’s plan" })).toBeTruthy();
-    expect(screen.getByText("How a line gets here")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go to Overview" })).toBeTruthy();
   });
 
   // Guards: an Undo with no sign it is running, invented progress, or no word on where the emails went.
@@ -269,17 +264,14 @@ describe("activity screen", () => {
       entry({ actionId: "act-3", kind: "unsubscribe", undo: "irreversible" }),
       entry({ ...done, actionId: "act-4" }),
     ]);
-    expect(
-      await screen.findByText("Undone. The emails are back. You stay unsubscribed."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You stay unsubscribed.")).toBeTruthy();
     expect(
       screen.getByText(
         "Undo didn’t finish: some emails may not have moved back. You stay unsubscribed. Try Undo again.",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("I sent one-click requests. This can’t be undone.")).toBeTruthy();
-    expect(screen.getAllByText("Undone. They are back where they were.")).toHaveLength(1);
-    expect(screen.getByText(/until Gmail clears it/)).toBeTruthy();
+    expect(screen.getAllByText("You stay unsubscribed.")).toHaveLength(1);
+    expect(screen.getByText(/Trash empties after about 30 days/)).toBeTruthy();
   });
 
   // Guards: an Undo toast that lets an unsubscribe pass for undone.

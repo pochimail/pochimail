@@ -24,16 +24,9 @@ export const overviewMessages = {
     "overview.pause": { text: "Pause", params: [] },
     "overview.resume": { text: "Resume", params: [] },
     "overview.empty.title": { text: "No emails yet", params: [] },
-    "overview.empty.description": {
-      text: "Connect Gmail or Outlook and I’ll find the newsletters and promotions you can clean up.",
-      params: [],
-    },
+    "overview.empty.description": { text: "Connect an email account.", params: [] },
     "overview.empty.action": { text: "Connect an account", params: [] },
     "overview.syncing.title": { text: "Syncing your first emails", params: [] },
-    "overview.syncing.description": {
-      text: "I’m reading your first emails on this device. What you can clean up will show here soon.",
-      params: [],
-    },
     "overview.worker.unavailable": { text: "I could not load your overview.", params: [] },
     "overview.retry": { text: "Try again", params: [] },
     "overview.loading": { text: "Loading your overview", params: [] },
@@ -63,16 +56,9 @@ export const overviewMessages = {
     "overview.pause": { text: "Pause", params: [] },
     "overview.resume": { text: "Reprendre", params: [] },
     "overview.empty.title": { text: "Aucun email pour l’instant", params: [] },
-    "overview.empty.description": {
-      text: "Connectez Gmail ou Outlook et je trouverai les newsletters et promotions que vous pouvez nettoyer.",
-      params: [],
-    },
+    "overview.empty.description": { text: "Connectez un compte email.", params: [] },
     "overview.empty.action": { text: "Connecter un compte", params: [] },
     "overview.syncing.title": { text: "Synchronisation de vos premiers emails", params: [] },
-    "overview.syncing.description": {
-      text: "Je lis vos premiers emails sur cet appareil. Ce que vous pouvez nettoyer s’affichera ici bientôt.",
-      params: [],
-    },
     "overview.worker.unavailable": {
       text: "Je n’ai pas pu charger la vue d’ensemble.",
       params: [],
@@ -102,16 +88,9 @@ export const overviewMessages = {
     "overview.pause": { text: "一時停止", params: [] },
     "overview.resume": { text: "再開", params: [] },
     "overview.empty.title": { text: "まだメールがありません", params: [] },
-    "overview.empty.description": {
-      text: "GmailまたはOutlookを接続すると、整理できるニュースレターや広告メールを見つけます。",
-      params: [],
-    },
+    "overview.empty.description": { text: "メールアカウントを接続してください。", params: [] },
     "overview.empty.action": { text: "アカウントを接続する", params: [] },
     "overview.syncing.title": { text: "最初のメールを同期しています", params: [] },
-    "overview.syncing.description": {
-      text: "この端末の中で最初のメールを読み込んでいます。整理できるものがまもなくここに表示されます。",
-      params: [],
-    },
     "overview.worker.unavailable": { text: "概要を読み込めませんでした。", params: [] },
     "overview.retry": { text: "もう一度試す", params: [] },
     "overview.loading": { text: "概要を読み込んでいます", params: [] },

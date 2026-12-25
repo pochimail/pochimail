@@ -12,7 +12,6 @@ const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {
     failure: undefined,
     checking: false,
     now: NOW,
-    fresh: 0,
     canStart: true,
     canReconnect: false,
     ...input,
@@ -86,13 +85,13 @@ describe("scanLineView", () => {
   });
 
   // Guards: "Done" for a scan whose count is unknown, a done line that outlasts its minute, or a line with no action when nothing runs.
-  it("says done for a minute with the new count and offers Check again, then says when it last checked and offers Check now", () => {
+  it("says done for a minute and offers Check again, then says when it last checked and offers Check now", () => {
     const ended = (processed: number | null, ago: number) => ({
       scan: { lastRun: { at: NOW - ago, processed } },
     });
-    expect(view({ ...ended(40, 1000), fresh: 38 })).toMatchObject({
+    expect(view(ended(40, 1000))).toMatchObject({
       status: "done",
-      words: { kind: "done", at: NOW - 1000, fresh: 38 },
+      words: { kind: "checked", at: NOW - 1000 },
       count: null,
       action: "rescan",
     });
@@ -101,7 +100,7 @@ describe("scanLineView", () => {
       words: { kind: "checked", at: NOW - 61_000 },
       action: "scan",
     });
-    expect(view(ended(null, 1000)).words.kind).toBe("checked");
+    expect(view(ended(null, 1000)).status).toBe("idle");
     expect(view()).toMatchObject({ status: "idle", words: { kind: "never" }, action: "scan" });
     expect(view({ canStart: false }).action).toBeNull();
     expect(view({ ...ended(40, 1000), canStart: false }).action).toBeNull();

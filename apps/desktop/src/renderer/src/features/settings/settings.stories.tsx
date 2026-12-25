@@ -57,9 +57,6 @@ function Page({
     <main className="@container flex w-full flex-col bg-card">
       <Masthead u="settings">
         <MastheadTitle>{t("settings.title")}</MastheadTitle>
-        <p className="m-0 mt-1 text-ui break-words text-muted-foreground">
-          {t("settings.description")}
-        </p>
       </Masthead>
       <SettingsColumns className="px-5 pt-6 pb-16 @tablet:px-10">
         <SettingsNav aria-label={t("settings.sections")}>

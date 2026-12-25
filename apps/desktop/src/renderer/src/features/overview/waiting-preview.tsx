@@ -10,14 +10,7 @@ import { SenderRow } from "./waiting-sheet.tsx";
 const SHOWN = 3;
 
 function NobodyWaiting({ t }: { readonly t: T }) {
-  return (
-    <EmptyState
-      size="panel"
-      object="tray"
-      title={t("overview.wait.empty.title")}
-      description={t("overview.wait.empty.body")}
-    />
-  );
+  return <EmptyState size="panel" object="tray" title={t("overview.wait.empty.title")} />;
 }
 
 export function WaitingPreview({

@@ -9,6 +9,7 @@ type ActPattern = "archive" | "unsubscribe" | "trash" | "call" | "stays" | "kept
 type SpaceSegment = ChartPoint & {
   pattern: ActPattern | "unread";
   note?: string;
+  hint?: string;
 };
 
 const BAR_SIZE = { sm: "h-2.5", md: "h-3.5", lg: "h-5.5" } as const;
@@ -164,6 +165,7 @@ function SpaceBar({
         {segments.map((segment) => (
           <li
             key={segment.id}
+            title={segment.hint}
             className={cn(
               "min-w-0 items-baseline gap-x-2",
               keys === "columns" ? "col-span-full grid grid-cols-subgrid" : "flex",

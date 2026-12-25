@@ -74,7 +74,7 @@ function Page({
         title={t("documents.title")}
         note={found === undefined ? undefined : t("documents.found", { count: 2400 })}
         pose={pochi.state}
-        says={saysText(t, pochi.says, t("accounts.provider.google"))}
+        says={saysText(t, pochi.says)}
       >
         {pochi.action === "none" ? undefined : (
           <Button onClick={noop}>{actionText(t, pochi.action, pochi.says, 1600)}</Button>

@@ -149,7 +149,7 @@ describe("Clean up page", () => {
   // Guards: a move that opens another kind than the one it names, moves out of order, or a second pick
   it("lists one move per kind, biggest first, the first one Pochi's pick", async () => {
     const router = setup();
-    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    const moves = await screen.findByRole("region", { name: "Moves" });
     expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
     expect(within(moves).getAllByRole("listitem")[0]?.textContent).toContain("Pochi’s pick");
     const links = within(moves).getAllByRole("link");
@@ -158,12 +158,12 @@ describe("Clean up page", () => {
       "Review 9 senders",
       "Review 11 senders",
       "Open in Documents",
-      "Start",
+      "Review",
     ]);
-    expect(screen.getByText("Three moves clear 113 emails. The rest stays.")).toBeTruthy();
+    expect(screen.getByText("113 emails to clear")).toBeTruthy();
     expect(screen.getByText("Archive 52 alert emails")).toBeTruthy();
-    expect(screen.getByText("Leave 7 newsletters you never open")).toBeTruthy();
-    expect(screen.getByText("Save 10 documents only in your email")).toBeTruthy();
+    expect(screen.getByText("Unsubscribe from 7 newsletters you never open")).toBeTruthy();
+    expect(screen.getByText("Save 10 documents")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("link", { name: "Review 9 senders" }));
     expect(router.state.location.pathname).toBe("/type/newsletter");
@@ -172,35 +172,29 @@ describe("Clean up page", () => {
   // Guards: a "Your call" figure summing several kinds while its Start opens only one of them.
   it("names each kind left to your call with the count its Start opens", async () => {
     const router = setup("/cleanup", { calls: { notification: line(78, 5) } });
-    const titleOf = (count: number) =>
-      `Your call: ${count} emails from senders you open now and then`;
+    const titleOf = (count: number) => `${count} emails to check`;
     const row = (count: number) =>
       within(screen.getByText(titleOf(count)).closest("li") as HTMLElement);
     expect(await screen.findByText(titleOf(78))).toBeTruthy();
-    expect(row(78).getByText(/^Alert emails · /)).toBeTruthy();
-    expect(row(31).getByText(/^Newsletters · /)).toBeTruthy();
+    expect(row(78).getByText("Alert emails, sometimes opened")).toBeTruthy();
+    expect(row(31).getByText("Newsletters, sometimes opened")).toBeTruthy();
     expect(screen.queryByText(titleOf(109))).toBeNull();
-    await userEvent.click(row(78).getByRole("link", { name: "Start" }));
+    await userEvent.click(row(78).getByRole("link", { name: "Review" }));
     expect(router.state.location.pathname).toBe("/type/notification");
   });
 
   // Guards: a move offered before the read ends, or a read with no word of what comes next
   it("holds every move with Wait while the first read runs, and offers none by its URL", async () => {
     setup("/cleanup", { jobs: READING, read: [] });
-    expect(
-      await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
-    ).toBeTruthy();
-    expect(screen.getByRole("listitem", { current: "step" }).textContent).toContain("now");
-    const moves = await screen.findByRole("region", { name: "Taking shape" });
+    expect(await screen.findByText("41,200 emails read")).toBeTruthy();
+    const moves = await screen.findByRole("region", { name: "Moves" });
     expect(within(moves).queryAllByRole("link")).toEqual([]);
     const waits = within(moves).getAllByRole("button", { name: "Wait" });
     expect(waits.map((wait) => wait.hasAttribute("disabled"))).toEqual([true, true, true]);
     cleanup();
 
     setup("/type/newsletter", { jobs: READING, read: [] });
-    expect(
-      await screen.findByText("Moves are taking shape: 41,200 emails read so far."),
-    ).toBeTruthy();
+    expect(await screen.findByText("41,200 emails read")).toBeTruthy();
     expect(screen.getByRole("link", { name: "All moves" })).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
@@ -208,7 +202,7 @@ describe("Clean up page", () => {
   // Guards: a routine check of new mail that hides the moves of a mailbox already read
   it("offers every move during a check once a read has finished", async () => {
     setup("/cleanup", { jobs: READING });
-    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    const moves = await screen.findByRole("region", { name: "Moves" });
     expect(within(moves).getAllByRole("link")).toHaveLength(5);
   });
 
@@ -216,14 +210,14 @@ describe("Clean up page", () => {
   it("says the read stopped and offers what it read", async () => {
     recordScanFailure("unknown", "a1");
     setup("/cleanup", { read: [] });
-    expect(await screen.findByText("The read stopped before the end.")).toBeTruthy();
+    expect(await screen.findByText("Reading stopped")).toBeTruthy();
     expect(
       screen.getByText(
-        "Something interrupted the scan. Nothing was changed. The moves below count only what I read.",
+        "Something interrupted the scan. Nothing was changed. Moves only cover what I read.",
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Retry/ })).toBeTruthy();
-    const moves = screen.getByRole("region", { name: "Three moves, biggest first" });
+    const moves = screen.getByRole("region", { name: "Moves" });
     expect(within(moves).getAllByRole("link")).toHaveLength(5);
   });
 
@@ -234,7 +228,7 @@ describe("Clean up page", () => {
       read: ["a1"],
       jobs: [{ accountId: "a2", jobId: "j2", status: "running", processed: 900 }],
     });
-    expect(await screen.findByText("Moves are taking shape: 900 emails read so far.")).toBeTruthy();
+    expect(await screen.findByText("900 emails read")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
     cleanup();
   });
@@ -243,42 +237,35 @@ describe("Clean up page", () => {
   it("claims no read for an unfinished account that no scan reads", async () => {
     setup("/cleanup", { accounts: 2, read: ["a1"] });
     await screen.findAllByRole("link", { name: /^Review/ });
-    expect(screen.queryByText(/Moves are taking shape/)).toBeNull();
+    expect(screen.queryByText(/emails read$/)).toBeNull();
   });
 
   // Guards: a cleared mailbox that reads as an empty page instead of what was done and what is left
-  it("says every move is done, with the month's cleared emails and the call left", async () => {
+  it("says there is nothing to clear, with the call left", async () => {
     const router = setup("/cleanup", { sure: 0 });
-    expect(await screen.findByText("Nothing to clear. Every move is done.")).toBeTruthy();
-    expect(
-      await screen.findByText(
-        "In the last 30 days you cleared 60,040 emails. New mail shows up here after each check.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
-    expect(screen.getByRole("status", { name: /^New moves land here/ })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Next time" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("link", { name: "Go through your call" }));
+    expect(await screen.findByText("Nothing to clear")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Review \d/ })).toBeNull();
+    expect(screen.getByRole("status", { name: /^New moves appear/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Review your choices" }));
     expect(router.state.location.pathname).toBe("/type/newsletter");
   });
 
   // Guards: "Every move is done" said of a mailbox where no move ever existed, or said before the answer is known
   it("says nothing is to clear yet until a first move, and nothing while that is unknown", async () => {
     setup("/cleanup", { sure: 0, started: false });
-    expect(await screen.findByText("Nothing to clear yet.")).toBeTruthy();
-    expect(screen.queryByText("Nothing to clear. Every move is done.")).toBeNull();
+    expect(await screen.findByText("Nothing to clear yet")).toBeTruthy();
+    expect(screen.queryByText("Nothing to clear")).toBeNull();
     cleanup();
 
     setup("/cleanup", { sure: 0, started: "pending" });
-    expect(await screen.findByRole("region", { name: "Next time" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Clean up" })).toBeTruthy();
     expect(screen.queryByText(/Nothing to clear/)).toBeNull();
   });
 
   // Guards: a mailbox that never had a move told that email piles up "again", or sent to an empty Activity
   it("says nothing happened before and links no Activity until a first move", async () => {
     setup("/cleanup", { sure: 0, started: false });
-    expect(await screen.findByText("Nothing to clear yet.")).toBeTruthy();
-    expect(screen.queryByText(/piles up again/)).toBeNull();
+    expect(await screen.findByText("Nothing to clear yet")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "See it in Activity" })).toBeNull();
     cleanup();
 
@@ -289,26 +276,26 @@ describe("Clean up page", () => {
   // Guards: a signed-out account whose emails silently drop out of the moves, or that blocks the others
   it("names a signed-out account with Sign in again and keeps the other moves ready", async () => {
     setup("/cleanup", { accounts: 2, lost: ["a2"] });
-    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
+    const moves = await screen.findByRole("region", { name: "Moves" });
     expect(
       within(moves).getByText("work-account@a-very-long-example-domain.example signed out"),
     ).toBeTruthy();
     expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
-    expect(within(moves).getAllByRole("link", { name: /^Review/ })).toHaveLength(3);
+    expect(within(moves).getAllByRole("link", { name: /^Review \d/ })).toHaveLength(3);
   });
 
   // Guards: "Every move is done" while a signed-out account still waits, with no way to sign in again
   it("keeps the signed-out row instead of saying every move is done", async () => {
     setup("/cleanup", { accounts: 2, lost: ["a2"], sure: 0 });
     expect(await screen.findByRole("button", { name: "Sign in again" })).toBeTruthy();
-    expect(screen.queryByText("Nothing to clear. Every move is done.")).toBeNull();
+    expect(screen.queryByText("Nothing to clear")).toBeNull();
   });
 
   // Guards: an account signed out before its first read ended holding every move with no way out
   it("leaves a signed-out account out of the hold, so the other moves stay ready", async () => {
     setup("/cleanup", { accounts: 2, read: ["a1"], lost: ["a2"] });
-    const moves = await screen.findByRole("region", { name: "Three moves, biggest first" });
-    expect(within(moves).getAllByRole("link", { name: /^Review/ })).toHaveLength(3);
+    const moves = await screen.findByRole("region", { name: "Moves" });
+    expect(within(moves).getAllByRole("link", { name: /^Review \d/ })).toHaveLength(3);
     expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Wait" })).toBeNull();
   });
@@ -336,7 +323,7 @@ describe("Clean up page", () => {
       removeEventListener: () => {},
     }));
     setup("/cleanup", { jobs: READING, read: [] });
-    await screen.findByRole("region", { name: "Taking shape" });
+    await screen.findByRole("region", { name: "Moves" });
     const page = screen.getByRole("main");
     expect(page.querySelector(".animate-presence-breathe")).not.toBeNull();
     cleanup();
@@ -345,7 +332,7 @@ describe("Clean up page", () => {
       jobs: [{ accountId: "a1", jobId: "j1", status: "paused", processed: 41_200 }],
       read: [],
     });
-    await screen.findByText("Reading is paused: 41,200 emails read so far.");
+    await screen.findByText("Paused at 41,200 emails");
     expect(screen.getByRole("main").querySelector('[class*="animate-"]')).toBeNull();
   });
 });

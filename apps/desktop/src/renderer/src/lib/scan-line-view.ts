@@ -9,7 +9,6 @@ export type ScanLineAction = "scan" | "rescan" | "pause" | "resume" | "retry" | 
 export type ScanLineWords =
   | { kind: "never" }
   | { kind: "checked"; at: number }
-  | { kind: "done"; at: number; fresh: number }
   | { kind: "checking" }
   | { kind: "reading" }
   | { kind: "paused" }
@@ -35,7 +34,6 @@ type ScanLineInput = {
   failure: ScanFailure | undefined;
   checking: boolean;
   now: number;
-  fresh: number;
   canStart: boolean;
   canReconnect: boolean;
 };
@@ -81,7 +79,6 @@ export function scanLineView({
   failure,
   checking,
   now,
-  fresh,
   canStart,
   canReconnect,
 }: ScanLineInput): ScanLineView {
@@ -97,7 +94,7 @@ export function scanLineView({
   return justChecked(lastRun, now)
     ? {
         status: "done",
-        words: { kind: "done", at: lastRun.at, fresh },
+        words: { kind: "checked", at: lastRun.at },
         count: null,
         action: canStart ? "rescan" : null,
       }

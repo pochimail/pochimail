@@ -4,10 +4,9 @@
   const setText = async (el, html) => { el.style.opacity = 0; await wait(UI.rm ? 200 : 200); el.innerHTML = html; el.style.opacity = 1; };
 
   const check = () => shell("overview", `${mast({ u: "overview", title: "Overview", say: `<span data-say>Two people are waiting on you.</span>`, lead: `<span data-lead>The oldest wrote 2 days ago.</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}
-    <div class="pad" style="padding-top:18px"><div class="glance">${[["38", "new since your last check"], ["2", "waiting on you"], ["1.4 GB", "can go"], ["40", "documents only in Gmail"]].map(([f, c], i) => `<a><div class="fig num" data-g="${i}">${f}</div><div class="cap">${c}</div></a>`).join("")}</div>
-    <div class="ov"><div><div class="sec-h"><h2>New since your last check</h2></div><div data-finds style="min-height:200px"></div>
-      ${nextUp("When the check ends", [{ obj: "tray", u: "overview", t: "Who is waiting, refreshed", d: "Oldest first, across accounts" }, { obj: "pigeonholes", u: "cleanup", t: "The plan updates", d: "New mail joins the moves" }, { obj: "envelope", u: "overview", t: "+n badges", d: "On each place until you open it" }])}</div>
-      <div class="rail col" style="gap:22px"><section><div class="sec-h"><h2>Waiting on you</h2></div>${["cedar-works.example", "example.com"].map((d, i) => `<div class="wr"><span class="mono">${d.slice(0, 2).toUpperCase()}</span><div class="ell"><b>${d}</b> <span class="cap">· Gmail</span></div><span class="age">${i ? "1 day" : "2 days"}</span><span class="btn sm icon">${ICON.ext}</span></div>`).join("")}</section>
+    <div class="pad" style="padding-top:18px"><div class="glance">${[["38", "new since your last check"], ["2", "waiting on you"], ["1.4 GB", "can go"], ["40", "documents to save"]].map(([f, c], i) => `<a><div class="fig num" data-g="${i}">${f}</div><div class="cap">${c}</div></a>`).join("")}</div>
+    <div class="ov"><div><div class="sec-h"><h2>New since your last check</h2></div><div data-finds style="min-height:200px"></div></div>
+      <div class="rail col" style="gap:22px"><section><div class="sec-h"><h2>Waiting on you</h2></div>${["cedar-works.example", "example.com"].map((d, i) => `<div class="wr"><span class="mono">${d.slice(0, 2).toUpperCase()}</span><div class="ell"><b>${d}</b> </div><span class="age">${i ? "1 day" : "2 days"}</span><span class="btn sm icon">${ICON.ext}</span></div>`).join("")}</section>
       ${emptyP({ obj: "door", u: "overview", title: "New mail lands on the mat", body: "Each check sorts what came in since the last one; nothing changes until you confirm." })}</div></div></div>`, { status: "idle" });
   async function checkPlay(root, alive) {
     while (alive()) {
@@ -34,8 +33,7 @@
 
   const moveRow = (i, t, why, n, act, pick) => `<div class="move" data-m="${i}"><i class="edge ${pick ? "sw-trash" : "sw-leave"}"></i><span class="glyph">${ICON[pick ? "trash" : "archive"]}</span><div style="min-width:0"><div class="row" style="gap:8px"><span class="ui ell" style="font-size:15px">${t}</span>${pick ? `<span class="stamp-tag">${ICON.stamp}Pochi’s pick</span>` : ""}</div><div class="cap ell">${why}</div></div><div class="figcol" style="text-align:right"><div class="fig">${n}</div><div class="cap">emails</div></div><span class="btn sm ${pick ? "pick" : ""}" data-b="${i}">${act}</span></div>`;
   const fold = () => shell("cleanup", `${mast({ u: "cleanup", title: "Clean up", sub: "48,210 emails · 2 accounts", say: "<span data-say>Three moves clear 6,965 emails.</span>", sayCls: "say-sm", size: 64 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}
-    <div class="pad" style="padding-top:14px" data-list>${moveRow(0, "Move 1,960 promotions to the Trash", "120 senders · frees 0.6 GB", "1,960", "Review 120 senders", true)}${moveRow(1, "Archive 2,830 alert emails", "84 senders · older than 3 months", "2,830", "Review 84 senders")}${moveRow(2, "Archive 2,175 newsletter emails", "12 senders · never opened", "2,175", "Review 12 senders")}
-    ${nextUp("After a move", [{ obj: "ledger", u: "activity", t: "A line in Activity", d: "What changed, with Undo for 30 days" }, { obj: "tray", u: "overview", t: "A lighter inbox", d: "Archived mail stays searchable" }, { obj: "pigeonholes", u: "cleanup", t: "The next move", d: "Biggest first, when you are ready" }])}</div>`, { counts: { cleanup: "6,965" } });
+    <div class="pad" style="padding-top:14px" data-list>${moveRow(0, "Move 1,960 promotions to the Trash", "120 senders · frees 0.6 GB", "1,960", "Review 120 senders", true)}${moveRow(1, "Archive 2,830 alert emails", "84 senders · older than 3 months", "2,830", "Review 84 senders")}${moveRow(2, "Archive 2,175 newsletter emails", "12 senders · never opened", "2,175", "Review 12 senders")}</div>`, { counts: { cleanup: "6,965" } });
   async function foldPlay(root, alive) {
     const list = root.querySelector("[data-list]"); const html = list.innerHTML; const main = root.querySelector(".main");
     while (alive()) {
@@ -83,9 +81,9 @@
 
   const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Hi, I’m Pochi.</span>", say: "<span data-l>Connect an account to start.</span>", sayCls: "say-sm", size: 120 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="stagewrap"><div class="col" style="width:min(860px,100%);align-items:center"><div class="stage" data-stage>${prov("Continue with Gmail")}</div><div style="width:100%" data-next>${SETUP_STEPS(1)}</div></div></div>`);
   const SETUP_STEPS = (n) => nextUp("What comes next", [
-    { obj: "mailbox", u: "setup", t: "Connect an account", d: "On Google’s own page", state: n > 1 ? "done" : "now" },
-    { obj: "envelope", u: "overview", t: "One question", d: "What should I help with?", state: n > 2 ? "done" : n === 2 ? "now" : "" },
-    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", d: "Your plan appears on Overview", state: n === 3 ? "now" : "" }]);
+    { obj: "mailbox", u: "setup", t: "Connect an account", state: n > 1 ? "done" : "now" },
+    { obj: "envelope", u: "overview", t: "One question", state: n > 2 ? "done" : n === 2 ? "now" : "" },
+    { obj: "pigeonholes", u: "cleanup", t: "I read your mailbox", state: n === 3 ? "now" : "" }]);
   const PROMISES = `<div style="margin-top:18px;width:100%"><div class="prom">${ICON.device}<span><b>Your email stays on this computer.</b> No server, no cloud AI.</span></div><div class="prom">${ICON.shield}<span><b>I start read-only.</b> I ask before my first change.</span></div><div class="prom">${ICON.key}<span><b>I never see your password.</b></span></div></div>`;
   const prov = (t, f, o) => `${provRow(t, f)}${f ? `<p class="cap" style="margin-top:14px">Your browser shows Google’s own page. When you approve, it comes back here by itself.</p>` : PROMISES}`;
   const provRow = (t, f) => `<div class="prov ${f ? "focus" : ""}"><span class="logo" style="background:var(--provider-google-blue)">G</span><span class="ell">${t}</span><span class="grow"></span>${ICON.chev}</div>`;
@@ -97,13 +95,13 @@
       await wait(1600); if (!alive()) return;
       st.innerHTML = prov("Finish signing in in your browser…", true); p.pose("reading"); h.textContent = "Over to your browser."; l.textContent = "Approve there; I’ll wait.";
       await wait(2400); if (!alive()) return;
-      p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "me@example.com is ready. What should I help with?"; nx.innerHTML = SETUP_STEPS(2);
+      p.pose("happy"); p.state("celebrate"); h.textContent = "Connected."; l.textContent = "What should I help with?"; nx.innerHTML = SETUP_STEPS(2);
       st.innerHTML = `${[["people", "Catch what matters", "People waiting on you, deadlines"], ["archive", "Declutter", "Alerts, newsletters, promotions you never open"], ["folder", "Organize", "Put email into clear types and topics, as labels"], ["clip", "Save documents", "Invoices, payslips and IDs, to your folders"]].map(([ic, t, d]) => `<div class="help on"><span class="glyph pick">${ICON[ic]}</span><div><b>${t}</b><div class="cap">${d}</div></div><span class="check on"></span></div>`).join("")}<span class="btn primary lg" style="width:100%;margin-top:14px">Read my mailbox</span>`;
       await wait(3200); if (!alive()) return; p.state("");
     }
   }
 
-  const docs = () => shell("documents", `${mast({ u: "documents", title: "Documents", sub: "2,400 found in your email", say: "<span data-say>1,600 are only in Gmail.</span>", sayCls: "say-sm", size: 90, acts: `<span class="btn primary">Save all 1,600…</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="pad" style="padding-top:16px">
+  const docs = () => shell("documents", `${mast({ u: "documents", title: "Documents", sub: "2,400 found in your email", say: "<span data-say>1,600 are only in email.</span>", sayCls: "say-sm", size: 90, acts: `<span class="btn primary">Save all 1,600…</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="pad" style="padding-top:16px">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><h2>Saving, kind by kind</h2><span class="crumb">${ICON.folder}<span>Documents</span>${ICON.chev}<span>Pochimail</span></span></div>
     <div class="kinds" style="margin-top:12px">${[["doc", "Invoices", 1359], ["sheet", "Payslips", 309], ["key", "IDs", 75], ["doc", "Contracts", 163], ["cal", "Tickets", 296], ["doc", "Other", 198]].map(([ic, l, n], i) => `<div class="kind" data-kind="${i}"><div class="k">${ICON[ic]}<span class="ell">${l}</span></div><div class="n">${fmt(n)}</div><div class="bar"><i style="width:0%"></i></div><div class="cap ell" data-saved>waiting</div></div>`).join("")}</div>
     <div class="dcols" style="margin-top:18px"><section style="min-width:0"><h2>Invoices by issuer</h2>${[["HE", "Harbor Energy", "154 documents"], ["NT", "Northwind Telecom", "73 documents"], ["AW", "Atlas Water", "66 documents"]].map(([m, n, d], r) => `<div class="iss" style="grid-template-columns:34px minmax(0,1fr) auto 16px"><span class="mono">${m}</span><div class="ell"><b>${n}</b><div class="cap">${d}</div></div><div class="months">${[...Array(12)].map((_, i) => `<i class="mk ${(i + r) % 3 ? "g" : "s"}" data-mk></i>`).join("")}</div><span class="chev">${ICON.chev}</span></div>`).join("")}</section>
@@ -112,7 +110,7 @@
   async function docsPlay(root, alive) {
     while (alive()) {
       const p = pa(root); const say = root.querySelector("[data-say]"); say.classList.add("xf");
-      p.pose("idle"); await setText(say, "1,600 are only in Gmail."); await wait(1600); if (!alive()) return;
+      p.pose("idle"); await setText(say, "1,600 are only in email."); await wait(1600); if (!alive()) return;
       const kinds = [...root.querySelectorAll("[data-kind]")]; kinds.forEach((k) => { k.querySelector(".bar i").style.width = "0%"; k.querySelector("[data-saved]").textContent = "waiting"; });
       root.querySelectorAll("[data-mk]").forEach((m, i) => { if (i % 3) { m.classList.remove("s"); m.classList.add("g"); } });
       p.pose("docs"); await setText(say, "Saving 1,600 documents, each kind to its folder.");

@@ -1,7 +1,7 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { Action, KindRow, Month, Says } from "./documents-view.ts";
 
-export function saysText(t: T, says: Says, mailbox: string): string {
+export function saysText(t: T, says: Says): string {
   switch (says.kind) {
     case "loading":
       return t("documents.loading");
@@ -16,15 +16,15 @@ export function saysText(t: T, says: Says, mailbox: string): string {
     case "finding":
       return t("documents.says.finding", { count: says.count });
     case "unsaved":
-      return t("documents.says.unsaved", { count: says.count, mailbox });
+      return t("documents.says.unsaved", { count: says.count });
     case "choose-folder":
-      return t("documents.says.chooseFolder", { count: says.count, mailbox });
+      return t("documents.says.chooseFolder", { count: says.count });
     case "small-pictures":
       return t("documents.says.smallPictures", { count: says.count, small: says.small });
     case "all-saved":
       return t("documents.says.allSaved", { count: says.count });
     case "saved":
-      return t("documents.says.saved", { count: says.count, mailbox });
+      return t("documents.says.saved", { count: says.count });
     case "saved-some":
       return t("documents.says.savedSome", { saved: says.saved, failed: says.failed });
     case "no-folder":
@@ -82,13 +82,7 @@ export function monthOfYear(locale: string, year: string, month: number): string
   }).format(new Date(Date.UTC(Number(year), month - 1, 1)));
 }
 
-export function markText(
-  t: T,
-  locale: string,
-  year: string,
-  mailbox: string,
-  month: Month,
-): string {
+export function markText(t: T, locale: string, year: string, month: Month): string {
   const name = monthOfYear(locale, year, month.month);
   if (month.state === "none") return t("documents.months.mark.none", { month: name });
   if (month.state === "saved")
@@ -97,6 +91,5 @@ export function markText(
     month: name,
     count: month.count,
     missing: month.count - month.saved,
-    mailbox,
   });
 }

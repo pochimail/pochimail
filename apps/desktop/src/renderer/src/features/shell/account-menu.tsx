@@ -33,9 +33,7 @@ export function AccountMenu() {
   const [adding, setAdding] = useState(false);
   const stateId = useId();
   const current = list.find((a) => a.id === selected);
-  const allLabel =
-    list.length === 0 ? t("switcher.all") : t("switcher.allCount", { count: list.length });
-  const currentLabel = current?.displayName ?? allLabel;
+  const currentLabel = current?.displayName ?? t("switcher.all");
   const selectAccount = (next: string) =>
     void navigate({
       to: ".",

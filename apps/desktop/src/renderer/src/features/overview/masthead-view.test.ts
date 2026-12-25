@@ -41,13 +41,13 @@ const lost = { accountId: "a2", name: "me@work.example" };
 
 describe("mastheadView", () => {
   // Guards: a paused read hidden behind today's line, with no way to go on from the page.
-  it("says a paused read first, with its count, and offers Go on", () => {
+  it("says a paused read first, with its count, and offers Resume", () => {
     const view = mastheadView(lead(waiting), { ...calm, paused: { read: 2016, total: 4800 } });
     expect(view).toEqual({ kind: "paused", read: 2016, total: 4800 });
     expect(pochiOf(view)).toBe("sleepy");
     const copy = mastheadCopy(view, t);
     expect(copy.title).toBe("Paused at 2,016 of 4,800.");
-    expect(copy.action).toEqual({ kind: "resume", label: "Go on" });
+    expect(copy.action).toEqual({ kind: "resume", label: "Resume" });
   });
 
   // Guards: a stale total said for a provider that never gave one (100k mailboxes).
@@ -132,8 +132,7 @@ describe("mastheadView", () => {
   it("leads with the biggest move and its size under the sentence", () => {
     const copy = mastheadCopy(mastheadView(lead(promotions), calm), t);
     expect(copy.action).toMatchObject({ kind: "open", target: promotions });
-    expect(copy.detail).toBe("Sales and marketing · 9 MB");
-    expect(copy.note).toBeUndefined();
+    expect(copy.detail).toBe("9 MB");
   });
 });
 
@@ -185,9 +184,7 @@ describe("alongsideOf", () => {
     const view = mastheadView(lead(promotions), { ...calm, alongside });
     const copy = mastheadCopy(view, t);
     expect(copy.title).toBe("Reading me@work.example: 3,120 of 12,904.");
-    expect(copy.detail).toBe(
-      "Its moves join your plan when I finish reading it. Nothing changes on it until you say so.",
-    );
+    expect(copy.detail).toBe("Its moves join your plan when I finish.");
     expect(copy.action).toBeUndefined();
   });
 });

@@ -43,24 +43,16 @@ export function SetupPage() {
   const client = useWorkerClient();
   const settings = useQuery(settingsQuery(client));
   const accounts = useQuery(accountsQuery(client));
-  const address = accounts.data?.[0]?.displayName;
+  const connected = accounts.data?.[0] !== undefined;
   const [phase, setPhase] = useState(null as Phase | null);
   const restPose = accounts.isSuccess ? "celebrate" : "idle";
   return (
     <>
       <GateMasthead
-        title={address === undefined ? t("setup.title") : t("setup.connected")}
+        title={connected ? t("setup.connected") : t("setup.title")}
         step={<GateSteps current={2} t={t} />}
         pose={phase ? phasePose[phase] : restPose}
-        says={
-          address === undefined ? (
-            t("setup.capabilities.heading")
-          ) : (
-            <span title={address} className="line-clamp-3 wrap-anywhere">
-              {t("setup.ready", { address })}
-            </span>
-          )
-        }
+        says={t("setup.capabilities.heading")}
       />
       <GateStage
         next={
@@ -134,19 +126,20 @@ function SetupForm({
         })}
       </fieldset>
       <div className="mx-auto flex w-full max-w-140 flex-col items-center gap-3">
-        <p className="m-0 w-full text-ui text-muted-foreground">{t("setup.rules")}</p>
         <Button
           type="submit"
           size="lg"
           className="w-full"
           disabled={start.isPending || noneChosen}
-          aria-describedby="setup-estimate"
+          aria-describedby={noneChosen ? "setup-none" : undefined}
         >
           {t("setup.start")}
         </Button>
-        <p id="setup-estimate" className="m-0 text-ui text-muted-foreground">
-          {noneChosen ? t("setup.capabilities.none") : t("setup.estimate")}
-        </p>
+        {noneChosen ? (
+          <p id="setup-none" className="m-0 text-ui text-muted-foreground">
+            {t("setup.capabilities.none")}
+          </p>
+        ) : null}
         {start.isError ? (
           <p role="alert" className="text-ui text-destructive">
             {t("setup.error")}

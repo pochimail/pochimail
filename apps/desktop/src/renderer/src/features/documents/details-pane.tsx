@@ -57,15 +57,7 @@ const dayOf = (locale: string, at: string) =>
     new Date(at),
   );
 
-function FileLine({
-  file,
-  mailbox,
-  t,
-}: {
-  readonly file: DocumentFile;
-  readonly mailbox: string;
-  readonly t: T;
-}) {
+function FileLine({ file, t }: { readonly file: DocumentFile; readonly t: T }) {
   const locale = useLocale();
   const textId = useId();
   const month = monthOfYear(
@@ -75,7 +67,7 @@ function FileLine({
   );
   const facts = { size: sizeLabel(file.sizeBytes, t), date: dayOf(locale, file.receivedAt) };
   return (
-    <li className="flex min-w-0 items-start gap-3">
+    <li title={t("documents.details.safety")} className="flex min-w-0 items-start gap-3">
       <DocumentSheet
         preview={file.saved && file.mimeType.startsWith("image/") ? file : null}
         kind={file.kind}
@@ -88,9 +80,7 @@ function FileLine({
             {t(`documents.file.${file.kind}`, { month })}
           </span>
           <span className="text-ui text-muted-foreground">
-            {file.saved
-              ? t("documents.file.saved", facts)
-              : t("documents.file.missing", { ...facts, mailbox })}
+            {file.saved ? t("documents.file.saved", facts) : t("documents.file.missing", facts)}
           </span>
         </span>
         <FileActions file={file} describedBy={textId} t={t} />
@@ -106,7 +96,6 @@ export function IssuerDetails({
   kind,
   year,
   destination,
-  mailbox,
   saving,
   gone,
   onSave,
@@ -118,7 +107,6 @@ export function IssuerDetails({
   readonly kind: DocumentKind;
   readonly year: string | undefined;
   readonly destination: KindRow["destination"];
-  readonly mailbox: string;
   readonly saving: boolean;
   readonly gone: boolean;
   readonly onSave: () => void;
@@ -156,7 +144,7 @@ export function IssuerDetails({
       {shown.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {shown.map((file) => (
-            <FileLine key={`${file.accountId}/${file.id}`} file={file} mailbox={mailbox} t={t} />
+            <FileLine key={`${file.accountId}/${file.id}`} file={file} t={t} />
           ))}
         </ul>
       )}
@@ -206,7 +194,6 @@ export function IssuerDetails({
             : t("documents.issuer.save", { count: missing })}
         </Button>
       )}
-      <p className="m-0 text-caption text-muted-foreground">{t("documents.details.safety")}</p>
     </>
   );
 }

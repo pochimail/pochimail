@@ -42,14 +42,11 @@ export function SenderRow({
   return (
     <li className="flex min-h-12 items-center gap-3 py-2">
       <Monogram issuer={name} />
-      <p className="m-0 min-w-0 flex-1 truncate text-ui">
-        <span className="font-semibold">{name}</span>
-        {showAccount && account !== undefined && (
-          <span className="text-muted-foreground"> · {account.displayName}</span>
-        )}
-        <span className="text-muted-foreground">
-          {" "}
-          · {t("review.row.emails", { count: row.emails })}
+      <p className="m-0 flex min-w-0 flex-1 flex-col text-ui">
+        <span className="truncate font-semibold">{name}</span>
+        <span className="truncate text-muted-foreground">
+          {showAccount && account !== undefined && `${account.displayName}${t("list.separator")}`}
+          {t("review.row.emails", { count: row.emails })}
         </span>
       </p>
       <span className="shrink-0 text-ui text-muted-foreground tabular-nums">
@@ -144,11 +141,7 @@ export function WaitingSheet({
           ready={
             rows &&
             (asOf === undefined || rows.length === 0 ? (
-              <EmptyState
-                object="tray"
-                title={t("waiting.empty.title")}
-                description={t("waiting.empty.body")}
-              />
+              <EmptyState object="tray" title={t("waiting.empty.title")} />
             ) : (
               <div className="flex min-w-0 flex-col gap-4">
                 <SenderGroups

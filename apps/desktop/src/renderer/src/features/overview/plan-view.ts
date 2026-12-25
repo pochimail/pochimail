@@ -63,7 +63,6 @@ export const todayPlan = (
     readonly scanning: boolean;
     readonly read: number;
     readonly unsorted: number;
-    readonly sorted: number;
   },
 ): Today => {
   const all = planItems(data, moves);
@@ -83,7 +82,10 @@ export const todayPlan = (
   return {
     line: context.returning
       ? { kind: "lead", item: lead }
-      : { kind: "first", emails: context.sorted },
+      : {
+          kind: "first",
+          emails: moves.reduce((sum, move) => sum + move.emails, 0),
+        },
     lead,
     items: all.filter((item) => item !== lead),
   };

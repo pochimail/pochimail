@@ -22,13 +22,7 @@ export function CleanupDone({
   const stays = cleanup.emails > 0 || call !== undefined || moved;
   return (
     <div className="flex flex-col gap-6">
-      <EmptyState
-        role="status"
-        size="panel"
-        object="pigeonholes"
-        title={t("cleanup.done.empty")}
-        description={t("cleanup.done.empty.detail")}
-      />
+      <EmptyState role="status" size="panel" object="pigeonholes" title={t("cleanup.done.empty")} />
       {stays && (
         <section aria-labelledby="stays-title" className="flex flex-col gap-4">
           <h2 id="stays-title" className={SECTION_TITLE_CLASS}>

@@ -31,9 +31,6 @@ export function OverviewMasthead({
           {action !== undefined && (
             <MastheadActs>
               <Button onClick={() => onAct(action)}>{action.label}</Button>
-              {copy.note !== undefined && (
-                <p className="m-0 min-w-0 text-ui break-words text-muted-foreground">{copy.note}</p>
-              )}
             </MastheadActs>
           )}
         </>
