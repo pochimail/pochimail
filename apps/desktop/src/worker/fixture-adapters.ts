@@ -1,5 +1,6 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { type ActionLog, actionLogSchema, inverseOf } from "@pochimail/actions/model/action";
+import { ruleBatchId } from "@pochimail/actions/policies/accepted-rules";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { createInMemoryLearnedRules } from "@pochimail/classification/testing/in-memory-learned-rules";
 import type { FolderWriter } from "@pochimail/documents/ports/folder-writer";
@@ -101,7 +102,7 @@ function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): A
         workspaceId,
         actionId: `act-demo-${kind}`,
         idempotencyKey: `demo-${kind}`,
-        batchId: `demo-${kind}`,
+        batchId: kind === "archive" ? ruleBatchId("newsletter", "demo") : `demo-${kind}`,
         outcome: "applied",
         command,
         inverse: inverseOf(command),

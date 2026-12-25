@@ -47,6 +47,7 @@ export const cleanupQueries = {
             changedCount: count,
             unsubscribed: count,
             accounts: count,
+            automatic: z.boolean(),
             outcome: z.enum(ENTRY_OUTCOMES),
             undoFailed: z.boolean(),
             at: z.iso.datetime(),

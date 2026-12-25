@@ -1,9 +1,11 @@
+import { ruleTypeOfBatch } from "@pochimail/actions/policies/accepted-rules";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
 export type Entry = OutputOf<"activity.list">["entries"][number];
 
-export type ActionEntry = Omit<Entry, "unsubscribed" | "accounts"> & {
+export type ActionEntry = Omit<Entry, "unsubscribed" | "accounts" | "automatic"> & {
   readonly accountId: string | null;
+  readonly cancelled: boolean;
 };
 
 const sum = (parts: readonly ActionEntry[], pick: (part: ActionEntry) => number) =>
@@ -43,6 +45,7 @@ function mergeConfirmation(parts: readonly [ActionEntry, ...ActionEntry[]]): Ent
         part.accountId === null ? [] : [part.accountId],
       ),
     ).size,
+    automatic: ruleTypeOfBatch(first.batchId ?? "") !== undefined,
     outcome: outcomeOf(main, changedCount),
     undoFailed: parts.some((part) => part.undoFailed),
     at: parts.reduce((newest, part) => (part.at > newest ? part.at : newest), first.at),
@@ -58,7 +61,10 @@ export function groupByConfirmation(actions: readonly ActionEntry[]): Entry[] {
     if (group === undefined) groups.set(key, [action]);
     else group.push(action);
   }
-  return [...groups.values()].map(mergeConfirmation);
+  return [...groups.values()].flatMap((parts) => {
+    const entry = mergeConfirmation(parts);
+    return entry.automatic && parts.every((part) => part.cancelled) ? [] : [entry];
+  });
 }
 
 export const FILTERS = {

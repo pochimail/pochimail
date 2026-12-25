@@ -11,6 +11,7 @@ type Week = OutputOf<"overview.week">;
 const ROWS = [
   ["received", "overview.week.received"],
   ["archived", "overview.week.archived"],
+  ["autoArchived", "overview.week.autoArchived"],
   ["trashed", "overview.week.trashed"],
   ["unsubscribed", "overview.week.unsubscribed"],
 ] as const;
@@ -30,7 +31,7 @@ export function WeekLedger({
         {t("overview.week.title")}
       </h2>
       <ul className="m-0 flex flex-col p-0">
-        {ROWS.map(([id, label]) => (
+        {ROWS.filter(([id]) => id !== "autoArchived" || week[id] > 0).map(([id, label]) => (
           <LedgerRow key={id} label={t(label)} count={week[id]} locale={locale} />
         ))}
       </ul>

@@ -62,6 +62,8 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
     undoFailed: !state.reversed && failures.some((row) => row.command.kind !== first.command.kind),
     at: last.at,
     undo: undoOf(state),
+    cancelled:
+      applied.length === 0 && failures.some((row) => row.errorCode === "operation.cancelled"),
   };
 }
 

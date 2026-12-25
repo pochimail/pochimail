@@ -186,6 +186,7 @@ export function ActivityRow({
   const icon = look ? "warn" : ICON[entry.kind];
   const detail = detailOf(entry, t);
   const rowLine = [
+    entry.automatic ? t("activity.automatic") : null,
     entry.accounts > 1 ? t("activity.accounts", { count: entry.accounts }) : null,
     look ? null : detail,
   ]

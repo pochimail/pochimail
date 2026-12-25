@@ -113,7 +113,7 @@ const world = async () => {
   const handlers = new Map<DomainEventType, () => void>();
   const timer = createFakeTimer();
   const scanning = new Set<AccountId>();
-  const wire = () =>
+  const wire = (ready = Promise.resolve()) =>
     wireRules({
       workspaceId,
       clock,
@@ -131,7 +131,7 @@ const world = async () => {
       scans: { busy: (id) => scanning.has(id) },
       signals: { refresh },
       flush: async () => {},
-      ready: Promise.resolve(),
+      ready,
       timer,
       logger,
     });
@@ -360,6 +360,16 @@ describe("applying accepted rules", () => {
     expect(w.refresh).toHaveBeenCalledTimes(before + 2 * perRun);
     await rules.stop();
     expect(w.handlers.size).toBe(0);
+  });
+
+  it("can run again after the start it waits for failed", async () => {
+    const w = await world();
+    const rules = w.wire(Promise.reject(new Error("not ready")));
+    await rules.idle();
+    w.handlers.get("ScanCompleted")?.();
+    await rules.idle();
+    expect(w.records.map((record) => record.level)).toEqual(["error", "error"]);
+    await rules.stop();
   });
 
   it("logs nothing but a count", async () => {

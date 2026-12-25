@@ -18,6 +18,7 @@ const entry = (over: Partial<Entry> & Pick<Entry, "actionId" | "kind">): Entry =
   changedCount: over.messageCount ?? 3,
   unsubscribed: 0,
   accounts: 1,
+  automatic: false,
   outcome: "applied",
   undoFailed: false,
   at: now,

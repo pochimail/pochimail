@@ -102,12 +102,17 @@ export function wireRules(
   const run = (): Promise<void> => {
     requested = true;
     running ??= (async () => {
-      await deps.ready;
-      while (requested && !stopped) {
-        requested = false;
-        await pass().catch(failed);
+      try {
+        await deps.ready;
+        while (requested && !stopped) {
+          requested = false;
+          await pass().catch(failed);
+        }
+      } catch (cause) {
+        failed(cause);
+      } finally {
+        running = undefined;
       }
-      running = undefined;
     })();
     return running;
   };

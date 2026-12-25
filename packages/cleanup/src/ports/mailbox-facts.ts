@@ -107,6 +107,7 @@ export interface MonthlyCount {
 export interface RecentCounts {
   readonly received: number;
   readonly archived: number;
+  readonly autoArchived: number;
   readonly trashed: number;
   readonly unsubscribed: number;
 }
