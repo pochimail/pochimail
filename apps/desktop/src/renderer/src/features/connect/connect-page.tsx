@@ -8,6 +8,9 @@ import { useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { gateOf, routeAfterConnect } from "./connect-view.ts";
 
+const StartAct = ({ failed, onStart }: { failed: boolean; onStart: () => void }) =>
+  failed ? <RetryButton onRetry={onStart} /> : <ConnectGmailButton onStart={onStart} />;
+
 export function ConnectPage() {
   const t = useT();
   const navigate = useNavigate();
@@ -18,12 +21,6 @@ export function ConnectPage() {
   );
   const { waiting, problem } = connect;
   const gate = gateOf(waiting, problem, connect.outcome !== undefined);
-  const idle =
-    problem === undefined ? (
-      <ConnectGmailButton onStart={connect.start} />
-    ) : (
-      <RetryButton onRetry={connect.start} />
-    );
   return (
     <>
       <GateMasthead
@@ -52,7 +49,7 @@ export function ConnectPage() {
                 {t("connect.cancel")}
               </Button>
             ) : (
-              idle
+              <StartAct failed={problem !== undefined} onStart={connect.start} />
             )}
           </div>
         </GateActs>

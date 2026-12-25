@@ -15,6 +15,7 @@ const ProviderLogo = ({ src, className }: { src: string; className?: string }) =
   <img src={src} alt="" width={20} height={20} className={cn("size-5 shrink-0", className)} />
 );
 
+const BRAND = { gmail: "Gmail", outlook: "Outlook" } as const;
 const half = "h-12 focus-visible:relative focus-visible:z-10";
 const option = "h-11 gap-3 rounded-lg px-3";
 
@@ -39,7 +40,7 @@ export const ConnectGmailButton = ({ onStart }: { onStart: () => void }) => {
         <DropdownMenuContent align="end" sideOffset={6} className="min-w-62 rounded-xl p-1.5">
           <DropdownMenuItem role="menuitemradio" aria-checked className={cn(option, "bg-muted")}>
             <ProviderLogo src={gmailLogo} />
-            <span className="flex-1">Gmail</span>
+            <span className="flex-1">{BRAND.gmail}</span>
             <Icon name="check" className="text-foreground" />
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -52,7 +53,7 @@ export const ConnectGmailButton = ({ onStart }: { onStart: () => void }) => {
             )}
           >
             <ProviderLogo src={outlookLogo} className="opacity-50 grayscale" />
-            <span className="flex-1">Outlook</span>
+            <span className="flex-1">{BRAND.outlook}</span>
             {t("connect.later")}
           </DropdownMenuItem>
         </DropdownMenuContent>
