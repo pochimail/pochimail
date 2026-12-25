@@ -16,8 +16,16 @@ import type { Transport } from "./transport.ts";
 type Pending = {
   resolve: (output: unknown) => void;
   reject: (error: RpcError) => void;
-  timer: ReturnType<typeof setTimeout>;
+  timer: ReturnType<typeof setTimeout> | undefined;
 };
+const WAITS_ON_GMAIL: ReadonlySet<ProcedureName> = new Set([
+  "accounts.remove",
+  "cleanup.apply",
+  "cleanup.undo",
+  "documents.index",
+  "review.indexSenders",
+  "sync.now",
+]);
 type Listener = {
   topic: SubscriptionName;
   onEvent: (event: never) => void;
@@ -106,18 +114,20 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
         return Promise.reject(new RpcError("BAD_INPUT", `invalid input for ${name}`));
       return new Promise<OutputOf<N>>((resolve, reject) => {
         const id = nextId++;
-        const timer = setTimeout(
-          () => {
-            pending.delete(id);
-            reject(new RpcError("TIMEOUT", "worker did not answer"));
-          },
-          name === "accounts.connect" ||
-            name === "accounts.reconnect" ||
-            name === "documents.save" ||
-            name === "documents.chooseFolder"
-            ? CONNECT_CALL_TIMEOUT_MS
-            : timeoutMs,
-        );
+        const timer = WAITS_ON_GMAIL.has(name)
+          ? undefined
+          : setTimeout(
+              () => {
+                pending.delete(id);
+                reject(new RpcError("TIMEOUT", "worker did not answer"));
+              },
+              name === "accounts.connect" ||
+                name === "accounts.reconnect" ||
+                name === "documents.save" ||
+                name === "documents.chooseFolder"
+                ? CONNECT_CALL_TIMEOUT_MS
+                : timeoutMs,
+            );
         pending.set(id, {
           timer,
           reject,

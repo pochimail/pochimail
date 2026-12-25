@@ -66,9 +66,11 @@ export interface ModelHostClient {
 export const createModelHostClient = (options: {
   timer: Timer;
   waitMs?: number;
+  silenceMs?: number;
   embedderDimensions?: number;
 }): ModelHostClient => {
   const waitMs = options.waitMs ?? 30_000;
+  const silenceMs = options.silenceMs ?? 180_000;
   const pending = new Map<number, Pending>();
   let transport: Transport | undefined;
   let unavailable = false;
@@ -78,6 +80,25 @@ export const createModelHostClient = (options: {
   let choice: string | undefined;
   const restartListeners: (() => void)[] = [];
   const startBody = () => (choice === undefined ? {} : { choice });
+  let cancelSilence: (() => void) | undefined;
+
+  const stopSilence = (): void => {
+    cancelSilence?.();
+    cancelSilence = undefined;
+  };
+  const failSilent = (): void => {
+    cancelSilence = undefined;
+    for (const [id, entry] of pending) {
+      if (!entry.sent) continue;
+      pending.delete(id);
+      callIsolated(() => transport?.post({ id, method: "cancel" } satisfies HostRequest));
+      entry.settle({ ok: false, error: new AiUnavailable() });
+    }
+  };
+  const watchSilence = (): void => {
+    if (![...pending.values()].some((entry) => entry.sent)) stopSilence();
+    else cancelSilence ??= options.timer.set(failSilent, silenceMs);
+  };
 
   const send = (entry: Pending): void => {
     entry.cancelDeadline?.();
@@ -86,6 +107,7 @@ export const createModelHostClient = (options: {
       transport?.post(entry.request);
       entry.sent = transport !== undefined;
     });
+    watchSilence();
   };
   const armDeadline = (id: number, entry: Pending): void => {
     entry.cancelDeadline = options.timer.set(() => {
@@ -114,6 +136,7 @@ export const createModelHostClient = (options: {
         if (pending.delete(id)) {
           entry.cancelDeadline?.();
           if (entry.sent) transport?.post({ id, method: "cancel" } satisfies HostRequest);
+          watchSilence();
           resolve({ ok: false, error: new Cancelled() });
         }
       };
@@ -197,6 +220,7 @@ export const createModelHostClient = (options: {
     },
     markUnavailable() {
       unavailable = true;
+      stopSilence();
       for (const [id, entry] of pending) {
         entry.cancelDeadline?.();
         pending.delete(id);
@@ -210,15 +234,20 @@ export const createModelHostClient = (options: {
         if (transport !== next) return;
         const response = parse(data);
         if (!response.success) return;
+        stopSilence();
         const entry = pending.get(response.data.id);
-        if (!entry) return;
         pending.delete(response.data.id);
-        entry.settle(response);
+        watchSilence();
+        entry?.settle(response);
       });
       next.onClose(() => {
         if (transport !== next) return;
         transport = undefined;
-        for (const [id, entry] of pending) armDeadline(id, entry);
+        stopSilence();
+        for (const [id, entry] of pending) {
+          entry.sent = false;
+          armDeadline(id, entry);
+        }
       });
       for (const entry of pending.values()) send(entry);
       if (attachments++ === 0) return;

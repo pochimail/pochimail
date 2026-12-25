@@ -363,6 +363,28 @@ describe("a cleanup section", () => {
     expect(await confirm()).toBeTruthy();
   });
 
+  // Guards: a second Undo, or a second plan, started while a slow move is still running at Gmail.
+  it("offers no second move while one is running, also after leaving the section", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    const { router } = setup("/type/promotion", {
+      "cleanup.undo": () => {
+        asked += 1;
+        return new Promise(() => {});
+      },
+    });
+    await confirmPlan(user, await screen.findByRole("region", { name: "Your plan" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await screen.findByText(/Moving your email/u);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    await router.navigate({ to: "/overview" });
+    await router.navigate({ to: "/type/$typeId", params: { typeId: "promotion" } });
+    await screen.findByText(/Moving your email/u);
+    const bar = await screen.findByRole("region", { name: "Your plan" });
+    expect(within(bar).getByRole("button").closest("fieldset:disabled")).not.toBeNull();
+    expect(asked).toBe(1);
+  });
+
   // Guards: a section header that stays at its first count while the scan adds mail.
   it("reads the section again while the scan brings mail, as the sidebar does", async () => {
     let reads = 0;

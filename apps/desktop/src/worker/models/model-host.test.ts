@@ -5,6 +5,7 @@ import {
   createFakeLlmProvider,
 } from "@pochimail/classification/testing/fake-ai";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { createCancelSource } from "@pochimail/kernel/common";
 import { createLogger } from "@pochimail/logger/logger";
 import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
@@ -130,6 +131,40 @@ describe("model host process", () => {
     });
     timer.advance(1_000);
     expect(await result).toEqual({ ok: false, error: expect.any(AiUnavailable) });
+  });
+
+  it("a request the model process never answers fails after three quiet minutes and is cancelled there (guards a scan reading forever)", async () => {
+    const timer = createFakeTimer();
+    const client = createModelHostClient({ timer });
+    const { port1, port2 } = new MessageChannel();
+    port1.start();
+    port2.start();
+    let cancelled = false;
+    serveModelHost(fromDomPort(port2), {
+      classifier: {
+        classify: (_messages, signal) =>
+          new Promise(() => signal.addEventListener("abort", () => (cancelled = true))),
+      },
+      llm: createFakeLlmProvider(),
+      embedder: createFakeEmbedder(),
+    });
+    client.attach(fromDomPort(port1));
+    let settled: unknown;
+    void client.classifier
+      .classify([], createCancelSource().signal)
+      .then((result) => (settled = result));
+    timer.advance(179_999);
+    await client.models.status();
+    timer.advance(179_999);
+    await Promise.resolve();
+    expect(settled).toBeUndefined();
+    timer.advance(1);
+    await vi.waitFor(() =>
+      expect(settled).toEqual({ ok: false, error: expect.any(AiUnavailable) }),
+    );
+    await vi.waitFor(() => expect(cancelled).toBe(true));
+    port1.close();
+    port2.close();
   });
 
   it("a malformed request is dropped and the host stays up (guards a bad message killing the model host)", async () => {

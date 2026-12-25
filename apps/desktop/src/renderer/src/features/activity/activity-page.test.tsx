@@ -87,7 +87,7 @@ const setup = (
     { initialEntries: ["/activity"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { undone, shown };
+  return { undone, shown, router };
 };
 
 describe("activity screen", () => {
@@ -189,6 +189,19 @@ describe("activity screen", () => {
     });
     expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Loading your activity" })).toBeNull();
+  });
+
+  // Guards: the same Undo sent twice because the screen was left and opened again while it was still running.
+  it("keeps Undo disabled while one is running, also after leaving the screen", async () => {
+    const { router } = setup([entry({ actionId: "act-1", kind: "archive", messageCount: 2 })], {
+      failList: false,
+      undoGate: new Promise(() => {}),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await router.navigate({ to: "/overview" });
+    await router.navigate({ to: "/activity" });
+    const again = await screen.findByRole<HTMLButtonElement>("button", { name: "Undo" });
+    expect(again.disabled).toBe(true);
   });
 
   // Guards: full dates for recent days, or a Needs a look filter offered with nothing in it.
