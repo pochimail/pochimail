@@ -164,6 +164,8 @@ const setup = (
         irreversible: 0,
         notApplied: 0,
         failed: 0,
+        emailsUndone: 1,
+        emailsRemaining: 0,
       }),
       ...over,
     },
@@ -1382,6 +1384,8 @@ describe("a cleanup section", () => {
         irreversible: 1,
         notApplied: 0,
         failed: 0,
+        emailsUndone: 1,
+        emailsRemaining: 0,
       }),
     });
     await user.click(await readyButton("Unsubscribe and archive 20 emails"));
@@ -1407,6 +1411,8 @@ describe("a cleanup section", () => {
           irreversible: 0,
           notApplied: 0,
           failed: 0,
+          emailsUndone: 1,
+          emailsRemaining: 0,
           [left]: 1,
         }),
       });

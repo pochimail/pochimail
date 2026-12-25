@@ -312,6 +312,82 @@ describe("activity over the real IPC layer", () => {
     close();
   });
 
+  // Guards: an Undo of one sender moving another's mail, the same email restored twice, or a row that still counts restored mail.
+  it("details an action by sender and undoes only the chosen sender, once", async () => {
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const suggestions = await client.call("cleanup.suggestions", {});
+    const ids = [];
+    for (const each of suggestions.filter((s) => s.kind === "archive").slice(0, 3))
+      ids.push(...(await idsOf(adapters, each.id)));
+    const { batchId } = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: ids,
+      confirmed: true,
+    });
+    const detail = () => client.call("activity.detail", { batchId });
+    const before = (await detail()).senders;
+    expect(before.length).toBeGreaterThan(1);
+    expect(before.reduce((sum, s) => sum + s.emails, 0)).toBe(ids.length);
+    for (const account of mailbox.accounts)
+      expect(JSON.stringify(before)).not.toContain(account.address);
+    const [chosen, ...others] = before;
+    if (chosen === undefined) throw new Error("no sender");
+    const senders = [{ accountId: chosen.accountId, senderKey: chosen.senderKey }];
+
+    spy.calls.length = 0;
+    const [first, again] = await Promise.all([
+      client.call("cleanup.undo", { batchId, senders }),
+      client.call("cleanup.undo", { batchId, senders }),
+    ]);
+    expect(first).toMatchObject({ undone: 1, emailsUndone: chosen.emails, emailsRemaining: 0 });
+    expect(again).toMatchObject({ undone: 0, alreadyUndone: 1, emailsUndone: 0 });
+    expect(spy.calls).toEqual(["unarchive"]);
+
+    expect((await detail()).senders).toEqual([
+      { ...chosen, undone: chosen.emails, undo: "unavailable" },
+      ...others,
+    ]);
+    const [row] = (await client.call("activity.list", { limit: 1 })).entries;
+    expect(row).toMatchObject({
+      outcome: "applied",
+      messageCount: ids.length - chosen.emails,
+      changedCount: ids.length - chosen.emails,
+      undo: "available",
+    });
+    close();
+  });
+
+  // Guards: a half-finished untrash shown as if nothing came back.
+  it("counts the emails a stopped undo already restored, and finishes with the rest", async () => {
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const { batchId } = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "trash",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    const rest = pick.ids.length - 1;
+    spy.failNext = true;
+    expect(await client.call("cleanup.undo", { batchId })).toMatchObject({
+      failed: 1,
+      emailsUndone: 1,
+      emailsRemaining: rest,
+    });
+    const [row] = (await client.call("activity.list", { limit: 1 })).entries;
+    expect(row).toMatchObject({ changedCount: rest, undoFailed: true, undo: "available" });
+
+    expect(await client.call("cleanup.undo", { batchId })).toMatchObject({
+      undone: 1,
+      emailsUndone: rest,
+      emailsRemaining: 0,
+    });
+    close();
+  });
+
   // Guards: the first-time view reading another account's actions, or failing the reply for a scope with none.
   it("activity.started answers for the whole log and for one account", async () => {
     const { adapters } = await makeAdapters();

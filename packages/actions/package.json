@@ -9,6 +9,7 @@
     "./events": "./src/events.ts",
     "./ids": "./src/ids.ts",
     "./model/action": "./src/model/action.ts",
+    "./model/undo-state": "./src/model/undo-state.ts",
     "./policies/authorize": "./src/policies/authorize.ts",
     "./policies/accepted-rules": "./src/policies/accepted-rules.ts",
     "./ports/action-log-repository": "./src/ports/action-log-repository.ts",

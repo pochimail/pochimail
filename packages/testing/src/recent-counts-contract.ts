@@ -56,6 +56,16 @@ async function seed(h: H) {
       command: { kind: "archive", messageIds: ids([1]) },
       inverse: { kind: "unarchive", messageIds: ids([1]) },
     });
+    await log(8, {
+      command: { kind: "trash", messageIds: ids([1, 2]) },
+      inverse: { kind: "untrash", messageIds: ids([1, 2]) },
+    });
+    await log(9, {
+      actionId: "act-8" as ActionId,
+      outcome: "undone",
+      command: { kind: "untrash", messageIds: ids([2]) },
+      inverse: { kind: "trash", messageIds: ids([2]) },
+    });
     await log(6, {
       at: BEFORE,
       command: { kind: "archive", messageIds: ids([4]) },
@@ -65,9 +75,9 @@ async function seed(h: H) {
 }
 
 const recentChecks: readonly Check<H>[] = [
-  // Guards: "This week" counting older mail, undone or failed actions, another account's mail, or Autopilot's as the user's.
+  // Guards: "This week" counting older mail, restored or failed emails, another account's mail, or Autopilot's as the user's.
   check(
-    "recent counts take the mail received and the applied, not undone, actions since the instant",
+    "recent counts take the mail received and the applied emails not restored since the instant",
     async (h) => {
       await seed(h);
       const { mailboxFacts } = h.uow.reads;
@@ -75,14 +85,14 @@ const recentChecks: readonly Check<H>[] = [
         received: 3,
         archived: 2,
         autoArchived: 1,
-        trashed: 0,
+        trashed: 1,
         unsubscribed: 1,
       });
       expect(unwrap(await mailboxFacts.recentCounts(WS_A, [ACCOUNT_1, OTHER], SINCE))).toEqual({
         received: 4,
         archived: 2,
         autoArchived: 1,
-        trashed: 0,
+        trashed: 1,
         unsubscribed: 1,
       });
       const none = { received: 0, archived: 0, autoArchived: 0, trashed: 0, unsubscribed: 0 };
