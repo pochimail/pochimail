@@ -1,7 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { ScanProgress } from "@pochimail/ui/components/scan-progress";
-import { segmentVariants } from "@pochimail/ui/components/storage-bar";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -120,26 +119,6 @@ function Trailing({
   return <UndoEnd entry={entry} busy={busy} onUndo={onUndo} />;
 }
 
-function SplitMeter({ entry }: { readonly entry: ActivityEntry }) {
-  const rest = entry.messageCount - entry.changedCount;
-  return (
-    <span aria-hidden="true" className="hidden h-1.5 w-30 shrink-0 gap-0.5 @desktop:flex">
-      {entry.changedCount > 0 ? (
-        <span
-          className={cn(segmentVariants({ pattern: "solid" }), "rounded-full")}
-          style={{ flex: `${entry.changedCount} 1 0` }}
-        />
-      ) : null}
-      {rest > 0 ? (
-        <span
-          className={cn(segmentVariants({ pattern: "hatched" }), "rounded-full")}
-          style={{ flex: `${rest} 1 0` }}
-        />
-      ) : null}
-    </span>
-  );
-}
-
 function Glyph({ look, children }: { readonly look: boolean; readonly children: ReactNode }) {
   return (
     <span
@@ -207,7 +186,6 @@ export function ActivityRow({
           </div>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-4">
-          <SplitMeter entry={entry} />
           <When at={entry.at}>{time}</When>
           <div className={END}>
             <Trailing entry={entry} busy={busy} onUndo={onUndo} />

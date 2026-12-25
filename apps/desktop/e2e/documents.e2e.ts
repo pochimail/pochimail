@@ -113,7 +113,10 @@ for (const size of [
         name: copy("documents.change.for", { kind: copy("documents.kind.payslip") }),
       });
       await change.click();
-      await expect(page.getByText(copy("documents.folder.current", { folder }))).toBeVisible();
+      const short = "~/Archives_and_old_statements/…/Scanned_papers_kept";
+      await expect(
+        page.getByText(copy("documents.folder.current", { folder: short })),
+      ).toBeVisible();
       await change.scrollIntoViewIfNeeded();
       await expect(change).toBeInViewport({ ratio: 1 });
       expect(await pastTheWindow(page)).toEqual([]);
@@ -123,7 +126,7 @@ for (const size of [
       expect(await pastTheWindow(page)).toEqual([]);
 
       await page.getByRole("button", { name: /^Save [\d,]+ documents$/u }).click();
-      await expect(page.getByRole("dialog").getByText(folder).first()).toBeVisible();
+      await expect(page.getByRole("dialog").getByTitle(folder).first()).toBeVisible();
       expect(await pastTheWindow(page)).toEqual([]);
       expect(running.problems).toEqual([]);
     } finally {

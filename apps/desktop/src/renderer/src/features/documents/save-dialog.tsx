@@ -10,6 +10,7 @@ import {
 } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { FolderLine } from "#renderer/lib/folder-control.tsx";
 import type { SaveGroup } from "./documents-view.ts";
 
 export function SaveDialog({
@@ -46,9 +47,7 @@ export function SaveDialog({
               <Icon name="folder" className="mt-0.5 size-4 text-ink-2" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-baseline gap-2 font-medium">
-                  <span className="truncate" title={group.folder}>
-                    {group.folder}
-                  </span>
+                  <FolderLine path={group.folder} />
                   {group.kind === null && (
                     <span className="shrink-0 text-caption font-normal text-muted-foreground">
                       {t("documents.confirm.default")}

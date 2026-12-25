@@ -243,15 +243,18 @@ describe("documents screen", () => {
     expect(screen.getByRole("button", { name: "Change the folder for Invoices" })).toBeTruthy();
   });
 
-  // Guards: the folder shown as a raw sentence, a Windows path read as one name, or a folder control that changes nothing.
-  it("shows where files go as the folder's last two names, and Choose folder… changes the default", async () => {
+  // Guards: a long path shown whole, a Windows path read as one name, a full path out of a screen reader's reach, or a folder control that changes nothing.
+  it("shows where files go from the folder's start to its last name, and Choose folder… changes the default", async () => {
     const user = userEvent.setup();
     const { chosen } = setup({
       kinds: library([kind("invoice", 3, 1)], { fallback: "C:\\Users\\me\\Documents\\Pochimail" }),
     });
     const trail = (await screen.findByText("Files go to")).nextElementSibling;
     expect(trail?.getAttribute("title")).toBe("C:\\Users\\me\\Documents\\Pochimail");
-    expect(trail?.textContent).toBe("DocumentsPochimail");
+    expect(trail?.querySelector("span[aria-hidden]")?.textContent).toBe("C:Users…Pochimail");
+    expect(trail?.querySelector(".sr-only")?.textContent).toBe(
+      "C:\\Users\\me\\Documents\\Pochimail",
+    );
     await user.click(screen.getByRole("button", { name: "Choose folder…" }));
     expect(chosen).toEqual([{ kind: null }]);
   });
@@ -354,7 +357,7 @@ describe("documents screen", () => {
     await user.click(await screen.findByRole("button", { name: "Save 45 documents" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Save 45 documents to this computer?")).toBeTruthy();
-    expect(within(dialog).getByText("/finance")).toBeTruthy();
+    expect(within(dialog).getByTitle("/finance")).toBeTruthy();
     expect(within(dialog).getByText("Invoices 34")).toBeTruthy();
     expect(within(dialog).getByText("Contracts 2, Tickets 9")).toBeTruthy();
     expect(saves).toEqual([]);
@@ -437,8 +440,8 @@ describe("documents screen", () => {
     });
     expect(await screen.findByText("I can’t reach your folder, so saving waits.")).toBeTruthy();
     expect(await screen.findByText("Can’t reach")).toBeTruthy();
-    expect(screen.getByText(/^The folder Backup › Pochimail isn’t there\./u)).toBeTruthy();
-    expect(screen.getByText(/1 saved file is safe where it was\./u)).toBeTruthy();
+    expect(screen.getByText(/^The folder \/Volumes\/…\/Pochimail isn’t there\./u)).toBeTruthy();
+    expect(screen.getByText(/1 saved file is safe/u, { ignore: ".sr-only" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /^Invoices 3/u })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Save \d/u })).toBeNull();
     const held = await screen.findAllByRole("button", { name: saveOne });
