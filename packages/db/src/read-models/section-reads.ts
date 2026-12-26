@@ -42,7 +42,7 @@ const askableSql = (accounts: number) => `WITH mail AS (
         AND s.kind IN (SELECT value FROM json_each(@protecting))) AS guarded,
       coalesce(${NOT_HANDLED} AND ${ACTIONABLE_MAIL} AND m.id NOT IN (SELECT logged.value
         FROM action_log a, json_each(a.command, '$.messageIds') logged
-        WHERE a.workspace_id = m.workspace_id), 0) AS open
+        WHERE a.workspace_id = m.workspace_id AND a.command_kind <> 'unsubscribe'), 0) AS open
     FROM message m
       JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
         AND sd.sender_hash = m.sender_hash
@@ -161,7 +161,8 @@ export function sectionReadsOver(db: Database): SectionReads {
              AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${ACTIONABLE_MAIL}
              AND m.category NOT IN (SELECT value FROM json_each(?))
              AND m.id NOT IN (SELECT logged.value FROM action_log a,
-               json_each(a.command, '$.messageIds') logged WHERE a.workspace_id = ?)
+               json_each(a.command, '$.messageIds') logged
+               WHERE a.workspace_id = ? AND a.command_kind <> 'unsubscribe')
              AND (? IS NULL OR EXISTS (SELECT 1 FROM message w WHERE w.workspace_id = m.workspace_id
                AND w.account_id = m.account_id AND w.sender_hash = m.sender_hash
                AND julianday(w.received_at) > julianday(?)))

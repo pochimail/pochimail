@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { takeLostFocus } from "#renderer/lib/take-lost-focus.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { PlanOutcome } from "./plan-runner.ts";
@@ -27,10 +28,6 @@ function StatusLine({
     </section>
   );
 }
-
-const takeLostFocus = (line: HTMLElement | null) => {
-  if (document.activeElement === document.body) line?.focus();
-};
 
 function DoneSentence({
   outcome,

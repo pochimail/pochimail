@@ -219,6 +219,9 @@ describe("Pochi asks and the user presses, over IPC", () => {
 
     expect([h.posts, await h.accepted()]).toEqual([[], []]);
     expect(h.inInbox()).toHaveLength(MAILS);
+    h.net.offline = false;
+    expect(await h.press()).toMatchObject({ status: "unsubscribed", emails: MAILS });
+    expect(h.inInbox()).toEqual([]);
   });
 
   it("stops asking about a sender the user keeps", async () => {

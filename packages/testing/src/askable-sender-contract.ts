@@ -137,6 +137,16 @@ export const askableSenderChecks: readonly Check<H>[] = [
       expect([sender.from, await ask([], sender.from)]).toEqual([sender.from, undefined]);
     await write(h, async (tx) => {
       await tx.repositories.actionLog.append(
+        makeActionLog(2, {
+          outcome: "failed",
+          command: { kind: "unsubscribe", messageIds: ["msg-104" as MessageId] },
+          inverse: null,
+        }),
+      );
+    });
+    expect(await ask()).toMatchObject({ emails: 4, newestMessageId: "msg-104" });
+    await write(h, async (tx) => {
+      await tx.repositories.actionLog.append(
         makeActionLog(1, {
           outcome: "applied",
           command: { kind: "archive", messageIds: ["msg-104" as MessageId] },

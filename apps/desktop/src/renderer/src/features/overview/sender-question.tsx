@@ -6,11 +6,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys, queryRoots } from "#renderer/lib/query/keys.ts";
 import { scopeInput } from "#renderer/lib/query/overview-queries.ts";
+import { takeLostFocus } from "#renderer/lib/take-lost-focus.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
 type Question = NonNullable<OutputOf<"overview.ask">>;
 type Answer = OutputOf<"cleanup.acceptSender">;
+type Undone = OutputOf<"cleanup.undo">;
+type Result =
+  | ({ readonly kind: "answered"; readonly sender: string } & Answer)
+  | ({ readonly kind: "undone"; readonly unsubscribed: boolean } & Undone)
+  | { readonly kind: "kept"; readonly sender: string }
+  | { readonly kind: "offline" }
+  | { readonly kind: "error" };
 
 export function useSenderQuestion(accountId: string | undefined) {
   const client = useWorkerClient();
@@ -38,7 +46,8 @@ export function useSenderQuestion(accountId: string | undefined) {
     onSettled: refresh,
   });
   const undo = useMutation({
-    mutationFn: (batchId: string) => client.call("cleanup.undo", { batchId }),
+    mutationFn: ({ batchId }: { batchId: string; unsubscribed: boolean }) =>
+      client.call("cleanup.undo", { batchId }),
     onError: (error) => logFailure("cleanup.undo", error),
     onSuccess: () => press.reset(),
     onSettled: refresh,
@@ -52,21 +61,48 @@ export function useSenderQuestion(accountId: string | undefined) {
     answer.status !== "offline" &&
     answer.status !== "gone" &&
     (accountId === undefined || accountId === pressed.accountId);
+  const failed = press.isError || keep.isError || undo.isError;
+  const busy = press.isPending || keep.isPending || undo.isPending;
+  const result = (): Result | undefined => {
+    if (failed) return { kind: "error" };
+    if (done) return { kind: "answered", sender: pressed.domain, ...answer };
+    if (answer?.status === "offline") return { kind: "offline" };
+    if (keep.isSuccess) return { kind: "kept", sender: keep.variables.domain };
+    if (undo.isSuccess) return { kind: "undone", ...undo.data, ...undo.variables };
+    return undefined;
+  };
   const question = done ? pressed : (asked.data ?? undefined);
-  if (question === undefined) return undefined;
   return {
-    question,
-    answer: done ? answer : undefined,
-    offline: answer?.status === "offline",
-    failed: press.isError || keep.isError || undo.isError,
-    busy: press.isPending || keep.isPending || undo.isPending,
-    press: () => press.mutate(question),
-    keep: () => keep.mutate(question),
-    undo: (batchId: string) => undo.mutate(batchId),
+    result: result(),
+    busy,
+    state:
+      question === undefined
+        ? undefined
+        : {
+            question,
+            answer: done ? answer : undefined,
+            offline: answer?.status === "offline",
+            failed,
+            busy,
+            press: () => {
+              keep.reset();
+              undo.reset();
+              press.mutate(question);
+            },
+            keep: () => {
+              press.reset();
+              undo.reset();
+              keep.mutate(question);
+            },
+            undo: (batchId: string) => {
+              keep.reset();
+              undo.mutate({ batchId, unsubscribed: answer?.status === "unsubscribed" });
+            },
+          },
   };
 }
 
-export type SenderQuestionState = NonNullable<ReturnType<typeof useSenderQuestion>>;
+export type SenderQuestionState = NonNullable<ReturnType<typeof useSenderQuestion>["state"]>;
 
 const answerTitle = (status: Answer["status"], sender: string, t: T): string => {
   if (status === "unsubscribed") return t("overview.asked.unsubscribed.title", { sender });
@@ -75,11 +111,65 @@ const answerTitle = (status: Answer["status"], sender: string, t: T): string => 
     : t("overview.asked.archived.title", { sender });
 };
 
+const answerDetail = ({ status, emails }: Answer, t: T): string =>
+  status === "failed"
+    ? t("overview.asked.failed.detail", { count: emails })
+    : t("overview.asked.detail", { count: emails });
+
+const undoneSentence = (undone: Extract<Result, { kind: "undone" }>, t: T): string => {
+  const { emailsUndone: count, emailsRemaining: rest, unsubscribed } = undone;
+  if (rest > 0)
+    return count > 0 ? t("activity.undoPartial", { count, rest }) : t("activity.undoFailed");
+  return unsubscribed
+    ? t("activity.putBack.unsubscribed", { count })
+    : t("activity.putBack", { count });
+};
+
+const spoken = (result: Result, t: T): string => {
+  switch (result.kind) {
+    case "answered":
+      return `${answerTitle(result.status, result.sender, t)}. ${answerDetail(result, t)}`;
+    case "undone":
+      return undoneSentence(result, t);
+    case "kept":
+      return t("overview.asked.kept", { sender: result.sender });
+    case "offline":
+      return t("overview.ask.offline");
+    case "error":
+      return t("overview.ask.error");
+  }
+};
+
+export function SenderResult({
+  result,
+  t,
+}: {
+  readonly result: Result | undefined;
+  readonly t: T;
+}) {
+  return (
+    <p role="status" className="sr-only">
+      {result && spoken(result, t)}
+    </p>
+  );
+}
+
+export const focusAfter = ({ result, busy }: ReturnType<typeof useSenderQuestion>) =>
+  result === undefined || busy
+    ? {}
+    : {
+        ref: takeLostFocus,
+        tabIndex: -1,
+        className: "rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      };
+
 export function SenderQuestion({
   state,
+  focus,
   t,
 }: {
   readonly state: SenderQuestionState;
+  readonly focus: ReturnType<typeof focusAfter>;
   readonly t: T;
 }) {
   const { question, answer, busy } = state;
@@ -93,12 +183,8 @@ export function SenderQuestion({
       <>
         <MastheadSay
           pochi={<PochiPresence state={status === "failed" ? "idle" : "celebrate"} size="sm" />}
-          lead={
-            problem ??
-            (status === "failed"
-              ? t("overview.asked.failed.detail", { count: emails })
-              : t("overview.asked.detail", { count: emails }))
-          }
+          lead={problem ?? answerDetail(answer, t)}
+          {...focus}
         >
           {answerTitle(status, sender, t)}
         </MastheadSay>
@@ -122,6 +208,7 @@ export function SenderQuestion({
             ? t("overview.ask.unsubscribe.detail", { count })
             : t("overview.ask.archive.detail", { count }))
         }
+        {...focus}
       >
         {canUnsubscribe
           ? t("overview.ask.unsubscribe.title", { sender })

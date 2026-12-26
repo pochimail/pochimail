@@ -56,6 +56,10 @@ export const overviewAskMessages = {
       text: "{count, plural, one {# email archived.} other {# emails archived.}}",
       params: ["count"],
     },
+    "overview.asked.kept": {
+      text: "Kept {sender}.",
+      params: ["sender"],
+    },
     "overview.asked.undo": {
       text: "Undo archive",
       params: [],
@@ -118,6 +122,10 @@ export const overviewAskMessages = {
       text: "{count, plural, one {# e-mail archivé.} other {# e-mails archivés.}}",
       params: ["count"],
     },
+    "overview.asked.kept": {
+      text: "{sender} est conservé.",
+      params: ["sender"],
+    },
     "overview.asked.undo": {
       text: "Annuler l’archivage",
       params: [],
@@ -179,6 +187,10 @@ export const overviewAskMessages = {
     "overview.asked.detail": {
       text: "{count, plural, other {#件}}のメールをアーカイブしました。",
       params: ["count"],
+    },
+    "overview.asked.kept": {
+      text: "{sender} を残しました。",
+      params: ["sender"],
     },
     "overview.asked.undo": {
       text: "アーカイブを取り消す",

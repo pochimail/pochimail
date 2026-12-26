@@ -135,6 +135,7 @@ type Fixtures = {
   sections?: Sections | "loading" | "failing";
   documents?: "loading" | "failing";
   question?: NonNullable<OutputOf<"overview.ask">>;
+  offline?: boolean;
 };
 
 const setup = (
@@ -272,6 +273,7 @@ const setup = (
       "mailbox.topics": () => [],
       "overview.ask": () => state.question,
       "cleanup.acceptSender": ({ senderHash }) => {
+        if (initial.offline) return { status: "offline" as const, emails: 0 };
         state.pressed.push(senderHash);
         state.question = null;
         return { status: "unsubscribed" as const, emails: 25, batchId: "batch_1" };
@@ -1102,6 +1104,8 @@ describe("Pochi's question", () => {
     canUnsubscribe: true,
   };
 
+  const said = () => voice().getByRole("status").textContent;
+
   it("asks, acts only on the press, then says what it did and undoes the archive", async () => {
     const state = setup({ overviews: { all: sorted }, question });
     const user = userEvent.setup();
@@ -1111,10 +1115,23 @@ describe("Pochi's question", () => {
 
     await user.click(press);
 
-    await screen.findByText("Unsubscribed from sunday.example");
+    await waitFor(() =>
+      expect(said()).toBe("Unsubscribed from sunday.example. 25 emails archived."),
+    );
     expect(state.pressed).toEqual(["hash"]);
     await user.click(screen.getByRole("button", { name: "Undo archive" }));
-    await waitFor(() => expect(state.undone).toEqual(["batch_1"]));
+    await waitFor(() => expect(said()).toMatch(/^Put back 25 emails.*You stay unsubscribed\.$/));
+    expect(state.undone).toEqual(["batch_1"]);
+  });
+
+  it("says when an offline press changed nothing, and keeps the question", async () => {
+    setup({ overviews: { all: sorted }, question, offline: true });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Unsubscribe and archive 25" }));
+
+    await waitFor(() => expect(said()).toBe("You’re offline, so nothing changed."));
+    expect(voice().getByRole("button", { name: "Unsubscribe and archive 25" })).toBeDefined();
   });
 
   it("offers archiving only without a way to unsubscribe, and Keep moves nothing", async () => {
@@ -1127,7 +1144,8 @@ describe("Pochi's question", () => {
 
     await user.click(screen.getByRole("button", { name: "Keep" }));
 
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Keep" })).toBeNull());
+    await waitFor(() => expect(said()).toBe("Kept sunday.example."));
+    expect(screen.queryByRole("button", { name: "Keep" })).toBeNull();
     expect([state.kept, state.pressed]).toEqual([["m-1"], []]);
   });
 });
