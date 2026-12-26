@@ -1069,7 +1069,7 @@ describe("the v5 Overview", () => {
     );
   });
 
-  // Guards: a signed-out account the Overview never mentions, or Sign in again for another account.
+  // Guards: a signed-out account the Overview never mentions, or Reconnect for another account.
   it("says which account signed out and signs that one in again", async () => {
     const user = userEvent.setup();
     const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
@@ -1083,7 +1083,7 @@ describe("the v5 Overview", () => {
         .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
         ?.getAttribute("data-state"),
     ).toBe("signedOut");
-    await user.click(voice().getByRole("button", { name: "Sign in again" }));
+    await user.click(voice().getByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
   });
 

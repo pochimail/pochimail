@@ -60,11 +60,11 @@ describe("mastheadView", () => {
   it("says the check failed, with why, and offers a retry", () => {
     const view = mastheadView(quiet, {
       ...calm,
-      failed: { words: "Something interrupted the scan.", retryable: true },
+      failed: { words: "Something interrupted the check.", retryable: true },
     });
     expect(mastheadCopy(view, t)).toMatchObject({
       title: "I couldn’t check your mail.",
-      detail: "Something interrupted the scan.",
+      detail: "Something interrupted the check.",
       action: { kind: "retry", label: "Try again" },
     });
   });
@@ -77,13 +77,13 @@ describe("mastheadView", () => {
     expect(mastheadCopy(view, t).action).toBeUndefined();
   });
 
-  // Guards: a signed-out account hidden behind the biggest move, or Sign in again for the wrong account.
+  // Guards: a signed-out account hidden behind the biggest move, or Reconnect for the wrong account.
   it("puts a signed-out account before the biggest move, and signs that account in", () => {
     const view = mastheadView(lead(promotions), { ...calm, signedOut: lost });
     expect(pochiOf(view)).toBe("signedOut");
     const copy = mastheadCopy(view, t);
     expect(copy.title).toBe("me@work.example signed out, so I can’t read it.");
-    expect(copy.action).toEqual({ kind: "signIn", label: "Sign in again", accountId: "a2" });
+    expect(copy.action).toEqual({ kind: "signIn", label: "Reconnect", accountId: "a2" });
   });
 
   // Guards: people waiting pushed down by a broken account (people first, then the account).

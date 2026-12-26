@@ -20,12 +20,12 @@ export const scanMessages = {
     "scan.line.readSoFar": { text: "{processed, number}", params: ["processed"] },
     "scan.line.pause": { text: "Pause", params: [] },
     "scan.line.resume": { text: "Resume", params: [] },
-    "scan.line.retry": { text: "Retry", params: [] },
+    "scan.line.retry": { text: "Try again", params: [] },
     "scan.line.reconnect": { text: "Reconnect", params: [] },
     "scan.line.actionFailed": { text: "That didn’t work. Try again.", params: [] },
     "scan.justNow": { text: "just now", params: [] },
     "scan.line.reason.rate-limited": {
-      text: "Your provider asked me to slow down. Retry in a few minutes.",
+      text: "Your provider asked me to slow down. Try again in a few minutes.",
       params: [],
     },
     "scan.line.reason.auth-expired": {
@@ -37,7 +37,7 @@ export const scanMessages = {
       params: [],
     },
     "scan.line.reason.unknown": {
-      text: "Something interrupted the scan. Nothing was changed.",
+      text: "Something interrupted the check. Nothing was changed.",
       params: [],
     },
   },

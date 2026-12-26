@@ -103,7 +103,7 @@ export const overviewAskMessages = {
       params: ["count"],
     },
     "overview.ask.keep": {
-      text: "Garder",
+      text: "Conserver",
       params: [],
     },
     "overview.ask.offline": {

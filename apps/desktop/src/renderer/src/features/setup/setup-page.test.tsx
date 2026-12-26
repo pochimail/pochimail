@@ -181,7 +181,7 @@ describe("Setup screen", () => {
   });
 
   // Guards: Setup asking for a model choice or naming a model, tier or file, and no sign of the download.
-  it("shows 'Getting Pochi's brain ready' with the size and time left, no model choice and no model name", async () => {
+  it("shows 'Getting Pochi’s brain ready' with the size and time left, no model choice and no model name", async () => {
     harness({
       models: {
         state: "downloading",
@@ -194,7 +194,7 @@ describe("Setup screen", () => {
       },
     });
     const region = await screen.findByRole("status", { name: /brain ready/ });
-    expect(region.textContent).toContain("Getting Pochi's brain ready");
+    expect(region.textContent).toContain("Getting Pochi’s brain ready");
     expect(region.textContent).toMatch(/1\.2 GB left/);
     expect(region.textContent).toContain("A few minutes");
     expect(screen.queryByRole("radio", { name: /model|brain/i })).toBeNull();
@@ -220,7 +220,7 @@ describe("Setup screen", () => {
       },
     });
     const region = await screen.findByRole("status", { name: /brain ready/ });
-    expect(region.textContent).toContain("Getting Pochi's brain ready");
+    expect(region.textContent).toContain("Getting Pochi’s brain ready");
   });
 
   it("shows nothing before sign-in or when the models are ready, and a failed download offers Try again", async () => {
@@ -236,7 +236,7 @@ describe("Setup screen", () => {
       },
     });
     await screen.findByRole("button", { name: "Read my mailbox" });
-    expect(screen.queryByText("Getting Pochi's brain ready")).toBeNull();
+    expect(screen.queryByText("Getting Pochi’s brain ready")).toBeNull();
     expect(ready.calls).toEqual([]);
     cleanup();
     const failed = harness({

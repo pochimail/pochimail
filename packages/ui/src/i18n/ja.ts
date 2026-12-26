@@ -128,7 +128,7 @@ export const ja = {
   "state.offline.title": entry("オフラインです", []),
   "state.offline.body": entry("オンラインに戻ると、承認した変更を適用します。", []),
   "state.offline.dismiss": entry("OK", []),
-  "state.reconnect.title": entry("{provider}にもう一度ログインしてください", ["provider"]),
+  "state.reconnect.title": entry("{provider}を再接続してください", ["provider"]),
   "state.reconnect.action": entry("再接続", []),
   "state.reconnect.remove": entry("アカウントを削除", []),
   "state.modelFailed.title": entry("アシスタントのモデルをダウンロードできませんでした", []),

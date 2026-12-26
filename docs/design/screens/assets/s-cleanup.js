@@ -45,7 +45,7 @@
     ${move("sw-leave", "archive", "Archive 23,140 alert emails", "512 senders, never opened", "23,140", "Review 512 senders", { primary: true, pick: true })}
     ${move("sw-trash", "trash", "Move 18,940 promotions you never open to the Trash", "880 senders, never opened, frees 4.1 GB", "18,940", "Review 880 senders")}
     ${move("sw-unsub", "unsub", "Unsubscribe from 212 newsletters you never open", "Then archive 9,840 emails", "9,840", "Review 212 senders")}
-    ${move("sw-leave", "warn", "Archive 8,120 alert emails on me@work.example", "Its emails are waiting", "8,120", "Sign in again", { dashed: true })}
+    ${move("sw-leave", "warn", "Archive 8,120 alert emails on me@work.example", "Its emails are waiting", "8,120", "Reconnect", { dashed: true })}
     ${calls}</div>`;
 
   const small = () => `${top("190 emails from 47 senders", "idle", "113 emails to clear")}<div class="pad" style="padding-top:14px">

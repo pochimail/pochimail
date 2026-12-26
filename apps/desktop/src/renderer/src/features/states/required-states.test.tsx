@@ -50,7 +50,7 @@ const cases: Case[] = [
     name: "account needs reconnecting",
     ui: (a, s) => <NeedsReconnectState provider="Gmail" onAction={a} onSecondary={s} />,
     role: "alert",
-    title: "Sign in to Gmail again",
+    title: "Reconnect Gmail",
     primary: "Reconnect",
     secondary: "Remove account",
   },

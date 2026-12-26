@@ -179,7 +179,7 @@ describe("the check at launch and what the page says", () => {
     state.holdStart = true;
     await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "unknown" });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /^Retry/ }));
+    await userEvent.setup().click(await inLine().findByRole("button", { name: /^Try again/ }));
     await waitFor(() => expect(inLine().getByRole("status").textContent).toBe("Checking…"));
     state.release?.();
   });
@@ -348,7 +348,7 @@ describe("scan status line", () => {
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
     await waitFor(() => expect(statusOf()).toBe("offline"));
     expect(inLine().getByText("Offline. I’ll pick up when you’re back.")).toBeTruthy();
-    await user.click(inLine().getByRole("button", { name: /^Retry/ }));
+    await user.click(inLine().getByRole("button", { name: /^Try again/ }));
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
     await waitFor(() => expect(statusOf()).toBe("idle"));
 
@@ -395,8 +395,10 @@ describe("scan status line", () => {
     state.failStart = true;
     state.appEvents({ type: "Online" });
     await waitFor(() => expect(statusOf()).toBe("error"));
-    expect(inLine().getByText("Something interrupted the scan. Nothing was changed.")).toBeTruthy();
-    expect(inLine().getByRole("button", { name: /^Retry/ })).toBeTruthy();
+    expect(
+      inLine().getByText("Something interrupted the check. Nothing was changed."),
+    ).toBeTruthy();
+    expect(inLine().getByRole("button", { name: /^Try again/ })).toBeTruthy();
   });
 
   it("shows an error with Retry and starts nothing when the live jobs cannot be read after the network returned (guards a scan started over a job it could not see)", async () => {
@@ -408,7 +410,7 @@ describe("scan status line", () => {
     state.failStatus = true;
     state.appEvents({ type: "Online" });
     await waitFor(() => expect(statusOf()).toBe("error"));
-    expect(inLine().getByRole("button", { name: /^Retry/ })).toBeTruthy();
+    expect(inLine().getByRole("button", { name: /^Try again/ })).toBeTruthy();
     expect(state.calls).toEqual([]);
   });
 
@@ -424,7 +426,7 @@ describe("scan status line", () => {
     state.appEvents({ type: "Online" });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(state.calls).toEqual([]);
-    await userEvent.setup().click(inLine().getByRole("button", { name: /^Retry/ }));
+    await userEvent.setup().click(inLine().getByRole("button", { name: /^Try again/ }));
     await waitFor(() => expect(state.calls).toEqual(["start:a1"]));
     await waitFor(() => expect(statusOf()).toBe("idle"));
   });
@@ -437,7 +439,7 @@ describe("scan status line", () => {
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "auth-expired" });
     await waitFor(() => expect(statusOf()).toBe("error"));
     expect(inLine().getByText("An account needs to be reconnected.")).toBeTruthy();
-    expect(inLine().queryByRole("button", { name: /^Retry/ })).toBeNull();
+    expect(inLine().queryByRole("button", { name: /^Try again/ })).toBeNull();
     await userEvent.setup().click(await inLine().findByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(state.calls).toEqual(["reconnect:a1"]));
   });

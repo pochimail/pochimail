@@ -9,10 +9,6 @@ export const overviewMessages = {
       text: "{count, plural, =0 {No emails} one {# email} other {# emails}}",
       params: ["count"],
     },
-    "overview.accounts": {
-      text: "{count, plural, one {# account} other {# accounts}}",
-      params: ["count"],
-    },
     "overview.clean.never": {
       text: "Nothing changes until you approve it. Emails that look important are never selected.",
       params: [],
@@ -39,10 +35,6 @@ export const overviewMessages = {
     },
     "overview.email.count": {
       text: "{count, plural, =0 {Aucun e-mail} one {# e-mail} other {# e-mails}}",
-      params: ["count"],
-    },
-    "overview.accounts": {
-      text: "{count, plural, one {# compte} other {# comptes}}",
       params: ["count"],
     },
     "overview.clean.never": {
@@ -76,7 +68,6 @@ export const overviewMessages = {
       text: "{count, plural, =0 {メールはありません} other {#件のメール}}",
       params: ["count"],
     },
-    "overview.accounts": { text: "{count, plural, other {#件のアカウント}}", params: ["count"] },
     "overview.clean.never": {
       text: "承認するまで何も変わりません。重要そうなメールは選択されません。",
       params: [],

@@ -40,7 +40,7 @@ export const aiModelMessages = {
     "ai.use": { text: "Use this model", params: [] },
     "ai.inUse": { text: "In use", params: [] },
     "ai.backToRecommended": { text: "Back to recommended", params: [] },
-    "ai.actionFailed": { text: "I couldn't do that. Your models are unchanged.", params: [] },
+    "ai.actionFailed": { text: "I couldn’t do that. Your models are unchanged.", params: [] },
   },
   fr: {
     "settings.ai": { text: "Modèle d’IA", params: [] },

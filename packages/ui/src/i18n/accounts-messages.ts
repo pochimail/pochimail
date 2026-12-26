@@ -44,7 +44,7 @@ export const accountsMessages = {
       params: ["device"],
     },
     "accounts.remove.confirm": { text: "Retirer le compte", params: [] },
-    "accounts.remove.cancel": { text: "Garder le compte", params: [] },
+    "accounts.remove.cancel": { text: "Conserver le compte", params: [] },
     "accounts.remove.failed": {
       text: "Je n’ai pas pu retirer ce compte. Rien n’a été modifié.",
       params: [],

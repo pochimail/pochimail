@@ -69,7 +69,7 @@ describe("Settings › Notifications", () => {
 
     await userEvent.click(toggle);
 
-    expect(await screen.findByText("I couldn't save that setting. Please try again.")).toBeTruthy();
+    expect(await screen.findByText("I couldn’t save that setting. Please try again.")).toBeTruthy();
     await waitFor(() => expect(isOn(toggle)).toBe(true));
     expect(fake.state.notifications).toBe(true);
   });
@@ -90,7 +90,7 @@ describe("Settings › Notifications", () => {
     await waitFor(() => expect(fake.updates).toHaveLength(2));
     release();
 
-    await waitFor(() => expect(screen.getAllByText(/couldn't save/).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(/couldn’t save/).length).toBeGreaterThan(0));
     await waitFor(() => expect(isOn(toggle)).toBe(false));
   });
 

@@ -262,7 +262,7 @@ const STATUS = {
   scanning: (o) => `<div class="l"><img src="${P("reading")}" alt=""><span class="grow ell">${o.verb ?? "Reading"} <span class="num muted">${o.read ?? "2,016 of 4,800"}</span></span><span class="btn sm ghost icon sact" title="Pause">${ICON.pause}</span></div><div class="bar"><i style="width:${o.percent ?? 42}%"></i></div><span class="cap">${o.left ?? "About 3 min left"}</span>`,
   unknown: (o) => `<div class="l"><img src="${P("reading")}" alt=""><span class="grow ell">Reading <span class="num muted">${o.read}</span></span><span class="btn sm ghost icon sact" title="Pause">${ICON.pause}</span></div><div class="bar unknown"><i></i></div><span class="cap">${o.left}</span>`,
   paused: (o) => `<div class="l"><img src="${P("sleepy")}" alt=""><span class="grow ell muted">Paused at <span class="num">${o.read ?? "2,016 of 4,800"}</span></span></div><div class="bar"><i style="width:${o.percent ?? 42}%;background:var(--ink-3)"></i></div><span class="btn sm full">${ICON.play}Resume</span>`,
-  error: (o) => `<div class="l"><img src="${P("signedout")}" alt=""><span class="grow ell">${o.err ?? "Work account signed out"}</span></div><span class="btn sm primary full">${o.errAct ?? "Sign in again"}</span>`,
+  error: (o) => `<div class="l"><img src="${P("signedout")}" alt=""><span class="grow ell">${o.err ?? "Work account signed out"}</span></div><span class="btn sm primary full">${o.errAct ?? "Reconnect"}</span>`,
   offline: () => `<div class="l"><img src="${P("offline")}" alt=""><span class="grow ell">Offline · checked 2 h ago</span></div><span class="btn sm full">${ICON.refresh}Try now <kbd>${KEY_()}</kbd></span>`,
 };
 const titlebar = () => UI.os === "mac" ? `<div class="titlebar"><span class="lights"><i></i><i></i><i></i></span></div>`

@@ -209,10 +209,10 @@ describe("Clean up page", () => {
     expect(await screen.findByText("Reading stopped")).toBeTruthy();
     expect(
       screen.getByText(
-        "Something interrupted the scan. Nothing was changed. Moves only cover what I read.",
+        "Something interrupted the check. Nothing was changed. Moves only cover what I read.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Retry/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Try again/ })).toBeTruthy();
     const moves = screen.getByRole("region", { name: "Moves" });
     expect(within(moves).getAllByRole("link")).toHaveLength(5);
   });
@@ -270,20 +270,20 @@ describe("Clean up page", () => {
   });
 
   // Guards: a signed-out account whose emails silently drop out of the moves, or that blocks the others
-  it("names a signed-out account with Sign in again and keeps the other moves ready", async () => {
+  it("names a signed-out account with Reconnect and keeps the other moves ready", async () => {
     setup("/cleanup", { accounts: 2, lost: ["a2"] });
     const moves = await screen.findByRole("region", { name: "Moves" });
     expect(
       within(moves).getByText("work-account@a-very-long-example-domain.example signed out"),
     ).toBeTruthy();
-    expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(within(moves).getByRole("button", { name: "Reconnect" })).toBeTruthy();
     expect(within(moves).getAllByRole("link", { name: /^Review \d/ })).toHaveLength(3);
   });
 
   // Guards: "Every move is done" while a signed-out account still waits, with no way to sign in again
   it("keeps the signed-out row instead of saying every move is done", async () => {
     setup("/cleanup", { accounts: 2, lost: ["a2"], sure: 0 });
-    expect(await screen.findByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Reconnect" })).toBeTruthy();
     expect(screen.queryByText("Nothing to clear")).toBeNull();
   });
 
@@ -292,7 +292,7 @@ describe("Clean up page", () => {
     setup("/cleanup", { accounts: 2, read: ["a1"], lost: ["a2"] });
     const moves = await screen.findByRole("region", { name: "Moves" });
     expect(within(moves).getAllByRole("link", { name: /^Review \d/ })).toHaveLength(3);
-    expect(within(moves).getByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(within(moves).getByRole("button", { name: "Reconnect" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Wait" })).toBeNull();
   });
 

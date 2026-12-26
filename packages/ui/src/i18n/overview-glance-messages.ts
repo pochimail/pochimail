@@ -14,7 +14,7 @@ export const overviewGlanceMessages = {
       text: "{name} signed out, so I can’t read it.",
       params: ["name"],
     },
-    "overview.mast.signedOut.action": { text: "Sign in again", params: [] },
+    "overview.mast.signedOut.action": { text: "Reconnect", params: [] },
     "overview.glance.title": { text: "At a glance", params: [] },
     "overview.glance.new": { text: "new since your last check", params: [] },
     "overview.glance.sorted": {
@@ -98,7 +98,7 @@ export const overviewGlanceMessages = {
       text: "{name}はログアウトしているため、読み込めません。",
       params: ["name"],
     },
-    "overview.mast.signedOut.action": { text: "もう一度ログイン", params: [] },
+    "overview.mast.signedOut.action": { text: "再接続", params: [] },
     "overview.glance.title": { text: "ひと目でわかる状況", params: [] },
     "overview.glance.new": { text: "前回の確認からの新着", params: [] },
     "overview.glance.sorted": {

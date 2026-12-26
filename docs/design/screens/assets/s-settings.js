@@ -9,7 +9,7 @@
     <div class="sblock"><h2>Appearance</h2>${srow("Theme", "", `<span class="seg"><span>System</span><span class="${UI.dark ? "" : "on"}">Light</span><span class="${UI.dark ? "on" : ""}">Dark</span></span>`)}${srow("Language", "", `<span class="chip">${ICON.globe} English ${ICON.down}</span>`)}</div>
     <div class="sblock"><h2>Privacy</h2>${srow("Accounts, history and settings on this computer", "", `<span class="btn sm">Erase everything…</span>`)}</div>
   </div></div></div>`;
-  const signedOut = `${arow("me@example.com")}<div class="arow" style="border:1.5px dashed var(--ink-3);border-radius:12px;padding:10px 12px;margin:6px 0"><span class="glyph warn">${ICON.warn}</span><div style="min-width:0"><b class="ell" style="display:block">me@work.example</b><div class="cap">Signed out</div></div><span class="btn sm primary">Sign in again</span><span class="btn sm ghost">Remove</span></div>`;
+  const signedOut = `${arow("me@example.com")}<div class="arow" style="border:1.5px dashed var(--ink-3);border-radius:12px;padding:10px 12px;margin:6px 0"><span class="glyph warn">${ICON.warn}</span><div style="min-width:0"><b class="ell" style="display:block">me@work.example</b><div class="cap">Signed out</div></div><span class="btn sm primary">Reconnect</span><span class="btn sm ghost">Remove</span></div>`;
   const LONG = ["family.receipts.and.subscriptions.for.the.whole.household@example.com", "accounts-payable-department@long-company-name-international.example", "me@example.com", "me@work.example", "old-address-from-school@example.net", "shop@example.org"];
   const many = LONG.map(arow).join("");
   screen("settings", "All settings", "populated", () => shell("settings", body(), { tall: true }), { note: "One page, sections in a side list." });

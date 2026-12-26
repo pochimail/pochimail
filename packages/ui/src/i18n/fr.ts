@@ -74,7 +74,7 @@ export const fr = {
   ...storageMessages.fr,
   "setup.title": entry("Configuration", []),
   "setup.connected": entry("Connecté.", []),
-  "setup.useMeanwhile": entry("Vous pouvez utiliser l’app pendant que je lis.", []),
+  "setup.useMeanwhile": entry("Vous pouvez utiliser l’application pendant que je lis.", []),
   "setup.start": entry("Lire mes e-mails", []),
   "setup.error": entry("Je n’ai pas pu lancer l’analyse. Veuillez réessayer.", []),
 

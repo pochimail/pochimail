@@ -1,6 +1,6 @@
 export const modelsMessages = {
   en: {
-    "models.title": { text: "Getting Pochi's brain ready", params: [] },
+    "models.title": { text: "Getting Pochi’s brain ready", params: [] },
     "models.hint": {
       text: "This happens once, in the background. Pochi already organizes your email with simple rules meanwhile.",
       params: [],

@@ -22,7 +22,7 @@
     <span class="btn primary">Primary</span><span class="btn press primary">Pressed</span><span class="btn">Secondary</span><span class="btn pick">Pick</span><span class="btn ghost">Ghost: no edge</span><span class="link">Link</span><span class="chip">Chip</span><span class="seg"><span class="on">On</span><span>Off</span></span>
     <span class="stamp-tag">${ICON.stamp}Pochi’s pick</span></div>
     <div class="row wrap" style="gap:18px;margin-top:18px;align-items:stretch"><div class="move" style="flex:1;min-width:280px;margin:0"><i class="edge sw-leave"></i><span class="glyph">${ICON.archive}</span><div><div class="ui">A whole card: an edge, a hover fill</div><div class="cap">Pressing collapses the 2 px edge (150 ms)</div></div><span></span><span class="btn sm">Review</span></div>
-    <div class="move dashed" style="flex:1;min-width:280px;margin:0"><i class="edge" style="background:var(--ink-4)"></i><span class="glyph warn">${ICON.warn}</span><div><div class="ui">Dashed: needs you</div><div class="cap">No edge: it waits on you, not a press</div></div><span></span><span class="btn sm primary">Sign in again</span></div>
+    <div class="move dashed" style="flex:1;min-width:280px;margin:0"><i class="edge" style="background:var(--ink-4)"></i><span class="glyph warn">${ICON.warn}</span><div><div class="ui">Dashed: needs you</div><div class="cap">No edge: it waits on you, not a press</div></div><span></span><span class="btn sm primary">Reconnect</span></div>
     <div class="detail" style="flex:1;min-width:240px"><div class="ui">A panel: flat paper</div><div class="cap">Hairline and a short contact shadow; static things never get an edge.</div></div></div>`,
     "This is the UI half of the 3D feel: anything with an edge presses, nothing else does.");
 

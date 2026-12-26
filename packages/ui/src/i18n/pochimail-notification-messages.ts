@@ -3,11 +3,11 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "Notifications", params: [] },
     "settings.notifications.label": { text: "Show notifications", params: [] },
     "settings.notifications.hint": {
-      text: "Pochi tells you when a scan finishes or your digest is ready. Only counts, never names or subjects.",
+      text: "Pochi tells you when a check finishes or your digest is ready. Only counts, never names or subjects.",
       params: [],
     },
-    "settings.saveFailed": { text: "I couldn't save that setting. Please try again.", params: [] },
-    "notify.scan-complete.title": { text: "Scan finished", params: [] },
+    "settings.saveFailed": { text: "I couldn’t save that setting. Please try again.", params: [] },
+    "notify.scan-complete.title": { text: "Check finished", params: [] },
     "notify.scan-complete.body": {
       text: "{count, plural, one {# email checked} other {# emails checked}}",
       params: ["count"],
