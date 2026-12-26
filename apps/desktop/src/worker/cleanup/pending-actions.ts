@@ -1,14 +1,16 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { ActionLog } from "@pochimail/actions/model/action";
-import { ruleTypeOfBatch } from "@pochimail/actions/policies/accepted-rules";
+import { isAutomaticBatch } from "@pochimail/actions/policies/accepted-senders";
 import { ResolvePendingActions } from "@pochimail/actions/use-cases/resolve-pending-actions";
 import type { Clock } from "@pochimail/kernel/clock";
+import type { AsyncResult } from "@pochimail/kernel/common";
 import { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import { senderKey } from "#shared/settings.ts";
 import { accountOfEntry } from "#worker/common/account-of-entry.ts";
 import { errorName } from "#worker/common/error-name.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
@@ -26,6 +28,25 @@ export async function resolvePendingActions(adapters: PendingActionsDeps): Promi
   await replayPendingActions(adapters);
 }
 
+async function isStopped(
+  { uow, workspaceId, settings }: PendingActionsDeps,
+  { batchId, command, at }: ActionLog,
+): AsyncResult<boolean, StorageError> {
+  const [messageId] = command.messageIds;
+  if (command.kind !== "archive" || !isAutomaticBatch(batchId ?? "") || messageId === undefined)
+    return ok(false);
+  const message = await uow.reads.messages.get(workspaceId, messageId);
+  if (!message.ok)
+    return message.error.code === "storage.not_found" ? ok(true) : err(message.error);
+  const read = await settings.get(workspaceId);
+  if (!read.ok) return read;
+  const { accountId, senderHash } = message.value;
+  const sender = read.value.senders.find(
+    (each) => senderKey(each) === senderKey({ accountId, senderHash }),
+  );
+  return ok(sender === undefined || Date.parse(at) < Date.parse(sender.since));
+}
+
 export async function replayPendingActions(
   adapters: PendingActionsDeps,
 ): Promise<{ readonly settled: number; readonly deferred: number } | undefined> {
@@ -33,14 +54,7 @@ export async function replayPendingActions(
   const resolver = new ResolvePendingActions({
     uow,
     clock: adapters.clock,
-    isWithdrawn: async (entry) => {
-      const type = ruleTypeOfBatch(entry.batchId ?? "");
-      if (type === undefined) return ok(false);
-      const settings = await adapters.settings.get(workspaceId);
-      if (!settings.ok) return settings;
-      const rule = settings.value.rules.find((each) => each.type === type);
-      return ok(rule === undefined || Date.parse(entry.at) < Date.parse(rule.since));
-    },
+    isWithdrawn: (entry) => isStopped(adapters, entry),
     ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
     providerFor: async (entry: ActionLog) => {
       const account = await accountOfEntry(uow, workspaceId, entry);

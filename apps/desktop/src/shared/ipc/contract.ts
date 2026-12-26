@@ -2,7 +2,7 @@ import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
-import { ruleSchema, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
+import { SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
@@ -14,7 +14,6 @@ import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts
 
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
-const rulesSchema = z.array(ruleSchema).max(ruleSchema.shape.type.options.length);
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
 const tidyCadenceSchema = z.enum(TIDY_CADENCES);
@@ -52,7 +51,6 @@ const queries = {
   "settings.get": {
     input: z.undefined(),
     output: z.object({
-      rules: rulesSchema,
       notifications: z.boolean(),
       theme: themeSchema.optional(),
       locale: localeSchema.nullable().optional(),
@@ -135,10 +133,6 @@ const mutations = {
   },
   ...syncMutations,
   ...modelsMutations,
-  "settings.acceptRule": {
-    input: z.object({ type: ruleSchema.shape.type }),
-    output: z.undefined(),
-  },
   "settings.update": {
     input: z.object({
       notifications: z.boolean().optional(),

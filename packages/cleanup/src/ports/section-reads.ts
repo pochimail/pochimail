@@ -22,12 +22,6 @@ export interface SenderAt {
   readonly key: string;
 }
 
-export interface UnattendedLimits {
-  readonly receivedAfter: string;
-  readonly receivedUntil: string;
-  readonly minConfidence: number;
-}
-
 export type WeeklyVolume = readonly number[];
 
 export interface SectionReads {
@@ -43,7 +37,18 @@ export interface SectionReads {
       readonly confidence: SenderConfidence;
       readonly except: readonly string[];
       readonly limit: number;
-      readonly unattended?: UnattendedLimits;
+    },
+  ): AsyncResult<readonly MessageId[], StorageError>;
+  messageIdsOfAcceptedSender(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    q: {
+      readonly senderHash: string;
+      readonly since: string;
+      readonly onlyIfWrittenAfter?: string;
+      readonly exceptCategories: readonly string[];
+      readonly protectingSignals: readonly string[];
+      readonly limit: number;
     },
   ): AsyncResult<readonly MessageId[], StorageError>;
   weeklyVolume(

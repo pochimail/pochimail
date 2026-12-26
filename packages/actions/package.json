@@ -11,7 +11,7 @@
     "./model/action": "./src/model/action.ts",
     "./model/undo-state": "./src/model/undo-state.ts",
     "./policies/authorize": "./src/policies/authorize.ts",
-    "./policies/accepted-rules": "./src/policies/accepted-rules.ts",
+    "./policies/accepted-senders": "./src/policies/accepted-senders.ts",
     "./ports/action-log-repository": "./src/ports/action-log-repository.ts",
     "./ports/mail-commands": "./src/ports/mail-commands.ts",
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",

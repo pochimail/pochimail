@@ -1,3 +1,4 @@
+import type { AcceptedSender } from "@pochimail/actions/policies/accepted-senders";
 import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
@@ -8,8 +9,8 @@ import {
   type AppSettings,
   DEFAULT_APP_SETTINGS,
   normalizeSettings,
-  type Rule,
   type SettingsStore,
+  senderKey,
 } from "#shared/settings.ts";
 
 type Patch = { readonly [K in keyof AppSettings]?: AppSettings[K] | undefined };
@@ -41,17 +42,43 @@ export class ManageSettings {
     return this.queued(workspaceId, () => this.apply(workspaceId, patch));
   }
 
-  acceptRule(
+  acceptSender(
     workspaceId: WorkspaceId,
-    type: Rule["type"],
-    now: Date,
+    sender: AcceptedSender,
+  ): AsyncResult<AppSettings, StorageError> {
+    return this.changeSenders(workspaceId, (senders) =>
+      senders.some((each) => senderKey(each) === senderKey(sender))
+        ? senders
+        : [...senders, sender],
+    );
+  }
+
+  stopSender(
+    workspaceId: WorkspaceId,
+    sender: Pick<AcceptedSender, "accountId" | "senderHash">,
+  ): AsyncResult<AppSettings, StorageError> {
+    return this.changeSenders(workspaceId, (senders) =>
+      senders.filter((each) => senderKey(each) !== senderKey(sender)),
+    );
+  }
+
+  forgetAccount(
+    workspaceId: WorkspaceId,
+    accountId: string,
+  ): AsyncResult<AppSettings, StorageError> {
+    return this.changeSenders(workspaceId, (senders) =>
+      senders.filter((each) => each.accountId !== accountId),
+    );
+  }
+
+  private changeSenders(
+    workspaceId: WorkspaceId,
+    change: (senders: AppSettings["senders"]) => AppSettings["senders"],
   ): AsyncResult<AppSettings, StorageError> {
     return this.queued(workspaceId, async () => {
       const read = await this.get(workspaceId);
       if (!read.ok) return read;
-      const { rules } = read.value;
-      if (rules.some((rule) => rule.type === type)) return read;
-      return this.apply(workspaceId, { rules: [...rules, { type, since: now.toISOString() }] });
+      return this.apply(workspaceId, { senders: change(read.value.senders) });
     });
   }
 
@@ -76,7 +103,7 @@ export class ManageSettings {
     if (!read.ok) return read;
     const current = read.value;
     const next: AppSettings = {
-      rules: patch.rules ?? current.rules,
+      senders: patch.senders ?? current.senders,
       notifications: patch.notifications ?? current.notifications,
       theme: patch.theme ?? current.theme,
       locale: patch.locale !== undefined ? patch.locale : current.locale,

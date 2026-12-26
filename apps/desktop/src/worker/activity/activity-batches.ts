@@ -1,4 +1,4 @@
-import { ruleTypeOfBatch } from "@pochimail/actions/policies/accepted-rules";
+import { isAutomaticBatch } from "@pochimail/actions/policies/accepted-senders";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 
 type ListedEntry = OutputOf<"activity.list">["entries"][number];
@@ -50,7 +50,7 @@ function mergeConfirmation(parts: readonly [ActionEntry, ...ActionEntry[]]): Ent
     restored: main.every((part) => part.outcome === "undone")
       ? 0
       : sum(moves, (part) => part.restored),
-    automatic: ruleTypeOfBatch(first.batchId ?? "") !== undefined,
+    automatic: isAutomaticBatch(first.batchId ?? ""),
     outcome: outcomeOf(main, changedCount),
     undoFailed: parts.some((part) => part.undoFailed),
     at: parts.reduce((newest, part) => (part.at > newest ? part.at : newest), first.at),

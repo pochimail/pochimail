@@ -18,7 +18,12 @@ import { ManageSettings } from "./manage-settings.ts";
 settingsStoreContract(createInMemorySettingsStore);
 
 const WS = "ws-1" as WorkspaceId;
-const RULES = [{ type: "newsletter" as const, since: "2026-12-01T00:00:00.000Z" }];
+const SENDER = {
+  accountId: "acc-1",
+  senderHash: "hash-1",
+  since: "2026-12-01T00:00:00.000Z",
+  mode: "watch" as const,
+};
 
 const legacyStore = (row: unknown): SettingsStore & { saved: () => unknown } => {
   let current = row;
@@ -32,32 +37,47 @@ const legacyStore = (row: unknown): SettingsStore & { saved: () => unknown } => 
   };
 };
 
-// Guards: an old autonomy choice turning a rule on, or crashing settings.get.
-it("a legacy autopilot row reads with no rule", async () => {
+// Guards: an old autonomy choice or kind rule turning into something that acts, or crashing settings.get.
+it("a legacy autopilot row reads with no accepted sender", async () => {
   const settings = new ManageSettings({
-    store: legacyStore({ autopilot: true, autonomy: "autopilot", notifications: false }),
+    store: legacyStore({
+      autopilot: true,
+      rules: [{ type: "newsletter", since: SENDER.since }],
+      notifications: false,
+    }),
   });
   const read = unwrap(await settings.get(WS));
-  expect(read.rules).toEqual([]);
+  expect(read.senders).toEqual([]);
   expect(read.notifications).toBe(false);
 });
 
-// Guards: a damaged or forbidden stored rule (personal mail, no start date) being applied.
-it("reads only well formed rules for a cleanup type, one per type", async () => {
-  const newsletter = { type: "newsletter", since: "2026-12-02T00:00:00.000Z" };
+// Guards: a damaged stored sender (no sender, no start date, unknown mode) being acted on.
+it("reads only well formed senders, one per account and sender", async () => {
   const settings = new ManageSettings({
     store: legacyStore({
-      rules: [
-        { type: "newsletter", since: "2026-12-01T00:00:00.000Z" },
-        newsletter,
-        { type: "personal", since: newsletter.since },
-        { type: "transactional", since: newsletter.since },
-        { type: "promotion" },
-        { type: "notification", since: "yesterday" },
+      senders: [
+        { ...SENDER, mode: "archive" },
+        SENDER,
+        { ...SENDER, senderHash: "" },
+        { ...SENDER, accountId: undefined },
+        { ...SENDER, senderHash: "hash-2", since: "yesterday" },
+        { ...SENDER, senderHash: "hash-3", mode: "delete" },
       ],
     }),
   });
-  expect(unwrap(await settings.get(WS)).rules).toEqual([newsletter]);
+  expect(unwrap(await settings.get(WS)).senders).toEqual([SENDER]);
+});
+
+// Guards: a second press moving the start date, or Stop and account removal taking other senders with them.
+it("accepts a sender once, and stops or forgets only what is named", async () => {
+  const settings = new ManageSettings({ store: createInMemorySettingsStore() });
+  const other = { ...SENDER, senderHash: "hash-2" };
+  const elsewhere = { ...SENDER, accountId: "acc-2" };
+  for (const sender of [SENDER, other, elsewhere]) await settings.acceptSender(WS, sender);
+  await settings.acceptSender(WS, { ...SENDER, since: "2027-01-01T00:00:00.000Z" });
+  expect(unwrap(await settings.get(WS)).senders).toEqual([SENDER, other, elsewhere]);
+  expect(unwrap(await settings.stopSender(WS, SENDER)).senders).toEqual([other, elsewhere]);
+  expect(unwrap(await settings.forgetAccount(WS, "acc-1")).senders).toEqual([elsewhere]);
 });
 
 // Guards: a later patch clearing an earlier one, or losing the chosen cadence on read-back.
@@ -80,7 +100,7 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
   const store = legacyStore({ autopilot: false, notifications: true });
   await new ManageSettings({ store }).update(WS, { notifications: false });
   expect(store.saved()).toEqual({
-    rules: [],
+    senders: [],
     notifications: false,
     theme: DEFAULT_APP_SETTINGS.theme,
     locale: DEFAULT_APP_SETTINGS.locale,
@@ -124,12 +144,12 @@ it("overlapping patches both end up stored, whichever finishes first (guards a l
 
   await Promise.all([
     settings.update(WS, { notifications: false }),
-    settings.update(WS, { rules: RULES }),
+    settings.acceptSender(WS, SENDER),
   ]);
 
   expect(unwrap(await settings.get(WS))).toMatchObject({
     notifications: false,
-    rules: RULES,
+    senders: [SENDER],
   });
 });
 
@@ -149,12 +169,12 @@ it("a failed update does not block the next one", async () => {
 // Guards: a read failure that is not a bad row (disk, lock) overwriting good settings with the defaults.
 it("a read failure that is not a bad row leaves the stored settings alone", async () => {
   const store = createInMemorySettingsStore();
-  await store.save(WS, { ...DEFAULT_APP_SETTINGS, rules: RULES });
+  await store.save(WS, { ...DEFAULT_APP_SETTINGS, senders: [SENDER] });
   const settings = new ManageSettings({ store });
   store.faults.failWith(new StorageError(), { times: 1 });
 
   expect((await settings.update(WS, { theme: "dark" })).ok).toBe(false);
-  expect(unwrap(await settings.get(WS)).rules).toEqual(RULES);
+  expect(unwrap(await settings.get(WS)).senders).toEqual([SENDER]);
 });
 
 // Guards: folder rules lost on the next settings patch, or a damaged value breaking the Documents screen.

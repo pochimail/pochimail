@@ -1,6 +1,7 @@
-// Guards: Autopilot moving mail no accepted rule covers, moving it twice, or doing anything but archive it.
+// Guards: an accepted sender's run archiving mail it does not cover, moving it twice, or doing anything but archive it.
 import { ActionId } from "@pochimail/actions/ids";
 import { type Command, inverseOf } from "@pochimail/actions/model/action";
+import type { AcceptedSender } from "@pochimail/actions/policies/accepted-senders";
 import { UndoAction } from "@pochimail/actions/use-cases/undo-action";
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
 import { makeDerived } from "@pochimail/classification/testing/samples";
@@ -15,16 +16,18 @@ import { describe, expect, it, vi } from "vitest";
 import { ManageSettings } from "#worker/common/manage-settings.ts";
 import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
 import { replayPendingActions } from "./pending-actions.ts";
-import { wireRules } from "./run-rules.ts";
+import { wireAcceptedSenders } from "./run-accepted-senders.ts";
 
 const DAY = 86_400_000;
 const START = Date.parse("2026-06-01T00:00:00.000Z");
+const SENDER = "weekly@news.test";
 
 interface Mail {
   readonly from?: string;
   readonly daysAfterAccept?: number;
   readonly confidence?: number;
-  readonly category?: "newsletter" | "promotion" | "personal";
+  readonly category?: "newsletter" | "promotion" | "personal" | "transactional";
+  readonly invoice?: boolean;
   readonly opened?: boolean;
   readonly account?: number;
   readonly important?: boolean;
@@ -60,7 +63,7 @@ const world = async () => {
   const receive = async (mail: Mail = {}): Promise<MessageId> => {
     n += 1;
     const accountId = accounts[mail.account ?? 0] as AccountId;
-    const from = mail.from ?? "weekly@news.test";
+    const from = mail.from ?? SENDER;
     const message = makeIncomingMessage(n, {
       id: `rule-msg-${n}` as MessageId,
       workspaceId,
@@ -76,6 +79,23 @@ const world = async () => {
         const { messages, derived, senders } = tx.repositories;
         unwrap(await messages.upsertMany([message]));
         unwrap(await messages.setCategory(workspaceId, message.id, category));
+        if (mail.invoice)
+          unwrap(
+            await tx.repositories.signals.replaceForMessages(
+              workspaceId,
+              [message.id],
+              [
+                {
+                  schemaVersion: 1,
+                  workspaceId,
+                  messageId: message.id,
+                  kind: "has-document",
+                  confidence: 0.9,
+                  detectedAt: message.receivedAt,
+                },
+              ],
+            ),
+          );
         if (mail.important)
           unwrap(
             await senders.upsert({
@@ -103,8 +123,21 @@ const world = async () => {
     );
     return message.id;
   };
-  const accept = async (type: "newsletter" | "promotion" = "newsletter") => {
-    unwrap(await settings.acceptRule(workspaceId, type, clock.now()));
+  const senderOf = async (id: MessageId) => {
+    const { accountId, senderHash } = unwrap(await uow.reads.messages.get(workspaceId, id));
+    return { accountId, senderHash };
+  };
+  const accept = async (id: MessageId, mode: AcceptedSender["mode"] = "archive") => {
+    const since = clock.now().toISOString();
+    unwrap(await settings.acceptSender(workspaceId, { ...(await senderOf(id)), since, mode }));
+  };
+  const stop = async (id: MessageId) => {
+    unwrap(await settings.stopSender(workspaceId, await senderOf(id)));
+  };
+  const accepted = async (mail: Mail = {}, mode: AcceptedSender["mode"] = "archive") => {
+    const before = await receive({ ...mail, daysAfterAccept: -1 });
+    await accept(before, mode);
+    return before;
   };
   const later = (days: number) => {
     at.now = START + days * DAY;
@@ -114,7 +147,7 @@ const world = async () => {
   const timer = createFakeTimer();
   const scanning = new Set<AccountId>();
   const wire = (ready = Promise.resolve()) =>
-    wireRules({
+    wireAcceptedSenders({
       workspaceId,
       clock,
       ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
@@ -136,26 +169,40 @@ const world = async () => {
       logger,
     });
   const run = async () => {
-    const rules = wire();
-    await rules.idle();
-    await rules.stop();
+    const runner = wire();
+    await runner.idle();
+    await runner.stop();
   };
   const replay = () =>
     replayPendingActions({ workspaceId, clock, logger, uow, providerFor, settings });
   const moved = () => sent.flatMap((command) => command.messageIds).sort();
-  const ruleEntries = async () =>
+  const entries = async () =>
     unwrap(await uow.reads.actionLog.list(workspaceId, { limit: 1000 })).items.filter(
       (entry) => !entry.idempotencyKey.startsWith("demo-"),
     );
   return {
     ...{ uow, workspaceId, accounts, settings, sent, moved, records, provider, providerFor },
-    ruleEntries,
-    ...{ receive, accept, later, run, wire, replay, refresh, handlers, timer, scanning, clock },
+    entries,
+    ...{
+      receive,
+      accept,
+      accepted,
+      stop,
+      later,
+      run,
+      wire,
+      replay,
+      refresh,
+      handlers,
+      timer,
+      scanning,
+      clock,
+    },
   };
 };
 
-describe("applying accepted rules", () => {
-  it("does nothing without an accepted rule", async () => {
+describe("archiving for accepted senders", () => {
+  it("does nothing without an accepted sender", async () => {
     const w = await world();
     await w.receive();
     w.later(30);
@@ -164,57 +211,55 @@ describe("applying accepted rules", () => {
     expect(w.refresh).not.toHaveBeenCalled();
   });
 
-  it("archives what the rule covers, in one batch marked as its own, and only that type", async () => {
+  it("archives that sender's mail since the press, whatever its age, in one automatic batch", async () => {
     const w = await world();
-    await w.accept();
-    const covered = [await w.receive(), await w.receive()];
-    await w.receive({ category: "promotion", from: "shop@deals.test" });
-    w.later(30);
+    await w.accepted();
+    const covered = [await w.receive(), await w.receive({ category: "promotion" })];
+    await w.receive({ from: "shop@deals.test" });
+    w.later(1.5);
     await w.run();
     expect(w.sent.map((c) => c.kind)).toEqual(["archive"]);
     expect(w.moved()).toEqual(covered.sort());
-    const log = await w.ruleEntries();
-    expect(log.every((entry) => entry.batchId?.startsWith("rule_newsletter_"))).toBe(true);
+    const [entry] = await w.entries();
+    expect(entry?.batchId?.startsWith("rule_")).toBe(true);
   });
 
-  it("leaves out each email that is unsure for a rule without refusing the rest", async () => {
+  it("leaves an unsubscribed sender alone up to day 5, then archives all since the press", async () => {
     const w = await world();
-    await w.accept();
-    const sure = await w.receive({ confidence: 0.9 });
-    await w.receive({ confidence: 0.89 });
-    w.later(30);
+    await w.accepted({}, "watch");
+    const early = await w.receive({ daysAfterAccept: 4 });
+    w.later(4.5);
     await w.run();
-    expect(w.moved()).toEqual([sure]);
-  });
-
-  it("acts only on mail received after acceptance and at least 7 days old", async () => {
-    const w = await world();
-    await w.receive({ daysAfterAccept: -1 });
-    await w.accept();
-    const old = await w.receive({ daysAfterAccept: 2 });
-    await w.receive({ daysAfterAccept: 24 });
-    w.later(30);
+    expect(w.sent).toEqual([]);
+    const late = await w.receive({ daysAfterAccept: 6 });
+    w.later(6.5);
     await w.run();
-    expect(w.moved()).toEqual([old]);
+    expect(w.moved()).toEqual([early, late].sort());
+    const next = await w.receive({ daysAfterAccept: 7 });
+    w.later(7.5);
+    await w.run();
+    expect(w.moved()).toEqual([early, late, next].sort());
+    expect(w.sent.every((command) => command.kind === "archive")).toBe(true);
   });
 
   it.each([
-    ["personal", { category: "personal" as const, from: "friend@home.test" }],
-    ["protected", { important: true, from: "boss@work.test" }],
-    ["from a sender whose mail is opened", { opened: true, from: "read@news.test" }],
-  ])("leaves mail that is %s", async (_name, mail) => {
+    ["personal", { category: "personal" as const }],
+    ["unsure", { confidence: 0.59 }],
+    ["an invoice", { category: "transactional" as const, invoice: true }],
+  ])("leaves mail that is %s and archives the rest", async (_name, mail) => {
     const w = await world();
-    await w.accept();
+    await w.accepted();
+    const rest = await w.receive({ confidence: 0.6 });
     await w.receive(mail);
-    w.later(30);
+    w.later(2);
     await w.run();
-    expect(w.sent).toEqual([]);
+    expect(w.moved()).toEqual([rest]);
   });
 
-  it("leaves a kept sender's mail", async () => {
+  it("leaves a sender the user keeps", async () => {
     const w = await world();
-    await w.accept();
-    const id = await w.receive();
+    const id = await w.accepted();
+    await w.receive();
     const { senderHash, accountId } = unwrap(await w.uow.reads.messages.get(w.workspaceId, id));
     unwrap(
       await w.uow.run((tx) =>
@@ -233,13 +278,21 @@ describe("applying accepted rules", () => {
     expect(w.sent).toEqual([]);
   });
 
-  it("moves at most 500 emails per rule per run, across accounts", async () => {
+  it("covers one account only", async () => {
     const w = await world();
     expect(w.accounts.length).toBeGreaterThan(1);
-    await w.accept();
-    for (let n = 0; n < 300; n += 1) await w.receive({ account: 0 });
-    for (let n = 0; n < 300; n += 1) await w.receive({ account: 1 });
-    w.later(30);
+    await w.accepted();
+    await w.receive({ account: 1 });
+    w.later(2);
+    await w.run();
+    expect(w.sent).toEqual([]);
+  });
+
+  it("moves at most 500 emails per sender per run", async () => {
+    const w = await world();
+    await w.accepted();
+    for (let n = 0; n < 600; n += 1) await w.receive();
+    w.later(2);
     await w.run();
     expect(w.moved()).toHaveLength(500);
     await w.run();
@@ -248,11 +301,11 @@ describe("applying accepted rules", () => {
 
   it("never archives again what the user undid", async () => {
     const w = await world();
-    await w.accept();
+    await w.accepted();
     const id = await w.receive();
-    w.later(30);
+    w.later(2);
     await w.run();
-    const [entry] = await w.ruleEntries();
+    const [entry] = await w.entries();
     const account = unwrap(
       await w.uow.reads.accounts.get(w.workspaceId, w.accounts[0] as AccountId),
     );
@@ -272,35 +325,39 @@ describe("applying accepted rules", () => {
     expect(w.moved()).toEqual([id, id]);
   });
 
-  it("stops at the next batch once the rule is removed", async () => {
+  it("leaves new mail after Stop, even when Stop comes during a run", async () => {
     const w = await world();
-    await w.accept();
-    const first = await w.receive({ account: 0 });
-    await w.receive({ account: 1 });
-    w.later(30);
+    const first = await w.accepted();
+    const second = await w.accepted({ from: "daily@deals.test" });
+    const moved = await w.receive();
+    await w.receive({ from: "daily@deals.test" });
+    w.later(2);
     w.provider.during = async () => {
-      unwrap(await w.settings.update(w.workspaceId, { rules: [] }));
+      await w.stop(first);
+      await w.stop(second);
     };
     await w.run();
-    expect(w.moved()).toEqual([first]);
+    await w.receive();
+    await w.run();
+    expect(w.moved()).toEqual([moved]);
   });
 
-  it("applies a batch queued offline at replay only while its rule stays accepted", async () => {
+  it("applies a move queued offline at replay only while its sender stays accepted", async () => {
     for (const [change, expected] of [
       ["kept", 1],
-      ["removed", 0],
+      ["stopped", 0],
       ["accepted again", 0],
     ] as const) {
       const w = await world();
-      await w.accept();
+      const before = await w.accepted();
       await w.receive();
-      w.later(30);
+      w.later(2);
       w.provider.offline = true;
       await w.run();
       w.provider.offline = false;
-      if (change !== "kept") unwrap(await w.settings.update(w.workspaceId, { rules: [] }));
-      w.later(31);
-      if (change === "accepted again") await w.accept();
+      if (change !== "kept") await w.stop(before);
+      w.later(3);
+      if (change === "accepted again") await w.accept(before);
       await w.replay();
       expect(w.sent, change).toHaveLength(expected);
     }
@@ -308,9 +365,9 @@ describe("applying accepted rules", () => {
 
   it("acts only on accounts whose signals were just refreshed and are not being scanned", async () => {
     const w = await world();
-    await w.accept();
+    await w.accepted();
     await w.receive();
-    w.later(30);
+    w.later(2);
     w.refresh.mockResolvedValueOnce(false);
     await w.run();
     w.scanning.add(w.accounts[0] as AccountId);
@@ -323,7 +380,7 @@ describe("applying accepted rules", () => {
 
   it("runs after a scan, a sync and daily, one run at a time", async () => {
     const w = await world();
-    await w.accept();
+    await w.accepted();
     let active = 0;
     let most = 0;
     let gate = Promise.resolve();
@@ -333,16 +390,16 @@ describe("applying accepted rules", () => {
       active -= 1;
       return true;
     });
-    const rules = w.wire();
-    await rules.idle();
-    const perRun = w.accounts.length;
+    const runner = w.wire();
+    await runner.idle();
+    const perRun = 1;
     for (const [times, trigger] of [
       () => w.handlers.get("ScanCompleted")?.(),
       () => w.handlers.get("SyncCompleted")?.(),
       () => w.timer.advance(DAY),
     ].entries()) {
       trigger();
-      await rules.idle();
+      await runner.idle();
       expect(w.refresh).toHaveBeenCalledTimes(perRun * (times + 2));
     }
     const before = w.refresh.mock.calls.length;
@@ -355,31 +412,31 @@ describe("applying accepted rules", () => {
     w.handlers.get("SyncCompleted")?.();
     await new Promise((resolve) => setImmediate(resolve));
     release();
-    await rules.idle();
+    await runner.idle();
     expect(most).toBe(1);
     expect(w.refresh).toHaveBeenCalledTimes(before + 2 * perRun);
-    await rules.stop();
+    await runner.stop();
     expect(w.handlers.size).toBe(0);
   });
 
   it("can run again after the start it waits for failed", async () => {
     const w = await world();
-    const rules = w.wire(Promise.reject(new Error("not ready")));
-    await rules.idle();
+    const runner = w.wire(Promise.reject(new Error("not ready")));
+    await runner.idle();
     w.handlers.get("ScanCompleted")?.();
-    await rules.idle();
+    await runner.idle();
     expect(w.records.map((record) => record.level)).toEqual(["error", "error"]);
-    await rules.stop();
+    await runner.stop();
   });
 
   it("logs nothing but a count", async () => {
     const w = await world();
-    await w.accept();
+    await w.accepted();
     await w.receive();
-    w.later(30);
+    w.later(2);
     await w.run();
     expect(w.records).toEqual([
-      { level: "info", message: "accepted rules applied", fields: { count: 1 } },
+      { level: "info", message: "accepted senders archived", fields: { count: 1 } },
     ]);
   });
 });

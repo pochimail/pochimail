@@ -1,4 +1,4 @@
-import { RULE_BATCH_PREFIX } from "@pochimail/actions/policies/accepted-rules";
+import { AUTOMATIC_BATCH_PREFIX } from "@pochimail/actions/policies/accepted-senders";
 import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
@@ -40,8 +40,8 @@ export function recentCountsOver(db: Database): Pick<MailboxFacts, "recentCounts
                coalesce((SELECT sum(emails) FROM handled WHERE kind = 'archive' AND automatic), 0) AS autoArchived,
                coalesce((SELECT sum(emails) FROM handled WHERE kind = 'trash'), 0) AS trashed,
                (SELECT count(*) FROM handled WHERE kind = 'unsubscribe') AS unsubscribed`,
-            RULE_BATCH_PREFIX.length,
-            RULE_BATCH_PREFIX,
+            AUTOMATIC_BATCH_PREFIX.length,
+            AUTOMATIC_BATCH_PREFIX,
             ws,
             ...accountIds,
             since,

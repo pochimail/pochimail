@@ -19,7 +19,7 @@ Status: Accepted (2026-11-17) · Amended by [0014](0014-store-reports-and-action
 - **Packaging**: prebuilt binaries only; keep the target OS and arch of `onnxruntime-node`; `asarUnpack` native modules.
 
 ## Consequences
-Rules carry the bulk on T0 machines, and Autopilot acts only above the calibrated threshold, so weak machines see fewer automatic actions.
+Rules carry the bulk on T0 machines, and Autopilot never touches unsure email, so weak machines see fewer automatic actions.
 
 ## Known limits
 The benchmark set is synthetic; rebuild the eval on realistic mail before calibrating thresholds. Models invent deadlines: prompts need a "no date" example and a date must appear in the source. Tier thresholds are provisional until more x64 machines are measured (0019). With `thoughtTokens: 0` on Qwen3.5, `node-llama-cpp` returns JSON without its opening `{`; a test must guard it.

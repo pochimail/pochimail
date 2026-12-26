@@ -6,13 +6,11 @@ export const POLICY_DENIAL_REASONS = [
   "protected-category",
   "unsure-category",
   "unknown-category",
-  "below-confidence-threshold",
   "not-autopilot-eligible",
-  "no-accepted-rule",
+  "sender-not-accepted",
   "protected-mail",
-  "over-rule-limit",
-  "received-before-rule",
-  "too-recent",
+  "over-automatic-limit",
+  "received-before-accepted",
 ] as const;
 export type PolicyDenialReason = (typeof POLICY_DENIAL_REASONS)[number];
 

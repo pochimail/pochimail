@@ -1,24 +1,25 @@
-# 0021 — Autonomy as accepted rules, not modes
+# 0021 — Autonomy as accepted senders, not modes
 
-Status: Accepted (2026-12-04) · Changes: the three autonomy modes · Amends: [0003](0003-hexagonal-core-events-outbox.md), [0007](0007-oauth-credentials-scopes.md), [0016](0016-fixed-types-and-automatic-topics.md)
+Status: Accepted (2026-12-04), rewritten 2026-12-26 · Changes: the three autonomy modes · Amends: [0003](0003-hexagonal-core-events-outbox.md), [0007](0007-oauth-credentials-scopes.md), [0016](0016-fixed-types-and-automatic-topics.md)
 
 ## Context
-Setup asked how much Pochi may do (Just look, Suggest, Autopilot) before the user had seen anything, for everything at once. A mode next to rules would be two ways to automate. Personal and transactional email also appeared as cleanup lists, though they hold people waiting and documents.
+Setup asked how much Pochi may do before the user had seen anything. A rule per cleanup type was still too wide: the user cannot see which senders it will touch.
 
 ## Decision
 - **No global mode.** Pochi proposes suggestions over time, for email and documents. Each gets Accept, Later or Never; Never is remembered.
-- **A rule is an accepted suggestion**; in v1, "Always do this" on a move. It runs for the user, with undo. The accepted rules together are Autopilot; none is on by default.
-- **Pochi pre-picks only what it is sure about.** Outside accepted rules, nothing changes until the user confirms. Pochi never offers or pre-picks protected email ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)); the user can still pick it by hand, after an explicit confirmation.
-- **Limits stay.** A rule covers one cleanup type on all accounts and only archives: never trash, delete or unsubscribe. It acts on sure senders at or above the confidence threshold, on mail received after it was accepted and at least 7 days old, 500 emails per run. Personal, protected, unsure or kept email is never touched ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)). What the user undoes is not redone.
-- **Cleanup lists** cover alerts, newsletters and promotions. People waiting go into Pochi's plan, documents into Documents. Types and signals ([ADR 0016](0016-fixed-types-and-automatic-topics.md)) are unchanged.
+- **Autopilot is the accepted senders.** Pochi asks before unsubscribing from a sender; that answer covers one sender address in one account.
+- **Archive only, and only when needed.** A sender with no one-click unsubscribe, or whose request failed: their mail received since the answer is archived. An unsubscribed sender who sends an email more than 5 days after it: everything since the answer is archived, and each later one. Never a second request.
+- **Limits.** Never trash or delete. 500 emails per sender per run. Personal, protected, unsure (below 0.6) or kept email is never touched ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)). What the user undoes is not redone. Stop removes the sender and drops a move still queued.
+- **Otherwise the user confirms.** Pochi never pre-picks protected email; picking it by hand needs an explicit confirmation.
+- **Cleanup lists** cover alerts, newsletters and promotions. People waiting go into Pochi's plan, documents into Documents.
 - **Scope**: Connect asks for write access ([ADR 0007](0007-oauth-credentials-scopes.md)).
 - **Fewer screens**: the unreachable `/review` page, the "While you were away" sheet, the section action bar with checkboxes and "Pick all", and separate Trash and Unsubscribe dialogs go. "What I've done" moves to Activity. Keep it tidy and Notifications merge into Settings → Pochi's rhythm. One scan entry point: the status line and ⌘R.
 
 ## Consequences
-- Setup asks nothing (2026-12-25).
-- Settings swaps its autonomy choice for the list of rules, each with an off switch and Remove.
-- The policy module checks rules, not a level. Settings stores each rule's type and start.
+- Settings stores each accepted sender: account, sender hash, start, and whether to archive now or only if they keep writing. No address.
+- Mail is archived only while Pochimail is open and visible, otherwise at the next opening.
+- A sender who changes address is a new sender.
 
 ## Alternatives considered
-- Keep the modes and add rules inside Autopilot: rejected; two automation concepts.
-- Per-type switches: rejected; the user cannot see what one will touch.
+- Modes with rules inside Autopilot: rejected; two automation concepts.
+- Rules per cleanup type: rejected; one answer would cover senders never shown.

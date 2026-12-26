@@ -1,20 +1,20 @@
+import { type AcceptedSender, SENDER_MODES } from "@pochimail/actions/policies/accepted-senders";
 import {
   type DocumentFolders,
   documentFoldersSchema,
   NO_DOCUMENT_FOLDERS,
 } from "@pochimail/documents/model/folders";
 import { type DocumentLayout, documentLayoutSchema } from "@pochimail/documents/model/layout";
-import { CLEANABLE_LABELS } from "@pochimail/kernel/cleanable";
 import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
-import { timestampSchema } from "@pochimail/kernel/schemas";
+import { accountIdSchema, timestampSchema } from "@pochimail/kernel/schemas";
 import { USER_LOCALES, type UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { z } from "zod";
 import { modelId } from "./models-status.ts";
 
 export interface AppSettings {
-  readonly rules: Rule[];
+  readonly senders: AcceptedSender[];
   readonly notifications: boolean;
   readonly theme: Theme;
   readonly locale: UserLocale | null;
@@ -28,15 +28,22 @@ export const TIDY_CADENCES = ["as-it-arrives", "daily", "weekly", "on-request"] 
 export type TidyCadence = (typeof TIDY_CADENCES)[number];
 export const DEFAULT_TIDY_CADENCE: TidyCadence = "daily";
 
-export const ruleSchema = z.object({ type: z.enum(CLEANABLE_LABELS), since: timestampSchema });
-export type Rule = z.infer<typeof ruleSchema>;
+const senderSchema = z.object({
+  accountId: accountIdSchema,
+  senderHash: z.string().min(1).max(200),
+  since: timestampSchema,
+  mode: z.enum(SENDER_MODES),
+});
+
+export const senderKey = (sender: Pick<AcceptedSender, "accountId" | "senderHash">): string =>
+  `${sender.accountId} ${sender.senderHash}`;
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 export const SETTINGS_LOCALES = USER_LOCALES;
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  rules: [],
+  senders: [],
   notifications: true,
   theme: "system",
   locale: null,
@@ -54,13 +61,13 @@ export interface SettingsStore {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-function readRules(saved: unknown): AppSettings["rules"] {
-  const byType = new Map<string, Rule>();
+function readSenders(saved: unknown): AppSettings["senders"] {
+  const byKey = new Map<string, AcceptedSender>();
   for (const entry of Array.isArray(saved) ? saved : []) {
-    const rule = ruleSchema.safeParse(entry).data;
-    if (rule !== undefined) byType.set(rule.type, rule);
+    const sender = senderSchema.safeParse(entry).data;
+    if (sender !== undefined) byKey.set(senderKey(sender), sender);
   }
-  return [...byType.values()];
+  return [...byKey.values()];
 }
 
 export function normalizeSettings(raw: unknown): AppSettings {
@@ -69,7 +76,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
   const locale = SETTINGS_LOCALES.find((value) => value === row.locale) ?? null;
   const tidyCadence = TIDY_CADENCES.find((value) => value === row.tidyCadence);
   return {
-    rules: readRules(row.rules),
+    senders: readSenders(row.senders),
     notifications:
       typeof row.notifications === "boolean"
         ? row.notifications

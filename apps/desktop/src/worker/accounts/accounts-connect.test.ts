@@ -92,7 +92,7 @@ const setup = async (options: {
     revoke: (token, signal) => revoker.revoke("gmail", token, signal),
     forgetTokens: () => {},
     stopScans: async () => {},
-    forgetDigest: () => {},
+    forgetAccount: async () => {},
     logger: createLogger({
       sink: { write: (record) => void options.logged?.push(record.message) },
     }),

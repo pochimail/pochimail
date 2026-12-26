@@ -29,7 +29,7 @@ interface AccountProcedureDeps {
   readonly revoke: (refreshToken: string, signal: CancelSignal) => Promise<unknown>;
   readonly forgetTokens: (accountId: string) => void;
   readonly stopScans: (accountId: string) => Promise<void>;
-  readonly forgetDigest: (accountId: string) => void;
+  readonly forgetAccount: (accountId: string) => Promise<void>;
   readonly clearClassifierCache?: () => void;
   readonly logger: Logger;
   readonly emit: (event: EventOf<"app.events">) => void;
@@ -191,7 +191,7 @@ export const createAccountProcedures = (
           new AbortController().signal,
         );
         if (!removed.ok) return failureOfRemove(removed.error);
-        deps.forgetDigest(accountId);
+        await deps.forgetAccount(accountId);
         deps.clearClassifierCache?.();
         deps.emit({ type: "AccountRemoved", accountId });
         return { status: "removed", remoteRevoked: removed.value.remoteRevoked };
