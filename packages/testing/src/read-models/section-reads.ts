@@ -13,7 +13,11 @@ const WEEK = 7 * 86_400_000;
 const loggedIds = (d: Data, ws: string): ReadonlySet<string> =>
   new Set(
     [...d.actionLog.values()]
-      .filter((entry) => entry.workspaceId === ws && entry.command.kind !== "unsubscribe")
+      .filter(
+        (entry) =>
+          entry.workspaceId === ws &&
+          (entry.command.kind !== "unsubscribe" || entry.outcome === "applied"),
+      )
       .flatMap((entry) => entry.command.messageIds),
   );
 

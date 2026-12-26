@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys, queryRoots } from "#renderer/lib/query/keys.ts";
 import { scopeInput } from "#renderer/lib/query/overview-queries.ts";
-import { takeLostFocus } from "#renderer/lib/take-lost-focus.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
@@ -154,11 +153,16 @@ export function SenderResult({
   );
 }
 
+const takeFocusBack = (sentence: HTMLElement | null) => {
+  const at = document.activeElement;
+  if (at === document.body || sentence?.parentElement?.contains(at)) sentence?.focus();
+};
+
 export const focusAfter = ({ result, busy }: ReturnType<typeof useSenderQuestion>) =>
   result === undefined || busy
     ? {}
     : {
-        ref: takeLostFocus,
+        ref: takeFocusBack,
         tabIndex: -1,
         className: "rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring",
       };
