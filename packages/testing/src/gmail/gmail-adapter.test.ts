@@ -114,7 +114,12 @@ describe("Gmail adapter", () => {
     expect(gets.length).toBeGreaterThanOrEqual(4);
     for (const r of gets) {
       expect(r.query.get("format")).toBe("metadata");
-      expect(r.query.getAll("metadataHeaders").sort()).toEqual(["From", "List-Unsubscribe", "To"]);
+      expect(r.query.getAll("metadataHeaders").sort()).toEqual([
+        "From",
+        "List-Unsubscribe",
+        "List-Unsubscribe-Post",
+        "To",
+      ]);
       expect(r.query.get("fields")).not.toMatch(/snippet|body|subject/i);
     }
     const synced = unwrap(await h.provider.sync(null, live())).messages;

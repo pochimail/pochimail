@@ -146,6 +146,8 @@ const targetOf = (headers: OneClickHeaders): Result<URL, OneClickError> => {
   return ok(url);
 };
 
+export const offersOneClick = (headers: OneClickHeaders): boolean => targetOf(headers).ok;
+
 const publicAddressOf = async (
   host: string,
   resolve: ResolveAll,

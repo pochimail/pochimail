@@ -12,6 +12,7 @@ export interface MessageFact {
   readonly receivedAt: string;
   readonly opened: boolean;
   readonly hasListUnsubscribe: boolean;
+  readonly hasOneClickUnsubscribe?: boolean;
   readonly size?: number;
   readonly savedCount?: number;
   readonly savedSize?: number;

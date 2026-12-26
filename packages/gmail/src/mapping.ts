@@ -2,6 +2,7 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { MessageId, ThreadId } from "@pochimail/kernel/ids";
 import { emailAddressSchema } from "@pochimail/kernel/schemas";
 import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
+import { offersOneClick } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { GmailMetadata } from "./api.ts";
 
 export interface Identity {
@@ -9,7 +10,7 @@ export interface Identity {
   readonly accountId: AccountId;
 }
 
-export const SYNC_HEADERS = ["From", "To", "List-Unsubscribe"] as const;
+export const SYNC_HEADERS = ["From", "To", "List-Unsubscribe", "List-Unsubscribe-Post"] as const;
 
 const ADDRESS = /<([^<>\s]+@[^<>\s]+)>|([^\s,<>";]+@[^\s,<>";]+)/g;
 
@@ -38,6 +39,7 @@ export function toIncoming(message: GmailMetadata, identity: Identity): Incoming
   const [from] = addresses(header(message, "From"));
   const receivedMs = Number(message.internalDate);
   const saved = attachmentCount(message.payload);
+  const unsubscribe = header(message, "List-Unsubscribe");
   if (!id.ok || !threadId.ok || from === undefined || !Number.isFinite(receivedMs)) return null;
   const parsed = incomingMessageSchema.safeParse({
     schemaVersion: 1,
@@ -50,7 +52,13 @@ export function toIncoming(message: GmailMetadata, identity: Identity): Incoming
     subject: "",
     snippet: "",
     receivedAt: new Date(receivedMs).toISOString(),
-    hasListUnsubscribe: header(message, "List-Unsubscribe") !== undefined,
+    hasListUnsubscribe: unsubscribe !== undefined,
+    hasOneClickUnsubscribe:
+      unsubscribe !== undefined &&
+      offersOneClick({
+        listUnsubscribe: unsubscribe,
+        listUnsubscribePost: header(message, "List-Unsubscribe-Post"),
+      }),
     opened: !message.labelIds.includes("UNREAD"),
     ...(message.sizeEstimate === undefined ? {} : { size: message.sizeEstimate }),
     ...(saved === undefined ? {} : { savedCount: saved }),

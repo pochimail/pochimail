@@ -55,6 +55,9 @@ const emailsRow = z.object({ emails: z.number(), size: z.number() });
 const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSchema });
 
 const WEEKS = "max(1.0, (julianday(max(m.received_at)) - julianday(min(m.received_at))) / 7.0)";
+// The message an action on the group reads: the newest one-click one, else the newest.
+const NEWEST_KEY = "max(m.has_one_click_unsubscribe || m.received_at || '|' || m.id)";
+const ACT_ON_ID = `substr(${NEWEST_KEY}, instr(${NEWEST_KEY}, '|') + 1)`;
 const ORDER = {
   volume: "n DESC, gkey",
   impact: "n * (n / weeks) DESC, gkey",
@@ -99,9 +102,9 @@ function groupPageSql(
   });
   const byCompany = q.domain === undefined;
   const sql = `${withCertainty(`SELECT ${byCompany ? GROUP_KEY : "'s:' || m.sender_hash"} AS gkey, sd.domain AS domain, count(DISTINCT m.sender_hash) AS senders,
-       m.id AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
+       ${ACT_ON_ID} AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
        sum(m.size) AS size, sum(m.suspicious_reason_code IS NOT NULL) AS suspicious,
-       ${PROTECTING}, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}, ${OPENED}, ${UNSURE}, ${ACTIONABLE},
+       ${PROTECTING}, sum(m.has_one_click_unsubscribe) AS unsub, ${KEPT}, ${OPENED}, ${UNSURE}, ${ACTIONABLE},
        CASE WHEN count(DISTINCT m.sender_hash) = 1 THEN m.sender_hash END AS one_sender,
        ${WEEKS} AS weeks
      ${FROM_DECIDED}
@@ -145,7 +148,7 @@ export function senderGroupsOver(db: Database): SenderReads {
         const row = emailsRow.parse(
           one(
             `SELECT coalesce(sum(n), 0) AS emails, coalesce(sum(bytes), 0) AS size FROM (
-               SELECT count(*) AS n, coalesce(sum(m.size), 0) AS bytes, ${GROUP_KEY} AS gkey, sum(m.has_list_unsubscribe) AS unsub, ${KEPT}
+               SELECT count(*) AS n, coalesce(sum(m.size), 0) AS bytes, ${GROUP_KEY} AS gkey, sum(m.has_one_click_unsubscribe) AS unsub, ${KEPT}
                ${FROM_DECIDED}
                WHERE m.workspace_id = ? AND m.account_id IN (${marks}) AND m.category = ? AND ${NOT_HANDLED} AND ${where}
                GROUP BY m.account_id, gkey
@@ -189,7 +192,7 @@ export function senderGroupsOver(db: Database): SenderReads {
       guard(() =>
         all(
           `SELECT m.category AS category, count(DISTINCT m.sender_hash) AS senders, count(*) AS emails,
-             count(DISTINCT CASE WHEN m.has_list_unsubscribe THEN m.sender_hash END) AS can_unsubscribe
+             count(DISTINCT CASE WHEN m.has_one_click_unsubscribe THEN m.sender_hash END) AS can_unsubscribe
            ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND ${NOT_HANDLED}
            GROUP BY m.category`,

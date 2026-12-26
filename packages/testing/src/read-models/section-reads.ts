@@ -49,7 +49,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
               ...g,
               count: mail.length,
               size: sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0),
-              canUnsubscribe: mail.some((m) => m.hasListUnsubscribe),
+              canUnsubscribe: mail.some((m) => m.hasOneClickUnsubscribe),
             },
           ];
         });

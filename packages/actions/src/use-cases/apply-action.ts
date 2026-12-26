@@ -6,12 +6,12 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { PolicyDenialReason, PolicyDenied } from "../errors.ts";
 import type { ActionId, ActionLogId } from "../ids.ts";
 import { ActionLogId as makeLogId } from "../ids.ts";
-import { type Action, type ActionLog, inverseOf } from "../model/action.ts";
+import type { Action, ActionLog } from "../model/action.ts";
 import { type AuthorizationContext, authorize } from "../policies/authorize.ts";
 import { type MailCommands, PartiallyApplied } from "../ports/mail-commands.ts";
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import { RecordEntry } from "./record-entry.ts";
-import { settleProviderResult } from "./settle-provider-result.ts";
+import { reversibility, settleProviderResult } from "./settle-provider-result.ts";
 
 export interface ApplyActionDeps {
   readonly uow: ActionsUnitOfWork;
@@ -126,14 +126,11 @@ export class ApplyAction {
     }
 
     if (signal.aborted) return "cancelled";
-    const irreversible = action.command.kind === "unsubscribe";
     const pending: ActionLog = {
       ...base(),
       outcome: "pending",
       command: action.command,
-      inverse: irreversible ? null : inverseOf(action.command),
-      irreversible,
-      ...(irreversible ? { irreversibleReason: "An unsubscribe request cannot be recalled" } : {}),
+      ...reversibility(action.command),
     };
     const written = await uow.run((tx) => tx.repositories.actionLog.append(pending), signal);
     if (!written.ok)
@@ -143,7 +140,8 @@ export class ApplyAction {
     if (
       !result.ok &&
       !(result.error instanceof PartiallyApplied) &&
-      result.error.code === "provider.offline"
+      result.error.code === "provider.offline" &&
+      action.command.kind !== "unsubscribe"
     )
       return { status: "queued", actionId, logId: pending.id };
     const settled = await settleProviderResult({

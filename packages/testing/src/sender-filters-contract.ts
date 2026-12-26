@@ -23,7 +23,11 @@ async function seed(h: H) {
   await write(h, async (tx) => {
     await tx.repositories.messages.upsertMany(
       SENDERS.map((s, i) =>
-        makeIncomingMessage(i + 1, { from: `${s}@${s}.test`, hasListUnsubscribe: i >= 2 }),
+        makeIncomingMessage(i + 1, {
+          from: `${s}@${s}.test`,
+          hasListUnsubscribe: i >= 2,
+          hasOneClickUnsubscribe: i >= 2,
+        }),
       ),
     );
     for (let n = 1; n <= 6; n++) {
@@ -122,7 +126,11 @@ const senderFilterChecks: readonly Check<H>[] = [
       await write(h, async (tx) => {
         await tx.repositories.messages.upsertMany(
           [1, 2].map((n) =>
-            makeIncomingMessage(n, { from: "a@example.com", hasListUnsubscribe: true }),
+            makeIncomingMessage(n, {
+              from: "a@example.com",
+              hasListUnsubscribe: true,
+              hasOneClickUnsubscribe: true,
+            }),
           ),
         );
         for (const n of [1, 2]) {
@@ -206,6 +214,39 @@ const senderFilterChecks: readonly Check<H>[] = [
         );
         expect([...all].sort()).toEqual(["msg-1", "msg-2", "msg-3", "msg-4"]);
       }
+    },
+  ),
+  check(
+    "only mail that can be unsubscribed with one click makes a sender offered, and is the one acted on",
+    async (h) => {
+      const mail = [
+        { from: "a@a.test", day: "01", hasOneClickUnsubscribe: true },
+        { from: "a@a.test", day: "02", hasOneClickUnsubscribe: false },
+        { from: "b@b.test", day: "03", hasOneClickUnsubscribe: false },
+      ];
+      await write(h, async (tx) => {
+        await tx.repositories.messages.upsertMany(
+          mail.map(({ from, day, hasOneClickUnsubscribe }, i) =>
+            makeIncomingMessage(i + 1, {
+              from,
+              receivedAt: `2026-01-${day}T00:00:00.000Z`,
+              hasListUnsubscribe: true,
+              hasOneClickUnsubscribe,
+            }),
+          ),
+        );
+        for (const n of [1, 2, 3]) {
+          await tx.repositories.messages.setCategory(WS_A, `msg-${n}` as MessageId, "newsletter");
+          await tx.repositories.derived.save(makeDerived(n, { confidence: 0.9 }));
+        }
+      });
+      const offered = (await rowsFor(h)).map((g) => [g.canUnsubscribe, g.latestMessageId]);
+      expect(offered.sort()).toEqual([
+        [false, "msg-3"],
+        [true, "msg-1"],
+      ]);
+      const summary = unwrap(await h.uow.reads.mailboxFacts.typeSummary(WS_A, ACCOUNT_1));
+      expect(summary.map((each) => each.canUnsubscribe)).toEqual([1]);
     },
   ),
   check("senderGroups says which single sender is kept", async (h) => {

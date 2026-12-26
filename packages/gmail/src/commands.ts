@@ -83,6 +83,10 @@ export class GmailCommands {
     for (const id of ids) {
       const headers = await readUnsubscribeHeaders(this.client, id, signal);
       if (!headers.ok) return headers;
+      if (headers.value === null) {
+        failed = true;
+        continue;
+      }
       const known = sent.get(headers.value.listUnsubscribe);
       const outcome = known ?? (await send(headers.value)).ok;
       sent.set(headers.value.listUnsubscribe, outcome);

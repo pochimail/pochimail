@@ -58,6 +58,7 @@ export const sampleBuilders = {
     snippet: text(r),
     receivedAt: ts(r),
     hasListUnsubscribe: r.bool(),
+    hasOneClickUnsubscribe: r.bool(),
     opened: r.bool(),
     topicIds: Array.from({ length: r.int(3) }, () => id(r, "topic")),
     ...(r.bool()

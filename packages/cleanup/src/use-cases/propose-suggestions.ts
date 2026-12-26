@@ -192,7 +192,7 @@ function propose(rows: readonly Row[]) {
   const confidence = Math.min(0.99, ...rows.map((r) => r.decision?.confidence ?? 0));
   const why = [...new Set(rows.flatMap((r) => (r.decision ? [r.decision.reason] : [])))];
   const evidence = `${rows.length} emails from this sender, ${unopened ? "none" : "some"} opened`;
-  if (unopened && rows.every((r) => r.message.hasListUnsubscribe))
+  if (unopened && rows.every((r) => r.message.hasOneClickUnsubscribe))
     return {
       kind: "unsubscribe" as const,
       confidence,

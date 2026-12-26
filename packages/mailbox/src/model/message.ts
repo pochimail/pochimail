@@ -22,6 +22,7 @@ export const incomingMessageSchema = z.object({
   snippet: z.string(),
   receivedAt: timestampSchema,
   hasListUnsubscribe: z.boolean(),
+  hasOneClickUnsubscribe: z.boolean().optional(),
   opened: z.boolean(),
   size: z.int().nonnegative().optional(),
   savedCount: z.int().nonnegative().optional(),

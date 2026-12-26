@@ -1,11 +1,23 @@
-import type { ActionLog } from "@pochimail/actions/model/action";
+import { type ActionLog, actionLogSchema } from "@pochimail/actions/model/action";
 import { DEFAULT_EMAIL_TYPE } from "@pochimail/classification/model/email-type";
+import { StorageError } from "@pochimail/kernel/errors";
+import { err, ok, type Result } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { IncomingMessage, Message } from "@pochimail/mailbox/model/message";
 import { copy, type Data, key } from "../in-memory-store-data.ts";
 import { newSenderDomains } from "./sender-domain-store.ts";
 
-export function applyActionEffects(data: Data, k: string, entry: ActionLog): void {
+export function appendActionLog(data: Data, entry: ActionLog): Result<void, StorageError> {
+  if (!actionLogSchema.safeParse(entry).success)
+    return err(new StorageError("Invalid action log entry"));
+  const k = key(entry.workspaceId, entry.id);
+  if (data.actionLog.has(k)) return err(new StorageError("Action log entry already exists"));
+  data.actionLog.set(k, copy(entry));
+  applyActionEffects(data, k, entry);
+  return ok(undefined);
+}
+
+function applyActionEffects(data: Data, k: string, entry: ActionLog): void {
   const first = entry.command.messageIds[0] ?? "";
   const owner = data.messages.get(key(entry.workspaceId, first));
   if (owner !== undefined) data.actionLogAccount.set(k, owner.accountId);
