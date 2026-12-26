@@ -85,7 +85,8 @@ test("a section and its sender panel fit the window, and the sidebar fits at 102
         BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
       }, size);
       await page.waitForFunction((next) => innerWidth === next.width, size);
-      await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
+      const opener = page.locator("li[data-row]").first().getByRole("button").nth(1);
+      await opener.click();
       expect(await overflow(), `list and panel at ${size.width}`).toBe(0);
       const sheet = page.getByRole("dialog");
       await expect(sheet, `sheet at ${size.width}`).toHaveCount(size.panelSheets);
@@ -95,6 +96,7 @@ test("a section and its sender panel fit the window, and the sidebar fits at 102
         ).toBeInViewport();
         await page.keyboard.press("Escape");
         await expect(sheet).toHaveCount(0);
+        await expect(opener, `focus back at ${size.width}`).toBeFocused();
       }
       await screen.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
       const card = await page
