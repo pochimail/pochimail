@@ -17,7 +17,16 @@ function beforePaint(input: HeadInput, preferred: (languages: readonly string[])
   const paint = () => root.classList.toggle("dark", forced ?? dark.matches);
   paint();
   dark.addEventListener("change", paint);
+  /* A menu closes like the app's: on a click outside it, or on Escape. */
+  const closeMenus = (inside?: Node) => {
+    for (const menu of document.querySelectorAll("details[open]"))
+      if (!(inside && menu.contains(inside))) menu.removeAttribute("open");
+  };
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenus();
+  });
   document.addEventListener("click", (event) => {
+    closeMenus(event.target as Node);
     if (!(event.target as Element).closest("[data-theme-toggle]")) return;
     forced = !root.classList.contains("dark");
     paint();

@@ -8,6 +8,23 @@ const DECKLE = Array.from(
   (_, i) => `L${i * 14},${(5 + ((i * 37) % 7) * 0.8).toFixed(1)}`,
 ).join(" ");
 
+/* The torn paper edge where a coloured band meets the page under it. */
+function Deckle({ className }: { className: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1200 14"
+      preserveAspectRatio="none"
+      className={cn(
+        "block h-3.5 w-full text-card drop-shadow-[0_-2px_2px_color-mix(in_srgb,var(--foreground)_8%,transparent)]",
+        className,
+      )}
+    >
+      <path d={`M0,14 L0,7 ${DECKLE} L1200,14 Z`} fill="currentColor" />
+    </svg>
+  );
+}
+
 const SIZES = {
   page: {
     ground:
@@ -52,14 +69,7 @@ function Scene({ u, size }: { u: Universe; size: MastheadSize }) {
         <Drawing className={look.drawing} />
         <div className={look.strip} />
       </div>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1200 14"
-        preserveAspectRatio="none"
-        className="absolute inset-x-0 -bottom-px block h-3.5 w-full text-card drop-shadow-[0_-2px_2px_color-mix(in_srgb,var(--foreground)_8%,transparent)]"
-      >
-        <path d={`M0,14 L0,7 ${DECKLE} L1200,14 Z`} fill="currentColor" />
-      </svg>
+      <Deckle className="absolute inset-x-0 -bottom-px" />
     </div>
   );
 }
@@ -162,6 +172,7 @@ function MastheadActs({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export {
+  Deckle,
   Masthead,
   MastheadActs,
   type MastheadProps,

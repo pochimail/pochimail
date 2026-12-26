@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 import type { PageContext } from "./context.ts";
 import { headScript } from "./head.ts";
 import { t } from "./i18n.ts";
+import { Languages } from "./languages.tsx";
 import { Paint } from "./scenes.tsx";
-import { BASE_PATH, LANGUAGE_NAMES, type Page, pagePath, USER_LOCALES } from "./site.ts";
+import { BASE_PATH, type Page, pagePath, USER_LOCALES } from "./site.ts";
 
 const alternatesOf = (page: Page) => ({
   en: pagePath("en", page),
@@ -23,32 +24,22 @@ function Header({ ctx }: { readonly ctx: PageContext }) {
         <img className="dark:hidden" src={logoLight} alt="Pochimail" />
         <img className="hidden dark:block" src={logoDark} alt="Pochimail" />
       </a>
-      <nav aria-label={t(locale, "nav.main")}>
-        <a href={ctx.repositoryUrl}>GitHub</a>
-        <a
-          href={pagePath(locale, "privacy")}
-          aria-current={page === "privacy" ? "page" : undefined}
-        >
-          {t(locale, "nav.privacy")}
-        </a>
-        <button type="button" data-theme-toggle aria-label={t(locale, "nav.theme")}>
-          <Icon name="sun" className="hidden dark:block" />
-          <Icon name="moon" className="dark:hidden" />
-        </button>
-      </nav>
-      <nav aria-label={t(locale, "nav.language")} className="languages">
-        {USER_LOCALES.map((code) => (
+      <div className="menus">
+        <nav aria-label={t(locale, "nav.main")} className="links">
+          <a href={ctx.repositoryUrl}>GitHub</a>
           <a
-            key={code}
-            href={`${pagePath(code, page)}?lang=${code}`}
-            hrefLang={code}
-            lang={code}
-            aria-current={code === locale ? "true" : undefined}
+            href={pagePath(locale, "privacy")}
+            aria-current={page === "privacy" ? "page" : undefined}
           >
-            {LANGUAGE_NAMES[code]}
+            {t(locale, "nav.privacy")}
           </a>
-        ))}
-      </nav>
+          <button type="button" data-theme-toggle aria-label={t(locale, "nav.theme")}>
+            <Icon name="sun" className="hidden dark:block" />
+            <Icon name="moon" className="dark:hidden" />
+          </button>
+        </nav>
+        <Languages ctx={ctx} />
+      </div>
     </header>
   );
 }
