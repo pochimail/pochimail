@@ -38,6 +38,7 @@ const wire = (engineFor: (generation: number) => Classifier, options: { waitMs?:
     fork: factory.fork,
     worker: {
       postMessage: (_message, [port]) => {
+        if (port === undefined) return client.markUnavailable();
         const ours = port as unknown as MessagePort;
         ours.start();
         client.attach(fromDomPort(ours));
@@ -89,15 +90,38 @@ describe("model host process", () => {
     port2.close();
   });
 
-  it("a host that stops answering pings is killed and replaced (guards a hung model blocking every scan)", () => {
+  it("a host silent for under a minute is kept, then killed and replaced (guards a slow machine's host restarted in a loop, and a hung one blocking every scan)", () => {
     const wired = wire(() => createGroundTruthClassifier(labels));
-    expect(wired.hosts).toHaveLength(1);
     wired.hosts[0]?.mute();
-    wired.timer.advance(5_000);
+    for (let beat = 0; beat < 12; beat += 1) wired.timer.advance(5_000);
+    wired.timer.advance(500);
+    expect(wired.hosts).toHaveLength(1);
     wired.timer.advance(5_000);
     wired.timer.advance(500);
     expect(wired.hosts).toHaveLength(2);
     wired.supervisor.stop();
+  });
+
+  it("hosts that never answer are given up on (guards a hung host forked again every minute for ever)", () => {
+    const wired = wire(() => createGroundTruthClassifier(labels));
+    for (let elapsed = 0; elapsed < 600_000; elapsed += 100) {
+      wired.hosts.at(-1)?.mute();
+      wired.timer.advance(100);
+    }
+    expect(wired.hosts).toHaveLength(5);
+    wired.supervisor.stop();
+  });
+
+  it("app state is answered with no model host attached (guards the window staying blank until the models load)", async () => {
+    const adapters = await createFixtureAdapters({
+      scale: "small",
+      timer: createFakeTimer(),
+      logger: silent,
+      classifier: createModelHostClient({ timer: createFakeTimer() }).classifier,
+      newJobId: () => "job",
+    });
+    const { handlers } = createWorkerApp(adapters);
+    expect(await handlers.procedures["app.state"]?.(undefined)).toMatchObject({ status: "ready" });
   });
 
   it("a crash-looping host is restarted with a growing delay (guards a fork storm)", () => {

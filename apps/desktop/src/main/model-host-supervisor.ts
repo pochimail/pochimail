@@ -27,6 +27,8 @@ interface ModelHostSupervisor {
   stop(): void;
 }
 
+const MAX_UNANSWERED_PINGS = 12;
+
 const logRestart = (logger: Logger, reason: string, exitCode: number | undefined): void =>
   logger.warn(`model host ${reason}, restarting`, {
     operation: "model-host",
@@ -61,7 +63,8 @@ export const superviseModelHost = (options: ModelHostSupervisorOptions): ModelHo
     options.worker.postMessage({ type: "model-port" }, [port1]);
 
     let ping = 0;
-    let answered = true;
+    let unanswered = 0;
+    let answeredOnce = false;
     let exited = false;
     const lost = (reason: "exited" | "unresponsive", exitCode?: number): void => {
       if (exited) return;
@@ -83,26 +86,29 @@ export const superviseModelHost = (options: ModelHostSupervisorOptions): ModelHo
     };
     host.on("exit", (code) => lost("exited", code));
     host.on("message", (message) => {
-      if (hostPongSchema.safeParse(message).success) answered = true;
+      if (!hostPongSchema.safeParse(message).success) return;
+      unanswered = 0;
+      if (answeredOnce || exited) return;
+      answeredOnce = true;
+      cancels.add(
+        options.timer.set(() => {
+          backoffMs = initialBackoffMs;
+          failures = 0;
+        }, stableMs),
+      );
     });
 
     const beat = (): void => {
       if (exited || stopped) return;
-      if (!answered) {
+      if (unanswered >= MAX_UNANSWERED_PINGS) {
         lost("unresponsive");
         return;
       }
-      answered = false;
+      unanswered += 1;
       host.postMessage({ type: "ping", n: ping++ });
       cancels.add(options.timer.set(beat, healthIntervalMs));
     };
     cancels.add(options.timer.set(beat, healthIntervalMs));
-    cancels.add(
-      options.timer.set(() => {
-        backoffMs = initialBackoffMs;
-        failures = 0;
-      }, stableMs),
-    );
   };
 
   start();
