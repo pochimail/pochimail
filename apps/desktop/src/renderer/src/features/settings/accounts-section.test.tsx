@@ -52,7 +52,6 @@ const setup = (
       "mailbox.types": () => noCounts,
       "scan.status": () => [],
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

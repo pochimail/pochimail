@@ -19,7 +19,6 @@ function fakeApp(notifications: boolean) {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "settings.get": () => ({
-        rules: [],
         notifications: state.notifications,
         locale: "en" as const,
       }),

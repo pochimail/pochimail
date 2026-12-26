@@ -29,7 +29,6 @@ function fakeApp(initial: Stored) {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "settings.get": () => ({
-        rules: [],
         notifications: true,
         ...stored,
       }),

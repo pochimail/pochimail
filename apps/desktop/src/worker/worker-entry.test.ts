@@ -167,7 +167,7 @@ describe("worker entry", () => {
     expect(await client.call("mailbox.topics", { accountIds: [] })).toEqual([]);
     expect(await client.call("scan.status", { accountIds: [] })).toEqual([]);
     expect(await client.call("digest.get", {})).toMatchObject({ ready: false });
-    expect(await client.call("settings.get")).toMatchObject({ rules: [] });
+    expect(await client.call("settings.get")).toMatchObject({ notifications: true });
     expect(Object.values(await client.call("mailbox.types", { accountIds: [] }))).toEqual([
       0, 0, 0, 0, 0,
     ]);

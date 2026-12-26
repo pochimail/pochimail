@@ -52,7 +52,6 @@ const open = async (path: string) => {
         },
       }),
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

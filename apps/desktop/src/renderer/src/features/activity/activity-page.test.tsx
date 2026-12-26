@@ -89,7 +89,6 @@ const setup = (
         };
       },
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },
