@@ -97,6 +97,8 @@ jobs:
           AZURE_TS_ACCOUNT: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_ACCOUNT || '' }}
           AZURE_TS_PROFILE: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_PROFILE || '' }}
           AZURE_TS_PUBLISHER: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_PUBLISHER || '' }}
+          POCHIMAIL_GOOGLE_CLIENT_ID: ${{ vars.POCHIMAIL_GOOGLE_CLIENT_ID }}
+          POCHIMAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.POCHIMAIL_GOOGLE_CLIENT_SECRET }}
         run: pnpm --filter @pochimail/desktop package:signing ${{ matrix.platform }}
       - name: Set the app version
         shell: bash

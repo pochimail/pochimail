@@ -2,6 +2,8 @@ import { join } from "node:path";
 import { type DemoScale, demoSwitches } from "#shared/demo.ts";
 import { e2eSeamEnv } from "#shared/e2e-seam.ts";
 
+declare const __POCHIMAIL_GOOGLE_CLIENT__: Readonly<Record<string, string>> | undefined;
+
 export const MODELS_DIR = "models";
 
 const SYSTEM_ENV = [
@@ -46,6 +48,10 @@ export const hostEnvironments = (
     demoEnv,
     workerEnv: () => ({
       ...demoEnv,
+      ...(env.POCHIMAIL_GOOGLE_CLIENT_ID === undefined &&
+      typeof __POCHIMAIL_GOOGLE_CLIENT__ !== "undefined"
+        ? __POCHIMAIL_GOOGLE_CLIENT__
+        : {}),
       ...pick(env, ["POCHIMAIL_GOOGLE_CLIENT_ID", "POCHIMAIL_GOOGLE_CLIENT_SECRET"]),
     }),
   };

@@ -1,6 +1,6 @@
 # Releases
 
-Direct download only: GitHub Releases, no app store. **v1 ships unsigned on every OS.** The workflow already carries the signing steps; they run only when an OS's secrets exist, so turning signing on later means adding secrets, not code.
+Direct download only: GitHub Releases, no app store. **v1 ships unsigned on every OS.** Signing steps run only when an OS's secrets exist: turning signing on means adding secrets, not code.
 
 ## Cut a release
 First, once: move the jobs of `macos.yml` back into `ci.yml`, then add `check (macos-latest)` back to the required checks of `main`.
@@ -19,8 +19,9 @@ Names only, in the protected `release` environment of the repository; only the S
 - **macOS** (Developer ID, hardened runtime, notarization): `CSC_LINK` (base64 `.p12`), `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
 - **Windows** (Azure Trusted Signing through electron-builder): `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TS_ENDPOINT`, `AZURE_TS_ACCOUNT`, `AZURE_TS_PROFILE`, `AZURE_TS_PUBLISHER`.
 - Linux is never signed.
+- **Gmail** ([ADR 0007](adr/0007-oauth-credentials-scopes.md), Desktop client): repository variable `POCHIMAIL_GOOGLE_CLIENT_ID`, secret `POCHIMAIL_GOOGLE_CLIENT_SECRET`; tag builds need both. Google requires that secret but [does not treat it as confidential](https://developers.google.com/identity/protocols/oauth2#installed). Its [API terms](https://developers.google.com/terms) bar credentials in open source: a grey area, as only installers hold them.
 
-The signed path is not proven until the first run with real secrets: the hardened-runtime entitlements (`apps/desktop/build/entitlements.mac.plist`) only bite on a signed build. The package smoke and the install check then run on the signed build.
+The signed path is not proven until the first run with real secrets: the hardened-runtime entitlements (`apps/desktop/build/entitlements.mac.plist`) only bite on a signed build.
 
 ## Site
 `apps/website` (home and privacy policy in English, French and Japanese: React and Vite, prerendered to static HTML with `packages/ui` components and tokens) is built by `pnpm --filter @pochimail/website build` and checked by `check`. English keeps the original URLs (`/pochimail/`, `/pochimail/privacy/`, which Google OAuth links to); the others live under `/fr/` and `/ja/`. `pages.yml` deploys it to GitHub Pages on a push to `main` that touches it; a pull request only builds and checks.

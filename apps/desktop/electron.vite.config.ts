@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import type { Plugin } from "vite";
+import { googleClientDefine } from "./packaging/google-client-define.ts";
 import { isReleaseBuild } from "./packaging/signing-mode.ts";
 import { buildCsp } from "./src/shared/csp.ts";
 import { adoptRuntimeStyles } from "./src/shared/csp-safe-styles.ts";
@@ -39,6 +40,7 @@ export default defineConfig(({ command }) => ({
     define: {
       __POCHIMAIL_RELEASE__: JSON.stringify(isReleaseBuild(process.env)),
       ...e2eSeamDefine(process.env),
+      ...googleClientDefine(process.env),
     },
     build: {
       outDir: resolve(outRoot, "main"),
