@@ -64,17 +64,7 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "download.others": "Autres systèmes",
   "download.all": "Tous les téléchargements",
   "download.checksums": "Sommes de contrôle (SHA-256)",
-  "download.soon": "La première version n’est pas encore sortie.",
-  "download.follow": "La suivre sur GitHub",
   "download.phone": "Pochimail s’installe sur un ordinateur. Ouvrez cette page depuis le vôtre.",
-  "download.provider": "Gmail pour l’instant, d’autres ensuite.",
-  "download.unsigned.title": "Ouvrir une version non signée",
-  "download.unsigned.intro":
-    "Les installateurs ne sont pas signés : votre système demande confirmation au premier lancement.",
-  "download.unsigned.mac":
-    "macOS : ouvrez l’application une fois, puis choisissez « Ouvrir quand même » dans Réglages Système → Confidentialité et sécurité.",
-  "download.unsigned.windows":
-    "Windows : dans l’avertissement SmartScreen, choisissez « Informations complémentaires » → « Exécuter quand même ».",
   "notFound.title": "Cette page n’existe pas",
   "notFound.body": "L’adresse a peut-être changé.",
   "notFound.home": "Retour à Pochimail",

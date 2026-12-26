@@ -62,17 +62,7 @@ export const en = {
   "download.others": "Other systems",
   "download.all": "All downloads",
   "download.checksums": "Checksums (SHA-256)",
-  "download.soon": "The first release isn’t out yet.",
-  "download.follow": "Follow it on GitHub",
   "download.phone": "Pochimail runs on a computer. Open this page there.",
-  "download.provider": "Gmail today, more later.",
-  "download.unsigned.title": "Opening an unsigned build",
-  "download.unsigned.intro":
-    "The builds aren’t signed, so your system asks before the first launch.",
-  "download.unsigned.mac":
-    "macOS: open the app once, then choose Open Anyway in System Settings → Privacy & Security.",
-  "download.unsigned.windows":
-    "Windows: in the SmartScreen warning, choose More info → Run anyway.",
   "notFound.title": "This page isn’t here",
   "notFound.body": "The address may have changed.",
   "notFound.home": "Back to Pochimail",

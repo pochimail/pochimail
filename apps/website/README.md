@@ -8,6 +8,7 @@ The public site on GitHub Pages: the home page and the privacy policy that Googl
 - Two scripts of its own: one in the head (theme, system, language) and the home page's tour (`src/tour.ts`).
 - The `released` switch (`site.config.json`). Installer names are read from the desktop app's `release-assets.ts` at build time.
 - Its own copy (`src/messages`, `src/policy`), apart from the app's catalogs.
+- `public/`: files served as written.
 - The URL layout (`src/site.ts`): English at the root, `/fr/` and `/ja/` beside it, one `404.html`.
 
 ## May import
