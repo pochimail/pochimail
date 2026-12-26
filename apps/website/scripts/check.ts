@@ -42,7 +42,6 @@ const fileFor = (dist: string, pathname: string): string => {
 const localProblem = (dist: string, page: string, reference: string): string | undefined => {
   if (reference.startsWith("#") || reference === "") return undefined;
   const served = new URL(reference, `${ORIGIN}${BASE_PATH}${page}`);
-  if (!served.pathname.startsWith(BASE_PATH)) return `${page}: "${reference}" leaves ${BASE_PATH}`;
   return existsSync(fileFor(dist, served.pathname))
     ? undefined
     : `${page}: "${reference}" does not exist in the built site`;

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { LIMITED_USE } from "../src/policy/types.ts";
 import { buildSite } from "./build.ts";
 import { checkSite } from "./check.ts";
+import { buildRedirects } from "./redirects.ts";
 
 let dist = "";
 let releasedDist = "";
@@ -53,7 +54,7 @@ const visit = (file: string, visitor: Visitor = {}) => {
     },
     location: {
       origin: "https://pochimail.github.io",
-      pathname: visitor.path ?? "/pochimail/",
+      pathname: visitor.path ?? "/",
       search: visitor.search ?? "",
       hash: "",
       replace,
@@ -79,7 +80,7 @@ const edit = (name: string, change: (text: string) => string) => {
 };
 
 describe("website", () => {
-  // Guards: a broken build, or a moved page, reaching Pages: the URLs already given to Google (/pochimail/ and /pochimail/privacy/), the 404 page and the fr/ja variants must exist.
+  // Guards: a broken build, or a moved page, reaching Pages: the URLs given to Google (/ and /privacy/), the 404 page and the fr/ja variants must exist.
   it("builds every page of every language and passes its own check", () => {
     expect(checkSite(dist)).toEqual([]);
     for (const name of [
@@ -103,6 +104,30 @@ describe("website", () => {
     expect(readFileSync(page("googlec6c017a2e7a2b8d5.html"), "utf8")).toBe(
       "google-site-verification: googlec6c017a2e7a2b8d5.html",
     );
+  });
+
+  // Guards: an address already given out under /pochimail/ stopping short of its new page, or losing Google's verification file.
+  it("leaves a redirect at every old address", () => {
+    const old = mkdtempSync(join(tmpdir(), "pochimail-website-old-"));
+    buildRedirects(old);
+    for (const [file, path] of [
+      ["index.html", "/"],
+      ["privacy/index.html", "/privacy/"],
+      ["fr/index.html", "/fr/"],
+      ["fr/privacy/index.html", "/fr/privacy/"],
+      ["ja/index.html", "/ja/"],
+      ["ja/privacy/index.html", "/ja/privacy/"],
+      ["404.html", "/"],
+    ] as const) {
+      const text = readFileSync(join(old, file), "utf8");
+      expect(text, file).toContain(`content="0; url=https://pochimail.github.io${path}"`);
+      expect(text, file).toContain('<meta name="referrer" content="no-referrer">');
+      expect(existsSync(page(join(path.slice(1), "index.html"))), path).toBe(true);
+    }
+    expect(readFileSync(join(old, "googlec6c017a2e7a2b8d5.html"), "utf8")).toBe(
+      "google-site-verification: googlec6c017a2e7a2b8d5.html",
+    );
+    rmSync(old, { recursive: true, force: true });
   });
 
   // Guards: a policy that loses the Limited Use sentence, a scope, the contact address or its date, which Google's review reads (in any language).
@@ -130,7 +155,7 @@ describe("website", () => {
       '<script src="https://cdn.example/a.js"></script>',
       '<link rel="stylesheet" href="https://fonts.example/css">',
       '<img src="https://images.example/a.png" alt="">',
-      '<img src="/pochimail/x.png" srcset="//cdn.example/x.png 2x" alt="">',
+      '<img src="/x.png" srcset="//cdn.example/x.png 2x" alt="">',
     ]) {
       const restore = edit("index.html", (t) => t.replace("</head>", `${bad}</head>`));
       expect(checkSite(dist).join("\n"), bad).toMatch(/external resource/);
@@ -143,12 +168,11 @@ describe("website", () => {
     restore();
   });
 
-  // Guards: a link or asset that works at a domain root but breaks under /pochimail/, or a placeholder shown literally.
-  it("fails on a link that leaves the base path, a missing target and an unfilled placeholder", () => {
+  // Guards: a link or asset that answers "not found", or a placeholder shown literally.
+  it("fails on a missing target and an unfilled placeholder", () => {
     for (const [bad, message] of [
-      ['<a href="/privacy/">x</a>', /leaves/],
-      ['<a href="/pochimail/gone/">x</a>', /does not exist/],
-      ['<img src="/pochimail/assets/missing.png" alt="">', /does not exist/],
+      ['<a href="/gone/">x</a>', /does not exist/],
+      ['<img src="/assets/missing.png" alt="">', /does not exist/],
       ["<p>{contactEmail}</p>", /unfilled placeholder/],
     ] as const) {
       const restore = edit("privacy/index.html", (t) => t.replace("</main>", `${bad}</main>`));
@@ -181,8 +205,8 @@ describe("website", () => {
   // Guards: a language picked in the switcher being undone by the redirect to the browser's language, or no redirect at all.
   it("sends a first visit to the browser's language and never overrides a picked one", () => {
     const french = { languages: ["fr-CA", "en"] };
-    const privacy = { ...french, path: "/pochimail/privacy/" };
-    expect(visit("privacy/index.html", privacy).to).toBe("/pochimail/fr/privacy/");
+    const privacy = { ...french, path: "/privacy/" };
+    expect(visit("privacy/index.html", privacy).to).toBe("/fr/privacy/");
     expect(visit("index.html", { languages: ["de-DE"] }).to).toBeUndefined();
     expect(visit("fr/index.html", { languages: ["ja"] }).to).toBeUndefined();
 
@@ -190,12 +214,12 @@ describe("website", () => {
     expect(visit("index.html", { ...french, store, search: "?lang=en" }).to).toBeUndefined();
     expect(visit("privacy/index.html", { ...privacy, store }).to).toBeUndefined();
     visit("ja/index.html", { store, search: "?lang=ja" });
-    expect(visit("index.html", { store }).to).toBe("/pochimail/ja/");
+    expect(visit("index.html", { store }).to).toBe("/ja/");
 
-    const inside = { ...french, referrer: "https://pochimail.github.io/pochimail/" };
+    const inside = { ...french, referrer: "https://pochimail.github.io/" };
     expect(visit("index.html", { ...inside, store: "blocked" }).to).toBeUndefined();
-    expect(visit("index.html", { ...french, store: "blocked" }).to).toBe("/pochimail/fr/");
-    expect(visit("404.html", { path: "/pochimail/ja/gone" }).to).toBe("/pochimail/ja/404.html");
+    expect(visit("index.html", { ...french, store: "blocked" }).to).toBe("/fr/");
+    expect(visit("404.html", { path: "/ja/gone" }).to).toBe("/ja/404.html");
   });
 
   // Guards: a Windows visitor getting the macOS button, or a phone being offered an installer.
@@ -219,9 +243,8 @@ describe("website", () => {
     const css = readFileSync(
       join(
         dist,
-        readFileSync(page("index.html"), "utf8").match(
-          /\/pochimail\/(assets\/styles-[^"]+\.css)/,
-        )?.[1] ?? "missing",
+        readFileSync(page("index.html"), "utf8").match(/"\/(assets\/styles-[^"]+\.css)/)?.[1] ??
+          "missing",
       ),
       "utf8",
     );
