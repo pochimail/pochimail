@@ -27,6 +27,7 @@ import type { SettingsStore } from "#shared/settings.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
+import { createFollowedSenderProcedures } from "./cleanup/followed-senders.ts";
 import { wireAcceptedSenders } from "./cleanup/run-accepted-senders.ts";
 import { createSenderQuestionProcedures } from "./cleanup/sender-question.ts";
 import { wireCleanup } from "./cleanup/wire-cleanup.ts";
@@ -187,6 +188,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         flush,
       }),
       ...createSenderQuestionProcedures({ ...applying, settings, flush }),
+      ...createFollowedSenderProcedures({ workspaceId, uow, clock, settings }),
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),

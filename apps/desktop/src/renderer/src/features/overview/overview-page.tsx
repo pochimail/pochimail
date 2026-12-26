@@ -7,6 +7,7 @@ import { PageBody } from "#renderer/lib/page-body.tsx";
 import { justChecked } from "#renderer/lib/scan-line-view.ts";
 import { useSeenProgress } from "#renderer/lib/scan-status.tsx";
 import { Still } from "#renderer/lib/still.tsx";
+import { useFollowedSenders } from "#renderer/lib/use-followed-senders.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { useScanLine } from "#renderer/lib/use-scan-line.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -50,6 +51,7 @@ export function OverviewPage() {
   const reconnect = useReconnect();
   const now = useNow();
   const question = useSenderQuestion(account);
+  const followed = useFollowedSenders(account);
   const [sheet, setSheet] = useState<AttentionFilter | null>(null);
   const lost = list.find((item) => signedOut.includes(item.id));
   const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
@@ -90,7 +92,13 @@ export function OverviewPage() {
   return (
     <Still when={masthead?.kind === "paused"}>
       <main className="@container flex w-full flex-col">
-        <OverviewMasthead view={masthead} question={question} onAct={act} t={t} />
+        <OverviewMasthead
+          view={masthead}
+          question={question}
+          followed={followed}
+          onAct={act}
+          t={t}
+        />
         <PageBody page="overview">
           {loading && <OverviewLoading t={t} />}
           <NoFiguresState

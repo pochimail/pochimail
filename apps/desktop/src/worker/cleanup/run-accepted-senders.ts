@@ -58,9 +58,9 @@ export function wireAcceptedSenders(
   };
 
   const stillWritesAfter = ({ since, mode }: AcceptedSender) =>
-    mode === "archive"
-      ? {}
-      : { onlyIfWrittenAfter: new Date(Date.parse(since) + STILL_WRITES_AFTER_MS).toISOString() };
+    mode === "watch"
+      ? { onlyIfWrittenAfter: new Date(Date.parse(since) + STILL_WRITES_AFTER_MS).toISOString() }
+      : {};
 
   const archive = async (key: string): Promise<number> => {
     const sender = (await accepted()).find((each) => senderKey(each) === key);

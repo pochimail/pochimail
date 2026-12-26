@@ -42,6 +42,13 @@ export interface AskableSenderQuery {
   readonly only?: string;
 }
 
+export interface SenderMail {
+  readonly accountId: string;
+  readonly senderHash: string;
+  readonly domain: string;
+  readonly firstAfter?: string;
+}
+
 export interface SectionReads {
   confidenceTotals(
     ws: WorkspaceId,
@@ -74,6 +81,14 @@ export interface SectionReads {
     accountIds: readonly AccountId[],
     q: AskableSenderQuery,
   ): AsyncResult<AskableSender | undefined, StorageError>;
+  senderMail(
+    ws: WorkspaceId,
+    senders: readonly {
+      readonly accountId: string;
+      readonly senderHash: string;
+      readonly after: string;
+    }[],
+  ): AsyncResult<readonly SenderMail[], StorageError>;
   weeklyVolume(
     ws: WorkspaceId,
     accountId: AccountId,

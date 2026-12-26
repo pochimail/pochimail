@@ -24,6 +24,7 @@ export const queryKeys = {
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   activity: (accountId?: string, show?: string) =>
     ["activity", accountId ?? "all", show ?? "all"] as const,
+  followedSenders: (accountId?: string) => ["activity", "senders", accountId ?? "all"] as const,
   activityDetail: (id: string, accountId?: string) =>
     ["activity", "detail", id, accountId ?? "all"] as const,
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,

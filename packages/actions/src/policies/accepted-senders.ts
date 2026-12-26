@@ -1,4 +1,4 @@
-export const SENDER_MODES = ["watch", "archive"] as const;
+export const SENDER_MODES = ["watch", "archive", "failed"] as const;
 
 export interface AcceptedSender {
   readonly accountId: string;

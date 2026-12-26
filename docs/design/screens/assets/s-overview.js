@@ -36,6 +36,10 @@ const OV_PAGE = {};
     [["38", "new since your last check"], ["2", "waiting on you"], ["1.4 GB", "can go"], ["40", "documents to save"]],
     plan(`${sug("alert", "Archive 2,830 alert emails", "", "Review 84 senders", { pick: true, size: "0.5 GB" })}${sug("news", "Unsubscribe from 12 newsletters you never open", "Then archive 2,175 emails", "Review 12 senders", { size: "0.3 GB" })}${sug("promo", "Move 1,960 promotions you never open to the Trash", "", "Review 120 senders", { size: "0.6 GB" })}`),
     `${waiting(W2, 2, false)}${mailbox()}`);
+  const stillWrites = () => page({ pose: "idle", say: "sunday.example still writes", lead: "I archive its new emails.", acts: `<span class="btn">Stop archiving</span>` },
+    [["38", "new since your last check"], ["2", "waiting on you"], ["1.4 GB", "can go"], ["40", "documents to save"]],
+    plan(sug("alert", "Archive 2,830 alert emails", "", "Review 84 senders", { pick: true, size: "0.5 GB" })),
+    `${waiting(W2, 2, false)}${mailbox()}`);
   const quiet = () => page({ pose: "sleepy", say: "Nothing needs you today.", },
     [["6", "new since your last check"], ["0", "waiting on you"], ["0.1 GB", "can go"], ["0", "documents to save"]],
     `<div class="sec-h"><h2>This week</h2><span class="link cap">See it in Activity</span></div>
@@ -72,6 +76,7 @@ const OV_PAGE = {};
   OV_PAGE.normal = normal; OV_PAGE.page = page; OV_PAGE.sug = sug;
   const NOTE = "Masthead: one sentence and the one thing to do first (people waiting, then a broken account, then the biggest move). Glance line: four figures, each opens its place. Then the plan beside who is waiting and the mailbox.";
   screen("overview", "A normal day", "populated", () => shell("overview", normal(), { newCounts: nc, status: "done" }), { note: NOTE });
+  screen("overview", "A sender still writes", "populated", () => shell("overview", stillWrites(), { newCounts: nc, status: "done" }), { note: "Shown before any new question, for 7 days or until Stop. Stop keeps the sender." });
   screen("overview", "First read: 190 emails in, none sorted yet", "scanning", () => shell("overview", firstZero(), { status: "scanning", verb: "Sorting", read: "0 of 190", percent: 2, left: "About a minute", counts: { cleanup: "…", documents: "…" } }), { note: "Full from the first second: the five piles waiting (a skeleton where a count lands) and empty-with-purpose blocks that say what will appear." });
   screen("overview", "First read: 112 of 190 sorted", "scanning", () => shell("overview", firstHalf(), { status: "scanning", verb: "Sorting", read: "112 of 190", percent: 59, left: "About 30 s left", counts: { cleanup: "…", documents: 9 } }), { note: "Findings rise in as ledger lines; the first person waiting already shows." });
   screen("overview", "First read done: the plan", "done", () => shell("overview", firstDone(), { status: "done", newTotal: 190, counts: { cleanup: 113, documents: 7 }, accounts: "me@example.com" }), { note: "Pochi hops once. The stamp marks the step Pochi would take first." });

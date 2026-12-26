@@ -15,6 +15,7 @@ import type { ManageSettings } from "#worker/common/manage-settings.ts";
 const ASKS_WITHIN_MS = 30 * 86_400_000;
 const EVERY_DATE = new Date(0).toISOString();
 const BACKLOG_LIMIT = 20_000;
+const MODE_AFTER = { unsubscribed: "watch", failed: "failed", archived: "archive" } as const;
 
 export function createSenderQuestionProcedures(
   deps: ApplyProcedureDeps & {
@@ -88,7 +89,7 @@ export function createSenderQuestionProcedures(
       ? await unsubscribe(accountId, sender.newestMessageId)
       : "archived";
     if (status === "gone" || status === "offline") return { status, emails: 0 };
-    const mode = status === "unsubscribed" ? "watch" : "archive";
+    const mode = MODE_AFTER[status];
     unwrap(await settings.acceptSender(workspaceId, { accountId, senderHash, since, mode }));
     const done = await apply({
       accountId,

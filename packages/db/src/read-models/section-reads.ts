@@ -64,6 +64,23 @@ const askableSql = (accounts: number) => `WITH mail AS (
     AND (ss.vip = 1 OR ss.replied_count > 0))
   ORDER BY a.emails DESC, a.account_id, a.sender_hash, mail.received_at DESC, mail.id LIMIT 1`;
 
+const senderMailRow = z.object({
+  account_id: accountIdSchema,
+  sender_hash: z.string(),
+  domain: z.string(),
+  first_after: z.string().nullable(),
+});
+
+const SENDER_MAIL = `SELECT sd.account_id, sd.sender_hash, sd.domain,
+    (SELECT m.received_at FROM message m WHERE m.workspace_id = sd.workspace_id
+      AND m.account_id = sd.account_id AND m.sender_hash = sd.sender_hash
+      AND julianday(m.received_at) > julianday(json_extract(asked.value, '$.after'))
+      ORDER BY julianday(m.received_at) LIMIT 1) AS first_after
+  FROM json_each(?) asked
+    JOIN sender_domain sd ON sd.workspace_id = ?
+      AND sd.account_id = json_extract(asked.value, '$.accountId')
+      AND sd.sender_hash = json_extract(asked.value, '$.senderHash')`;
+
 const SENDER_OUT = "(m.account_id || '|s:' || m.sender_hash) IN (SELECT value FROM json_each(?))";
 
 const groupsWithCertainty = (accounts: number, columns = "") =>
@@ -206,6 +223,18 @@ export function sectionReadsOver(db: Database): SectionReads {
           canUnsubscribe: row.one_click === 1,
         };
       }),
+    senderMail: async (ws, senders) =>
+      guard(() =>
+        all(SENDER_MAIL, JSON.stringify(senders), ws).map((r) => {
+          const row = senderMailRow.parse(r);
+          return {
+            accountId: row.account_id,
+            senderHash: row.sender_hash,
+            domain: row.domain,
+            ...(row.first_after === null ? {} : { firstAfter: row.first_after }),
+          };
+        }),
+      ),
     weeklyVolume: async (ws, accountId, q) =>
       guard(() => {
         const weeks = Math.max(1, Math.floor(q.weeks));

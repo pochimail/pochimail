@@ -17,7 +17,7 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 - There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, unsubscribe from a sender you never open, a reminder before a contract renews, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
 - **Autopilot** is what you accepted, sender by sender. It only archives, when a sender has no unsubscribe or keeps writing after 5 days, with undo.
 - Pochi pre-picks only what it is sure about. Otherwise nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
-- It never deletes or touches personal, protected, unsure or kept email. Stop ends it for a sender.
+- It never deletes or touches personal, protected, unsure or kept email. Stop ends it for a sender and keeps them.
 
 ## Invariants
 - Nothing is deleted without your approval. Deleted email goes to the Trash.

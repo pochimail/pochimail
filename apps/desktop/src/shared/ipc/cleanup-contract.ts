@@ -16,6 +16,7 @@ const senders = z
   .min(1)
   .max(UNDO_SENDERS_MAX);
 
+export const FOLLOWED_REASONS = ["stillWrites", "noUnsubscribe", "failed"] as const;
 const APPLY_KINDS = ["archive", "trash", "label", "unsubscribe"] as const;
 const ENTRY_KINDS = ["archive", "unarchive", "trash", "untrash", "unsubscribe", "other"] as const;
 const ENTRY_OUTCOMES = ["applied", "partial", "undone", "failed", "refused"] as const;
@@ -42,6 +43,22 @@ export const cleanupQueries = {
         }),
       )
       .max(10_000),
+  },
+  "cleanup.followedSenders": {
+    input: z.object({ accountIds: z.array(accountId).max(100).optional() }),
+    output: z.object({
+      senders: z
+        .array(
+          z.object({
+            accountId,
+            senderHash: z.string().min(1).max(200),
+            domain: z.string().max(255),
+            reason: z.enum(FOLLOWED_REASONS),
+            justStarted: z.boolean(),
+          }),
+        )
+        .max(10_000),
+    }),
   },
   "activity.list": {
     input: z.object({
@@ -142,6 +159,10 @@ export const cleanupMutations = {
       emails: count,
       batchId: batchId.optional(),
     }),
+  },
+  "cleanup.stopSender": {
+    input: z.object({ accountId, senderHash: z.string().min(1).max(200) }),
+    output: z.object({ stopped: z.boolean() }),
   },
   "cleanup.keep": {
     input: z.object({

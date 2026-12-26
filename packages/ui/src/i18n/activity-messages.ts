@@ -71,6 +71,20 @@ export const activityMessages = {
     "activity.loading": { text: "Loading your activity", params: [] },
     "activity.error.title": { text: "Activity didn’t load", params: [] },
     "activity.more": { text: "Show more", params: [] },
+    "activity.senders.title": { text: "Archived as they arrive", params: [] },
+    "activity.senders.stillWrites": { text: "Kept writing after you unsubscribed", params: [] },
+    "activity.senders.noUnsubscribe": { text: "No way to unsubscribe", params: [] },
+    "activity.senders.failed": { text: "Unsubscribing didn’t work", params: [] },
+    "activity.senders.stop": { text: "Stop", params: [] },
+    "activity.senders.stopLabel": {
+      text: "Stop archiving {sender} and keep it",
+      params: ["sender"],
+    },
+    "activity.senders.stopped": {
+      text: "{sender} is kept. Its new emails stay in your inbox.",
+      params: ["sender"],
+    },
+    "activity.senders.stopFailed": { text: "I couldn’t stop that. Try again.", params: [] },
   },
   fr: {
     "activity.leftAndArchived.title": {
@@ -147,6 +161,23 @@ export const activityMessages = {
     "activity.loading": { text: "Chargement de votre activité", params: [] },
     "activity.error.title": { text: "L’activité n’a pas pu être chargée", params: [] },
     "activity.more": { text: "Afficher plus", params: [] },
+    "activity.senders.title": { text: "Archivés à leur arrivée", params: [] },
+    "activity.senders.stillWrites": {
+      text: "A continué d’écrire après le désabonnement",
+      params: [],
+    },
+    "activity.senders.noUnsubscribe": { text: "Aucun désabonnement proposé", params: [] },
+    "activity.senders.failed": { text: "Le désabonnement a échoué", params: [] },
+    "activity.senders.stop": { text: "Arrêter", params: [] },
+    "activity.senders.stopLabel": {
+      text: "Ne plus archiver {sender} et le conserver",
+      params: ["sender"],
+    },
+    "activity.senders.stopped": {
+      text: "{sender} est conservé. Ses nouveaux e-mails restent dans votre boîte de réception.",
+      params: ["sender"],
+    },
+    "activity.senders.stopFailed": { text: "Je n’ai pas pu arrêter. Réessayez.", params: [] },
   },
   ja: {
     "activity.leftAndArchived.title": {
@@ -220,5 +251,22 @@ export const activityMessages = {
     "activity.loading": { text: "アクティビティを読み込み中", params: [] },
     "activity.error.title": { text: "アクティビティを読み込めませんでした", params: [] },
     "activity.more": { text: "さらに表示", params: [] },
+    "activity.senders.title": { text: "届くたびにアーカイブ", params: [] },
+    "activity.senders.stillWrites": { text: "配信停止後も届いています", params: [] },
+    "activity.senders.noUnsubscribe": { text: "配信停止の方法がありません", params: [] },
+    "activity.senders.failed": { text: "配信停止できませんでした", params: [] },
+    "activity.senders.stop": { text: "停止", params: [] },
+    "activity.senders.stopLabel": {
+      text: "{sender} のアーカイブを停止して残す",
+      params: ["sender"],
+    },
+    "activity.senders.stopped": {
+      text: "{sender} を残しました。新しいメールは受信トレイに残ります。",
+      params: ["sender"],
+    },
+    "activity.senders.stopFailed": {
+      text: "停止できませんでした。もう一度お試しください。",
+      params: [],
+    },
   },
 } as const;
