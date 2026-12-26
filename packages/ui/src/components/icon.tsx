@@ -61,6 +61,7 @@ const GLYPHS = {
     ),
   },
   down: { lines: <path d="M6 9l6 6 6-6" />, size: 16, stroke: 2 },
+  download: { lines: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />, stroke: 2 },
   ext: {
     lines: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
     size: 14,

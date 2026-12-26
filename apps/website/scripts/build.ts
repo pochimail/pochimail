@@ -8,16 +8,26 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
-import { BASE_PATH, PAGES, pageDir, USER_LOCALES } from "../src/site.ts";
+import { BASE_PATH, PAGES, pageFile, USER_LOCALES } from "../src/site.ts";
 
 const WEBSITE = join(import.meta.dirname, "..");
+/* The installers a release carries are listed once, where they are built. */
+const RELEASE_ASSETS = join(WEBSITE, "..", "desktop", "packaging", "release-assets.ts");
+
+const installerNames = (): string[] => {
+  const names = readFileSync(RELEASE_ASSETS, "utf8").match(
+    /Pochimail-[\w-]+\.(?:dmg|exe|AppImage|deb|rpm)/g,
+  );
+  if (names === null) throw new Error("no installer name found in release-assets.ts");
+  return names;
+};
 
 const pruneAssets = (outDir: string): void => {
   const pages = PAGES.flatMap((page) =>
-    USER_LOCALES.map((locale) => join(outDir, pageDir(locale, page), "index.html")),
+    USER_LOCALES.map((locale) => join(outDir, pageFile(locale, page))),
   );
   const css = readdirSync(join(outDir, "assets"))
     .filter((file) => file.endsWith(".css"))
@@ -29,10 +39,11 @@ const pruneAssets = (outDir: string): void => {
 
 type Manifest = Record<string, { file: string }>;
 
-export const buildSite = async (outDir: string): Promise<void> => {
+export const buildSite = async (outDir: string, released?: boolean): Promise<void> => {
   const config = JSON.parse(readFileSync(join(WEBSITE, "site.config.json"), "utf8")) as {
     contactEmail: string;
     lastUpdated: string;
+    released: boolean;
   };
   const manifest = JSON.parse(readFileSync(join(WEBSITE, "..", "..", "package.json"), "utf8")) as {
     repository: { url: string };
@@ -47,16 +58,23 @@ export const buildSite = async (outDir: string): Promise<void> => {
       outDir,
       emptyOutDir: true,
       manifest: true,
-      rollupOptions: { input: join(WEBSITE, "src", "styles.css") },
+      modulePreload: false,
+      rollupOptions: {
+        input: [join(WEBSITE, "src", "styles.css"), join(WEBSITE, "src", "tour.ts")],
+      },
     },
   });
-  const cssFile = (
-    JSON.parse(readFileSync(join(outDir, ".vite", "manifest.json"), "utf8")) as Manifest
-  )["src/styles.css"]?.file;
-  if (cssFile === undefined) throw new Error("the build produced no stylesheet");
+  const built = JSON.parse(
+    readFileSync(join(outDir, ".vite", "manifest.json"), "utf8"),
+  ) as Manifest;
+  const hrefOf = (source: string): string => {
+    const file = built[source]?.file;
+    if (file === undefined) throw new Error(`the build produced nothing for ${source}`);
+    return `${BASE_PATH}${file}`;
+  };
+  const cssHref = hrefOf("src/styles.css");
+  const scriptHref = hrefOf("src/tour.ts");
   rmSync(join(outDir, ".vite"), { recursive: true });
-  for (const file of readdirSync(join(outDir, "assets")))
-    if (file.endsWith(".js")) rmSync(join(outDir, "assets", file));
 
   const SSR_DIR = mkdtempSync(join(WEBSITE, "node_modules", ".ssr-"));
   await build({
@@ -75,13 +93,24 @@ export const buildSite = async (outDir: string): Promise<void> => {
     pathToFileURL(join(SSR_DIR, "render.js")).href
   )) as typeof import("../src/render.tsx");
 
+  const installers = installerNames();
   for (const locale of USER_LOCALES)
     for (const page of PAGES) {
-      const dir = join(outDir, pageDir(locale, page));
-      mkdirSync(dir, { recursive: true });
+      const file = join(outDir, pageFile(locale, page));
+      mkdirSync(dirname(file), { recursive: true });
       writeFileSync(
-        join(dir, "index.html"),
-        renderPage({ locale, page, cssHref: `${BASE_PATH}${cssFile}`, repositoryUrl, ...config }),
+        file,
+        renderPage({
+          locale,
+          page,
+          cssHref,
+          scriptHref,
+          repositoryUrl,
+          installers,
+          contactEmail: config.contactEmail,
+          lastUpdated: config.lastUpdated,
+          released: released ?? config.released,
+        }),
       );
     }
   writeFileSync(join(outDir, "favicon.svg"), renderFavicon());

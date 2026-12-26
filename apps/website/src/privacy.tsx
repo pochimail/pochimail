@@ -6,6 +6,7 @@ import { policyFr } from "./policy/fr.ts";
 import { policyJa } from "./policy/ja.ts";
 import type { Block, Policy } from "./policy/types.ts";
 import { Rich } from "./rich.tsx";
+import { Still, Wall } from "./scenes.tsx";
 import { Shell } from "./shell.tsx";
 
 const policies: Readonly<Record<UserLocale, Policy>> = { en: policyEn, fr: policyFr, ja: policyJa };
@@ -82,29 +83,34 @@ export function Privacy({ ctx }: { readonly ctx: PageContext }) {
       title={t(locale, "meta.privacy.title")}
       description={t(locale, "meta.privacy.description")}
     >
-      <h1 className="font-display text-title font-medium leading-heading tracking-title">
-        {t(locale, "privacy.title")}
-      </h1>
-      <p className="mt-3 text-muted-foreground">
-        {before}
-        <time dateTime={ctx.lastUpdated}>{ctx.lastUpdated}</time>
-        {after}{" "}
-        <Rich
-          text={t(locale, "privacy.history", {
-            historyUrl: `${ctx.repositoryUrl}/${HISTORY_PATH}`,
-          })}
-        />
-      </p>
-      {policies[locale].map((section) => (
-        <section key={section.id} aria-labelledby={section.id} className="mt-8">
-          <h2 id={section.id} className="font-display text-title-sm font-medium leading-heading">
-            {section.title}
-          </h2>
-          {section.blocks.map((block) => (
-            <BlockView key={JSON.stringify(block).slice(0, 80)} block={block} fill={fill} />
-          ))}
-        </section>
-      ))}
+      <Wall>
+        <div className="hero">
+          <h1>{t(locale, "privacy.title")}</h1>
+          <p>
+            {before}
+            <time dateTime={ctx.lastUpdated}>{ctx.lastUpdated}</time>
+            {after}{" "}
+            <Rich
+              text={t(locale, "privacy.history", {
+                historyUrl: `${ctx.repositoryUrl}/${HISTORY_PATH}`,
+              })}
+            />
+          </p>
+        </div>
+        <Still job="documents" />
+      </Wall>
+      <div className="prose">
+        {policies[locale].map((section) => (
+          <section key={section.id} aria-labelledby={section.id} className="mt-8">
+            <h2 id={section.id} className="font-display text-title-sm font-medium leading-heading">
+              {section.title}
+            </h2>
+            {section.blocks.map((block) => (
+              <BlockView key={JSON.stringify(block).slice(0, 80)} block={block} fill={fill} />
+            ))}
+          </section>
+        ))}
+      </div>
     </Shell>
   );
 }

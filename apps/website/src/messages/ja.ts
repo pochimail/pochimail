@@ -1,43 +1,82 @@
 import type { SiteKey } from "./en.ts";
 
 export const ja: Readonly<Record<SiteKey, string>> = {
-  "meta.home.title": "Pochimail：メールのためのプライベートなアシスタント",
+  "meta.home.title": "Pochimail：メールの片づけは、自分のパソコンで",
   "meta.home.description":
-    "Pochimailは、複数のメールボックスの全体像を示し、整理を提案する無料のオープンソースのアシスタントです。メールがお使いのパソコンの外へ出ることはありません。",
+    "Pochimailは、あなたのパソコンの中でメールを片づける無料のオープンソースのアシスタントです。返事を待っている相手の確認、整理、配信停止、書類の保存ができます。メールは手元に残ります。",
   "meta.privacy.title": "プライバシーポリシー | Pochimail",
   "meta.privacy.description":
-    "Pochimailがデータをどう扱うか：すべてお使いのパソコン上に留まります。Google APIサービスの限定的使用に関する声明を含みます。",
+    "Pochimailがデータをどう扱うか：処理はお使いのパソコン上で行います。Google APIサービスの限定的使用に関する声明を含みます。",
+  "meta.notFound.title": "ページが見つかりません | Pochimail",
   "nav.skip": "本文へスキップ",
   "nav.main": "メイン",
   "nav.language": "言語",
-  "nav.releases": "リリース",
-  "nav.source": "ソースコード",
   "nav.privacy": "プライバシー",
-  "footer.home":
-    "このサイトはCookieを使用せず、サードパーティのスクリプト、フォント、トラッカーを読み込みません。",
-  "footer.privacy":
+  "nav.theme": "ライトとダークを切り替える",
+  footer:
     "このサイトはCookieを使用せず、サードパーティのスクリプト、フォント、トラッカーを読み込みません。GitHub Pagesでホストされています。",
-  "home.lead":
-    "すでにお持ちのメールアカウントのためのプライベートなアシスタントです。メールボックスの全体像を示し、大切なものを知らせ、整理を提案し、重要な書類を保存します。",
-  "home.promiseLine": "**メールがお使いのパソコンの外へ出ることはありません。**",
-  "home.mascotAlt": "Pochimailのアシスタント、Pochi：小さなぬいぐるみの封筒",
-  "home.promise.title": "プライバシーの約束",
-  "home.promise.1": "**メールはこのパソコンに留まります。** Pochimailのサーバーはありません。",
-  "home.promise.2":
-    "**AIはローカルのみ。** モデルはお使いのデバイス上で動作し、一度だけダウンロードしてチェックサムで検証します。",
-  "home.promise.3": "**テレメトリーなし**、クラッシュレポートもありません。",
-  "home.promise.4":
-    "**決めるのはあなたです。** オートパイロットをオンにしない限り、承認なしに何も変わりません。オートパイロットは確度が高くリスクの低い操作だけを行い、あとでお知らせします。",
-  "home.promise.5":
-    "**メールの内容は保存しません**：保存するのはID、日付、件数、Pochimailが行ったことだけです。",
-  "home.promise.details":
-    "アプリが使用するGoogleのデータなど、詳細は[プライバシーポリシー]({privacyUrl})をご覧ください。",
-  "home.about.title": "概要",
-  "home.about.body":
-    "Pochimailはメールクライアントではありません。個々のメールはいつものメールアプリで開きます。バージョン1はGmailに対応しています。無料のオープンソース（AGPL-3.0）で、開発の初期段階です。",
-  "home.about.releases": "リリース",
-  "home.about.source": "ソースコード",
-  "home.about.privacy": "プライバシーポリシー",
+  "home.title": "メールの片づけは、自分のパソコンで",
+  "home.lead": "無料のオープンソース。サーバーもクラウドAIも使いません。",
+  "home.jobs": "Pochimailでできること",
+  "home.pause": "一時停止",
+  "home.play": "再生",
+  "home.job.waiting": "返事を待つ相手がわかる",
+  "home.job.cleanup": "承認した分だけ片づける",
+  "home.job.unsubscribe": "メルマガの配信を停止する",
+  "home.job.documents": "書類を自分のフォルダに保存する",
+  "home.job.undo": "片づけを元に戻せる",
+  "home.scene.waiting":
+    "ドアの郵便受けに手紙が届きます。この例では、lumen.exampleが9日間、あなたの返事を待っています。",
+  "home.scene.cleanup":
+    "封筒が仕分け棚に収まります。この例では、承認すると84の差出人からの古いお知らせメール2,830件がアーカイブされます。",
+  "home.scene.unsubscribe":
+    "郵便ポストから紙飛行機が飛び立ちます。この例では、3つの差出人の配信をまとめて停止します。これは元に戻せません。",
+  "home.scene.documents":
+    "書類がキャビネットに入ります。この例では、2件の請求書を「書類」フォルダに保存します。",
+  "home.scene.undo":
+    "台帳にスタンプが押されます。この例では、ゴミ箱に移した1,960件のメールが戻ります。期限は30日です。",
+  "card.day": "{n}日",
+  "card.days": "{n}日",
+  "card.email": "メール{n}件",
+  "card.emails": "メール{n}件",
+  "card.archive.title": "お知らせメール2,830件をアーカイブ",
+  "card.archive.sub": "差出人84件、3か月より前",
+  "card.archive.more": "ほか81件の差出人",
+  "card.archive.button": "2,830件をアーカイブ",
+  "card.archived": "アーカイブしました",
+  "card.unsubscribe.warn": "配信停止は元に戻せません。",
+  "card.unsubscribe.button": "3件の配信を停止",
+  "card.unsubscribed": "停止しました",
+  "card.invoice": "請求書、{date}",
+  "card.date.first": "12/12",
+  "card.date.second": "12/9",
+  "card.save": "保存",
+  "card.saved": "保存しました",
+  "card.folder.root": "書類",
+  "card.folder.invoices": "請求書",
+  "card.trashed": "1,960件をゴミ箱に移しました",
+  "card.restored": "1,960件が戻りました",
+  "card.log.archived": "お知らせメール2,830件をアーカイブ",
+  "card.undo": "元に戻す",
+  "card.undone": "戻しました",
+  "card.undoNote": "30日以内なら元に戻せます",
+  "download.for": "{os}版をダウンロード",
+  "download.others": "ほかのOS",
+  "download.all": "すべてのダウンロード",
+  "download.checksums": "チェックサム（SHA-256）",
+  "download.soon": "最初のリリースは準備中です。",
+  "download.follow": "GitHubで最新情報を見る",
+  "download.phone": "Pochimailはパソコン用のアプリです。パソコンでこのページを開いてください。",
+  "download.provider": "今はGmail対応。ほかのメールは今後対応します。",
+  "download.unsigned.title": "署名のないアプリの開き方",
+  "download.unsigned.intro":
+    "インストーラーは署名されていないため、初回起動時に確認が表示されます。",
+  "download.unsigned.mac":
+    "macOS：一度アプリを開いてから、「システム設定」→「プライバシーとセキュリティ」で「このまま開く」を選びます。",
+  "download.unsigned.windows": "Windows：SmartScreenの警告で「詳細情報」→「実行」を選びます。",
+  "notFound.title": "ページが見つかりません",
+  "notFound.body": "アドレスが変わった可能性があります。",
+  "notFound.home": "Pochimailに戻る",
   "privacy.title": "プライバシーポリシー",
   "privacy.updated": "最終更新日：{date}。",
   "privacy.history":

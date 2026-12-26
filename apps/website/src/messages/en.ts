@@ -1,41 +1,81 @@
 export const en = {
-  "meta.home.title": "Pochimail: a private assistant for your email",
+  "meta.home.title": "Pochimail: tidy your email on your own computer",
   "meta.home.description":
-    "Pochimail is a free, open-source assistant that shows the big picture of your mailboxes and proposes cleanups. Your email never leaves your computer.",
+    "Pochimail is a free, open-source assistant that tidies your email on your own computer: see who is waiting on you, clean up, unsubscribe and save documents. Your email stays with you.",
   "meta.privacy.title": "Privacy policy | Pochimail",
   "meta.privacy.description":
-    "What Pochimail does with your data: everything stays on your computer. Includes the Google API Services Limited Use statement.",
+    "What Pochimail does with your data: it is processed on your computer. Includes the Google API Services Limited Use statement.",
+  "meta.notFound.title": "Page not found | Pochimail",
   "nav.skip": "Skip to the content",
   "nav.main": "Main",
   "nav.language": "Language",
-  "nav.releases": "Releases",
-  "nav.source": "Source",
-  "nav.privacy": "Privacy policy",
-  "footer.home":
-    "This website sets no cookies and loads no third-party scripts, fonts or trackers.",
-  "footer.privacy":
+  "nav.privacy": "Privacy",
+  "nav.theme": "Switch light or dark",
+  footer:
     "This website sets no cookies and loads no third-party scripts, fonts or trackers. It is hosted on GitHub Pages.",
-  "home.lead":
-    "A private assistant for the email accounts you already have. It shows the big picture of your mailboxes, flags what matters, proposes cleanups and saves your important documents.",
-  "home.promiseLine": "**Your email never leaves your computer.**",
-  "home.mascotAlt": "Pochi, the Pochimail assistant: a small plush envelope",
-  "home.promise.title": "The privacy promise",
-  "home.promise.1": "**Your email stays on this computer.** There is no Pochimail server.",
-  "home.promise.2":
-    "**Local AI only.** The models run on your device and are downloaded once, checked against a checksum.",
-  "home.promise.3": "**No telemetry** and no crash reporting.",
-  "home.promise.4":
-    "**You decide.** Nothing changes without your approval unless you turn on Autopilot, which only does high-confidence, low-risk actions and tells you afterwards.",
-  "home.promise.5":
-    "**No email content is stored**: only ids, dates, counts and what Pochimail did.",
-  "home.promise.details":
-    "The details, including exactly which Google data the app uses, are in the [privacy policy]({privacyUrl}).",
-  "home.about.title": "About",
-  "home.about.body":
-    "Pochimail is not a mail client: any single email opens in your usual mail app. Version 1 supports Gmail. It is free and open source (AGPL-3.0), and it is in early development.",
-  "home.about.releases": "Releases",
-  "home.about.source": "Source code",
-  "home.about.privacy": "Privacy policy",
+  "home.title": "Tidy your email on your own computer",
+  "home.lead": "Free and open source, with no server and no cloud AI.",
+  "home.jobs": "What Pochimail does",
+  "home.pause": "Pause",
+  "home.play": "Play",
+  "home.job.waiting": "See who is waiting on you",
+  "home.job.cleanup": "Clean up what you approve",
+  "home.job.unsubscribe": "Unsubscribe from newsletters",
+  "home.job.documents": "Save documents to your folders",
+  "home.job.undo": "Undo a cleanup",
+  "home.scene.waiting":
+    "A letter drops through the door. In this example, lumen.example has been waiting for your answer for 9 days.",
+  "home.scene.cleanup":
+    "Envelopes slide into pigeonholes. In this example, 2,830 old alert emails from 84 senders are archived once you approve.",
+  "home.scene.unsubscribe":
+    "A paper plane leaves the mailbox. In this example, you unsubscribe from 3 senders at once. That can’t be undone.",
+  "home.scene.documents":
+    "A document goes into a filing cabinet. In this example, two invoices are saved to your Documents folder.",
+  "home.scene.undo":
+    "A stamp marks the ledger. In this example, 1,960 emails moved to the Trash come back. You have 30 days.",
+  "card.day": "{n} day",
+  "card.days": "{n} days",
+  "card.email": "{n} email",
+  "card.emails": "{n} emails",
+  "card.archive.title": "Archive 2,830 alert emails",
+  "card.archive.sub": "84 senders, older than 3 months",
+  "card.archive.more": "and 81 more senders",
+  "card.archive.button": "Archive 2,830 emails",
+  "card.archived": "Archived",
+  "card.unsubscribe.warn": "Unsubscribes can’t be undone.",
+  "card.unsubscribe.button": "Unsubscribe from 3 senders",
+  "card.unsubscribed": "Unsubscribed",
+  "card.invoice": "Invoice, {date}",
+  "card.date.first": "Dec 12",
+  "card.date.second": "Dec 9",
+  "card.save": "Save",
+  "card.saved": "Saved",
+  "card.folder.root": "Documents",
+  "card.folder.invoices": "Invoices",
+  "card.trashed": "Moved 1,960 emails to the Trash",
+  "card.restored": "1,960 emails are back",
+  "card.log.archived": "Archived 2,830 alert emails",
+  "card.undo": "Undo",
+  "card.undone": "Undone",
+  "card.undoNote": "Undo for 30 days",
+  "download.for": "Download for {os}",
+  "download.others": "Other systems",
+  "download.all": "All downloads",
+  "download.checksums": "Checksums (SHA-256)",
+  "download.soon": "The first release isn’t out yet.",
+  "download.follow": "Follow it on GitHub",
+  "download.phone": "Pochimail runs on a computer. Open this page there.",
+  "download.provider": "Gmail today, more later.",
+  "download.unsigned.title": "Opening an unsigned build",
+  "download.unsigned.intro":
+    "The builds aren’t signed, so your system asks before the first launch.",
+  "download.unsigned.mac":
+    "macOS: open the app once, then choose Open Anyway in System Settings → Privacy & Security.",
+  "download.unsigned.windows":
+    "Windows: in the SmartScreen warning, choose More info → Run anyway.",
+  "notFound.title": "This page isn’t here",
+  "notFound.body": "The address may have changed.",
+  "notFound.home": "Back to Pochimail",
   "privacy.title": "Privacy policy",
   "privacy.updated": "Last updated: {date}.",
   "privacy.history":

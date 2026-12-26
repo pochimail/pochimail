@@ -8,7 +8,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "Pochimail est une application de bureau. Tout ce qu’elle fait avec vos e-mails se passe sur votre ordinateur.",
-          "Il n’y a aucun serveur Pochimail, aucune télémétrie et aucun rapport de plantage. Rien n’est envoyé au développeur ni à un tiers.",
+          "Il n’y a aucun serveur Pochimail, aucune télémétrie et aucun rapport de plantage. Rien n’est envoyé au développeur. Si vous vous désabonnez, la demande que vous confirmez est envoyée à l’adresse indiquée dans l’e-mail de cet expéditeur.",
           "Elle ne conserve jamais l’objet, le texte, les noms ni les adresses de vos e-mails.",
           "Les données Google ne servent jamais à entraîner une IA ou un modèle d’apprentissage automatique, ne sont jamais vendues et ne servent jamais à la publicité.",
         ],
@@ -20,17 +20,18 @@ export const policyFr: Policy = [
     title: "Où vos données sont traitées",
     blocks: [
       {
-        p: "Pochimail lit et trie vos e-mails sur votre propre ordinateur, avec des modèles qui tournent sur cet ordinateur. Le projet n’exploite aucun serveur qui reçoive vos e-mails, les détails de vos comptes ou votre usage. L’application ne contacte que ces services, directement depuis votre ordinateur :",
+        p: "Pochimail lit et trie vos e-mails sur votre propre ordinateur, avec des modèles qui tournent sur cet ordinateur. Le projet n’exploite aucun serveur qui reçoive vos e-mails, les détails de vos comptes ou votre usage. L’application ne contacte que les destinataires suivants, directement depuis votre ordinateur :",
       },
       {
         ul: [
           "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
           "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte de messagerie. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
           "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte de messagerie.",
+          "**L’adresse de désabonnement indiquée dans l’e-mail d’un expéditeur**, seulement après votre confirmation : l’application envoie à cette adresse web une demande de désabonnement en un clic. Celui qui la gère apprend que votre adresse est active.",
         ],
       },
       {
-        p: "Comme pour tout site web ou téléchargement, GitHub et Hugging Face voient votre adresse IP lorsque vous les contactez. Ils ne reçoivent rien de votre boîte de messagerie.",
+        p: "Comme pour tout site web ou téléchargement, chacun d’eux voit votre adresse IP quand l’application le contacte. GitHub et Hugging Face ne reçoivent rien de votre boîte de messagerie.",
       },
     ],
   },
@@ -39,7 +40,7 @@ export const policyFr: Policy = [
     title: "Les données Google auxquelles l’application accède, et pourquoi",
     blocks: [
       {
-        p: "Vous connectez un compte Gmail via la page de connexion de Google, dans votre propre navigateur. Pochimail ne voit jamais votre mot de passe Google. Elle demande l’accès par étapes, et seulement autant que la fonction choisie l’exige.",
+        p: "Vous connectez un compte Gmail via la page de connexion de Google, dans votre propre navigateur. Pochimail ne voit jamais votre mot de passe Google. Elle demande l’accès qu’elle utilise en une fois, quand vous connectez le compte.",
       },
       {
         table: {
@@ -47,13 +48,13 @@ export const policyFr: Policy = [
           rows: [
             [
               "`gmail.readonly`",
-              "Quand vous connectez un compte.",
-              "Lire vos e-mails sur votre ordinateur pour que Pochimail distingue ce qui vous concerne, ce qui encombre et les documents que vous voudrez peut-être garder. En mode « Regarder seulement », c’est tout ce qu’elle fait.",
+              "Jamais demandé séparément : `gmail.modify` l’inclut.",
+              "Lire vos e-mails, comme décrit ci-dessous.",
             ],
             [
               "`gmail.modify`",
-              "Seulement quand vous laissez Pochimail agir (niveaux Suggérer ou Pilote automatique).",
-              "Effectuer ce que vous approuvez : archiver, appliquer des libellés et déplacer des e-mails vers la corbeille de Gmail. Pochimail ne supprime jamais rien définitivement, et le pilote automatique ne supprime rien du tout.",
+              "Quand vous connectez un compte.",
+              "Lire vos e-mails sur votre ordinateur, pour que Pochimail distingue ce qui vous concerne, ce qui encombre et les documents que vous voudrez peut-être garder, et effectuer ce que vous approuvez : archiver, appliquer des libellés et déplacer des e-mails vers la corbeille de Gmail. Rien ne change sans votre accord. Si vous approuvez le désabonnement d’un expéditeur, Pochimail peut ensuite archiver ses e-mails de lui-même, par exemple s’il continue d’écrire, et vous pouvez l’annuler. Pochimail ne supprime jamais rien définitivement et ne met jamais d’e-mail à la corbeille de lui-même.",
             ],
             [
               "`gmail.send`",
@@ -106,7 +107,7 @@ export const policyFr: Policy = [
     title: "Modèles locaux et apprentissage",
     blocks: [
       {
-        p: "Pochimail trie les e-mails avec des règles et de petits modèles d’IA qui tournent sur votre ordinateur. Vos e-mails, et tout ce qui en est dérivé, ne quittent jamais l’appareil. **Les données d’utilisateur Google ne servent pas à développer, améliorer ni entraîner un modèle d’IA ou d’apprentissage automatique généraliste.** L’application n’apprend que de vos propres corrections, et garde ce qu’elle apprend sur votre ordinateur sous forme de règles liées à une empreinte d’expéditeur et à une catégorie.",
+        p: "Pochimail trie les e-mails avec des règles et de petits modèles d’IA qui tournent sur votre ordinateur. Le tri se fait entièrement sur l’appareil : vos e-mails, et tout ce qui en est dérivé, ne sont jamais envoyés ailleurs pour cela. **Les données d’utilisateur Google ne servent pas à développer, améliorer ni entraîner un modèle d’IA ou d’apprentissage automatique généraliste.** L’application n’apprend que de vos propres corrections, et garde ce qu’elle apprend sur votre ordinateur sous forme de règles liées à une empreinte d’expéditeur et à une catégorie.",
       },
     ],
   },
@@ -124,7 +125,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Aucun humain ne lit vos données**, sauf si vous y consentez pour des messages précis, si la sécurité l’exige (par exemple pour enquêter sur un abus) ou si la loi l’impose. Aujourd’hui, le projet ne reçoit aucune de vos données.",
-          "**Aucun transfert** de vos données Google à qui que ce soit, sauf pour fournir les fonctions que vous utilisez, pour la sécurité ou pour respecter la loi. Aujourd’hui, rien n’est transféré.",
+          "**Aucun transfert** de vos données Google à qui que ce soit, sauf pour fournir les fonctions que vous utilisez, pour la sécurité ou pour respecter la loi. Aujourd’hui, seule la demande de désabonnement que vous confirmez est transmise, à l’adresse indiquée dans l’e-mail de cet expéditeur.",
           "**Aucune publicité.** Vos données ne servent jamais à afficher des annonces, y compris personnalisées ou basées sur vos centres d’intérêt.",
           "**Aucune vente.** Vos données ne sont jamais vendues.",
         ],

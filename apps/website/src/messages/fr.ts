@@ -1,43 +1,83 @@
 import type { SiteKey } from "./en.ts";
 
 export const fr: Readonly<Record<SiteKey, string>> = {
-  "meta.home.title": "Pochimail : un assistant privé pour vos e-mails",
+  "meta.home.title": "Pochimail : rangez vos e-mails sur votre ordinateur",
   "meta.home.description":
-    "Pochimail est un assistant gratuit et libre qui donne une vue d’ensemble de vos boîtes de messagerie et propose de les nettoyer. Vos e-mails ne quittent jamais votre ordinateur.",
+    "Pochimail est un assistant gratuit et libre qui range vos e-mails sur votre propre ordinateur : qui attend votre réponse, nettoyage, désabonnements, documents. Vos e-mails restent chez vous.",
   "meta.privacy.title": "Politique de confidentialité | Pochimail",
   "meta.privacy.description":
-    "Ce que Pochimail fait de vos données : tout reste sur votre ordinateur. Inclut la déclaration d’utilisation limitée des services d’API Google.",
+    "Ce que Pochimail fait de vos données : elles sont traitées sur votre ordinateur. Inclut la déclaration d’utilisation limitée des services d’API Google.",
+  "meta.notFound.title": "Page introuvable | Pochimail",
   "nav.skip": "Aller au contenu",
   "nav.main": "Navigation principale",
   "nav.language": "Langue",
-  "nav.releases": "Versions",
-  "nav.source": "Code source",
   "nav.privacy": "Confidentialité",
-  "footer.home":
-    "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers.",
-  "footer.privacy":
+  "nav.theme": "Passer en clair ou en sombre",
+  footer:
     "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers. Il est hébergé sur GitHub Pages.",
-  "home.lead":
-    "Un assistant privé pour les comptes e-mail que vous avez déjà. Il donne une vue d’ensemble de vos boîtes de messagerie, signale ce qui compte, propose de les nettoyer et enregistre vos documents importants.",
-  "home.promiseLine": "**Vos e-mails ne quittent jamais votre ordinateur.**",
-  "home.mascotAlt": "Pochi, l’assistant de Pochimail : une petite enveloppe en peluche",
-  "home.promise.title": "Notre engagement de confidentialité",
-  "home.promise.1": "**Vos e-mails restent sur cet ordinateur.** Il n’y a aucun serveur Pochimail.",
-  "home.promise.2":
-    "**IA locale uniquement.** Les modèles tournent sur votre appareil ; ils sont téléchargés une fois, puis vérifiés par somme de contrôle.",
-  "home.promise.3": "**Aucune télémétrie** et aucun rapport de plantage.",
-  "home.promise.4":
-    "**Vous décidez.** Rien ne change sans votre accord, sauf si vous activez le pilote automatique, qui n’effectue que des actions sûres et peu risquées, puis vous prévient.",
-  "home.promise.5":
-    "**Aucun contenu d’e-mail n’est conservé** : seulement des identifiants, des dates, des totaux et ce que Pochimail a fait.",
-  "home.promise.details":
-    "Les détails, y compris les données Google exactes utilisées par l’application, se trouvent dans la [politique de confidentialité]({privacyUrl}).",
-  "home.about.title": "À propos",
-  "home.about.body":
-    "Pochimail n’est pas un client de messagerie : chaque e-mail s’ouvre dans votre application habituelle. La version 1 prend en charge Gmail. C’est un logiciel libre et gratuit (AGPL-3.0), encore au début de son développement.",
-  "home.about.releases": "Versions",
-  "home.about.source": "Code source",
-  "home.about.privacy": "Politique de confidentialité",
+  "home.title": "Rangez vos e-mails sur votre propre ordinateur",
+  "home.lead": "Gratuit et libre, sans serveur ni IA dans le cloud.",
+  "home.jobs": "Ce que fait Pochimail",
+  "home.pause": "Pause",
+  "home.play": "Lecture",
+  "home.job.waiting": "Voyez qui attend une réponse",
+  "home.job.cleanup": "Nettoyez ce que vous approuvez",
+  "home.job.unsubscribe": "Désabonnez-vous des newsletters",
+  "home.job.documents": "Classez vos documents",
+  "home.job.undo": "Annulez un nettoyage",
+  "home.scene.waiting":
+    "Une lettre tombe par la fente de la porte. Dans cet exemple, lumen.example attend votre réponse depuis 9 jours.",
+  "home.scene.cleanup":
+    "Des enveloppes se rangent dans des casiers. Dans cet exemple, 2 830 vieux e-mails d’alerte de 84 expéditeurs sont archivés après votre accord.",
+  "home.scene.unsubscribe":
+    "Un avion en papier part de la boîte aux lettres. Dans cet exemple, vous vous désabonnez de 3 expéditeurs d’un coup. Ce n’est pas annulable.",
+  "home.scene.documents":
+    "Un document entre dans un classeur. Dans cet exemple, deux factures sont enregistrées dans votre dossier Documents.",
+  "home.scene.undo":
+    "Un tampon marque le registre. Dans cet exemple, 1 960 e-mails mis à la corbeille reviennent. Vous avez 30 jours.",
+  "card.day": "{n} jour",
+  "card.days": "{n} jours",
+  "card.email": "{n} e-mail",
+  "card.emails": "{n} e-mails",
+  "card.archive.title": "Archiver 2 830 alertes",
+  "card.archive.sub": "84 expéditeurs, plus de 3 mois",
+  "card.archive.more": "et 81 autres expéditeurs",
+  "card.archive.button": "Archiver 2 830 e-mails",
+  "card.archived": "Archivés",
+  "card.unsubscribe.warn": "Un désabonnement ne s’annule pas.",
+  "card.unsubscribe.button": "Se désabonner de 3 expéditeurs",
+  "card.unsubscribed": "Désabonné",
+  "card.invoice": "Facture, {date}",
+  "card.date.first": "12 déc.",
+  "card.date.second": "9 déc.",
+  "card.save": "Enregistrer",
+  "card.saved": "Enregistré",
+  "card.folder.root": "Documents",
+  "card.folder.invoices": "Factures",
+  "card.trashed": "1 960 e-mails mis à la corbeille",
+  "card.restored": "1 960 e-mails sont de retour",
+  "card.log.archived": "2 830 alertes archivées",
+  "card.undo": "Annuler",
+  "card.undone": "Annulé",
+  "card.undoNote": "Annulable pendant 30 jours",
+  "download.for": "Télécharger pour {os}",
+  "download.others": "Autres systèmes",
+  "download.all": "Tous les téléchargements",
+  "download.checksums": "Sommes de contrôle (SHA-256)",
+  "download.soon": "La première version n’est pas encore sortie.",
+  "download.follow": "La suivre sur GitHub",
+  "download.phone": "Pochimail s’installe sur un ordinateur. Ouvrez cette page depuis le vôtre.",
+  "download.provider": "Gmail pour l’instant, d’autres ensuite.",
+  "download.unsigned.title": "Ouvrir une version non signée",
+  "download.unsigned.intro":
+    "Les installateurs ne sont pas signés : votre système demande confirmation au premier lancement.",
+  "download.unsigned.mac":
+    "macOS : ouvrez l’application une fois, puis choisissez « Ouvrir quand même » dans Réglages Système → Confidentialité et sécurité.",
+  "download.unsigned.windows":
+    "Windows : dans l’avertissement SmartScreen, choisissez « Informations complémentaires » → « Exécuter quand même ».",
+  "notFound.title": "Cette page n’existe pas",
+  "notFound.body": "L’adresse a peut-être changé.",
+  "notFound.home": "Retour à Pochimail",
   "privacy.title": "Politique de confidentialité",
   "privacy.updated": "Dernière mise à jour : {date}.",
   "privacy.history":

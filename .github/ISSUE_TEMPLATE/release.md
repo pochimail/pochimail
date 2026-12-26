@@ -25,4 +25,4 @@ labels: type:chore, area:infra, maintainer
 
 **After**
 - [ ] An older build shows the update notice.
-- [ ] `README.md` and `SECURITY.md` mention the release.
+- [ ] `README.md`, `SECURITY.md` and the site mention the release.

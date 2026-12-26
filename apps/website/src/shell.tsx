@@ -1,64 +1,53 @@
-import { Button } from "@pochimail/ui/components/button";
-import { cn } from "@pochimail/ui/lib/utils";
+import logoDark from "@pochimail/ui/assets/brand/logo-dark.svg";
+import logoLight from "@pochimail/ui/assets/brand/logo-light.svg";
+import { Icon } from "@pochimail/ui/components/icon";
 import type { ReactNode } from "react";
 import type { PageContext } from "./context.ts";
+import { headScript } from "./head.ts";
 import { t } from "./i18n.ts";
-import { BASE_PATH, LANGUAGE_NAMES, pagePath, USER_LOCALES } from "./site.ts";
+import { Paint } from "./scenes.tsx";
+import { BASE_PATH, LANGUAGE_NAMES, type Page, pagePath, USER_LOCALES } from "./site.ts";
 
-const DARK_CLASS = `const m=matchMedia("(prefers-color-scheme: dark)");const f=()=>document.documentElement.classList.toggle("dark",m.matches);f();m.addEventListener("change",f);`;
-
-const linkClass = "underline underline-offset-4 hover:text-muted-foreground";
+const alternatesOf = (page: Page) => ({
+  en: pagePath("en", page),
+  fr: pagePath("fr", page),
+  ja: pagePath("ja", page),
+});
 
 function Header({ ctx }: { readonly ctx: PageContext }) {
   const { locale, page } = ctx;
-  const nav = [
-    { label: t(locale, "nav.releases"), href: `${ctx.repositoryUrl}/releases`, current: false },
-    { label: t(locale, "nav.source"), href: ctx.repositoryUrl, current: false },
-    {
-      label: t(locale, "nav.privacy"),
-      href: pagePath(locale, "privacy"),
-      current: page === "privacy",
-    },
-  ];
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
-      <a
-        className="font-display text-section font-semibold no-underline"
-        href={pagePath(locale, "home")}
-      >
-        Pochimail
+    <header className="top">
+      <Paint tone="wall" />
+      <a className="logo" href={pagePath(locale, "home")}>
+        <img className="dark:hidden" src={logoLight} alt="Pochimail" />
+        <img className="hidden dark:block" src={logoDark} alt="Pochimail" />
       </a>
       <nav aria-label={t(locale, "nav.main")}>
-        <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-ui">
-          {nav.map((item) => (
-            <li key={item.label}>
-              <a
-                className={cn(linkClass, item.current && "text-muted-foreground")}
-                href={item.href}
-                aria-current={item.current ? "page" : undefined}
-              >
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <a href={ctx.repositoryUrl}>GitHub</a>
+        <a
+          href={pagePath(locale, "privacy")}
+          aria-current={page === "privacy" ? "page" : undefined}
+        >
+          {t(locale, "nav.privacy")}
+        </a>
+        <button type="button" data-theme-toggle aria-label={t(locale, "nav.theme")}>
+          <Icon name="sun" className="hidden dark:block" />
+          <Icon name="moon" className="dark:hidden" />
+        </button>
       </nav>
-      <nav aria-label={t(locale, "nav.language")} className="w-full">
-        <ul className="flex gap-4 text-caption text-muted-foreground">
-          {USER_LOCALES.map((code) => (
-            <li key={code}>
-              <a
-                className={cn(linkClass, code === locale && "text-foreground")}
-                href={pagePath(code, page)}
-                hrefLang={code}
-                lang={code}
-                aria-current={code === locale ? "true" : undefined}
-              >
-                {LANGUAGE_NAMES[code]}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label={t(locale, "nav.language")} className="languages">
+        {USER_LOCALES.map((code) => (
+          <a
+            key={code}
+            href={`${pagePath(code, page)}?lang=${code}`}
+            hrefLang={code}
+            lang={code}
+            aria-current={code === locale ? "true" : undefined}
+          >
+            {LANGUAGE_NAMES[code]}
+          </a>
+        ))}
       </nav>
     </header>
   );
@@ -76,6 +65,7 @@ export function Shell({
   readonly children: ReactNode;
 }) {
   const { locale, page } = ctx;
+  const script = headScript({ base: BASE_PATH, locale, page, alternates: alternatesOf(page) });
   return (
     <html lang={locale}>
       <head>
@@ -84,28 +74,27 @@ export function Shell({
         <meta name="color-scheme" content="light dark" />
         <title>{title}</title>
         <meta name="description" content={description} />
-        {USER_LOCALES.map((code) => (
-          <link key={code} rel="alternate" hrefLang={code} href={pagePath(code, page)} />
-        ))}
+        {page === "notFound" ? (
+          <meta name="robots" content="noindex" />
+        ) : (
+          USER_LOCALES.map((code) => (
+            <link key={code} rel="alternate" hrefLang={code} href={pagePath(code, page)} />
+          ))
+        )}
         <link rel="icon" href={`${BASE_PATH}favicon.svg`} type="image/svg+xml" />
-        <script dangerouslySetInnerHTML={{ __html: DARK_CLASS }} />
+        <script dangerouslySetInnerHTML={{ __html: script }} />
         <link rel="stylesheet" href={ctx.cssHref} />
+        {page === "home" ? <script type="module" src={ctx.scriptHref} /> : null}
       </head>
-      <body className="bg-background font-sans text-body leading-copy text-foreground">
-        <Button
-          asChild
-          variant="secondary"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
-        >
-          <a href="#main">{t(locale, "nav.skip")}</a>
-        </Button>
-        <div className="mx-auto max-w-tablet px-4 pb-16">
-          <Header ctx={ctx} />
-          <main id="main">{children}</main>
-          <footer className="mt-12 border-t border-border pt-6 text-caption text-muted-foreground">
-            <p>{t(locale, page === "home" ? "footer.home" : "footer.privacy")}</p>
-          </footer>
-        </div>
+      <body>
+        <a className="skip" href="#main">
+          {t(locale, "nav.skip")}
+        </a>
+        <Header ctx={ctx} />
+        <main id="main">{children}</main>
+        <footer>
+          <p>{t(locale, "footer")}</p>
+        </footer>
       </body>
     </html>
   );
