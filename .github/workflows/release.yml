@@ -136,6 +136,9 @@ jobs:
         run: xvfb-run --auto-servernum pnpm --filter @pochimail/desktop package:install
       - name: Verify artifacts and signatures
         run: pnpm --filter @pochimail/desktop package:verify
+      # Lists what this app contains, for the SBOM; fails if a declared runtime dependency is not in it.
+      - name: List shipped packages
+        run: pnpm --filter @pochimail/desktop package:sbom
       - name: Report artifact sizes
         run: pnpm --filter @pochimail/desktop package:size "${{ matrix.platform }} artifacts"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -144,6 +147,7 @@ jobs:
           path: |
             apps/desktop/release/Pochimail-*
             apps/desktop/release/signing-*.txt
+            apps/desktop/release/shipped-*.json
           retention-days: 7
           if-no-files-found: error
 
@@ -177,12 +181,14 @@ jobs:
       # Fails unless all five installers are there; adds SHA256SUMS, latest.json (the version only) and the notes.
       - name: Checksums, version file and notes
         run: node apps/desktop/packaging/finalize-release.ts release-files "$VERSION"
-      # The app's production dependencies from the lockfile, CycloneDX; attached to the Release next to the installers.
+      # What the five downloads contain (the build jobs' lists), CycloneDX; attached to the Release next to the installers.
       - name: SBOM
         run: |
           (cd apps/desktop && npm pkg set version="$VERSION")
-          pnpm --filter @pochimail/desktop sbom --sbom-format cyclonedx --sbom-type application --prod --lockfile-only \
-            --out "$GITHUB_WORKSPACE/release-files/pochimail-sbom.cdx.json"
+          pnpm --filter @pochimail/desktop sbom --sbom-format cyclonedx --sbom-type application --lockfile-only \
+            --out "$RUNNER_TEMP/lockfile.cdx.json"
+          node apps/desktop/packaging/shipped-sbom.ts "$RUNNER_TEMP/lockfile.cdx.json" release-files \
+            release-files/pochimail-sbom.cdx.json
       - name: Keep the files of a dry run
         if: needs.prepare.outputs.publish != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

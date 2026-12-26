@@ -55,6 +55,10 @@ runs:
       if: steps.scope.outputs.run == 'true' && runner.os == 'Linux'
       run: xvfb-run --auto-servernum pnpm --filter @pochimail/desktop package:install
       shell: bash
+    - name: Check the packaged app's SBOM list
+      if: steps.scope.outputs.run == 'true'
+      run: pnpm --filter @pochimail/desktop package:sbom
+      shell: bash
     - name: Report artifact sizes
       if: steps.scope.outputs.run == 'true'
       run: pnpm --filter @pochimail/desktop package:size "${{ runner.os }} artifacts"

@@ -30,6 +30,7 @@
     "package:smoke": "node packaging/smoke.ts",
     "package:install": "node packaging/install-check.ts",
     "package:size": "node packaging/report-size.ts",
+    "package:sbom": "node packaging/shipped-packages.ts",
     "package:signing": "node packaging/report-signing.ts",
     "package:verify": "node packaging/verify-release.ts",
     "package:finalize": "node packaging/finalize-release.ts"

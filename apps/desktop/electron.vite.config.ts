@@ -5,6 +5,7 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import type { Plugin } from "vite";
 import { googleClientDefine } from "./packaging/google-client-define.ts";
+import { recordBundled } from "./packaging/record-bundled.ts";
 import { isReleaseBuild } from "./packaging/signing-mode.ts";
 import { buildCsp } from "./src/shared/csp.ts";
 import { adoptRuntimeStyles } from "./src/shared/csp-safe-styles.ts";
@@ -37,6 +38,7 @@ const outRoot = resolve(
 
 export default defineConfig(({ command }) => ({
   main: {
+    plugins: [recordBundled()],
     define: {
       __POCHIMAIL_RELEASE__: JSON.stringify(isReleaseBuild(process.env)),
       ...e2eSeamDefine(process.env),
@@ -56,6 +58,7 @@ export default defineConfig(({ command }) => ({
     },
   },
   preload: {
+    plugins: [recordBundled()],
     build: {
       outDir: resolve(outRoot, "preload"),
       rollupOptions: {
@@ -72,6 +75,7 @@ export default defineConfig(({ command }) => ({
       rollupOptions: { input: { index: resolve(import.meta.dirname, "src/renderer/index.html") } },
     },
     plugins: [
+      recordBundled(),
       injectCsp(),
       cspSafeStyles(),
       tailwindcss(),
