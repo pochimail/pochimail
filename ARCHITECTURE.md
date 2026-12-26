@@ -32,7 +32,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 | Process | Does |
 |---|---|
 | renderer | React UI, sandboxed; talks to the worker through `apps/desktop/src/shared` |
-| preload | `requestWorkerPort`, `openMailAppLink`, `openGmailSearch`, `openGmailMessage`, `showInFinder`, `chooseFolder`, `onOpenScreen`, `setWindowTheme`, `updates`, `storage` |
+| preload | `requestWorkerPort`, `openMailAppLink`, `openGmailSearch`, `openGmailMessage`, `showInFinder`, `chooseFolder`, `onOpenScreen`, `setWindowTheme`, `eraseEverything`, `updates`, `storage` |
 | main | windows, OS, keychain, supervision; tells the worker the power state and shows its notifications (one-way messages) |
 | worker | runs domains, workflows, pipeline and adapters |
 | model host | local inference |
