@@ -14,13 +14,13 @@ import type { HttpClientError, HttpResponse } from "@pochimail/net/egress/http-c
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { GMAIL_BASE } from "./api.ts";
 
-export interface GmailClientDeps {
+interface GmailClientDeps {
   readonly http: RateLimitedClient;
   readonly tokens: OAuthTokenSource;
   readonly account: { readonly id: AccountId };
 }
 
-export interface GmailCall {
+interface GmailCall {
   readonly method?: "GET" | "POST";
   readonly path: string;
   readonly query?: Readonly<Record<string, string | number | readonly string[]>>;
@@ -29,7 +29,7 @@ export interface GmailCall {
   readonly signal: CancelSignal;
 }
 
-export interface GmailReply {
+interface GmailReply {
   readonly status: number;
   readonly json: unknown;
 }

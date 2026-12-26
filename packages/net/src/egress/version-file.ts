@@ -3,7 +3,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { HostAllowlist } from "./allowlist.ts";
 import { follow, type StreamFetch } from "./model-download.ts";
 
-export type VersionFileError = "blocked" | "unreachable";
+type VersionFileError = "blocked" | "unreachable";
 
 const MAX_BYTES = 4096;
 

@@ -3,7 +3,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { Exporter } from "../ports/exporter.ts";
 
-export interface FakeExporter extends Exporter {
+interface FakeExporter extends Exporter {
   readonly faults: Faults<StorageError>;
 }
 

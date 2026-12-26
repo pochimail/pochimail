@@ -10,25 +10,25 @@ import { ATTENTION_SIGNALS } from "../policies/labels.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
 const PAGE = 200;
-export const FIRST_DIGEST_SINCE = "1970-01-01T00:00:00.000Z";
+const FIRST_DIGEST_SINCE = "1970-01-01T00:00:00.000Z";
 const ACTION_CATEGORIES = {
   archived: "notification",
   saved: "transactional",
   unsubscribed: "newsletter",
 } as const;
 
-export interface BuildDigestDeps {
+interface BuildDigestDeps {
   readonly uow: CleanupUnitOfWork;
   readonly clock: Clock;
 }
 
-export interface BuildDigestRequest {
+interface BuildDigestRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly since?: string;
 }
 
-export type BuildDigestError = StorageError | NotFound | Cancelled;
+type BuildDigestError = StorageError | NotFound | Cancelled;
 
 export class BuildDigest {
   constructor(private readonly deps: BuildDigestDeps) {}

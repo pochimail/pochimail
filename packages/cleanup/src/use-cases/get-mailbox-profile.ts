@@ -6,7 +6,7 @@ import { ok } from "@pochimail/kernel/result";
 import { MAILBOX_MONTHS, monthsEnding } from "../policies/mailbox-months.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface MailboxProfile {
+interface MailboxProfile {
   readonly months: readonly string[];
   readonly categories: readonly {
     readonly category: string;

@@ -16,7 +16,7 @@ import type { GmailClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
 import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
-export const SYNC_BATCH_QUOTA_UNITS = 1_000;
+const SYNC_BATCH_QUOTA_UNITS = 1_000;
 const METADATA_FIELDS =
   "id,threadId,labelIds,sizeEstimate,internalDate,payload/mimeType,payload/filename,payload/headers,payload/parts/filename";
 

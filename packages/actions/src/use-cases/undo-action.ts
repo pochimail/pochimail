@@ -15,14 +15,14 @@ import {
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import { RecordEntry } from "./record-entry.ts";
 
-export interface UndoActionDeps {
+interface UndoActionDeps {
   readonly uow: ActionsUnitOfWork;
   readonly provider: MailCommands;
   readonly clock: Clock;
   readonly ids: IdGenerator;
 }
 
-export type UndoTarget = (
+type UndoTarget = (
   | { readonly workspaceId: WorkspaceId; readonly actionId: ActionId }
   | { readonly workspaceId: WorkspaceId; readonly batchId: string }
 ) & { readonly messageIds?: ReadonlySet<MessageId> };
@@ -34,7 +34,7 @@ export type UndoOutcome =
   | { readonly status: "not-applied"; readonly actionId: ActionId }
   | { readonly status: "failed"; readonly actionId: ActionId; readonly error: DomainError };
 
-export interface UndoReport {
+interface UndoReport {
   readonly outcomes: readonly UndoOutcome[];
   readonly cancelled: boolean;
 }

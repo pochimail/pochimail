@@ -8,13 +8,13 @@ import type { PowerMonitor, PowerState } from "./power-monitor.ts";
 import type { Scheduler } from "./scheduler.ts";
 import type { WindowActivity, WindowActivityState } from "./window-activity.ts";
 
-export interface PollCadence {
+interface PollCadence {
   readonly focusedMs: number;
   readonly visibleMs: number;
   readonly hiddenMs: number | null;
 }
 
-export interface AdaptivePollingDeps {
+interface AdaptivePollingDeps {
   readonly scheduler: Scheduler;
   readonly power: PowerMonitor;
   readonly activity: WindowActivity;
@@ -22,7 +22,7 @@ export interface AdaptivePollingDeps {
   readonly onError?: (error: unknown) => void;
 }
 
-export interface AdaptivePolling {
+interface AdaptivePolling {
   watch(key: string, task: (signal: CancelSignal) => Promise<void>): Unsubscribe;
   trigger(key: string): void;
   dispose(): void;

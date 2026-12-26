@@ -15,14 +15,14 @@ import {
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 import { createInMemorySavedDocumentStore } from "./in-memory-saved-document-store.ts";
 
-export interface CatalogMessage {
+interface CatalogMessage {
   readonly accountId: AccountId;
   readonly messageId: string;
   readonly receivedAt: string;
   readonly domain: string | null;
 }
 
-export interface InMemoryAttachmentCatalog extends AttachmentCatalog {
+interface InMemoryAttachmentCatalog extends AttachmentCatalog {
   readonly faults: Faults<StorageError>;
   addMessage(message: CatalogMessage): void;
 }

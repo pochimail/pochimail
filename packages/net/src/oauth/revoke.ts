@@ -11,7 +11,7 @@ const OAUTH_PROVIDER_OF: Readonly<Record<ProviderKind, "google" | "microsoft" | 
   graph: "microsoft",
 };
 
-export interface OAuthRevokerOptions {
+interface OAuthRevokerOptions {
   readonly fetch: FetchLike;
   readonly configs?: Partial<Readonly<Record<"google" | "microsoft", OAuthProviderConfig>>>;
 }

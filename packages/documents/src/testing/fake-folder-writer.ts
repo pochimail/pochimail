@@ -3,7 +3,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { FolderWriter } from "../ports/folder-writer.ts";
 
-export interface FakeFolderWriter extends FolderWriter {
+interface FakeFolderWriter extends FolderWriter {
   readonly faults: Faults<StorageError>;
   files(): ReadonlyMap<string, Uint8Array>;
   seed(path: string, bytes: Uint8Array): void;

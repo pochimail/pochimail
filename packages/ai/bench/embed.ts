@@ -3,7 +3,7 @@ import { categories, type SyntheticEmail } from "./dataset.ts";
 import { type ClassificationReport, classificationReport, percentile } from "./metrics.ts";
 import type { EmbeddingModel } from "./models.ts";
 
-export interface EmbeddingResult {
+interface EmbeddingResult {
   model: string;
   dim: number;
   loadMs: number;

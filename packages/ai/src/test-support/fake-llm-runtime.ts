@@ -1,6 +1,6 @@
 import { type Generation, type LlmRuntime, RequestRejected } from "../llm/llm-runtime.ts";
 
-export interface FakeLlmRuntime extends LlmRuntime {
+interface FakeLlmRuntime extends LlmRuntime {
   readonly stats: {
     loads: number;
     disposed: number;

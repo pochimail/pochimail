@@ -6,7 +6,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "./event-batching.ts";
 import { DEFAULT_HANDLER_TIMEOUT_MS, type EventBus, type EventBusOptions } from "./event-bus.ts";
 
-export type InMemoryEventBusOptions<E extends EventEnvelope> = EventBusOptions & {
+type InMemoryEventBusOptions<E extends EventEnvelope> = EventBusOptions & {
   readonly parse: (input: unknown) => E | undefined;
   readonly logger: Logger;
   readonly timer: Timer;

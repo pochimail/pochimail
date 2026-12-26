@@ -11,7 +11,7 @@ import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import { RecordEntry } from "./record-entry.ts";
 import { type EntryBase, settleProviderResult } from "./settle-provider-result.ts";
 
-export interface ResolvePendingActionsDeps {
+interface ResolvePendingActionsDeps {
   readonly uow: ActionsUnitOfWork;
   readonly providerFor: (entry: ActionLog) => AsyncResult<MailCommands, NotFound | StorageError>;
   readonly clock: Clock;
@@ -19,7 +19,7 @@ export interface ResolvePendingActionsDeps {
   readonly isWithdrawn?: (entry: ActionLog) => AsyncResult<boolean, StorageError>;
 }
 
-export interface ResolvePendingReport {
+interface ResolvePendingReport {
   readonly settled: number;
   readonly deferred: number;
 }

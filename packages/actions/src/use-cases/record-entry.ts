@@ -4,7 +4,7 @@ import { actionEvent } from "../events.ts";
 import type { ActionLog } from "../model/action.ts";
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface RecordEntryRequest {
+interface RecordEntryRequest {
   readonly entry: ActionLog;
   readonly type: "ActionApplied" | "ActionFailed" | "ActionUndone";
   readonly errorCode?: ErrorCode;

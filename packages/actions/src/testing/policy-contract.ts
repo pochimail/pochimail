@@ -21,7 +21,7 @@ const cmd = (kind: string, messages = 1): Command => ({
   messageIds: Array.from({ length: messages }, (_, n) => unwrap(MessageId(`m-${n}`))),
 });
 
-export interface PolicyLabels {
+interface PolicyLabels {
   readonly categories: readonly string[];
   readonly protectedCategories: readonly string[];
 }

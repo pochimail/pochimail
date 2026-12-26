@@ -10,7 +10,7 @@ import {
   MascotProvider,
 } from "../components/mascot";
 
-export type MascotRender = (element: React.ReactElement) => string;
+type MascotRender = (element: React.ReactElement) => string;
 
 const POSE_NAMES = Object.keys(POSES).filter((name): name is PochiPose => name in POSES);
 
@@ -71,7 +71,7 @@ export function mascotBehaviorContract(render: MascotRender): void {
   });
 
   it("guards wrong motion timings by exposing the catalog values as constants", () => {
-    expect(MASCOT_BREATHING_DURATION_MS).toBe(4200);
+    expect(MASCOT_BREATHING_DURATION_MS).toBe(5200);
     expect(MASCOT_BLINK_DURATION_MS).toBe(5300);
     expect(MASCOT_FOUND_DURATION_MS).toBe(620);
   });

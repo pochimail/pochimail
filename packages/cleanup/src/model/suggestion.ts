@@ -18,7 +18,6 @@ export const suggestionIdSchema = brandedId(SuggestionId);
 
 export const RECOMMENDATION_KINDS = ["archive", "unsubscribe"] as const;
 export const recommendationKindSchema = z.enum(RECOMMENDATION_KINDS);
-export type RecommendationKind = z.infer<typeof recommendationKindSchema>;
 
 export const recommendationSchema = z.object({
   kind: recommendationKindSchema,

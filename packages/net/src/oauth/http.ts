@@ -18,10 +18,10 @@ export type FetchLike = (
   },
 ) => Promise<HttpResponse>;
 
-export const DEFAULT_OAUTH_REQUEST_TIMEOUT_MS = 30_000;
-export const DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024;
+const DEFAULT_OAUTH_REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024;
 
-export interface OAuthFetchOptions {
+interface OAuthFetchOptions {
   readonly timeoutMs?: number;
   readonly maxResponseBytes?: number;
 }
@@ -75,7 +75,7 @@ export const platformFetch: FetchLike = createOAuthFetch(
   }),
 );
 
-export const formBody = (fields: Readonly<Record<string, string>>): string =>
+const formBody = (fields: Readonly<Record<string, string>>): string =>
   new URLSearchParams(fields).toString();
 
 export const postForm = (

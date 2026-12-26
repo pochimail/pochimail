@@ -15,7 +15,7 @@ export interface SaveSelection {
   readonly after?: FileCursor | undefined;
 }
 
-export interface SaveBatch extends SaveOutcome {
+interface SaveBatch extends SaveOutcome {
   readonly next: FileCursor | null;
 }
 

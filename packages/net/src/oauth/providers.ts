@@ -2,7 +2,7 @@ import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { MissingClientConfig } from "./errors.ts";
 
-export const OAUTH_PROVIDER_IDS = ["google", "microsoft"] as const;
+const OAUTH_PROVIDER_IDS = ["google", "microsoft"] as const;
 export type OAuthProviderId = (typeof OAUTH_PROVIDER_IDS)[number];
 
 export type ScopeTier = "read" | "modify";

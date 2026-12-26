@@ -6,12 +6,12 @@ import { err, ok } from "@pochimail/kernel/result";
 import { accountStateEvent } from "../events.ts";
 import type { AccountsUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface MarkAccountNeedsReauthDeps {
+interface MarkAccountNeedsReauthDeps {
   readonly uow: AccountsUnitOfWork;
   readonly clock: Clock;
 }
 
-export interface MarkAccountNeedsReauthRequest {
+interface MarkAccountNeedsReauthRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
 }

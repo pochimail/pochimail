@@ -17,12 +17,12 @@ export interface DocumentFile {
   readonly saved: boolean;
 }
 
-export interface DocumentFilePage {
+interface DocumentFilePage {
   readonly files: readonly DocumentFile[];
   readonly nextOffset: number | null;
 }
 
-export interface FileQuery {
+interface FileQuery {
   readonly accountIds: readonly AccountId[];
   readonly kind?: DocumentKind;
   readonly offset: number;

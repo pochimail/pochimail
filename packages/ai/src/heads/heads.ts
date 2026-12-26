@@ -9,7 +9,7 @@ import type {
 import { err, ok } from "@pochimail/kernel/result";
 import type { HeadWeights } from "./head-weights.ts";
 
-export const HEADS_VERSION = "heads-1";
+const HEADS_VERSION = "heads-1";
 
 export const textOf = (m: Pick<ClassifiableMessage, "subject" | "snippet">): string =>
   `${m.subject}\n${m.snippet}`;

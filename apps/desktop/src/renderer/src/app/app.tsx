@@ -37,7 +37,7 @@ function AppearanceI18n({ children }: { children: ReactNode }) {
   return <I18nProvider locale={locale}>{children}</I18nProvider>;
 }
 
-export type AppProps = {
+type AppProps = {
   queryClient?: QueryClient;
   router?: AppRouter;
   workerClient?: RpcClient | Promise<RpcClient>;

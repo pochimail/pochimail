@@ -6,19 +6,19 @@ import type { EventBus } from "./event-bus.ts";
 import type { JobQueue } from "./job-queue.ts";
 import type { OutboxStore } from "./outbox.ts";
 
-export interface OutboxRelayDeps {
+interface OutboxRelayDeps {
   readonly store: OutboxStore;
   readonly bus: EventBus<EventEnvelope>;
   readonly queue: JobQueue;
   readonly batchSize?: number;
 }
 
-export interface DrainReport {
+interface DrainReport {
   readonly delivered: number;
   readonly rejected: number;
 }
 
-export interface OutboxRelay {
+interface OutboxRelay {
   drain(signal?: CancelSignal): AsyncResult<DrainReport, StorageError>;
 }
 

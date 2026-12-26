@@ -1,6 +1,6 @@
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 
-export const GMAIL_CURSOR_SCOPE = "inbox";
+const GMAIL_CURSOR_SCOPE = "inbox";
 
 export type GmailPosition =
   | { readonly kind: "backfill"; readonly startHistoryId: string; readonly pageToken: string }

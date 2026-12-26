@@ -3,7 +3,7 @@ import { type Check, check, registerContract } from "@pochimail/kernel/testing/c
 import { expect } from "vitest";
 import type { FolderWriter } from "../ports/folder-writer.ts";
 
-export interface FolderWriterSetup {
+interface FolderWriterSetup {
   readonly writer: FolderWriter;
   readonly folder: string;
   contents(): Promise<readonly Uint8Array[]>;
@@ -11,7 +11,7 @@ export interface FolderWriterSetup {
 
 const bytes = (...n: number[]) => new Uint8Array(n);
 
-export const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
+const folderWriterChecks: readonly Check<FolderWriterSetup>[] = [
   check("a written file holds exactly the bytes given (guards a corrupted save)", async (s) => {
     unwrap(await s.writer.write(s.folder, [], "a.pdf", bytes(1, 2, 3)));
     expect(await s.contents()).toEqual([bytes(1, 2, 3)]);

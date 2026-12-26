@@ -6,7 +6,7 @@ import type { AttachmentRecord } from "../model/attachment-record.ts";
 import type { DocumentKind } from "../model/document-kind.ts";
 import type { AttachmentCatalog } from "../ports/attachment-catalog.ts";
 
-export interface CatalogSetup {
+interface CatalogSetup {
   readonly catalog: AttachmentCatalog;
   readonly ws: WorkspaceId;
   readonly account: AccountId;
@@ -63,7 +63,7 @@ async function seeded(s: CatalogSetup) {
 
 const page = { offset: 0, limit: 50 };
 
-export const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
+const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
   check("kinds count documents and saved ones per kind (guards wrong card numbers)", async (s) => {
     const { ws, account } = s;
     await seeded(s);

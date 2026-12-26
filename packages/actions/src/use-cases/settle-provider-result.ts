@@ -19,7 +19,7 @@ export type EntryBase = Pick<
   "schemaVersion" | "id" | "workspaceId" | "actionId" | "idempotencyKey" | "batchId" | "at"
 >;
 
-export interface SettleRequest {
+interface SettleRequest {
   readonly record: RecordEntry;
   readonly base: () => EntryBase;
   readonly command: Command;

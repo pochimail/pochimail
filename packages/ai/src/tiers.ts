@@ -3,7 +3,7 @@ import { z } from "zod";
 export const tierSchema = z.enum(["T0", "T1", "T2"]);
 export type Tier = z.infer<typeof tierSchema>;
 
-export const gpuKindSchema = z.enum(["metal", "cuda", "vulkan", "none"]);
+const gpuKindSchema = z.enum(["metal", "cuda", "vulkan", "none"]);
 export type GpuKind = z.infer<typeof gpuKindSchema>;
 
 export const hardwareReportSchema = z.object({

@@ -8,7 +8,7 @@ type RuleId =
   | "issue-number-in-comment"
   | "empty-catch";
 
-export interface Finding {
+interface Finding {
   readonly rule: RuleId;
   readonly file: string;
   readonly count: number;
@@ -130,7 +130,7 @@ const DOC_BUDGETS: readonly (readonly [pattern: RegExp, maxWords: number])[] = [
   [SKILL_FILE, 400],
 ];
 
-export interface DocFile {
+interface DocFile {
   readonly path: string;
   readonly words: number;
 }

@@ -1,6 +1,6 @@
 import * as React from "react";
 
-export type MotionLevel = "full" | "reduced" | "still";
+type MotionLevel = "full" | "reduced" | "still";
 
 export const AnimationsContext = React.createContext<MotionLevel>("full");
 

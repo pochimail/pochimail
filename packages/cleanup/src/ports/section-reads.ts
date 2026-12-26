@@ -3,7 +3,7 @@ import type { StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { SenderConfidence } from "../policies/sender-confidence.ts";
 
-export interface SectionQuery {
+interface SectionQuery {
   readonly category: string;
   readonly protectingSignals: readonly string[];
 }
@@ -17,12 +17,12 @@ export interface ConfidenceTotals {
 
 export type SectionTotals = Readonly<Record<SenderConfidence, ConfidenceTotals>>;
 
-export interface SenderAt {
+interface SenderAt {
   readonly accountId: string;
   readonly key: string;
 }
 
-export type WeeklyVolume = readonly number[];
+type WeeklyVolume = readonly number[];
 
 export interface SectionReads {
   confidenceTotals(

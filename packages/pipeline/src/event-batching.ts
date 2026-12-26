@@ -2,14 +2,14 @@ export type Timer = {
   set(fn: () => void, ms: number): () => void;
 };
 
-export type EventBatcherOptions<E> = {
+type EventBatcherOptions<E> = {
   readonly windowMs: number;
   readonly timer: Timer;
   readonly coalesce: (events: readonly [E, ...E[]]) => E;
   readonly emit: (event: E) => void;
 };
 
-export interface EventBatcher<E> {
+interface EventBatcher<E> {
   add(event: E): void;
   flush(): void;
 }

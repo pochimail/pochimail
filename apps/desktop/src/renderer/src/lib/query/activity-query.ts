@@ -22,7 +22,7 @@ export const activityQuery = (
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
-export type ActivityTarget = { readonly batchId: string } | { readonly actionId: string };
+type ActivityTarget = { readonly batchId: string } | { readonly actionId: string };
 
 export const activityTarget = (entry: {
   readonly actionId: string;

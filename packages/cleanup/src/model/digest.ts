@@ -7,7 +7,7 @@ import {
 } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 
-export const digestSchema = z.object({
+const digestSchema = z.object({
   schemaVersion,
   workspaceId: workspaceIdSchema,
   accountId: accountIdSchema,

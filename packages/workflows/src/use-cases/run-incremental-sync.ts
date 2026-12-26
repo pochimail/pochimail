@@ -19,8 +19,8 @@ import { flagSuspicious } from "../flag-suspicious.ts";
 import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 
-export const DEFAULT_CURSOR_SCOPE = "inbox";
-export const DEFAULT_RATE_LIMIT_DELAY_MS = 60_000;
+const DEFAULT_CURSOR_SCOPE = "inbox";
+const DEFAULT_RATE_LIMIT_DELAY_MS = 60_000;
 
 export interface CursorCodec {
   readonly scope: string;
@@ -28,14 +28,14 @@ export interface CursorCodec {
   decode(stored: SyncCursor | null): SyncCursor | null;
 }
 
-export interface RunIncrementalSyncDeps {
+interface RunIncrementalSyncDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly provider: MailProvider;
   readonly clock: Clock;
   readonly cursorCodec?: CursorCodec;
 }
 
-export interface RunIncrementalSyncRequest {
+interface RunIncrementalSyncRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly cursorScope?: string;
@@ -47,13 +47,13 @@ interface Progress {
   readonly stored: number;
 }
 
-export type RunIncrementalSyncOutcome =
+type RunIncrementalSyncOutcome =
   | (Progress & { readonly status: "completed"; readonly restarted: boolean })
   | (Progress & { readonly status: "paused" })
   | (Progress & { readonly status: "rate-limited"; readonly resumeAt: string })
   | (Progress & { readonly status: "needs-reauth" });
 
-export type RunIncrementalSyncError = StorageError | NotFound | Cancelled | DomainError;
+type RunIncrementalSyncError = StorageError | NotFound | Cancelled | DomainError;
 
 export class RunIncrementalSync {
   constructor(private readonly deps: RunIncrementalSyncDeps) {}

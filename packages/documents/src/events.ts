@@ -3,7 +3,7 @@ import { messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 import { attachmentIdSchema } from "./model/attachment.ts";
 
-export const attachmentSavedEvent = defineEvent(
+const attachmentSavedEvent = defineEvent(
   "AttachmentSaved",
   z.object({ attachmentId: attachmentIdSchema, messageId: messageIdSchema }),
 );

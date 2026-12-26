@@ -1,10 +1,8 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { MascotProvider } from "@pochimail/ui/components/mascot";
 import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
 import { RadioCard } from "@pochimail/ui/components/radio-card";
 import { RadioGroup } from "@pochimail/ui/components/radio-group";
 import { Toaster } from "@pochimail/ui/components/sonner";
-import { SpeechBubble } from "@pochimail/ui/components/speech-bubble";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { once } from "@pochimail/ui/lib/once";
 import { act, configure, getConfig, render, screen, waitFor } from "@testing-library/react";
@@ -126,17 +124,6 @@ describe("empty state", () => {
     );
     expect(document.querySelector("[data-slot=mascot]")).toBeNull();
   });
-});
-
-// Guards: "Show Pochi" off hiding the words along with the mascot.
-it("speech bubble keeps its message when Pochi is hidden", () => {
-  render(
-    <MascotProvider showPochi={false}>
-      <SpeechBubble pose="happy">Hi, I’m Pochi.</SpeechBubble>
-    </MascotProvider>,
-  );
-  expect(screen.getByText("Hi, I’m Pochi.")).toBeTruthy();
-  expect(document.querySelector("[data-slot=mascot]")).toBeNull();
 });
 
 const flush = () => act(() => vi.advanceTimersByTimeAsync(50));

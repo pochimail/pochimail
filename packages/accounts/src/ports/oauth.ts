@@ -14,7 +14,7 @@ export interface AccessToken {
   readonly scopes: readonly string[];
 }
 
-export type OAuthTokenError = AuthExpired | Offline | ProviderError | StorageError;
+type OAuthTokenError = AuthExpired | Offline | ProviderError | StorageError;
 
 export interface OAuthTokenSource {
   token(signal: CancelSignal): AsyncResult<AccessToken, OAuthTokenError>;

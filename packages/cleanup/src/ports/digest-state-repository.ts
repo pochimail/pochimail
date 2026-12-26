@@ -6,7 +6,7 @@ export interface DigestStateReader {
   get(ws: WorkspaceId, accountId: AccountId): AsyncResult<string | null, StorageError>;
   getSequence(ws: WorkspaceId, accountId: AccountId): AsyncResult<number, StorageError>;
 }
-export interface DigestStateWriter {
+interface DigestStateWriter {
   set(
     ws: WorkspaceId,
     accountId: AccountId,

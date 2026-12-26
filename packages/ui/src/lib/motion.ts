@@ -6,7 +6,7 @@ export const MOTION = {
   toastMs: 220,
   switchMs: 180,
   undoMs: 5000,
-  mascotBreathingMs: 4200,
+  mascotBreathingMs: 5200,
   mascotBlinkMs: 5300,
   mascotFoundMs: 620,
   mascotIdleMs: 800,

@@ -15,7 +15,7 @@ export type CleanupMoves =
   | { readonly status: "pending" | "error" | "noAccount" }
   | { readonly status: "ready"; readonly cleanup: Cleanup; readonly accounts: number };
 
-export interface ReadState {
+interface ReadState {
   readonly status: "pending" | "failed" | "settled";
   readonly reading: Reading | null;
   readonly retry: () => void;

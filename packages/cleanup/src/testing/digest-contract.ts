@@ -6,14 +6,14 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { BuildDigest } from "../use-cases/build-digest.ts";
 import { ACCOUNT_1, idOf, live, type Seeder, WS_A } from "./samples.ts";
 
-export interface DigestHarness extends Seeder {
+interface DigestHarness extends Seeder {
   readonly uow: CleanupUnitOfWork;
   readonly clock: Clock & { advance(ms: number): void };
 }
 
 const DAY = 86_400_000;
 
-export const digestChecks: readonly Check<DigestHarness>[] = [
+const digestChecks: readonly Check<DigestHarness>[] = [
   check(
     "a digest after a second sync holds only mail new since the first and flags no unsure guess (guards re-reporting old mail and noisy attention)",
     async (h) => {

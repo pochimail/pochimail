@@ -6,7 +6,7 @@ export const SECRET_FAILURES = [
   "unreachable",
   "failed",
 ] as const;
-export type SecretFailure = (typeof SECRET_FAILURES)[number];
+type SecretFailure = (typeof SECRET_FAILURES)[number];
 
 export class SecretStoreError extends StorageError {
   readonly reason: SecretFailure;

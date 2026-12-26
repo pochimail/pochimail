@@ -13,8 +13,8 @@ const GROUPS = [
 ];
 const STATE_LABEL = { populated: "Populated", scanning: "Reading", empty: "Empty", error: "Error", extreme: "Extreme", done: "Done", motion: "Live", board: "Rules" };
 let gen = 0;
-const read = (k) => { try { return localStorage.getItem("pm-v5-" + k); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem("pm-v5-" + k, v); } catch {} };
+const read = (k) => { try { return localStorage.getItem("pm-design-" + k); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem("pm-design-" + k, v); } catch {} };
 function applyFlags() {
   const h = document.documentElement;
   h.classList.toggle("dark", UI.dark); h.classList.toggle("rm", UI.rm);

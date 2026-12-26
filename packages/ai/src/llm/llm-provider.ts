@@ -15,7 +15,7 @@ import {
   RequestRejected,
 } from "./llm-runtime.ts";
 
-export interface LlmProviderOptions {
+interface LlmProviderOptions {
   runtime: LlmRuntime;
   modelPath: () => Promise<string | undefined>;
   concurrency?: number;
@@ -23,7 +23,7 @@ export interface LlmProviderOptions {
   timeoutMs?: number;
 }
 
-export interface LocalLlm extends JsonLlmProvider {
+interface LocalLlm extends JsonLlmProvider {
   unload(): Promise<boolean>;
 }
 

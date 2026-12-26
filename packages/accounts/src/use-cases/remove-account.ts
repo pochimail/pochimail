@@ -10,19 +10,19 @@ import type { SecretStore } from "../ports/secret-store.ts";
 import type { AccountsUnitOfWork } from "../ports/unit-of-work.ts";
 import { accountSecretKey } from "./connect-account.ts";
 
-export interface RemoveAccountDeps {
+interface RemoveAccountDeps {
   readonly uow: AccountsUnitOfWork;
   readonly secrets: SecretStore;
   readonly revoker: TokenRevoker;
   readonly clock: Clock;
 }
 
-export interface RemoveAccountRequest {
+interface RemoveAccountRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
 }
 
-export interface RemoveAccountOutcome {
+interface RemoveAccountOutcome {
   readonly account: Account;
   readonly remoteRevoked: boolean;
 }

@@ -10,7 +10,7 @@ export const notifyMessageSchema = z.object({
 });
 export type NotifyMessage = z.infer<typeof notifyMessageSchema>;
 
-export const NOTIFICATION_SCREENS = ["overview", "settings"] as const;
+const NOTIFICATION_SCREENS = ["overview", "settings"] as const;
 export const notificationScreenSchema = z.enum(NOTIFICATION_SCREENS);
 export type NotificationScreen = z.infer<typeof notificationScreenSchema>;
 export const openScreenChannel = "notifications:open-screen";

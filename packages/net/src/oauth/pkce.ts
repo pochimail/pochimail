@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-export interface PkcePair {
+interface PkcePair {
   readonly verifier: string;
   readonly challenge: string;
   readonly method: "S256";

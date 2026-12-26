@@ -1,6 +1,6 @@
 import { redactRecord } from "./redaction.ts";
 
-export type LogLevel = "debug" | "info" | "warn" | "error";
+type LogLevel = "debug" | "info" | "warn" | "error";
 
 export type LogRecord = {
   readonly level: LogLevel;

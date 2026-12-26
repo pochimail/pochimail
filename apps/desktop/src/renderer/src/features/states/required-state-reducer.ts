@@ -5,7 +5,7 @@ export type RequiredStateEvent =
   | { type: "SignInCancelled" }
   | { type: "SignInStarted" };
 
-export type RequiredStates = {
+type RequiredStates = {
   readonly offline: boolean;
   readonly rateLimit: { readonly provider: string; readonly resumeAt: number } | null;
   readonly needsReauth: readonly { readonly accountId: string; readonly provider: string }[];

@@ -4,11 +4,11 @@ import { expect } from "vitest";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { makeSuggestion, WS_A } from "./samples.ts";
 
-export interface SuggestionHarness {
+interface SuggestionHarness {
   readonly uow: CleanupUnitOfWork;
 }
 
-export const suggestionRepositoryChecks: readonly Check<SuggestionHarness>[] = [
+const suggestionRepositoryChecks: readonly Check<SuggestionHarness>[] = [
   check(
     "a suggestion round-trips with every field (guards a repository dropping a field)",
     async (h) => {

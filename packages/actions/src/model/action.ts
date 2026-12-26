@@ -24,10 +24,9 @@ export const ACTION_KINDS = [
   "unmark-handled",
   "unsubscribe",
 ] as const;
-export const actionKindSchema = z.enum(ACTION_KINDS);
-export type ActionKind = z.infer<typeof actionKindSchema>;
+const actionKindSchema = z.enum(ACTION_KINDS);
 
-export const commandSchema = z.object({
+const commandSchema = z.object({
   kind: actionKindSchema,
   messageIds: z.array(messageIdSchema).min(1),
   label: z.string().min(1).optional(),
@@ -96,7 +95,7 @@ export const actionLogSchema = z
   });
 export type ActionLog = z.infer<typeof actionLogSchema>;
 
-export interface Sequenced {
+interface Sequenced {
   readonly seq: number;
   readonly entry: ActionLog;
 }

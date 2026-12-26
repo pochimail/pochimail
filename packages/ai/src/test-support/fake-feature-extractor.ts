@@ -1,7 +1,7 @@
 import { EMBEDDING_DIMENSIONS } from "../embeddings/embedder.ts";
 import type { FeatureExtractor } from "../embeddings/feature-extractor.ts";
 
-export interface FakeFeatureExtractor {
+interface FakeFeatureExtractor {
   readonly loader: (modelDir: string) => Promise<FeatureExtractor>;
   readonly calls: string[][];
   readonly stats: { disposed: number };

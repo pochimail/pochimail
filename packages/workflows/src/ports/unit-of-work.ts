@@ -15,7 +15,7 @@ import type { Result } from "@pochimail/kernel/result";
 import type { MailboxTransaction, MailboxUnitOfWork } from "@pochimail/mailbox/ports/unit-of-work";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
 
-export interface OutboxWriter {
+interface OutboxWriter {
   append(entry: OutboxEntry): AsyncResult<void, StorageError>;
 }
 

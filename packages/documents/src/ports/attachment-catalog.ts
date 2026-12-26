@@ -19,7 +19,7 @@ export interface FileCursor {
   readonly partId: string;
 }
 
-export interface CatalogKind {
+interface CatalogKind {
   readonly kind: DocumentKind;
   readonly count: number;
   readonly saved: number;
@@ -40,7 +40,7 @@ export interface OtherTypes {
   readonly lastHide: { readonly at: string; readonly count: number } | null;
 }
 
-export interface MessageFacts {
+interface MessageFacts {
   readonly domain: string | null;
   readonly receivedAt: string;
   readonly mimeType: string | null;

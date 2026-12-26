@@ -3,8 +3,8 @@
 Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow.
 
 ## Direction
-Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi (and, in v5, masthead scenes); data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
-- Planned in v5 ([ADR 0024](adr/0024-v5-identity.md)): thickness means pressable, flat means not; dashed means waiting on you; never a blank area, empty says what comes next.
+Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi and masthead scenes; data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
+- Thickness means pressable, flat means not; dashed means waiting on you; never a blank area, empty says what comes next ([ADR 0024](adr/0024-v5-identity.md)).
 - Ledgers (rows, dotted leaders, tabular numbers), never stat tiles. Containers only where content needs one (list blocks).
 - **Catch what matters**: people waiting on you, deadlines, things to remember. Old conversations never count.
 - **Clean up**: a few moves, biggest first ([ADR 0023](adr/0023-cleanup-one-page-by-action.md)). Space freed by deleting is shown apart from email you can archive ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
@@ -29,7 +29,7 @@ Resizable, minimum 720×560. One markup, restyled by width.
 - Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 
 ## Components
-shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, speech bubble, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar), scan status line, scan progress, Pochi presence, document glyph, masthead, next up (What comes next), stamp tag, icon ([ADR 0024](adr/0024-v5-identity.md)). Only these exist; screen pieces live in the app.
+shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar), scan status line, scan progress, Pochi presence, document glyph, masthead, next up (What comes next), stamp tag, icon ([ADR 0024](adr/0024-v5-identity.md)). Only these exist; screen pieces live in the app.
 Every component stays clear from 15 to 100,000+ emails, 1 to 60+ senders, 0 to 500 documents: long lists load in pages; extremes have stories.
 Data views are plain SVG with a hidden table; new components take children or formatted strings, never a locale ([ADR 0020](adr/0020-data-views-status-line-presence-glyph.md)).
 Text field: muted label above, 44px high, 10px radius, 1px border; focus is a 2px primary ring.

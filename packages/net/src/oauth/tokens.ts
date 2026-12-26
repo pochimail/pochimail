@@ -11,9 +11,9 @@ import type {
 import { clientCredentialsFrom, type OAuthProviderConfig } from "./providers.ts";
 import { expiresAtFrom, parseTokenResponse, scopeList } from "./token-response.ts";
 
-export const TOKEN_EXPIRY_SKEW_MS = 60_000;
+const TOKEN_EXPIRY_SKEW_MS = 60_000;
 
-export interface AccessTokenSourceOptions {
+interface AccessTokenSourceOptions {
   readonly config: OAuthProviderConfig;
   readonly clientId: string;
   readonly env: Readonly<Record<string, string | undefined>>;

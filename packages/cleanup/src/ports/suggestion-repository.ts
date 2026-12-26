@@ -7,7 +7,7 @@ export interface SuggestionReader {
   get(ws: WorkspaceId, id: SuggestionId): AsyncResult<Suggestion, StorageError | NotFound>;
   listPending(ws: WorkspaceId, page: PageRequest): AsyncResult<Page<Suggestion>, StorageError>;
 }
-export interface SuggestionWriter {
+interface SuggestionWriter {
   save(suggestion: Suggestion): AsyncResult<void, StorageError>;
 }
 export type SuggestionRepository = SuggestionReader & SuggestionWriter;

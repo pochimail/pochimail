@@ -1,8 +1,8 @@
 export type GateName = "typecheck" | "lint" | "test" | "build" | "knip" | "eval";
 
-export const allowedEmpty: ReadonlySet<GateName> = new Set<GateName>();
+const allowedEmpty: ReadonlySet<GateName> = new Set<GateName>();
 
-export type GateResult = { gate: GateName; count: number; ok: boolean };
+type GateResult = { gate: GateName; count: number; ok: boolean };
 
 type DryRun = { tasks?: ReadonlyArray<{ taskId?: string; command?: string }> };
 

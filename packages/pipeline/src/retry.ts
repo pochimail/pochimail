@@ -22,7 +22,7 @@ export function retryDelayMs(attempt: number, policy: RetryPolicy, random: () =>
   return Math.round(ceiling / 2 + (ceiling / 2) * r);
 }
 
-export interface NackDeps {
+interface NackDeps {
   readonly clock: Clock;
   readonly random: () => number;
   readonly policy?: RetryPolicy;

@@ -14,7 +14,7 @@ import {
 } from "@pochimail/classification/rules/rules-classifier";
 import type { ModelHostEngine } from "./serve.ts";
 
-export interface ModelPaths {
+interface ModelPaths {
   readonly llmModel: string | undefined | (() => string | undefined);
   readonly embeddingModelDir: string | undefined | (() => string | undefined);
 }

@@ -6,7 +6,7 @@ import { recommendationKindSchema, suggestionIdSchema } from "./model/suggestion
 
 const count = z.number().int().nonnegative();
 
-export const suggestionCreatedEvent = defineEvent(
+const suggestionCreatedEvent = defineEvent(
   "SuggestionCreated",
   z.object({
     suggestionId: suggestionIdSchema,
@@ -15,7 +15,7 @@ export const suggestionCreatedEvent = defineEvent(
     messageCount: count,
   }),
 );
-export const suggestionApprovedEvent = defineEvent(
+const suggestionApprovedEvent = defineEvent(
   "SuggestionApproved",
   z.object({ suggestionId: suggestionIdSchema }),
 );

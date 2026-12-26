@@ -10,7 +10,7 @@ const tokenResponseSchema = z.object({
   id_token: z.string().min(1).optional(),
   error: z.string().optional(),
 });
-export type TokenResponse = z.infer<typeof tokenResponseSchema>;
+type TokenResponse = z.infer<typeof tokenResponseSchema>;
 
 export const parseTokenResponse = (body: string): TokenResponse | null => {
   const parsed = tokenResponseSchema.safeParse(parseJsonObject(body));

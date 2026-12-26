@@ -1,6 +1,6 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 
-export type DayGroup = "today" | "yesterday" | { readonly date: Date };
+type DayGroup = "today" | "yesterday" | { readonly date: Date };
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&

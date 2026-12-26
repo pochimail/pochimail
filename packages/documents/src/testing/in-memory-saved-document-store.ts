@@ -4,7 +4,7 @@ import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import { documentId, type SavedDocument } from "../model/saved-document.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 
-export interface InMemorySavedDocumentStore extends SavedDocumentStore {
+interface InMemorySavedDocumentStore extends SavedDocumentStore {
   readonly faults: Faults<StorageError>;
 }
 

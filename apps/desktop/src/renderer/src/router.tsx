@@ -32,7 +32,7 @@ import type { ActivityShow } from "./lib/query/activity-query.ts";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
 import { WhatsNewProvider } from "./lib/whats-new-context.tsx";
 
-export type RouterContext = {
+type RouterContext = {
   getWorkerClient(): Promise<RpcClient>;
 };
 

@@ -7,7 +7,7 @@ export interface AccountReader {
   get(ws: WorkspaceId, id: AccountId): AsyncResult<Account, StorageError | NotFound>;
   list(ws: WorkspaceId): AsyncResult<readonly Account[], StorageError>;
 }
-export interface AccountWriter {
+interface AccountWriter {
   save(account: Account): AsyncResult<void, StorageError>;
   remove(ws: WorkspaceId, id: AccountId): AsyncResult<void, StorageError>;
 }

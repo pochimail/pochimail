@@ -23,19 +23,19 @@ export type SyncResult =
   | { readonly status: "offline" }
   | { readonly status: "failed" };
 
-export interface SyncStatus {
+interface SyncStatus {
   readonly accountId: AccountId;
   readonly running: boolean;
   readonly last: { readonly result: SyncResult; readonly at: string } | null;
 }
 
-export type SyncListener = (change: {
+type SyncListener = (change: {
   readonly accountId: AccountId;
   readonly running: boolean;
   readonly result?: SyncResult;
 }) => void;
 
-export interface SyncRunnerDeps {
+interface SyncRunnerDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;

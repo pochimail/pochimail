@@ -22,7 +22,7 @@ export const savedDocument = (over: Partial<SavedDocument> = {}): SavedDocument 
   ...over,
 });
 
-export const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
+const savedDocumentStoreChecks: readonly Check<SavedDocumentStore>[] = [
   check(
     "a saved document is found by its hash and listed as saved (guards a lost save)",
     async (store) => {
