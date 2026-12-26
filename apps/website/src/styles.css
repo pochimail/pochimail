@@ -34,6 +34,7 @@ main {
 /* the header carries its own strip of wall, so it can wrap without covering the words below */
 .top {
   position: relative;
+  z-index: 30;
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
@@ -49,17 +50,17 @@ main {
 :lang(ja) :is(p, strong) {
   word-break: auto-phrase;
 }
-.top nav {
+.top .menus {
   display: flex;
   align-items: center;
+  gap: 20px;
   margin-left: auto;
 }
-.top nav.languages {
-  margin-left: 0;
-  font-size: var(--text-caption);
-  color: var(--muted-foreground);
+.top .links {
+  display: flex;
+  align-items: center;
 }
-.top nav :is(a, button) {
+.top .links :is(a, button) {
   display: flex;
   align-items: center;
   min-width: 36px;
@@ -68,10 +69,10 @@ main {
   padding: 0 11px;
   border-radius: 999px;
 }
-.top nav :is(a, button):hover {
+.top .links :is(a, button):hover {
   background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
-.top nav [aria-current] {
+.top .links [aria-current] {
   color: var(--foreground);
   font-weight: 700;
 }
@@ -187,18 +188,14 @@ footer {
     column-gap: 8px;
     padding-inline: 14px;
   }
-  .top nav :is(a, button) {
+  .top .menus {
+    gap: 6px;
+  }
+  .top .links :is(a, button) {
     padding-inline: 6px;
   }
   .logo img {
     height: 22px;
-  }
-  .top nav.languages {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .top nav.languages a {
-    min-height: 28px;
   }
   .get {
     margin-top: 10px;

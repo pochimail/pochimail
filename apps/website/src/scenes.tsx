@@ -1,3 +1,4 @@
+import { Deckle } from "@pochimail/ui/components/masthead";
 import {
   Envelope,
   Folder,
@@ -39,20 +40,12 @@ export function Paint({ tone }: { readonly tone: "wall" | "far" }) {
   );
 }
 
-/* the masthead's torn paper edge, same points as the app draws */
-const DECKLE = Array.from(
-  { length: Math.floor(1200 / 14) + 1 },
-  (_, i) => `L${i * 14},${(5 + ((i * 37) % 7) * 0.8).toFixed(1)}`,
-).join(" ");
-
 export function Wall({ children }: { readonly children: ReactNode }) {
   return (
     <div className="wall">
       <Paint tone="wall" />
       {children}
-      <svg aria-hidden="true" className="deckle" viewBox="0 0 1200 14" preserveAspectRatio="none">
-        <path d={`M0,14 L0,7 ${DECKLE} L1200,14 Z`} fill="currentColor" />
-      </svg>
+      <Deckle className="-mb-px" />
     </div>
   );
 }
