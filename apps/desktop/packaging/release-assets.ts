@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 
 export const RELEASE_ASSETS = {
   mac: ["Pochimail-mac-universal.dmg"],
@@ -11,6 +12,9 @@ export const RELEASE_ASSETS = {
 } as const;
 
 export type ReleaseOs = keyof typeof RELEASE_ASSETS;
+
+export const signingRecordOf = (releaseDir: string, os: keyof SigningModes): string =>
+  join(releaseDir, `signing-${os}.txt`);
 
 export const releaseOsOf = (platform: string): ReleaseOs => {
   const os = ({ darwin: "mac", win32: "windows", linux: "linux" } as const)[
@@ -40,6 +44,14 @@ export const checksumFile = (entries: readonly { name: string; hash: string }[])
 
 export type SigningModes = Readonly<Record<"mac" | "windows", string>>;
 
+const UNSIGNED = {
+  mac: {
+    name: "macOS",
+    open: "Open the app once, then choose Open Anyway in System Settings → Privacy & Security.",
+  },
+  windows: { name: "Windows", open: "In the SmartScreen warning, choose More info → Run anyway." },
+} as const;
+
 export const releaseNotes = (version: string, modes: SigningModes): string => {
   const unsigned = (["mac", "windows"] as const).filter((os) => modes[os] !== "signed");
   const names = (os: "mac" | "windows"): string => RELEASE_ASSETS[os].join(", ");
@@ -47,7 +59,8 @@ export const releaseNotes = (version: string, modes: SigningModes): string => {
   if (unsigned.length === 0) lines.push("All macOS and Windows installers are code-signed.");
   else {
     lines.push("**These builds are not code-signed.** Your OS will warn before the first launch.");
-    for (const os of unsigned) lines.push(`- ${os === "mac" ? "macOS" : "Windows"}: ${names(os)}`);
+    for (const os of unsigned)
+      lines.push(`- ${UNSIGNED[os].name}: ${names(os)}. ${UNSIGNED[os].open}`);
   }
   lines.push(
     "- Linux builds are never signed.",

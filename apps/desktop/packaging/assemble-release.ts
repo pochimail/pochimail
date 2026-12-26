@@ -6,8 +6,8 @@ import {
   latestJson,
   releaseNotes,
   sha256,
+  signingRecordOf,
 } from "./release-assets.ts";
-import { signingRecordOf } from "./signing-mode.ts";
 
 export const assembleRelease = (dir: string, version: string): void => {
   const missing = allReleaseAssets().filter((name) => !existsSync(join(dir, name)));
