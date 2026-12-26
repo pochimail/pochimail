@@ -1,6 +1,7 @@
 export const MOTION = {
   pressMs: 150,
   panelMs: 220,
+  screenMs: 220,
   sheetMs: 250,
   progressMs: 600,
   toastMs: 220,

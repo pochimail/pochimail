@@ -80,6 +80,22 @@ export const SheetArrives: Story = {
   ),
 };
 
+export const ScreenToScreen: Story = {
+  render: () => {
+    const [screen, setScreen] = useState(1);
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <div key={screen} className="animate-screen-in font-display text-2xl">
+          Screen {screen}
+        </div>
+        <Button size="sm" onClick={() => setScreen((s) => s + 1)}>
+          Next
+        </Button>
+      </div>
+    );
+  },
+};
+
 export const ChoicesRespond: Story = {
   render: () => (
     <div className="flex items-center gap-6">

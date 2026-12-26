@@ -21,6 +21,7 @@ describe("motion catalog timings", () => {
     expect(table).toEqual({
       press: MOTION.pressMs,
       panel: MOTION.panelMs,
+      screen: MOTION.screenMs,
       sheet: MOTION.sheetMs,
       progress: MOTION.progressMs,
       toast: MOTION.toastMs,
@@ -59,6 +60,7 @@ describe("motion catalog timings", () => {
       new RegExp(
         `--animate-${name}: [\\w-]+ (\\d+)ms ${MOTION_EASE.replace(/[()]/g, "\\$&")}`,
       ).exec(css)?.[1];
+    expect(Number(anim("screen-in"))).toBe(MOTION.screenMs);
     expect(Number(anim("sheet-in"))).toBe(MOTION.sheetMs);
     expect(Number(anim("sheet-scrim-in"))).toBe(MOTION.sheetMs);
     expect(Number(anim("pochi-found"))).toBe(MOTION.mascotFoundMs);
@@ -152,11 +154,12 @@ describe("motion catalog timings", () => {
   const norm = (x: string) =>
     x.replace(/:root\[data-animations="off"\]\s*/g, "").replace(/\s+/g, " ");
 
-  // Guards: reduced motion or Animations off still moving things: the slide distance must be 0, only opacity/colors transition, over the 200 ms cross-fade.
+  // Guards: reduced motion or Animations off still moving things: slide distances must be 0, only opacity/colors transition, over the 200 ms cross-fade.
   it.each([
     ["prefers-reduced-motion", media],
     ["Animations off", attr],
   ])("%s removes transforms and leaves an opacity cross-fade", (_n, block) => {
+    expect(block).toContain("--motion-screen-from: 0px");
     expect(block).toContain("--motion-sheet-from: 0px");
     expect(block).toContain("[data-sonner-toast]");
     expect(block).toMatch(/transition-property: opacity,/);

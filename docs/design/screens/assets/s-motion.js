@@ -1,5 +1,5 @@
 {
-  const M = { press: 150, panel: 220, sheet: 250, progress: 600, toast: 220, undo: 5000, hop: 1200, look: 700, back: 900, pose: 240 };
+  const M = { press: 150, panel: 220, screen: 220, sheet: 250, progress: 600, toast: 220, undo: 5000, hop: 1200, look: 700, back: 900, pose: 240 };
   const pa = (root) => pochiApi(root.querySelector(".pochi[data-pochi='m']"));
   const setText = async (el, html) => { el.style.opacity = 0; await wait(UI.rm ? 200 : 200); el.innerHTML = html; el.style.opacity = 1; };
 
@@ -71,6 +71,7 @@
     const main = root.querySelector(".main");
     while (alive()) {
       main.querySelectorAll(".scrim,.sheet").forEach((n) => n.remove());
+      const next = root.querySelector("[data-screen]"); next.style.transition = "none"; next.style.opacity = 0; next.style.transform = `translateX(${UI.rm ? 0 : 16}px)`; void next.offsetWidth; next.style.transition = `opacity ${M.screen}ms var(--ease-out), transform ${M.screen}ms var(--ease-out)`; next.style.opacity = 1; next.style.transform = "none";
       await wait(1500); if (!alive()) return;
       main.insertAdjacentHTML("beforeend", `<div class="scrim" style="opacity:0;transition:opacity ${M.sheet}ms"></div><div class="sheet" style="transform:translateX(${UI.rm ? 0 : 40}px);opacity:0;transition:transform ${M.sheet}ms var(--ease-out), opacity ${M.sheet}ms"><div class="row" style="justify-content:space-between"><h2 style="font:450 24px/1.2 var(--font-display)">Waiting on you</h2><span class="btn sm icon ghost">${ICON.x}</span></div><p class="cap" style="margin-top:12px">Oldest first. Each opens a search for exactly these emails.</p><div style="margin-top:14px">${["cedar-works.example", "example.com"].map((d) => `<div class="wr"><span class="mono">${d.slice(0, 2).toUpperCase()}</span><b class="ell">${d}</b><span class="age">2 days</span><span class="btn sm icon">${ICON.ext}</span></div>`).join("")}</div></div>`);
       const s = main.querySelector(".sheet"); const sc = main.querySelector(".scrim"); void s.offsetWidth; s.style.transform = "none"; s.style.opacity = 1; sc.style.opacity = 1;
@@ -114,7 +115,7 @@
   screen("motion", "A check: start, progress, what’s new", "motion", check, { play: checkPlay, note: "Status swaps (200 ms); Pochi puts glasses on; the one sidebar bar glides (600 ms); findings and figures appear in place; done: Pochi hops once (1.2 s)." + NOTE_RM });
   screen("motion", "Confirm, act, Undo", "motion", fold, { play: foldPlay, note: "Nothing moves on press; the impact card rises (220 ms) and Pochi leans toward it (700 ms spring); the move leaves the list at once; the toast rises (220 ms) with Undo for 5 s." + NOTE_RM });
   screen("motion", "Pochi’s states", "motion", states, { play: statesPlay, note: "Every change is a transition between rows of one pose table: layers fade (240 ms), eyes and hands move (500–600 ms), the flap folds (420 ms). Loops: breathing, blink, reading sway, sleepy breath." + NOTE_RM });
-  screen("motion", "Sheet and toast", "motion", nav2, { play: nav2Play, note: "Scrim fades and the sheet slides in (250 ms); no stamp, overshoot or rotation." + NOTE_RM });
+  screen("motion", "Screen, sheet and toast", "motion", nav2, { play: nav2Play, note: "A new screen fades in and slides 16 px (220 ms). Scrim fades and the sheet slides in (250 ms); no stamp, overshoot or rotation." + NOTE_RM });
   screen("motion", "Setup steps", "motion", setup, { play: setupPlay, note: "Pochi reads while the browser sign-in runs, hops when it lands, the step changes in place." + NOTE_RM });
   screen("motion", "Working on documents", "motion", docs, { play: docsPlay, note: "The docs pose: the flap folds open and a letter with a paperclip rises (520 ms). Real progress stays in the sidebar bar." + NOTE_RM });
 }

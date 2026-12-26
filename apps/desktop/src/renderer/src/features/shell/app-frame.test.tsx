@@ -426,3 +426,21 @@ describe("app frame", () => {
     await waitFor(() => expect(setWindowTheme).toHaveBeenLastCalledWith("dark"));
   });
 });
+
+describe("screen transition", () => {
+  const screenLayer = () => document.querySelector('[data-slot="sidebar-inset"]')?.lastElementChild;
+
+  // Guards: a route change that swaps screens without replaying the transition.
+  it("replays on a route change while the sidebar and its Pochi stay", async () => {
+    setup();
+    const nav = await sidebar();
+    const mascot = await brandMascot();
+    const before = screenLayer();
+    expect(before?.className).toContain("animate-screen-in");
+
+    await userEvent.click(nav.getByRole("link", { name: /^Documents/ }));
+    await waitFor(() => expect(screenLayer()).not.toBe(before));
+    expect(screenLayer()?.className).toContain("animate-screen-in");
+    expect(await brandMascot()).toBe(mascot);
+  });
+});

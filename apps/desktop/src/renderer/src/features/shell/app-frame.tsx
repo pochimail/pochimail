@@ -117,7 +117,9 @@ export function AppFrame() {
         </Sidebar>
         <SidebarInset ref={screen}>
           {pathname !== "/overview" && <ScanNotice accountIds={accountIds} />}
-          <Outlet />
+          <div key={pathname} className="animate-screen-in fill-mode-backwards">
+            <Outlet />
+          </div>
         </SidebarInset>
       </SidebarLayout>
       <WhatsNewToast />

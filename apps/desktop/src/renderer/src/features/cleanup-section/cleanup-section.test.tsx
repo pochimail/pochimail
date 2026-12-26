@@ -234,6 +234,8 @@ describe("a cleanup section", () => {
     expect((await pick("Sender sure1")).getAttribute("aria-pressed")).toBe("true");
     expect((await pick("Sender call")).getAttribute("aria-pressed")).toBe("false");
     const bar = await screen.findByRole("region", { name: "Your plan" });
+    // Guards: the confirm bar popping in with no fade.
+    expect(bar.className).toContain("fade-in-0");
     expect(
       within(bar).getByRole("heading", { name: "Move 20 emails from 2 senders to the Trash" }),
     ).toBeTruthy();

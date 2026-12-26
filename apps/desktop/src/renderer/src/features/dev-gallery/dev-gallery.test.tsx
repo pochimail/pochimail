@@ -64,6 +64,7 @@ const momentEntry: Record<string, string> = {
   "Pochi present": "PochiPresent",
   "Pochi idle flourish": "PochiIdleFlourish",
   "Pochi finds something": "PochiFindsSomething",
+  "Screen to screen": "ScreenToScreen",
   "Sheet arrives": "SheetArrives",
   "Panels and menus": "SheetArrives",
   Switch: "ChoicesRespond",

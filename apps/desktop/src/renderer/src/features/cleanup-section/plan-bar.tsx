@@ -156,7 +156,7 @@ export function PlanBar({
     <section
       ref={lift}
       aria-label={t("section.plan.label")}
-      className="sticky bottom-4 z-10 flex flex-col gap-2.5 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow)"
+      className="sticky bottom-4 z-10 flex animate-in flex-col gap-2.5 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow) duration-(--duration-panel) ease-(--ease-out) fade-in-0"
     >
       <h2
         className="m-0 text-section font-semibold text-balance"
