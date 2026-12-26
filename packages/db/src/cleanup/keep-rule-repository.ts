@@ -27,6 +27,15 @@ export function createKeepRuleRepository(db: Database): KeepRuleRepository {
           senderHash,
         ).map(ruleOf),
       ),
+    remove: async (ws, account, senderHash) =>
+      guard(() => {
+        run(
+          "DELETE FROM keep_rule WHERE workspace_id = ? AND account_id = ? AND sender_hash = ?",
+          ws,
+          account,
+          senderHash,
+        );
+      }),
     save: async (rule) =>
       guard(() => {
         const v = keepRuleSchema.parse(rule);

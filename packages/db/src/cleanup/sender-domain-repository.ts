@@ -18,6 +18,16 @@ export function createSenderDomainRepository(db: Database): SenderDomainReposito
             ).map((r) => [String(r.sender_hash), String(r.domain)] as const),
           ),
       ),
+    hashesOf: async (ws, accountId, domain) =>
+      guard(() =>
+        all(
+          `SELECT sender_hash FROM sender_domain
+           WHERE workspace_id = ? AND account_id = ? AND domain = ?`,
+          ws,
+          accountId,
+          domain,
+        ).map((r) => String(r.sender_hash)),
+      ),
     record: async (ws, accountId, entries) =>
       guard(() => {
         for (const { senderHash, domain } of entries)

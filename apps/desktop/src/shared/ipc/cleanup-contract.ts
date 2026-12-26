@@ -171,6 +171,10 @@ export const cleanupMutations = {
     }),
     output: z.object({ kept: count }),
   },
+  "cleanup.unkeep": {
+    input: z.object({ accountId, senderKey: z.string().min(3).max(400) }),
+    output: z.void(),
+  },
   "cleanup.retype": {
     input: z.object({
       accountId,

@@ -24,7 +24,7 @@ export interface CleanupUnitOfWork {
     readonly suggestions: SuggestionReader;
     readonly digestState: DigestStateReader;
     readonly keepRules: Pick<KeepRuleRepository, "list">;
-    readonly senderDomains: Pick<SenderDomainRepository, "of">;
+    readonly senderDomains: Pick<SenderDomainRepository, "of" | "hashesOf">;
   };
   run<T, E>(
     work: (tx: CleanupTransaction) => Promise<Result<T, E>>,

@@ -279,6 +279,19 @@ describe("Pochi asks and the user presses, over IPC", () => {
     expect(h.posts).toEqual([]);
   });
 
+  it("asks about a sender again once Keep is removed from it", async () => {
+    const h = await world();
+    const question = await h.ask();
+    await h.client.call("cleanup.keep", {
+      accountId: h.accountId,
+      messageIds: [question?.messageId ?? ""],
+    });
+
+    await h.client.call("cleanup.unkeep", { accountId: h.accountId, senderKey: "d:news.test" });
+
+    expect(await h.ask()).toMatchObject({ domain: "news.test", emails: MAILS });
+  });
+
   it("after a press and an undo, neither asks again nor archives the same mail again", async () => {
     const h = await world(false);
     const { batchId = "" } = await h.press();

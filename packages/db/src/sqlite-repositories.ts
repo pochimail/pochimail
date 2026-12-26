@@ -97,7 +97,7 @@ export function createSqliteRepositories(
   const cursors = { get: lift(core.cursors.get) };
   const signals = { listForMessages: lift(core.signals.listForMessages) };
   const keepRules = { list: core.keepRules.list };
-  const senderDomains = { of: core.senderDomains.of };
+  const senderDomains = { of: core.senderDomains.of, hashesOf: core.senderDomains.hashesOf };
   const digestState = {
     get: lift(core.digestState.get),
     getSequence: lift(core.digestState.getSequence),

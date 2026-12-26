@@ -895,6 +895,30 @@ describe("a cleanup section", () => {
     expect(name.getAttribute("aria-current")).toBe("true");
   });
 
+  // Guards: a Keep the person cannot take back, or a button that offers it for a sender that is not kept.
+  it("removes Keep from an open kept sender, and offers it on no other", async () => {
+    const user = userEvent.setup();
+    const unkept: InputOf<"cleanup.unkeep">[] = [];
+    setup("/type/promotion", {
+      "review.senders": ({ confidence }) => {
+        const items = confidence === "call" ? [row("call", { kept: true })] : GROUPS.sure;
+        return { total: 10, items, nextCursor: null, asOf: NOW_ISO };
+      },
+      "cleanup.unkeep": (input) => {
+        unkept.push(input);
+        return undefined;
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Sender sure1" }));
+    expect(screen.queryByRole("button", { name: "Stop keeping" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Sender call" }));
+
+    await user.click(await screen.findByRole("button", { name: "Stop keeping" }));
+
+    expect(await screen.findByText("Sender call is no longer kept.")).toBeTruthy();
+    expect(unkept).toEqual([{ accountId: "a1", senderKey: "d:call.example" }]);
+  });
+
   // Guards: a sender still open after the person moved to another section.
   it("closes the open sender when another section opens", async () => {
     const user = userEvent.setup();

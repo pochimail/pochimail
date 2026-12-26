@@ -8,6 +8,7 @@ import type { MoveToType } from "@pochimail/classification/use-cases/move-to-typ
 import type { RecordCorrection } from "@pochimail/classification/use-cases/record-correction";
 import { KeepSender } from "@pochimail/cleanup/use-cases/keep-sender";
 import type { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
+import { UnkeepSender } from "@pochimail/cleanup/use-cases/unkeep-sender";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
@@ -206,6 +207,10 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       const keep = new KeepSender({ uow, clock: deps.clock });
       for (const hash of hashes) unwrapOrThrow(await keep.execute(workspaceId, account, hash));
       return { kept: hashes.size };
+    },
+    "cleanup.unkeep": async ({ accountId, senderKey }) => {
+      const account = unwrapOrThrow(AccountId(accountId));
+      unwrapOrThrow(await new UnkeepSender({ uow }).execute(workspaceId, account, senderKey));
     },
     "cleanup.retype": async (input) => {
       if (deps.move === undefined) throw new Error("Moving to another type is not available");

@@ -18,6 +18,12 @@ export function createInMemoryKeepRuleRepository(): KeepRuleRepository {
           )
           .sort(byRuleType),
       ),
+    remove: async (ws, accountId, senderHash) => {
+      for (const [id, r] of rows)
+        if (r.workspaceId === ws && r.accountId === accountId && r.senderHash === senderHash)
+          rows.delete(id);
+      return ok(undefined);
+    },
     save: async (rule) => {
       rows.set(key(rule), rule);
       return ok(undefined);

@@ -106,5 +106,18 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
     onSettled: refresh,
   });
 
-  return { move, label };
+  const unkeep = useMutation({
+    mutationKey: MOVE_KEY,
+    mutationFn: async ({ row }: { row: SectionRow; name: string }) => {
+      await client.call("cleanup.unkeep", { accountId: row.accountId, senderKey: row.senderKey });
+      onLeft(row);
+    },
+    onSuccess: (_, { name }) => toast(t("section.panel.unkept", { name })),
+    onError: (error) => {
+      logFailure("cleanup.unkeep", error);
+      toast.error(t("review.failed"));
+    },
+    onSettled: refresh,
+  });
+  return { move, label, unkeep };
 }

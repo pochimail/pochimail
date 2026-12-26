@@ -6,10 +6,12 @@ import { toast } from "@pochimail/ui/components/sonner";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
+import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { SenderMore } from "./sender-more.tsx";
 import { useRowNames } from "./sender-names.ts";
+import { useSenderActions } from "./use-sender-actions.ts";
 import { WeeklyChart } from "./weekly-chart.tsx";
 
 const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash"];
@@ -56,6 +58,8 @@ function SenderPanel({
   readonly t: T;
 }) {
   const [accepted, setAccepted] = useState(false);
+  const { unkeep } = useSenderActions(type, onLeft);
+  const busy = useMoving();
   const confirmed =
     row.confidence !== "protected" || accepted || (decision !== null && decision !== "keep");
   const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
@@ -117,6 +121,17 @@ function SenderPanel({
             {t("section.protected.pick")}
           </Button>
         </div>
+      )}
+      {row.kept && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="self-start"
+          disabled={busy}
+          onClick={() => unkeep.mutate({ row, name })}
+        >
+          {t("section.panel.unkeep")}
+        </Button>
       )}
       {gmailAccount !== undefined && domain !== null && (
         <Button

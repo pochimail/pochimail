@@ -2,6 +2,8 @@ export const sectionPlanMessages = {
   en: {
     "section.panel.close": { text: "Close", params: [] },
     "section.panel.decide": { text: "What to do with this sender", params: [] },
+    "section.panel.unkeep": { text: "Stop keeping", params: [] },
+    "section.panel.unkept": { text: "{name} is no longer kept.", params: ["name"] },
     "section.panel.gmail": { text: "Open in Gmail", params: [] },
     "section.panel.gmailFailed": { text: "I couldn’t open Gmail.", params: [] },
     "section.panel.weekly": { text: "Emails per week, last 6 months", params: [] },
@@ -59,6 +61,8 @@ export const sectionPlanMessages = {
   fr: {
     "section.panel.close": { text: "Fermer", params: [] },
     "section.panel.decide": { text: "Que faire de cet expéditeur", params: [] },
+    "section.panel.unkeep": { text: "Ne plus conserver", params: [] },
+    "section.panel.unkept": { text: "{name} n’est plus conservé.", params: ["name"] },
     "section.panel.gmail": { text: "Ouvrir dans Gmail", params: [] },
     "section.panel.gmailFailed": { text: "Je n’ai pas pu ouvrir Gmail.", params: [] },
     "section.panel.weekly": { text: "E-mails par semaine sur 6 mois", params: [] },
@@ -119,6 +123,8 @@ export const sectionPlanMessages = {
   ja: {
     "section.panel.close": { text: "閉じる", params: [] },
     "section.panel.decide": { text: "この送信元の扱い", params: [] },
+    "section.panel.unkeep": { text: "「残す」を解除", params: [] },
+    "section.panel.unkept": { text: "{name} の「残す」を解除しました。", params: ["name"] },
     "section.panel.gmail": { text: "Gmailで開く", params: [] },
     "section.panel.gmailFailed": { text: "Gmailを開けませんでした。", params: [] },
     "section.panel.weekly": { text: "週ごとのメール数（過去6か月）", params: [] },

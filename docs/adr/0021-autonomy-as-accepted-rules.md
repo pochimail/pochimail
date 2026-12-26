@@ -9,7 +9,7 @@ Setup asked how much Pochi may do before the user had seen anything. A rule per 
 - **No global mode.** Pochi proposes suggestions over time, for email and documents. Each gets Accept, Later or Never; Never is remembered.
 - **Autopilot is the accepted senders.** Pochi asks before unsubscribing from a sender; that answer covers one sender address in one account.
 - **Archive only, and only when needed.** A sender with no one-click unsubscribe, or whose request failed: their mail received since the answer is archived. An unsubscribed sender who sends an email more than 5 days after it: everything since the answer is archived, and each later one. Never a second request.
-- **Limits.** Never trash or delete. 500 emails per sender per run. Personal, protected, unsure (below 0.6) or kept email is never touched ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)). What the user undoes is not redone. Stop removes the sender, keeps it (never asked again) and drops a move still queued.
+- **Limits.** Never trash or delete. 500 emails per sender per run. Personal, protected, unsure (below 0.6) or kept email is never touched ([ADR 0012](0012-delete-moves-to-trash-with-approval.md)). What the user undoes is not redone. Stop removes the sender, keeps it (removable in Clean up) and drops a move still queued.
 - **Visible.** Activity lists the senders being archived and why. An unsubscribed sender that still writes shows on Overview for 7 days.
 - **Otherwise the user confirms.** Pochi never pre-picks protected email; picking it by hand needs an explicit confirmation.
 - **Cleanup lists** cover alerts, newsletters and promotions. People waiting go into Pochi's plan, documents into Documents.

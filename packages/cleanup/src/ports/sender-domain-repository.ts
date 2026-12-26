@@ -13,6 +13,11 @@ export interface SenderDomainRepository {
     accountId: AccountId,
     senderHashes: readonly string[],
   ): AsyncResult<ReadonlyMap<string, string>, StorageError>;
+  hashesOf(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    domain: string,
+  ): AsyncResult<readonly string[], StorageError>;
   record(
     ws: WorkspaceId,
     accountId: AccountId,

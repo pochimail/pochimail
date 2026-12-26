@@ -38,6 +38,8 @@ import { classificationSeeder, cleanupSeeder } from "./test-support/seeders.ts";
 const sqliteKeepRules = (h: ReturnType<typeof harness>): KeepRuleRepository => ({
   list: (ws, account, hash) => h.uow.run((tx) => tx.repositories.keepRules.list(ws, account, hash)),
   save: (rule) => h.uow.run((tx) => tx.repositories.keepRules.save(rule)),
+  remove: (ws, account, hash) =>
+    h.uow.run((tx) => tx.repositories.keepRules.remove(ws, account, hash)),
 });
 keepRuleRepositoryContract(createInMemoryKeepRuleRepository);
 keepRuleRepositoryContract(() => sqliteKeepRules(harness()));

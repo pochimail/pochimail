@@ -175,7 +175,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
         return ok({ items, nextCursor: end < rows.length ? String(end) : null });
       },
     },
-    senderDomains: { of: async () => ok(new Map()) },
+    senderDomains: { of: async () => ok(new Map()), hashesOf: async () => ok([]) },
     keepRules: {
       list: async (ws, accountId, senderHash) =>
         ok(
@@ -210,6 +210,16 @@ export function createInMemoryCleanup(): InMemoryCleanup {
           senderDomains: { ...r.senderDomains, record: async () => ok(undefined) },
           keepRules: {
             ...r.keepRules,
+            remove: async (ws, accountId, senderHash) => {
+              for (const [id, rule] of draft.keepRules)
+                if (
+                  rule.workspaceId === ws &&
+                  rule.accountId === accountId &&
+                  rule.senderHash === senderHash
+                )
+                  draft.keepRules.delete(id);
+              return ok(undefined);
+            },
             save: async (rule) => {
               draft.keepRules.set(
                 `${rule.workspaceId}/${rule.accountId}/${rule.senderHash}/${rule.ruleType}`,

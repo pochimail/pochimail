@@ -34,4 +34,19 @@ export const senderChecks: readonly Check<UnitOfWorkHarness>[] = [
     expect(await read(WS_A, "acc-other", PRESSED)).toEqual([]);
     expect(await read(WS_B, ACCOUNT_1, PRESSED)).toEqual([]);
   }),
+  // Guards: removing Keep from a company that leaves one of its addresses kept.
+  check("hashesOf names every address of one domain, in its own account", async (h) => {
+    const [first, second, third] = ["1", "2", "3"].map((n) => n.repeat(64));
+    await write(h, async (tx) => {
+      await tx.repositories.senderDomains.record(WS_A, ACCOUNT_1, [
+        { senderHash: first ?? "", domain: "news.test" },
+        { senderHash: second ?? "", domain: "news.test" },
+        { senderHash: third ?? "", domain: "other.test" },
+      ]);
+    });
+    const of = async (ws: typeof WS_A, domain: string) =>
+      unwrap(await h.uow.reads.senderDomains.hashesOf(ws, ACCOUNT_1, domain)).toSorted();
+    expect(await of(WS_A, "news.test")).toEqual([first, second]);
+    expect(await of(WS_B, "news.test")).toEqual([]);
+  }),
 ];

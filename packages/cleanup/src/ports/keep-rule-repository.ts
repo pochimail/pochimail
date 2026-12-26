@@ -10,4 +10,9 @@ export interface KeepRuleRepository {
     senderHash: string,
   ): AsyncResult<readonly KeepRule[], StorageError>;
   save(rule: KeepRule): AsyncResult<void, StorageError>;
+  remove(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    senderHash: string,
+  ): AsyncResult<void, StorageError>;
 }

@@ -24,6 +24,12 @@ export const keepRuleWrites = (
   reads: ReadRepositories["keepRules"],
 ): WriteRepositories["keepRules"] => ({
   ...reads,
+  remove: (ws, acc, hash) => {
+    for (const [id, r] of data().keepRules)
+      if (r.workspaceId === ws && r.accountId === acc && r.senderHash === hash)
+        data().keepRules.delete(id);
+    return Promise.resolve(ok(undefined));
+  },
   save: (rule) =>
     put(
       () => data().keepRules,

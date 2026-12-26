@@ -28,6 +28,7 @@
     "./use-cases/get-overview": "./src/use-cases/get-overview.ts",
     "./use-cases/get-week": "./src/use-cases/get-week.ts",
     "./use-cases/keep-sender": "./src/use-cases/keep-sender.ts",
+    "./use-cases/unkeep-sender": "./src/use-cases/unkeep-sender.ts",
     "./use-cases/propose-suggestions": "./src/use-cases/propose-suggestions.ts",
     "./use-cases/record-digest-ready": "./src/use-cases/record-digest-ready.ts",
     "./use-cases/summarize-mailbox": "./src/use-cases/summarize-mailbox.ts",

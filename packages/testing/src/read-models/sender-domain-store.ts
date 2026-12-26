@@ -6,6 +6,14 @@ import { key } from "../in-memory-store-data.ts";
 import type { ReadRepositories, WriteRepositories } from "../uow-types.ts";
 
 export const senderDomainReads = (data: () => Data): ReadRepositories["senderDomains"] => ({
+  hashesOf: async (ws, accountId, domain) =>
+    ok(
+      [...data().senderDomains.values()].flatMap((each) =>
+        each.workspaceId === ws && each.accountId === accountId && each.domain === domain
+          ? [each.senderHash]
+          : [],
+      ),
+    ),
   of: async (ws, accountId, hashes) =>
     ok(
       new Map(
