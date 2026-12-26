@@ -50,9 +50,9 @@ The app holds still: nothing moves on hover, on press or when a list updates, an
 | Pochi present | Breathes (5.2s), blinks (5.3s); thinking sways ±2° (2.8s); celebrate hops 20px (1.2s); sleepy breathes slower (7.5s) |
 | Pochi idle flourish | Glance, nod or tilt (800ms) every 9–18s |
 | Pochi finds something | Squish, bounce up 14px, settle (620ms) |
-| Screen to screen | The sidebar stays; the new screen fades in and slides 16px (220ms) |
+| Screen to screen | Fade-slide 16px (220ms) |
 | Sheet arrives | Scrim fades, sheet slides in (250ms) |
-| Panels and menus | Fade (220ms), the confirm bar too |
+| Panels and menus | Fade (220ms) |
 | Switch | Thumb glides (180ms) |
 
 Loading: one still skeleton per view, shaped like the final layout. Never one skeleton after another, never an empty state while loading. A running or finished action always says so.
