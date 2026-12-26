@@ -98,6 +98,26 @@ describe("accounts.remove over the real worker", () => {
     ]);
   });
 
+  it("removes that account's accepted senders and keeps the others (guards a sender still archived after its account is gone)", async () => {
+    const { h, first, second } = await twoAccounts();
+    const sender = (accountId: string) => ({
+      accountId,
+      senderHash: "hash",
+      since: "2026-11-21T10:00:00.000Z",
+      mode: "archive",
+    });
+    h.sql(
+      "INSERT INTO settings (workspace_id, data) VALUES (?, ?) ON CONFLICT (workspace_id) DO UPDATE SET data = excluded.data",
+      WORKSPACE,
+      JSON.stringify({ senders: [sender(first), sender(second)] }),
+    );
+
+    await h.client.call("accounts.remove", { accountId: first });
+
+    const [row] = h.sql("SELECT data FROM settings") as { data: string }[];
+    expect(JSON.parse(row?.data ?? "{}").senders).toEqual([sender(second)]);
+  });
+
   it("removing during a running scan stops it and no row of the account comes back (guards a scan writing into a deleted account)", async () => {
     const h = await startRuntimeHarness();
     h.fill(FIRST, 150);

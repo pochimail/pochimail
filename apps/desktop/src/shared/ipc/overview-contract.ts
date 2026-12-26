@@ -4,6 +4,19 @@ import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
 export const overviewQueries = {
+  "overview.ask": {
+    input: z.object({ accountId: accountId.optional() }),
+    output: z
+      .object({
+        accountId,
+        senderHash: z.string().min(1).max(200),
+        domain: z.string().min(1).max(255),
+        messageId: z.string().min(1).max(200),
+        emails: count,
+        canUnsubscribe: z.boolean(),
+      })
+      .nullable(),
+  },
   "overview.get": {
     input: z.object({ accountId: accountId.optional() }),
     output: z.object({

@@ -17,6 +17,7 @@ import { OverviewLoading } from "./overview-loading.tsx";
 import { OverviewMasthead } from "./overview-masthead.tsx";
 import { rowCopy } from "./plan-copy.ts";
 import { type AttentionFilter, type PlanItem, planItems } from "./plan-view.ts";
+import { useSenderQuestion } from "./sender-question.tsx";
 import { useContentPending } from "./use-overview-queries.ts";
 import { useToday } from "./use-today.ts";
 import { WaitingSheet } from "./waiting-sheet.tsx";
@@ -48,6 +49,7 @@ export function OverviewPage() {
   const signedOut = useSignedOut(accountIds);
   const reconnect = useReconnect();
   const now = useNow();
+  const question = useSenderQuestion(account);
   const [sheet, setSheet] = useState<AttentionFilter | null>(null);
   const lost = list.find((item) => signedOut.includes(item.id));
   const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
@@ -88,7 +90,7 @@ export function OverviewPage() {
   return (
     <Still when={masthead?.kind === "paused"}>
       <main className="@container flex w-full flex-col">
-        <OverviewMasthead view={masthead} onAct={act} t={t} />
+        <OverviewMasthead view={masthead} question={question} onAct={act} t={t} />
         <PageBody page="overview">
           {loading && <OverviewLoading t={t} />}
           <NoFiguresState

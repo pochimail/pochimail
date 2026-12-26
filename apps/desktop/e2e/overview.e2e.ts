@@ -60,7 +60,7 @@ test("Waiting on you opens a sheet of who waits, oldest first, that fits a 1024x
     });
     await page.waitForFunction(() => innerWidth === 1024);
     const height = await page.evaluate(() => innerHeight);
-    await page.getByRole("button", { name: copy("overview.see.waiting") }).click();
+    await page.getByRole("button", { name: /^See all/ }).click();
     const sheet = page.getByRole("dialog", { name: copy("waiting.title.waiting") });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("listitem").first()).toBeVisible();

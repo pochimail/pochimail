@@ -52,8 +52,12 @@ export const isSure = (d: Data, ws: string, m: Message, kind: string): boolean =
 const isConfident = (d: Data, ws: string, m: Message): boolean =>
   (d.derived.get(key(ws, m.id))?.confidence ?? 0) >= UNSURE_BELOW;
 
-const isGuarded = (d: Data, ws: string, m: Message, protecting: readonly string[]): boolean =>
-  protecting.some((kind) => d.signals.has(key(ws, m.id, kind)));
+export const isGuarded = (
+  d: Data,
+  ws: string,
+  m: Message,
+  protecting: readonly string[],
+): boolean => protecting.some((kind) => d.signals.has(key(ws, m.id, kind)));
 
 const isKeptSender = (d: Data, ws: string, m: Message): boolean =>
   m.senderHash !== "" &&

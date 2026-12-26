@@ -24,6 +24,24 @@ interface SenderAt {
 
 type WeeklyVolume = readonly number[];
 
+export interface AskableSender {
+  readonly accountId: AccountId;
+  readonly senderHash: string;
+  readonly domain: string;
+  readonly newestMessageId: MessageId;
+  readonly emails: number;
+  readonly canUnsubscribe: boolean;
+}
+
+export interface AskableSenderQuery {
+  readonly categories: readonly string[];
+  readonly protectingSignals: readonly string[];
+  readonly newestAfter: string;
+  readonly min: number;
+  readonly except: readonly { readonly accountId: string; readonly senderHash: string }[];
+  readonly only?: string;
+}
+
 export interface SectionReads {
   confidenceTotals(
     ws: WorkspaceId,
@@ -51,6 +69,11 @@ export interface SectionReads {
       readonly limit: number;
     },
   ): AsyncResult<readonly MessageId[], StorageError>;
+  askableSender(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+    q: AskableSenderQuery,
+  ): AsyncResult<AskableSender | undefined, StorageError>;
   weeklyVolume(
     ws: WorkspaceId,
     accountId: AccountId,

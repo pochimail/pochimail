@@ -135,6 +135,14 @@ export const cleanupMutations = {
       .refine((input) => (input.kind === "label") === (input.label !== undefined)),
     output: z.object({ batchId, applied: count, queued: count, refused: count, failed: count }),
   },
+  "cleanup.acceptSender": {
+    input: z.object({ accountId, senderHash: z.string().min(1).max(200) }),
+    output: z.object({
+      status: z.enum(["unsubscribed", "failed", "archived", "offline", "gone"]),
+      emails: count,
+      batchId: batchId.optional(),
+    }),
+  },
   "cleanup.keep": {
     input: z.object({
       accountId,

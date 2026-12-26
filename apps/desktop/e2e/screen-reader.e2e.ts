@@ -123,6 +123,32 @@ test("Clean up announces a move and its undo, here and from Activity", async () 
   }
 });
 
+// Guards: an answer to Pochi's question that happens in silence, or that drops the keyboard on the page.
+test("Overview announces what a press did and keeps the keyboard with it", async () => {
+  const { page, open, close, problems } = await launchApp();
+  try {
+    await open("/overview");
+    const press = page.getByRole("button", { name: /^Unsubscribe and archive \d+$/u });
+    await expect(press).toBeEnabled();
+    await listenForAnnouncements(page);
+    await press.press("Enter");
+    await heard(page, /Unsubscribed from .+\. \d+ emails archived\./u);
+    const sentence = page.locator('[data-slot="masthead-say"]');
+    await expect(sentence).toBeFocused();
+    await listenForAnnouncements(page);
+    await page.getByRole("button", { name: copy("overview.asked.undo") }).press("Enter");
+    await heard(page, /Put back \d+ emails/u);
+    await expect(sentence).toBeFocused();
+    await listenForAnnouncements(page);
+    await page.getByRole("button", { name: copy("overview.ask.keep") }).press("Enter");
+    await heard(page, /Kept .+\./u);
+    await expect(sentence).toBeFocused();
+    expect(problems).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
 // Guards: Activity tiles or days with no meaning, an action's sheet without a title, or focus lost when it closes.
 test("Activity names its tiles and days, and a row's sheet says its title and gives focus back", async () => {
   const { page, open, close, problems } = await launchApp();

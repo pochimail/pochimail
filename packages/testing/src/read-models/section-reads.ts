@@ -2,10 +2,24 @@ import { SENDER_CONFIDENCES } from "@pochimail/cleanup/policies/sender-confidenc
 import type { ConfidenceTotals, SectionReads } from "@pochimail/cleanup/ports/section-reads";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
+import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
+import type { Message } from "@pochimail/mailbox/model/message";
 import { byText, type Data } from "../in-memory-store-data.ts";
-import { decided, domainOf, groupKey, groupsOf, isActionable } from "./sender-groups.ts";
+import { handledTest } from "./handled.ts";
+import { decided, domainOf, groupKey, groupsOf, isActionable, isGuarded } from "./sender-groups.ts";
 
 const WEEK = 7 * 86_400_000;
+
+const loggedIds = (d: Data, ws: string): ReadonlySet<string> =>
+  new Set(
+    [...d.actionLog.values()]
+      .filter(
+        (entry) =>
+          entry.workspaceId === ws &&
+          (entry.command.kind !== "unsubscribe" || entry.outcome === "applied"),
+      )
+      .flatMap((entry) => entry.command.messageIds),
+  );
 
 export function sectionReadsOver(data: () => Data): SectionReads {
   return {
@@ -73,11 +87,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
     },
     messageIdsOfAcceptedSender: async (ws, accountId, q) => {
       const d = data();
-      const logged = new Set<string>(
-        [...d.actionLog.values()]
-          .filter((entry) => entry.workspaceId === ws)
-          .flatMap((entry) => entry.command.messageIds),
-      );
+      const logged = loggedIds(d, ws);
       const after = (receivedAt: string, at: string) => Date.parse(receivedAt) > Date.parse(at);
       const writtenAfter = q.onlyIfWrittenAfter;
       const triggered =
@@ -105,6 +115,68 @@ export function sectionReadsOver(data: () => Data): SectionReads {
           .slice(0, Math.max(0, Math.floor(q.limit)))
           .map((m): MessageId => m.id),
       );
+    },
+    askableSender: async (ws, accountIds, q) => {
+      const d = data();
+      const handled = handledTest(d, ws);
+      const logged = loggedIds(d, ws);
+      const senders = new Map<string, Message[]>();
+      for (const m of d.messages.values()) {
+        const wanted =
+          m.workspaceId === ws &&
+          accountIds.includes(m.accountId) &&
+          m.senderHash !== "" &&
+          (q.only === undefined || m.senderHash === q.only);
+        if (!wanted) continue;
+        const sender = `${m.accountId} ${m.senderHash}`;
+        senders.set(sender, [...(senders.get(sender) ?? []), m]);
+      }
+      const askable = [...senders].flatMap(([sender, mail]) => {
+        const stats = [...d.senders.values()].some(
+          (s) =>
+            s.workspaceId === ws &&
+            `${s.accountId} ${fakeSenderHash(s.accountId, s.address)}` === sender &&
+            (s.vip || s.repliedCount > 0),
+        );
+        const open = mail
+          .filter(
+            (m) => !handled(m) && !logged.has(m.id) && isActionable(d, ws, m, q.protectingSignals),
+          )
+          .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id));
+        const [newest] = open;
+        const refused =
+          stats ||
+          newest === undefined ||
+          open.length < q.min ||
+          q.except.some((each) => `${each.accountId} ${each.senderHash}` === sender) ||
+          mail.some(
+            (m) =>
+              m.opened ||
+              m.category === undefined ||
+              !q.categories.includes(m.category) ||
+              isGuarded(d, ws, m, q.protectingSignals),
+          ) ||
+          !mail.some((m) => Date.parse(m.receivedAt) > Date.parse(q.newestAfter));
+        const domain = newest && domainOf(d, ws, newest);
+        if (refused || !domain) return [];
+        return [
+          {
+            accountId: newest.accountId,
+            senderHash: newest.senderHash,
+            domain,
+            newestMessageId: newest.id,
+            emails: open.length,
+            canUnsubscribe: newest.hasOneClickUnsubscribe === true,
+          },
+        ];
+      });
+      askable.sort(
+        (a, b) =>
+          b.emails - a.emails ||
+          byText(a.accountId, b.accountId) ||
+          byText(a.senderHash, b.senderHash),
+      );
+      return ok(askable[0]);
     },
     weeklyVolume: async (ws, accountId, q) => {
       const d = data();

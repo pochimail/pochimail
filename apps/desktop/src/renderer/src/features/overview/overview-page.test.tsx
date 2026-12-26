@@ -134,6 +134,8 @@ type Fixtures = {
   failMailbox?: boolean;
   sections?: Sections | "loading" | "failing";
   documents?: "loading" | "failing";
+  question?: NonNullable<OutputOf<"overview.ask">>;
+  offline?: boolean;
 };
 
 const setup = (
@@ -161,6 +163,10 @@ const setup = (
       unsubscribed: 3,
     },
     weekAsked: 0,
+    question: initial.question ?? null,
+    pressed: [] as string[],
+    kept: [] as string[],
+    undone: [] as string[],
     history: true,
     failActivity: false,
     jobs: initial.jobs ?? [],
@@ -265,6 +271,23 @@ const setup = (
       },
       "mailbox.unclassified": () => state.unclassified,
       "mailbox.topics": () => [],
+      "overview.ask": () => state.question,
+      "cleanup.acceptSender": ({ senderHash }) => {
+        if (initial.offline) return { status: "offline" as const, emails: 0 };
+        state.pressed.push(senderHash);
+        state.question = null;
+        return { status: "unsubscribed" as const, emails: 25, batchId: "batch_1" };
+      },
+      "cleanup.keep": ({ messageIds }) => {
+        state.kept.push(...messageIds);
+        state.question = null;
+        return { kept: 1 };
+      },
+      "cleanup.undo": (input) => {
+        state.undone.push("batchId" in input ? input.batchId : input.actionId);
+        const none = { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
+        return { ...none, emailsUndone: 25, emailsRemaining: 0 };
+      },
       "overview.week": () => {
         state.weekAsked++;
         return state.week;
@@ -1067,5 +1090,62 @@ describe("the v5 Overview", () => {
     expect(pochi?.querySelector('[class*="animate-"]')).toBeNull();
     await user.click(voice().getByRole("button", { name: "Resume" }));
     await waitFor(() => expect(state.resumed).toEqual(["j1"]));
+  });
+});
+
+// Guards: an archive or unsubscribe sent without a press, or a press that does not say what it did or cannot be undone.
+describe("Pochi's question", () => {
+  const question = {
+    accountId: "a1",
+    senderHash: "hash",
+    domain: "sunday.example",
+    messageId: "m-1",
+    emails: 25,
+    canUnsubscribe: true,
+  };
+
+  const said = () => voice().getByRole("status").textContent;
+
+  it("asks, acts only on the press, then says what it did and undoes the archive", async () => {
+    const state = setup({ overviews: { all: sorted }, question });
+    const user = userEvent.setup();
+    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25" });
+    expect(voice().getByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(state.pressed).toEqual([]);
+
+    await user.click(press);
+
+    await waitFor(() =>
+      expect(said()).toBe("Unsubscribed from sunday.example. 25 emails archived."),
+    );
+    expect(state.pressed).toEqual(["hash"]);
+    await user.click(screen.getByRole("button", { name: "Undo archive" }));
+    await waitFor(() => expect(said()).toMatch(/^Put back 25 emails.*You stay unsubscribed\.$/));
+    expect(state.undone).toEqual(["batch_1"]);
+  });
+
+  it("says when an offline press changed nothing, and keeps the question", async () => {
+    setup({ overviews: { all: sorted }, question, offline: true });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Unsubscribe and archive 25" }));
+
+    await waitFor(() => expect(said()).toBe("You’re offline, so nothing changed."));
+    expect(voice().getByRole("button", { name: "Unsubscribe and archive 25" })).toBeDefined();
+  });
+
+  it("offers archiving only without a way to unsubscribe, and Keep moves nothing", async () => {
+    const state = setup({
+      overviews: { all: sorted },
+      question: { ...question, canUnsubscribe: false },
+    });
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Archive 25 and new ones" });
+
+    await user.click(screen.getByRole("button", { name: "Keep" }));
+
+    await waitFor(() => expect(said()).toBe("Kept sunday.example."));
+    expect(screen.queryByRole("button", { name: "Keep" })).toBeNull();
+    expect([state.kept, state.pressed]).toEqual([["m-1"], []]);
   });
 });

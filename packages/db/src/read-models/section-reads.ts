@@ -1,6 +1,6 @@
 import { SENDER_CONFIDENCES } from "@pochimail/cleanup/policies/sender-confidence";
 import type { ConfidenceTotals, SectionReads } from "@pochimail/cleanup/ports/section-reads";
-import { messageIdSchema } from "@pochimail/kernel/schemas";
+import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
@@ -25,6 +25,44 @@ const totalsRow = z.object({
 });
 
 const volumeRow = z.object({ ago: z.number().int(), n: z.number() });
+
+const askableRow = z.object({
+  account_id: accountIdSchema,
+  sender_hash: z.string(),
+  domain: z.string(),
+  emails: z.number(),
+  newest_id: messageIdSchema,
+  one_click: z.number().nullable(),
+});
+
+const askableSql = (accounts: number) => `WITH mail AS (
+    SELECT m.account_id, m.sender_hash, sd.domain, m.id, m.received_at, m.opened,
+      m.has_one_click_unsubscribe AS one_click, m.category,
+      EXISTS (SELECT 1 FROM signal s WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
+        AND s.kind IN (SELECT value FROM json_each(@protecting))) AS guarded,
+      coalesce(${NOT_HANDLED} AND ${ACTIONABLE_MAIL} AND m.id NOT IN (SELECT logged.value
+        FROM action_log a, json_each(a.command, '$.messageIds') logged
+        WHERE a.workspace_id = m.workspace_id AND (a.command_kind <> 'unsubscribe' OR a.outcome = 'applied')), 0) AS open
+    FROM message m
+      JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
+        AND sd.sender_hash = m.sender_hash
+      LEFT JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
+    WHERE m.workspace_id = ? AND m.account_id IN (${Array.from({ length: accounts }, () => "?").join(", ")})
+      AND m.sender_hash <> '' AND (? IS NULL OR m.sender_hash = ?)),
+  asked AS (
+    SELECT account_id, sender_hash, domain, sum(open) AS emails FROM mail
+    WHERE (account_id || ' ' || sender_hash) NOT IN (SELECT value FROM json_each(?))
+    GROUP BY account_id, sender_hash
+    HAVING sum(opened) = 0 AND sum(guarded) = 0
+      AND sum(coalesce(category IN (SELECT value FROM json_each(?)), 0) = 0) = 0
+      AND sum(open) >= ? AND max(julianday(received_at)) > julianday(?))
+  SELECT a.account_id, a.sender_hash, a.domain, a.emails, mail.id AS newest_id, mail.one_click
+  FROM asked a JOIN mail ON mail.account_id = a.account_id AND mail.sender_hash = a.sender_hash
+    AND mail.open
+  WHERE NOT EXISTS (SELECT 1 FROM sender_stats ss WHERE ss.workspace_id = ?
+    AND ss.account_id = a.account_id AND ss.sender_hash = a.sender_hash
+    AND (ss.vip = 1 OR ss.replied_count > 0))
+  ORDER BY a.emails DESC, a.account_id, a.sender_hash, mail.received_at DESC, mail.id LIMIT 1`;
 
 const SENDER_OUT = "(m.account_id || '|s:' || m.sender_hash) IN (SELECT value FROM json_each(?))";
 
@@ -123,7 +161,8 @@ export function sectionReadsOver(db: Database): SectionReads {
              AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${ACTIONABLE_MAIL}
              AND m.category NOT IN (SELECT value FROM json_each(?))
              AND m.id NOT IN (SELECT logged.value FROM action_log a,
-               json_each(a.command, '$.messageIds') logged WHERE a.workspace_id = ?)
+               json_each(a.command, '$.messageIds') logged
+               WHERE a.workspace_id = ? AND (a.command_kind <> 'unsubscribe' OR a.outcome = 'applied'))
              AND (? IS NULL OR EXISTS (SELECT 1 FROM message w WHERE w.workspace_id = m.workspace_id
                AND w.account_id = m.account_id AND w.sender_hash = m.sender_hash
                AND julianday(w.received_at) > julianday(?)))
@@ -140,6 +179,33 @@ export function sectionReadsOver(db: Database): SectionReads {
           { protecting: JSON.stringify(q.protectingSignals) },
         ).map((r) => messageIdSchema.parse(r.id)),
       ),
+    askableSender: async (ws, accountIds, q) =>
+      guard(() => {
+        if (accountIds.length === 0) return undefined;
+        const [found] = all(
+          askableSql(accountIds.length),
+          ws,
+          ...accountIds,
+          q.only ?? null,
+          q.only ?? null,
+          JSON.stringify(q.except.map((each) => `${each.accountId} ${each.senderHash}`)),
+          JSON.stringify(q.categories),
+          q.min,
+          q.newestAfter,
+          ws,
+          { protecting: JSON.stringify(q.protectingSignals) },
+        );
+        if (found === undefined) return undefined;
+        const row = askableRow.parse(found);
+        return {
+          accountId: row.account_id,
+          senderHash: row.sender_hash,
+          domain: row.domain,
+          emails: row.emails,
+          newestMessageId: row.newest_id,
+          canUnsubscribe: row.one_click === 1,
+        };
+      }),
     weeklyVolume: async (ws, accountId, q) =>
       guard(() => {
         const weeks = Math.max(1, Math.floor(q.weeks));
