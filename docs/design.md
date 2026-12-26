@@ -1,6 +1,6 @@
 # Design system
 
-Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/index.html`: all screens and states.
+Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow.
 
 ## Direction
 Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi and masthead scenes; data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
@@ -21,12 +21,12 @@ Two families only, self-hosted, upright: **Newsreader** for display, titles and 
 Classes (sizes in `styles/theme.css`): `text-display`, `text-title` (h1), `text-title-sm` (compact h1, signal figure), `text-figure` (all Newsreader); `text-section` (h2), `text-body`, `text-ui`, `text-caption`, `text-overline` (sidebar groups only); `leading-heading`, `leading-copy`.
 
 ## Responsive layout
-Minimum 720×560. One markup, restyled by width.
-- 960px and up: full sidebar; pages centre at `--container-page`.
+Resizable, minimum 720×560. One markup, restyled by width.
+- 960px and up: full sidebar.
 - 760–960px: sidebar becomes an icon rail.
 - Below 760px: frame goes edge to edge; the ledger drops its proportional bar.
 - Below 560px (phone, companion): top bar, bottom tab bar, single column.
-- Documents, by content width: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
+- Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 
 ## Components
 shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, radio cards, pill radio group, tabs, recommendation and ledger rows, status strip, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, growth line, space bar), scan status line, scan progress, Pochi presence, document glyph, masthead, next up (What comes next), stamp tag, icon ([ADR 0024](adr/0024-v5-identity.md)). Only these exist; screen pieces live in the app.
