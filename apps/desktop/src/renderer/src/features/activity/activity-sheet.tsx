@@ -203,7 +203,7 @@ function SheetBody({
         </Button>
       ) : null}
       {entry.undo === "available" ? (
-        <div className="sticky -bottom-6.5 -mb-6.5 flex bg-card pt-3 pb-6.5">
+        <div className="sticky -bottom-6.5 z-10 -mb-6.5 flex bg-card pt-3 pb-6.5">
           <Button
             className="h-auto min-h-9 whitespace-normal"
             disabled={busy || count === 0}

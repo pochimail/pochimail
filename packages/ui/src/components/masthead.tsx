@@ -30,11 +30,11 @@ const SIZES = {
     ground:
       "absolute inset-x-0 bottom-0 -z-10 h-3.25 bg-(--u-far) group-has-[[data-slot=masthead-say]]/masthead:h-5 @max-strip/masthead:hidden",
     scene:
-      "absolute right-0 bottom-0 -z-10 h-32 w-135 max-w-[62%] group-has-[[data-slot=masthead-say]]/masthead:h-49 @max-scene/masthead:max-w-[46%] @max-strip/masthead:top-0 @max-strip/masthead:bottom-auto @max-strip/masthead:left-0 @max-strip/masthead:h-18 @max-strip/masthead:w-full @max-strip/masthead:max-w-none group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:h-26",
+      "absolute right-0 bottom-0 -z-10 h-32 w-135 max-w-[62%] group-has-[[data-slot=masthead-say]]/masthead:h-49 @max-scene/masthead:max-w-[46%] @max-strip/masthead:top-0 @max-strip/masthead:bottom-auto @max-strip/masthead:left-0 @max-strip/masthead:h-18 @max-strip/masthead:w-full @max-strip/masthead:max-w-none group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:h-26 [@media(max-height:620px)]:@max-strip/masthead:hidden",
     drawing:
       "absolute right-0 bottom-0 h-full w-auto max-w-none @max-scene/masthead:[&_[data-far]]:hidden @max-strip/masthead:[&_[data-far]]:inline",
     strip: "absolute inset-x-0 bottom-0 -z-10 hidden h-2.75 bg-(--u-far) @max-strip/masthead:block",
-    body: "min-h-32 max-w-[min(640px,calc(100%-400px))] group-has-[[data-slot=masthead-say]]/masthead:min-h-49 @max-scene/masthead:max-w-[calc(100%-200px)] @max-strip/masthead:min-h-0 @max-strip/masthead:pt-21 group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:pt-29",
+    body: "min-h-32 max-w-[min(640px,calc(100%-400px))] group-has-[[data-slot=masthead-say]]/masthead:min-h-49 @max-scene/masthead:max-w-[calc(100%-200px)] @max-strip/masthead:min-h-0 @max-strip/masthead:pt-21 group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:pt-29 @max-strip/masthead:[@media(max-height:620px)]:pt-6 group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:[@media(max-height:620px)]:pt-6",
   },
   gate: {
     ground:
