@@ -288,7 +288,6 @@ const setup = (
         return { started: state.history };
       },
       "settings.get": () => ({
-        rules: [],
         notifications: true,
         ...(locale !== undefined ? { locale } : {}),
       }),

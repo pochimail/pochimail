@@ -49,7 +49,6 @@ function fakeApp(
       "settings.get": async () => {
         read = true;
         const snapshot = {
-          rules: [],
           notifications: true,
           ...stored,
         };

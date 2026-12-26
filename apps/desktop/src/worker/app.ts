@@ -27,7 +27,7 @@ import type { SettingsStore } from "#shared/settings.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
-import { wireRules } from "./cleanup/run-rules.ts";
+import { wireAcceptedSenders } from "./cleanup/run-accepted-senders.ts";
 import { wireCleanup } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
 import { yieldBetweenPages } from "./common/yield-between-pages.ts";
@@ -75,7 +75,7 @@ export interface WorkerApp {
   readonly handlers: Handlers;
   readonly emitAppEvent: WorkerHandlers["emitAppEvent"];
   stopScans(accountId: string): Promise<void>;
-  forgetDigest(accountId: string): void;
+  forgetAccount(accountId: string): Promise<void>;
   idle(): Promise<void>;
   stop(): Promise<void>;
   accountConnected(accountId: AccountId): void;
@@ -157,7 +157,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     onQueued: connectivity.offline,
     providerFor: adapters.providerFor,
   };
-  const rules = wireRules({
+  const acceptedSenders = wireAcceptedSenders({
     ...applying,
     bus,
     settings,
@@ -208,20 +208,24 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       const id = AccountId(accountId);
       if (id.ok) await scans.stopAccount(id.value);
     },
-    forgetDigest: (accountId) => {
+    forgetAccount: async (accountId) => {
       const id = AccountId(accountId);
-      if (id.ok) cleanup.tally.forget(id.value);
+      if (!id.ok) return;
+      cleanup.tally.forget(id.value);
+      const forgotten = await settings.forgetAccount(workspaceId, id.value);
+      if (!forgotten.ok)
+        adapters.logger.error("accepted senders not removed", { code: forgotten.error.code });
     },
     idle: async () => {
       await cleanup.recovery;
       await syncs.idle();
       await Promise.all([scans.idle(), signals.idle()]);
-      await rules.idle();
+      await acceptedSenders.idle();
     },
     accountConnected: (accountId) => syncs.reconnected(accountId),
     stop: async () => {
       stopPolling();
-      await Promise.all([syncs.stop(), signals.stop(), rules.stop()]);
+      await Promise.all([syncs.stop(), signals.stop(), acceptedSenders.stop()]);
     },
   };
 }

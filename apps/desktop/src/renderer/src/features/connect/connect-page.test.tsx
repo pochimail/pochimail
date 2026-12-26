@@ -59,7 +59,6 @@ const harness = (
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
       "mailbox.types": () => ({

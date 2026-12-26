@@ -49,7 +49,6 @@ const setup = (path: string) => {
         },
       }),
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

@@ -119,7 +119,6 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
         },
       }),
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

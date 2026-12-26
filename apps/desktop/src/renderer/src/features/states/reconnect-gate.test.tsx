@@ -64,7 +64,6 @@ const setup = (
       }),
       "scan.status": () => [],
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

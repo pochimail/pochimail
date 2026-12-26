@@ -5,13 +5,8 @@ import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import type { PolicyDenied } from "../errors.ts";
 import { ACTION_KINDS, type Command } from "../model/action.ts";
-import {
-  type AcceptedRule,
-  RULE_BATCH_LIMIT,
-  RULE_CONFIDENCE_THRESHOLD,
-  RULE_MIN_AGE_MS,
-} from "../policies/accepted-rules.ts";
-import type { Authorization, AuthorizationContext, RuleEvidence } from "../policies/authorize.ts";
+import { type AcceptedSender, AUTOMATIC_BATCH_LIMIT } from "../policies/accepted-senders.ts";
+import type { Authorization, AuthorizationContext, SenderEvidence } from "../policies/authorize.ts";
 
 type Authorize = (
   command: Command,
@@ -19,10 +14,8 @@ type Authorize = (
 ) => Result<Authorization, PolicyDenied>;
 
 const workspaceId = unwrap(WorkspaceId("w-1"));
-const NOW = Date.parse("2026-12-01T00:00:00.000Z");
-const SINCE = NOW - 4 * RULE_MIN_AGE_MS;
+const SINCE = Date.parse("2026-12-01T00:00:00.000Z");
 const iso = (at: number) => new Date(at).toISOString();
-const CONFIDENCES = [0, 0.5, RULE_CONFIDENCE_THRESHOLD - 0.001, RULE_CONFIDENCE_THRESHOLD, 1];
 const cmd = (kind: string, messages = 1): Command => ({
   kind: kind as Command["kind"],
   messageIds: Array.from({ length: messages }, (_, n) => unwrap(MessageId(`m-${n}`))),
@@ -37,27 +30,33 @@ export function authorizeContract(authorize: Authorize, labels: PolicyLabels): v
   const { categories: CATEGORIES, protectedCategories } = labels;
   const protectedLabel = protectedCategories[0] ?? "personal";
   const open = CATEGORIES.filter((c) => !protectedCategories.includes(c));
-  const ruled = open[0] ?? "promotion";
-  const unruled = open[1] ?? "newsletter";
-  const rules = [{ type: ruled as AcceptedRule["type"], since: iso(SINCE) }];
-  const evidence: RuleEvidence = {
-    rules,
-    now: iso(NOW),
+  const accepted: AcceptedSender = {
+    accountId: "acc-1",
+    senderHash: "hash-1",
+    since: iso(SINCE),
+    mode: "archive",
+  };
+  const evidence: SenderEvidence = {
+    accepted,
+    senderHashes: [accepted.senderHash],
     oldestReceivedAt: iso(SINCE + 1),
-    newestReceivedAt: iso(NOW - RULE_MIN_AGE_MS),
     hasProtectedMail: false,
   };
   const confirmed: AuthorizationContext = {
     workspaceId,
-    categories: [ruled],
+    categories: [open[0] ?? "promotion"],
     protectedCategories,
     confidence: 1,
     userConfirmed: true,
   };
-  const byRule: AuthorizationContext = { ...confirmed, userConfirmed: false, byRule: evidence };
-  const withEvidence = (patch: Partial<RuleEvidence>): AuthorizationContext => ({
-    ...byRule,
-    byRule: { ...evidence, ...patch },
+  const bySender: AuthorizationContext = {
+    ...confirmed,
+    userConfirmed: false,
+    automatic: evidence,
+  };
+  const withEvidence = (patch: Partial<SenderEvidence>): AuthorizationContext => ({
+    ...bySender,
+    automatic: { ...evidence, ...patch },
   });
   const reasonFor = (ctx: AuthorizationContext, command = cmd("archive")) => {
     const decision = authorize(command, ctx);
@@ -65,9 +64,9 @@ export function authorizeContract(authorize: Authorize, labels: PolicyLabels): v
   };
 
   describe("authorize contract", () => {
-    it("never authorizes a delete, confirmed or by rule", () => {
+    it("never authorizes a delete, confirmed or automatic", () => {
       expect(reasonFor(confirmed, cmd("delete"))).toBe("unknown-action-kind");
-      expect(reasonFor(byRule, cmd("delete"))).toBe("unknown-action-kind");
+      expect(reasonFor(bySender, cmd("delete"))).toBe("unknown-action-kind");
     });
 
     it("allows every kind the user confirmed, protected mail and no confidence included", () => {
@@ -78,68 +77,59 @@ export function authorizeContract(authorize: Authorize, labels: PolicyLabels): v
           ).toBe("allowed");
     });
 
-    it("applies nothing unconfirmed without the evidence of a rule", () => {
+    it("applies nothing unconfirmed without an accepted sender", () => {
       for (const kind of ACTION_KINDS)
         expect(reasonFor({ ...confirmed, userConfirmed: false }, cmd(kind))).toBe(
           "needs-confirmation",
         );
     });
 
-    it("allows an archive an accepted rule covers", () => {
-      expect(authorize(cmd("archive"), byRule)).toMatchObject({ value: { mode: "auto" } });
-      expect(reasonFor(byRule, cmd("archive", RULE_BATCH_LIMIT))).toBe("allowed");
+    it("allows an archive of an accepted sender's mail, whatever its type", () => {
+      expect(authorize(cmd("archive"), bySender)).toMatchObject({ value: { mode: "auto" } });
+      expect(reasonFor({ ...bySender, categories: open })).toBe("allowed");
+      expect(reasonFor(bySender, cmd("archive", AUTOMATIC_BATCH_LIMIT))).toBe("allowed");
     });
 
-    it("lets a rule archive and nothing else", () => {
+    it("archives and nothing else for an accepted sender", () => {
       for (const kind of ACTION_KINDS.filter((k) => k !== "archive"))
-        expect(reasonFor(byRule, cmd(kind))).toBe("not-autopilot-eligible");
+        expect(reasonFor(bySender, cmd(kind))).toBe("not-autopilot-eligible");
     });
 
-    it("refuses mail no accepted rule covers, alone or mixed into a covered batch", () => {
-      expect(reasonFor(withEvidence({ rules: [] }))).toBe("no-accepted-rule");
-      expect(reasonFor({ ...byRule, categories: [unruled] })).toBe("no-accepted-rule");
-      expect(reasonFor({ ...byRule, categories: [ruled, unruled] })).toBe("no-accepted-rule");
+    it("refuses another sender's mail, alone or mixed in, and an unknown sender", () => {
+      for (const senderHashes of [["hash-2"], [accepted.senderHash, "hash-2"]])
+        expect(reasonFor(withEvidence({ senderHashes }))).toBe("sender-not-accepted");
+      expect(
+        reasonFor(withEvidence({ accepted: { ...accepted, senderHash: "" }, senderHashes: [""] })),
+      ).toBe("sender-not-accepted");
     });
 
-    it("refuses protected categories by rule, even with a rule naming one", () => {
-      const named = withEvidence({
-        rules: [{ type: protectedLabel as AcceptedRule["type"], since: iso(SINCE) }],
-      });
-      expect(reasonFor({ ...named, categories: [protectedLabel] })).toBe("protected-category");
-      expect(reasonFor({ ...byRule, categories: [ruled, protectedLabel] })).toBe(
+    it("refuses protected categories, even mixed with open ones", () => {
+      expect(reasonFor({ ...bySender, categories: [protectedLabel] })).toBe("protected-category");
+      expect(reasonFor({ ...bySender, categories: [...open, protectedLabel] })).toBe(
         "protected-category",
       );
-      expect(reasonFor({ ...byRule, categories: [] })).toBe("unknown-category");
+      expect(reasonFor({ ...bySender, categories: [] })).toBe("unknown-category");
     });
 
     it("refuses a batch holding protected or kept mail", () => {
       expect(reasonFor(withEvidence({ hasProtectedMail: true }))).toBe("protected-mail");
     });
 
-    it("applies by rule only at or above the threshold", () => {
-      for (const confidence of CONFIDENCES)
-        expect(reasonFor({ ...byRule, confidence }) === "allowed").toBe(
-          confidence >= RULE_CONFIDENCE_THRESHOLD,
-        );
-    });
-
-    it("refuses an unsure or undecided answer by rule (ADR 0012)", () => {
+    it("refuses an unsure or undecided answer (ADR 0012)", () => {
       for (const confidence of [0, UNSURE_BELOW - 0.01, Number.NaN])
-        expect(reasonFor({ ...byRule, confidence })).toBe("unsure-category");
+        expect(reasonFor({ ...bySender, confidence })).toBe("unsure-category");
+      expect(reasonFor({ ...bySender, confidence: UNSURE_BELOW })).toBe("allowed");
     });
 
-    it("refuses more mail in one batch than a rule may move", () => {
-      expect(reasonFor(byRule, cmd("archive", RULE_BATCH_LIMIT + 1))).toBe("over-rule-limit");
+    it("refuses more mail in one batch than the limit", () => {
+      expect(reasonFor(bySender, cmd("archive", AUTOMATIC_BATCH_LIMIT + 1))).toBe(
+        "over-automatic-limit",
+      );
     });
 
-    it("refuses mail received before the rule was accepted, or at an unreadable time", () => {
+    it("refuses mail received before the sender was accepted, or at an unreadable time", () => {
       for (const oldestReceivedAt of [iso(SINCE - 1), iso(SINCE), ""])
-        expect(reasonFor(withEvidence({ oldestReceivedAt }))).toBe("received-before-rule");
-    });
-
-    it("refuses mail younger than the minimum age, or at an unreadable time", () => {
-      for (const newestReceivedAt of [iso(NOW - RULE_MIN_AGE_MS + 1), ""])
-        expect(reasonFor(withEvidence({ newestReceivedAt }))).toBe("too-recent");
+        expect(reasonFor(withEvidence({ oldestReceivedAt }))).toBe("received-before-accepted");
     });
   });
 }

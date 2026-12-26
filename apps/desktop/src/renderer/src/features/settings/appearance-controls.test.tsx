@@ -22,7 +22,6 @@ function renderSettings() {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "settings.get": () => ({
-        rules: [],
         notifications: true,
         theme: "system" as const,
         locale: "en" as const,

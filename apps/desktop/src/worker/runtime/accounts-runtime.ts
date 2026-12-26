@@ -188,7 +188,7 @@ export const createAccountsRuntime = (
     revoke: (token, signal) => revoker.revoke("gmail", token, signal),
     forgetTokens: (accountId) => tokenSources.delete(accountId),
     stopScans: app.stopScans,
-    forgetDigest: app.forgetDigest,
+    forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),

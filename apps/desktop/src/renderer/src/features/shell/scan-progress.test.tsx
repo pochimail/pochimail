@@ -66,7 +66,6 @@ const setup = (jobs: Job[] = [activeJob], path = "/overview") => {
         },
       }),
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

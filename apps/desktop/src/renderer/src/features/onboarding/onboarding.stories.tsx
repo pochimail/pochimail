@@ -50,7 +50,6 @@ const fakeWorker = (fake: Fake = {}) => {
         if (fake.settingsPending === true) return never();
         if (fake.settingsFail === true) throw new Error("settings");
         return {
-          rules: [],
           notifications: true,
           locale: fake.locale ?? "en",
         };

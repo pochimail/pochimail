@@ -1,4 +1,4 @@
-import { ruleTypeOfBatch } from "@pochimail/actions/policies/accepted-rules";
+import { isAutomaticBatch } from "@pochimail/actions/policies/accepted-senders";
 import type { MailboxFacts } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
 import { type Data, key } from "../in-memory-store-data.ts";
@@ -24,7 +24,7 @@ export function recentCountsOver(data: () => Data): Pick<MailboxFacts, "recentCo
         restored.set(l.actionId, (restored.get(l.actionId) ?? 0) - back);
         const emails = l.command.messageIds.length - back;
         if (l.command.kind === "archive") {
-          const by = ruleTypeOfBatch(l.batchId ?? "") === undefined ? "archived" : "autoArchived";
+          const by = isAutomaticBatch(l.batchId ?? "") ? "autoArchived" : "archived";
           counts[by] += emails;
         }
         if (l.command.kind === "trash") counts.trashed += emails;

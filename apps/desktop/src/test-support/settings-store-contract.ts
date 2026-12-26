@@ -6,22 +6,29 @@ import { type AppSettings, DEFAULT_APP_SETTINGS, type SettingsStore } from "#sha
 
 const WS_1 = "ws-1" as WorkspaceId;
 const WS_2 = "ws-2" as WorkspaceId;
-const RULES = [{ type: "newsletter" as const, since: "2026-12-01T00:00:00.000Z" }];
+const SENDERS = [
+  {
+    accountId: "acc-1",
+    senderHash: "hash-1",
+    since: "2026-12-01T00:00:00.000Z",
+    mode: "watch" as const,
+  },
+];
 
 const settingsStoreChecks: readonly Check<SettingsStore>[] = [
   check(
-    "a workspace that never saved gets the safe defaults (guards a rule being on after first run)",
+    "a workspace that never saved gets the safe defaults (guards a sender being accepted after first run)",
     async (s) => {
       expect(unwrap(await s.get(WS_1))).toEqual(DEFAULT_APP_SETTINGS);
-      expect(DEFAULT_APP_SETTINGS.rules).toEqual([]);
+      expect(DEFAULT_APP_SETTINGS.senders).toEqual([]);
     },
   ),
   check(
-    "saved settings are read back and stay inside their workspace (guards one workspace changing another's rules)",
+    "saved settings are read back and stay inside their workspace (guards one workspace changing another's senders)",
     async (s) => {
       const chosen: AppSettings = {
         ...DEFAULT_APP_SETTINGS,
-        rules: RULES,
+        senders: SENDERS,
         notifications: false,
         theme: "dark",
         locale: "ja",
@@ -35,7 +42,7 @@ const settingsStoreChecks: readonly Check<SettingsStore>[] = [
   check(
     "saving twice for one workspace keeps the second value (guards a second save being lost or duplicated)",
     async (s) => {
-      await s.save(WS_1, { ...DEFAULT_APP_SETTINGS, rules: RULES, theme: "dark" });
+      await s.save(WS_1, { ...DEFAULT_APP_SETTINGS, senders: SENDERS, theme: "dark" });
       const second: AppSettings = { ...DEFAULT_APP_SETTINGS, theme: "light" };
       unwrap(await s.save(WS_1, second));
       expect(unwrap(await s.get(WS_1))).toEqual(second);

@@ -42,7 +42,6 @@ const createFakeAppClient = (hasConnectedAccount: boolean) => {
       }),
       "scan.status": () => [],
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

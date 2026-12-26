@@ -188,7 +188,6 @@ const setup = (options: Setup = {}) => {
         return answer;
       },
       "settings.get": () => ({
-        rules: [],
         notifications: true,
       }),
     },

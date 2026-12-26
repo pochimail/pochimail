@@ -28,11 +28,6 @@ const volumeRow = z.object({ ago: z.number().int(), n: z.number() });
 
 const SENDER_OUT = "(m.account_id || '|s:' || m.sender_hash) IN (SELECT value FROM json_each(?))";
 
-const UNATTENDED_MAIL = `AND d.confidence >= ?
-  AND julianday(m.received_at) > julianday(?) AND julianday(m.received_at) <= julianday(?)
-  AND m.id NOT IN (SELECT logged.value FROM action_log a, json_each(a.command, '$.messageIds') logged
-    WHERE a.workspace_id = ?)`;
-
 const groupsWithCertainty = (accounts: number, columns = "") =>
   withCertainty(`SELECT m.account_id AS account_id, ${GROUP_KEY} AS gkey, count(*) AS n, sum(m.size) AS size,
      sum(m.has_one_click_unsubscribe) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}${columns}
@@ -96,9 +91,8 @@ export function sectionReadsOver(db: Database): SectionReads {
         return totals;
       }),
     messageIdsOfConfidence: async (ws, accountId, q) =>
-      guard(() => {
-        const only = q.unattended;
-        return all(
+      guard(() =>
+        all(
           `SELECT m.id AS id ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ? AND ${NOT_HANDLED}
              AND (m.account_id, ${GROUP_KEY}) IN (
@@ -106,7 +100,6 @@ export function sectionReadsOver(db: Database): SectionReads {
              AND ${GROUP_KEY} NOT IN (SELECT value FROM json_each(?))
              AND 's:' || m.sender_hash NOT IN (SELECT value FROM json_each(?))
              AND ${ACTIONABLE_MAIL}
-             ${only === undefined ? "" : UNATTENDED_MAIL}
            ORDER BY m.received_at DESC, m.id LIMIT ?`,
           ws,
           accountId,
@@ -118,13 +111,35 @@ export function sectionReadsOver(db: Database): SectionReads {
           q.confidence,
           JSON.stringify(q.except),
           JSON.stringify(q.except),
-          ...(only === undefined
-            ? []
-            : [only.minConfidence, only.receivedAfter, only.receivedUntil, ws]),
           Math.max(0, Math.floor(q.limit)),
           { protecting: JSON.stringify(q.protectingSignals) },
-        ).map((r) => messageIdSchema.parse(r.id));
-      }),
+        ).map((r) => messageIdSchema.parse(r.id)),
+      ),
+    messageIdsOfAcceptedSender: async (ws, accountId, q) =>
+      guard(() =>
+        all(
+          `SELECT m.id AS id ${FROM_DECIDED}
+           WHERE m.workspace_id = ? AND m.account_id = ? AND m.sender_hash = ? AND m.sender_hash <> ''
+             AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${ACTIONABLE_MAIL}
+             AND m.category NOT IN (SELECT value FROM json_each(?))
+             AND m.id NOT IN (SELECT logged.value FROM action_log a,
+               json_each(a.command, '$.messageIds') logged WHERE a.workspace_id = ?)
+             AND (? IS NULL OR EXISTS (SELECT 1 FROM message w WHERE w.workspace_id = m.workspace_id
+               AND w.account_id = m.account_id AND w.sender_hash = m.sender_hash
+               AND julianday(w.received_at) > julianday(?)))
+           ORDER BY m.received_at DESC, m.id LIMIT ?`,
+          ws,
+          accountId,
+          q.senderHash,
+          q.since,
+          JSON.stringify(q.exceptCategories),
+          ws,
+          q.onlyIfWrittenAfter ?? null,
+          q.onlyIfWrittenAfter ?? null,
+          Math.max(0, Math.floor(q.limit)),
+          { protecting: JSON.stringify(q.protectingSignals) },
+        ).map((r) => messageIdSchema.parse(r.id)),
+      ),
     weeklyVolume: async (ws, accountId, q) =>
       guard(() => {
         const weeks = Math.max(1, Math.floor(q.weeks));

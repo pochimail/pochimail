@@ -116,7 +116,6 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
         generatedAt: "2026-12-01T10:00:00.000Z",
       }),
       "settings.get": () => ({
-        rules: [],
         notifications: true,
         theme,
       }),

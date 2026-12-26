@@ -90,7 +90,6 @@ const fakeWorker = (fake: Fake) => {
         ],
       }),
       "settings.get": () => ({
-        rules: [],
         notifications: true,
         theme: fake.dark === true ? ("dark" as const) : ("light" as const),
         locale: fake.locale ?? "en",

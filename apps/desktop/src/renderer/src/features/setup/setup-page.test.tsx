@@ -70,7 +70,7 @@ const harness = (opts: Options = {}) => {
         newsletter: 0,
         promotion: 0,
       }),
-      "settings.get": () => ({ rules: [], notifications: true }),
+      "settings.get": () => ({ notifications: true }),
       "scan.start": async ({ accountId }) => {
         await scanGate;
         calls.push(`scan.start:${accountId}`);

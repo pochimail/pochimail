@@ -24,7 +24,7 @@ ADR | Decision | Status
 0018 | Llama build | Accepted
 0019 | CPU tiers | Accepted
 0020 | Data views | Accepted; amended 0023, 0024, 0025
-0021 | Autonomy as rules | Accepted; amended 0023
+0021 | Accepted senders | Accepted; amended 0023
 0022 | Documents kinds and previews | Superseded by 0025
 0023 | Clean up by action | Accepted
 0024 | v5 identity | Accepted

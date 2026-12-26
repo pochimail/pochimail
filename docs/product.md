@@ -13,11 +13,11 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 3. **Organize**: topics applied as real provider labels; types drive actions ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
 4. **Save documents**: invoices, contracts, IDs, payslips, saved to a folder the user chooses ([ADR 0010](adr/0010-saved-attachments-go-to-user-storage.md)).
 
-## Autonomy: rules you accept ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md))
-- There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, archive alert emails older than 30 days, a reminder before a contract renews, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
-- An accepted rule runs for you, then reports with undo. The accepted rules together are **Autopilot**. With none, Pochi only looks and changes nothing.
-- Pochi pre-picks only what it is sure about. Outside accepted rules, nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
-- A rule never deletes and never acts on People. Every rule can be turned off or removed in Settings.
+## Autonomy: you answer, Pochi follows through ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md))
+- There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, unsubscribe from a sender you never open, a reminder before a contract renews, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
+- **Autopilot** is what you accepted, sender by sender. It only archives, when a sender has no unsubscribe or keeps writing after 5 days, with undo.
+- Pochi pre-picks only what it is sure about. Otherwise nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
+- It never deletes or touches personal, protected, unsure or kept email. Stop ends it for a sender.
 
 ## Invariants
 - Nothing is deleted without your approval. Deleted email goes to the Trash.

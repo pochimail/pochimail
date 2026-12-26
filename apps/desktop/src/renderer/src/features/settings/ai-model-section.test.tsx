@@ -52,7 +52,6 @@ function fakeApp(current: ModelsStatus, locale: "en" | "fr" | "ja" = "en") {
   serveRpc(fromDomPort(port2), {
     procedures: {
       "settings.get": () => ({
-        rules: [],
         notifications: true,
         locale,
       }),

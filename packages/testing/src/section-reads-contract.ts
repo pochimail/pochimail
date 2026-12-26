@@ -255,38 +255,39 @@ const sectionChecks: readonly Check<H>[] = [
       expect(picked).toEqual(["msg-2", "msg-1"]);
     },
   ),
-  // Guards: an unattended run reaching mail that is under its confidence, outside its window or already in the action log.
-  check("messageIdsOfConfidence with unattended limits leaves all of that out", async (h) => {
-    await seed(h);
+  // Guards: an accepted sender's run reaching another sender, older, protected, unsure, kept or already logged mail.
+  check("messageIdsOfAcceptedSender returns only that sender's archivable new mail", async (h) => {
+    const groups = await seed(h);
     const receivedAt = (n: number) => makeIncomingMessage(n).receivedAt;
-    const ofRule = async (over: Partial<Record<"after" | "until", string>> = {}, min = 0.9) =>
+    const of = async (
+      sender: string,
+      over: Partial<{ since: string; onlyIfWrittenAfter: string; limit: number }> = {},
+      exceptCategories: readonly string[] = ["personal"],
+    ) =>
       unwrap(
-        await h.uow.reads.mailboxFacts.messageIdsOfConfidence(WS_A, ACCOUNT_1, {
-          ...SECTION,
-          confidence: "sure",
-          except: [],
+        await h.uow.reads.mailboxFacts.messageIdsOfAcceptedSender(WS_A, ACCOUNT_1, {
+          senderHash: groups[sender]?.senderHash ?? "",
+          since: receivedAt(0),
+          exceptCategories,
+          protectingSignals: PROTECTING_SIGNALS,
           limit: 100,
-          unattended: {
-            receivedAfter: over.after ?? receivedAt(0),
-            receivedUntil: over.until ?? receivedAt(9),
-            minConfidence: min,
-          },
+          ...over,
         }),
       );
-    expect(await ofRule()).toEqual(["msg-9", "msg-2", "msg-1"]);
-    expect(await ofRule({}, 0.91)).toEqual([]);
-    expect(await ofRule({ after: receivedAt(1), until: receivedAt(2) })).toEqual(["msg-2"]);
+    expect(await of("a")).toEqual(["msg-2", "msg-1"]);
+    expect(await of("a", { since: receivedAt(1) })).toEqual(["msg-2"]);
+    expect(await of("a", { limit: 1 })).toEqual(["msg-2"]);
+    expect(await of("a", {}, ["newsletter"])).toEqual([]);
+    expect(await of("a", { onlyIfWrittenAfter: receivedAt(2) })).toEqual([]);
+    expect(await of("a", { onlyIfWrittenAfter: receivedAt(1) })).toEqual(["msg-2", "msg-1"]);
+    expect(await of("c")).toEqual(["msg-5"]);
+    expect(await of("d")).toEqual([]);
+    expect(await of("e")).toEqual(["msg-8"]);
+    expect(await of("nobody")).toEqual([]);
     await write(h, async (tx) => {
       await tx.repositories.actionLog.append(makeActionLog(1, { outcome: "applied" }));
-      await tx.repositories.actionLog.append(
-        makeActionLog(2, {
-          outcome: "undone",
-          command: { kind: "unarchive", messageIds: [id(1)] },
-          inverse: { kind: "archive", messageIds: [id(1)] },
-        }),
-      );
     });
-    expect(await ofRule()).toEqual(["msg-9", "msg-2"]);
+    expect(await of("a")).toEqual(["msg-2"]);
   }),
 ];
 
