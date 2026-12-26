@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { bundledManifest } from "@pochimail/ai/manifest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -115,12 +115,11 @@ describe("Setup screen", () => {
       expect(await screen.findByRole("heading", { level: 2, name })).toBeTruthy();
   });
 
-  // Guards: step dots hidden from screen readers, so the step list has no label or current step.
-  it("reads the steps as a list labelled Step 2 of 2 with the current step marked", async () => {
+  // Guards: a screen reader that hears the step twice, or an unnamed list of empty step dots.
+  it("says the step once, as text", async () => {
     harness();
-    const steps = await screen.findByRole("list", { name: "Step 2 of 2" });
-    const items = within(steps).getAllByRole("listitem");
-    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([null, "step"]);
+    expect(await screen.findByText("Step 2 of 2")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: /Step/ })).toBeNull();
   });
 
   // Guards: the next step sliding in instead of appearing in place, or Pochi hopping with reduced motion.

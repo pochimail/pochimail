@@ -135,6 +135,7 @@ export function PlanBar({
   summary,
   busy,
   ready,
+  stale,
   moved,
   onConfirm,
   t,
@@ -142,6 +143,7 @@ export function PlanBar({
   readonly summary: PlanSummary;
   readonly busy: boolean;
   readonly ready: boolean;
+  readonly stale: boolean;
   readonly moved: number;
   readonly onConfirm: () => void;
   readonly t: T;
@@ -156,7 +158,10 @@ export function PlanBar({
       aria-label={t("section.plan.label")}
       className="sticky bottom-4 z-10 flex flex-col gap-2.5 rounded-xl border bg-card px-4.5 py-4 shadow-(--float-shadow)"
     >
-      <h2 className="m-0 text-section font-semibold text-balance" aria-live="polite">
+      <h2
+        className="m-0 text-section font-semibold text-balance"
+        aria-live={stale && !busy ? "off" : "polite"}
+      >
         {busy ? t("section.plan.moving", { moved, total }) : actTitle(act, t)}
       </h2>
       {busy ? (

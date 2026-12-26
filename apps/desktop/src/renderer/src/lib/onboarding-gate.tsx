@@ -2,7 +2,7 @@ import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/m
 import { PochiPresence, type PochiState } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 
 export function GateMasthead({
   back,
@@ -50,22 +50,20 @@ export function GateMasthead({
 const STEPS = [1, 2] as const;
 
 export function GateSteps({ current, t }: { readonly current: 1 | 2; readonly t: T }) {
-  const progressId = useId();
   return (
     <div className="flex items-center gap-2">
-      <ol aria-labelledby={progressId} className="m-0 flex list-none items-center gap-2 p-0">
+      <div aria-hidden="true" className="flex items-center gap-2">
         {STEPS.map((position) => (
-          <li
+          <span
             key={position}
-            aria-current={position === current ? "step" : undefined}
             className={cn(
-              "h-1 w-6 rounded-full transition-colors duration-(--duration-panel) ease-(--ease-out) motion-reduce:transition-none",
+              "block h-1 w-6 rounded-full transition-colors duration-(--duration-panel) ease-(--ease-out) motion-reduce:transition-none",
               position <= current ? "bg-foreground" : "bg-border",
             )}
           />
         ))}
-      </ol>
-      <p id={progressId} className="m-0 text-ui text-muted-foreground">
+      </div>
+      <p className="m-0 text-ui text-muted-foreground">
         {t("onboarding.progress", { current, total: STEPS.length })}
       </p>
     </div>
