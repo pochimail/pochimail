@@ -8,7 +8,7 @@ export const policyEn: Policy = [
       {
         ul: [
           "Pochimail is a desktop app. Everything it does with your email happens on your computer.",
-          "There is no Pochimail server. There is no telemetry and no crash reporting. Nothing is sent to the developer. If you unsubscribe, the request you confirm goes to that sender.",
+          "There is no Pochimail server. There is no telemetry and no crash reporting. Nothing is sent to the developer. If you unsubscribe, the request you confirm goes to the address in that sender's email.",
           "It never stores the subject, the text, the names or the addresses of your emails.",
           "Google data is never used to train an AI or machine-learning model, is never sold, and is never used for advertising.",
         ],
@@ -27,7 +27,7 @@ export const policyEn: Policy = [
           "**Google**, to sign you in and to read and organize your Gmail as you allow (see the next section).",
           "**GitHub**, in released builds, to check whether a newer version exists. This is a plain request for a small public file. It carries no account or mailbox data. If there is a newer version, the app tells you and opens the download page; it never installs anything by itself.",
           "**Hugging Face**, to download the on-device AI model files once. The download carries no mailbox data.",
-          "**A sender you unsubscribe from**, only after you confirm: the app sends that sender's one-click unsubscribe request to the web address given in their email. The sender learns that your address is in use.",
+          "**The unsubscribe address in a sender's email**, only after you confirm: the app sends a one-click unsubscribe request to that web address. Whoever runs it learns that your address is in use.",
         ],
       },
       {
@@ -125,7 +125,7 @@ export const policyEn: Policy = [
       {
         ul: [
           "**No human reads your data**, unless you give your consent for specific messages, it is needed for security (for example to investigate abuse), or the law requires it. Today the project receives none of your data at all.",
-          "**No transfer** of your Google data to anyone, except as needed to provide the features you use, for security, or to follow the law. Today the only thing sent on is the unsubscribe request you confirm, to that sender.",
+          "**No transfer** of your Google data to anyone, except as needed to provide the features you use, for security, or to follow the law. Today the only thing sent on is the unsubscribe request you confirm, to the address in that sender's email.",
           "**No advertising.** Your data is never used to show ads, including personalized or interest-based ads.",
           "**No sale.** Your data is never sold.",
         ],

@@ -8,7 +8,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "Pochimail est une application de bureau. Tout ce qu’elle fait avec vos e-mails se passe sur votre ordinateur.",
-          "Il n’y a aucun serveur Pochimail, aucune télémétrie et aucun rapport de plantage. Rien n’est envoyé au développeur. Si vous vous désabonnez, la demande que vous confirmez est envoyée à l’expéditeur concerné.",
+          "Il n’y a aucun serveur Pochimail, aucune télémétrie et aucun rapport de plantage. Rien n’est envoyé au développeur. Si vous vous désabonnez, la demande que vous confirmez est envoyée à l’adresse indiquée dans l’e-mail de cet expéditeur.",
           "Elle ne conserve jamais l’objet, le texte, les noms ni les adresses de vos e-mails.",
           "Les données Google ne servent jamais à entraîner une IA ou un modèle d’apprentissage automatique, ne sont jamais vendues et ne servent jamais à la publicité.",
         ],
@@ -27,7 +27,7 @@ export const policyFr: Policy = [
           "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
           "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte de messagerie. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
           "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte de messagerie.",
-          "**Un expéditeur dont vous vous désabonnez**, seulement après votre confirmation : l’application envoie sa demande de désabonnement en un clic à l’adresse web indiquée dans son e-mail. L’expéditeur apprend que votre adresse est active.",
+          "**L’adresse de désabonnement indiquée dans l’e-mail d’un expéditeur**, seulement après votre confirmation : l’application envoie à cette adresse web une demande de désabonnement en un clic. Celui qui la gère apprend que votre adresse est active.",
         ],
       },
       {
@@ -125,7 +125,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Aucun humain ne lit vos données**, sauf si vous y consentez pour des messages précis, si la sécurité l’exige (par exemple pour enquêter sur un abus) ou si la loi l’impose. Aujourd’hui, le projet ne reçoit aucune de vos données.",
-          "**Aucun transfert** de vos données Google à qui que ce soit, sauf pour fournir les fonctions que vous utilisez, pour la sécurité ou pour respecter la loi. Aujourd’hui, seule la demande de désabonnement que vous confirmez est transmise, à l’expéditeur concerné.",
+          "**Aucun transfert** de vos données Google à qui que ce soit, sauf pour fournir les fonctions que vous utilisez, pour la sécurité ou pour respecter la loi. Aujourd’hui, seule la demande de désabonnement que vous confirmez est transmise, à l’adresse indiquée dans l’e-mail de cet expéditeur.",
           "**Aucune publicité.** Vos données ne servent jamais à afficher des annonces, y compris personnalisées ou basées sur vos centres d’intérêt.",
           "**Aucune vente.** Vos données ne sont jamais vendues.",
         ],

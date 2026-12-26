@@ -169,22 +169,25 @@ html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button
 }
 
 footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 20px;
   padding: 4px 20px 8px;
   font-size: var(--text-overline);
   color: var(--muted-foreground);
   text-align: center;
 }
+/* over the drawings' top corner, so it takes no height of its own */
 .pause {
+  position: relative;
+  z-index: 3;
+  align-self: flex-end;
   min-height: 28px;
+  margin: 0 clamp(16px, 4vw, 56px) -28px 0;
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
+  background: var(--card);
+  font-size: var(--text-overline);
   font-weight: 600;
+  color: var(--muted-foreground);
 
   @media (prefers-reduced-motion: reduce) {
     display: none;

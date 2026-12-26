@@ -19,6 +19,10 @@ export function Home({ ctx }: { readonly ctx: PageContext }) {
           <p>{t(locale, "home.lead")}</p>
           <Download ctx={ctx} />
         </div>
+        <button type="button" className="pause">
+          <span className="when-playing">{t(locale, "home.pause")}</span>
+          <span className="when-stopped">{t(locale, "home.play")}</span>
+        </button>
         <Tour />
       </Wall>
       <Jobs locale={locale} />

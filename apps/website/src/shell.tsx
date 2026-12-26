@@ -94,12 +94,6 @@ export function Shell({
         <main id="main">{children}</main>
         <footer>
           <p>{t(locale, "footer")}</p>
-          {page === "home" ? (
-            <button type="button" className="pause">
-              <span className="when-playing">{t(locale, "home.pause")}</span>
-              <span className="when-stopped">{t(locale, "home.play")}</span>
-            </button>
-          ) : null}
         </footer>
       </body>
     </html>

@@ -199,7 +199,13 @@ export function Jobs({ locale }: CardProps) {
       </div>
       <div className="dots">
         {JOBS.map((job) => (
-          <button key={job} type="button" data-go={job} aria-label={t(locale, `home.job.${job}`)} />
+          <button
+            key={job}
+            type="button"
+            tabIndex={-1}
+            data-go={job}
+            aria-label={t(locale, `home.job.${job}`)}
+          />
         ))}
       </div>
     </section>
