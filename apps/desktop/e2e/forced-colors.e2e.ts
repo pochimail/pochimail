@@ -44,12 +44,6 @@ const marks: Mark[] = [
     system: "CanvasText",
   },
   {
-    entry: "data:GrowthLine",
-    selector: "svg path >> nth=-1",
-    property: "stroke",
-    system: "CanvasText",
-  },
-  {
     entry: "data:ScanStatusLine",
     selector: "kbd",
     property: "borderTopColor",
