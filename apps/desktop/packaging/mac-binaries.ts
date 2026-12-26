@@ -1,5 +1,5 @@
 import { closeSync, openSync, readdirSync, readSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 const CPU: Record<number, string> = { 16777223: "x64", 16777228: "arm64" };
 const THIN_64 = 0xfeedfacf;
@@ -34,7 +34,8 @@ export const checkMacBinaries = (app: string, arch: string): string[] => {
   const binaries = readdirSync(app, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
-    .map((path) => ({ path: relative(app, path), archs: archsOf(path) }))
+    // The patterns below use "/", and this check's tests run on Windows too.
+    .map((path) => ({ path: relative(app, path).split(sep).join("/"), archs: archsOf(path) }))
     .filter(({ archs }) => archs.length > 0);
   const wrong = binaries
     .filter(({ archs }) => archs.join() !== arch)
