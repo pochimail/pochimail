@@ -1,2 +1,229 @@
 @import "@pochimail/ui/globals.css";
+@import "./stage.css";
+@import "./cards.css";
+@import "./motion.css";
 @source "./";
+
+body {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  background: var(--card);
+  font-size: var(--text-body);
+  line-height: var(--leading-copy);
+}
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* header */
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 40;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--card);
+}
+.skip:focus {
+  top: 12px;
+}
+/* the header carries its own strip of wall, so it can wrap without covering the words below */
+.top {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 20px;
+  padding: 16px clamp(16px, 4vw, 56px) 0;
+  font-size: var(--text-ui);
+  font-weight: 500;
+}
+.logo img {
+  height: 28px;
+}
+:lang(ja) :is(p, strong) {
+  word-break: auto-phrase;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.top nav.languages {
+  margin-left: 0;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.top nav :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+  padding: 0 11px;
+  border-radius: 999px;
+}
+.top nav :is(a, button):hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.top nav [aria-current] {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* policy text */
+.prose {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 4px 20px 32px;
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* download */
+.get {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  margin-top: 18px;
+}
+.get .download {
+  border-radius: 999px;
+}
+.soon {
+  font-weight: 600;
+}
+.get [data-for],
+.phone-note,
+.with-button {
+  display: none;
+}
+html[data-os="mac"] .get [data-for="mac"],
+html[data-os="windows"] .get [data-for="windows"],
+html[data-os="linux"] .get [data-for="linux"] {
+  display: inline-flex;
+}
+html[data-os="phone"] .phone-note {
+  display: block;
+  width: 100%;
+  text-wrap: balance;
+}
+html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .with-button {
+  display: inline;
+}
+html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button {
+  display: none;
+}
+.get summary {
+  min-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.others {
+  position: relative;
+}
+.others ul {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  text-align: left;
+  white-space: nowrap;
+}
+.others li a {
+  display: block;
+  padding: 4px 0;
+}
+.fine {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 18px;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.fine details[open] {
+  width: 100%;
+}
+.fine details p {
+  max-width: 64ch;
+  margin: 4px auto 0;
+  text-wrap: balance;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 20px;
+  padding: 4px 20px 8px;
+  font-size: var(--text-overline);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.pause {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-weight: 600;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+.pause:not([data-playing]),
+.pause .when-stopped,
+.pause[data-playing="false"] .when-playing {
+  display: none;
+}
+.pause[data-playing="false"] .when-stopped {
+  display: inline;
+}
+
+/* phones */
+@media (max-width: 640px) {
+  .top {
+    column-gap: 8px;
+    padding-inline: 14px;
+  }
+  .top nav :is(a, button) {
+    padding-inline: 6px;
+  }
+  .logo img {
+    height: 22px;
+  }
+  .top nav.languages {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .top nav.languages a {
+    min-height: 28px;
+  }
+  .get {
+    margin-top: 10px;
+    gap: 6px 16px;
+  }
+  .phone-note {
+    font-size: var(--text-caption);
+    color: var(--muted-foreground);
+  }
+}

@@ -8,7 +8,7 @@ export const policyEn: Policy = [
       {
         ul: [
           "Pochimail is a desktop app. Everything it does with your email happens on your computer.",
-          "There is no Pochimail server. There is no telemetry and no crash reporting. Nothing is sent to the developer or to any third party.",
+          "There is no Pochimail server. There is no telemetry and no crash reporting. Nothing is sent to the developer. If you unsubscribe, the request you confirm goes to that sender.",
           "It never stores the subject, the text, the names or the addresses of your emails.",
           "Google data is never used to train an AI or machine-learning model, is never sold, and is never used for advertising.",
         ],
@@ -20,17 +20,18 @@ export const policyEn: Policy = [
     title: "Where your data is processed",
     blocks: [
       {
-        p: "Pochimail reads and sorts your email on your own computer, with models that run on that computer. The project runs no server that receives your email, your account details or your usage. The app contacts only these services, directly from your computer:",
+        p: "Pochimail reads and sorts your email on your own computer, with models that run on that computer. The project runs no server that receives your email, your account details or your usage. The app contacts only the following, directly from your computer:",
       },
       {
         ul: [
           "**Google**, to sign you in and to read and organize your Gmail as you allow (see the next section).",
           "**GitHub**, in released builds, to check whether a newer version exists. This is a plain request for a small public file. It carries no account or mailbox data. If there is a newer version, the app tells you and opens the download page; it never installs anything by itself.",
           "**Hugging Face**, to download the on-device AI model files once. The download carries no mailbox data.",
+          "**A sender you unsubscribe from**, only after you confirm: the app sends that sender's one-click unsubscribe request to the web address given in their email. The sender learns that your address is in use.",
         ],
       },
       {
-        p: "Like any website or download, GitHub and Hugging Face see your IP address when you contact them. They receive nothing from your mailbox.",
+        p: "Like any website or download, each of them sees your IP address when contacted. GitHub and Hugging Face receive nothing from your mailbox.",
       },
     ],
   },
@@ -39,7 +40,7 @@ export const policyEn: Policy = [
     title: "Google data the app accesses, and why",
     blocks: [
       {
-        p: "You connect a Gmail account with Google's sign-in page in your own browser. Pochimail never sees your Google password. It asks for access in steps, and only as much as the feature you choose needs.",
+        p: "You connect a Gmail account with Google's sign-in page in your own browser. Pochimail never sees your Google password. It asks for the access it uses once, when you connect.",
       },
       {
         table: {
@@ -47,13 +48,13 @@ export const policyEn: Policy = [
           rows: [
             [
               "`gmail.readonly`",
-              "When you connect an account.",
-              'To read your email on your computer so Pochimail can tell what needs you, what is clutter and which documents you may want to keep. In "Just look" mode this is all it does.',
+              "Not requested on its own: `gmail.modify` includes it.",
+              "Reading your email, as described below.",
             ],
             [
               "`gmail.modify`",
-              "Only when you let Pochimail act (the Suggest or Autopilot levels).",
-              "To carry out what you approve: archive, apply labels, and move email to Gmail's Trash. Pochimail never deletes anything permanently, and Autopilot never deletes at all.",
+              "When you connect an account.",
+              "To read your email on your computer, so Pochimail can tell what needs you, what is clutter and which documents you may want to keep, and to carry out what you approve: archive, apply labels, and move email to Gmail's Trash. Nothing changes until you approve. If you approve unsubscribing from a sender, Pochimail may later archive that sender's email on its own, for example if they keep writing, and you can undo it. It never deletes anything permanently, and never moves email to the Trash on its own.",
             ],
             [
               "`gmail.send`",
@@ -106,7 +107,7 @@ export const policyEn: Policy = [
     title: "On-device models and learning",
     blocks: [
       {
-        p: "Pochimail sorts email with rules and small AI models that run on your computer. Your email, and anything derived from it, never leaves the device. **Google user data is not used to develop, improve or train any generalized AI or machine-learning model.** The app learns only from your own corrections, and keeps what it learns on your computer as rules attached to a sender hash and a category.",
+        p: "Pochimail sorts email with rules and small AI models that run on your computer. Sorting happens entirely on the device: your email, and anything derived from it, is never sent away for it. **Google user data is not used to develop, improve or train any generalized AI or machine-learning model.** The app learns only from your own corrections, and keeps what it learns on your computer as rules attached to a sender hash and a category.",
       },
     ],
   },
@@ -124,7 +125,7 @@ export const policyEn: Policy = [
       {
         ul: [
           "**No human reads your data**, unless you give your consent for specific messages, it is needed for security (for example to investigate abuse), or the law requires it. Today the project receives none of your data at all.",
-          "**No transfer** of your Google data to anyone, except as needed to provide the features you use, for security, or to follow the law. Today nothing is transferred.",
+          "**No transfer** of your Google data to anyone, except as needed to provide the features you use, for security, or to follow the law. Today the only thing sent on is the unsubscribe request you confirm, to that sender.",
           "**No advertising.** Your data is never used to show ads, including personalized or interest-based ads.",
           "**No sale.** Your data is never sold.",
         ],

@@ -1,0 +1,283 @@
+/* The five cards, drawn like the app's screens. */
+.card {
+  position: relative;
+  display: flex;
+  height: 226px;
+  flex-direction: column;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+  transition:
+    transform 0.5s var(--ease-out),
+    box-shadow 0.5s,
+    border-color 0.5s;
+}
+.job.on .card {
+  border-color: color-mix(in srgb, var(--foreground) 16%, var(--card));
+  box-shadow: 0 14px 30px -18px var(--edge-color);
+  transform: translateY(-4px);
+}
+.card :is(strong) {
+  font-weight: 600;
+}
+.card small {
+  display: block;
+  font-size: var(--text-overline);
+  color: var(--muted-foreground);
+}
+.card em {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.row {
+  display: flex;
+  min-width: 0;
+  height: 52px;
+  align-items: center;
+  gap: 9px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.row strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.move strong {
+  display: block;
+}
+.row.late {
+  transition:
+    height 0.6s var(--ease-out),
+    opacity 0.6s 0.15s;
+}
+.row.late.gap {
+  height: 0;
+  opacity: 0;
+  transition: none;
+}
+.mono,
+.tile {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--ink-5);
+  font-size: var(--text-overline);
+  font-weight: 600;
+}
+.paper {
+  width: 22px;
+  height: 28px;
+  flex: none;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 7px / 14px 2px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 12px / 10px 2px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 4px 17px / 12px 2px no-repeat,
+    var(--ink-5);
+}
+.move {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+.move > span {
+  min-width: 0;
+}
+.log li {
+  display: flex;
+  min-height: 66px;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.log li > span:first-child {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.log strong {
+  grid-area: 1 / 1;
+  line-height: 1.3;
+}
+.log strong.after {
+  opacity: 0;
+}
+.log .back strong.before {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.log .back strong.after {
+  opacity: 1;
+  transition: opacity 0.25s 0.12s;
+}
+.picks {
+  margin-top: 6px;
+}
+.picks li {
+  display: flex;
+  height: 25px;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.picks.tall {
+  margin: 0;
+}
+.picks.tall li {
+  height: 36px;
+  border-bottom: 1px solid var(--border);
+}
+.tick {
+  display: grid;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--pick);
+  color: var(--card);
+}
+.tick svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+.card .more {
+  margin-left: 23px;
+}
+.warn {
+  margin-top: 8px;
+  font-size: var(--text-overline);
+  color: var(--muted-foreground);
+}
+.path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding: 0 2px 4px;
+  font-size: var(--text-overline);
+  color: var(--muted-foreground);
+}
+.path svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* the app's buttons: a thickness that goes when pressed */
+.press-button {
+  display: inline-grid;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--edge-color);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background-color 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+}
+.press-button.go {
+  height: 36px;
+  margin-top: auto;
+}
+.press-button > span {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 5px;
+}
+.press-button svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
+}
+.press-button > .after {
+  opacity: 0;
+}
+.press-button.press {
+  box-shadow: none;
+  transform: translateY(2px);
+}
+.press-button.done > .before {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.press-button.done > .after {
+  opacity: 1;
+  transition: opacity 0.25s 0.12s;
+}
+.press-button.done {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pick-ink);
+}
+.press-button.go.done {
+  background: var(--pick-soft);
+}
+.gone {
+  font-size: var(--text-overline);
+  opacity: 0;
+  transform: translateX(6px);
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+}
+.card .gone {
+  color: var(--pick-ink);
+}
+.job.b .gone {
+  opacity: 1;
+  transform: none;
+}
+.job.b li:nth-child(2) .gone {
+  transition-delay: 0.18s;
+}
+.job.b li:nth-child(3) .gone {
+  transition-delay: 0.36s;
+}
+.cursor {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  fill: var(--foreground);
+  opacity: 0;
+  pointer-events: none;
+  stroke: var(--card);
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  transition:
+    transform 0.75s cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 0.25s;
+}
+.cursor.show {
+  opacity: 1;
+}

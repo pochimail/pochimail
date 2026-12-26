@@ -1,17 +1,75 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runInNewContext } from "node:vm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { LIMITED_USE } from "../src/policy/types.ts";
 import { buildSite } from "./build.ts";
 import { checkSite } from "./check.ts";
 
 let dist = "";
+let releasedDist = "";
 beforeAll(async () => {
   dist = mkdtempSync(join(tmpdir(), "pochimail-website-"));
-  await buildSite(dist);
+  releasedDist = mkdtempSync(join(tmpdir(), "pochimail-website-released-"));
+  await buildSite(dist, false);
+  await buildSite(releasedDist, true);
 }, 120_000);
-afterAll(() => rmSync(dist, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(dist, { recursive: true, force: true });
+  rmSync(releasedDist, { recursive: true, force: true });
+});
+
+type Visitor = {
+  readonly path?: string;
+  readonly search?: string;
+  readonly languages?: readonly string[];
+  readonly referrer?: string;
+  readonly userAgent?: string;
+  readonly platform?: string;
+  readonly touches?: number;
+  readonly store?: Map<string, string> | "blocked";
+};
+
+/* Runs the script a page runs before painting, as that visitor's browser would. */
+const visit = (file: string, visitor: Visitor = {}) => {
+  const script = readFileSync(join(dist, file), "utf8").match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  const store = visitor.store ?? new Map<string, string>();
+  const replace = vi.fn();
+  const dataset: Record<string, string> = {};
+  runInNewContext(script ?? "throw new Error('no inline script')", {
+    URLSearchParams,
+    matchMedia: () => ({ matches: false, addEventListener: () => undefined }),
+    document: {
+      referrer: visitor.referrer ?? "",
+      documentElement: { dataset, classList: { toggle: () => false, contains: () => false } },
+      addEventListener: () => undefined,
+    },
+    navigator: {
+      languages: visitor.languages ?? ["en-US"],
+      userAgent: visitor.userAgent ?? "",
+      platform: visitor.platform ?? "MacIntel",
+      maxTouchPoints: visitor.touches ?? 0,
+    },
+    location: {
+      origin: "https://pochimail.github.io",
+      pathname: visitor.path ?? "/pochimail/",
+      search: visitor.search ?? "",
+      hash: "",
+      replace,
+    },
+    window: {
+      get localStorage() {
+        if (store === "blocked") throw new Error("SecurityError");
+        return {
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, value: string) => store.set(key, value),
+        };
+      },
+    },
+  });
+  return { to: replace.mock.calls[0]?.[0] as string | undefined, os: dataset.os };
+};
 
 const page = (name: string) => join(dist, name);
 const edit = (name: string, change: (text: string) => string) => {
@@ -21,7 +79,7 @@ const edit = (name: string, change: (text: string) => string) => {
 };
 
 describe("website", () => {
-  // Guards: a broken build, or a moved page, reaching Pages: the URLs already given to Google (/pochimail/ and /pochimail/privacy/) and the fr/ja variants must exist.
+  // Guards: a broken build, or a moved page, reaching Pages: the URLs already given to Google (/pochimail/ and /pochimail/privacy/), the 404 page and the fr/ja variants must exist.
   it("builds every page of every language and passes its own check", () => {
     expect(checkSite(dist)).toEqual([]);
     for (const name of [
@@ -31,6 +89,9 @@ describe("website", () => {
       "fr/privacy/index.html",
       "ja/index.html",
       "ja/privacy/index.html",
+      "404.html",
+      "fr/404.html",
+      "ja/404.html",
     ])
       expect(readFileSync(page(name), "utf8"), name).toContain("<html lang=");
     expect(readFileSync(page("fr/privacy/index.html"), "utf8")).toContain('lang="fr"');
@@ -87,6 +148,59 @@ describe("website", () => {
       expect(checkSite(dist).join("\n"), bad).toMatch(message);
       restore();
     }
+  });
+
+  // Guards: a download button that leads to GitHub's "not found" before a release exists, or an installer missing once it does.
+  it("links no installer until a release is out, then every installer and the checksums", () => {
+    const assets = readFileSync(
+      join(import.meta.dirname, "../../desktop/packaging/release-assets.ts"),
+      "utf8",
+    );
+    const installers = assets.match(/Pochimail-[\w-]+\.(?:dmg|exe|AppImage|deb|rpm)/g) ?? [];
+    expect(installers).toHaveLength(5);
+    for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
+      expect(readFileSync(page(home), "utf8"), home).not.toContain("/releases/");
+      const released = readFileSync(join(releasedDist, home), "utf8");
+      for (const file of [...installers, "SHA256SUMS"])
+        expect(released, `${home} ${file}`).toContain(`/releases/latest/download/${file}"`);
+    }
+    expect(checkSite(releasedDist)).toEqual([]);
+  });
+
+  // Guards: a language picked in the switcher being undone by the redirect to the browser's language, or no redirect at all.
+  it("sends a first visit to the browser's language and never overrides a picked one", () => {
+    const french = { languages: ["fr-CA", "en"] };
+    const privacy = { ...french, path: "/pochimail/privacy/" };
+    expect(visit("privacy/index.html", privacy).to).toBe("/pochimail/fr/privacy/");
+    expect(visit("index.html", { languages: ["de-DE"] }).to).toBeUndefined();
+    expect(visit("fr/index.html", { languages: ["ja"] }).to).toBeUndefined();
+
+    const store = new Map<string, string>();
+    expect(visit("index.html", { ...french, store, search: "?lang=en" }).to).toBeUndefined();
+    expect(visit("privacy/index.html", { ...privacy, store }).to).toBeUndefined();
+    visit("ja/index.html", { store, search: "?lang=ja" });
+    expect(visit("index.html", { store }).to).toBe("/pochimail/ja/");
+
+    const inside = { ...french, referrer: "https://pochimail.github.io/pochimail/" };
+    expect(visit("index.html", { ...inside, store: "blocked" }).to).toBeUndefined();
+    expect(visit("index.html", { ...french, store: "blocked" }).to).toBe("/pochimail/fr/");
+    expect(visit("404.html", { path: "/pochimail/ja/gone" }).to).toBe("/pochimail/ja/404.html");
+  });
+
+  // Guards: a Windows visitor getting the macOS button, or a phone being offered an installer.
+  it("tells the visitor's system apart", () => {
+    const iPhone = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Mobile/15E148";
+    const android = "Mozilla/5.0 (Linux; Android 16) Mobile";
+    for (const [visitor, os] of [
+      [{ platform: "MacIntel" }, "mac"],
+      [{ platform: "Win32" }, "windows"],
+      [{ platform: "Linux x86_64" }, "linux"],
+      [{ platform: "FreeBSD amd64" }, undefined],
+      [{ platform: "iPhone", userAgent: iPhone }, "phone"],
+      [{ platform: "Linux armv8l", userAgent: android }, "phone"],
+      [{ platform: "MacIntel", touches: 5 }, "phone"],
+    ] as const)
+      expect(visit("index.html", visitor).os, visitor.platform).toBe(os);
   });
 
   // Guards: the theme being retyped in the website instead of coming from packages/ui.

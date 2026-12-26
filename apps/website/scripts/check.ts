@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { LIMITED_USE } from "../src/policy/types.ts";
-import { BASE_PATH, PAGES, pageDir, USER_LOCALES } from "../src/site.ts";
+import { BASE_PATH, PAGES, pageFile, USER_LOCALES } from "../src/site.ts";
 
 const ORIGIN = "https://example.test";
 const LINK_HOSTS = new Set(["github.com", "developers.google.com", "myaccount.google.com"]);
@@ -95,12 +95,11 @@ const policyProblems = (label: string, policy: string, contactEmail: string): st
 
 const pageProblems = (dist: string, page: string): string[] => {
   const html = readFileSync(join(dist, page), "utf8");
-  const from = page.slice(0, -"index.html".length);
   return [
     ...(/\{(?:contactEmail|repositoryUrl|privacyUrl|historyUrl|date)\}/.test(html)
       ? [`${page}: unfilled placeholder`]
       : []),
-    ...resourceProblems(dist, from, [
+    ...resourceProblems(dist, page, [
       ...attributes(html, "script", "src"),
       ...attributes(html, "link", "href"),
       ...attributes(html, "img", "src"),
@@ -108,7 +107,7 @@ const pageProblems = (dist: string, page: string): string[] => {
       ...attributes(html, "iframe", "src"),
       ...srcsetUrls(html),
     ]),
-    ...linkProblems(dist, from, attributes(html, "a", "href")),
+    ...linkProblems(dist, page, attributes(html, "a", "href")),
   ];
 };
 
@@ -138,9 +137,7 @@ export const checkSite = (
       .split("\\")
       .join("/"),
   );
-  const expected = USER_LOCALES.flatMap((locale) =>
-    PAGES.map((page) => `${pageDir(locale, page)}index.html`),
-  );
+  const expected = USER_LOCALES.flatMap((locale) => PAGES.map((page) => pageFile(locale, page)));
   return [
     ...expected.filter((file) => !files.includes(file)).map((file) => `${file} is missing`),
     ...files.filter((file) => file.endsWith(".html")).flatMap((file) => pageProblems(dist, file)),
@@ -150,7 +147,7 @@ export const checkSite = (
         resourceProblems(dist, file, cssUrls(readFileSync(join(dist, file), "utf8"))),
       ),
     ...USER_LOCALES.flatMap((locale) => {
-      const file = join(dist, pageDir(locale, "privacy"), "index.html");
+      const file = join(dist, pageFile(locale, "privacy"));
       return existsSync(file)
         ? policyProblems(`privacy (${locale})`, readFileSync(file, "utf8"), config.contactEmail)
         : [];
