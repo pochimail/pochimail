@@ -10,9 +10,11 @@ const SYSTEMS = [
   { os: "linux", name: "Linux", extensions: ["AppImage", "deb", "rpm"] },
 ] as const;
 
-function Links({ ctx }: { readonly ctx: PageContext }) {
-  const { locale, repositoryUrl, installers } = ctx;
-  const latest = `${repositoryUrl}/releases/latest/download`;
+export function Download({ ctx }: { readonly ctx: PageContext }) {
+  const { locale, released, repositoryUrl, installers } = ctx;
+  const latest = `${repositoryUrl}/releases/latest`;
+  /* A release's files answer "not found" until it is published, so until then every link opens the page. */
+  const hrefOf = (file: string | undefined) => (released ? `${latest}/download/${file}` : latest);
   const files = SYSTEMS.flatMap(({ name, extensions }) =>
     extensions.flatMap((extension) =>
       installers
@@ -21,18 +23,15 @@ function Links({ ctx }: { readonly ctx: PageContext }) {
     ),
   );
   return (
-    <>
-      {SYSTEMS.map(({ os, name, extensions }) => {
-        const file = installers.find((each) => each.endsWith(`.${extensions[0]}`));
-        return (
-          <Button key={os} asChild size="lg" className="download" data-for={os}>
-            <a href={`${latest}/${file}`}>
-              <Icon name="download" />
-              {t(locale, "download.for", { os: name })}
-            </a>
-          </Button>
-        );
-      })}
+    <div className="get">
+      {SYSTEMS.map(({ os, name, extensions }) => (
+        <Button key={os} asChild size="lg" className="download" data-for={os}>
+          <a href={hrefOf(installers.find((file) => file.endsWith(`.${extensions[0]}`)))}>
+            <Icon name="download" />
+            {t(locale, "download.for", { os: name })}
+          </a>
+        </Button>
+      ))}
       <details className="others">
         <summary>
           <span className="with-button">{t(locale, "download.others")}</span>
@@ -41,42 +40,15 @@ function Links({ ctx }: { readonly ctx: PageContext }) {
         <ul>
           {files.map(({ file, label }) => (
             <li key={file}>
-              <a href={`${latest}/${file}`}>{label}</a>
+              <a href={hrefOf(file)}>{label}</a>
             </li>
           ))}
           <li>
-            <a href={`${latest}/SHA256SUMS`}>{t(locale, "download.checksums")}</a>
+            <a href={hrefOf("SHA256SUMS")}>{t(locale, "download.checksums")}</a>
           </li>
         </ul>
       </details>
-    </>
-  );
-}
-
-export function Download({ ctx }: { readonly ctx: PageContext }) {
-  const { locale, released, repositoryUrl } = ctx;
-  return (
-    <div className="get">
-      {released ? (
-        <Links ctx={ctx} />
-      ) : (
-        <>
-          <p className="soon">{t(locale, "download.soon")}</p>
-          <Button asChild size="lg" className="download">
-            <a href={repositoryUrl}>{t(locale, "download.follow")}</a>
-          </Button>
-        </>
-      )}
       <p className="phone-note">{t(locale, "download.phone")}</p>
-      <div className="fine">
-        <p>{t(locale, "download.provider")}</p>
-        <details>
-          <summary>{t(locale, "download.unsigned.title")}</summary>
-          <p>{t(locale, "download.unsigned.intro")}</p>
-          <p>{t(locale, "download.unsigned.mac")}</p>
-          <p>{t(locale, "download.unsigned.windows")}</p>
-        </details>
-      </div>
     </div>
   );
 }

@@ -100,9 +100,6 @@ main {
 .get .download {
   border-radius: 999px;
 }
-.soon {
-  font-weight: 600;
-}
 .get [data-for],
 .phone-note,
 .with-button {
@@ -148,24 +145,6 @@ html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button
 .others li a {
   display: block;
   padding: 4px 0;
-}
-.fine {
-  display: flex;
-  width: 100%;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px 18px;
-  font-size: var(--text-caption);
-  color: var(--muted-foreground);
-}
-.fine details[open] {
-  width: 100%;
-}
-.fine details p {
-  max-width: 64ch;
-  margin: 4px auto 0;
-  text-wrap: balance;
 }
 
 footer {

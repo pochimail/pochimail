@@ -26,4 +26,4 @@ Names only, in the protected `release` environment of the repository; only the S
 The signed path is not proven until the first run with real secrets: the hardened-runtime entitlements (`apps/desktop/build/entitlements.mac.plist`) only bite on a signed build.
 
 ## Site
-[`apps/website`](../apps/website/README.md) is built by `pnpm --filter @pochimail/website build` and checked by `check`. Google OAuth links to `/pochimail/privacy/`. `pages.yml` deploys to GitHub Pages on a push to `main` that touches it; a pull request only builds and checks. The site offers no installer until `released` is `true` in `apps/website/site.config.json`: set it after publishing the first Release.
+[`apps/website`](../apps/website/README.md) is built by `pnpm --filter @pochimail/website build` and checked by `check`. Google OAuth links to `/pochimail/privacy/`. `pages.yml` deploys to GitHub Pages on a push to `main` that touches it; a pull request only builds and checks. Its downloads open the Releases page until `released` is `true` in `apps/website/site.config.json`: set it after publishing the first Release to link the files.

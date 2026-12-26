@@ -64,16 +64,7 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   "download.others": "ほかのOS",
   "download.all": "すべてのダウンロード",
   "download.checksums": "チェックサム（SHA-256）",
-  "download.soon": "最初のリリースは準備中です。",
-  "download.follow": "GitHubで最新情報を見る",
   "download.phone": "Pochimailはパソコン用のアプリです。パソコンでこのページを開いてください。",
-  "download.provider": "今はGmail対応。ほかのメールは今後対応します。",
-  "download.unsigned.title": "署名のないアプリの開き方",
-  "download.unsigned.intro":
-    "インストーラーは署名されていないため、初回起動時に確認が表示されます。",
-  "download.unsigned.mac":
-    "macOS：一度アプリを開いてから、「システム設定」→「プライバシーとセキュリティ」で「このまま開く」を選びます。",
-  "download.unsigned.windows": "Windows：SmartScreenの警告で「詳細情報」→「実行」を選びます。",
   "notFound.title": "ページが見つかりません",
   "notFound.body": "アドレスが変わった可能性があります。",
   "notFound.home": "Pochimailに戻る",

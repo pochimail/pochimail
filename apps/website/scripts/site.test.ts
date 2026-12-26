@@ -150,8 +150,8 @@ describe("website", () => {
     }
   });
 
-  // Guards: a download button that leads to GitHub's "not found" before a release exists, or an installer missing once it does.
-  it("links no installer until a release is out, then every installer and the checksums", () => {
+  // Guards: a download link that answers "not found" before a release exists, or stops short of the file once it does.
+  it("opens the releases page until a release is out, then links every installer and the checksums", () => {
     const assets = readFileSync(
       join(import.meta.dirname, "../../desktop/packaging/release-assets.ts"),
       "utf8",
@@ -159,7 +159,11 @@ describe("website", () => {
     const installers = assets.match(/Pochimail-[\w-]+\.(?:dmg|exe|AppImage|deb|rpm)/g) ?? [];
     expect(installers).toHaveLength(5);
     for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
-      expect(readFileSync(page(home), "utf8"), home).not.toContain("/releases/");
+      const early = readFileSync(page(home), "utf8").matchAll(/href="([^"]*\/releases[^"]*)"/g);
+      expect(
+        [...early].map((link) => link[1]),
+        home,
+      ).toEqual(Array(9).fill("https://github.com/pochimail/pochimail/releases/latest"));
       const released = readFileSync(join(releasedDist, home), "utf8");
       for (const file of [...installers, "SHA256SUMS"])
         expect(released, `${home} ${file}`).toContain(`/releases/latest/download/${file}"`);
