@@ -62,3 +62,50 @@ it("gives up on a call that waits on Gmail after ten minutes", async () => {
   port1.close();
   port2.close();
 });
+
+// Guards: a move too large to end within ten minutes being reported as failed while it continues.
+it.each(["cleanup.apply", "cleanup.undo"] as const)(
+  "%s waits as long as the worker answers, then gives up",
+  async (procedure) => {
+    vi.useFakeTimers();
+    const { port1, port2 } = new MessageChannel();
+    let worker = (_message: unknown) => {};
+    let answering = true;
+    let moveId = -1;
+    const client = createRpcClient({
+      post: (message) => worker(message),
+      onMessage: (handler) => port1.addEventListener("message", (event) => handler(event.data)),
+      onClose: () => {},
+      close: () => port1.close(),
+    });
+    worker = (message) => {
+      const call = message as { id: number; procedure: string };
+      if (call.procedure === procedure) moveId = call.id;
+      else if (answering)
+        port2.postMessage({
+          kind: "result",
+          id: call.id,
+          output: { status: "ready", hasConnectedAccount: true },
+        });
+    };
+    port1.start();
+    let code: string | undefined;
+    const input =
+      procedure === "cleanup.apply"
+        ? { accountId: "a", kind: "trash" as const, messageIds: ["m"], confirmed: true as const }
+        : { batchId: "b" };
+    void client.call(procedure, input).catch((error: { code: string }) => (code = error.code));
+    for (let minutes = 0; minutes < 60; minutes += 10) {
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+    }
+    expect(moveId).toBeGreaterThanOrEqual(0);
+    expect(code).toBeUndefined();
+    answering = false;
+    await vi.advanceTimersByTimeAsync(10 * 60_000 + 5_000);
+    expect(code).toBe("TIMEOUT");
+    vi.useRealTimers();
+    port1.close();
+    port2.close();
+  },
+);

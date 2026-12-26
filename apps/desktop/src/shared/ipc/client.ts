@@ -31,6 +31,10 @@ const LONG_TIMEOUTS: Partial<Record<ProcedureName, number>> = {
   "review.indexSenders": GMAIL_CALL_TIMEOUT_MS,
   "sync.now": GMAIL_CALL_TIMEOUT_MS,
 };
+const WAITS_WHILE_WORKER_ANSWERS: ReadonlySet<ProcedureName> = new Set([
+  "cleanup.apply",
+  "cleanup.undo",
+]);
 type Listener = {
   topic: SubscriptionName;
   onEvent: (event: never) => void;
@@ -105,42 +109,58 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
     }
   });
 
-  return {
-    call: <N extends ProcedureName>(
-      name: N,
-      ...args: InputOf<N> extends undefined ? [] : [InputOf<N>]
-    ): Promise<OutputOf<N>> => {
-      if (closed) return Promise.reject(new RpcError("CLOSED", "worker connection closed"));
-      const schemas = procedureSchemas(name);
-      if (schemas === undefined)
-        return Promise.reject(new RpcError("UNKNOWN_PROCEDURE", "unknown procedure"));
-      const input = schemas.input.safeParse(args[0]);
-      if (!input.success)
-        return Promise.reject(new RpcError("BAD_INPUT", `invalid input for ${name}`));
-      return new Promise<OutputOf<N>>((resolve, reject) => {
-        const id = nextId++;
-        const timer = setTimeout(() => {
-          pending.delete(id);
-          reject(new RpcError("TIMEOUT", "worker did not answer"));
-        }, LONG_TIMEOUTS[name] ?? timeoutMs);
-        pending.set(id, {
-          timer,
-          reject,
-          resolve: (output) => {
-            const checked = schemas.output.safeParse(output);
-            if (checked.success) resolve(checked.data as OutputOf<N>);
-            else reject(new RpcError("BAD_OUTPUT", `invalid output from ${name}`));
-          },
-        });
-        try {
-          post({ kind: "call", id, procedure: name, input: input.data });
-        } catch (error) {
-          pending.delete(id);
-          clearTimeout(timer);
-          reject(error as RpcError);
-        }
+  const deadline = (name: ProcedureName, id: number): Pending["timer"] =>
+    setTimeout(async () => {
+      const alive = WAITS_WHILE_WORKER_ANSWERS.has(name) && (await workerAnswers());
+      const entry = pending.get(id);
+      if (entry === undefined) return;
+      if (alive) entry.timer = deadline(name, id);
+      else {
+        pending.delete(id);
+        entry.reject(new RpcError("TIMEOUT", "worker did not answer"));
+      }
+    }, LONG_TIMEOUTS[name] ?? timeoutMs);
+
+  const workerAnswers = (): Promise<boolean> =>
+    call("app.state").then(
+      () => true,
+      (error: RpcError) => error.code !== "TIMEOUT",
+    );
+
+  const call = <N extends ProcedureName>(
+    name: N,
+    ...args: InputOf<N> extends undefined ? [] : [InputOf<N>]
+  ): Promise<OutputOf<N>> => {
+    if (closed) return Promise.reject(new RpcError("CLOSED", "worker connection closed"));
+    const schemas = procedureSchemas(name);
+    if (schemas === undefined)
+      return Promise.reject(new RpcError("UNKNOWN_PROCEDURE", "unknown procedure"));
+    const input = schemas.input.safeParse(args[0]);
+    if (!input.success)
+      return Promise.reject(new RpcError("BAD_INPUT", `invalid input for ${name}`));
+    return new Promise<OutputOf<N>>((resolve, reject) => {
+      const id = nextId++;
+      pending.set(id, {
+        timer: deadline(name, id),
+        reject,
+        resolve: (output) => {
+          const checked = schemas.output.safeParse(output);
+          if (checked.success) resolve(checked.data as OutputOf<N>);
+          else reject(new RpcError("BAD_OUTPUT", `invalid output from ${name}`));
+        },
       });
-    },
+      try {
+        post({ kind: "call", id, procedure: name, input: input.data });
+      } catch (error) {
+        clearTimeout(pending.get(id)?.timer);
+        pending.delete(id);
+        reject(error as RpcError);
+      }
+    });
+  };
+
+  return {
+    call,
 
     subscribe: <N extends SubscriptionName>(
       topic: N,
