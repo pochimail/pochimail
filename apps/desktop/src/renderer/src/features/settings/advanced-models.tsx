@@ -2,9 +2,9 @@ import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useModelActions } from "#renderer/lib/use-model-actions.ts";
 import type { ModelInfo } from "#shared/models-status.ts";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";
-import { useModelActions } from "./use-model-actions.ts";
 
 function Option({ model }: { model: ModelInfo }) {
   const t = useT();

@@ -25,6 +25,7 @@ import { useTopics } from "#renderer/lib/use-topics.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { AccountMenu } from "./account-menu.tsx";
 import { CleanupItem, DocumentsItem, TopicsGroup } from "./mail-nav.tsx";
+import { ModelNotice } from "./model-notice.tsx";
 import { ScanFooter } from "./scan-footer.tsx";
 import { ScanNotice } from "./scan-notice.tsx";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
@@ -117,6 +118,7 @@ export function AppFrame() {
         </Sidebar>
         <SidebarInset ref={screen}>
           {pathname !== "/overview" && <ScanNotice accountIds={accountIds} />}
+          {pathname !== "/settings" && <ModelNotice />}
           <div key={pathname} className="animate-screen-in fill-mode-backwards">
             <Outlet />
           </div>

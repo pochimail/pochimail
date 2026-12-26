@@ -39,20 +39,30 @@ export const useSignedOut = (accountIds: readonly string[]): readonly string[] =
   return accountIds.filter((id) => needsReauth.some((entry) => entry.accountId === id));
 };
 
+let latestAttempt = 0;
+
 export function useReconnect(): (accountId: string) => Promise<void> {
   const client = useWorkerClient();
   const t = useT();
   return useCallback(
-    async (accountId) => {
+    async function reconnect(accountId: string): Promise<void> {
+      latestAttempt += 1;
+      const attempt = latestAttempt;
       const outcome = await client
         .call("accounts.reconnect", { accountId })
         .catch((error: unknown) => {
           logFailure("accounts.reconnect", error);
           return { status: "failed", reason: "unknown" } as const;
         });
-      if (outcome.status !== "failed") return;
+      if (outcome.status === "reconnected" || attempt !== latestAttempt) return;
+      const action = { label: t("connect.retry"), onClick: () => void reconnect(accountId) };
+      if (outcome.status === "cancelled") {
+        toast(t("connect.cancelled"), { action });
+        return;
+      }
       toast.error(
         t(outcome.reason === "wrong-account" ? "reconnect.wrongAccount" : "reconnect.failed"),
+        { action },
       );
     },
     [client, t],

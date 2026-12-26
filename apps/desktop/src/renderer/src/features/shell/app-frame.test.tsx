@@ -45,9 +45,12 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
+  const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   const state = {
     mailboxes: structuredClone(mailboxes),
-    emit: (_e: EventOf<"app.events">) => {},
+    emit: (event: EventOf<"app.events">) => {
+      for (const emit of listeners) emit(event);
+    },
     emitters: [] as ((event: EventOf<"scan.progress">) => void)[],
     progress: (event: EventOf<"scan.progress">) => {
       for (const emit of state.emitters) emit(event);
@@ -122,7 +125,7 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
     },
     subscriptions: {
       "app.events": (_input, emit) => {
-        state.emit = emit;
+        listeners.push(emit);
         return undefined;
       },
       "scan.progress": (_input, emit) => {

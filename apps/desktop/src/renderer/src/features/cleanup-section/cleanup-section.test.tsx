@@ -94,7 +94,7 @@ const setup = (
   const applied: InputOf<"cleanup.apply">[] = [];
   const messaged: InputOf<"review.senderMessages">[] = [];
   const listed: InputOf<"review.senders">[] = [];
-  const events: { emit?: (event: EventOf<"app.events">) => void } = {};
+  const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "accounts.list": () => [
@@ -171,7 +171,7 @@ const setup = (
     },
     subscriptions: {
       "app.events": (_input, emit) => {
-        events.emit = emit;
+        listeners.push(emit);
         return undefined;
       },
       "scan.progress": () => undefined,
@@ -185,8 +185,8 @@ const setup = (
   );
   render(<App workerClient={client} router={router} />);
   const scanCompleted = async () => {
-    await waitFor(() => expect(events.emit).toBeDefined());
-    events.emit?.({ type: "ScanCompleted", accountId: "a1", processed: 1 });
+    await waitFor(() => expect(listeners.length).toBeGreaterThan(0));
+    for (const emit of listeners) emit({ type: "ScanCompleted", accountId: "a1", processed: 1 });
   };
   return { applied, messaged, listed, router, scanCompleted };
 };

@@ -1,11 +1,11 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { primaryAction } from "#renderer/lib/model-action.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useModelActions } from "#renderer/lib/use-model-actions.ts";
 import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
-import { primaryAction } from "./model-action.ts";
 import { modelStateText } from "./model-state-text.ts";
-import { useModelActions } from "./use-model-actions.ts";
 
 const modelInUse = (status: ModelsStatus): ModelInfo | undefined => {
   const inUse = status.models.filter((model) => model.inUse);

@@ -34,7 +34,7 @@ const setup = (
   const reconnect = vi.fn(async (_input: { accountId: string }) => ({
     status: "reconnected" as const,
   }));
-  let emit: ((event: EventOf<"app.events">) => void) | undefined;
+  const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({
@@ -69,7 +69,7 @@ const setup = (
     },
     subscriptions: {
       "app.events": (_input, send) => {
-        emit = send;
+        listeners.push(send);
         return undefined;
       },
       "scan.progress": () => undefined,
@@ -84,8 +84,8 @@ const setup = (
   return {
     reconnect,
     emit: async (event: EventOf<"app.events">) => {
-      await vi.waitFor(() => expect(emit).toBeDefined());
-      emit?.(event);
+      await vi.waitFor(() => expect(listeners.length).toBeGreaterThan(0));
+      for (const emit of listeners) emit(event);
     },
   };
 };

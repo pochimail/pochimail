@@ -14,6 +14,7 @@ export const modelsMessages = {
     "models.paused": { text: "Paused while you are offline. It resumes by itself.", params: [] },
     "models.failed": { text: "The download did not finish.", params: [] },
     "models.retry": { text: "Try again", params: [] },
+    "models.notice": { text: "The AI model didn’t download.", params: [] },
   },
   fr: {
     "models.title": { text: "Pochi prépare son cerveau", params: [] },
@@ -33,6 +34,7 @@ export const modelsMessages = {
     },
     "models.failed": { text: "Le téléchargement n’a pas abouti.", params: [] },
     "models.retry": { text: "Réessayer", params: [] },
+    "models.notice": { text: "Le modèle d’IA n’a pas été téléchargé.", params: [] },
   },
   ja: {
     "models.title": { text: "Pochiの頭脳を準備しています", params: [] },
@@ -49,5 +51,6 @@ export const modelsMessages = {
     "models.paused": { text: "オフラインのため一時停止中です。自動で再開します。", params: [] },
     "models.failed": { text: "ダウンロードが完了しませんでした。", params: [] },
     "models.retry": { text: "再試行", params: [] },
+    "models.notice": { text: "AIモデルをダウンロードできませんでした。", params: [] },
   },
 };

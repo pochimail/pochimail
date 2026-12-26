@@ -4,13 +4,13 @@ import { useState } from "react";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useModelActions } from "#renderer/lib/use-model-actions.ts";
 import { useModelsStatus } from "#renderer/lib/use-models-status.ts";
 import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
 import { AdvancedModels } from "./advanced-models.tsx";
 import { AiModelSummary } from "./ai-model-summary.tsx";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";
 import { modelStateText } from "./model-state-text.ts";
-import { useModelActions } from "./use-model-actions.ts";
 
 function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus }) {
   const t = useT();
