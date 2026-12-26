@@ -1,75 +1,11 @@
 import { EmptyState } from "@pochimail/ui/components/empty-state";
-import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
-import { RadioCard } from "@pochimail/ui/components/radio-card";
-import { RadioGroup } from "@pochimail/ui/components/radio-group";
 import { Toaster } from "@pochimail/ui/components/sonner";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { once } from "@pochimail/ui/lib/once";
-import { act, configure, getConfig, render, screen, waitFor } from "@testing-library/react";
+import { act, configure, getConfig, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-describe("radio card", () => {
-  const modes = (
-    <RadioGroup aria-label="How much can I do?" defaultValue="suggest">
-      <RadioCard value="look" title="Just look" description="I never change anything." />
-      <RadioCard value="suggest" title="Suggest" badge="Recommended" description="You approve." />
-      <RadioCard value="auto" title="Autopilot" description="I handle the obvious." />
-    </RadioGroup>
-  );
-
-  // Guards: selecting a second card leaving the first checked, or the choice not being announced.
-  it("checks exactly one card at a time and announces which", async () => {
-    render(modes);
-    expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
-    await userEvent.click(screen.getByText("I handle the obvious."));
-    const checked = screen.getAllByRole("radio", { checked: true });
-    expect(checked).toHaveLength(1);
-    expect(checked[0]).toBe(screen.getByRole("radio", { name: "Autopilot" }));
-  });
-
-  // Guards: arrow-key navigation lost (the group must be one Tab stop that moves with arrows).
-  it("moves the choice with the arrow keys from a single Tab stop", async () => {
-    render(modes);
-    await userEvent.tab();
-    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Suggest" }));
-    await userEvent.keyboard("{ArrowDown>}");
-    await waitFor(() =>
-      expect(screen.getByRole("radio", { name: "Autopilot" }).getAttribute("aria-checked")).toBe(
-        "true",
-      ),
-    );
-    await userEvent.keyboard("{/ArrowDown}");
-    await userEvent.tab();
-    expect(screen.getAllByRole("radio")).not.toContain(document.activeElement);
-  });
-
-  // Guards: the "Recommended" marker being decoration only (it must be text a screen reader reads).
-  it("shows the recommended badge as text next to its title", () => {
-    render(modes);
-    expect(screen.getByText("Recommended")).toBeTruthy();
-    expect(screen.getAllByText(/Recommended/)).toHaveLength(1);
-  });
-});
-
-// Guards: the cadence choice losing its radio semantics or allowing two cadences at once.
-it("pill radio group selects one cadence and announces it", async () => {
-  const onValueChange = vi.fn();
-  render(
-    <PillRadioGroup aria-label="Keep it tidy" defaultValue="weekly" onValueChange={onValueChange}>
-      <PillRadioGroupItem value="daily">Daily</PillRadioGroupItem>
-      <PillRadioGroupItem value="weekly">Weekly</PillRadioGroupItem>
-      <PillRadioGroupItem value="monthly">Monthly</PillRadioGroupItem>
-    </PillRadioGroup>,
-  );
-  expect(screen.getByRole("radio", { name: "Weekly" }).getAttribute("aria-checked")).toBe("true");
-  await userEvent.click(screen.getByRole("radio", { name: "Monthly" }));
-  expect(onValueChange).toHaveBeenCalledExactlyOnceWith("monthly");
-  expect(screen.getAllByRole("radio", { checked: true })).toEqual([
-    screen.getByRole("radio", { name: "Monthly" }),
-  ]);
-});
 
 describe("empty state", () => {
   // Guards: an empty or error state that is a dead end, or that offers two competing primary actions.

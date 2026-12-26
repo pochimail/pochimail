@@ -232,16 +232,6 @@ it("reports a token changed to a failing value", () => {
   expect(contrast("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
 });
 
-// Guards: the control outlines reverting to the hairline --input/--border token (about 1.3:1, fails the 3:1 graphic rule).
-it.each(["checkbox", "radio-group", "pill-radio-group"])(
-  "%s outline uses the gated token",
-  (name) => {
-    const src = readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8");
-    expect(src).toContain("border-foreground-tertiary");
-    expect(src).not.toMatch(/border-(input|border)\b/);
-  },
-);
-
 // Guards: a Dialog surface that blends into the dimmed page behind its overlay, or whose edge and nested field outline vanish.
 describe.each(["light", "dark"] as const)("%s theme dialog", (theme) => {
   const source = readFileSync(new URL("../components/dialog.tsx", import.meta.url), "utf8");

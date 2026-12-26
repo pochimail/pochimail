@@ -2,7 +2,6 @@ import { Button } from "@pochimail/ui/components/button";
 import { LedgerRow } from "@pochimail/ui/components/ledger-row";
 import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import { StatusLine, StatusStrip } from "@pochimail/ui/components/status-strip";
-import { StorageBar } from "@pochimail/ui/components/storage-bar";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -60,22 +59,6 @@ it("status strip is a polite live region and clamps progress", () => {
   expect(html).toContain('aria-live="polite"');
   expect(html).toContain("width:100%");
   expect(html).toContain("100%</span>");
-});
-
-// Guards: a storage bar that is only colors/patterns for screen readers, or legend text drifting from the segments.
-it("storage bar names every segment in its label and legend", () => {
-  const html = renderToStaticMarkup(
-    <StorageBar
-      summary="6.4 GB used"
-      segments={[
-        { id: "a", label: "Worth keeping", value: 33, size: "3.3 GB", pattern: "solid" },
-        { id: "b", label: "Can be cleaned", value: 31, size: "3.1 GB", pattern: "hatched" },
-      ]}
-    />,
-  );
-  expect(html).toContain('aria-label="6.4 GB used: 3.3 GB Worth keeping, 3.1 GB Can be cleaned"');
-  expect(html).toContain("Worth keeping, 3.3 GB");
-  expect(html).toContain('data-pattern="hatched"');
 });
 
 // Guards: the proportional bar showing below 760px (container query) or its width diverging from the share.

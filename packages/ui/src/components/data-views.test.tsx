@@ -1,5 +1,4 @@
 import { BarChart } from "@pochimail/ui/components/bar-chart";
-import { GrowthLine } from "@pochimail/ui/components/growth-line";
 import { SpaceBar } from "@pochimail/ui/components/space-bar";
 import { Sparkline } from "@pochimail/ui/components/sparkline";
 import { render, screen } from "@testing-library/react";
@@ -23,12 +22,6 @@ const views = [
     <Sparkline key="s" data={points}>
       Emails by kind
     </Sparkline>,
-  ],
-  [
-    "GrowthLine",
-    <GrowthLine key="g" data={points}>
-      Emails by kind
-    </GrowthLine>,
   ],
   [
     "SpaceBar",
@@ -77,17 +70,6 @@ it("BarChart draws the largest bar at full height, a tick for zero, and a pick s
     "fill-ink-2",
   ]);
   expect(bars[1]?.getAttribute("fill")).toMatch(/^url\(#/);
-});
-
-// Guards: the line losing its ringed dot at today, or Pochi's markers drawn like the rest.
-it("GrowthLine labels both ends, rings today and marks a pick with a diamond", () => {
-  const { container } = render(
-    <GrowthLine data={points.map((p, i) => ({ ...p, pick: i === 1 }))}>Growth</GrowthLine>,
-  );
-  expect(container.querySelectorAll("circle")).toHaveLength(1);
-  expect(container.querySelectorAll("svg rect[transform^='rotate(45']")).toHaveLength(1);
-  const labels = container.querySelector('[aria-hidden="true"].flex');
-  expect(labels?.textContent).toBe("AlertsPromotions");
 });
 
 // Guards: two acts drawn alike, so the bar cannot be read without color.
@@ -171,9 +153,6 @@ it.each(extremes)("charts stay valid with %s", (_name, data) => {
     <Sparkline key="s" data={plain}>
       c
     </Sparkline>,
-    <GrowthLine key="g" data={plain}>
-      c
-    </GrowthLine>,
   ]) {
     const { container, unmount } = render(view);
     expect(container.innerHTML).not.toMatch(/NaN|Infinity|="-\d/);
@@ -234,21 +213,10 @@ it("SpaceBar keeps a tiny segment visible, never overflows and stays valid when 
   expect(empty.container.innerHTML).not.toMatch(/NaN|Infinity/);
 });
 
-// Guards: Pochi's pick told apart by sage alone (WCAG 1.4.1): a stripe, a diamond or an outline must come with it.
+// Guards: Pochi's pick told apart by sage alone (WCAG 1.4.1): a stripe or an outline must come with it.
 it("marks a pick with a pattern or a shape, not only a color", () => {
   const bar = render(
     <BarChart data={[{ id: "a", label: "a", value: 5, valueLabel: "5", pick: true }]}>c</BarChart>,
   );
   expect(bar.container.querySelector("svg > rect")?.getAttribute("fill")).toMatch(/^url\(#/);
-  const line = render(
-    <GrowthLine
-      data={[
-        { id: "a", label: "a", value: 1, valueLabel: "1", pick: true },
-        { id: "b", label: "b", value: 2, valueLabel: "2" },
-      ]}
-    >
-      c
-    </GrowthLine>,
-  );
-  expect(line.container.querySelector("svg rect[transform^='rotate(45']")).not.toBeNull();
 });

@@ -1,5 +1,4 @@
 import { Button } from "@pochimail/ui/components/button";
-import { PillRadioGroup, PillRadioGroupItem } from "@pochimail/ui/components/pill-radio-group";
 import {
   Sheet,
   SheetClose,
@@ -50,10 +49,6 @@ const ExampleSheet = ({
           </div>
         ))}
       </dl>
-      <PillRadioGroup defaultValue="weekly" aria-label="Keep it tidy">
-        <PillRadioGroupItem value="weekly">Once a week</PillRadioGroupItem>
-        <PillRadioGroupItem value="daily">Once a day</PillRadioGroupItem>
-      </PillRadioGroup>
       <SheetFooter>
         <SheetClose asChild>
           <Button variant="ghost">Later</Button>

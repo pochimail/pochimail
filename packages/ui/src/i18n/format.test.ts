@@ -12,29 +12,17 @@ describe("t() (design › Writing, P13)", () => {
   });
 
   // Guards: the saved-attachments figure shipping a raw byte count or an English-only unit.
-  it("formats the saved-attachments size in GB per locale and composes the figure label", () => {
+  it("formats the saved-attachments size in GB per locale", () => {
     expect(t("overview.size.gb", { size: 1.2 })).toBe("1.2 GB");
     expect(t("overview.size.gb", { size: 1.2 }, { locale: "fr" })).toBe("1,2 Go");
     expect(t("overview.size.gb", { size: 1.2 }, { locale: "ja" })).toBe("1.2 GB");
-    expect(
-      t("storageBar.legendItem", {
-        label: "Attachments",
-        size: t("overview.size.gb", { size: 1.2 }),
-      }),
-    ).toBe("Attachments, 1.2 GB");
   });
 
   // Guards: a 12 MB figure rounding to 0 GB in any locale.
-  it("formats small sizes in MB per locale and composes the figure label", () => {
+  it("formats small sizes in MB per locale", () => {
     expect(t("overview.size.mb", { size: 12 })).toBe("12 MB");
     expect(t("overview.size.mb", { size: 12 }, { locale: "fr" })).toBe("12 Mo");
     expect(t("overview.size.mb", { size: 12 }, { locale: "ja" })).toBe("12 MB");
-    expect(
-      t("storageBar.legendItem", {
-        label: "Attachments",
-        size: t("overview.size.mb", { size: 2.4 }),
-      }),
-    ).toBe("Attachments, 2.4 MB");
   });
 
   // Guards: locale keys for the rounded boundaries (1023/1024 bytes and 999.96e6/1e9 bytes).

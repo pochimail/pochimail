@@ -1,5 +1,4 @@
 import { Button } from "@pochimail/ui/components/button";
-import { Checkbox } from "@pochimail/ui/components/checkbox";
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import {
   Sheet,
@@ -99,7 +98,6 @@ export const ScreenToScreen: Story = {
 export const ChoicesRespond: Story = {
   render: () => (
     <div className="flex items-center gap-6">
-      <Checkbox aria-label="Choice" />
       <Switch aria-label="Setting" />
     </div>
   ),
