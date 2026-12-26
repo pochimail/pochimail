@@ -15,7 +15,7 @@ export function PageBody({ page, className, ...props }: PageBodyProps) {
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-6 px-5 pb-5.5 @tablet:px-10 @tablet:pb-7.5",
+        "mx-auto flex w-full min-w-0 max-w-page flex-col gap-6 px-5 pb-5.5 @tablet:px-10 @tablet:pb-7.5",
         TOP[page],
         className,
       )}

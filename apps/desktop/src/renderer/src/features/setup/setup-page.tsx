@@ -35,7 +35,7 @@ export function SetupPage() {
           ) : null}
         </GateActs>
       </GateMasthead>
-      <div className="flex w-full flex-1 flex-col gap-4 p-5 @tablet:p-8">
+      <div className="mx-auto flex w-full max-w-page flex-1 flex-col gap-4 p-5 @tablet:p-8">
         <ModelsProgress />
         <ResultsPreview />
       </div>

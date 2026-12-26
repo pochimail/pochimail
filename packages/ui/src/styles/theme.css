@@ -88,6 +88,7 @@
   --container-desktop: 960px;
   --container-strip: 700px;
   --container-scene: 1000px;
+  --container-page: 75rem;
 }
 
 @layer base {

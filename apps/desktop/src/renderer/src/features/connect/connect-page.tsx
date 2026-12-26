@@ -54,7 +54,7 @@ export function ConnectPage() {
           </div>
         </GateActs>
       </GateMasthead>
-      <div className="flex w-full flex-1 flex-col p-5 @tablet:p-8">
+      <div className="mx-auto flex w-full max-w-page flex-1 flex-col p-5 @tablet:p-8">
         <ResultsPreview />
       </div>
     </>

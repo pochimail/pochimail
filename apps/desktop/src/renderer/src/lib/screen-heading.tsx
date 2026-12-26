@@ -4,7 +4,7 @@ export const PAGE_TITLE_CLASS = "text-balance text-title leading-heading";
 
 export const SECTION_TITLE_CLASS = "text-section font-semibold";
 
-export const PAGE_MAIN_CLASS = "flex w-full flex-col gap-8 px-8 pt-8 pb-16";
+export const PAGE_MAIN_CLASS = "mx-auto flex w-full max-w-page flex-col gap-8 px-8 pt-8 pb-16";
 
 export function PageHeading({
   title,

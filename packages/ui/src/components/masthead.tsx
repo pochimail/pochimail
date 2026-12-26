@@ -65,9 +65,11 @@ function Scene({ u, size }: { u: Universe; size: MastheadSize }) {
   return (
     <div aria-hidden className="forced-colors:hidden">
       <div className={look.ground} />
-      <div className={look.scene}>
-        <Drawing className={look.drawing} />
-        <div className={look.strip} />
+      <div className="absolute inset-0 -z-10 mx-auto max-w-page">
+        <div className={look.scene}>
+          <Drawing className={look.drawing} />
+          <div className={look.strip} />
+        </div>
       </div>
       <Deckle className="absolute inset-x-0 -bottom-px" />
     </div>
@@ -89,13 +91,15 @@ function Masthead({ u, size = "page", className, children, ...props }: MastheadP
       {...props}
     >
       <Scene u={u} size={size} />
-      <div
-        className={cn(
-          "relative flex max-w-160 flex-col px-10 pt-7 pb-8.5 @max-strip/masthead:max-w-none @max-strip/masthead:px-5 @max-strip/masthead:pb-7",
-          LOOKS[size].body,
-        )}
-      >
-        {children}
+      <div className="mx-auto w-full max-w-page">
+        <div
+          className={cn(
+            "relative flex max-w-160 flex-col px-10 pt-7 pb-8.5 @max-strip/masthead:max-w-none @max-strip/masthead:px-5 @max-strip/masthead:pb-7",
+            LOOKS[size].body,
+          )}
+        >
+          {children}
+        </div>
       </div>
     </header>
   );
