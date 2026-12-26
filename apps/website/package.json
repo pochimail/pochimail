@@ -11,7 +11,8 @@
     "knip": "knip",
     "test": "vitest run",
     "build": "node scripts/build.ts",
-    "check": "node scripts/check.ts"
+    "check": "node scripts/check.ts",
+    "redirects": "node scripts/redirects.ts"
   },
   "dependencies": {
     "@pochimail/ui": "workspace:*",

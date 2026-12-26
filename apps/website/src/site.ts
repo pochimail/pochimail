@@ -1,6 +1,6 @@
 import { USER_LOCALES, type UserLocale } from "@pochimail/ui/i18n/messages.ts";
 
-export const BASE_PATH = "/pochimail/";
+export const BASE_PATH = "/";
 export const PAGES = ["home", "privacy", "notFound"] as const;
 export type Page = (typeof PAGES)[number];
 
