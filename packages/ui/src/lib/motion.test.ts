@@ -48,8 +48,8 @@ describe("motion catalog timings", () => {
     expect(kit).toContain(`transition: left ${MOTION.switchMs}ms`);
   });
 
-  // Guards: a v5 timing drifting from the design rules.
-  it("the v5 timings appear in design.md", () => {
+  // Guards: a timing drifting from the design rules.
+  it("the timings appear in design.md", () => {
     expect(design).toContain(`flap ${MOTION.flapMs}ms, letter ${MOTION.letterMs}ms`);
   });
 

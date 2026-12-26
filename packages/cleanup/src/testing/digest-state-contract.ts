@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { ACCOUNT_1, WS_A, WS_B } from "./samples.ts";
 
-export interface DigestStateHarness {
+interface DigestStateHarness {
   readonly uow: CleanupUnitOfWork;
 }
 
@@ -20,7 +20,7 @@ async function set(h: DigestStateHarness, account: AccountId, at: string) {
   expect(r.ok).toBe(true);
 }
 
-export const digestStateChecks: readonly Check<DigestStateHarness>[] = [
+const digestStateChecks: readonly Check<DigestStateHarness>[] = [
   check(
     "no state before the first digest, then the last one replaces the previous (guards a digest that restarts from the beginning)",
     async (h) => {

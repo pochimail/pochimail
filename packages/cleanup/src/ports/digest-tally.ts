@@ -6,7 +6,7 @@ export interface DigestStatus extends DigestFigures {
   readonly itemCount: number;
 }
 
-export type DigestTallyInput = {
+type DigestTallyInput = {
   readonly [K in keyof DigestFigures]?: DigestFigures[K] | undefined;
 } & {
   readonly accountId: AccountId;

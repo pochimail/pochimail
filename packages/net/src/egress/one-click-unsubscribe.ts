@@ -24,11 +24,11 @@ export type OneClickPost = (
   signal: AbortSignal,
 ) => Promise<{ readonly status: number }>;
 
-export type ResolveAll = (host: string) => Promise<readonly string[]>;
+type ResolveAll = (host: string) => Promise<readonly string[]>;
 
 const BODY = "List-Unsubscribe=One-Click";
 
-export const httpsTargetOf = (header: string): string | undefined => {
+const httpsTargetOf = (header: string): string | undefined => {
   const urls = [...header.matchAll(/<([^<>\s]+)>/g)].map((m) => m[1] ?? "");
   return (
     urls.find((u) => u.toLowerCase().startsWith("https:")) ?? urls.find((u) => /^http:/i.test(u))

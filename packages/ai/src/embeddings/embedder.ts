@@ -6,7 +6,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createLimiter } from "../limiter.ts";
 import type { FeatureExtractor, LoadExtractor } from "./feature-extractor.ts";
 
-export interface EmbedderOptions {
+interface EmbedderOptions {
   load: LoadExtractor;
   modelDir: () => Promise<string | undefined>;
   batchSize?: number;

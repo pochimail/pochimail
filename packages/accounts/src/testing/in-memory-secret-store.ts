@@ -3,7 +3,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { SecretStore } from "../ports/secret-store.ts";
 
-export interface InMemorySecretStore extends SecretStore {
+interface InMemorySecretStore extends SecretStore {
   readonly faults: Faults<StorageError>;
 }
 

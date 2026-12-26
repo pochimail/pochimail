@@ -5,7 +5,7 @@ export const modelId = z
   .regex(/^[a-z0-9][a-z0-9.-]*$/)
   .max(100);
 
-export const modelInfoSchema = z.object({
+const modelInfoSchema = z.object({
   id: modelId,
   role: z.enum(["embedding", "generative"]),
   name: z.string().max(100),
@@ -20,7 +20,7 @@ export const modelInfoSchema = z.object({
 });
 export type ModelInfo = z.infer<typeof modelInfoSchema>;
 
-export const modelsProgressSchema = z.object({
+const modelsProgressSchema = z.object({
   state: z.enum([
     "idle",
     "downloading",

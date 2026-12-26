@@ -7,7 +7,7 @@ import type { Exporter } from "../ports/exporter.ts";
 const ws = "ws-export" as WorkspaceId;
 const live = () => new AbortController().signal;
 
-export const exporterChecks: readonly Check<Exporter>[] = [
+const exporterChecks: readonly Check<Exporter>[] = [
   check("the filename extension matches the format (guards a .csv that holds JSON)", async (e) => {
     const json = unwrap(await e.export({ workspaceId: ws, scope: "all", format: "json" }, live()));
     const csv = unwrap(await e.export({ workspaceId: ws, scope: "all", format: "csv" }, live()));

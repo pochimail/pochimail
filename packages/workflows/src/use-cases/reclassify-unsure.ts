@@ -6,12 +6,12 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { createClassifyStages, type ScanPipelineDeps } from "../jobs/scan-pipeline.ts";
 
-export type ReclassifyUnsureDeps = Pick<
+type ReclassifyUnsureDeps = Pick<
   ScanPipelineDeps,
   "uow" | "classifier" | "clock" | "workspaceId" | "accountId"
 >;
 
-export interface ReclassifyUnsureReport {
+interface ReclassifyUnsureReport {
   readonly retried: number;
   readonly unavailable: boolean;
 }

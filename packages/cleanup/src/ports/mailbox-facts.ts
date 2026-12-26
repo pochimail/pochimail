@@ -18,7 +18,7 @@ export interface MessageFact {
   readonly savedSize?: number;
 }
 
-export interface MessageFactsQuery {
+interface MessageFactsQuery {
   readonly accountId: AccountId;
   readonly limit: number;
   readonly cursor?: string;
@@ -93,7 +93,7 @@ export interface SenderGroupsQuery {
   readonly confidence?: SenderConfidence;
 }
 
-export interface MatchingEmails {
+interface MatchingEmails {
   readonly emails: number;
   readonly size: number;
 }
@@ -130,7 +130,7 @@ export type SenderReads = Pick<
   | "unindexedSenders"
 >;
 
-export interface UnindexedSender {
+interface UnindexedSender {
   readonly senderHash: string;
   readonly messageId: MessageId;
 }

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ModelFile } from "./manifest.ts";
 
-export interface ModelTransportRequest {
+interface ModelTransportRequest {
   readonly url: string;
   readonly rangeStart: number;
   readonly signal: AbortSignal;

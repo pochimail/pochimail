@@ -11,14 +11,14 @@ import { type Account, accountSchema } from "../model/account.ts";
 import type { SecretStore } from "../ports/secret-store.ts";
 import type { AccountsUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface ConnectAccountDeps {
+interface ConnectAccountDeps {
   readonly uow: AccountsUnitOfWork;
   readonly secrets: SecretStore;
   readonly clock: Clock;
   readonly ids: IdGenerator;
 }
 
-export interface ConnectAccountRequest {
+interface ConnectAccountRequest {
   readonly workspaceId: WorkspaceId;
   readonly provider: ProviderKind;
   readonly address: string;
@@ -26,7 +26,7 @@ export interface ConnectAccountRequest {
   readonly grantedScopes?: readonly string[];
 }
 
-export interface ConnectAccountOutcome {
+interface ConnectAccountOutcome {
   readonly status: "connected" | "already-connected";
   readonly account: Account;
 }

@@ -19,19 +19,17 @@ export const GMAIL_QUOTA_UNITS = {
   messagesBatchModify: 50,
 } as const;
 
-export const GRAPH_BATCH_MAX = 20;
-
-export interface BucketConfig {
+interface BucketConfig {
   readonly capacity: number;
   readonly refillPerMinute: number;
 }
 
-export const DEFAULT_BUCKETS: Readonly<Record<ProviderKind, BucketConfig>> = {
+const DEFAULT_BUCKETS: Readonly<Record<ProviderKind, BucketConfig>> = {
   gmail: { capacity: 6_000, refillPerMinute: 6_000 },
   graph: { capacity: 1_000, refillPerMinute: 1_000 },
 };
 
-export const PROVIDER_DISPLAY_NAMES: Readonly<Record<ProviderKind, string>> = {
+const PROVIDER_DISPLAY_NAMES: Readonly<Record<ProviderKind, string>> = {
   gmail: "Google",
   graph: "Microsoft",
 };

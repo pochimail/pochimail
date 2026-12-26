@@ -2,11 +2,11 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { type Cancelled, type DomainError, ProviderError } from "@pochimail/kernel/errors";
 import type { Command } from "../model/action.ts";
 
-export const ORGANIZATION_MODELS = ["labels", "folders"] as const;
-export type OrganizationModel = (typeof ORGANIZATION_MODELS)[number];
+const ORGANIZATION_MODELS = ["labels", "folders"] as const;
+type OrganizationModel = (typeof ORGANIZATION_MODELS)[number];
 
-export const ARCHIVE_SEMANTICS = ["remove-inbox-label", "move-to-archive-folder"] as const;
-export type ArchiveSemantics = (typeof ARCHIVE_SEMANTICS)[number];
+const ARCHIVE_SEMANTICS = ["remove-inbox-label", "move-to-archive-folder"] as const;
+type ArchiveSemantics = (typeof ARCHIVE_SEMANTICS)[number];
 
 export interface MailProviderCapabilities {
   readonly organization: OrganizationModel;

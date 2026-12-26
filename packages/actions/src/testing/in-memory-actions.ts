@@ -6,7 +6,7 @@ import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-export interface InMemoryActions {
+interface InMemoryActions {
   readonly uow: ActionsUnitOfWork;
   committedEvents(): readonly EventEnvelope[];
 }

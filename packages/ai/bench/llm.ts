@@ -16,7 +16,7 @@ import {
 import { type ClassificationReport, classificationReport, percentile } from "./metrics.ts";
 import type { GenerativeModel } from "./models.ts";
 
-export interface LlmResult {
+interface LlmResult {
   model: string;
   backend: string;
   loadMs: number;
@@ -58,7 +58,7 @@ const extractSystem = `You read one email (English, French or Japanese) and extr
 const emailPrompt = (e: SyntheticEmail): string =>
   `From: ${e.from}\nSubject: ${e.subject}\n\n${e.snippet}`;
 
-export interface LlmOptions {
+interface LlmOptions {
   modelsDir: string;
   cpuOnly: boolean;
 }

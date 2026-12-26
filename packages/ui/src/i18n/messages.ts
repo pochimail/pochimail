@@ -32,8 +32,6 @@ export const USER_LOCALES = ["en", "fr", "ja"] as const;
 export type UserLocale = (typeof USER_LOCALES)[number];
 export type Locale = UserLocale | "pseudo";
 
-export type MessageEntry = { readonly text: string; readonly params: readonly string[] };
-
 export const entry = <const Params extends readonly string[]>(text: string, params: Params) => ({
   text,
   params,

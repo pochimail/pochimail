@@ -20,7 +20,7 @@ export interface ActionLogReader {
   hasApplied(ws: WorkspaceId, accountIds?: readonly string[]): AsyncResult<boolean, StorageError>;
   list(ws: WorkspaceId, page: PageRequest): AsyncResult<Page<ActionLog>, StorageError>;
 }
-export interface ActionLogWriter {
+interface ActionLogWriter {
   append(entry: ActionLog): AsyncResult<void, StorageError>;
 }
 export type ActionLogRepository = ActionLogReader & ActionLogWriter;

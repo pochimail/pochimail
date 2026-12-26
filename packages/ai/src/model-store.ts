@@ -13,15 +13,15 @@ import {
 import { type ModelEntry, type ModelFile, type ModelManifest, modelsToUse } from "./manifest.ts";
 import type { Tier } from "./tiers.ts";
 
-export type UnavailableReason = "not-downloaded" | "hash-mismatch" | "disk-full" | "offline";
+type UnavailableReason = "not-downloaded" | "hash-mismatch" | "disk-full" | "offline";
 
-export interface ResolvedModel {
+interface ResolvedModel {
   readonly id: string;
   readonly role: ModelEntry["role"];
   readonly files: readonly { readonly name: string; readonly path: string }[];
 }
 
-export type ModelResolution =
+type ModelResolution =
   | { readonly status: "ready"; readonly models: readonly ResolvedModel[] }
   | { readonly status: "unavailable"; readonly reason: UnavailableReason };
 

@@ -2,7 +2,7 @@ export const MAILBOX_MONTHS = 24;
 
 export const MONTH_FORMAT = /^\d{4}-\d{2}$/;
 
-export const monthOf = (date: Date): string => date.toISOString().slice(0, 7);
+const monthOf = (date: Date): string => date.toISOString().slice(0, 7);
 
 export function monthsEnding(now: Date, count: number): string[] {
   const months: string[] = [];

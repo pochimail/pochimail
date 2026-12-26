@@ -11,7 +11,7 @@ import type { DomainEvent } from "../events.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { SyncRunner } from "../use-cases/sync-runner.ts";
 
-export interface PollAccountsDeps {
+interface PollAccountsDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly syncs: SyncRunner;

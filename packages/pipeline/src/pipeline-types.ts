@@ -21,7 +21,7 @@ export interface CursorStore {
   set(cursor: PipelineCursor): AsyncResult<void, StorageError>;
 }
 
-export interface SourceBatch<T> {
+interface SourceBatch<T> {
   readonly items: readonly T[];
   readonly nextCursor: PipelineCursor;
   readonly hasMore: boolean;
@@ -45,14 +45,14 @@ export interface PipelineOptions<T> {
   readonly retryPolicy?: RetryPolicy;
 }
 
-export interface RunReport {
+interface RunReport {
   readonly status: "completed" | "paused";
   readonly batches: number;
   readonly processed: number;
   readonly deferred: number;
 }
 
-export interface RetryReport {
+interface RetryReport {
   readonly succeeded: number;
   readonly retried: number;
   readonly deadLettered: number;

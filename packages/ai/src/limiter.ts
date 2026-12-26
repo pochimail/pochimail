@@ -2,7 +2,7 @@ import type { CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 
-export interface Limiter {
+interface Limiter {
   run<T>(signal: CancelSignal, task: () => Promise<T>): Promise<Result<T, Cancelled>>;
   readonly pending: number;
 }

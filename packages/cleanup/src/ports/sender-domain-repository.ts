@@ -2,7 +2,7 @@ import type { AsyncResult } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 
-export interface SenderDomain {
+interface SenderDomain {
   readonly senderHash: string;
   readonly domain: string;
 }

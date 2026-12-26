@@ -15,22 +15,22 @@ export type StreamFetch = (
   readonly body: AsyncIterable<Uint8Array> | null;
 }>;
 
-export interface ModelDownloadRequest {
+interface ModelDownloadRequest {
   readonly url: string;
   readonly rangeStart: number;
   readonly signal?: AbortSignal;
 }
 
-export interface ModelDownloadResponse {
+interface ModelDownloadResponse {
   readonly status: number;
   readonly contentRange?: string;
   readonly retryAfter?: string;
   readonly body: AsyncIterable<Uint8Array>;
 }
 
-export type ModelDownloadError = "blocked" | "cancelled" | "unreachable";
+type ModelDownloadError = "blocked" | "cancelled" | "unreachable";
 
-export type ModelDownloader = (
+type ModelDownloader = (
   request: ModelDownloadRequest,
 ) => Promise<Result<ModelDownloadResponse, ModelDownloadError>>;
 
@@ -78,7 +78,7 @@ const guardBody = (
   },
 });
 
-export type Hop = Awaited<ReturnType<StreamFetch>>;
+type Hop = Awaited<ReturnType<StreamFetch>>;
 
 const discard = (body: Hop["body"]): void => {
   if (body !== null)

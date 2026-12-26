@@ -30,17 +30,17 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 const PAGE = 200;
 export const MIN_SENDER_MESSAGES = 3;
 
-export interface ProposeSuggestionsDeps {
+interface ProposeSuggestionsDeps {
   readonly uow: CleanupUnitOfWork;
   readonly clock: Clock;
 }
 
-export interface ProposeSuggestionsRequest {
+interface ProposeSuggestionsRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
 }
 
-export type ProposeSuggestionsError =
+type ProposeSuggestionsError =
   | StorageError
   | NotFound
   | Cancelled

@@ -22,7 +22,7 @@ import {
   scopeList,
 } from "./token-response.ts";
 
-export interface OAuthSignInOptions {
+interface OAuthSignInOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly openBrowser: (url: string) => Promise<void>;
   readonly fetch: FetchLike;
@@ -30,7 +30,7 @@ export interface OAuthSignInOptions {
   readonly timeoutMs?: number;
 }
 
-export interface SignInRequest {
+interface SignInRequest {
   readonly provider: OAuthProviderId;
   readonly tier: ScopeTier;
   readonly config?: OAuthProviderConfig;

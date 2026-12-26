@@ -5,7 +5,7 @@ import { type HeadWeights, headWeightsSchema } from "../../src/heads/head-weight
 import { featuresOf, probabilities, textOf } from "../../src/heads/heads.ts";
 import type { CorpusEmail } from "./corpus.ts";
 
-export interface Sample {
+interface Sample {
   readonly features: number[];
   readonly label: EmailType;
 }
@@ -134,7 +134,7 @@ function fitThresholds(
   ) as Record<EmailType, number>;
 }
 
-export interface TrainOptions {
+interface TrainOptions {
   readonly embedderId: string;
   readonly dimensions: number;
   readonly precisionTarget: number;

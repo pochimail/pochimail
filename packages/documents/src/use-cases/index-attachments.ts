@@ -10,7 +10,7 @@ import type { AttachmentSource, AttachmentSourceError } from "../ports/attachmen
 
 export const INDEX_BATCH = 25;
 
-export interface IndexProgress {
+interface IndexProgress {
   readonly indexed: number;
   readonly more: boolean;
 }

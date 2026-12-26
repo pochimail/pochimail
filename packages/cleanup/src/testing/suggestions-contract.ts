@@ -8,7 +8,7 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 import { ProposeSuggestions } from "../use-cases/propose-suggestions.ts";
 import { ACCOUNT_1, idOf, live, type Seeder, type SeedRow, WS_A } from "./samples.ts";
 
-export interface SuggestionsHarness extends Seeder {
+interface SuggestionsHarness extends Seeder {
   readonly uow: CleanupUnitOfWork;
   readonly clock: Clock;
 }
@@ -47,7 +47,7 @@ const suggestionsFor = async (h: SuggestionsHarness) =>
     ),
   );
 
-export const suggestionsChecks: readonly Check<SuggestionsHarness>[] = [
+const suggestionsChecks: readonly Check<SuggestionsHarness>[] = [
   check(
     "a sender is proposed for unsubscribe with the recorded reason and confidence (guards a suggestion the UI cannot explain)",
     async (h) => {

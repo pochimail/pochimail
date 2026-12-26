@@ -12,12 +12,12 @@ import { ClassifyPending } from "./classify-pending.ts";
 
 export const FIRST_SCAN_DONE: SyncCursor = { scope: "first-scan", token: "done" };
 
-export interface RunScanDeps extends Omit<ScanPipelineDeps, "onBatchProcessed"> {
+interface RunScanDeps extends Omit<ScanPipelineDeps, "onBatchProcessed"> {
   readonly announceFailure?: boolean;
   readonly flush: () => Promise<void>;
 }
 
-export interface RunScanRequest {
+interface RunScanRequest {
   readonly jobId: string;
   readonly processedBefore?: number;
   readonly startedAt?: string;

@@ -6,15 +6,15 @@ import { ACTION_KINDS, type ActionLog, actionIdSchema, actionLogIdSchema } from 
 const count = z.number().int().nonnegative();
 const actionRef = { actionId: actionIdSchema, actionLogId: actionLogIdSchema };
 
-export const actionAppliedEvent = defineEvent(
+const actionAppliedEvent = defineEvent(
   "ActionApplied",
   z.object({ ...actionRef, kind: z.enum(ACTION_KINDS), messageCount: count }),
 );
-export const actionFailedEvent = defineEvent(
+const actionFailedEvent = defineEvent(
   "ActionFailed",
   z.object({ actionId: actionIdSchema, errorCode: z.enum(ERROR_CODES) }),
 );
-export const actionUndoneEvent = defineEvent("ActionUndone", z.object(actionRef));
+const actionUndoneEvent = defineEvent("ActionUndone", z.object(actionRef));
 export const actionEvents = [actionAppliedEvent, actionFailedEvent, actionUndoneEvent] as const;
 
 type ActionApplied = z.infer<typeof actionAppliedEvent>;

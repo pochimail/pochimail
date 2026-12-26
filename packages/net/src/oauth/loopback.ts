@@ -5,19 +5,19 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { InvalidCallback, SignInCancelled } from "./errors.ts";
 
-export const CALLBACK_PATH = "/callback";
+const CALLBACK_PATH = "/callback";
 export const SIGN_IN_TIMEOUT_MS = 5 * 60_000;
 const CLOSE_GRACE_MS = 250;
 
-export type LoopbackFailure = SignInCancelled | InvalidCallback;
+type LoopbackFailure = SignInCancelled | InvalidCallback;
 
-export interface WaitForCodeOptions {
+interface WaitForCodeOptions {
   readonly state: string;
   readonly signal: CancelSignal;
   readonly timeoutMs?: number;
 }
 
-export interface LoopbackReceiver {
+interface LoopbackReceiver {
   readonly redirectUri: string;
   waitForCode(options: WaitForCodeOptions): Promise<Result<string, LoopbackFailure>>;
   close(): Promise<void>;

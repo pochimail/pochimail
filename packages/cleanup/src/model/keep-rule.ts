@@ -6,8 +6,8 @@ import {
 } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 
-export const KEEP_RULE_TYPES = ["vip", "manual"] as const;
-export const keepRuleTypeSchema = z.enum(KEEP_RULE_TYPES);
+const KEEP_RULE_TYPES = ["vip", "manual"] as const;
+const keepRuleTypeSchema = z.enum(KEEP_RULE_TYPES);
 
 export const keepRuleSchema = z.object({
   schemaVersion,

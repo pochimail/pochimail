@@ -1,8 +1,8 @@
 import { startLlama } from "./llm/llama-runtime.ts";
 
-export type Proof = { ok: true; detail: string } | { ok: false; error: string };
+type Proof = { ok: true; detail: string } | { ok: false; error: string };
 
-export interface RuntimeProof {
+interface RuntimeProof {
   readonly onnx: Proof;
   readonly transformers: Proof;
   readonly llama: Proof;

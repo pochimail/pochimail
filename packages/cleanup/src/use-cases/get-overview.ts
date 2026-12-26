@@ -6,7 +6,7 @@ import { ok } from "@pochimail/kernel/result";
 import { oldestWaitingDays } from "../policies/waiting-age.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface OverviewFigures {
+interface OverviewFigures {
   readonly archived: number;
   readonly savedCount: number;
   readonly savedSize: number;
@@ -16,7 +16,7 @@ export interface OverviewFigures {
   readonly mailboxSize: number;
 }
 
-export interface OverviewNumbers {
+interface OverviewNumbers {
   readonly scanned: number;
   readonly toReview: number;
   readonly waiting: number;

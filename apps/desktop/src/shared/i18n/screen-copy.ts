@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-export type CopyOffense = { readonly file: string; readonly literal: string };
+type CopyOffense = { readonly file: string; readonly literal: string };
 
 const jsxText = /<(?:[A-Za-z][\w.:-]*(?:\s[^<>]*)?)?>([^<>{}]*\p{L}{3,}[^<>{}]*)</gu;
 const stringChild = /\{\s*(['"])([^'"{}]*\p{L}{3,}[^'"{}]*)\1\s*\}/gu;
@@ -10,7 +10,7 @@ const copyProp =
 const copyVariable =
   /\b(?:const|let)\s+(?:title|label|description|headline|sentence|reason|text)\w*\s*=\s*(['"])([^'"{}]*\p{L}{3,}[^'"{}]*)\1/gu;
 
-export const findHardcodedCopy = (source: string): readonly string[] => {
+const findHardcodedCopy = (source: string): readonly string[] => {
   const found: string[] = [];
   for (const pattern of [jsxText, stringChild, copyProp, copyVariable]) {
     pattern.lastIndex = 0;

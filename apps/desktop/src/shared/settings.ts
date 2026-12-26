@@ -25,8 +25,8 @@ export interface AppSettings {
 }
 
 export const TIDY_CADENCES = ["as-it-arrives", "daily", "weekly", "on-request"] as const;
-export type TidyCadence = (typeof TIDY_CADENCES)[number];
-export const DEFAULT_TIDY_CADENCE: TidyCadence = "daily";
+type TidyCadence = (typeof TIDY_CADENCES)[number];
+const DEFAULT_TIDY_CADENCE: TidyCadence = "daily";
 
 const senderSchema = z.object({
   accountId: accountIdSchema,

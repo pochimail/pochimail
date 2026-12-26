@@ -1,4 +1,4 @@
-export type PlotPoint = { x: number; y: number };
+type PlotPoint = { x: number; y: number };
 
 export function plotPoints(
   values: number[],

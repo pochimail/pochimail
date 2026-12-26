@@ -67,7 +67,7 @@ const clone = (d: Data): Data => ({
   keepRules: new Map(d.keepRules),
 });
 
-export interface InMemoryCleanup extends Seeder {
+interface InMemoryCleanup extends Seeder {
   readonly uow: CleanupUnitOfWork;
   committedEvents(): readonly EventEnvelope[];
 }

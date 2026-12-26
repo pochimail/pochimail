@@ -6,7 +6,7 @@ import type {
 } from "@pochimail/classification/ports/classifier";
 import { ok, type Result } from "@pochimail/kernel/result";
 
-export const DEFAULT_CACHE_ENTRIES = 50_000;
+const DEFAULT_CACHE_ENTRIES = 50_000;
 
 type Answer = Omit<Classification, "messageId">;
 
@@ -22,7 +22,7 @@ const contentHash = (m: Content): string =>
     .update(JSON.stringify([m.from, m.subject, m.snippet, m.hasListUnsubscribe]))
     .digest("hex");
 
-export interface CachingClassifier extends Classifier {
+interface CachingClassifier extends Classifier {
   clear(): void;
 }
 

@@ -17,7 +17,7 @@ import type { Organization } from "../ports/organization.ts";
 import type { SavedDocumentStore } from "../ports/saved-document-store.ts";
 import type { ResolveDestinations } from "./resolve-destinations.ts";
 
-export interface SaveRequestItem {
+interface SaveRequestItem {
   readonly accountId: AccountId;
   readonly id: string;
 }

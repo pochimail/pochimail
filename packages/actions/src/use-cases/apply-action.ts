@@ -13,7 +13,7 @@ import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import { RecordEntry } from "./record-entry.ts";
 import { reversibility, settleProviderResult } from "./settle-provider-result.ts";
 
-export interface ApplyActionDeps {
+interface ApplyActionDeps {
   readonly uow: ActionsUnitOfWork;
   readonly provider: MailCommands;
   readonly clock: Clock;
@@ -25,7 +25,7 @@ export interface ApplyActionItem {
   readonly authorization: Omit<AuthorizationContext, "workspaceId">;
 }
 
-export interface ApplyActionRequest {
+interface ApplyActionRequest {
   readonly batchId?: string;
   readonly items: readonly ApplyActionItem[];
 }
@@ -47,7 +47,7 @@ export type ApplyOutcome =
       readonly error: DomainError;
     };
 
-export interface ApplyActionReport {
+interface ApplyActionReport {
   readonly outcomes: readonly ApplyOutcome[];
   readonly cancelled: boolean;
 }

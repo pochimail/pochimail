@@ -18,7 +18,7 @@ import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { CursorCodec } from "../use-cases/run-incremental-sync.ts";
 
-export const SCAN_PIPELINE_NAME = "scan";
+const SCAN_PIPELINE_NAME = "scan";
 
 export interface ScanPipelineDeps {
   readonly uow: WorkflowUnitOfWork;
@@ -95,7 +95,7 @@ function batchKey(item: Fetched): string {
   return `${ids[0] ?? "empty"}:${ids.length}`;
 }
 
-export interface StoredBatch {
+interface StoredBatch {
   readonly ids: readonly MessageId[];
 }
 

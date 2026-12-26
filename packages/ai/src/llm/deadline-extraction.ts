@@ -3,7 +3,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ok } from "@pochimail/kernel/result";
 import { z } from "zod";
 
-export const deadlineSchema = z.object({
+const deadlineSchema = z.object({
   deadline: z
     .string()
     .refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value))
@@ -41,7 +41,7 @@ const monthNames = (month: number): string[] =>
     ),
   );
 
-export const dateAppearsIn = (date: string, text: string): boolean => {
+const dateAppearsIn = (date: string, text: string): boolean => {
   const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   const real = new Date(Date.UTC(year, month - 1, day));
   if (real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day) return false;

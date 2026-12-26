@@ -8,9 +8,9 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { RunScan } from "./run-scan.ts";
 
-export type ScanJobStatus = "running" | "paused" | "completed" | "cancelled" | "failed";
+type ScanJobStatus = "running" | "paused" | "completed" | "cancelled" | "failed";
 
-export type PauseSource = "user" | "power";
+type PauseSource = "user" | "power";
 
 interface Job {
   readonly id: string;
@@ -26,7 +26,7 @@ interface Job {
   run: Promise<void>;
 }
 
-export interface ScanRunnerDeps {
+interface ScanRunnerDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;

@@ -3,7 +3,7 @@ import { type Check, check, registerContract } from "@pochimail/kernel/testing/c
 import { expect } from "vitest";
 import type { SecretStore } from "../ports/secret-store.ts";
 
-export const secretStoreChecks: readonly Check<SecretStore>[] = [
+const secretStoreChecks: readonly Check<SecretStore>[] = [
   check(
     "a missing secret is null, not an error (guards treating first run as a failure)",
     async (s) => {

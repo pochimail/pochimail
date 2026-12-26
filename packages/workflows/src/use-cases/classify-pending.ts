@@ -5,12 +5,12 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { createClassifyStages, type ScanPipelineDeps } from "../jobs/scan-pipeline.ts";
 
-export interface ClassifyPendingDeps
+interface ClassifyPendingDeps
   extends Pick<ScanPipelineDeps, "uow" | "classifier" | "clock" | "workspaceId" | "accountId"> {
   readonly batchSize?: number;
 }
 
-export interface ClassifyPendingReport {
+interface ClassifyPendingReport {
   readonly classified: number;
   readonly unavailable: boolean;
 }

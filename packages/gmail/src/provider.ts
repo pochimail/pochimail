@@ -22,7 +22,7 @@ import type { Identity } from "./mapping.ts";
 import { GmailSync, type GmailSyncOptions } from "./sync.ts";
 import type { OneClickSender } from "./unsubscribe-headers.ts";
 
-export const GMAIL_CAPABILITIES: MailProviderCapabilities = {
+const GMAIL_CAPABILITIES: MailProviderCapabilities = {
   organization: "labels",
   archive: "remove-inbox-label",
   batchModify: { maxCommands: BATCH_MODIFY_MAX },
@@ -31,7 +31,7 @@ export const GMAIL_CAPABILITIES: MailProviderCapabilities = {
   unsubscribeSend: true,
 };
 
-export interface GmailProviderDeps extends Identity {
+interface GmailProviderDeps extends Identity {
   readonly http: RateLimitedClient;
   readonly tokens: OAuthTokenSource;
   readonly sync?: GmailSyncOptions;

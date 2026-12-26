@@ -1,7 +1,7 @@
 import type { DocumentKind } from "../model/document-kind.ts";
 import type { DocumentLayout } from "../model/layout.ts";
 
-export const KIND_FOLDER: Record<DocumentKind, string> = {
+const KIND_FOLDER: Record<DocumentKind, string> = {
   invoice: "Invoices",
   payslip: "Payslips",
   id: "IDs",
@@ -19,7 +19,7 @@ const KIND_WORD: Record<DocumentKind, string> = {
 };
 const UNKNOWN_SENDER = "Unknown sender";
 
-export interface PlacementFacts {
+interface PlacementFacts {
   readonly layout: DocumentLayout;
   readonly kind: DocumentKind;
   readonly domain: string | null;
@@ -39,7 +39,7 @@ const folderName = (text: string): string => {
   return WINDOWS_DEVICE.test(name) ? `_${name}` : name;
 };
 
-export function companyOf(domain: string | null): string {
+function companyOf(domain: string | null): string {
   const label = domain?.split(".")[0] ?? "";
   return label === "" ? UNKNOWN_SENDER : label.charAt(0).toUpperCase() + label.slice(1);
 }

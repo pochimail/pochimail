@@ -4,7 +4,7 @@ import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { AttachmentInfo } from "../model/attachment-info.ts";
 import type { AttachmentSource } from "../ports/attachment-source.ts";
 
-export interface FakeAttachmentSource extends AttachmentSource {
+interface FakeAttachmentSource extends AttachmentSource {
   readonly faults: Faults<ProviderError>;
   attach(attachment: AttachmentInfo, bytes: Uint8Array): void;
 }

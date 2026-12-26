@@ -8,7 +8,7 @@ import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
 const PAGE = 500;
 
-export interface SummarizeMailboxRequest {
+interface SummarizeMailboxRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountIds: readonly AccountId[];
 }
