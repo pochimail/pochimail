@@ -19,7 +19,7 @@ Names only, in the protected `release` environment of the repository; only the S
 - **macOS** (Developer ID, hardened runtime, notarization): `CSC_LINK` (base64 `.p12`), `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
 - **Windows** (Azure Trusted Signing through electron-builder): `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TS_ENDPOINT`, `AZURE_TS_ACCOUNT`, `AZURE_TS_PROFILE`, `AZURE_TS_PUBLISHER`.
 - Linux is never signed.
-- **Gmail** ([ADR 0007](adr/0007-oauth-credentials-scopes.md), Desktop client): repository variable `POCHIMAIL_GOOGLE_CLIENT_ID`, secret `POCHIMAIL_GOOGLE_CLIENT_SECRET`; tag builds need both. Google requires that secret but [does not treat it as confidential](https://developers.google.com/identity/protocols/oauth2#installed). Its [API terms](https://developers.google.com/terms) bar credentials in open source: a grey area, as only installers hold them.
+- **Gmail** ([ADR 0007](adr/0007-oauth-credentials-scopes.md), Desktop client): repository variable `POCHIMAIL_GOOGLE_CLIENT_ID`, secret `POCHIMAIL_GOOGLE_CLIENT_SECRET`; only tag builds get them and they need both, so dry-run installers have no Gmail client. Google requires that secret but [does not treat it as confidential](https://developers.google.com/identity/protocols/oauth2#installed). Its [API terms](https://developers.google.com/terms) bar credentials in open source: a grey area, as only installers hold them.
 
 The signed path is not proven until the first run with real secrets: the hardened-runtime entitlements (`apps/desktop/build/entitlements.mac.plist`) only bite on a signed build.
 
