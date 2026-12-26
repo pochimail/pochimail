@@ -31,6 +31,7 @@ const LONG_TIMEOUTS: Partial<Record<ProcedureName, number>> = {
   "review.indexSenders": GMAIL_CALL_TIMEOUT_MS,
   "sync.now": GMAIL_CALL_TIMEOUT_MS,
 };
+const MOVE_CHECKS_MAX = (6 * 60 * 60_000) / GMAIL_CALL_TIMEOUT_MS;
 const WAITS_WHILE_WORKER_ANSWERS: ReadonlySet<ProcedureName> = new Set([
   "cleanup.apply",
   "cleanup.undo",
@@ -109,12 +110,19 @@ export const createRpcClient = (transport: Transport, options: { timeoutMs?: num
     }
   });
 
-  const deadline = (name: ProcedureName, id: number): Pending["timer"] =>
+  const deadline = (
+    name: ProcedureName,
+    id: number,
+    checksLeft = MOVE_CHECKS_MAX,
+  ): Pending["timer"] =>
     setTimeout(async () => {
-      const alive = WAITS_WHILE_WORKER_ANSWERS.has(name) && (await workerAnswers());
+      const alive =
+        WAITS_WHILE_WORKER_ANSWERS.has(name) &&
+        checksLeft > 1 &&
+        ((await workerAnswers()) || (await workerAnswers()));
       const entry = pending.get(id);
       if (entry === undefined) return;
-      if (alive) entry.timer = deadline(name, id);
+      if (alive) entry.timer = deadline(name, id, checksLeft - 1);
       else {
         pending.delete(id);
         entry.reject(new RpcError("TIMEOUT", "worker did not answer"));

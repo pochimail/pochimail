@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createRpcClient } from "./client.ts";
 import { describeRpcContract } from "./rpc.contract.ts";
 import { serveRpc } from "./server.ts";
@@ -58,54 +58,115 @@ it("gives up on a call that waits on Gmail after ten minutes", async () => {
   expect(code).toBeUndefined();
   await vi.advanceTimersByTimeAsync(1);
   expect(code).toBe("TIMEOUT");
-  vi.useRealTimers();
   port1.close();
   port2.close();
+});
+
+const CHECK_EVERY_MS = 10 * 60_000;
+const moves = {
+  "cleanup.apply": {
+    accountId: "a",
+    kind: "trash" as const,
+    messageIds: ["m"],
+    confirmed: true as const,
+  },
+  "cleanup.undo": { batchId: "b" },
+};
+
+type Check = "answers" | "fails" | "silent";
+
+function startMove(procedure: keyof typeof moves) {
+  vi.useFakeTimers();
+  let reply = (_data: unknown) => {};
+  const posted: { id: number; procedure: string }[] = [];
+  const move = { code: undefined as string | undefined, output: undefined as unknown };
+  const worker = { check: "answers" as Check };
+  const answer = (id: number, output: unknown) => reply({ kind: "result", id, output });
+  const answerCheck = (id: number) => answer(id, { status: "ready", hasConnectedAccount: true });
+  const client = createRpcClient({
+    post: (message) => {
+      const call = message as (typeof posted)[number];
+      posted.push(call);
+      if (call.procedure === procedure) return;
+      if (worker.check === "answers") answerCheck(call.id);
+      if (worker.check === "fails")
+        reply({ kind: "failure", id: call.id, error: { code: "HANDLER_FAILED", message: "no" } });
+    },
+    onMessage: (handler) => {
+      reply = handler;
+    },
+    onClose: () => {},
+    close: () => {},
+  });
+  void client.call(procedure, moves[procedure]).then(
+    (output) => (move.output = output),
+    (error: { code: string }) => (move.code = error.code),
+  );
+  return {
+    move,
+    worker,
+    sent: (name: string) => posted.filter((call) => call.procedure === name),
+    answerMove: (output: unknown) => answer(posted[0]?.id ?? -1, output),
+    answerLastCheck: () => answerCheck(posted.at(-1)?.id ?? -1),
+    wait: (ms: number) => vi.advanceTimersByTimeAsync(ms),
+  };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 // Guards: a move too large to end within ten minutes being reported as failed while it continues.
 it.each(["cleanup.apply", "cleanup.undo"] as const)(
   "%s waits as long as the worker answers, then gives up",
   async (procedure) => {
-    vi.useFakeTimers();
-    const { port1, port2 } = new MessageChannel();
-    let worker = (_message: unknown) => {};
-    let answering = true;
-    let moveId = -1;
-    const client = createRpcClient({
-      post: (message) => worker(message),
-      onMessage: (handler) => port1.addEventListener("message", (event) => handler(event.data)),
-      onClose: () => {},
-      close: () => port1.close(),
-    });
-    worker = (message) => {
-      const call = message as { id: number; procedure: string };
-      if (call.procedure === procedure) moveId = call.id;
-      else if (answering)
-        port2.postMessage({
-          kind: "result",
-          id: call.id,
-          output: { status: "ready", hasConnectedAccount: true },
-        });
-    };
-    port1.start();
-    let code: string | undefined;
-    const input =
-      procedure === "cleanup.apply"
-        ? { accountId: "a", kind: "trash" as const, messageIds: ["m"], confirmed: true as const }
-        : { batchId: "b" };
-    void client.call(procedure, input).catch((error: { code: string }) => (code = error.code));
-    for (let minutes = 0; minutes < 60; minutes += 10) {
-      await vi.advanceTimersByTimeAsync(10 * 60_000);
-      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
-    }
-    expect(moveId).toBeGreaterThanOrEqual(0);
-    expect(code).toBeUndefined();
-    answering = false;
-    await vi.advanceTimersByTimeAsync(10 * 60_000 + 5_000);
-    expect(code).toBe("TIMEOUT");
-    vi.useRealTimers();
-    port1.close();
-    port2.close();
+    const { move, worker, sent, wait } = startMove(procedure);
+    await wait(6 * CHECK_EVERY_MS);
+    expect(move.code).toBeUndefined();
+    expect(sent(procedure)).toHaveLength(1);
+    worker.check = "silent";
+    await wait(CHECK_EVERY_MS + 10_000);
+    expect(move.code).toBe("TIMEOUT");
   },
 );
+
+// Guards: a move that never ends keeping the screen busy forever.
+it("gives up on a move after six hours even if the worker answers", async () => {
+  const { move, wait } = startMove("cleanup.apply");
+  await wait(36 * CHECK_EVERY_MS - 1);
+  expect(move.code).toBeUndefined();
+  await wait(1);
+  expect(move.code).toBe("TIMEOUT");
+});
+
+// Guards: a worker too busy to answer one check in time failing a move that continues.
+it("keeps waiting when a check is only answered on the second try", async () => {
+  const { move, worker, sent, answerLastCheck, wait } = startMove("cleanup.apply");
+  worker.check = "silent";
+  await wait(CHECK_EVERY_MS + 5_000);
+  expect(sent("app.state")).toHaveLength(2);
+  answerLastCheck();
+  await wait(0);
+  expect(move.code).toBeUndefined();
+});
+
+// Guards: a failed check being read as a dead worker.
+it("keeps waiting when the worker answers a check with an error", async () => {
+  const { move, worker, wait } = startMove("cleanup.apply");
+  worker.check = "fails";
+  await wait(2 * CHECK_EVERY_MS);
+  expect(move.code).toBeUndefined();
+});
+
+// Guards: a result that lands during a check being lost or followed by more checks.
+it("returns a result that arrives while a check is in flight", async () => {
+  const { move, worker, sent, answerMove, wait } = startMove("cleanup.apply");
+  worker.check = "silent";
+  await wait(CHECK_EVERY_MS);
+  const output = { batchId: "b", applied: 1, queued: 0, refused: 0, failed: 0 };
+  answerMove(output);
+  await wait(CHECK_EVERY_MS);
+  expect(move).toEqual({ code: undefined, output });
+  expect(sent("cleanup.apply")).toHaveLength(1);
+  expect(vi.getTimerCount()).toBe(0);
+});
