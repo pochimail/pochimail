@@ -35,6 +35,8 @@ type Server = {
   started?: boolean;
   detail?: OutputOf<"activity.detail">["senders"];
   undoResult?: Partial<OutputOf<"cleanup.undo">>;
+  followed?: OutputOf<"cleanup.followedSenders">["senders"];
+  stopped?: string[];
 };
 
 const setup = (
@@ -68,6 +70,12 @@ const setup = (
           nextCursor: null,
           counts: { archive: 2, trash: 7, unsubscribe: 5 },
         };
+      },
+      "cleanup.followedSenders": () => ({ senders: server.followed ?? [] }),
+      "cleanup.stopSender": ({ senderHash }) => {
+        server.stopped = [...(server.stopped ?? []), senderHash];
+        server.followed = (server.followed ?? []).filter((each) => each.senderHash !== senderHash);
+        return { stopped: true };
       },
       "activity.detail": () => ({ senders: server.detail ?? [], nextCursor: null }),
       "review.senderNames": ({ messageIds }) => ({
@@ -320,5 +328,39 @@ describe("activity screen", () => {
         "Put back 49 emails. They’re where they were before. You stay unsubscribed.",
       ),
     ).toBeTruthy();
+  });
+
+  // Guards: a sender archived on arrival with no reason shown, or a Stop that stops another one.
+  it("lists senders archived as they arrive, and Stop removes that one", async () => {
+    const followed = (domain: string, reason: "stillWrites" | "noUnsubscribe" | "failed") => ({
+      accountId: "a1",
+      senderHash: domain,
+      domain,
+      reason,
+      justStarted: false,
+    });
+    const state = server({
+      followed: [
+        followed("a.example", "stillWrites"),
+        followed("b.example", "noUnsubscribe"),
+        followed("c.example", "failed"),
+      ],
+    });
+    setup([entry({ actionId: "act-1", kind: "archive" })], state);
+    const list = await screen.findByRole("region", { name: "Archived as they arrive" });
+    for (const reason of [
+      "Kept writing after you unsubscribed",
+      "No way to unsubscribe",
+      "Unsubscribing didn’t work",
+    ])
+      expect(within(list).getByText(reason)).toBeTruthy();
+
+    await userEvent.click(
+      within(list).getByRole("button", { name: "Stop archiving b.example and keep it" }),
+    );
+
+    await waitFor(() => expect(within(list).queryByText("b.example")).toBeNull());
+    expect(state.stopped).toEqual(["b.example"]);
+    expect(document.activeElement?.textContent).toBe("Archived as they arrive");
   });
 });

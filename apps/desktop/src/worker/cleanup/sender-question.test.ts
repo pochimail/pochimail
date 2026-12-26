@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 const world = async (oneClick = true) => {
-  const { adapters } = await makeAdapters();
+  const { adapters, timer } = await makeAdapters();
   const { uow, workspaceId, clock } = adapters;
   const accountId = unwrap(await uow.reads.accounts.list(workspaceId))[0]?.id as AccountId;
   const server = createFakeGmailServer();
@@ -129,7 +129,49 @@ const world = async (oneClick = true) => {
     return saved.senders.map((sender) => sender.mode) ?? [];
   };
   const inInbox = () => ids.filter((id) => server.labelsOf(id).includes("INBOX"));
+  const writes = async (n: number, afterMs: number) => {
+    const id = `asked-${n}` as MessageId;
+    const at = new Date(clock.now().getTime() + afterMs).toISOString();
+    const message = makeIncomingMessage(n, {
+      id,
+      workspaceId,
+      accountId,
+      from: SENDER,
+      opened: false,
+      savedCount: 0,
+      receivedAt: at,
+    });
+    unwrap(
+      await uow.run(async (tx) => {
+        const { messages, derived } = tx.repositories;
+        unwrap(await messages.upsertMany([message]));
+        unwrap(await messages.setCategory(workspaceId, id, "newsletter"));
+        const category = "newsletter" as const;
+        const found = { workspaceId, accountId, messageId: id, category, confidence: 0.95 };
+        unwrap(await derived.save(makeDerived(n, found)));
+        return ok(undefined);
+      }),
+    );
+    ids.push(id);
+    const common = { threadId: `thread-${id}`, receivedAt: at, from: SENDER, to: [] };
+    server.add({
+      id,
+      ...common,
+      subject: "",
+      snippet: "",
+      opened: false,
+      hasListUnsubscribe: true,
+    });
+  };
+  const followed = async () => (await client.call("cleanup.followedSenders", {})).senders;
+  const nextDay = async () => {
+    timer.advance(86_400_000);
+    await app.idle();
+  };
   return {
+    nextDay,
+    writes,
+    followed,
     ask,
     press,
     accepted,
@@ -198,7 +240,7 @@ describe("Pochi asks and the user presses, over IPC", () => {
 
       expect(h.posts).toHaveLength(1);
       expect(h.inInbox()).toEqual([]);
-      expect(await h.accepted()).toEqual(["archive"]);
+      expect(await h.accepted()).toEqual(["failed"]);
     },
   );
 
@@ -235,5 +277,48 @@ describe("Pochi asks and the user presses, over IPC", () => {
 
     expect((await h.ask())?.domain).not.toBe("news.test");
     expect(h.posts).toEqual([]);
+  });
+
+  it("after a press and an undo, neither asks again nor archives the same mail again", async () => {
+    const h = await world(false);
+    const { batchId = "" } = await h.press();
+    await h.client.call("cleanup.undo", { batchId });
+    await h.writes(MAILS + 1, 60_000);
+
+    await h.nextDay();
+
+    expect((await h.ask())?.domain).not.toBe("news.test");
+    expect(h.inInbox()).toHaveLength(MAILS);
+    expect(h.inInbox()).not.toContain(`asked-${MAILS + 1}`);
+  });
+
+  it.each([
+    ["has no one-click way", false, 200, "noUnsubscribe"],
+    ["could not be unsubscribed", true, 500, "failed"],
+  ])("lists a sender that %s, saying why", async (_, oneClick, status, reason) => {
+    const h = await world(oneClick);
+    h.reply.send = async () => ({ status });
+    await h.press();
+
+    expect(await h.followed()).toMatchObject([{ domain: "news.test", reason, justStarted: false }]);
+  });
+
+  it("lists an unsubscribed sender only once it still writes, and Stop keeps it", async () => {
+    const h = await world();
+    await h.press();
+    expect(await h.followed()).toEqual([]);
+    await h.writes(MAILS + 1, 6 * 86_400_000);
+
+    const [sender] = await h.followed();
+    expect(sender).toMatchObject({ reason: "stillWrites", justStarted: true });
+    const { accountId = "", senderHash = "" } = sender ?? {};
+    expect(await h.client.call("cleanup.stopSender", { accountId, senderHash })).toEqual({
+      stopped: true,
+    });
+    await h.nextDay();
+
+    expect([await h.followed(), await h.accepted()]).toEqual([[], []]);
+    expect((await h.ask())?.domain).not.toBe("news.test");
+    expect(h.inInbox()).toEqual([`asked-${MAILS + 1}`]);
   });
 });

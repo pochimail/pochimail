@@ -20,6 +20,7 @@ import { ActivityRow, UndoingRow } from "./activity-row.tsx";
 import { ActivitySheet } from "./activity-sheet.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
 import type { ActivityEntry } from "./activity-words.ts";
+import { FollowedSenders } from "./followed-senders.tsx";
 import { useActivityUndo } from "./use-activity-undo.ts";
 
 function Loading({ label }: { readonly label: string }) {
@@ -113,6 +114,7 @@ export function ActivityPage() {
               />
             )}
             <ActivityTiles counts={firstPage.counts} show={show} onShow={showOnly} />
+            <FollowedSenders account={account} />
             {entries.length === 0 ? (
               <p role="status" className="m-0 text-ui text-muted-foreground">
                 {t("activity.filter.empty")}

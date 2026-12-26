@@ -178,6 +178,23 @@ export function sectionReadsOver(data: () => Data): SectionReads {
       );
       return ok(askable[0]);
     },
+    senderMail: async (ws, senders) => {
+      const d = data();
+      const mail = [...d.messages.values()].filter((m) => m.workspaceId === ws);
+      return ok(
+        senders.flatMap(({ accountId, senderHash, after }) => {
+          const own = mail.filter((m) => m.accountId === accountId && m.senderHash === senderHash);
+          const domain = own.map((m) => domainOf(d, ws, m)).find(Boolean);
+          const [firstAfter] = own
+            .filter((m) => Date.parse(m.receivedAt) > Date.parse(after))
+            .map((m) => m.receivedAt)
+            .sort(byText);
+          return domain
+            ? [{ accountId, senderHash, domain, ...(firstAfter ? { firstAfter } : {}) }]
+            : [];
+        }),
+      );
+    },
     weeklyVolume: async (ws, accountId, q) => {
       const d = data();
       const weeks = Math.max(1, Math.floor(q.weeks));

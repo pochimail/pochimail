@@ -136,6 +136,7 @@ type Fixtures = {
   documents?: "loading" | "failing";
   question?: NonNullable<OutputOf<"overview.ask">>;
   offline?: boolean;
+  followed?: OutputOf<"cleanup.followedSenders">["senders"];
 };
 
 const setup = (
@@ -166,6 +167,8 @@ const setup = (
     question: initial.question ?? null,
     pressed: [] as string[],
     kept: [] as string[],
+    followed: initial.followed ?? [],
+    stoppedSenders: [] as string[],
     undone: [] as string[],
     history: true,
     failActivity: false,
@@ -282,6 +285,12 @@ const setup = (
         state.kept.push(...messageIds);
         state.question = null;
         return { kept: 1 };
+      },
+      "cleanup.followedSenders": () => ({ senders: state.followed }),
+      "cleanup.stopSender": ({ senderHash }) => {
+        state.stoppedSenders.push(senderHash);
+        state.followed = [];
+        return { stopped: true };
       },
       "cleanup.undo": (input) => {
         state.undone.push("batchId" in input ? input.batchId : input.actionId);
@@ -1147,5 +1156,29 @@ describe("Pochi's question", () => {
     await waitFor(() => expect(said()).toBe("Kept sunday.example."));
     expect(screen.queryByRole("button", { name: "Keep" })).toBeNull();
     expect([state.kept, state.pressed]).toEqual([["m-1"], []]);
+  });
+
+  it("says a sender still writes before asking anything new, and Stop keeps it", async () => {
+    const late = {
+      accountId: "a1",
+      senderHash: "late",
+      domain: "weekly.example",
+      reason: "stillWrites" as const,
+      justStarted: true,
+    };
+    const state = setup({ overviews: { all: sorted }, question, followed: [late] });
+    const user = userEvent.setup();
+    const stop = await screen.findByRole("button", { name: "Stop archiving" });
+    expect(voice().getByText("weekly.example still writes")).toBeDefined();
+    expect(screen.queryByText("Unsubscribe from sunday.example?")).toBeNull();
+
+    await user.click(stop);
+
+    expect(await screen.findByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(
+      await screen.findByText("weekly.example is kept. Its new emails stay in your inbox."),
+    ).toBeDefined();
+    expect(state.stoppedSenders).toEqual(["late"]);
+    expect(document.activeElement?.textContent).toContain("Unsubscribe from sunday.example?");
   });
 });

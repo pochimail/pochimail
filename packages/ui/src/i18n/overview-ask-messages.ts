@@ -64,6 +64,18 @@ export const overviewAskMessages = {
       text: "Undo archive",
       params: [],
     },
+    "overview.stillWrites.title": {
+      text: "{sender} still writes",
+      params: ["sender"],
+    },
+    "overview.stillWrites.detail": {
+      text: "I archive its new emails.",
+      params: [],
+    },
+    "overview.stillWrites.stop": {
+      text: "Stop archiving",
+      params: [],
+    },
   },
   fr: {
     "overview.ask.unsubscribe.title": {
@@ -130,6 +142,18 @@ export const overviewAskMessages = {
       text: "Annuler l’archivage",
       params: [],
     },
+    "overview.stillWrites.title": {
+      text: "{sender} écrit encore",
+      params: ["sender"],
+    },
+    "overview.stillWrites.detail": {
+      text: "J’archive ses nouveaux e-mails.",
+      params: [],
+    },
+    "overview.stillWrites.stop": {
+      text: "Ne plus archiver",
+      params: [],
+    },
   },
   ja: {
     "overview.ask.unsubscribe.title": {
@@ -194,6 +218,18 @@ export const overviewAskMessages = {
     },
     "overview.asked.undo": {
       text: "アーカイブを取り消す",
+      params: [],
+    },
+    "overview.stillWrites.title": {
+      text: "{sender} から引き続き届いています",
+      params: ["sender"],
+    },
+    "overview.stillWrites.detail": {
+      text: "新しいメールはアーカイブしています。",
+      params: [],
+    },
+    "overview.stillWrites.stop": {
+      text: "アーカイブを停止",
       params: [],
     },
   },

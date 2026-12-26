@@ -4,8 +4,8 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
-import { askableSenderChecks } from "./askable-sender-contract.ts";
 import { ACCOUNT_1, makeActionLog, makeIncomingMessage, WS_A } from "./fixtures.ts";
+import { senderChecks } from "./sender-mail-contract.ts";
 import { type UnitOfWorkHarness, writeThrough as write } from "./unit-of-work-contract.ts";
 
 type H = UnitOfWorkHarness;
@@ -293,5 +293,5 @@ const sectionChecks: readonly Check<H>[] = [
 ];
 
 export function sectionReadsContract(make: () => H | Promise<H>): void {
-  registerContract("Section reads contract", [...sectionChecks, ...askableSenderChecks], make);
+  registerContract("Section reads contract", [...sectionChecks, ...senderChecks], make);
 }

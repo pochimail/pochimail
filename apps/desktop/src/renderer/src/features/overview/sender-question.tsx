@@ -158,14 +158,14 @@ const takeFocusBack = (sentence: HTMLElement | null) => {
   if (at === document.body || sentence?.parentElement?.contains(at)) sentence?.focus();
 };
 
-export const focusAfter = ({ result, busy }: ReturnType<typeof useSenderQuestion>) =>
-  result === undefined || busy
-    ? {}
-    : {
+export const focusAfter = (settled: boolean) =>
+  settled
+    ? {
         ref: takeFocusBack,
         tabIndex: -1,
         className: "rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      };
+      }
+    : {};
 
 export function SenderQuestion({
   state,
