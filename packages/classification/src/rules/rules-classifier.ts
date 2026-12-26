@@ -5,7 +5,7 @@ import type { Classification, Classifier } from "../ports/classifier.ts";
 import { decide, type RuleDecision } from "./rule-engine.ts";
 import { type SenderHint, senderHint } from "./sender-hints.ts";
 
-export const RULES_VERSION = "rules-1";
+const RULES_VERSION = "rules-1";
 export const RULES_UNSURE_REASON = "rules.unsure";
 
 const SENDER_DECIDES: ReadonlySet<SenderHint> = new Set([

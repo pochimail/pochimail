@@ -8,7 +8,7 @@ import type { AiError, Classification, Classifier, Embedder } from "../ports/cla
 import type { JsonLlmProvider } from "../ports/json-llm.ts";
 import type { TopicDiscoverer, TopicProposal } from "../ports/topic-discoverer.ts";
 
-export interface FakeAiControls {
+interface FakeAiControls {
   readonly faults: Faults<AiError>;
   makeUnavailable(): void;
 }
@@ -18,7 +18,7 @@ function controls(): FakeAiControls {
   return { faults, makeUnavailable: () => faults.failWith(new AiUnavailable()) };
 }
 
-export interface FakeClassifier extends Classifier, FakeAiControls {}
+interface FakeClassifier extends Classifier, FakeAiControls {}
 
 export function createFakeClassifier(): FakeClassifier {
   const c = controls();
@@ -43,7 +43,7 @@ export function createFakeClassifier(): FakeClassifier {
   };
 }
 
-export interface FakeTopicDiscoverer extends TopicDiscoverer, FakeAiControls {}
+interface FakeTopicDiscoverer extends TopicDiscoverer, FakeAiControls {}
 
 const FAKE_TOPIC_MIN_MESSAGES = 2;
 
@@ -74,7 +74,7 @@ export function createFakeTopicDiscoverer(): FakeTopicDiscoverer {
   };
 }
 
-export interface FakeEmbedder extends Embedder, FakeAiControls {}
+interface FakeEmbedder extends Embedder, FakeAiControls {}
 
 export function createFakeEmbedder(dimensions = 8): FakeEmbedder {
   const c = controls();
@@ -98,7 +98,7 @@ export function createFakeEmbedder(dimensions = 8): FakeEmbedder {
   };
 }
 
-export interface FakeLlmProvider extends JsonLlmProvider, FakeAiControls {
+interface FakeLlmProvider extends JsonLlmProvider, FakeAiControls {
   reply(...texts: string[]): void;
   prompts(): readonly string[];
 }

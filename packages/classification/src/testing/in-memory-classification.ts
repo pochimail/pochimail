@@ -36,7 +36,7 @@ const clone = (d: Data): Data => ({
   senders: new Map(d.senders),
 });
 
-export interface InMemoryClassification extends Seeder {
+interface InMemoryClassification extends Seeder {
   readonly uow: ClassificationUnitOfWork;
   committedEvents(): readonly EventEnvelope[];
   topicAssignments(): Record<string, readonly string[]>;

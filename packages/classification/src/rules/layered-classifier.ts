@@ -3,7 +3,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { EmailType } from "../model/email-type.ts";
 import type { Classification, Classifier } from "../ports/classifier.ts";
 
-export interface LayeredFallback {
+interface LayeredFallback {
   readonly category: EmailType;
   readonly confidence: number;
   readonly reason: string;

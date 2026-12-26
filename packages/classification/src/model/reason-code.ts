@@ -13,7 +13,7 @@ export const REASON_CODES = [
   ...EMAIL_TYPES.map((type) => `heads.${type}` as const),
   "learned",
 ] as const;
-export const reasonCodeSchema = z.enum(REASON_CODES);
+const reasonCodeSchema = z.enum(REASON_CODES);
 export type ReasonCode = z.infer<typeof reasonCodeSchema>;
 
 export const reasonCodeOf = (stored: string): ReasonCode | undefined => {

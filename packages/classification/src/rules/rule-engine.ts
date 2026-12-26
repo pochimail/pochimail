@@ -1,7 +1,7 @@
 import type { EmailType } from "../model/email-type.ts";
 import type { SenderHint } from "./sender-hints.ts";
 
-export interface RuleFacts {
+interface RuleFacts {
   readonly hasListUnsubscribe: boolean;
   readonly sender: SenderHint;
 }

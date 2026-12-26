@@ -14,12 +14,12 @@ const MAX_RESTARTS = 3;
 const STABLE_MS = 60_000;
 const SHUTDOWN_GRACE_MS = 3_000;
 
-export type WindowPort = {
+type WindowPort = {
   webContents: Pick<WebContents, "on" | "off" | "postMessage" | "reload" | "isDestroyed">;
   once: (event: "closed", listener: () => void) => unknown;
 };
 
-export type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
+type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   forkWorker: () => HostProcess;
   forkModelHost: () => HostProcess;
   createChannel: () => MessageChannelMain;

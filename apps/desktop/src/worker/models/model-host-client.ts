@@ -54,7 +54,7 @@ export interface ModelsControl {
   onRestart(listener: () => void): void;
 }
 
-export interface ModelHostClient {
+interface ModelHostClient {
   readonly classifier: Classifier;
   readonly llm: JsonLlmProvider;
   readonly embedder: Embedder;

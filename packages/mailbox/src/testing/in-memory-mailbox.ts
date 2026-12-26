@@ -38,7 +38,7 @@ const clone = (d: Data): Data => ({
 });
 const strip = ({ seq: _seq, ...message }: Message & { seq: number }): Message => copy(message);
 
-export interface InMemoryMailbox {
+interface InMemoryMailbox {
   readonly uow: MailboxUnitOfWork;
   committedEvents(): readonly EventEnvelope[];
 }

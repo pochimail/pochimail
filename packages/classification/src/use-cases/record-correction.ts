@@ -7,7 +7,7 @@ import type { EmailType } from "../model/email-type.ts";
 import type { LearnedRuleRepository } from "../ports/learned-rule-repository.ts";
 import type { SenderHashSource } from "../ports/sender-hash-source.ts";
 
-export interface RecordCorrectionDeps {
+interface RecordCorrectionDeps {
   readonly rules: LearnedRuleRepository;
   readonly senders: SenderHashSource;
   readonly clock: Clock;

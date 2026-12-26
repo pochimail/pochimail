@@ -17,7 +17,7 @@ const realTimer: Timer = {
   },
 };
 
-export type StartUpdatesDeps = Pick<UpdateCallDeps, "ipc" | "openExternal" | "isAppUrl"> & {
+type StartUpdatesDeps = Pick<UpdateCallDeps, "ipc" | "openExternal" | "isAppUrl"> & {
   app: {
     getVersion(): string;
     getPath(name: "userData"): string;

@@ -49,7 +49,7 @@ export interface SeedRow {
   readonly suspicious?: SuspiciousFlag;
 }
 
-export interface SenderSeed {
+interface SenderSeed {
   readonly vip?: boolean;
   readonly repliedCount?: number;
 }

@@ -15,7 +15,7 @@ import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
 
-export interface HandlerDeps {
+interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
   readonly now: () => Date;
   readonly listAccounts: ListAccounts;

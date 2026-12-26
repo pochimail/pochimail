@@ -37,7 +37,7 @@ import {
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
 
-export interface FixtureAdapterOptions {
+interface FixtureAdapterOptions {
   readonly scale: DemoScale;
   readonly timer: Timer;
   readonly logger: Logger;

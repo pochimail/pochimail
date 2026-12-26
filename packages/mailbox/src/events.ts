@@ -4,11 +4,11 @@ import { z } from "zod";
 
 const count = z.number().int().nonnegative();
 
-export const syncBatchFetchedEvent = defineEvent(
+const syncBatchFetchedEvent = defineEvent(
   "SyncBatchFetched",
   z.object({ accountId: accountIdSchema, fetched: count }),
 );
-export const messagesUpsertedEvent = defineEvent(
+const messagesUpsertedEvent = defineEvent(
   "MessagesUpserted",
   z.object({ accountId: accountIdSchema, count }),
 );

@@ -15,7 +15,7 @@ export interface DerivedReader {
     page: PageRequest,
   ): AsyncResult<Page<DerivedMessage>, StorageError>;
 }
-export interface DerivedWriter {
+interface DerivedWriter {
   save(derived: DerivedMessage): AsyncResult<void, StorageError>;
 }
 export type DerivedRepository = DerivedReader & DerivedWriter;

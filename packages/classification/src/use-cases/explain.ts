@@ -1,7 +1,7 @@
 import { type ReasonCode, reasonCodeOf } from "../model/reason-code.ts";
 import type { SignalKind } from "../model/signal.ts";
 
-export interface Explanation {
+interface Explanation {
   readonly reason: ReasonCode | null;
   readonly signals: readonly SignalKind[];
 }

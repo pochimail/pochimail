@@ -1,6 +1,6 @@
 import type { SenderScore, SenderStats } from "../model/sender-score.ts";
 
-export const MIN_SENDER_MESSAGES = 3;
+const MIN_SENDER_MESSAGES = 3;
 export const USELESS_MIN_SCORE = 0.6;
 
 const DAY_MS = 86_400_000;

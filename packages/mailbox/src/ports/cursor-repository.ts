@@ -10,7 +10,7 @@ export interface CursorReader {
     scope: string,
   ): AsyncResult<SyncCursor | null, StorageError>;
 }
-export interface CursorWriter {
+interface CursorWriter {
   set(ws: WorkspaceId, accountId: AccountId, cursor: SyncCursor): AsyncResult<void, StorageError>;
 }
 

@@ -29,7 +29,7 @@ const localFiles = (userData: string): string[] => {
   ];
 };
 
-export type EraseApp = {
+type EraseApp = {
   getPath(name: "userData"): string;
   relaunch(options?: { execPath: string; args: string[] }): void;
   quit(): void;

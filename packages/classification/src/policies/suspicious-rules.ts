@@ -1,6 +1,6 @@
 import type { SuspiciousFlag } from "../model/suspicious-flag.ts";
 
-export interface TrustInput {
+interface TrustInput {
   readonly flag: SuspiciousFlag | undefined;
   readonly senderVip: boolean;
   readonly senderRepliedCount: number;

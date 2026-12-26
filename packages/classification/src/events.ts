@@ -5,7 +5,7 @@ import { emailTypeSchema } from "./model/email-type.ts";
 import { confidenceSchema } from "./model/scores.ts";
 import { signalKindSchema } from "./model/signal.ts";
 
-export const messageClassifiedEvent = defineEvent(
+const messageClassifiedEvent = defineEvent(
   "MessageClassified",
   z.object({
     accountId: accountIdSchema,
@@ -14,7 +14,7 @@ export const messageClassifiedEvent = defineEvent(
     confidence: confidenceSchema,
   }),
 );
-export const signalDetectedEvent = defineEvent(
+const signalDetectedEvent = defineEvent(
   "SignalDetected",
   z.object({ messageId: messageIdSchema, kind: signalKindSchema, confidence: confidenceSchema }),
 );

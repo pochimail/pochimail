@@ -8,7 +8,7 @@ import { DEFAULT_SIGNAL_SETTINGS, type SignalSettings } from "../model/signal-se
 import { IMPORTANT_REPLY_COUNT, signalRules } from "../policies/signal-rules.ts";
 import type { SignalFactsSource } from "../ports/message-source.ts";
 
-export interface EvaluateSignalsRequest {
+interface EvaluateSignalsRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly messageIds: readonly MessageId[];

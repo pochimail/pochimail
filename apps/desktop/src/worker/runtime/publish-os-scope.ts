@@ -7,7 +7,7 @@ import { causeName } from "#shared/cause-name.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
 
-export interface OsScopeSources {
+interface OsScopeSources {
   readonly accounts: () => AsyncResult<readonly Account[], StorageError>;
   readonly destinations: () => AsyncResult<Destinations, StorageError>;
   readonly post: (message: OsScopeMessage) => void;

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AccountId, MessageId, ThreadId, TopicId, WorkspaceId } from "./ids.ts";
 import type { Result } from "./result.ts";
 
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 export const schemaVersion = z.literal(SCHEMA_VERSION);
 
 export function brandedId<T extends string>(make: (raw: unknown) => Result<T, Error>) {

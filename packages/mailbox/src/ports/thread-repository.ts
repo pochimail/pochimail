@@ -6,7 +6,7 @@ import type { Thread } from "../model/thread.ts";
 export interface ThreadReader {
   get(ws: WorkspaceId, id: ThreadId): AsyncResult<Thread, StorageError | NotFound>;
 }
-export interface ThreadWriter {
+interface ThreadWriter {
   upsert(thread: Thread): AsyncResult<void, StorageError>;
 }
 

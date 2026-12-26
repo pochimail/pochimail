@@ -25,7 +25,7 @@ export interface SenderReader {
     ownerAddress: string,
   ): AsyncResult<SenderOfMessage, StorageError | NotFound>;
 }
-export interface SenderWriter {
+interface SenderWriter {
   upsert(stats: SenderStats): AsyncResult<void, StorageError>;
 }
 

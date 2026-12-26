@@ -23,7 +23,7 @@ export interface RuleInput {
   readonly attachmentCount: number | undefined;
   readonly settings: SignalSettings;
 }
-export interface Hit {
+interface Hit {
   readonly kind: SignalKind;
   readonly confidence: number;
   readonly reason: string;

@@ -7,7 +7,7 @@ import type { SenderScore } from "../model/sender-score.ts";
 import { scoreSender, USELESS_MIN_SCORE } from "../policies/sender-score-rules.ts";
 import type { SenderStatsSource } from "../ports/sender-stats-source.ts";
 
-export interface RankUselessSendersDeps {
+interface RankUselessSendersDeps {
   readonly senders: SenderStatsSource;
   readonly clock: Clock;
 }

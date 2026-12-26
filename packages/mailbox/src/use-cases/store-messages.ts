@@ -7,11 +7,11 @@ import type { IncomingMessage } from "../model/message.ts";
 import { sanitizeIncoming } from "../policies/sanitize-incoming.ts";
 import type { MailboxUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface StoreMessagesDeps {
+interface StoreMessagesDeps {
   readonly uow: MailboxUnitOfWork;
 }
 
-export interface StoreMessagesRequest {
+interface StoreMessagesRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly messages: readonly IncomingMessage[];

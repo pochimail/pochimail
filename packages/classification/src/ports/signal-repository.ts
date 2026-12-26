@@ -9,7 +9,7 @@ export interface SignalReader {
     messageIds: readonly MessageId[],
   ): AsyncResult<readonly StoredSignal[], StorageError>;
 }
-export interface SignalWriter {
+interface SignalWriter {
   replaceForMessages(
     ws: WorkspaceId,
     messageIds: readonly MessageId[],

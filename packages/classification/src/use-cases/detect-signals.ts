@@ -9,13 +9,13 @@ import type { SignalSettings } from "../model/signal-settings.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { EvaluateSignals } from "./evaluate-signals.ts";
 
-export interface DetectSignalsDeps {
+interface DetectSignalsDeps {
   readonly uow: ClassificationUnitOfWork;
   readonly clock: Clock;
   readonly settings?: SignalSettings;
 }
 
-export interface DetectSignalsRequest {
+interface DetectSignalsRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly messageIds: readonly MessageId[];
@@ -23,7 +23,7 @@ export interface DetectSignalsRequest {
 
 export type DetectSignalsError = StorageError | NotFound | Cancelled;
 
-export type MessageSignal = StoredSignal;
+type MessageSignal = StoredSignal;
 
 export class DetectSignals {
   constructor(private readonly deps: DetectSignalsDeps) {}

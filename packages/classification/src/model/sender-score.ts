@@ -10,7 +10,7 @@ export interface SenderStats {
   readonly kept: boolean;
 }
 
-export const senderScoreSchema = z.object({
+const senderScoreSchema = z.object({
   senderHash: z.string().min(1),
   score: confidenceSchema,
   reasons: z.array(z.string().min(1)),

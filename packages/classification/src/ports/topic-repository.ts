@@ -7,7 +7,7 @@ export interface TopicReader {
   get(ws: WorkspaceId, id: TopicId): AsyncResult<Topic, StorageError | NotFound>;
   list(ws: WorkspaceId): AsyncResult<readonly Topic[], StorageError>;
 }
-export interface TopicWriter {
+interface TopicWriter {
   save(topic: Topic): AsyncResult<void, StorageError>;
 }
 export type TopicRepository = TopicReader & TopicWriter;

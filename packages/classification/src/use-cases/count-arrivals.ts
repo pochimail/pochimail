@@ -5,7 +5,7 @@ import { ok } from "@pochimail/kernel/result";
 import { EMAIL_TYPES, type EmailType } from "../model/email-type.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface ArrivalWindow {
+interface ArrivalWindow {
   readonly accountId: AccountId;
   readonly since: string;
 }

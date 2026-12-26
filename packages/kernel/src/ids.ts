@@ -48,7 +48,7 @@ export const ID_PREFIXES = [
 ] as const;
 const ULID = "[0-7][0-9A-HJKMNP-TV-Z]{25}";
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-export const LOG_ID_FORMAT = new RegExp(`^(?:${ID_PREFIXES.join("|")})_(?:${ULID}|${UUID})$`);
+const LOG_ID_FORMAT = new RegExp(`^(?:${ID_PREFIXES.join("|")})_(?:${ULID}|${UUID})$`);
 
 export function isLogSafeId(value: string): boolean {
   return LOG_ID_FORMAT.test(value);
