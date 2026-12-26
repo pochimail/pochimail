@@ -12,7 +12,7 @@ export const createFakeHostFactory = (
   engineFor: (generation: number) => Classifier,
   extra?: (generation: number) => Pick<ModelHostEngine, "models">,
 ) => {
-  const hosts: { kill: () => void; mute: () => void }[] = [];
+  const hosts: { kill: () => void; mute: () => void; unmute: () => void }[] = [];
   const fork = (): HostProcess => {
     const generation = hosts.length;
     const listeners = {
@@ -47,7 +47,7 @@ export const createFakeHostFactory = (
         for (const l of listeners.exit) l(1);
       },
     };
-    hosts.push({ kill: host.kill, mute: () => (muted = true) });
+    hosts.push({ kill: host.kill, mute: () => (muted = true), unmute: () => (muted = false) });
     return host;
   };
   return { fork, hosts };

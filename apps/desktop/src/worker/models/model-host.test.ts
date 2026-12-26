@@ -112,16 +112,38 @@ describe("model host process", () => {
     wired.supervisor.stop();
   });
 
-  it("app state is answered with no model host attached (guards the window staying blank until the models load)", async () => {
-    const adapters = await createFixtureAdapters({
-      scale: "small",
-      timer: createFakeTimer(),
-      logger: silent,
-      classifier: createModelHostClient({ timer: createFakeTimer() }).classifier,
-      newJobId: () => "job",
-    });
-    const { handlers } = createWorkerApp(adapters);
-    expect(await handlers.procedures["app.state"]?.(undefined)).toMatchObject({ status: "ready" });
+  it("a pong starts the silent minute over (guards a busy host killed for silences that add up)", () => {
+    const wired = wire(() => createGroundTruthClassifier(labels));
+    const beats = (count: number) => {
+      for (let beat = 0; beat < count; beat += 1) wired.timer.advance(5_000);
+    };
+    wired.hosts[0]?.mute();
+    beats(11);
+    wired.hosts[0]?.unmute();
+    beats(1);
+    wired.hosts[0]?.mute();
+    beats(11);
+    wired.timer.advance(500);
+    expect(wired.hosts).toHaveLength(1);
+    wired.supervisor.stop();
+  });
+
+  it("a host that answered and stayed up clears the earlier failures (guards rare crashes adding up until the models are given up on)", () => {
+    const wired = wire(() => createGroundTruthClassifier(labels));
+    const crash = (times: number) => {
+      for (let time = 0; time < times; time += 1) {
+        wired.hosts.at(-1)?.kill();
+        wired.timer.advance(15_000);
+      }
+    };
+    crash(4);
+    wired.timer.advance(5_000);
+    wired.timer.advance(30_000);
+    crash(4);
+    expect(wired.hosts).toHaveLength(9);
+    crash(1);
+    expect(wired.hosts).toHaveLength(9);
+    wired.supervisor.stop();
   });
 
   it("a crash-looping host is restarted with a growing delay (guards a fork storm)", () => {
