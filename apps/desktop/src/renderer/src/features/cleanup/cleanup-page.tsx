@@ -4,6 +4,7 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
+import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
@@ -109,15 +110,7 @@ export function CleanupPage() {
         <CleanupMasthead title={t("nav.cleanUp")} note={note} words={words} />
         <PageBody page="cleanup">
           {moves.status === "noAccount" && (
-            <EmptyState
-              role="status"
-              object="pigeonholes"
-              title={t("state.emptyCategory.title")}
-              action={{
-                label: t("action.backToOverview"),
-                onClick: () => void navigate({ to: "/overview" }),
-              }}
-            />
+            <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />
           )}
           {moves.status === "error" && (
             <EmptyState

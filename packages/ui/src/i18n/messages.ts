@@ -144,7 +144,6 @@ export const messages = {
   "state.emptyActivity.title": entry("Nothing yet", []),
   "state.emptyActivity.body": entry("Your changes show here.", []),
   "state.emptyCategory.title": entry("Nothing to clean here", []),
-  "state.emptyCategory.action": entry("Back to overview", []),
   "state.nothingToDo.title": entry("All caught up", []),
   "state.nothingToDo.action": entry("Back to overview", []),
 } as const;

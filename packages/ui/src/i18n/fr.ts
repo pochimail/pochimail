@@ -149,7 +149,6 @@ export const fr = {
   "state.emptyActivity.title": entry("Rien pour l’instant", []),
   "state.emptyActivity.body": entry("Vos changements s’afficheront ici.", []),
   "state.emptyCategory.title": entry("Rien à nettoyer ici", []),
-  "state.emptyCategory.action": entry("Retour à la vue d’ensemble", []),
   "state.nothingToDo.title": entry("Tout est à jour", []),
   "state.nothingToDo.action": entry("Retour à la vue d’ensemble", []),
 } satisfies Catalog;

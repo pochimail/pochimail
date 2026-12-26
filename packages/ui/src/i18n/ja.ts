@@ -141,7 +141,6 @@ export const ja = {
   "state.emptyActivity.title": entry("まだ何もありません", []),
   "state.emptyActivity.body": entry("変更した内容がここに表示されます。", []),
   "state.emptyCategory.title": entry("ここに整理するものはありません", []),
-  "state.emptyCategory.action": entry("概要に戻る", []),
   "state.nothingToDo.title": entry("確認が必要なものはありません", []),
   "state.nothingToDo.action": entry("概要に戻る", []),
 } satisfies Catalog;

@@ -85,18 +85,6 @@ function RateLimitState({
   );
 }
 
-function EmptyCategoryState({ onAction }: Handler) {
-  const t = useT();
-  return (
-    <EmptyState
-      role="status"
-      object="pigeonholes"
-      title={t("state.emptyCategory.title")}
-      action={{ label: t("state.emptyCategory.action"), onClick: onAction }}
-    />
-  );
-}
-
 function NothingToDoState({ onAction }: Handler) {
   const t = useT();
   return (
@@ -110,7 +98,6 @@ function NothingToDoState({ onAction }: Handler) {
 }
 
 export {
-  EmptyCategoryState,
   ModelDownloadFailedState,
   NeedsReconnectState,
   NothingToDoState,

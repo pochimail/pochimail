@@ -5,6 +5,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
+import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
@@ -76,14 +77,7 @@ export function SectionNothing({
             action={{ label: t("overview.retry"), onClick: onRetry }}
           />
         )}
-        {state === "empty" && (
-          <EmptyState
-            role="status"
-            object="pigeonholes"
-            title={t("state.emptyCategory.title")}
-            action={{ label: t("action.backToOverview"), onClick: toOverview }}
-          />
-        )}
+        {state === "empty" && <EmptyCategoryState onAction={toOverview} />}
       </PageBody>
     </>
   );

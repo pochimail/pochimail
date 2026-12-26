@@ -1,7 +1,7 @@
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import type * as React from "react";
+import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import {
-  EmptyCategoryState,
   ModelDownloadFailedState,
   NeedsReconnectState,
   NothingToDoState,

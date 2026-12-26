@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
-import * as requiredStates from "#renderer/features/states/required-states.tsx";
+import * as featureStates from "#renderer/features/states/required-states.tsx";
+import * as emptyCategory from "#renderer/lib/empty-category-state.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -57,6 +58,8 @@ const designMoments = (): string[] => {
     .filter((l) => l.startsWith("| ") && !l.startsWith("| Moment") && !l.startsWith("|---"))
     .map((l) => l.split("|")[1]?.trim() ?? "");
 };
+
+const requiredStates = { ...featureStates, ...emptyCategory };
 
 const momentEntry: Record<string, string> = {
   "Live progress": "LiveProgress",

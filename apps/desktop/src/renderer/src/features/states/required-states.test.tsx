@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import {
   minutesUntil,
@@ -14,7 +15,6 @@ import {
   reduceRequiredStates,
 } from "./required-state-reducer.ts";
 import {
-  EmptyCategoryState,
   ModelDownloadFailedState,
   NeedsReconnectState,
   NothingToDoState,
