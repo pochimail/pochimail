@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { RELEASE_ASSETS, type ReleaseOs } from "./release-assets.ts";
+import { builtAssets, RELEASE_ASSETS, type ReleaseOs } from "./release-assets.ts";
 import type { Command } from "./signature-plan.ts";
 
 export type Install = {
@@ -13,10 +13,16 @@ export type Install = {
 
 const bash = (script: string): Command => ({ file: "bash", args: ["-c", script] });
 
-export const installPlan = (os: ReleaseOs, artifactDir: string, root: string): Install[] => {
+export const installPlan = (
+  os: ReleaseOs,
+  arch: string,
+  artifactDir: string,
+  root: string,
+): Install[] => {
   const path = (name: string): string => join(artifactDir, name);
   if (os === "mac") {
-    const [dmg] = RELEASE_ASSETS.mac;
+    const [dmg] = builtAssets(os, arch);
+    if (dmg === undefined) throw new Error(`No macOS installer for ${arch}`);
     const mount = join(root, "mount");
     const app = join(root, "Pochimail.app");
     return [

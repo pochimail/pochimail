@@ -28,10 +28,6 @@ export const electronBinaryPath = (app: PackagedApp): string => {
   }
 };
 
-export const isUniversalSlice = (appOutDir: string): boolean =>
-  /-(x64|arm64)-temp$/.test(appOutDir);
-
 export const applyFuses = async (app: PackagedApp): Promise<void> => {
-  if (isUniversalSlice(app.appOutDir)) return;
   await flipFuses(electronBinaryPath(app), fuses);
 };

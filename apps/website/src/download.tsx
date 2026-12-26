@@ -15,23 +15,34 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
   const latest = `${repositoryUrl}/releases/latest`;
   /* A release's files answer "not found" until it is published, so until then every link opens the page. */
   const hrefOf = (file: string | undefined) => (released ? `${latest}/download/${file}` : latest);
+  const nameOf = (file: string, system: string): string => {
+    if (file.includes("-mac-arm64")) return t(locale, "download.macArm");
+    return file.includes("-mac-x64") ? t(locale, "download.macIntel") : system;
+  };
   const files = SYSTEMS.flatMap(({ name, extensions }) =>
     extensions.flatMap((extension) =>
       installers
         .filter((file) => file.endsWith(`.${extension}`))
-        .map((file) => ({ file, label: `${name} (.${extension})` })),
+        .map((file) => ({ file, label: `${nameOf(file, name)} (.${extension})` })),
     ),
   );
   return (
     <div className="get">
-      {SYSTEMS.map(({ os, name, extensions }) => (
-        <Button key={os} asChild size="lg" className="download" data-for={os}>
-          <a href={hrefOf(installers.find((file) => file.endsWith(`.${extensions[0]}`)))}>
-            <Icon name="download" />
-            {t(locale, "download.for", { os: name })}
-          </a>
-        </Button>
-      ))}
+      {SYSTEMS.flatMap(({ os, name, extensions }) =>
+        installers
+          .filter((file) => file.endsWith(`.${extensions[0]}`))
+          .map((file) => (
+            <Button key={file} asChild size="lg" className="download" data-for={os}>
+              <a href={hrefOf(file)}>
+                <Icon name="download" />
+                {t(locale, "download.for", { os: nameOf(file, name) })}
+              </a>
+            </Button>
+          )),
+      )}
+      <p className="system-note" data-for="mac">
+        {t(locale, "download.intelNote")}
+      </p>
       <details className="others">
         <summary>
           <span className="with-button">{t(locale, "download.others")}</span>

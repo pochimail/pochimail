@@ -19,7 +19,7 @@ labels: type:chore, area:infra, maintainer
 
 **Release**
 - [ ] The tag is on the tip of `main`.
-- [ ] The draft holds five installers, `SHA256SUMS`, `latest.json` and the SBOM.
+- [ ] The draft holds six installers, `SHA256SUMS`, `latest.json` and the SBOM.
 - [ ] `sha256sum -c SHA256SUMS` and `gh attestation verify` pass on one installer.
 - [ ] Release notes read, then published.
 

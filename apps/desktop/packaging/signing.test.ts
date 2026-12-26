@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildConfig } from "../electron-builder.config.ts";
+import { RELEASE_ASSETS } from "./release-assets.ts";
 import { signaturePlan } from "./signature-plan.ts";
 import {
   recordedSigningMode,
@@ -92,7 +93,10 @@ describe("electron-builder config", () => {
   // Guards: an updater sneaking back (zip, publish feed): v1 only notices new versions.
   it("ships only the dmg on macOS and has no publish feed", () => {
     const config = buildConfig({});
-    expect(config.mac?.target).toEqual([{ target: "dmg", arch: "universal" }]);
+    expect(config.mac?.target).toEqual([{ target: "dmg" }]);
+    expect(RELEASE_ASSETS.mac.map((name) => name.replace(/arm64|x64/, "${arch}"))).toEqual(
+      Array(2).fill(config.dmg?.artifactName),
+    );
     expect(config).not.toHaveProperty("publish");
   });
 });

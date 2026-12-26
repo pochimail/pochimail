@@ -22,6 +22,9 @@ const onlyRuntime = (os: string): string[] => [
   `!${runtimeBinaries}/${os}/!(\${arch})/**`,
 ];
 
+// node-llama-cpp installs its Apple silicon package on Intel Macs too.
+const onlyLlama = "!node_modules/@node-llama-cpp/mac-!(\${arch}|\${arch}-*)/**";
+
 const entitlements = "build/entitlements.mac.plist";
 
 const required = (env: NodeJS.ProcessEnv, name: string): string => env[name] ?? "";
@@ -67,7 +70,8 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
     mac: {
       category: "public.app-category.productivity",
       icon: "build/icon.icns",
-      target: [{ target: "dmg", arch: "universal" }],
+      // No arch: each Mac builds for its own processor, so the installed native packages match.
+      target: [{ target: "dmg" }],
       ...(mac.mode === "signed"
         ? {
             hardenedRuntime: true,
@@ -76,11 +80,9 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
             entitlementsInherit: entitlements,
           }
         : { identity: null }),
-      files: [`!${driverPrebuilds}/!(darwin-*).node`, `!${runtimeBinaries}/!(darwin)/**`],
-      x64ArchFiles:
-        "**/{prebuilds/darwin-*.node,onnxruntime-node/bin/**,@node-llama-cpp/*/bins/**,@img/**,@reflink/**}",
+      files: [...onlyPrebuild("darwin"), ...onlyRuntime("darwin"), onlyLlama],
     },
-    dmg: { artifactName: RELEASE_ASSETS.mac[0], writeUpdateInfo: false },
+    dmg: { artifactName: "Pochimail-mac-${arch}.dmg", writeUpdateInfo: false },
     win: {
       icon: "build/icon.ico",
       target: [{ target: "nsis", arch: "x64" }],

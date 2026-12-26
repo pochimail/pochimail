@@ -188,13 +188,13 @@ describe("website", () => {
       "utf8",
     );
     const installers = assets.match(/Pochimail-[\w-]+\.(?:dmg|exe|AppImage|deb|rpm)/g) ?? [];
-    expect(installers).toHaveLength(5);
+    expect(installers).toHaveLength(6);
     for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
       const early = readFileSync(page(home), "utf8").matchAll(/href="([^"]*\/releases[^"]*)"/g);
       expect(
         [...early].map((link) => link[1]),
         home,
-      ).toEqual(Array(9).fill("https://github.com/pochimail/pochimail/releases/latest"));
+      ).toEqual(Array(11).fill("https://github.com/pochimail/pochimail/releases/latest"));
       const released = readFileSync(join(releasedDist, home), "utf8");
       for (const file of [...installers, "SHA256SUMS"])
         expect(released, `${home} ${file}`).toContain(`/releases/latest/download/${file}"`);

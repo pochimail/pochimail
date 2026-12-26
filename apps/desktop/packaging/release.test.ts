@@ -21,8 +21,8 @@ afterEach(() => {
 
 describe("release assembly", () => {
   // Guards: a release missing an installer, a checksum line, or a latest.json that is not exactly the tag's version.
-  it("writes SHA256SUMS for all five assets and a version-only latest.json", () => {
-    expect(allReleaseAssets()).toHaveLength(5);
+  it("writes SHA256SUMS for all six assets and a version-only latest.json", () => {
+    expect(allReleaseAssets()).toHaveLength(6);
     const dir = releaseDir(allReleaseAssets());
     assembleRelease(dir, "1.2.3");
     const sums = readFileSync(join(dir, "SHA256SUMS"), "utf8").trim().split("\n");
@@ -57,7 +57,7 @@ describe("release assembly", () => {
   it("states which installers are unsigned", () => {
     const notes = releaseNotes("1.0.0", { mac: "unsigned", windows: "signed" });
     expect(notes).toContain("not code-signed");
-    expect(notes).toContain("Pochimail-mac-universal.dmg");
+    expect(notes).toContain("Pochimail-mac-arm64.dmg, Pochimail-mac-x64.dmg");
     expect(notes).not.toContain("Pochimail-win-x64.exe");
     expect(notes).toContain("Open Anyway");
     expect(notes).not.toContain("Run anyway");

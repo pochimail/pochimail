@@ -9,6 +9,7 @@
     "./cpu-benchmark": "./src/cpu-benchmark.ts",
     "./downloader": "./src/downloader.ts",
     "./embeddings/embedder": "./src/embeddings/embedder.ts",
+    "./embeddings/platform-support": "./src/embeddings/platform-support.ts",
     "./embeddings/transformers-extractor": "./src/embeddings/transformers-extractor.ts",
     "./gpu-probe": "./src/gpu-probe.ts",
     "./heads/bundled-heads": "./src/heads/bundled-heads.ts",

@@ -28,7 +28,7 @@ const waitForFile = async (path: string): Promise<void> => {
 };
 
 try {
-  for (const install of installPlan(os, join(appDir, "release"), root)) {
+  for (const install of installPlan(os, process.arch, join(appDir, "release"), root)) {
     console.log(`install: ${install.artifact}`);
     try {
       for (const { file, args } of install.setup) run(file, args);

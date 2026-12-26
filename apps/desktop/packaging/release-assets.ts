@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 
 export const RELEASE_ASSETS = {
-  mac: ["Pochimail-mac-universal.dmg"],
+  mac: ["Pochimail-mac-arm64.dmg", "Pochimail-mac-x64.dmg"],
   windows: ["Pochimail-win-x64.exe"],
   linux: [
     "Pochimail-linux-x86_64.AppImage",
@@ -23,6 +23,18 @@ export const releaseOsOf = (platform: string): ReleaseOs => {
   if (os === undefined) throw new Error(`Unsupported platform for a release: ${platform}`);
   return os;
 };
+
+// A macOS job builds only the dmg of its own processor.
+export const builtAssets = (os: ReleaseOs, arch: string): string[] =>
+  RELEASE_ASSETS[os].filter((name) => os !== "mac" || name.endsWith(`-${arch}.dmg`));
+
+// The folder electron-builder leaves the unpacked app in.
+export const unpackedDirOf = (os: ReleaseOs, arch: string): string =>
+  ({
+    mac: arch === "x64" ? "mac" : `mac-${arch}`,
+    windows: "win-unpacked",
+    linux: "linux-unpacked",
+  })[os];
 
 export const allReleaseAssets = (): string[] => Object.values(RELEASE_ASSETS).flat();
 

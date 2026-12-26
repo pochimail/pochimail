@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { electronBinaryPath, isUniversalSlice } from "./apply-fuses.ts";
+import { electronBinaryPath } from "./apply-fuses.ts";
 import { e2eSeamLeaksIn } from "./e2e-seam-check.ts";
 import { galleryLeaksIn } from "./gallery-check.ts";
 import { sizeTable } from "./size-report.ts";
@@ -21,24 +21,17 @@ describe("fuse target", () => {
   it("refuses an unknown platform instead of skipping the fuses silently", () => {
     expect(() => electronBinaryPath({ ...app, platform: "freebsd" })).toThrow(/Unsupported/);
   });
-
-  // Guards: re-signing each universal slice differently, which makes the universal merge fail.
-  it("recognises the per-arch slices of a universal macOS build", () => {
-    expect(isUniversalSlice("release/mac-universal-x64-temp")).toBe(true);
-    expect(isUniversalSlice("release/mac-universal-arm64-temp")).toBe(true);
-    expect(isUniversalSlice("release/mac-universal")).toBe(false);
-  });
 });
 
 describe("size report", () => {
   // Guards: a job summary that lists blockmaps or update metadata, or passes with no artifact at all.
   it("lists installers in megabytes and ignores metadata", () => {
     const table = sizeTable("macOS", [
-      { name: "Pochimail-0.0.0-universal.dmg", bytes: 226_086_302 },
-      { name: "Pochimail-0.0.0-universal.dmg.blockmap", bytes: 9 },
+      { name: "Pochimail-0.0.0-arm64.dmg", bytes: 226_086_302 },
+      { name: "Pochimail-0.0.0-arm64.dmg.blockmap", bytes: 9 },
       { name: "latest-mac.yml", bytes: 9 },
     ]);
-    expect(table).toContain("| Pochimail-0.0.0-universal.dmg | 215.6 MB |");
+    expect(table).toContain("| Pochimail-0.0.0-arm64.dmg | 215.6 MB |");
     expect(table).not.toContain("blockmap");
     expect(table).not.toContain("latest-mac");
   });

@@ -45,8 +45,8 @@ if (import.meta.main) {
   const [lockfileBom, dir, out] = process.argv.slice(2);
   if (lockfileBom === undefined || dir === undefined || out === undefined)
     throw new Error("Usage: shipped-sbom.ts <pnpm-sbom> <shipped-lists-dir> <out>");
-  const lists = readdirSync(dir).filter((name) => /^shipped-\w+\.json$/.test(name));
-  if (lists.length !== 3) throw new Error(`Expected 3 shipped lists, found: ${lists.join(", ")}`);
+  const lists = readdirSync(dir).filter((name) => /^shipped-\w+-\w+\.json$/.test(name));
+  if (lists.length !== 4) throw new Error(`Expected 4 shipped lists, found: ${lists.join(", ")}`);
   const shipped = lists.flatMap(
     (name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as ShippedPackage[],
   );

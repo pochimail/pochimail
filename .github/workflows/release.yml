@@ -51,7 +51,7 @@ jobs:
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   build:
-    name: build (${{ matrix.platform }})
+    name: build (${{ matrix.platform }} ${{ matrix.arch }})
     needs: prepare
     # Signing secrets live in this protected environment and reach only the two steps that need them (Signing mode, Package);
     # later steps read the mode it recorded. Mapped per OS here because a step `if:` cannot test `secrets.*`:
@@ -63,9 +63,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: mac, runner: macos-latest }
-          - { platform: windows, runner: windows-latest }
-          - { platform: linux, runner: ubuntu-24.04 }
+          # One job per macOS processor: each builds, launches and checks its own dmg natively.
+          - { platform: mac, arch: arm64, runner: macos-latest }
+          - { platform: mac, arch: x64, runner: macos-15-intel }
+          - { platform: windows, arch: x64, runner: windows-latest }
+          - { platform: linux, arch: x64, runner: ubuntu-24.04 }
     env:
       POCHIMAIL_RELEASE_BUILD: "1"
     steps:
@@ -140,10 +142,10 @@ jobs:
       - name: List shipped packages
         run: pnpm --filter @pochimail/desktop package:sbom
       - name: Report artifact sizes
-        run: pnpm --filter @pochimail/desktop package:size "${{ matrix.platform }} artifacts"
+        run: pnpm --filter @pochimail/desktop package:size "${{ matrix.platform }} ${{ matrix.arch }} artifacts"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-${{ matrix.platform }}
+          name: release-${{ matrix.platform }}-${{ matrix.arch }}
           path: |
             apps/desktop/release/Pochimail-*
             apps/desktop/release/signing-*.txt
@@ -178,10 +180,10 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: release-files
-      # Fails unless all five installers are there; adds SHA256SUMS, latest.json (the version only) and the notes.
+      # Fails unless all six installers are there; adds SHA256SUMS, latest.json (the version only) and the notes.
       - name: Checksums, version file and notes
         run: node apps/desktop/packaging/finalize-release.ts release-files "$VERSION"
-      # What the five downloads contain (the build jobs' lists), CycloneDX; attached to the Release next to the installers.
+      # What the six downloads contain (the build jobs' lists), CycloneDX; attached to the Release next to the installers.
       - name: SBOM
         run: |
           (cd apps/desktop && npm pkg set version="$VERSION")

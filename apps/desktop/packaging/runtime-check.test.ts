@@ -14,11 +14,21 @@ const good = {
 describe("runtime smoke output", () => {
   // Guards: a packaged build whose native runtimes fail to load still passing the smoke.
   it("passes when every runtime loaded", () => {
-    expect(checkRuntimesOutput(line(good))).toEqual([
+    expect(checkRuntimesOutput(line(good), "darwin", "arm64")).toEqual([
       "onnx: identity graph ran",
       "transformers: imported",
       "llama: binding loaded",
     ]);
+  });
+
+  // Guards: the Intel Mac build failing for a runtime it cannot have, or passing without llama.
+  it("expects only llama on an Intel Mac", () => {
+    const failed = { ok: false, error: "no binding" };
+    const intel = { onnx: failed, transformers: failed, llama: good.llama };
+    expect(checkRuntimesOutput(line(intel), "darwin", "x64")[0]).toBe("llama: binding loaded");
+    expect(() => checkRuntimesOutput(line({ ...intel, llama: failed }), "darwin", "x64")).toThrow(
+      /llama: no binding/,
+    );
   });
 
   it.each([
@@ -40,7 +50,7 @@ describe("runtime smoke output", () => {
     ],
     ["a worker that died", line({ error: "runtime worker exited with 1" }), /exited with 1/],
   ])("fails on %s", (_name, output, message) => {
-    expect(() => checkRuntimesOutput(output)).toThrow(message);
+    expect(() => checkRuntimesOutput(output, "linux", "x64")).toThrow(message);
   });
 });
 
@@ -65,11 +75,13 @@ describe("unpacked runtimes", () => {
 
   // Guards: a package without its native files in the asar-unpacked folder, or one that still ships every other OS.
   it("accepts the target OS's files and nothing else", () => {
-    expect(checkUnpackedRuntimes(resources([onnx("linux/x64"), llama]), "linux")).toEqual([]);
+    expect(checkUnpackedRuntimes(resources([onnx("linux/x64"), llama]), "linux", "x64")).toEqual(
+      [],
+    );
   });
 
   it("names a missing onnxruntime-node binding, a foreign OS and a missing llama binary", () => {
-    const problems = checkUnpackedRuntimes(resources([onnx("win32/x64")]), "linux");
+    const problems = checkUnpackedRuntimes(resources([onnx("win32/x64")]), "linux", "x64");
     expect(problems).toEqual([
       "onnxruntime-node linux/x64 is missing from app.asar.unpacked",
       "onnxruntime-node ships win32 too",

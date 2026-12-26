@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { asarFilesUnder } from "./asar.ts";
 import { BUNDLED_LIST, type ShippedPackage, shippedPackageOf } from "./record-bundled.ts";
-import { releaseOsOf } from "./release-assets.ts";
+import { releaseOsOf, unpackedDirOf } from "./release-assets.ts";
 
 const installed = /(?:^|\/)node_modules\/(?:@[^/]+\/)?[^/]+\/package\.json$/;
 
@@ -56,17 +56,14 @@ if (import.meta.main) {
   const desktop = join(import.meta.dirname, "..");
   const releaseDir = join(desktop, "release");
   const os = releaseOsOf(process.platform);
-  const resources = {
-    mac: join("mac-universal", "Pochimail.app", "Contents", "Resources"),
-    windows: join("win-unpacked", "resources"),
-    linux: join("linux-unpacked", "resources"),
-  };
+  const unpacked = join(releaseDir, unpackedDirOf(os, process.arch));
+  const resources =
+    os === "mac"
+      ? join(unpacked, "Pochimail.app", "Contents", "Resources")
+      : join(unpacked, "resources");
   const electron = createRequire(import.meta.url).resolve("electron/package.json");
-  const shipped = [
-    ...packagesInApp(join(releaseDir, resources[os])),
-    shippedPackageOf(readFileSync(electron, "utf8")),
-  ];
+  const shipped = [...packagesInApp(resources), shippedPackageOf(readFileSync(electron, "utf8"))];
   assertNothingMissing(shipped, declaredRuntime(join(desktop, "..", "..")));
-  writeFileSync(join(releaseDir, `shipped-${os}.json`), JSON.stringify(shipped));
+  writeFileSync(join(releaseDir, `shipped-${os}-${process.arch}.json`), JSON.stringify(shipped));
   console.log(`shipped packages: ${shipped.length}`);
 }

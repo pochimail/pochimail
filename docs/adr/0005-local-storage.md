@@ -6,7 +6,7 @@ Status: Accepted (2026-11-17) · Amended by [0014](0014-store-reports-and-action
 - **SQLite with SQLCipher-compatible encryption** through `better-sqlite3-multiple-ciphers`, pinned `13.1.1`; it ships Node-API prebuilds. WAL mode, `foreign_keys=ON`, one writer (the worker).
 - **Key**: a random 256-bit key generated at first launch, stored with Electron `safeStorage` (Keychain, DPAPI, libsecret), async only. On Linux `basic_text` it is never written silently: a warning and a passphrase come first; storing it unprotected is a second, explicit choice.
 - **Migrations**: versioned `.sql` files, `PRAGMA user_version`, a small migrator, zod-parsed rows behind storage ports. No Drizzle in v1: triggers and pragmas are raw SQL.
-- **Indexes** for every list and filter query; per-sender statistics update in the upsert transaction. **Packaging**: `.node` files are `asarUnpack`ed; only the target platform's prebuilds ship, both macOS ones in the universal build.
+- **Indexes** for every list and filter query; per-sender statistics update in the upsert transaction. **Packaging**: `.node` files are `asarUnpack`ed; only the target platform's and processor's prebuild ships.
 - **Account removal** deletes every account-scoped row (outbox events and jobs too) and anonymises its action-log entries; a test pins the tables. Free-text columns are length-capped.
 - **Data location** is Electron `userData`; "Erase everything" deletes named files there at the next start. Saved files stay ([ADR 0010](0010-saved-attachments-go-to-user-storage.md)).
 - **Backups**: none in v1; "Export my data" writes settings and history as JSON. The packaging smoke test opens the packaged database on three OSes: wrong key rejected, header not plaintext.

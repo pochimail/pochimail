@@ -111,8 +111,8 @@ describe("release SBOM", () => {
     expect(() => shippedSbom(lockfileBom, [...shipped, entry("unlisted")])).toThrow(/unlisted/);
   });
 
-  // Guards: the publish job, which installs nothing, failing on a package import or publishing without one OS.
-  it("merges the three OS lists with nothing installed", () => {
+  // Guards: the publish job, which installs nothing, failing on a package import or publishing without one build.
+  it("merges the four build lists with nothing installed", () => {
     const scripts = tempDir();
     cpSync(import.meta.dirname, scripts, { recursive: true });
     const lists = tempDir();
@@ -124,10 +124,11 @@ describe("release SBOM", () => {
         lists,
         join(lists, "sbom.json"),
       ]);
-    write(join(lists, "shipped-mac.json"), JSON.stringify([entry("packed")]));
-    write(join(lists, "shipped-linux.json"), JSON.stringify([entry("packed")]));
-    expect(merge).toThrow(/Expected 3/);
-    write(join(lists, "shipped-windows.json"), JSON.stringify([entry("packed")]));
+    write(join(lists, "shipped-mac-arm64.json"), JSON.stringify([entry("packed")]));
+    write(join(lists, "shipped-mac-x64.json"), JSON.stringify([entry("packed")]));
+    write(join(lists, "shipped-linux-x64.json"), JSON.stringify([entry("packed")]));
+    expect(merge).toThrow(/Expected 4/);
+    write(join(lists, "shipped-windows-x64.json"), JSON.stringify([entry("packed")]));
     expect(merge().toString()).toContain("1 components");
   });
 });

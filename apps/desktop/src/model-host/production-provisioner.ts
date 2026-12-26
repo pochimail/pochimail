@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { runnableModels } from "@pochimail/ai/embeddings/platform-support";
 import { bundledManifest } from "@pochimail/ai/manifest";
 import { createModelStore } from "@pochimail/ai/model-store";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
@@ -15,7 +16,7 @@ export const createProductionProvisioner = (
   onSwapped?: () => void,
 ): ModelProvisioner => {
   const e2e = e2eModels(env);
-  const manifest = e2e?.manifest ?? bundledManifest;
+  const manifest = e2e?.manifest ?? runnableModels(bundledManifest, process.platform, process.arch);
   const detectionFile = join(dir, "hardware.json");
   const store = createModelStore({
     dir,

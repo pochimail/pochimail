@@ -14,20 +14,15 @@ import { electronBinaryPath } from "./apply-fuses.ts";
 import { e2eSeamLeaksIn } from "./e2e-seam-check.ts";
 import { galleryLeaksIn } from "./gallery-check.ts";
 import { launchSmoke } from "./launch-smoke.ts";
+import { checkMacBinaries } from "./mac-binaries.ts";
+import { releaseOsOf, unpackedDirOf } from "./release-assets.ts";
 import { checkRuntimesOutput, checkUnpackedRuntimes } from "./runtime-check.ts";
 import { checkKeychainRestart, checkStorageOutput, storageSummary } from "./storage-check.ts";
 
 const releaseDir = join(import.meta.dirname, "..", "release");
-const unpackedDirs: Record<string, string[]> = {
-  darwin: ["mac-universal"],
-  win32: ["win-unpacked"],
-  linux: ["linux-unpacked"],
-};
-
-const appOutDir = (unpackedDirs[process.platform] ?? [])
-  .map((name) => join(releaseDir, name))
-  .find((dir) => existsSync(dir));
-if (appOutDir === undefined) {
+const unpackedDir = unpackedDirOf(releaseOsOf(process.platform), process.arch);
+const appOutDir = join(releaseDir, unpackedDir);
+if (!existsSync(appOutDir)) {
   throw new Error(
     `No unpacked app in ${releaseDir} (found: ${readdirSync(releaseDir).join(", ")})`,
   );
@@ -54,7 +49,13 @@ if (seamLeaks.length > 0)
   throw new Error(`The packaged app contains the E2E seam (${seamLeaks.join(", ")})`);
 console.log("e2e seam: absent");
 
-const unpacked = checkUnpackedRuntimes(resourcesDir, process.platform);
+if (process.platform === "darwin") {
+  const wrong = checkMacBinaries(join(appOutDir, "Pochimail.app"), process.arch);
+  if (wrong.length > 0) throw new Error(`Native binaries: ${wrong.join("; ")}`);
+  console.log(`binaries: ${process.arch} only`);
+}
+
+const unpacked = checkUnpackedRuntimes(resourcesDir, process.platform, process.arch);
 if (unpacked.length > 0) throw new Error(`Local model runtimes: ${unpacked.join("; ")}`);
 console.log("runtimes: unpacked");
 
@@ -100,7 +101,8 @@ try {
   rmSync(userData, { recursive: true, force: true });
 }
 
-for (const line of checkRuntimesOutput(output)) console.log(`runtime ${line}`);
+for (const line of checkRuntimesOutput(output, process.platform, process.arch))
+  console.log(`runtime ${line}`);
 console.log("runtimes: ok");
 
 const storage = checkStorageOutput(output);
