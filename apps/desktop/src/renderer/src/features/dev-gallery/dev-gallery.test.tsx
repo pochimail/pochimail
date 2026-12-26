@@ -73,13 +73,8 @@ const momentEntry: Record<string, string> = {
   Switch: "ChoicesRespond",
 };
 const stateEntry: Record<string, string> = {
-  SignInCancelledState: "SignInCancelled",
-  OfflineStatusLine: "Offline",
   NeedsReconnectState: "NeedsReconnecting",
-  ModelDownloadFailedState: "ModelDownloadFailed",
-  RateLimitState: "RateLimit",
   EmptyCategoryState: "EmptyCategory",
-  NothingToDoState: "NothingToDo",
 };
 
 describe("dev gallery", () => {

@@ -2,23 +2,24 @@ import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import {
-  noRequiredStates,
-  reduceRequiredStates,
-} from "#renderer/features/states/required-state-reducer.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { queryKeys } from "./query/keys.ts";
 import type { AccountEvent } from "./query/worker-events.ts";
 import { useWorkerClient } from "./worker-context.tsx";
 
-type NeedsReauthAccounts = typeof noRequiredStates.needsReauth;
+type NeedsReauthAccounts = OutputOf<"app.state">["needsReauth"];
+
+const NONE: NeedsReauthAccounts = [];
+
 export const recordAccountEvent = (queryClient: QueryClient, event: AccountEvent): void => {
-  queryClient.setQueryData<NeedsReauthAccounts>(
-    queryKeys.needsReauth(),
-    (current = []) =>
-      reduceRequiredStates({ ...noRequiredStates, needsReauth: current }, event).needsReauth,
-  );
+  queryClient.setQueryData<NeedsReauthAccounts>(queryKeys.needsReauth(), (current = NONE) => {
+    const others = current.filter((account) => account.accountId !== event.accountId);
+    return event.type === "NeedsReauth"
+      ? [...others, { accountId: event.accountId, provider: event.provider }]
+      : others;
+  });
 };
 
 const needsReauthQuery = (client: RpcClient) => ({
@@ -31,7 +32,7 @@ export const seedNeedsReauth = (queryClient: QueryClient, client: RpcClient): Pr
   queryClient.prefetchQuery(needsReauthQuery(client));
 
 export const useNeedsReauth = (): NeedsReauthAccounts =>
-  useQuery(needsReauthQuery(useWorkerClient())).data ?? noRequiredStates.needsReauth;
+  useQuery(needsReauthQuery(useWorkerClient())).data ?? NONE;
 
 export const useSignedOut = (accountIds: readonly string[]): readonly string[] => {
   const needsReauth = useNeedsReauth();

@@ -121,28 +121,12 @@ export const messages = {
   "list.separator": entry(", ", []),
   "state.signInCancelled.title": entry("Sign-in was cancelled", []),
   "state.signInCancelled.body": entry("Nothing was connected.", []),
-  "state.signInCancelled.retry": entry("Try again", []),
-  "state.signInCancelled.other": entry("Choose another account", []),
-  "state.offline.title": entry("You’re offline", []),
-  "state.offline.body": entry("Approved changes apply when you’re back online.", []),
-  "state.offline.dismiss": entry("Got it", []),
   "state.reconnect.title": entry("Reconnect {provider}", ["provider"]),
   "state.reconnect.action": entry("Reconnect", []),
   "state.reconnect.remove": entry("Remove account", []),
-  "state.modelFailed.title": entry("The assistant model didn’t download", []),
-  "state.modelFailed.body": entry("Using simple rules for now.", []),
-  "state.modelFailed.retry": entry("Retry download", []),
-  "state.modelFailed.rules": entry("Continue with rules", []),
-  "state.rateLimit.title": entry("{provider} is slowing me down", ["provider"]),
-  "state.rateLimit.body": entry("Resumes in {minutes, plural, one {# minute} other {# minutes}}.", [
-    "minutes",
-  ]),
-  "state.rateLimit.dismiss": entry("Got it", []),
   "state.emptyActivity.title": entry("Nothing yet", []),
   "state.emptyActivity.body": entry("Your changes show here.", []),
   "state.emptyCategory.title": entry("Nothing to clean here", []),
-  "state.nothingToDo.title": entry("All caught up", []),
-  "state.nothingToDo.action": entry("Back to overview", []),
 } as const;
 export type MessageKey = keyof typeof messages;
 export type MessageValues<K extends MessageKey> = {
