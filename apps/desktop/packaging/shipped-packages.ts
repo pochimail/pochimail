@@ -1,0 +1,72 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { asarFilesUnder } from "./asar.ts";
+import { BUNDLED_LIST, type ShippedPackage, shippedPackageOf } from "./record-bundled.ts";
+import { releaseOsOf } from "./release-assets.ts";
+
+const installed = /(?:^|\/)node_modules\/(?:@[^/]+\/)?[^/]+\/package\.json$/;
+
+export const packagesInApp = (resourcesDir: string): ShippedPackage[] => {
+  const asar = readFileSync(join(resourcesDir, "app.asar"));
+  const unpacked = join(resourcesDir, "app.asar.unpacked");
+  const packed = asarFilesUnder(asar, "node_modules", unpacked)
+    .filter((file) => installed.test(file.path))
+    .map((file) => shippedPackageOf(file.bytes.toString("utf8")));
+  const bundled = asarFilesUnder(asar, "out", unpacked)
+    .filter((file) => file.path.endsWith(`/${BUNDLED_LIST}`))
+    .flatMap((file) => JSON.parse(file.bytes.toString("utf8")) as ShippedPackage[]);
+  return [...packed, ...bundled];
+};
+
+type Manifest = {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+};
+const manifestIn = (dir: string): Manifest =>
+  JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Manifest;
+
+const testOnly = ["@pochimail/testing", "@pochimail/tsconfig"];
+
+// What the app and its workspace packages declare they need at run time: read from the manifests, not from the build.
+export const declaredRuntime = (repo: string): string[] => {
+  const app = manifestIn(join(repo, "apps", "desktop"));
+  const own = Object.keys(app.devDependencies ?? {})
+    .filter((name) => name.startsWith("@pochimail/") && !testOnly.includes(name))
+    .map((name) => manifestIn(join(repo, "packages", name.slice("@pochimail/".length))));
+  const names = [app, ...own].flatMap((manifest) =>
+    Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }),
+  );
+  return [...new Set(["electron", ...names])].filter(
+    (name) => !name.startsWith("@pochimail/") && !name.startsWith("@types/"),
+  );
+};
+
+export const assertNothingMissing = (
+  shipped: readonly ShippedPackage[],
+  declared: readonly string[],
+): void => {
+  const names = new Set(shipped.map((entry) => entry.name));
+  const missing = declared.filter((name) => !names.has(name));
+  if (missing.length > 0) throw new Error(`The SBOM would miss: ${missing.join(", ")}`);
+};
+
+if (import.meta.main) {
+  const desktop = join(import.meta.dirname, "..");
+  const releaseDir = join(desktop, "release");
+  const os = releaseOsOf(process.platform);
+  const resources = {
+    mac: join("mac-universal", "Pochimail.app", "Contents", "Resources"),
+    windows: join("win-unpacked", "resources"),
+    linux: join("linux-unpacked", "resources"),
+  };
+  const electron = createRequire(import.meta.url).resolve("electron/package.json");
+  const shipped = [
+    ...packagesInApp(join(releaseDir, resources[os])),
+    shippedPackageOf(readFileSync(electron, "utf8")),
+  ];
+  assertNothingMissing(shipped, declaredRuntime(join(desktop, "..", "..")));
+  writeFileSync(join(releaseDir, `shipped-${os}.json`), JSON.stringify(shipped));
+  console.log(`shipped packages: ${shipped.length}`);
+}
