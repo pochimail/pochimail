@@ -84,7 +84,7 @@ jobs:
       # One line per OS, and a partial set of secrets fails here, before anything is built.
       - name: Signing mode
         shell: bash
-        env: &signing-secrets
+        env:
           CSC_LINK: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.CSC_KEY_PASSWORD || '' }}
           APPLE_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_ID || '' }}
@@ -103,8 +103,23 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: cd apps/desktop && npm pkg set version="$VERSION"
+      # The Gmail client goes into tag builds only: dry-run installers are downloadable artifacts.
       - name: Package
-        env: *signing-secrets
+        env:
+          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ matrix.platform == 'mac' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_TEAM_ID || '' }}
+          AZURE_TENANT_ID: ${{ matrix.platform == 'windows' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ matrix.platform == 'windows' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ matrix.platform == 'windows' && secrets.AZURE_CLIENT_SECRET || '' }}
+          AZURE_TS_ENDPOINT: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_ENDPOINT || '' }}
+          AZURE_TS_ACCOUNT: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_ACCOUNT || '' }}
+          AZURE_TS_PROFILE: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_PROFILE || '' }}
+          AZURE_TS_PUBLISHER: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_PUBLISHER || '' }}
+          POCHIMAIL_GOOGLE_CLIENT_ID: ${{ needs.prepare.outputs.publish == 'true' && vars.POCHIMAIL_GOOGLE_CLIENT_ID || '' }}
+          POCHIMAIL_GOOGLE_CLIENT_SECRET: ${{ needs.prepare.outputs.publish == 'true' && secrets.POCHIMAIL_GOOGLE_CLIENT_SECRET || '' }}
         run: pnpm --filter @pochimail/desktop package
       - name: Smoke (fuses, headless launch, encrypted SQLite)
         if: matrix.platform != 'linux'
