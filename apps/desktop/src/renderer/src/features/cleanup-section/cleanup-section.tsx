@@ -213,6 +213,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               summary={summary}
               busy={busy}
               ready={outside.fresh}
+              stale={data.totals.isFetching}
               moved={actions.moved}
               onConfirm={() => confirm(summary)}
               t={t}

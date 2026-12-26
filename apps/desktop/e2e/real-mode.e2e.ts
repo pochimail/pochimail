@@ -11,6 +11,7 @@ import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { startChecking } from "./onboarding.ts";
 import { expectAccessible, expectKeyboardFocus } from "./test-support/accessibility.ts";
+import { expectDialogSpoken } from "./test-support/dialog.ts";
 
 const ADDRESS = "person@example.test";
 const MAILS = 6;
@@ -109,13 +110,13 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       expect(second.problems).toEqual([]);
 
       await page.getByText(copy("ai.details"), { exact: true }).click();
-      await page.getByRole("button", { name: `${copy("ai.delete")}: Test model` }).click();
-      const confirm = page.getByRole("dialog");
-      await expect(confirm).toBeVisible();
+      const remove = page.getByRole("button", { name: `${copy("ai.delete")}: Test model` });
+      await remove.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
       await expectAccessible(page, "delete model dialog", '[role="dialog"]');
       await expectKeyboardFocus(page, "delete model dialog");
       await page.keyboard.press("Escape");
-      await expect(confirm).toHaveCount(0);
+      await expectDialogSpoken(page, remove, /Test model/u, /\S/u);
 
       writeFileSync(join(userData, "statement.pdf"), "saved");
       await second.app.evaluate(({ app }) => {
