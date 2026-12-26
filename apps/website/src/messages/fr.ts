@@ -18,8 +18,6 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "home.title": "Rangez vos e-mails sur votre propre ordinateur",
   "home.lead": "Gratuit et libre, sans serveur ni IA dans le cloud.",
   "home.jobs": "Ce que fait Pochimail",
-  "home.pause": "Pause",
-  "home.play": "Lecture",
   "home.job.waiting": "Voyez qui attend une réponse",
   "home.job.cleanup": "Nettoyez ce que vous approuvez",
   "home.job.unsubscribe": "Désabonnez-vous des newsletters",

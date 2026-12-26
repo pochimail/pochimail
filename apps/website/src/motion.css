@@ -108,6 +108,7 @@
 .pochi [data-layer="shadow"] {
   display: none;
 }
-html[data-paused] .art [data-part] {
-  animation-play-state: paused;
+/* at rest it stops blinking, the one motion of its own that never ends */
+.pochi[data-resting] [data-layer="lid"] {
+  animation: none;
 }

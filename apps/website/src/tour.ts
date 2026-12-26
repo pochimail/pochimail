@@ -12,13 +12,11 @@ const all = <T extends Element>(selector: string, root: ParentNode = document): 
 ];
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-const page = document.documentElement;
 const stage = one<HTMLElement>(".stage");
 const strip = one<HTMLElement>(".jobs");
 const arts = all<HTMLElement>(".art", stage);
 const jobs = all<HTMLElement>(".job", strip);
 const dots = all<HTMLButtonElement>("[data-go]");
-const pauseButton = one<HTMLButtonElement>(".pause");
 const pochiBox = one<HTMLElement>(".pochi", stage);
 const pochi = createPochi(pochiBox);
 const stories = createStories(arts, jobs, pochi.cheer);
@@ -31,8 +29,7 @@ const isStrip = () => strip.scrollWidth > strip.clientWidth + 1;
 const STAY_SECONDS = [3.6, 3.4, 3.4, 3.8, 3.6];
 let current = 0;
 let dwell = 0;
-let auto = true;
-let paused = false;
+let touring = true;
 let held = false;
 
 /* ---------- where Pochi stands ---------- */
@@ -56,7 +53,7 @@ function place(dt: number) {
   const spot = spots[current];
   if (!spot) return;
   const walking = pochi.walking;
-  pochi.tick(dt, spot, !stillness.matches, pointer.idle < 1.5 ? pointer : undefined);
+  pochi.tick(dt, spot, touring && !stillness.matches, pointer.idle < 1.5 ? pointer : undefined);
   if (walking && !pochi.walking) arrive();
 }
 
@@ -103,22 +100,20 @@ function show(i: number) {
   centre(i, stillness.matches ? "auto" : "smooth");
 }
 
-/* The buttons say what pressing them does; a touch stops the tour from moving on by itself. */
-function playState() {
-  pauseButton.dataset.playing = String(auto && !paused);
-  page.toggleAttribute("data-paused", paused);
-  pochiBox.dataset.animated = String(!(paused || stillness.matches));
+/* The tour goes through the jobs once, or until the visitor picks one; at rest nothing moves by itself. */
+function rest() {
+  touring = false;
+  pochiBox.toggleAttribute("data-resting", true);
 }
-function takeOver() {
-  auto = false;
-  playState();
+function honorStillness() {
+  pochiBox.dataset.animated = String(!stillness.matches);
 }
 
 for (const group of [arts, jobs, dots])
   for (const [i, el] of group.entries()) {
-    el.addEventListener("click", () => show(i));
-    el.addEventListener("pointerup", (event) => {
-      if (event.pointerType !== "mouse") takeOver();
+    el.addEventListener("click", () => {
+      rest();
+      show(i);
     });
     el.addEventListener("pointerenter", (event) => {
       if (event.pointerType !== "mouse" || group === dots) return;
@@ -141,7 +136,7 @@ strip.addEventListener("scroll", () => {
     const gaps = jobs.map(distance);
     const nearest = gaps.indexOf(Math.min(...gaps));
     if (nearest === current) return;
-    takeOver();
+    rest();
     go(nearest);
   }, 120);
 });
@@ -155,18 +150,10 @@ stage.addEventListener("pointerup", (event) => {
   if (swipeFrom === undefined || !isStacked()) return;
   const moved = event.clientX - swipeFrom;
   if (Math.abs(moved) < 40) return;
-  takeOver();
+  rest();
   show(clamp(current - Math.sign(moved), 0, jobs.length - 1));
 });
 
-pauseButton.addEventListener("click", () => {
-  if (auto && !paused) paused = true;
-  else {
-    paused = false;
-    auto = true;
-  }
-  playState();
-});
 addEventListener("pointermove", (event) => {
   pointer.x = event.clientX;
   pointer.y = event.clientY;
@@ -191,13 +178,15 @@ let last = performance.now();
 function frame(now: number) {
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  if (!(paused || stillness.matches)) {
+  if (!stillness.matches) {
     pointer.idle += dt;
     stories.advance(dt);
     if (!pochi.walking) {
       dwell += dt;
-      if (auto && !held && dwell > (STAY_SECONDS[current] ?? 3.5))
-        show((current + 1) % jobs.length);
+      if (touring && !held && dwell > (STAY_SECONDS[current] ?? 3.5)) {
+        if (current === jobs.length - 1) rest();
+        else show(current + 1);
+      }
     }
     place(dt);
   }
@@ -206,14 +195,14 @@ function frame(now: number) {
 
 stillness.addEventListener("change", () => {
   stories.finish(current);
-  playState();
+  honorStillness();
   measure();
   place(0);
 });
 document.fonts.ready.then(() => {
   measure();
   mark();
-  playState();
+  honorStillness();
   stage.dataset.ready = "";
   if (!stillness.matches) {
     arrive();

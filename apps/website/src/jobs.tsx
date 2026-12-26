@@ -1,3 +1,4 @@
+import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import type { ReactNode } from "react";
@@ -26,23 +27,34 @@ const Tick = () => (
   </i>
 );
 
+/* The app's button for each action: the approval, and the smaller ones on a row. */
+const PRESS = {
+  go: { variant: "primary", size: "default" },
+  save: { variant: "secondary", size: "sm" },
+  undo: { variant: "secondary", size: "sm" },
+} as const;
+
 function Press({
-  className,
+  kind,
   before,
   after,
 }: {
-  readonly className: "go" | "save" | "undo";
+  readonly kind: keyof typeof PRESS;
   readonly before: string;
-  readonly after: string;
+  readonly after?: string;
 }) {
   return (
-    <span className={`press-button ${className}`}>
-      <span className="before">{before}</span>
-      <span className="after">
-        <Icon name="check" />
-        {after}
+    <Button asChild {...PRESS[kind]}>
+      <span className={`press-button ${kind}`}>
+        <span className="before">{before}</span>
+        {after === undefined ? null : (
+          <span className="after">
+            <Icon name="check" />
+            {after}
+          </span>
+        )}
       </span>
-    </span>
+    </Button>
   );
 }
 
@@ -91,7 +103,7 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
       </ul>
       <small className="more">{t(locale, "card.archive.more")}</small>
       <Press
-        className="go"
+        kind="go"
         before={t(locale, "card.archive.button")}
         after={t(locale, "card.archived")}
       />
@@ -111,7 +123,7 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
       </ul>
       <p className="warn">{t(locale, "card.unsubscribe.warn")}</p>
       <Press
-        className="go"
+        kind="go"
         before={t(locale, "card.unsubscribe.button")}
         after={t(locale, "card.unsubscribed")}
       />
@@ -133,11 +145,7 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
               <strong>{issuer}</strong>
               <small>{t(locale, "card.invoice", { date: t(locale, date) })}</small>
             </span>
-            <Press
-              className="save"
-              before={t(locale, "card.save")}
-              after={t(locale, "card.saved")}
-            />
+            <Press kind="save" before={t(locale, "card.save")} after={t(locale, "card.saved")} />
           </li>
         ))}
       </ul>
@@ -158,17 +166,13 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
             <strong className="before">{t(locale, "card.trashed")}</strong>
             <strong className="after">{t(locale, "card.restored")}</strong>
           </span>
-          <Press
-            className="undo"
-            before={t(locale, "card.undo")}
-            after={t(locale, "card.undone")}
-          />
+          <Press kind="undo" before={t(locale, "card.undo")} after={t(locale, "card.undone")} />
         </li>
         <li>
           <span>
             <strong>{t(locale, "card.log.archived")}</strong>
           </span>
-          <span className="press-button undo">{t(locale, "card.undo")}</span>
+          <Press kind="undo" before={t(locale, "card.undo")} />
         </li>
       </ul>
       <p className="path">{t(locale, "card.undoNote")}</p>

@@ -16,8 +16,6 @@ export const en = {
   "home.title": "Tidy your email on your own computer",
   "home.lead": "Free and open source, with no server and no cloud AI.",
   "home.jobs": "What Pochimail does",
-  "home.pause": "Pause",
-  "home.play": "Play",
   "home.job.waiting": "See who is waiting on you",
   "home.job.cleanup": "Clean up what you approve",
   "home.job.unsubscribe": "Unsubscribe from newsletters",

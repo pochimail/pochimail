@@ -11,7 +11,7 @@ import { Shell } from "./shell.tsx";
 
 const policies: Readonly<Record<UserLocale, Policy>> = { en: policyEn, fr: policyFr, ja: policyJa };
 
-const HISTORY_PATH = "commits/main/apps/website/src/policy/en.ts";
+const HISTORY_PATH = "commits/main/apps/website/src/policy";
 
 function BlockView({
   block,

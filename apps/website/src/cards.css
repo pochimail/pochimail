@@ -183,19 +183,10 @@
   height: 14px;
 }
 
-/* the app's buttons: a thickness that goes when pressed */
+/* the app's button, showing what it says before and after it is pressed */
 .press-button {
   display: inline-grid;
-  height: 28px;
-  flex: none;
   place-items: center;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
-  box-shadow: 0 2px 0 var(--edge-color);
-  font-weight: 600;
-  white-space: nowrap;
   transition:
     transform 0.12s,
     box-shadow 0.12s,
@@ -204,7 +195,6 @@
     border-color 0.3s;
 }
 .press-button.go {
-  height: 36px;
   margin-top: auto;
 }
 .press-button > span {

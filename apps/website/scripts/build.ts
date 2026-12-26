@@ -89,7 +89,7 @@ export const buildSite = async (outDir: string, released?: boolean): Promise<voi
   });
   if (existsSync(join(SSR_DIR, "assets")))
     cpSync(join(SSR_DIR, "assets"), join(outDir, "assets"), { recursive: true });
-  const { renderFavicon, renderPage } = (await import(
+  const { renderPage } = (await import(
     pathToFileURL(join(SSR_DIR, "render.js")).href
   )) as typeof import("../src/render.tsx");
 
@@ -113,7 +113,6 @@ export const buildSite = async (outDir: string, released?: boolean): Promise<voi
         }),
       );
     }
-  writeFileSync(join(outDir, "favicon.svg"), renderFavicon());
   rmSync(SSR_DIR, { recursive: true, force: true });
   pruneAssets(outDir);
 };

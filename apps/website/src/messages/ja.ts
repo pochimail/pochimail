@@ -18,8 +18,6 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   "home.title": "メールの片づけは、自分のパソコンで",
   "home.lead": "無料のオープンソース。サーバーもクラウドAIも使いません。",
   "home.jobs": "Pochimailでできること",
-  "home.pause": "一時停止",
-  "home.play": "再生",
   "home.job.waiting": "返事を待つ相手がわかる",
   "home.job.cleanup": "承認した分だけ片づける",
   "home.job.unsubscribe": "メルマガの配信を停止する",

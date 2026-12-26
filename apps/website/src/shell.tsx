@@ -1,5 +1,7 @@
 import logoDark from "@pochimail/ui/assets/brand/logo-dark.svg";
 import logoLight from "@pochimail/ui/assets/brand/logo-light.svg";
+import touchIcon from "@pochimail/ui/assets/brand/web/apple-touch-icon.png";
+import favicon from "@pochimail/ui/assets/brand/web/favicon.svg";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { ReactNode } from "react";
 import type { PageContext } from "./context.ts";
@@ -72,7 +74,8 @@ export function Shell({
             <link key={code} rel="alternate" hrefLang={code} href={pagePath(code, page)} />
           ))
         )}
-        <link rel="icon" href={`${BASE_PATH}favicon.svg`} type="image/svg+xml" />
+        <link rel="icon" href={favicon} type="image/svg+xml" />
+        <link rel="apple-touch-icon" href={touchIcon} />
         <script dangerouslySetInnerHTML={{ __html: script }} />
         <link rel="stylesheet" href={ctx.cssHref} />
         {page === "home" ? <script type="module" src={ctx.scriptHref} /> : null}

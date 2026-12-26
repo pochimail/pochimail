@@ -1,4 +1,3 @@
-import { PochiStill } from "@pochimail/ui/illustrations/pochi";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { PageContext } from "./context.ts";
 import { Home } from "./home.tsx";
@@ -16,6 +15,3 @@ export const renderPage = (ctx: PageContext): string => {
   const View = PAGE_VIEWS[ctx.page];
   return `<!doctype html>${renderToStaticMarkup(<View ctx={ctx} />)}`;
 };
-
-export const renderFavicon = (): string =>
-  renderToStaticMarkup(<PochiStill pose="idle" theme="light" />);
