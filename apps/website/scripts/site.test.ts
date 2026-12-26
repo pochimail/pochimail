@@ -98,6 +98,13 @@ describe("website", () => {
     expect(readFileSync(page("ja/index.html"), "utf8")).toContain('lang="ja"');
   });
 
+  // Guards: Google withdrawing its ownership check because the build dropped or rewrote the file.
+  it("serves Google's verification file byte for byte", () => {
+    expect(readFileSync(page("googlec6c017a2e7a2b8d5.html"), "utf8")).toBe(
+      "google-site-verification: googlec6c017a2e7a2b8d5.html",
+    );
+  });
+
   // Guards: a policy that loses the Limited Use sentence, a scope, the contact address or its date, which Google's review reads (in any language).
   it("keeps the Limited Use sentence, the scopes, the contact address and the date in every policy", () => {
     for (const locale of ["privacy", "fr/privacy", "ja/privacy"]) {
