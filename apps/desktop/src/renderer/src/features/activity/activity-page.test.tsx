@@ -178,7 +178,7 @@ describe("activity screen", () => {
     expect(await within(sheet).findByRole("button", { name: "Undo 26" })).toBeTruthy();
     const boxes = await within(sheet).findAllByRole("button", { pressed: true });
     expect(boxes).toHaveLength(2);
-    await userEvent.click(within(sheet).getByRole("button", { name: /Name m2/ }));
+    await userEvent.click(await within(sheet).findByRole("button", { name: /Name m2/ }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Undo 14" }));
     await waitFor(() =>
       expect(undone).toEqual([
