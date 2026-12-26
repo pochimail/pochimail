@@ -78,6 +78,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "sender_hash",
     "received_at",
     "has_list_unsubscribe",
+    "has_one_click_unsubscribe",
     "opened",
     "size",
     "saved_count",

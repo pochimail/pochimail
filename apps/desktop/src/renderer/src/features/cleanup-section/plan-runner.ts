@@ -5,6 +5,7 @@ import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 export interface PlanOutcome {
   readonly moved: number;
   readonly unsubscribed: number;
+  readonly notUnsubscribed: number;
   readonly kept: number;
   readonly left: number;
   readonly batchIds: readonly string[];
@@ -17,6 +18,7 @@ type Kind = Exclude<Decision, "keep">;
 type Tally = {
   moved: number;
   unsubscribed: number;
+  notUnsubscribed: number;
   finalUnsubscribes: number;
   kept: number;
   left: number;
@@ -34,6 +36,7 @@ export function planRunner(
   const tally: Tally = {
     moved: 0,
     unsubscribed: 0,
+    notUnsubscribed: 0,
     finalUnsubscribes: 0,
     kept: 0,
     left: 0,
@@ -55,11 +58,12 @@ export function planRunner(
       confirmed: true,
       ...(includeProtected ? { includeProtected: true as const } : {}),
     });
-    tally.left += answer.refused + answer.failed;
     if (kind === "unsubscribe") {
+      tally.notUnsubscribed += answer.refused + answer.failed + answer.queued;
       tally.unsubscribed += answer.applied;
       if (answer.applied > 0) tally.finalUnsubscribes += 1;
     } else {
+      tally.left += answer.refused + answer.failed;
       tally.moved += answer.applied + answer.queued;
       onMoved(answer.applied + answer.queued);
       if (answer.applied > 0 && !tally.batchIds.includes(answer.batchId))

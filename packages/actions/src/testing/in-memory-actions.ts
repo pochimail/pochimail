@@ -1,7 +1,7 @@
 import { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { EventEnvelope } from "@pochimail/kernel/event";
 import { err, ok } from "@pochimail/kernel/result";
-import { type ActionLog, unresolvedPending } from "../model/action.ts";
+import { type ActionLog, actionLogSchema, unresolvedPending } from "../model/action.ts";
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -48,6 +48,8 @@ export function createInMemoryActions(): InMemoryActions {
             actionLog: {
               ...reads,
               append: async (entry) => {
+                if (!actionLogSchema.safeParse(entry).success)
+                  return err(new StorageError("Invalid action log entry"));
                 if (
                   draft.logs.some((e) => e.workspaceId === entry.workspaceId && e.id === entry.id)
                 )

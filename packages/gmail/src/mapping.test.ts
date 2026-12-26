@@ -110,3 +110,20 @@ it("drops only the bad recipient", () => {
     "d@example.com",
   ]);
 });
+
+// Guards: "Unsubscribe" offered for a sender one click cannot reach.
+it.each([
+  ["<mailto:u@example.com>", "List-Unsubscribe=One-Click", false],
+  ["<https://example.com/u>", undefined, false],
+  ["<http://example.com/u>", "List-Unsubscribe=One-Click", false],
+  ["<mailto:u@example.com>, <https://example.com/u>", "List-Unsubscribe=One-Click", true],
+])("reads whether %s with %s can be unsubscribed with one click", (target, post, expected) => {
+  const headers = [
+    { name: "From", value: "ada@example.com" },
+    { name: "List-Unsubscribe", value: target },
+    ...(post === undefined ? [] : [{ name: "List-Unsubscribe-Post", value: post }]),
+  ];
+  const message = raw();
+  const read = toIncoming({ ...message, payload: { ...message.payload, headers } }, identity);
+  expect(read?.hasOneClickUnsubscribe).toBe(expected);
+});

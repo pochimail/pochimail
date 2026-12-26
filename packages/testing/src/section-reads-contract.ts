@@ -32,6 +32,7 @@ async function seed(h: H) {
           size: 1_000,
           opened: s === "b",
           hasListUnsubscribe: s === "a" || s === "d" || s === "f",
+          hasOneClickUnsubscribe: s === "a" || s === "d" || s === "f",
         }),
       ),
     );

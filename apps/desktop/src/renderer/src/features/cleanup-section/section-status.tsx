@@ -49,7 +49,12 @@ function DoneSentence({
     undo.notApplied === 0 &&
     undo.irreversible <= outcome.finalUnsubscribes;
   const counts = { moved: outcome.moved, unsubscribed: outcome.unsubscribed };
-  const left = outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "";
+  const left = [
+    outcome.notUnsubscribed > 0
+      ? ` ${t("section.done.notUnsubscribed", { count: outcome.notUnsubscribed })}`
+      : "",
+    outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "",
+  ].join("");
   return (
     <>
       <span

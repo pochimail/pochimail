@@ -28,6 +28,7 @@ const unopenedPromos = (
         message: {
           from: "promo@example.com",
           hasListUnsubscribe: true,
+          hasOneClickUnsubscribe: true,
           ...(attachments === null ? {} : { savedCount: attachments }),
           ...extra,
         },
@@ -97,7 +98,12 @@ export const suggestionsChecks: readonly Check<SuggestionsHarness>[] = [
   check(
     "no suggestion is a delete or touches personal or transactional mail, even from a sender that also sends promotional mail (guards the brief §2 invariants)",
     async (h) => {
-      const shop = { from: "shop@example.com", hasListUnsubscribe: true, savedCount: 0 };
+      const shop = {
+        from: "shop@example.com",
+        hasListUnsubscribe: true,
+        hasOneClickUnsubscribe: true,
+        savedCount: 0,
+      };
       await h.seed({
         ...unopenedPromos({}, "personal"),
         ...Object.fromEntries(
@@ -137,7 +143,7 @@ export const suggestionsChecks: readonly Check<SuggestionsHarness>[] = [
   check("unsure and undecided mail is never proposed (guards ADR 0012)", async (h) => {
     const doubtful = (from: string, over: Partial<SeedRow> = {}): SeedRow => ({
       category: "promotion",
-      message: { from, hasListUnsubscribe: true },
+      message: { from, hasListUnsubscribe: true, hasOneClickUnsubscribe: true },
       confidence: UNSURE_BELOW - 0.01,
       ...over,
     });

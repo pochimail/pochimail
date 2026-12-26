@@ -30,6 +30,10 @@ export const sectionPlanMessages = {
       text: "Done: {moved, plural, one {# email} other {# emails}} moved{unsubscribed, plural, =0 {} one {, # sender unsubscribed} other {, # senders unsubscribed}}.",
       params: ["moved", "unsubscribed"],
     },
+    "section.done.notUnsubscribed": {
+      text: "{count, plural, one {# sender was not unsubscribed.} other {# senders were not unsubscribed.}}",
+      params: ["count"],
+    },
     "section.done.left": {
       text: "{count, plural, one {# email} other {# emails}} left alone: protected or not changed.",
       params: ["count"],
@@ -86,6 +90,10 @@ export const sectionPlanMessages = {
       text: "Terminé : {moved, plural, one {# e-mail déplacé} other {# e-mails déplacés}}{unsubscribed, plural, =0 {} one {, désabonnement de # expéditeur} other {, désabonnement de # expéditeurs}}.",
       params: ["moved", "unsubscribed"],
     },
+    "section.done.notUnsubscribed": {
+      text: "{count, plural, one {# expéditeur non désabonné.} other {# expéditeurs non désabonnés.}}",
+      params: ["count"],
+    },
     "section.done.left": {
       text: "{count, plural, one {# e-mail laissé en place : protégé ou non modifié.} other {# e-mails laissés en place : protégés ou non modifiés.}}",
       params: ["count"],
@@ -138,6 +146,10 @@ export const sectionPlanMessages = {
     "section.done": {
       text: "完了：{moved, number}件のメールを移動しました{unsubscribed, plural, =0 {} other {（#件の送信元の配信を停止）}}。",
       params: ["moved", "unsubscribed"],
+    },
+    "section.done.notUnsubscribed": {
+      text: "{count, number}件の送信元は配信停止できませんでした。",
+      params: ["count"],
     },
     "section.done.left": {
       text: "{count, number}件は保護中または変更できないため、そのままです。",

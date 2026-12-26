@@ -35,7 +35,7 @@ const UNATTENDED_MAIL = `AND d.confidence >= ?
 
 const groupsWithCertainty = (accounts: number, columns = "") =>
   withCertainty(`SELECT m.account_id AS account_id, ${GROUP_KEY} AS gkey, count(*) AS n, sum(m.size) AS size,
-     sum(m.has_list_unsubscribe) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}${columns}
+     sum(m.has_one_click_unsubscribe) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}${columns}
    ${FROM_DECIDED}
    WHERE m.workspace_id = ? AND m.account_id IN (${Array.from({ length: accounts }, () => "?").join(", ")})
      AND m.category = ? AND ${NOT_HANDLED}
@@ -68,7 +68,7 @@ export function sectionReadsOver(db: Database): SectionReads {
         const except = JSON.stringify(q.except.map((each) => `${each.accountId}|${each.key}`));
         const out = `, sum(${SENDER_OUT}) AS out_n,
           sum(CASE WHEN ${SENDER_OUT} THEN m.size END) AS out_size,
-          sum(CASE WHEN ${SENDER_OUT} THEN m.has_list_unsubscribe END) AS out_unsub`;
+          sum(CASE WHEN ${SENDER_OUT} THEN m.has_one_click_unsubscribe END) AS out_unsub`;
         for (const r of all(
           `SELECT certainty, sum(n > out_n) AS senders, sum(n - out_n) AS emails,
              sum(size) - coalesce(sum(out_size), 0) AS size,

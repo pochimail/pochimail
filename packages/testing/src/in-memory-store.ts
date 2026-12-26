@@ -17,7 +17,7 @@ import {
   paginate,
   removeAccount,
 } from "./in-memory-store-data.ts";
-import { applyActionEffects, upsertMessages } from "./read-models/action-effects.ts";
+import { appendActionLog, upsertMessages } from "./read-models/action-effects.ts";
 import { actionLogReads } from "./read-models/action-log-reads.ts";
 import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
@@ -218,13 +218,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         ...r.actionLog,
         append: async (entry) => {
           const failure = fail();
-          if (failure) return err(failure);
-          const k = key(entry.workspaceId, entry.id);
-          if (data().actionLog.has(k))
-            return err(new StorageError("Action log entry already exists"));
-          data().actionLog.set(k, copy(entry));
-          applyActionEffects(data(), k, entry);
-          return ok(undefined);
+          return failure ? err(failure) : appendActionLog(data(), entry);
         },
       },
       topics: { ...r.topics, save: (t) => put(() => data().topics, key(t.workspaceId, t.id), t) },

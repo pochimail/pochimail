@@ -30,15 +30,16 @@ export function createMessageRepository(db: Database, context: RepositoryContext
   );
   const insertMessage = db.prepare(
     `INSERT INTO message (workspace_id, id, account_id, thread_id, sender_hash, received_at,
-       has_list_unsubscribe, opened, size, saved_count, saved_size, topic_ids,
+       has_list_unsubscribe, has_one_click_unsubscribe, opened, size, saved_count, saved_size, topic_ids,
        suspicious_reason_code, suspicious_confidence, category, ingest_seq)
      VALUES (@workspace_id, @id, @account_id, @thread_id, @sender_hash, @received_at,
-       @has_list_unsubscribe, @opened, @size, @saved_count, @saved_size, @topic_ids,
+       @has_list_unsubscribe, @has_one_click_unsubscribe, @opened, @size, @saved_count, @saved_size, @topic_ids,
        @suspicious_reason_code, @suspicious_confidence, @category, @ingest_seq)`,
   );
   const updateMessage = db.prepare(
     `UPDATE message SET account_id = @account_id, thread_id = @thread_id, sender_hash = @sender_hash,
-       received_at = @received_at, has_list_unsubscribe = @has_list_unsubscribe, opened = @opened,
+       received_at = @received_at, has_list_unsubscribe = @has_list_unsubscribe,
+       has_one_click_unsubscribe = @has_one_click_unsubscribe, opened = @opened,
        size = @size, saved_count = @saved_count, saved_size = @saved_size,
        suspicious_reason_code = @suspicious_reason_code,
        suspicious_confidence = @suspicious_confidence
@@ -46,6 +47,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
        AND (account_id IS NOT @account_id OR thread_id IS NOT @thread_id
          OR sender_hash IS NOT @sender_hash OR received_at IS NOT @received_at
          OR has_list_unsubscribe IS NOT @has_list_unsubscribe OR opened IS NOT @opened
+         OR has_one_click_unsubscribe IS NOT @has_one_click_unsubscribe
          OR size IS NOT @size OR saved_count IS NOT @saved_count OR saved_size IS NOT @saved_size
          OR suspicious_reason_code IS NOT @suspicious_reason_code
          OR suspicious_confidence IS NOT @suspicious_confidence)`,
@@ -116,6 +118,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
         sender_hash: hash,
         received_at: m.receivedAt,
         has_list_unsubscribe: m.hasListUnsubscribe ? 1 : 0,
+        has_one_click_unsubscribe: m.hasOneClickUnsubscribe ? 1 : 0,
         opened: m.opened ? 1 : 0,
         size: m.size ?? null,
         saved_count: m.savedCount ?? null,

@@ -13,7 +13,7 @@ import { freshPath, key, open } from "../test-support/storage.ts";
 const ADDRESS = "promo@example.com";
 const promo = (): SeedRow => ({
   category: "promotion",
-  message: { from: ADDRESS, hasListUnsubscribe: true, savedCount: 0 },
+  message: { from: ADDRESS, hasListUnsubscribe: true, hasOneClickUnsubscribe: true, savedCount: 0 },
   reason: "Weekly promo, never opened",
   confidence: 0.95,
 });

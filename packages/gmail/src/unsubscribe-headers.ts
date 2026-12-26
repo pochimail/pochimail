@@ -15,7 +15,7 @@ export async function readUnsubscribeHeaders(
   client: GmailClient,
   id: string,
   signal: CancelSignal,
-): AsyncResult<OneClickHeaders, MailProviderError> {
+): AsyncResult<OneClickHeaders | null, MailProviderError> {
   const reply = await client.call({
     path: `messages/${encodeURIComponent(id)}`,
     query: { format: "metadata", metadataHeaders: NAMES, fields: "id,payload/headers" },
@@ -23,12 +23,12 @@ export async function readUnsubscribeHeaders(
     signal,
   });
   if (!reply.ok) return reply;
-  if (reply.value.status === 404) return err(new ProviderFailed("Message no longer exists"));
+  if (reply.value.status === 404) return ok(null);
   const parsed = displaySchema.safeParse(reply.value.json);
   if (!parsed.success) return err(new ProviderFailed("Unexpected Gmail message"));
   const header = (name: string) =>
     parsed.data.payload.headers.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value;
   const target = header("List-Unsubscribe");
-  if (target === undefined) return err(new ProviderFailed("The message has no unsubscribe header"));
+  if (target === undefined) return ok(null);
   return ok({ listUnsubscribe: target, listUnsubscribePost: header("List-Unsubscribe-Post") });
 }

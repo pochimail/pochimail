@@ -12,6 +12,7 @@ export const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 export const GRAPH_BASE = "https://graph.microsoft.com/v1.0/me";
 const UNSUBSCRIBE_VALUE = "<mailto:unsubscribe@list.example.net>";
 const GRAPH_SIZE_PROPERTY = "Integer 0x0FF8";
+const ONE_CLICK_POST = { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" };
 const GRAPH_EXPAND = `attachments,singleValueExtendedProperties($filter=id eq '${GRAPH_SIZE_PROPERTY}')`;
 const graphUrl = (size: number, token?: string) =>
   `${GRAPH_BASE}/messages?${new URLSearchParams({
@@ -74,7 +75,10 @@ export function gmailRecording(
             { name: "To", value: message.to.join(", ") },
             { name: "Subject", value: message.subject },
             ...(message.hasListUnsubscribe
-              ? [{ name: "List-Unsubscribe", value: UNSUBSCRIBE_VALUE }]
+              ? [
+                  { name: "List-Unsubscribe", value: UNSUBSCRIBE_VALUE },
+                  ...(message.hasOneClickUnsubscribe ? [ONE_CLICK_POST] : []),
+                ]
               : []),
           ],
           parts: attachments.map((a, i) => ({
@@ -109,7 +113,10 @@ export function graphRecording(
           from: { emailAddress: { address: message.from } },
           toRecipients: message.to.map((address) => ({ emailAddress: { address } })),
           internetMessageHeaders: message.hasListUnsubscribe
-            ? [{ name: "List-Unsubscribe", value: UNSUBSCRIBE_VALUE }]
+            ? [
+                { name: "List-Unsubscribe", value: UNSUBSCRIBE_VALUE },
+                ...(message.hasOneClickUnsubscribe ? [ONE_CLICK_POST] : []),
+              ]
             : [],
           attachments: attachments.map((a) => ({
             size: a.size,
@@ -181,6 +188,7 @@ export async function readGmailMailbox(
           snippet: text(raw.snippet),
           receivedAt: new Date(Number(raw.internalDate)).toISOString(),
           hasListUnsubscribe: headers.has("List-Unsubscribe"),
+          hasOneClickUnsubscribe: headers.has(ONE_CLICK_POST.name),
           opened: !Array.isArray(raw.labelIds) || !raw.labelIds.includes("UNREAD"),
           size: num(raw.sizeEstimate),
           savedCount: parts.length,
@@ -224,6 +232,9 @@ export async function readGraphMailbox(
           receivedAt: new Date(text(m.receivedDateTime)).toISOString(),
           hasListUnsubscribe: rows(m.internetMessageHeaders).some(
             (h) => text(h.name).toLowerCase() === "list-unsubscribe",
+          ),
+          hasOneClickUnsubscribe: rows(m.internetMessageHeaders).some(
+            (h) => text(h.name) === ONE_CLICK_POST.name,
           ),
           opened: m.isRead === true,
           size: Number(text(sizeProperty?.value)),

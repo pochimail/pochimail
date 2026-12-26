@@ -38,6 +38,7 @@ export function readMailbox(
       snippet: snippet(content.text),
       receivedAt: new Date(Date.parse(header("date"))).toISOString(),
       hasListUnsubscribe: raw.headers.has("list-unsubscribe"),
+      hasOneClickUnsubscribe: raw.headers.has("list-unsubscribe-post"),
       opened: header("status").includes("R"),
       size: raw.size + savedSize,
       savedCount: content.attachments.length,

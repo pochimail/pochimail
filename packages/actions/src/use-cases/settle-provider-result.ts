@@ -40,6 +40,21 @@ export async function settleProviderResult(request: SettleRequest): Promise<Sett
   return settleSuccess(request, applied);
 }
 
+export const reversibility = (command: Command) =>
+  command.kind === "unsubscribe"
+    ? {
+        inverse: null,
+        irreversible: true,
+        irreversibleReason: "An unsubscribe request cannot be recalled",
+      }
+    : { inverse: inverseOf(command), irreversible: false };
+
+const appliedFields = ({ command, inverse }: AppliedCommand) => ({
+  command,
+  ...reversibility(command),
+  ...(command.kind === "unsubscribe" || inverse === null ? {} : { inverse }),
+});
+
 async function settleFailure(
   { record, base, command, closeCancelled }: SettleRequest,
   error: MailProviderError,
@@ -49,9 +64,7 @@ async function settleFailure(
     const entry: ActionLog = {
       ...base(),
       outcome: "applied",
-      command: done.command,
-      inverse: done.inverse ?? inverseOf(done.command),
-      irreversible: false,
+      ...appliedFields(done),
     };
     const saved = await record.execute({ entry, type: "ActionApplied" });
     if (!saved.ok) return { status: "failed", error: saved.error };
@@ -75,18 +88,10 @@ async function settleFailure(
 }
 
 async function settleSuccess(
-  { record, base, command }: SettleRequest,
+  { record, base }: SettleRequest,
   applied: AppliedCommand,
 ): Promise<Settled> {
-  const irreversible = command.kind === "unsubscribe";
-  const entry: ActionLog = {
-    ...base(),
-    outcome: "applied",
-    command: applied.command,
-    inverse: irreversible ? null : (applied.inverse ?? inverseOf(applied.command)),
-    irreversible,
-    ...(irreversible ? { irreversibleReason: "An unsubscribe request cannot be recalled" } : {}),
-  };
+  const entry: ActionLog = { ...base(), outcome: "applied", ...appliedFields(applied) };
   const saved = await record.execute({ entry, type: "ActionApplied" });
   return saved.ok
     ? { status: "applied", logId: entry.id }

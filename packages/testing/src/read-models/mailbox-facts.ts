@@ -34,6 +34,7 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
           receivedAt: m.receivedAt,
           opened: m.opened,
           hasListUnsubscribe: m.hasListUnsubscribe,
+          hasOneClickUnsubscribe: m.hasOneClickUnsubscribe === true,
           ...(m.size === undefined ? {} : { size: m.size }),
           ...(m.savedCount === undefined ? {} : { savedCount: m.savedCount }),
           ...(m.savedSize === undefined ? {} : { savedSize: m.savedSize }),
