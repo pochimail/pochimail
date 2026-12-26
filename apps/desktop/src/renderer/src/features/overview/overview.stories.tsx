@@ -35,7 +35,7 @@ function Page({ view }: { readonly view: MastheadView | undefined }) {
   const t = useT();
   return (
     <div className="bg-card">
-      <OverviewMasthead view={view} onAct={noop} t={t} />
+      <OverviewMasthead view={view} question={undefined} onAct={noop} t={t} />
     </div>
   );
 }

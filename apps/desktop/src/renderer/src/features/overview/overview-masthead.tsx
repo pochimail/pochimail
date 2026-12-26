@@ -8,21 +8,26 @@ import {
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type MastheadAction, type MastheadView, mastheadCopy, pochiOf } from "./masthead-view.ts";
+import { SenderQuestion, type SenderQuestionState } from "./sender-question.tsx";
 
 export function OverviewMasthead({
   view,
+  question,
   onAct,
   t,
 }: {
   readonly view: MastheadView | undefined;
+  readonly question: SenderQuestionState | undefined;
   readonly onAct: (action: MastheadAction) => void;
   readonly t: T;
 }) {
-  const copy = view && mastheadCopy(view, t);
+  const asking = view?.kind === "today" && pochiOf(view) !== "thinking" ? question : undefined;
+  const copy = view && asking === undefined ? mastheadCopy(view, t) : undefined;
   const action = copy?.action;
   return (
     <Masthead u="overview">
       <MastheadTitle>{t("overview.title")}</MastheadTitle>
+      {asking !== undefined && <SenderQuestion state={asking} t={t} />}
       {view !== undefined && copy !== undefined && (
         <>
           <MastheadSay pochi={<PochiPresence state={pochiOf(view)} size="sm" />} lead={copy.detail}>

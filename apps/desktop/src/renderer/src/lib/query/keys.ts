@@ -20,6 +20,7 @@ export const queryKeys = {
   topicCounts: (accountIds: readonly string[]) => ["mailbox", "topics", accountIds] as const,
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   overviewMailbox: (accountId?: string) => ["overview", "mailbox", accountId ?? "all"] as const,
+  overviewAsk: (accountId?: string) => ["overview", "ask", accountId ?? "all"] as const,
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   activity: (accountId?: string, show?: string) =>
     ["activity", accountId ?? "all", show ?? "all"] as const,

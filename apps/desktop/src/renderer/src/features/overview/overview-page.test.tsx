@@ -134,6 +134,7 @@ type Fixtures = {
   failMailbox?: boolean;
   sections?: Sections | "loading" | "failing";
   documents?: "loading" | "failing";
+  question?: NonNullable<OutputOf<"overview.ask">>;
 };
 
 const setup = (
@@ -161,6 +162,10 @@ const setup = (
       unsubscribed: 3,
     },
     weekAsked: 0,
+    question: initial.question ?? null,
+    pressed: [] as string[],
+    kept: [] as string[],
+    undone: [] as string[],
     history: true,
     failActivity: false,
     jobs: initial.jobs ?? [],
@@ -265,6 +270,22 @@ const setup = (
       },
       "mailbox.unclassified": () => state.unclassified,
       "mailbox.topics": () => [],
+      "overview.ask": () => state.question,
+      "cleanup.acceptSender": ({ senderHash }) => {
+        state.pressed.push(senderHash);
+        state.question = null;
+        return { status: "unsubscribed" as const, emails: 25, batchId: "batch_1" };
+      },
+      "cleanup.keep": ({ messageIds }) => {
+        state.kept.push(...messageIds);
+        state.question = null;
+        return { kept: 1 };
+      },
+      "cleanup.undo": (input) => {
+        state.undone.push("batchId" in input ? input.batchId : input.actionId);
+        const none = { undone: 1, alreadyUndone: 0, irreversible: 0, notApplied: 0, failed: 0 };
+        return { ...none, emailsUndone: 25, emailsRemaining: 0 };
+      },
       "overview.week": () => {
         state.weekAsked++;
         return state.week;
@@ -1067,5 +1088,46 @@ describe("the v5 Overview", () => {
     expect(pochi?.querySelector('[class*="animate-"]')).toBeNull();
     await user.click(voice().getByRole("button", { name: "Resume" }));
     await waitFor(() => expect(state.resumed).toEqual(["j1"]));
+  });
+});
+
+// Guards: an archive or unsubscribe sent without a press, or a press that does not say what it did or cannot be undone.
+describe("Pochi's question", () => {
+  const question = {
+    accountId: "a1",
+    senderHash: "hash",
+    domain: "sunday.example",
+    messageId: "m-1",
+    emails: 25,
+    canUnsubscribe: true,
+  };
+
+  it("asks, acts only on the press, then says what it did and undoes the archive", async () => {
+    const state = setup({ overviews: { all: sorted }, question });
+    const user = userEvent.setup();
+    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25" });
+    expect(voice().getByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(state.pressed).toEqual([]);
+
+    await user.click(press);
+
+    await screen.findByText("Unsubscribed from sunday.example");
+    expect(state.pressed).toEqual(["hash"]);
+    await user.click(screen.getByRole("button", { name: "Undo archive" }));
+    await waitFor(() => expect(state.undone).toEqual(["batch_1"]));
+  });
+
+  it("offers archiving only without a way to unsubscribe, and Keep moves nothing", async () => {
+    const state = setup({
+      overviews: { all: sorted },
+      question: { ...question, canUnsubscribe: false },
+    });
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Archive 25 and new ones" });
+
+    await user.click(screen.getByRole("button", { name: "Keep" }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Keep" })).toBeNull());
+    expect([state.kept, state.pressed]).toEqual([["m-1"], []]);
   });
 });

@@ -28,6 +28,7 @@ import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
 import { wireAcceptedSenders } from "./cleanup/run-accepted-senders.ts";
+import { createSenderQuestionProcedures } from "./cleanup/sender-question.ts";
 import { wireCleanup } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
 import { yieldBetweenPages } from "./common/yield-between-pages.ts";
@@ -185,6 +186,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
         flush,
       }),
+      ...createSenderQuestionProcedures({ ...applying, settings, flush }),
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),
