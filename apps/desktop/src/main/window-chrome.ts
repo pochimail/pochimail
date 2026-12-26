@@ -29,7 +29,7 @@ export const windowChromeOptions = (
       }
     : { titleBarStyle: "hidden", titleBarOverlay: titleBarOverlay(theme) };
 
-export type WindowChromeDeps = {
+type WindowChromeDeps = {
   ipc: { handle: IpcHandle };
   isAppUrl: (url: string) => boolean;
   platform: NodeJS.Platform;

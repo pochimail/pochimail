@@ -5,7 +5,7 @@ import { ok } from "@pochimail/kernel/result";
 import type { Topic } from "../model/topic.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface TopicCount {
+interface TopicCount {
   readonly id: Topic["id"];
   readonly name: string;
   readonly count: number;

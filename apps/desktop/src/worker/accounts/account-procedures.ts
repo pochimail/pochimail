@@ -19,7 +19,7 @@ import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 
-export interface AccountProcedureDeps {
+interface AccountProcedureDeps {
   readonly workspaceId: WorkspaceId;
   readonly uow: AccountsUnitOfWork;
   readonly connectAccount: ConnectAccount;

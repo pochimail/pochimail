@@ -5,7 +5,7 @@ import type { AiError, LlmProvider, LlmRequest } from "./classifier.ts";
 
 export type JsonLlmError = AiError | AiInvalidOutput;
 
-export interface JsonLlmRequest<T> extends LlmRequest {
+interface JsonLlmRequest<T> extends LlmRequest {
   readonly schema: z.ZodType<T>;
 }
 

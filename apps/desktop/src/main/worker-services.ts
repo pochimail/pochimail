@@ -8,7 +8,7 @@ type WorkerPort = Parameters<typeof showWorkerNotifications>[0]["worker"] &
   Parameters<typeof bridgePowerToWorker>[1] &
   Parameters<typeof bridgeWindowActivityToWorker>[1];
 
-export interface WorkerServicesDeps {
+interface WorkerServicesDeps {
   readonly power: PowerSource;
   readonly createNotification: (content: {
     title: string;

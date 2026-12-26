@@ -6,7 +6,7 @@ import type { DerivedMessage } from "../model/derived.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { ACCOUNT_1, makeDerived, WS_A, WS_B } from "./samples.ts";
 
-export interface DerivedHarness {
+interface DerivedHarness {
   readonly uow: ClassificationUnitOfWork;
 }
 
@@ -18,7 +18,7 @@ async function save(h: DerivedHarness, ...rows: DerivedMessage[]) {
   expect(r.ok).toBe(true);
 }
 
-export const derivedChecks: readonly Check<DerivedHarness>[] = [
+const derivedChecks: readonly Check<DerivedHarness>[] = [
   check(
     "a decision keeps its reason, confidence, version and template hash across a round trip (guards a UI that cannot explain a decision)",
     async (h) => {

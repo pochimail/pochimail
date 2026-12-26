@@ -8,7 +8,7 @@ export const trayImageFile = (platform: NodeJS.Platform, dark: boolean): string 
 
 type TrayLike = Pick<Tray, "setImage" | "setToolTip" | "setContextMenu" | "destroy">;
 
-export type TrayDeps = {
+type TrayDeps = {
   readonly platform: NodeJS.Platform;
   readonly imagesDir: string;
   readonly theme: {

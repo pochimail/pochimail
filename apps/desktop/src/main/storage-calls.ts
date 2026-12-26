@@ -2,7 +2,7 @@ import { storageChannels } from "#shared/storage-calls.ts";
 import { type IpcHandle, onlyFromAppPage } from "./ipc-guard.ts";
 import type { StorageGate } from "./storage-gate.ts";
 
-export type StorageCallDeps = {
+type StorageCallDeps = {
   ipc: { handle: IpcHandle };
   gate: StorageGate;
   isAppUrl: (url: string) => boolean;

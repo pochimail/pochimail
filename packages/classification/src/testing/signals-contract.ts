@@ -12,7 +12,7 @@ const person = (h: SignalsHarness, days: number, from = "alice@example.com") =>
     message: { from, receivedAt: ago(h, days * DAY) },
   }) as const;
 
-export const signalsChecks: readonly Check<SignalsHarness>[] = [
+const signalsChecks: readonly Check<SignalsHarness>[] = [
   check(
     "needs-reply fires for a recent person's message and not for your own, automated mail or an old thread (guards a reply nag)",
     async (h) => {

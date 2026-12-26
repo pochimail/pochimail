@@ -14,7 +14,7 @@ import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 
 const DAY_MS = 86_400_000;
 
-export interface SignalRefresh {
+interface SignalRefresh {
   refresh(accountId: AccountId): Promise<boolean>;
   idle(): Promise<void>;
   stop(): Promise<void>;

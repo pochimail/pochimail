@@ -10,7 +10,7 @@ const storageChoiceSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("unprotected") }),
   passphraseChoiceSchema,
 ]);
-export type StorageChoice = z.infer<typeof storageChoiceSchema>;
+type StorageChoice = z.infer<typeof storageChoiceSchema>;
 
 const KEY_HEX = /^[0-9a-f]{64}$/i;
 

@@ -21,7 +21,7 @@ export interface MessageSource extends UnclassifiedSource {
   ): AsyncResult<Readonly<Record<string, number>>, StorageError>;
 }
 
-export interface UnclassifiedSource {
+interface UnclassifiedSource {
   listUnclassified(
     ws: WorkspaceId,
     accountId: AccountId,

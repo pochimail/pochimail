@@ -11,23 +11,23 @@ import { confidenceSchema } from "../model/scores.ts";
 import type { AiError, Classification, Classifier } from "../ports/classifier.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface ClassifyBatchDeps {
+interface ClassifyBatchDeps {
   readonly uow: ClassificationUnitOfWork;
   readonly classifier: Classifier;
   readonly clock: Clock;
 }
 
-export interface ClassifyBatchRequest {
+interface ClassifyBatchRequest {
   readonly workspaceId: WorkspaceId;
   readonly messageIds: readonly MessageId[];
 }
 
-export interface ClassifyBatchReport {
+interface ClassifyBatchReport {
   readonly classified: number;
   readonly unclassified: readonly MessageId[];
 }
 
-export type ClassifyBatchError = AiError | StorageError | NotFound | Cancelled;
+type ClassifyBatchError = AiError | StorageError | NotFound | Cancelled;
 
 export class ClassifyBatch {
   constructor(private readonly deps: ClassifyBatchDeps) {}

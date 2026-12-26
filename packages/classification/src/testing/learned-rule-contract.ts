@@ -21,7 +21,7 @@ const OTHER = "acc-2" as AccountId;
 const list = async (repo: LearnedRuleRepository, ...hashes: string[]) =>
   unwrap(await repo.listForSenders(WS_A, ACCOUNT_1, hashes));
 
-export const learnedRuleChecks: readonly Check<LearnedRuleRepository>[] = [
+const learnedRuleChecks: readonly Check<LearnedRuleRepository>[] = [
   check(
     "two corrections on one sender leave one rule and the later wins (guards a stale rule deciding the next mail)",
     async (repo) => {

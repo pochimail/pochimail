@@ -10,7 +10,7 @@ export interface HostProcess {
   kill(): void;
 }
 
-export interface ModelHostSupervisorOptions {
+interface ModelHostSupervisorOptions {
   fork: () => HostProcess;
   worker: { postMessage: (message: unknown, transfer: MessagePortMain[]) => void };
   createChannel: () => Pick<MessageChannelMain, "port1" | "port2">;
@@ -23,7 +23,7 @@ export interface ModelHostSupervisorOptions {
   maxConsecutiveFailures?: number;
 }
 
-export interface ModelHostSupervisor {
+interface ModelHostSupervisor {
   stop(): void;
 }
 

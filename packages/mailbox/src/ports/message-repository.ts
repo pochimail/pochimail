@@ -27,7 +27,7 @@ export interface MessageReader {
     accountIds: readonly AccountId[],
   ): AsyncResult<Readonly<Record<string, number>>, StorageError>;
 }
-export interface MessageWriter {
+interface MessageWriter {
   upsertMany(
     messages: readonly IncomingMessage[],
     signal?: CancelSignal,

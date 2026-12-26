@@ -23,7 +23,7 @@ async function suspiciousIds(h: SignalsHarness, ids: number[]): Promise<number[]
   return ids.filter((n) => found.some((f) => f.messageId === idOf(n)));
 }
 
-export const signalsSafetyChecks: readonly Check<SignalsHarness>[] = [
+const signalsSafetyChecks: readonly Check<SignalsHarness>[] = [
   check(
     "an unsure classifier still raises needs-reply at reduced confidence, a sure one does not (guards an unsure email left unprotected, ADR 0012)",
     async (h) => {

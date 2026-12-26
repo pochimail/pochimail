@@ -39,7 +39,7 @@ type State =
   | { kind: "locked"; choice: PassphraseChoice }
   | { kind: "settled"; key: DatabaseKey; passphrase?: true };
 
-export type StorageGateOptions = {
+type StorageGateOptions = {
   vault: KeyVault;
   platform: NodeJS.Platform;
   directory: string;

@@ -2,7 +2,7 @@ import { t } from "@pochimail/ui/i18n/format.ts";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import type { MenuItemConstructorOptions } from "electron";
 
-export type AppMenuDeps = {
+type AppMenuDeps = {
   readonly platform: NodeJS.Platform;
   readonly locale: UserLocale;
   readonly packaged: boolean;

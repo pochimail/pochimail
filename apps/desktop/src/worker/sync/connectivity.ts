@@ -5,12 +5,12 @@ import type { EventOf } from "#shared/ipc/contract.ts";
 
 const RETRY_MS = 30_000;
 
-export interface Connectivity {
+interface Connectivity {
   offline(): void;
   online(): void;
 }
 
-export function createConnectivity(deps: {
+function createConnectivity(deps: {
   readonly emit: (event: EventOf<"app.events">) => void;
   readonly replay: () => Promise<
     { readonly settled: number; readonly deferred: number } | undefined

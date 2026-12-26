@@ -1,4 +1,4 @@
-export interface SingleInstanceApp {
+interface SingleInstanceApp {
   requestSingleInstanceLock(): boolean;
   quit(): void;
   on(event: "second-instance", listener: () => void): unknown;

@@ -6,7 +6,7 @@ import type { StoredSignal } from "../model/signal.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { WS_A, WS_B } from "./samples.ts";
 
-export interface SignalHarness {
+interface SignalHarness {
   readonly uow: ClassificationUnitOfWork;
 }
 
@@ -31,7 +31,7 @@ async function replace(h: SignalHarness, scope: number[], ...rows: StoredSignal[
   expect(r.ok).toBe(true);
 }
 
-export const signalRepositoryChecks: readonly Check<SignalHarness>[] = [
+const signalRepositoryChecks: readonly Check<SignalHarness>[] = [
   check(
     "signals round-trip sorted by message then kind, and saving twice leaves one row per message and kind (guards duplicate signal rows on re-detection)",
     async (h) => {

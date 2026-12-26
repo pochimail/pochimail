@@ -6,13 +6,13 @@ import type { SuspiciousFlag } from "../model/suspicious-flag.ts";
 import { suspiciousRules } from "../policies/suspicious-rules.ts";
 import type { SignalFactsSource } from "../ports/message-source.ts";
 
-export interface EvaluateSuspiciousRequest {
+interface EvaluateSuspiciousRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
   readonly messageIds: readonly MessageId[];
 }
 
-export interface SuspiciousFinding {
+interface SuspiciousFinding {
   readonly messageId: MessageId;
   readonly flag: SuspiciousFlag;
 }

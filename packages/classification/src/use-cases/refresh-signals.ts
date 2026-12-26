@@ -12,7 +12,7 @@ import { EvaluateSignals } from "./evaluate-signals.ts";
 
 const PAGE = 500;
 
-export interface RefreshSignalsRequest {
+interface RefreshSignalsRequest {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
 }

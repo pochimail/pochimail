@@ -9,13 +9,13 @@ import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 import { LEARNED_VERSION } from "../rules/learned-layer.ts";
 import type { RecordCorrection } from "./record-correction.ts";
 
-export interface MoveToTypeDeps {
+interface MoveToTypeDeps {
   readonly uow: ClassificationUnitOfWork;
   readonly correction: RecordCorrection;
   readonly clock: Clock;
 }
 
-export interface MoveToTypeResult {
+interface MoveToTypeResult {
   readonly previous: EmailType | undefined;
 }
 

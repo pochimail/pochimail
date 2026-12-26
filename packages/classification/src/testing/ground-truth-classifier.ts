@@ -5,7 +5,7 @@ import { AiUnavailable } from "../errors.ts";
 import type { EmailType } from "../model/email-type.ts";
 import type { AiError, Classification, Classifier } from "../ports/classifier.ts";
 
-export interface GroundTruthClassifier extends Classifier {
+interface GroundTruthClassifier extends Classifier {
   readonly faults: Faults<AiError>;
   makeUnavailable(): void;
 }

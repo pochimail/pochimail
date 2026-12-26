@@ -3,7 +3,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import { type AppSettings, DEFAULT_APP_SETTINGS, type SettingsStore } from "#shared/settings.ts";
 
-export interface InMemorySettingsStore extends SettingsStore {
+interface InMemorySettingsStore extends SettingsStore {
   readonly faults: Faults<StorageError>;
 }
 

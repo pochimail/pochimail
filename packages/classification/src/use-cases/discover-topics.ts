@@ -10,23 +10,23 @@ import type { AiError } from "../ports/classifier.ts";
 import type { TopicDiscoverer, TopicProposal } from "../ports/topic-discoverer.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 
-export interface DiscoverTopicsDeps {
+interface DiscoverTopicsDeps {
   readonly uow: ClassificationUnitOfWork;
   readonly discoverer: TopicDiscoverer;
   readonly ids: IdGenerator;
 }
 
-export interface DiscoverTopicsRequest {
+interface DiscoverTopicsRequest {
   readonly workspaceId: WorkspaceId;
   readonly messageIds: readonly MessageId[];
 }
 
-export interface DiscoverTopicsReport {
+interface DiscoverTopicsReport {
   readonly topics: readonly Topic[];
   readonly assigned: number;
 }
 
-export type DiscoverTopicsError = AiError | StorageError | NotFound | Cancelled;
+type DiscoverTopicsError = AiError | StorageError | NotFound | Cancelled;
 
 const keyOf = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 

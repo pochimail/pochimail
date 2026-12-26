@@ -13,7 +13,7 @@ const cancelled = (r: { ok: boolean; error?: { code: string } }) => {
   expect(r.error?.code).toBe("operation.cancelled");
 };
 
-export const classifierChecks: readonly Check<Classifier>[] = [
+const classifierChecks: readonly Check<Classifier>[] = [
   check(
     "returns one valid classification per message, in order (guards misaligned or invalid results)",
     async (c) => {
@@ -39,7 +39,7 @@ export const classifierChecks: readonly Check<Classifier>[] = [
   ),
 ];
 
-export const embedderChecks: readonly Check<Embedder>[] = [
+const embedderChecks: readonly Check<Embedder>[] = [
   check(
     "returns one vector of `dimensions` per text (guards vectors the index cannot store)",
     async (e) => {
@@ -64,7 +64,7 @@ export const embedderChecks: readonly Check<Embedder>[] = [
   }),
 ];
 
-export const llmProviderChecks: readonly Check<LlmProvider>[] = [
+const llmProviderChecks: readonly Check<LlmProvider>[] = [
   check("complete returns text (guards an empty or non-string answer)", async (llm) => {
     const text = unwrap(await llm.complete({ prompt: "Say hi", maxTokens: 8 }, live()));
     expect(typeof text).toBe("string");
@@ -79,10 +79,10 @@ export const llmProviderChecks: readonly Check<LlmProvider>[] = [
 
 const yesNo = z.object({ answer: z.enum(["yes", "no"]) });
 
-export const JSON_CONTRACT_PROMPT =
+const JSON_CONTRACT_PROMPT =
   'Is the sky blue? Answer with JSON: {"answer":"yes"} or {"answer":"no"}.';
 
-export const jsonLlmProviderChecks: readonly Check<JsonLlmProvider>[] = [
+const jsonLlmProviderChecks: readonly Check<JsonLlmProvider>[] = [
   check("completeJson returns a value the schema accepts (guards unparsed output)", async (llm) => {
     const out = unwrap(
       await llm.completeJson({ prompt: JSON_CONTRACT_PROMPT, schema: yesNo }, live()),
@@ -106,7 +106,7 @@ export const jsonLlmProviderChecks: readonly Check<JsonLlmProvider>[] = [
   ),
 ];
 
-export const topicDiscovererChecks: readonly Check<TopicDiscoverer>[] = [
+const topicDiscovererChecks: readonly Check<TopicDiscoverer>[] = [
   check(
     "proposes named topics over the given messages only, and the same answer twice (guards a drifting or invented topic)",
     async (d) => {
