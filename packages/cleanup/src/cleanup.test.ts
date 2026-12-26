@@ -12,6 +12,7 @@ import { suggestionsContract } from "./testing/suggestions-contract.ts";
 import { GetOverview } from "./use-cases/get-overview.ts";
 import { KeepSender } from "./use-cases/keep-sender.ts";
 import { ProposeSuggestions } from "./use-cases/propose-suggestions.ts";
+import { UnkeepSender } from "./use-cases/unkeep-sender.ts";
 
 const fakeClock = () => {
   let at = Date.parse("2026-01-01T00:00:00.000Z");
@@ -122,6 +123,24 @@ describe("Keep", () => {
     const propose = new ProposeSuggestions({ uow: cleanup.uow, clock });
     const made = unwrap(await propose.execute({ workspaceId: WS_A, accountId: ACCOUNT_1 }, live()));
     expect(made).toEqual([]);
+  });
+});
+
+describe("removing Keep", () => {
+  // Guards: a sender with no domain that stays kept, or losing another sender's Keep with it.
+  it("removes it from a sender named by its hash and from no other", async () => {
+    const cleanup = createInMemoryCleanup();
+    const keep = new KeepSender({ uow: cleanup.uow, clock: fakeClock() });
+    const [gone, stays] = ["gone@example.com", "stays@example.com"].map((from) =>
+      fakeSenderHash(ACCOUNT_1, from),
+    );
+    for (const hash of [gone, stays]) unwrap(await keep.execute(WS_A, ACCOUNT_1, hash ?? ""));
+
+    unwrap(await new UnkeepSender({ uow: cleanup.uow }).execute(WS_A, ACCOUNT_1, `s:${gone}`));
+
+    const kept = async (hash = "") =>
+      unwrap(await cleanup.uow.reads.keepRules.list(WS_A, ACCOUNT_1, hash)).length;
+    expect([await kept(gone), await kept(stays)]).toEqual([0, 1]);
   });
 });
 
