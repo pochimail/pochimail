@@ -3,6 +3,8 @@
 Direct download only: GitHub Releases, no app store. **v1 ships unsigned on every OS.** The workflow already carries the signing steps; they run only when an OS's secrets exist, so turning signing on later means adding secrets, not code.
 
 ## Cut a release
+Open an issue from the [Release checklist](../.github/ISSUE_TEMPLATE/release.md) and tick it as you go.
+
 First, once: move the jobs of `macos.yml` back into `ci.yml`, then add `check (macos-latest)` back to the required checks of `main`.
 
 1. Tag the tip of `main` `vX.Y.Z` (plain version, no suffix) and push the tag; a tag on an older commit is refused. Workflow `release.yml` builds on macOS, Windows and Linux, runs the packaging smoke, installs and launches each installer, and drafts a GitHub Release.

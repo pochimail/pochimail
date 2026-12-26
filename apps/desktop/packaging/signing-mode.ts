@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { z } from "zod";
+import { signingRecordOf } from "./release-assets.ts";
 
 export type SigningMode = "signed" | "unsigned" | "invalid";
 export type SigningOs = "mac" | "windows";
@@ -33,9 +33,6 @@ export const signingStatus = (os: SigningOs, env: Env): SigningStatus => {
 
 export const signingFor = (os: SigningOs, env: Env): SigningStatus =>
   isReleaseBuild(env) ? signingStatus(os, env) : { mode: "unsigned", missing: [] };
-
-export const signingRecordOf = (releaseDir: string, os: SigningOs): string =>
-  join(releaseDir, `signing-${os}.txt`);
 
 export const recordedSigningMode = (releaseDir: string, os: SigningOs, env: Env): SigningMode =>
   isReleaseBuild(env)

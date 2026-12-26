@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -31,6 +32,15 @@ describe("release assembly", () => {
     });
   });
 
+  // Guards: the publish job, which installs no dependencies, failing on a package import.
+  it("finalizes a release with nothing installed", () => {
+    const scripts = releaseDir([]);
+    cpSync(import.meta.dirname, scripts, { recursive: true });
+    const dir = releaseDir(allReleaseAssets());
+    execFileSync(process.execPath, [join(scripts, "finalize-release.ts"), dir, "1.2.3"]);
+    expect(readFileSync(join(dir, "SHA256SUMS"), "utf8")).toContain("Pochimail-win-x64.exe");
+  });
+
   it("refuses to assemble when an installer is missing", () => {
     const dir = releaseDir(allReleaseAssets().slice(1));
     expect(() => assembleRelease(dir, "1.2.3")).toThrow(/missing/i);
@@ -43,11 +53,13 @@ describe("release assembly", () => {
       expect(() => versionFromTag(tag)).toThrow();
   });
 
-  // Guards: release notes that hide that a build is unsigned.
+  // Guards: release notes that hide that a build is unsigned, or leave the user unable to open it.
   it("states which installers are unsigned", () => {
     const notes = releaseNotes("1.0.0", { mac: "unsigned", windows: "signed" });
     expect(notes).toContain("not code-signed");
     expect(notes).toContain("Pochimail-mac-universal.dmg");
     expect(notes).not.toContain("Pochimail-win-x64.exe");
+    expect(notes).toContain("Open Anyway");
+    expect(notes).not.toContain("Run anyway");
   });
 });

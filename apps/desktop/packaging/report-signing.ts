@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { signingFor, signingLine, signingRecordOf } from "./signing-mode.ts";
+import { signingRecordOf } from "./release-assets.ts";
+import { signingFor, signingLine } from "./signing-mode.ts";
 
 const os = process.argv[2];
 if (os !== "mac" && os !== "windows" && os !== "linux")
