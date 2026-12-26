@@ -53,17 +53,37 @@ const DIALOGS: readonly (readonly [route: string, opener: (page: Page) => Locato
     (page) =>
       page.getByRole("button", { name: new RegExp(`^${copy("accounts.remove")}:`, "u") }).first(),
   ],
+  ["settings", (page) => page.getByRole("button", { name: copy("erase.open") })],
 ];
+
+async function auditDialog(page: Page, where: string, opener: Locator) {
+  await opener.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectAccessible(page, where, POPUP);
+  await expectKeyboardFocus(page, where);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+async function auditToast(page: Page, open: (route: string) => Promise<void>) {
+  await open("/settings");
+  await page
+    .getByRole("button", { name: new RegExp(`^${copy("accounts.remove")}:`, "u") })
+    .first()
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: copy("accounts.remove.confirm") })
+    .click();
+  const region = page.getByRole("region", { name: copy("settings.notifications") });
+  await expect(region.and(page.locator('[aria-live="polite"]')).locator("li")).toBeVisible();
+  await expectAccessible(page, "toast", "[data-sonner-toaster]");
+}
 
 async function auditDialogsAndPanels(page: Page, open: (route: string) => Promise<void>) {
   for (const [route, opener] of DIALOGS) {
     await open(`/${route}`);
-    await opener(page).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expectAccessible(page, `${route}, dialog`, POPUP);
-    await expectKeyboardFocus(page, `${route}, dialog`);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await auditDialog(page, `${route}, dialog`, opener(page));
   }
   await open("/type/newsletter");
   await settledSection(page);
@@ -128,6 +148,20 @@ for (const colorScheme of COLOR_SCHEMES) {
       await open("/overview");
       await waitForScan(page);
       await audit(page, "narrow window");
+      await auditToast(page, open);
+      expect(problems).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+
+  // Guards: a hide-pictures dialog that fails WCAG AA or the keyboard.
+  test(`hide pictures dialog is accessible, ${colorScheme}`, async () => {
+    const { page, open, close, problems } = await launchApp({ documents: 1000, colorScheme });
+    try {
+      await open("/documents?kind=other");
+      const hide = page.getByRole("button", { name: /^Hide [\d,]+ small pictures?$/u });
+      await auditDialog(page, "hide pictures dialog", hide);
       expect(problems).toEqual([]);
     } finally {
       await close();

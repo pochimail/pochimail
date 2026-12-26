@@ -31,6 +31,7 @@ function useToastLift(): React.RefCallback<HTMLElement> {
 }
 
 function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
+  const t = useT();
   return (
     <Sonner
       data-slot="toaster"
@@ -38,8 +39,10 @@ function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
       position="bottom-center"
       offset={{ bottom: LIFTED }}
       mobileOffset={{ bottom: LIFTED }}
+      containerAriaLabel={t("settings.notifications")}
       className={cn("toaster group dark", className)}
       toastOptions={{
+        closeButtonAriaLabel: t("action.close"),
         classNames: {
           toast: "inset-x-0 mx-auto w-fit! max-w-full whitespace-nowrap",
           content: "min-w-0",
