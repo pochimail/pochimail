@@ -14,6 +14,13 @@ export const accountsQuery = (client: RpcClient) =>
     queryFn: () => client.call("accounts.list"),
   });
 
+export const providersQuery = (client: RpcClient) =>
+  queryOptions({
+    queryKey: queryKeys.providers(),
+    queryFn: () => client.call("accounts.providers"),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 const mentions = (key: readonly unknown[], accountId: string): boolean =>
   JSON.stringify(key).includes(JSON.stringify(accountId));
 

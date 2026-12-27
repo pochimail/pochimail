@@ -35,6 +35,10 @@ const queries = {
       )
       .max(100),
   },
+  "accounts.providers": {
+    input: z.undefined(),
+    output: z.object({ outlook: z.boolean() }),
+  },
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
@@ -100,7 +104,7 @@ const mutations = {
   ...reviewMutations,
   ...documentsMutations,
   "accounts.connect": {
-    input: z.object({ provider: z.literal("google") }),
+    input: z.object({ provider: z.enum(["google", "microsoft"]) }),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("connected"), accountId }),
       z.object({ status: z.literal("already-connected"), accountId }),

@@ -8,6 +8,10 @@ import {
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { providersQuery } from "#renderer/lib/query/account-queries.ts";
+import type { Provider } from "#renderer/lib/use-connect-account.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import gmailLogo from "./gmail.svg";
 import outlookLogo from "./outlook.svg";
 
@@ -19,7 +23,7 @@ const BRAND = { gmail: "Gmail", outlook: "Outlook" } as const;
 const half = "h-12 focus-visible:relative focus-visible:z-10";
 const option = "h-11 gap-3 rounded-lg px-3";
 
-export const ConnectGmailButton = ({ onStart }: { onStart: () => void }) => {
+const ConnectGmailButton = ({ onStart }: { onStart: () => void }) => {
   const t = useT();
   return (
     <div className="flex justify-center">
@@ -62,7 +66,7 @@ export const ConnectGmailButton = ({ onStart }: { onStart: () => void }) => {
   );
 };
 
-export const RetryButton = ({ onRetry }: { onRetry: () => void }) => {
+const RetryButton = ({ onRetry }: { onRetry: () => void }) => {
   const t = useT();
   return (
     <Button size="lg" className="min-w-56 justify-self-center gap-2.5" onClick={onRetry}>
@@ -72,10 +76,51 @@ export const RetryButton = ({ onRetry }: { onRetry: () => void }) => {
   );
 };
 
+const LOGOS: Record<Provider, string> = { google: gmailLogo, microsoft: outlookLogo };
+const ROWS = [
+  { provider: "google", label: "connect.continueGmail" },
+  { provider: "microsoft", label: "connect.continueOutlook" },
+] as const;
+
+/** One row per provider when Outlook is set up; the Gmail button alone otherwise. */
+export const ConnectChoices = ({
+  failed,
+  onStart,
+}: {
+  failed: boolean;
+  onStart: (provider: Provider) => void;
+}) => {
+  const t = useT();
+  const providers = useQuery(providersQuery(useWorkerClient()));
+  if (providers.data?.outlook !== true) {
+    const google = () => onStart("google");
+    return failed ? <RetryButton onRetry={google} /> : <ConnectGmailButton onStart={google} />;
+  }
+  return (
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-2.5">
+      {ROWS.map(({ provider, label }) => (
+        <Button
+          key={provider}
+          variant="secondary"
+          size="lg"
+          className="h-13 w-full gap-3 rounded-xl px-4.5"
+          onClick={() => onStart(provider)}
+        >
+          <ProviderLogo src={LOGOS[provider]} />
+          <span className="flex-1 text-left">{t(label)}</span>
+          <Icon name="down" className="-rotate-90 text-muted-foreground" />
+        </Button>
+      ))}
+    </div>
+  );
+};
+
 export const WaitingState = ({
+  provider,
   onCancel,
   disabled,
 }: {
+  provider: Provider;
   onCancel: () => void;
   disabled: boolean;
 }) => {
@@ -83,7 +128,7 @@ export const WaitingState = ({
   return (
     <div className="flex w-full flex-col items-center gap-4">
       <div className="flex min-h-13 w-full items-center gap-3 rounded-xl bg-card px-4.5 text-body font-medium outline-2 outline-primary">
-        <ProviderLogo src={gmailLogo} />
+        <ProviderLogo src={LOGOS[provider]} />
         <span className="min-w-0 flex-1 text-left">{t("connect.waiting")}</span>
         <Button variant="ghost" size="sm" disabled={disabled} onClick={onCancel}>
           {t("connect.cancel")}

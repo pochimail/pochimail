@@ -12,6 +12,7 @@ export interface FakeGraphMessage {
   readonly snippet: string;
   readonly hasListUnsubscribe: boolean;
   readonly opened: boolean;
+  readonly hasAttachments?: boolean;
 }
 
 export interface GraphRequest {
@@ -65,6 +66,7 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     conversationId: s.message.threadId,
     receivedDateTime: s.message.receivedAt,
     isRead: s.opened,
+    hasAttachments: s.message.hasAttachments ?? false,
     subject: s.message.subject,
     from: recipient(s.message.from, s.senderName),
     toRecipients: s.message.to.map((a) => recipient(a)),

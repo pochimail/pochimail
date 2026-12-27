@@ -25,6 +25,7 @@ const harness = (
   throwFirst = false,
   initialEntries = ["/connect"],
   reconnect = false,
+  outlook = false,
 ) => {
   let release: (() => void) | undefined;
   const { port1, port2 } = new MessageChannel();
@@ -32,6 +33,7 @@ const harness = (
   port2.start();
   let connects = 0;
   let lists = 0;
+  const chosen: string[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({
@@ -50,10 +52,12 @@ const harness = (
           displayName: "a@example.test",
         }));
       },
+      "accounts.providers": () => ({ outlook }),
       "accounts.cancelConnect": () => {
         release?.();
       },
-      "accounts.connect": async () => {
+      "accounts.connect": async ({ provider }) => {
+        chosen.push(provider);
         connects += 1;
         if (throwFirst && connects === 1) throw new Error("ipc failed");
         if (hang && (hang === "always" || connects === 1))
@@ -102,7 +106,7 @@ const harness = (
     { initialEntries },
   );
   render(<App workerClient={client} router={router} />);
-  return { router, connects: () => connects };
+  return { router, connects: () => connects, chosen };
 };
 
 const findGmail = () => screen.findByRole("button", { name: "Connect Gmail" });
@@ -137,6 +141,16 @@ describe("Connect screen", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).toBe(arrow);
     expect(h.connects()).toBe(0);
+  });
+
+  // Guards: a build set up for Outlook that hides it, signs in with the wrong provider, or blames Google for it.
+  it("offers both providers when Outlook is set up, and speaks of Microsoft when it fails", async () => {
+    const failed = { status: "failed", reason: "provider-failed" } as const;
+    const h = harness([failed], 0, false, false, false, ["/connect"], false, true);
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Outlook" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
+    expect(h.chosen).toEqual(["microsoft"]);
+    expect(screen.getByRole("button", { name: "Continue with Gmail" })).toBeTruthy();
   });
 
   it("a first account goes to Setup and leaves nothing to go back to", async () => {

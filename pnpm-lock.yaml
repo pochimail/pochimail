@@ -300,6 +300,9 @@ importers:
       '@pochimail/gmail':
         specifier: workspace:*
         version: link:../../packages/gmail
+      '@pochimail/graph':
+        specifier: workspace:*
+        version: link:../../packages/graph
       '@pochimail/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel

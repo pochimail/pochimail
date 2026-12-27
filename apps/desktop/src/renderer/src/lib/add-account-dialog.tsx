@@ -13,7 +13,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
-import { ConnectGmailButton, RetryButton, WaitingState } from "#renderer/lib/connect-choices.tsx";
+import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
 import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 
@@ -118,18 +118,19 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
           </Notice>
         )}
         {connect.waiting && (
-          <WaitingState onCancel={connect.cancel} disabled={connect.cancelling} />
+          <WaitingState
+            provider={connect.provider}
+            onCancel={connect.cancel}
+            disabled={connect.cancelling}
+          />
         )}
         {connect.problem !== undefined && (
-          <>
-            <Notice>
-              <span className="min-w-0 flex-1">{t(problemSays(connect.problem))}</span>
-            </Notice>
-            <RetryButton onRetry={connect.start} />
-          </>
+          <Notice>
+            <span className="min-w-0 flex-1">{t(problemSays(connect.problem))}</span>
+          </Notice>
         )}
-        {!connect.waiting && connect.problem === undefined && (
-          <ConnectGmailButton onStart={connect.start} />
+        {!connect.waiting && (
+          <ConnectChoices failed={connect.problem !== undefined} onStart={connect.start} />
         )}
         <ConnectedList t={t} />
       </DialogContent>

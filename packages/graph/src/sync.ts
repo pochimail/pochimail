@@ -12,7 +12,7 @@ import { type Identity, toIncoming } from "./mapping.ts";
 
 // Graph can only return all headers or none; only the unsubscribe ones are read.
 const MESSAGE_FIELDS =
-  "id,conversationId,receivedDateTime,isRead,from,toRecipients,internetMessageHeaders";
+  "id,conversationId,receivedDateTime,isRead,hasAttachments,from,toRecipients,internetMessageHeaders";
 
 export interface GraphSyncOptions {
   readonly pageSize?: number;

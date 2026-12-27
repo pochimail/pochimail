@@ -2,7 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ConnectGmailButton, RetryButton } from "#renderer/lib/connect-choices.tsx";
+import { ConnectChoices } from "#renderer/lib/connect-choices.tsx";
 import { GateActs, GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
 import { appStateQuery } from "#renderer/lib/query/account-queries.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
@@ -10,9 +10,6 @@ import { useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { gateOf, routeAfterConnect } from "./connect-view.ts";
-
-const StartAct = ({ failed, onStart }: { failed: boolean; onStart: () => void }) =>
-  failed ? <RetryButton onRetry={onStart} /> : <ConnectGmailButton onStart={onStart} />;
 
 export function ConnectPage() {
   const t = useT();
@@ -25,7 +22,7 @@ export function ConnectPage() {
     navigate({ to: routeAfterConnect(connected), replace: true }),
   );
   const { waiting, problem } = connect;
-  const gate = gateOf(waiting, problem, connect.outcome !== undefined);
+  const gate = gateOf(waiting, problem, connect.outcome !== undefined, connect.provider);
   return (
     <>
       <GateMasthead
@@ -54,7 +51,7 @@ export function ConnectPage() {
                 {t("connect.cancel")}
               </Button>
             ) : (
-              <StartAct failed={problem !== undefined} onStart={connect.start} />
+              <ConnectChoices failed={problem !== undefined} onStart={connect.start} />
             )}
           </div>
         </GateActs>

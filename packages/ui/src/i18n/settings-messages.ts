@@ -26,6 +26,10 @@ export const settingsMessages = {
       text: "Pochimail revokes its access and deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay.",
       params: ["device"],
     },
+    "erase.body.outlook": {
+      text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay. You can remove its Outlook access in your Microsoft account.",
+      params: ["device"],
+    },
     "erase.confirm": { text: "Erase everything", params: [] },
     "erase.cancel": { text: "Cancel", params: [] },
     "erase.unrevoked": {
@@ -70,6 +74,10 @@ export const settingsMessages = {
       text: "Pochimail révoque son accès, supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés.",
       params: ["device"],
     },
+    "erase.body.outlook": {
+      text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés. Vous pouvez retirer son accès à Outlook dans votre compte Microsoft.",
+      params: ["device"],
+    },
     "erase.confirm": { text: "Tout effacer", params: [] },
     "erase.cancel": { text: "Annuler", params: [] },
     "erase.unrevoked": {
@@ -109,6 +117,10 @@ export const settingsMessages = {
     "erase.title": { text: "この{device}のデータをすべて消去しますか？", params: ["device"] },
     "erase.body": {
       text: "Pochimailはアクセス権を取り消し、この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。",
+      params: ["device"],
+    },
+    "erase.body.outlook": {
+      text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。PochimailのOutlookへのアクセス権は、Microsoftアカウントで削除できます。",
       params: ["device"],
     },
     "erase.confirm": { text: "すべて消去", params: [] },

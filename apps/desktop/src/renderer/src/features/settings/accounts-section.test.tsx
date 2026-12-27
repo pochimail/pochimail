@@ -111,11 +111,22 @@ describe("Settings › Accounts", () => {
 
   it("says the provider may still list Pochimail when it could not be told (guards a false 'revoked')", async () => {
     setup([ANN, BOB], { status: "removed", remoteRevoked: false });
-    const dialog = await confirmRemoval("bob@example.test");
+    const dialog = await confirmRemoval("ann@example.test");
 
     await userEvent.click(dialog.getByRole("button", { name: "Remove account" }));
 
-    expect(await screen.findByText(/Outlook may still list Pochimail/)).toBeTruthy();
+    expect(await screen.findByText(/Gmail may still list Pochimail/)).toBeTruthy();
+  });
+
+  it("promises no revocation for an Outlook account, before or after (guards a false 'revoked')", async () => {
+    setup([ANN, BOB]);
+    const dialog = await confirmRemoval("bob@example.test");
+    expect(dialog.queryByText(/revokes/)).toBeNull();
+    expect(dialog.getByText(/remove its access in your Microsoft account/)).toBeTruthy();
+
+    await userEvent.click(dialog.getByRole("button", { name: "Remove account" }));
+
+    expect(await screen.findByText(/Microsoft may still list Pochimail/)).toBeTruthy();
   });
 
   it("a failed removal keeps the account and the dialog and says nothing changed (guards a row that vanishes while the data stays)", async () => {

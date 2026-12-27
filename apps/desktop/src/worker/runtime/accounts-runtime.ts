@@ -12,9 +12,10 @@ import { createSqliteLearnedRules } from "@pochimail/db/sqlite-learned-rules";
 import { createSqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import { createGmailProvider } from "@pochimail/gmail/provider";
+import { createGraphProvider } from "@pochimail/graph/provider";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
-import { unwrap } from "@pochimail/kernel/result";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createHttpClient, type Fetch } from "@pochimail/net/egress/http-client";
@@ -32,7 +33,6 @@ import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
-import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
@@ -44,9 +44,17 @@ import type { ModelsControl } from "#worker/models/model-host-client.ts";
 import { createSqliteSettingsStore } from "#worker/settings/sqlite-settings-store.ts";
 import type { WorkerStart } from "#worker/start.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
+import { fetchOutlookAddress } from "./outlook-address.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
 
 const LOCAL_WORKSPACE = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));
+
+const providerFetch =
+  (network: NonNullable<AccountsRuntimeOptions["network"]>): Fetch =>
+  (url, init) =>
+    network.graph !== undefined && new URL(url).host === "graph.microsoft.com"
+      ? network.graph.fetch(url, init)
+      : network.gmailFetch(url, init);
 
 export interface AccountsRuntimeOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -65,6 +73,7 @@ export interface AccountsRuntimeOptions {
     readonly oauthConfig: OAuthProviderConfig;
     readonly oauthFetch: FetchLike;
     readonly gmailFetch: Fetch;
+    readonly graph?: { readonly oauthConfig: OAuthProviderConfig; readonly fetch: Fetch };
   };
 }
 
@@ -85,13 +94,16 @@ export const createAccountsRuntime = (
   }
   const clock = options.clock ?? { now: () => new Date() };
   const { uow, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
-  const oauthConfig = options.network?.oauthConfig ?? oauthProviderConfig("google");
+  const oauthConfigs: Record<Account["provider"], OAuthProviderConfig> = {
+    gmail: options.network?.oauthConfig ?? oauthProviderConfig("google"),
+    graph: options.network?.graph?.oauthConfig ?? oauthProviderConfig("microsoft"),
+  };
   const oauthFetch = options.network?.oauthFetch ?? platformFetch;
 
   const http = createRateLimitedClient({
     inner: createHttpClient({
       allowlist: egressPolicy.create(),
-      ...(options.network === undefined ? {} : { fetch: options.network.gmailFetch }),
+      ...(options.network === undefined ? {} : { fetch: providerFetch(options.network) }),
     }),
     clock,
     random: Math.random,
@@ -101,10 +113,11 @@ export const createAccountsRuntime = (
   const tokensFor = (account: Account): OAuthTokenSource => {
     let source = tokenSources.get(account.id);
     if (source === undefined) {
-      const clientId = clientIdFrom(oauthConfig, options.env);
+      const config = oauthConfigs[account.provider];
+      const clientId = clientIdFrom(config, options.env);
       if (!clientId.ok) throw clientId.error;
       source = createAccessTokenSource({
-        config: oauthConfig,
+        config,
         clientId: clientId.value,
         env: options.env,
         secretKey: accountSecretKey(account),
@@ -132,12 +145,19 @@ export const createAccountsRuntime = (
         onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
       },
     });
-  const providerFactories: Record<Account["provider"], (account: Account) => MailProvider> = {
-    gmail: gmailFor,
-    graph: () => {
-      throw new Error("Outlook is not supported yet");
-    },
-  };
+  const graphFor = (account: Account) =>
+    createGraphProvider({
+      workspaceId: account.workspaceId,
+      accountId: account.id,
+      http,
+      tokens: tokensFor(account),
+      unsubscribe: oneClick,
+      sync: {
+        onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
+      },
+    });
+  const providerFor = (account: Account) =>
+    account.provider === "graph" ? graphFor(account) : gmailFor(account);
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
   const settingsStore = createSqliteSettingsStore(storage.value);
@@ -164,15 +184,15 @@ export const createAccountsRuntime = (
     ...(options.clearClassifierCache === undefined
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
-    providerFor: (account) => providerFactories[account.provider](account),
-    displayFor: gmailFor,
+    providerFor,
+    displayFor: providerFor,
     documents: {
       store: documentStore,
       catalog: attachmentCatalog,
       attachments: createAccountAttachments({
         workspaceId: LOCAL_WORKSPACE,
         uow,
-        providerFor: gmailFor,
+        providerFor: (account) => (account.provider === "gmail" ? gmailFor(account) : undefined),
       }),
       writer: createNodeFolderWriter(),
       chooseFolder: start.chooseFolder,
@@ -186,10 +206,11 @@ export const createAccountsRuntime = (
   });
   const revoker = createOAuthRevoker({
     fetch: oauthFetch,
-    configs: { google: oauthConfig },
+    configs: { google: oauthConfigs.gmail, microsoft: oauthConfigs.graph },
   });
   const accounts = createAccountProcedures({
-    revoke: (token, signal) => revoker.revoke("gmail", token, signal),
+    revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
+    outlookAvailable: clientIdFrom(oauthConfigs.graph, options.env).ok,
     forgetTokens: (accountId) => tokenSources.delete(accountId),
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
@@ -207,15 +228,13 @@ export const createAccountsRuntime = (
       clock,
       ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
     }),
-    signIn: (signal) =>
-      signIn.execute(
-        {
-          provider: "google",
-          tier: "modify",
-          config: oauthConfig,
-        },
-        signal,
-      ),
+    signIn: async (provider, signal) => {
+      const config = oauthConfigs[provider];
+      const grant = await signIn.execute({ provider: config.id, tier: "modify", config }, signal);
+      if (!grant.ok || provider === "gmail") return grant;
+      const address = await fetchOutlookAddress(http, grant.value, signal);
+      return address.ok ? ok({ ...grant.value, address: address.value }) : address;
+    },
     startScan: async (accountId) => {
       const parsed = AccountId(accountId);
       if (parsed.ok) app.accountConnected(parsed.value);

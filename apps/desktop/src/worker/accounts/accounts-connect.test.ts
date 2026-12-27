@@ -89,7 +89,8 @@ const setup = async (options: {
       if (options.failScan) throw new Error("scan.start failed");
       return { jobId: "job_1" };
     },
-    revoke: (token, signal) => revoker.revoke("gmail", token, signal),
+    outlookAvailable: false,
+    revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
     forgetTokens: () => {},
     stopScans: async () => {},
     forgetAccount: async () => {},
@@ -114,7 +115,8 @@ const setup = async (options: {
       clock: { now: () => new Date("2026-11-21T10:00:00.000Z") },
       ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
     }),
-    signIn: (signal) => signIn.execute({ provider: "google", tier: "modify", config }, signal),
+    signIn: (_provider, signal) =>
+      signIn.execute({ provider: "google", tier: "modify", config }, signal),
   });
   const { port1, port2 } = new MessageChannel();
   const listed = new ListAccounts({ uow });

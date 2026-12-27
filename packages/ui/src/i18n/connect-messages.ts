@@ -34,6 +34,17 @@ export const connectMessages = {
       params: ["address"],
     },
     "connect.already.open": { text: "Open it", params: [] },
+    "connect.continueGmail": { text: "Continue with Gmail", params: [] },
+    "connect.continueOutlook": { text: "Continue with Outlook", params: [] },
+    "connect.outlook.waiting.say": { text: "Sign in on Microsoft’s page.", params: [] },
+    "connect.outlook.providerFailed": {
+      text: "I couldn’t finish signing in with Microsoft. Check your connection and try again. Nothing was changed.",
+      params: [],
+    },
+    "connect.outlook.noAddress": {
+      text: "Microsoft didn’t share your email address, so I couldn’t connect your account. Nothing was changed.",
+      params: [],
+    },
     "connect.connected": { text: "Connected", params: [] },
   },
   fr: {
@@ -81,6 +92,17 @@ export const connectMessages = {
       params: ["address"],
     },
     "connect.already.open": { text: "L’ouvrir", params: [] },
+    "connect.continueGmail": { text: "Continuer avec Gmail", params: [] },
+    "connect.continueOutlook": { text: "Continuer avec Outlook", params: [] },
+    "connect.outlook.waiting.say": { text: "Connectez-vous sur la page de Microsoft.", params: [] },
+    "connect.outlook.providerFailed": {
+      text: "Je n’ai pas pu terminer la connexion avec Microsoft. Vérifiez votre connexion, puis réessayez. Rien n’a été modifié.",
+      params: [],
+    },
+    "connect.outlook.noAddress": {
+      text: "Microsoft n’a pas communiqué votre adresse e-mail, je n’ai donc pas pu connecter votre compte. Rien n’a été modifié.",
+      params: [],
+    },
     "connect.connected": { text: "Connectés", params: [] },
   },
   ja: {
@@ -125,6 +147,20 @@ export const connectMessages = {
       params: ["address"],
     },
     "connect.already.open": { text: "開く", params: [] },
+    "connect.continueGmail": { text: "Gmailで続ける", params: [] },
+    "connect.continueOutlook": { text: "Outlookで続ける", params: [] },
+    "connect.outlook.waiting.say": {
+      text: "Microsoftのページでログインしてください。",
+      params: [],
+    },
+    "connect.outlook.providerFailed": {
+      text: "Microsoftでのログインを完了できませんでした。接続を確認して、もう一度お試しください。何も変更されていません。",
+      params: [],
+    },
+    "connect.outlook.noAddress": {
+      text: "Microsoftからメールアドレスが提供されなかったため、アカウントを接続できませんでした。何も変更されていません。",
+      params: [],
+    },
     "connect.connected": { text: "接続済み", params: [] },
   },
 } as const;

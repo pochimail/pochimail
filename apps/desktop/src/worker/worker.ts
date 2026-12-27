@@ -13,8 +13,7 @@ import {
   demoScanPaceMs,
   demoSignedOut,
 } from "#shared/demo.ts";
-import type { Handlers } from "#shared/ipc/server.ts";
-import { serveRpc } from "#shared/ipc/server.ts";
+import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
@@ -93,6 +92,7 @@ const emptyHandlers: Handlers = {
     "models.verify": () => undefined,
     "models.delete": () => undefined,
     "accounts.list": () => [],
+    "accounts.providers": () => ({ outlook: false }),
     "accounts.connect": () => ({ status: "failed" as const, reason: "unknown" as const }),
     "overview.get": () => ({
       scanned: 0,
@@ -171,6 +171,7 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
       ...demo.procedures,
       "storage.state": undamagedStorage,
       "accounts.list": list,
+      "accounts.providers": () => ({ outlook: false }),
       "sync.now": async (input) =>
         (await list()).length > 0
           ? ((await demo.procedures["sync.now"]?.(input)) ?? { results: [] })

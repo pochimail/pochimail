@@ -40,6 +40,8 @@ export function toIncoming(message: GraphMessage, identity: Identity): IncomingM
         listUnsubscribePost: header("list-unsubscribe-post"),
       }),
     opened: message.isRead,
+    // Inline pictures are not attachments to Graph; how many files there are is not read yet.
+    ...(message.hasAttachments === false ? { savedCount: 0 } : {}),
     topicIds: [],
   });
   return parsed.success ? parsed.data : null;

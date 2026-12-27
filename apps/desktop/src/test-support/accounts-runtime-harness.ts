@@ -10,6 +10,7 @@ import { createLogger } from "@pochimail/logger/logger";
 import type { Fetch } from "@pochimail/net/egress/http-client";
 import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createFakeGmailServer, type FakeGmailServer } from "@pochimail/testing/fake-gmail-server";
+import type { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { vi } from "vitest";
@@ -74,7 +75,11 @@ const unauthorized = (): Awaited<ReturnType<Fetch>> => ({
 });
 
 export const startRuntimeHarness = async (
-  options: { readonly classifier?: Classifier } = {},
+  options: {
+    readonly classifier?: Classifier;
+    /** A fake Outlook mailbox; also configures the Microsoft client id. */
+    readonly outlook?: ReturnType<typeof createFakeGraphServer>;
+  } = {},
 ): Promise<RuntimeHarness> => {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-accounts-"));
   const databasePath = join(dir, "pochimail.db");
@@ -161,7 +166,10 @@ export const startRuntimeHarness = async (
       },
     },
     {
-      env: { POCHIMAIL_GOOGLE_CLIENT_ID: "test-client" },
+      env: {
+        POCHIMAIL_GOOGLE_CLIENT_ID: "test-client",
+        ...(options.outlook === undefined ? {} : { POCHIMAIL_MICROSOFT_CLIENT_ID: "test-client" }),
+      },
       activity: ALWAYS_VISIBLE,
       timer: {
         set: (fn, ms) => {
@@ -181,6 +189,18 @@ export const startRuntimeHarness = async (
         },
         oauthFetch,
         gmailFetch,
+        ...(options.outlook === undefined
+          ? {}
+          : {
+              graph: {
+                oauthConfig: {
+                  ...oauthProviderConfig("microsoft"),
+                  authorizeUrl: oauth.authorizeUrl,
+                  tokenUrl: oauth.tokenUrl,
+                },
+                fetch: options.outlook.fetch,
+              },
+            }),
       },
     },
   );

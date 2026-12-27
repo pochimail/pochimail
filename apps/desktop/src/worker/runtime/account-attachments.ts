@@ -11,13 +11,13 @@ export const createAccountAttachments = (deps: {
   readonly uow: AccountsUnitOfWork;
   readonly providerFor: (
     account: Account,
-  ) => Pick<GmailProvider, "listAttachments" | "downloadAttachment">;
+  ) => Pick<GmailProvider, "listAttachments" | "downloadAttachment"> | undefined;
 }): AttachmentSource => {
   const providerOf = async (accountId: AccountId) => {
     const account = await deps.uow.reads.accounts.get(deps.workspaceId, accountId);
     return account.ok ? deps.providerFor(account.value) : undefined;
   };
-  const gone = () => err(new ProviderFailed("Account no longer exists"));
+  const gone = () => err(new ProviderFailed("No attachments for this account"));
   return {
     async list(accountId, messageIds, signal) {
       const provider = await providerOf(accountId);
