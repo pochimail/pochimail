@@ -383,7 +383,7 @@ describe("documents screen", () => {
     expect(hides).toEqual([{ accountIds: ["a1"] }]);
     expect(await screen.findByText("3 small pictures hidden.")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Show them again" }));
+    await user.click(await screen.findByRole("button", { name: "Show them again" }));
     expect(shows).toEqual([{ accountIds: ["a1"], at: "2026-12-06T10:00:00.000Z" }]);
     await vi.waitFor(() => expect(screen.queryByText("3 small pictures hidden.")).toBeNull());
   });
@@ -394,7 +394,7 @@ describe("documents screen", () => {
     setup({ hidden: 2 });
     await user.click(await screen.findByRole("button", { name: "Save 4 documents" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("2 hidden small pictures are left out.")).toBeTruthy();
+    expect(await within(dialog).findByText("2 hidden small pictures are left out.")).toBeTruthy();
   });
 
   // Guards: a missing folder answered with a save that fails, and Change on one kind replacing the others.
@@ -409,7 +409,7 @@ describe("documents screen", () => {
     expect(await screen.findByText("5 documents not saved. Choose a folder.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Choose folder" }));
     expect(chosen).toEqual([{ kind: null }]);
-    await user.click(screen.getByRole("tab", { name: /^Tickets \d/u }));
+    await user.click(await screen.findByRole("tab", { name: /^Tickets \d/u }));
     await user.click(screen.getByRole("button", { name: "Change the folder for Tickets" }));
     expect(chosen[1]).toEqual({ kind: "ticket" });
   });
@@ -452,8 +452,8 @@ describe("documents screen", () => {
   it("says it is reading while no document is counted yet", async () => {
     setup({ kinds: library([], { unread: 1200 }) });
     expect(await screen.findByText("Reading 1,200 emails with a document")).toBeTruthy();
+    const next = await screen.findByRole("region", { name: "When the read ends" });
     expect(screen.queryByRole("button", { name: /^Save/u })).toBeNull();
-    const next = screen.getByRole("region", { name: "When the read ends" });
     expect(within(next).getByText("1,200 emails with a document left")).toBeTruthy();
     expect(within(next).getByRole("listitem", { current: "step" }).textContent).toContain(
       "I read your email",
@@ -510,7 +510,9 @@ describe("documents screen", () => {
     await user.click(await harborRow());
     expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
     expect(screen.getByRole("tablist")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    const again = screen.getByRole("button", { name: "Try again" });
+    await vi.waitFor(() => expect(again.hasAttribute("disabled")).toBe(false));
+    await user.click(again);
     await vi.waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
     expect(screen.getByRole("tablist")).toBeTruthy();
   });
