@@ -19,6 +19,7 @@ import documentKindSql from "./migrations/0015_attachment_document_kind.sql?raw"
 import hiddenSql from "./migrations/0016_attachment_hidden.sql?raw";
 import oneClickSql from "./migrations/0017_one_click_unsubscribe.sql?raw";
 import unsentSql from "./migrations/0018_unsent_action.sql?raw";
+import japaneseDomainsSql from "./migrations/0019_japanese_sender_domains.sql?raw";
 
 export interface Migration {
   readonly version: number;
@@ -45,6 +46,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 16, sql: hiddenSql },
   { version: 17, sql: oneClickSql },
   { version: 18, sql: unsentSql },
+  { version: 19, sql: japaneseDomainsSql },
 ];
 
 export function migrate(

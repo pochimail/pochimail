@@ -65,6 +65,13 @@ describe("registrableDomain", () => {
     ["health.vic.gov.au", "health.vic.gov.au"],
     ["mail.stmarys.kent.sch.uk", "stmarys.kent.sch.uk"],
     ["trf1.jus.br", "trf1.jus.br"],
+    ["city.shibuya.tokyo.jp", "city.shibuya.tokyo.jp"],
+    ["mail.city.minato.tokyo.jp", "city.minato.tokyo.jp"],
+    ["town.hayama.kanagawa.jp", "town.hayama.kanagawa.jp"],
+    ["vill.tsumagoi.gunma.jp", "vill.tsumagoi.gunma.jp"],
+    ["mail.metro.tokyo.jp", "metro.tokyo.jp"],
+    ["city.kobe.jp", "city.kobe.jp"],
+    ["pref.osaka.lg.jp", "osaka.lg.jp"],
   ])("never names a sender of %s after a public suffix", (host, domain) => {
     expect(registrableDomain(`a@${host}`)).toBe(domain);
   });
