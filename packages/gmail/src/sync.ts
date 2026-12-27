@@ -6,19 +6,24 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import {
+  attachmentMessageSchema,
   EXTRA_QUOTA_UNITS,
+  type GmailAttachmentPart,
+  type GmailMetadata,
   historySchema,
   messageListSchema,
   metadataSchema,
   profileSchema,
 } from "./api.ts";
+import { nest } from "./attachments.ts";
 import type { GmailClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
-import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
+import { type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 const SYNC_BATCH_QUOTA_UNITS = 1_000;
 const METADATA_FIELDS =
   "id,threadId,labelIds,sizeEstimate,internalDate,payload/mimeType,payload/filename,payload/headers,payload/parts/filename";
+const TREE_FIELDS = `id,payload(mimeType,${nest(3)})`;
 
 export interface GmailSyncOptions {
   readonly pageSize?: number;
@@ -145,9 +150,45 @@ export class GmailSync {
     });
   }
 
-  private mapped(json: unknown): IncomingMessage | null {
-    const parsed = metadataSchema.safeParse(json);
-    return parsed.success ? toIncoming(parsed.data, this.identity) : null;
+  private read(
+    id: string,
+    query: Record<string, string | readonly string[]>,
+    signal: CancelSignal,
+  ) {
+    return this.client.call({
+      path: `messages/${encodeURIComponent(id)}`,
+      query,
+      cost: GMAIL_QUOTA_UNITS.messagesGet,
+      signal,
+    });
+  }
+
+  private async message(
+    id: string,
+    signal: CancelSignal,
+  ): AsyncResult<IncomingMessage | "gone" | null, MailProviderError> {
+    const reply = await this.read(
+      id,
+      { format: "metadata", metadataHeaders: SYNC_HEADERS, fields: METADATA_FIELDS },
+      signal,
+    );
+    if (!reply.ok) return reply;
+    if (reply.value.status === 404) return ok("gone");
+    const parsed = metadataSchema.safeParse(reply.value.json);
+    if (!parsed.success) return ok(null);
+    const tree = await this.tree(parsed.data, signal);
+    if (!tree.ok) return tree;
+    return ok(toIncoming(parsed.data, this.identity, tree.value));
+  }
+
+  private async tree(
+    message: GmailMetadata,
+    signal: CancelSignal,
+  ): AsyncResult<GmailAttachmentPart | undefined, MailProviderError> {
+    if (!needsParts(message)) return ok(undefined);
+    const reply = await this.read(message.id, { format: "full", fields: TREE_FIELDS }, signal);
+    if (!reply.ok) return reply;
+    return ok(attachmentMessageSchema.safeParse(reply.value.json).data?.payload);
   }
 
   private async metadata(
@@ -158,22 +199,12 @@ export class GmailSync {
     let skipped = 0;
     for (let i = 0; i < ids.length; i += this.concurrency) {
       const chunk = ids.slice(i, i + this.concurrency);
-      const replies = await Promise.all(
-        chunk.map((id) =>
-          this.client.call({
-            path: `messages/${encodeURIComponent(id)}`,
-            query: { format: "metadata", metadataHeaders: SYNC_HEADERS, fields: METADATA_FIELDS },
-            cost: GMAIL_QUOTA_UNITS.messagesGet,
-            signal,
-          }),
-        ),
-      );
-      for (const reply of replies) {
-        if (!reply.ok) return reply;
-        if (reply.value.status === 404) continue;
-        const mapped = this.mapped(reply.value.json);
-        if (mapped === null) skipped += 1;
-        else out.push(mapped);
+      const messages = await Promise.all(chunk.map((id) => this.message(id, signal)));
+      for (const message of messages) {
+        if (!message.ok) return message;
+        if (message.value === "gone") continue;
+        if (message.value === null) skipped += 1;
+        else out.push(message.value);
       }
     }
     if (skipped > 0) this.onSkipped?.(skipped);

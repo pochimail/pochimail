@@ -63,6 +63,24 @@ describe("Gmail adapter", () => {
     expect(skipped).toEqual([2]);
   });
 
+  // Guards: a newsletter kept safe for its inline pictures, or a sync that reads a subject or body to find out.
+  it("reads the parts of a related newsletter, and no header or body data", async () => {
+    const h = createGmailHarness();
+    h.deliver(makeIncomingMessage(1, { hasListUnsubscribe: true }));
+    h.server.attach(id(1), {
+      name: "logo.png",
+      mimeType: "image/png",
+      bytes: new Uint8Array(3),
+      inline: true,
+    });
+    const batch = unwrap(await h.provider.sync(null, live()));
+    expect(batch.messages[0]?.savedCount).toBe(0);
+    const full = h.server.requests().filter((r) => r.query.get("format") === "full");
+    expect(full).toHaveLength(1);
+    expect(full[0]?.query.get("fields")).toMatch(/^id,payload\(mimeType,parts\(/);
+    expect(full[0]?.query.get("fields")).not.toContain("data");
+  });
+
   // Guards: a stale history id leaving the mailbox half-synced, or a restart that loses mail.
   it("an expired history id ends in the same state as a clean backfill, flagged restarted", async () => {
     const h = createGmailHarness({ pageSize: 2 });

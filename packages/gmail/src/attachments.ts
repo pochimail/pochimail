@@ -14,7 +14,7 @@ import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
 
 const PART = "partId,mimeType,filename,headers(name,value),body(attachmentId,size)";
-const nest = (depth: number): string =>
+export const nest = (depth: number): string =>
   depth === 0 ? `parts(${PART})` : `parts(${PART},${nest(depth - 1)})`;
 const FIELDS = `id,payload(${PART},${nest(3)})`;
 

@@ -3,7 +3,7 @@ import { MessageId, ThreadId } from "@pochimail/kernel/ids";
 import { emailAddressSchema } from "@pochimail/kernel/schemas";
 import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
 import { offersOneClick } from "@pochimail/net/egress/one-click-unsubscribe";
-import type { GmailMetadata } from "./api.ts";
+import type { GmailAttachmentPart, GmailMetadata } from "./api.ts";
 
 export interface Identity {
   readonly workspaceId: WorkspaceId;
@@ -33,12 +33,31 @@ function attachmentCount(payload: GmailMetadata["payload"]): number | undefined 
   return undefined;
 }
 
-export function toIncoming(message: GmailMetadata, identity: Identity): IncomingMessage | null {
+export const needsParts = (message: GmailMetadata): boolean =>
+  message.payload.mimeType.toLowerCase() === "multipart/related" &&
+  header(message, "List-Unsubscribe") !== undefined;
+
+const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
+
+function holdsOnlyTextAndPictures(part: GmailAttachmentPart): boolean {
+  const type = part.mimeType.toLowerCase();
+  if (type === "multipart/related" || type === "multipart/alternative")
+    return part.parts.length > 0 && part.parts.every(holdsOnlyTextAndPictures);
+  if (type === "text/plain" || type === "text/html") return part.filename === "";
+  return PICTURE.test(type) && part.headers.some((h) => h.name.toLowerCase() === "content-id");
+}
+
+export function toIncoming(
+  message: GmailMetadata,
+  identity: Identity,
+  tree?: GmailAttachmentPart,
+): IncomingMessage | null {
   const id = MessageId(message.id);
   const threadId = ThreadId(message.threadId);
   const [from] = addresses(header(message, "From"));
   const receivedMs = Number(message.internalDate);
-  const saved = attachmentCount(message.payload);
+  const saved =
+    tree !== undefined && holdsOnlyTextAndPictures(tree) ? 0 : attachmentCount(message.payload);
   const unsubscribe = header(message, "List-Unsubscribe");
   if (!id.ok || !threadId.ok || from === undefined || !Number.isFinite(receivedMs)) return null;
   const parsed = incomingMessageSchema.safeParse({

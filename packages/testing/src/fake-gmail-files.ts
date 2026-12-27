@@ -5,7 +5,7 @@ export interface FakeGmailFile {
   readonly inline?: boolean;
 }
 
-export const fileParts = (messageId: string, files: readonly FakeGmailFile[], read: number) =>
+const fileParts = (messageId: string, files: readonly FakeGmailFile[], read: number) =>
   files.map((file, index) => ({
     partId: String(index + 1),
     mimeType: file.mimeType,
@@ -15,10 +15,23 @@ export const fileParts = (messageId: string, files: readonly FakeGmailFile[], re
     parts: [],
   }));
 
+const isRelated = (files: readonly FakeGmailFile[]) =>
+  files.length > 0 && files.every((file) => file.inline === true);
+
+export const fullParts = (messageId: string, files: readonly FakeGmailFile[], read: number) => {
+  const parts = fileParts(messageId, files, read);
+  if (!isRelated(files)) return { mimeType: "text/plain", parts };
+  const html = { mimeType: "text/html", filename: "", headers: [], body: { size: 1 }, parts: [] };
+  return { mimeType: "multipart/related", parts: [html, ...parts] };
+};
+
 export const metadataParts = (files: readonly FakeGmailFile[]) =>
   files.length === 0
     ? {}
-    : { mimeType: "multipart/mixed", parts: files.map((file) => ({ filename: file.name })) };
+    : {
+        mimeType: isRelated(files) ? "multipart/related" : "multipart/mixed",
+        parts: files.map((file) => ({ filename: file.name })),
+      };
 
 export const attachmentData = (
   files: readonly FakeGmailFile[] | undefined,

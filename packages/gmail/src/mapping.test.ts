@@ -1,7 +1,7 @@
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { expect, it } from "vitest";
-import type { GmailMetadata } from "./api.ts";
-import { toIncoming } from "./mapping.ts";
+import type { GmailAttachmentPart, GmailMetadata } from "./api.ts";
+import { needsParts, toIncoming } from "./mapping.ts";
 
 const identity = { workspaceId: "ws-a" as WorkspaceId, accountId: "acc-1" as AccountId };
 const raw = (over: Partial<GmailMetadata> = {}): GmailMetadata => ({
@@ -126,4 +126,46 @@ it.each([
   const message = raw();
   const read = toIncoming({ ...message, payload: { ...message.payload, headers } }, identity);
   expect(read?.hasOneClickUnsubscribe).toBe(expected);
+});
+
+const node = (
+  mimeType: string,
+  parts: GmailAttachmentPart[] = [],
+  over: Partial<GmailAttachmentPart> = {},
+): GmailAttachmentPart => ({
+  partId: "",
+  mimeType,
+  filename: "",
+  headers: [],
+  body: { size: 1 },
+  parts,
+  ...over,
+});
+const cid = [{ name: "Content-ID", value: "<logo>" }];
+const picture = node("image/png", [], { filename: "logo.png", headers: cid });
+const html = node("text/html");
+
+// Guards: newsletters kept safe for their logos, or a mail with a real document offered for cleanup.
+it("counts no file in a related message only when it holds text and embedded pictures", () => {
+  const related = { ...raw().payload, mimeType: "multipart/related" };
+  const count = (...parts: GmailAttachmentPart[]) =>
+    toIncoming(raw({ payload: related }), identity, node("multipart/related", parts))?.savedCount;
+  expect(count(html, picture)).toBe(0);
+  expect(count(node("multipart/alternative", [node("text/plain"), html]), picture)).toBe(0);
+  expect(count(html, node("application/pdf", [], { headers: cid }))).toBeUndefined();
+  expect(count(html, node("image/png", [], { filename: "scan.png" }))).toBeUndefined();
+  expect(count(html, node("image/tiff", [], { headers: cid }))).toBeUndefined();
+  expect(count(html, node("text/html", [], { filename: "statement.html" }))).toBeUndefined();
+  expect(count(html, node("multipart/mixed", [html]))).toBeUndefined();
+  expect(count(node("multipart/alternative"), picture)).toBeUndefined();
+  expect(count()).toBeUndefined();
+});
+
+// Guards: a second read of every message, or of personal related mail, which stays as it is.
+it("asks for the parts of related bulk mail only", () => {
+  const of = (mimeType: string, headers = raw().payload.headers) =>
+    needsParts(raw({ payload: { ...raw().payload, mimeType, headers } }));
+  expect(of("multipart/related")).toBe(true);
+  expect(of("multipart/mixed")).toBe(false);
+  expect(of("multipart/related", [])).toBe(false);
 });

@@ -2,7 +2,7 @@ import type { Fetch, FetchInit, FetchResponse } from "@pochimail/net/egress/http
 import {
   attachmentData,
   type FakeGmailFile,
-  fileParts,
+  fullParts,
   metadataParts,
 } from "./fake-gmail-files.ts";
 import { project, reply } from "./fake-gmail-reply.ts";
@@ -102,10 +102,9 @@ export function createFakeGmailServer(): FakeGmailServer {
     const payload =
       query.get("format") === "full"
         ? {
-            mimeType: "text/plain",
             headers,
             body: { data: B64(s.body) },
-            parts: fileParts(s.message.id, s.files, ++attachmentReads),
+            ...fullParts(s.message.id, s.files, ++attachmentReads),
           }
         : { headers, ...metadataParts(s.files) };
     return {
