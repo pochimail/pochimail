@@ -61,5 +61,6 @@ describe("release assembly", () => {
     expect(notes).not.toContain("Pochimail-win-x64.exe");
     expect(notes).toContain("Open Anyway");
     expect(notes).not.toContain("Run anyway");
+    expect(notes).not.toMatch(/password|keychain/i);
   });
 });
