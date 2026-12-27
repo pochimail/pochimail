@@ -9,8 +9,10 @@ export type ServiceLevel =
   | "look"
   | "mail";
 
-// Matches what follows the first label of a registrable domain: "gouv.fr" in "impots.gouv.fr".
-const GOVERNMENT_SUFFIX = /^(gov|gouv|gob|govt)(\.[a-z]{2})?$|^(go|lg)\.jp$|^go\.kr$/;
+// Matches what follows the first label of a registrable domain: "gouv.fr" in "impots.gouv.fr",
+// "vic.gov.au" in "health.vic.gov.au".
+const GOVERNMENT_SUFFIX =
+  /^([a-z]{2,3}\.)?(gov|gouv|gob|govt)(\.[a-z]{2})?$|^(go|lg)\.jp$|^go\.kr$/;
 const BULK_CATEGORIES: ReadonlySet<string> = new Set(["notification", "newsletter", "promotion"]);
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 

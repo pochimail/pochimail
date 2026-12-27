@@ -15,7 +15,8 @@ export interface ServiceMail {
   readonly accountMail: boolean;
   readonly category: string;
   readonly receivedAt: string;
-  readonly confidence?: number;
+  // Absent: nothing has decided this message yet.
+  readonly confidence?: number | undefined;
   readonly documents?: readonly {
     readonly kind: "invoice" | "payslip" | "other";
     readonly hidden?: boolean;
@@ -51,6 +52,7 @@ const SEED: readonly ServiceMail[] = [
   mail(5, { from: "a@bulk.example", domain: "bulk.example", confidence: 0.2 }),
   mail(6, { from: "friend@free.example", domain: "free.example" }),
   mail(7, { workspaceId: WS_B, documents: [{ kind: "payslip" }] }),
+  mail(8, { from: "a@undecided.example", domain: "undecided.example", confidence: undefined }),
 ];
 
 type Make = (seed: readonly ServiceMail[]) => Promise<ServiceReads>;
@@ -84,6 +86,17 @@ const checks: readonly Check<ServiceReads>[] = [
           firstReceivedAt: at(4),
           lastReceivedAt: at(5),
           newest: { accountId: ACCOUNT_1, messageId: idOf(5) },
+        },
+        {
+          domain: "undecided.example",
+          emails: 1,
+          allSure: false,
+          accountMail: false,
+          categories: ["newsletter"],
+          documentKinds: [],
+          firstReceivedAt: at(8),
+          lastReceivedAt: at(8),
+          newest: { accountId: ACCOUNT_1, messageId: idOf(8) },
         },
       ]);
     },

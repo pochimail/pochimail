@@ -31,7 +31,14 @@ describe("service level", () => {
 
   // Guards: a public body filed as just mail, or a company with "gov" in its name filed as official.
   it("knows government domains by their suffix", () => {
-    for (const domain of ["impots.gouv.fr", "irs.gov", "service.gov.uk", "nta.go.jp", "a.lg.jp"])
+    for (const domain of [
+      "impots.gouv.fr",
+      "irs.gov",
+      "service.gov.uk",
+      "health.vic.gov.au",
+      "nta.go.jp",
+      "a.lg.jp",
+    ])
       expect(levelOf({ domain })).toBe("official");
     for (const domain of ["gov.example", "mygov.fr", "cargo.jp", "go.com"])
       expect(levelOf({ domain })).toBe("mail");
