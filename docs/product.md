@@ -1,6 +1,6 @@
 # Product
 
-Pochimail is a free desktop app that tidies your email on your own computer: it shows who is waiting on you, cleans up, unsubscribes and saves documents. It works with Gmail today; more providers are coming ([ADR 0011](adr/0011-v1-providers-google-and-microsoft.md)). Pochi (from *pochi-bukuro* ポチ袋, the Japanese gift envelope) is the assistant; the site is [pochimail.github.io](https://pochimail.github.io/).
+Pochimail is a free desktop app that tidies your email on your own computer: it shows who is waiting on you, cleans up, unsubscribes and saves documents. Pochi (from *pochi-bukuro* ポチ袋, the Japanese gift envelope) is the assistant; the site is [pochimail.github.io](https://pochimail.github.io/).
 
 ## What it is, and is not
 - **Is**: an overview and cleanup assistant for one or several email accounts.

@@ -14,8 +14,7 @@ export const en = {
   footer:
     "This website sets no cookies and loads no third-party scripts, fonts or trackers. It is hosted on GitHub Pages.",
   "home.title": "Tidy your email on your own computer",
-  "home.lead":
-    "Works with Gmail today; more providers are coming. Free and open source, with no server and no cloud AI.",
+  "home.lead": "Free and open source, with no server and no cloud AI.",
   "home.jobs": "What Pochimail does",
   "home.job.waiting": "See who is waiting on you",
   "home.job.cleanup": "Clean up what you approve",

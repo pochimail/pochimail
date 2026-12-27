@@ -16,8 +16,7 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   footer:
     "このサイトはCookieを使用せず、サードパーティのスクリプト、フォント、トラッカーを読み込みません。GitHub Pagesでホストされています。",
   "home.title": "メールの片づけは、自分のパソコンで",
-  "home.lead":
-    "現在はGmailに対応し、ほかのメールサービスも追加予定です。無料のオープンソースで、サーバーもクラウドAIも使いません。",
+  "home.lead": "無料のオープンソース。サーバーもクラウドAIも使いません。",
   "home.jobs": "Pochimailでできること",
   "home.job.waiting": "返事を待つ相手がわかる",
   "home.job.cleanup": "承認した分だけ片づける",

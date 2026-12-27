@@ -16,8 +16,7 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   footer:
     "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers. Il est hébergé sur GitHub Pages.",
   "home.title": "Rangez vos e-mails sur votre propre ordinateur",
-  "home.lead":
-    "Fonctionne avec Gmail aujourd’hui ; d’autres messageries arrivent. Gratuit et libre, sans serveur ni IA dans le cloud.",
+  "home.lead": "Gratuit et libre, sans serveur ni IA dans le cloud.",
   "home.jobs": "Ce que fait Pochimail",
   "home.job.waiting": "Voyez qui attend une réponse",
   "home.job.cleanup": "Nettoyez ce que vous approuvez",
