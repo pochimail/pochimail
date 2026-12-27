@@ -162,7 +162,7 @@ export const createRateLimitedClient = (options: {
           return err(new RateLimited({ retryAfterMs: state.cooldownUntil - now() }));
         }
 
-        const elapsed = now() - state.updatedAt;
+        const elapsed = Math.max(0, now() - state.updatedAt);
         state.tokens = Math.min(
           bucket.capacity,
           state.tokens + (elapsed * bucket.refillPerMinute) / 60_000,
