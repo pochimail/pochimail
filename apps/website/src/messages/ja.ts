@@ -12,6 +12,7 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   "nav.main": "メイン",
   "nav.language": "言語",
   "nav.privacy": "プライバシー",
+  "nav.codeSigning": "コード署名ポリシー",
   "nav.theme": "ライトとダークを切り替える",
   footer:
     "このサイトはCookieを使用せず、サードパーティのスクリプト、フォント、トラッカーを読み込みません。GitHub Pagesでホストされています。",

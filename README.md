@@ -37,7 +37,7 @@ Builds are not code-signed: the [release notes](https://github.com/pochimail/poc
 Threat model: [docs/security.md](docs/security.md). Security reports and review: [SECURITY.md](SECURITY.md).
 
 ## Documentation
-[docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+[docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [Code signing policy](docs/code-signing.md)
 
 ## License and brand
 Code: [AGPL-3.0](LICENSE). The name, logo, icon and mascot are not covered by it: see [TRADEMARKS.md](TRADEMARKS.md).

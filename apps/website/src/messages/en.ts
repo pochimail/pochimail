@@ -10,6 +10,7 @@ export const en = {
   "nav.main": "Main",
   "nav.language": "Language",
   "nav.privacy": "Privacy",
+  "nav.codeSigning": "Code signing policy",
   "nav.theme": "Switch light or dark",
   footer:
     "This website sets no cookies and loads no third-party scripts, fonts or trackers. It is hosted on GitHub Pages.",
