@@ -49,13 +49,7 @@ describe("preload surface", () => {
       "setAutoCheck",
       "state",
     ]);
-    expect(Object.keys(api.storage as object).sort()).toEqual([
-      "restart",
-      "setPassphrase",
-      "status",
-      "storeUnprotected",
-      "unlock",
-    ]);
+    expect(Object.keys(api.storage as object).sort()).toEqual(["restart", "status"]);
     for (const leaked of ["ipcRenderer", "require", "process", "electron", "send", "invoke", "on"])
       expect(api).not.toHaveProperty(leaked);
   });
@@ -105,30 +99,15 @@ describe("preload surface", () => {
     await expect(api.chooseFolder()).resolves.toBe("/Users/me/Exports");
   });
 
-  // Guards: a short passphrase reaching main, or an answer carrying anything but a status word back to the page.
-  it("validates storage arguments before main and storage answers before the page", async () => {
+  // Guards: a storage answer carrying anything but a status word back to the page.
+  it("validates storage answers before the page", async () => {
     const { ipcRenderer } = await import("electron");
     await import("./preload.ts");
-    const api = exposed[0]?.[1] as {
-      storage: {
-        setPassphrase: (value: string) => Promise<string>;
-        unlock: (value: string) => Promise<string>;
-        status: () => Promise<string>;
-      };
-    };
-    const { storage } = api;
-    vi.mocked(ipcRenderer.invoke).mockClear();
-    await expect(storage.setPassphrase("elevenchars")).rejects.toThrow();
-    await expect(storage.unlock("x".repeat(257))).rejects.toThrow();
-    expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+    const api = exposed[0]?.[1] as { storage: { status: () => Promise<string> } };
     vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce("0123456789abcdef");
-    await expect(storage.status()).rejects.toThrow();
-    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce("ready");
-    await expect(storage.setPassphrase("twelve chars")).resolves.toBe("ready");
-    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce("wrong-passphrase");
-    await expect(storage.unlock("short")).resolves.toBe("wrong-passphrase");
+    await expect(api.storage.status()).rejects.toThrow();
     vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce("blocked");
-    await expect(storage.status()).resolves.toBe("blocked");
+    await expect(api.storage.status()).resolves.toBe("blocked");
   });
 
   // Guards: a notification click reaching the page with anything but a screen name, or being lost before the page subscribes.
@@ -233,7 +212,6 @@ describe("preload surface", () => {
         dismiss: (version: string) => Promise<void>;
         announcement: () => Promise<unknown>;
       };
-      storage: { storeUnprotected: () => Promise<unknown> };
     };
     vi.mocked(ipcRenderer.invoke).mockClear();
     await api.openMailAppLink("mailto:someone@example.test");
@@ -248,7 +226,5 @@ describe("preload surface", () => {
     await expect(api.updates.state()).rejects.toThrow();
     vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce(42);
     await expect(api.updates.announcement()).rejects.toThrow();
-    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce("0123456789abcdef");
-    await expect(api.storage.storeUnprotected()).rejects.toThrow();
   });
 });

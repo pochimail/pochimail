@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { err } from "@pochimail/kernel/result";
 import { createLogger, type LogRecord } from "@pochimail/logger/logger";
 import { describe, expect, it, vi } from "vitest";
-import { basicTextVault, fakeVault } from "#test-support/fake-key-vault.ts";
+import { fakeVault } from "#test-support/fake-key-vault.ts";
 import { createStorageGate } from "./storage-gate.ts";
 import { DatabaseKeyError } from "./storage-key.ts";
 import { createWorkerLifecycle } from "./worker-lifecycle.ts";
@@ -32,13 +32,13 @@ const fakeWindow = () => {
   });
 };
 
-const setup = (vault = fakeVault(), platform: NodeJS.Platform = "darwin") => {
+const setup = () => {
   const directory = mkdtempSync(join(tmpdir(), "pochimail-lifecycle-"));
   const records: LogRecord[] = [];
   const logger = createLogger({ sink: { write: (record) => records.push(record) } });
   const gate = createStorageGate({
-    vault,
-    platform,
+    vault: fakeVault(),
+    platform: "darwin",
     directory,
     databaseFile: join(directory, "pochimail.db"),
     logger,
@@ -79,6 +79,12 @@ const setup = (vault = fakeVault(), platform: NodeJS.Platform = "darwin") => {
   };
   return { gate, records, workers, handedKeys, timers, build, fire };
 };
+/** The key of `gate`, held back until `release` is called. */
+const heldKey = (gate: ReturnType<typeof setup>["gate"]) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  return { release, loadKey: async () => held.then(gate.key) };
+};
 const workerAt = (workers: ReturnType<typeof fakeProcess>[], index: number) => {
   const worker = workers[index];
   if (worker === undefined) throw new Error(`no worker ${index}`);
@@ -86,21 +92,22 @@ const workerAt = (workers: ReturnType<typeof fakeProcess>[], index: number) => {
 };
 
 describe("worker lifecycle", () => {
-  // Guards: a worker started before the person answered the storage question, or without the database key.
-  it("starts the worker only once the storage gate has its key, then hands it over and zeroes main's copy", async () => {
-    const { gate, workers, handedKeys, build } = setup(basicTextVault(), "linux");
-    build().connect(fakeWindow() as never);
+  // Guards: a worker started before the database key is there, or without it.
+  it("starts the worker only once the key is loaded, then hands it over and zeroes main's copy", async () => {
+    const { gate, workers, handedKeys, build } = setup();
+    const { release, loadKey } = heldKey(gate);
+    build(loadKey).connect(fakeWindow() as never);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(workerAt(workers, 0).starts()).toEqual([]);
 
-    expect(await gate.storeUnprotected()).toBe("ready");
+    release();
     await vi.waitFor(() => expect(workerAt(workers, 0).starts()).toHaveLength(1));
     const [start] = workerAt(workers, 0).starts();
     expect(start?.databaseKey).toHaveLength(32);
     expect(handedKeys.every((key) => key.every((byte) => byte === 0))).toBe(true);
   });
 
-  // Guards: a second window asking the person again, or minting a second key that cannot open the first window's database.
+  // Guards: a second window minting a second key that cannot open the first window's database.
   it("gives a second window's worker the same key", async () => {
     const { workers, handedKeys, build } = setup();
     const lifecycle = build();
@@ -146,14 +153,15 @@ describe("worker lifecycle", () => {
     expect(window.webContents.reload).not.toHaveBeenCalled();
   });
 
-  // Guards: the restart budget recovering while the worker is still waiting for the person's storage choice.
+  // Guards: the restart budget recovering while the worker is still waiting for its key.
   it("starts the stable-run timer when the worker boots, not when it is forked", async () => {
-    const { gate, timers, build } = setup(basicTextVault(), "linux");
-    build().connect(fakeWindow() as never);
+    const { gate, timers, build } = setup();
+    const { release, loadKey } = heldKey(gate);
+    build(loadKey).connect(fakeWindow() as never);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(timers.filter((entry) => entry.ms === 60_000)).toEqual([]);
 
-    expect(await gate.storeUnprotected()).toBe("ready");
+    release();
     await vi.waitFor(() => expect(timers.filter((entry) => entry.ms === 60_000)).toHaveLength(1));
   });
 

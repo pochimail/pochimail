@@ -13,8 +13,6 @@ Run from the repository root, after `pnpm install`. Tests passing is not enough 
 V="${TMPDIR:-/tmp}/pochimail-verify-$(printf %s "$PWD" | cksum | cut -d' ' -f1)"
 APP_LANG=en-US   # then fr, ja
 mkdir -p "$V/profile"
-printf '{"mode":"unprotected"}' > "$V/profile/storage-protection.json"
-printf '%064d' 0 > "$V/profile/db.key.plain"
 node -e 'const s=require("node:net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})' > "$V/port"
 POCHIMAIL_DEMO=small nohup pnpm --filter @pochimail/desktop exec electron-vite dev \
   --remoteDebuggingPort "$(cat "$V/port")" -- --user-data-dir="$V/profile" --lang="$APP_LANG" > "$V/app.log" 2>&1 &

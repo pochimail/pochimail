@@ -4,8 +4,7 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { type ReactNode, useMemo } from "react";
 import { AppearanceProvider, useAppearance } from "#renderer/features/settings/appearance.tsx";
-import type { StorageApi } from "#renderer/features/storage/storage-api.ts";
-import { StoragePrompt } from "#renderer/features/storage/storage-prompt.tsx";
+import { BlockedStep, type StorageApi } from "#renderer/features/storage/blocked-step.tsx";
 import { UpdateNotice } from "#renderer/features/updates/update-notice.tsx";
 import { type UpdatesApi, UpdatesProvider } from "#renderer/features/updates/updates-context.tsx";
 import { AppEventsBridge } from "#renderer/lib/app-events-bridge.tsx";
@@ -81,9 +80,7 @@ export function App(props: AppProps = {}) {
                         </DatabaseGate>
                         <UpdateNotice />
                       </UpdatesProvider>
-                      {props.storage === undefined ? null : (
-                        <StoragePrompt storage={props.storage} />
-                      )}
+                      {props.storage === undefined ? null : <BlockedStep storage={props.storage} />}
                       <Toaster />
                     </AppearanceI18n>
                   </AppearanceProvider>

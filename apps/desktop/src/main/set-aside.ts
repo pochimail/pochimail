@@ -1,9 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { basename, join } from "node:path";
+import type { Logger } from "@pochimail/logger/logger";
+import { causeName } from "#shared/cause-name.ts";
 import { RECONNECT_FILE } from "#shared/reconnect-marker.ts";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { databasePathFor } from "./database-path.ts";
 import { SECRETS_FILE } from "./secret-vault.ts";
+import { readStorageChoice } from "./storage-choice.ts";
 import { STORAGE_FILES } from "./storage-gate.ts";
 
 export const SET_ASIDE_DIR = "set-aside";
@@ -19,17 +22,19 @@ export const readIfReadable = (file: string): Buffer | undefined => {
 
 /**
  * Moves data this vault cannot read into `set-aside/<n>`, unread and never over an earlier copy.
- * The key file moves last: while it is in place, an interrupted move resumes at the next start.
+ * `marker`, the file that shows the data is foreign, moves last: while it is in place, an
+ * interrupted move resumes at the next start.
  */
 export const setAsideForeignData = (
   userData: string,
-  isForeign: (key: Buffer) => boolean,
+  marker: string,
+  isForeign: (content: Buffer) => boolean,
 ): void => {
   const root = join(userData, SET_ASIDE_DIR);
   const partial = join(root, "partial");
-  const keyFile = join(userData, STORAGE_FILES.keychainKey);
-  const key = readIfReadable(keyFile);
-  if (key !== undefined && isForeign(key)) {
+  const markerFile = join(userData, marker);
+  const content = readIfReadable(markerFile);
+  if (content !== undefined && isForeign(content)) {
     mkdirSync(partial, { recursive: true, mode: 0o700 });
     const database = databasePathFor(userData);
     const files = [
@@ -38,7 +43,7 @@ export const setAsideForeignData = (
       `${database}-shm`,
       `${database}-journal`,
       join(userData, SECRETS_FILE),
-      keyFile,
+      markerFile,
     ];
     for (const file of files) {
       if (!existsSync(file)) continue;
@@ -52,4 +57,22 @@ export const setAsideForeignData = (
   let number = 1;
   while (existsSync(join(root, String(number)))) number += 1;
   renameSync(partial, join(root, String(number)));
+};
+
+/** Sets aside what an earlier release locked with a passphrase: no screen asks for it any more. */
+export const setAsidePassphraseData = (userData: string, logger: Pick<Logger, "error">): void => {
+  const choice = readStorageChoice(join(userData, STORAGE_FILES.choice));
+  try {
+    setAsideForeignData(
+      userData,
+      STORAGE_FILES.choice,
+      () => choice.ok && choice.value?.mode === "passphrase",
+    );
+  } catch (cause) {
+    // The choice file stays, so the storage gate blocks and nothing is written over the data.
+    logger.error(`old data could not be set aside (${causeName(cause)})`, {
+      operation: "start",
+      code: "storage.failed",
+    });
+  }
 };

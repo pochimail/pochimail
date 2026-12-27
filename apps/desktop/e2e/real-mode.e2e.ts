@@ -153,18 +153,67 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
 
     const third = await launchApp({ real: { seam, userData }, storage: "kept" });
     try {
-      // A kept profile starts with --password-store=basic, so Linux asks how to store data first.
-      await expect(
-        third.page
-          .getByRole("button", { name: copy("connect.gmail") })
-          .or(third.page.getByRole("button", { name: copy("storage.unprotected.choose") })),
-      ).toBeVisible();
-      for (const gone of ["secrets.json", "models", "erase.pending", "db.key.plain"])
+      await expect(third.page.getByRole("button", { name: copy("connect.gmail") })).toBeVisible();
+      for (const gone of ["secrets.json", "models", "erase.pending"])
         expect(existsSync(join(userData, gone)), gone).toBe(false);
       expect(readFileSync(join(userData, "statement.pdf"), "utf8")).toBe("saved");
       expect(third.problems).toEqual([]);
     } finally {
       await third.close();
+    }
+  } finally {
+    await models.close();
+    await http.close();
+    await oauth.close();
+    rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+// Guards: a computer with no password manager asked for a passphrase, a sign-in token on its disk, or no word about signing in again.
+test("real mode with no password manager: no question, sign-in for this launch only", async () => {
+  test.skip(process.platform !== "linux", "Only Linux can lack a password manager.");
+  const oauth = await startFakeOAuthServer({ address: ADDRESS });
+  const http = await startFakeGmailHttp(createFakeGmailServer());
+  const models = await startFakeModelHttp({ [MODEL_PATH]: MODEL_BYTES });
+  const userData = mkdtempSync(join(tmpdir(), "pochimail-no-keyring-"));
+  const real = {
+    userData,
+    seam: {
+      oauth: {
+        authorizeUrl: oauth.authorizeUrl,
+        tokenUrl: oauth.tokenUrl,
+        revokeUrl: oauth.revokeUrl,
+      },
+      gmailOrigin: http.origin,
+      models: { origin: models.origin, manifest: MODELS_MANIFEST },
+    },
+  };
+  try {
+    const first = await launchApp({ real, storage: "new" });
+    try {
+      await first.open("/connect");
+      await expect(first.page.getByText(copy("signIn.eachLaunch"))).toBeVisible();
+      await expect(first.page.getByRole("dialog")).toBeHidden();
+      await expectAccessible(first.page, "welcome, sign-in per launch", "main");
+      await first.page.getByRole("button", { name: copy("connect.gmail") }).click();
+      await expect(first.page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
+      expect(existsSync(join(userData, "db.key.plain"))).toBe(true);
+      expect(existsSync(join(userData, "secrets.json"))).toBe(false);
+      expect(first.problems).toEqual([]);
+    } finally {
+      await first.close();
+    }
+
+    const second = await launchApp({ real, storage: "kept" });
+    try {
+      await second.open("/overview");
+      await expect(second.page.getByText(copy("signIn.eachLaunch"))).toBeVisible();
+      await expect(
+        second.page.getByRole("button", { name: copy("state.reconnect.action") }),
+      ).toBeVisible();
+      expect(second.problems).toEqual([]);
+    } finally {
+      await second.close();
     }
   } finally {
     await models.close();

@@ -4,11 +4,11 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import { z } from "zod";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { DatabaseKeyError } from "./storage-key.ts";
-import { passphraseChoiceSchema } from "./storage-passphrase.ts";
 
 const storageChoiceSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("unprotected") }),
-  passphraseChoiceSchema,
+  // Written by releases that asked for a passphrase; that data is set aside at start.
+  z.object({ mode: z.literal("passphrase") }),
 ]);
 type StorageChoice = z.infer<typeof storageChoiceSchema>;
 
@@ -25,7 +25,7 @@ export const readStorageChoice = (
   }
 };
 
-export const writeStorageChoice = (file: string, choice: StorageChoice): void =>
+export const writeStorageChoice = (file: string, choice: { mode: "unprotected" }): void =>
   writeFileAtomic(file, JSON.stringify(choice));
 
 export const createUnprotectedKey = (file: string): Buffer => {

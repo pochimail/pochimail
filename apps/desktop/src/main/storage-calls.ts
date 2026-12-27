@@ -17,18 +17,6 @@ export const registerStorageCalls = ({ ipc, gate, app, isAppUrl }: StorageCallDe
     guarded(() => gate.status()),
   );
   ipc.handle(
-    storageChannels.setPassphrase,
-    guarded((passphrase) => gate.setPassphrase(passphrase)),
-  );
-  ipc.handle(
-    storageChannels.storeUnprotected,
-    guarded(() => gate.storeUnprotected()),
-  );
-  ipc.handle(
-    storageChannels.unlock,
-    guarded((passphrase) => gate.unlock(passphrase)),
-  );
-  ipc.handle(
     storageChannels.restart,
     guarded(() => restartApp(app, process.env.APPIMAGE)),
   );

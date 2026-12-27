@@ -24,11 +24,6 @@ interface Window {
     };
     storage: {
       status: () => Promise<import("#shared/storage-calls.ts").StorageStatus>;
-      setPassphrase: (
-        passphrase: string,
-      ) => Promise<import("#shared/storage-calls.ts").StorageOutcome>;
-      storeUnprotected: () => Promise<import("#shared/storage-calls.ts").StorageOutcome>;
-      unlock: (passphrase: string) => Promise<import("#shared/storage-calls.ts").StorageOutcome>;
       restart: () => Promise<void>;
     };
   };
