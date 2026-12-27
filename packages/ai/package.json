@@ -9,7 +9,6 @@
     "./cpu-benchmark": "./src/cpu-benchmark.ts",
     "./downloader": "./src/downloader.ts",
     "./embeddings/embedder": "./src/embeddings/embedder.ts",
-    "./embeddings/platform-support": "./src/embeddings/platform-support.ts",
     "./embeddings/transformers-extractor": "./src/embeddings/transformers-extractor.ts",
     "./gpu-probe": "./src/gpu-probe.ts",
     "./heads/bundled-heads": "./src/heads/bundled-heads.ts",
@@ -38,7 +37,7 @@
     "@pochimail/classification": "workspace:*",
     "@pochimail/kernel": "workspace:*",
     "node-llama-cpp": "3.22.3",
-    "onnxruntime-node": "1.30.0",
+    "onnxruntime-node": "1.23.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
