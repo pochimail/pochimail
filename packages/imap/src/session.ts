@@ -36,7 +36,14 @@ const failureSchema = z.object({
   throttleReset: z.number().optional(),
 });
 
-const UNTRUSTED_CERTIFICATE = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/;
+/** Node's socket and DNS codes, then imapflow's: the server was not reached or went away. */
+const NETWORK_FAILURES = new Set([
+  ...["ECONNREFUSED", "ECONNRESET", "ECONNABORTED", "EPIPE", "ETIMEDOUT", "EADDRNOTAVAIL"],
+  ...["ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "EHOSTDOWN", "ENETUNREACH", "ENETDOWN"],
+  ...["NoConnection", "EConnectionClosed", "StateLogout", "ETIMEOUT"],
+  ...["CONNECT_TIMEOUT", "GREETING_TIMEOUT", "UPGRADE_TIMEOUT"],
+  ...["ClosedAfterConnectText", "ClosedAfterConnectTLS"],
+]);
 
 function toProviderError(cause: unknown): MailProviderError {
   const failure = failureSchema.safeParse(cause).data ?? {};
@@ -47,9 +54,8 @@ function toProviderError(cause: unknown): MailProviderError {
   if (failure.serverResponseCode === "UNAVAILABLE") return new Offline();
   if (failure.authenticationFailed) return new AuthExpired();
   if (failure.responseStatus) return new ProviderFailed("The mail server refused the request");
-  if (UNTRUSTED_CERTIFICATE.test(failure.code ?? ""))
-    return new ProviderFailed("The mail server's certificate is not trusted");
-  return new Offline();
+  if (NETWORK_FAILURES.has(failure.code ?? "")) return new Offline();
+  return new ProviderFailed("The connection to the mail server failed");
 }
 
 type Run<T> = (connection: ImapConnection) => Promise<Result<T, MailProviderError>>;

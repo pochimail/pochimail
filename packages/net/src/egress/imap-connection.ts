@@ -1,10 +1,9 @@
 import { ImapFlow } from "imapflow";
-import { createHostAllowlist } from "./allowlist.ts";
 
 export interface ImapEndpoint {
   readonly host: string;
   readonly port: number;
-  /** An extra certificate authority to trust. Verification itself cannot be turned off. */
+  /** Replaces Node's default roots, for a self-signed server on 127.0.0.1. */
   readonly ca?: string;
 }
 
@@ -19,7 +18,8 @@ export function createImapConnection(
   { host, port, ca }: ImapEndpoint,
   auth: ImapCredentials,
 ): ImapConnection {
-  createHostAllowlist([host]);
+  if (ca !== undefined && host !== "127.0.0.1")
+    throw new Error("A certificate authority is only accepted for a server on this computer");
   const connection = new ImapFlow({
     host,
     port,

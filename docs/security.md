@@ -8,7 +8,7 @@ Report vulnerabilities privately ([SECURITY.md](../SECURITY.md)). Reasons live i
 - **Electron**: `contextIsolation`, sandbox, no `nodeIntegration`, a narrow preload through `contextBridge`, strict CSP, navigation and new-window blocking, `webSecurity` on, Fuses set, a supported Electron major.
 - **Email is hostile**: never execute or render remote content, block remote images, never follow links in bodies. Unsubscribe only through RFC 8058 one-click or `mailto:`. Attachments are written only when the user saves them, marked as downloaded, never opened automatically. Never persist bodies, subjects, snippets or addresses ([ADR 0014](adr/0014-store-reports-and-actions-not-mail.md)).
 - **The model never acts**: it classifies and explains, with schema-constrained output validated by zod. Actions come from policies and user approval.
-- **Supply chain**: pinned lockfile, few dependencies (ask if heavy), `osv-scanner` in CI, pnpm's `minimumReleaseAge` (3 days; no exclusion without an ADR note). Releases carry an SBOM ([release.md](release.md)).
+- **Supply chain**: pinned lockfile, few dependencies (ask before a heavy one), `osv-scanner` in CI, pnpm's `minimumReleaseAge` (3 days; no exclusion without an ADR note). Releases carry an SBOM ([release.md](release.md)).
 - **Releases**: SHA-256 checksums and signed provenance for every installer, SHA-256 checks on model files; signing and review status are in [release.md](release.md) and [SECURITY.md](../SECURITY.md).
 
 ## Who we defend against
@@ -53,7 +53,7 @@ Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker,
 Accepted risks: a same-user process can write the database file, and decrypted memory can reach swap. A compromised renderer can approve actions (a token for `cleanup.apply` would come from the same renderer) and pick "store without protection" at first launch; delete stays Trash-only and undoable. The packaged smoke hook needs control of the environment.
 
 ## Network allow-list
-Enforced by `session.webRequest` on the default session and, in the worker, by each `packages/net` client on every request and redirect; utility processes have no session filter. One shared registry. No wildcard, no plaintext HTTP, blocked requests log the host only. New host: update this table, ask the maintainer.
+Enforced by `session.webRequest` on the default session and, in the worker, by each `packages/net` client on every request and redirect; utility processes have no session filter. One shared registry. No wildcard, no plaintext HTTP, blocked requests log the host only. Adding a host: update this table and ask the maintainer.
 
 | Host | Why |
 |---|---|
@@ -61,7 +61,7 @@ Enforced by `session.webRequest` on the default session and, in the worker, by e
 | `oauth2.googleapis.com` | Google token exchange and refresh (`/token`), revocation (`/revoke`) |
 | `graph.microsoft.com` | Microsoft Graph mail (v1.2; unreleased) |
 | `login.microsoftonline.com` | Microsoft token calls (v1.2; no public revocation endpoint) |
-| IMAP account server | TLS, exact port (unreleased) |
+| IMAP server | TLS |
 | `github.com`, `release-assets.githubusercontent.com` | Update notice only: a plain GET of `latest.json` from the latest GitHub Release, and the host it redirects to. No headers or identifiers; a redirect to any other host is refused |
 | `huggingface.co`, `us.aws.cdn.hf.co`, `us.gcp.cdn.hf.co`, `cdn-lfs-us-1.hf.co`, `cdn-lfs-eu-1.hf.co`, `transfer.xethub.hf.co`, `transfer.xethub-eu.hf.co` | Model downloads: the pinned file URL and the CDN hosts it redirects to |
 

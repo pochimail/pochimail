@@ -15,13 +15,13 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 | Base | `kernel`: Result, ids, errors, clock, event envelope | nothing |
 | Domain | `accounts`, `mailbox`, `classification`, `cleanup`, `actions`, `documents` | `kernel`, `zod`; never another domain, only ids and events |
 | Infrastructure | `logger`, `pipeline` (event bus, jobs, outbox, scheduling) | `kernel`; `pipeline` also `logger` |
-| Adapters | `db` (one encrypted SQLite file), `net` (allow-listed HTTP, OAuth), `gmail`, `graph`, `imap`, `ai` | the domains whose ports they implement, `kernel`, `logger`; never another adapter except `gmail`, `graph`, `imap` → `net` |
+| Adapters | `db` (one encrypted SQLite file), `net` (allow-listed HTTP, OAuth), `gmail`, `graph`, `imap`, `ai` | the domains whose ports they implement, `kernel`, `logger`; never another adapter except `gmail`/`graph`/`imap` → `net` |
 | Workflows | `workflows`: events → commands | domains, `pipeline`; the only place domains meet |
 | Testing | `testing`: in-memory adapters, fixture mailbox, contract suites | anything, in tests only |
 | UI | `ui`: design system | nothing internal |
 | Apps | `desktop`, `cli` | everything |
 
-`net` imports no domain: it defines the ports it needs (`oauth/ports.ts`) and the caller implements them. `db` implements the `pipeline` job-queue and outbox ports; `net` reuses its retry backoff.
+`net` imports no domain: it defines the ports it needs (`oauth/ports.ts`) and the caller implements them. `db` also implements the `pipeline` job-queue and outbox ports; `net` reuses its retry backoff.
 
 ## Inside a package
 - Domain: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (its in-memory adapters).
@@ -53,4 +53,4 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 - Boundaries: `.dependency-cruiser.cjs`
 
 ## Releases
-Releases are downloads from GitHub Releases, unsigned in v1 ([docs/release.md](docs/release.md)). The app only notices new versions: it reads `latest.json` from the latest Release and opens the download page. There is no `electron-updater`. Models update separately through a signed manifest with SHA-256 per file ([ADR 0006](docs/adr/0006-local-ai-runtimes-and-models.md)). The repository owner and name live in the root `package.json` `repository` field; a test checks the update notice's URLs against it. Security rules: [docs/security.md](docs/security.md).
+Releases are direct downloads from GitHub Releases, unsigned in v1 ([docs/release.md](docs/release.md)). The app only notices new versions: it reads `latest.json` from the latest Release and opens the download page. There is no `electron-updater`. Models update separately through a signed manifest with SHA-256 per file ([ADR 0006](docs/adr/0006-local-ai-runtimes-and-models.md)). The repository owner and name live in the root `package.json` `repository` field; a test checks the update notice's URLs against it. Security rules: [docs/security.md](docs/security.md).

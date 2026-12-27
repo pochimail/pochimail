@@ -122,6 +122,13 @@ describe("IMAP failures", () => {
     expect(await code(createImapProvider(deps, live()))).toBe("provider.auth_expired");
   });
 
+  it("reports an unreachable server as offline", async () => {
+    // Guards: a network failure that stops being retried.
+    const { server, deps } = await createImapHarness();
+    server.close();
+    expect(await code(createImapProvider(deps, live()))).toBe("provider.offline");
+  });
+
   it("refuses a certificate it was not told to trust", async () => {
     // Guards: certificate verification being turned off.
     const { deps } = await createImapHarness();
