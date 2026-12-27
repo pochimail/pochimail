@@ -1,5 +1,5 @@
-import { Offline } from "@pochimail/kernel/errors";
-import { err, ok } from "@pochimail/kernel/result";
+import { AuthExpired, Offline } from "@pochimail/kernel/errors";
+import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { MailPush } from "@pochimail/mailbox/ports/mail-reader";
 import { pollAccounts } from "@pochimail/workflows/jobs/poll-accounts";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,8 @@ import { ACCOUNT_1, makeIncomingMessage, WS_A } from "../fixtures.ts";
 import { connectImap, createImapHarness } from "./imap-harness.ts";
 
 const MAX_BACKOFF_MS = 300_000;
+const FIRST_DELAY_MS = 1_000;
+const STABLE_MS = 60_000;
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0).reverse()) cleanup();
@@ -20,6 +22,7 @@ function poll(push: MailPush) {
   const timer = createFakeTimer();
   const power = createFakePowerMonitor();
   const sync = vi.fn(async () => {});
+  const onError = vi.fn();
   const deps = {
     uow: { reads: { accounts: { list: async () => ok([{ id: ACCOUNT_1 }]) } } },
     workspaceId: WS_A,
@@ -29,12 +32,10 @@ function poll(push: MailPush) {
     power,
     activity: createFakeWindowActivity("hidden"),
     pushOf: () => push,
-    onError: (error: unknown) => {
-      throw error;
-    },
+    onError,
   };
   cleanups.push(pollAccounts(deps as unknown as Parameters<typeof pollAccounts>[0]));
-  return { timer, power, sync };
+  return { timer, power, sync, onError };
 }
 
 async function idlingAccount() {
@@ -79,6 +80,41 @@ describe("IMAP IDLE wake-ups", () => {
       expect(watch).toHaveBeenCalledTimes(calls);
       timer.advance(MAX_BACKOFF_MS);
     }
+  });
+
+  it("reports a failure that is not just being offline", async () => {
+    // Guards: a rejected login retrying forever with nobody told.
+    const refused = new AuthExpired();
+    const failures = [new Offline(), refused];
+    const { timer, onError } = poll({ watch: async () => err(failures.shift() ?? new Offline()) });
+    await settle();
+    expect(onError).not.toHaveBeenCalled();
+    timer.advance(MAX_BACKOFF_MS);
+    await settle();
+    expect(onError.mock.calls).toEqual([[refused]]);
+  });
+
+  it("starts the backoff over after a connection that held", async () => {
+    // Guards: one bad morning leaving every later reconnect minutes late.
+    let drop: () => void = () => {};
+    const held = () =>
+      new Promise<Result<void, Offline>>((done) => {
+        drop = () => done(err(new Offline()));
+      });
+    const watch = vi.fn(held);
+    const fails = async () => err(new Offline());
+    watch.mockImplementationOnce(fails).mockImplementationOnce(fails);
+    const { timer } = poll({ watch });
+    for (let failed = 1; failed <= 2; failed++) {
+      await settle();
+      timer.advance(MAX_BACKOFF_MS);
+    }
+    expect(watch).toHaveBeenCalledTimes(3);
+    timer.advance(STABLE_MS);
+    drop();
+    await settle();
+    timer.advance(FIRST_DELAY_MS);
+    expect(watch).toHaveBeenCalledTimes(4);
   });
 
   it.each<[string, (power: FakePowerMonitor) => void, (power: FakePowerMonitor) => void]>([
