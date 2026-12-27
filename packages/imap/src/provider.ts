@@ -8,9 +8,10 @@ import {
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
-import type { MailReader } from "@pochimail/mailbox/ports/mail-reader";
+import type { MailPush, MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import { readBody } from "./body.ts";
 import { applyCommands, type OneClickSender } from "./commands.ts";
+import { idleInbox } from "./idle.ts";
 import type { Identity } from "./mapping.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
 import { type ImapSyncOptions, syncPage } from "./sync.ts";
@@ -22,7 +23,10 @@ export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly unsubscribe?: OneClickSender;
 }
 
-export interface ImapProvider extends MailReader<MailProviderError>, MailCommands {}
+export interface ImapProvider
+  extends MailReader<MailProviderError>,
+    MailPush<MailProviderError>,
+    MailCommands {}
 
 /** Signs in once to read what the server can do. */
 export async function createImapProvider(
@@ -37,7 +41,7 @@ export async function createImapProvider(
       archive: "move-to-archive-folder",
       batchModify: null,
       deltaSync: true,
-      pushWakeups: false,
+      pushWakeups: connection.capabilities.has("IDLE"),
       unsubscribeSend: deps.unsubscribe !== undefined,
     };
     return ok(capabilities);
@@ -52,6 +56,7 @@ export async function createImapProvider(
       ),
     fetchBody: (id, signal) =>
       withConnection(deps, signal, (connection) => readBody(connection, id)),
+    watch: (onChange, signal) => idleInbox(deps, onChange, signal),
     applyCommands: async (commands, signal) => {
       const settings = {
         keywords: probed.value.organization === "labels",

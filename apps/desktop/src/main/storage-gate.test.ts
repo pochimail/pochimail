@@ -303,3 +303,22 @@ describe("storage gate: logged causes", () => {
     ]);
   });
 });
+
+// Guards: a demo run creating or reading a keychain item it has no use for.
+it("never touches the vault when keyless", async () => {
+  const vault = fakeVault();
+  const calls = vi.spyOn(vault, "isAsyncEncryptionAvailable");
+  const directory = mkdtempSync(join(tmpdir(), "pochimail-gate-"));
+  const gate = createStorageGate({
+    vault,
+    platform: "darwin",
+    directory,
+    databaseFile: join(directory, "pochimail.db"),
+    keyless: true,
+    logger: createLogger({ sink: { write: () => undefined } }),
+  });
+  expect(await gate.status()).toBe("ready");
+  expect(await gate.key()).toEqual({ ok: true, value: undefined });
+  expect(calls).not.toHaveBeenCalled();
+  expect(filesIn(directory)).toEqual([]);
+});

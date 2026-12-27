@@ -26,8 +26,5 @@ it("replaces the real vault in E2E builds only", () => {
 // Guards: a main-process caller handed safeStorage directly, which E2E builds would then use.
 it("main.ts names safeStorage only to import it and to wrap it", () => {
   const source = readFileSync(join(import.meta.dirname, "main.ts"), "utf8");
-  expect(source.match(/\bsafeStorage\b.*/g)).toEqual([
-    "safeStorage,",
-    "safeStorage, process.argv);",
-  ]);
+  expect(source.match(/\bsafeStorage\b.*/g)).toEqual(["safeStorage,", "safeStorage,"]);
 });

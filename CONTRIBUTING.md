@@ -31,4 +31,4 @@ Use a template: Task, Bug or Owner task (only the maintainer can do it). Blank i
 - Branches are `<type>/<issue>-<slug>`; PRs say `Fixes #n` or `Refs #n`.
 
 ## License
-AGPL-3.0. A DCO sign-off (`git commit -s`) is required once outside contributors arrive. Name, logo and mascot: [TRADEMARKS.md](TRADEMARKS.md). Security reports: [SECURITY.md](SECURITY.md).
+AGPL-3.0. A DCO sign-off (`git commit -s`) is required once outside contributors arrive. Trademarks (name, logo, mascot): [TRADEMARKS.md](TRADEMARKS.md). Security reports: [SECURITY.md](SECURITY.md).

@@ -24,6 +24,7 @@ const harness = (
   listFails: boolean | "after-first" = false,
   throwFirst = false,
   initialEntries = ["/connect"],
+  reconnect = false,
   outlook = false,
 ) => {
   let release: (() => void) | undefined;
@@ -39,6 +40,7 @@ const harness = (
         status: "ready" as const,
         hasConnectedAccount: existing > 0,
         needsReauth: [],
+        ...(reconnect ? { reconnect } : {}),
       }),
       "accounts.list": () => {
         lists += 1;
@@ -144,7 +146,7 @@ describe("Connect screen", () => {
   // Guards: a build set up for Outlook that hides it, signs in with the wrong provider, or blames Google for it.
   it("offers both providers when Outlook is set up, and speaks of Microsoft when it fails", async () => {
     const failed = { status: "failed", reason: "provider-failed" } as const;
-    const h = harness([failed], 0, false, false, false, ["/connect"], true);
+    const h = harness([failed], 0, false, false, false, ["/connect"], false, true);
     fireEvent.click(await screen.findByRole("button", { name: "Continue with Outlook" }));
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
     expect(h.chosen).toEqual(["microsoft"]);
@@ -381,5 +383,14 @@ describe("Connect screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     const again = (await screen.findByRole("button", { name: "Cancel" })) as HTMLButtonElement;
     expect(again.disabled).toBe(false);
+  });
+
+  // Guards: a person whose old data was set aside seeing a first run with no word of why.
+  it("asks to reconnect in place of the usual description", async () => {
+    harness([], 0, false, false, false, ["/connect"], true);
+    expect(
+      await screen.findByText("Welcome back. Please connect your account again."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/I change nothing until you say yes/)).toBeNull();
   });
 });
