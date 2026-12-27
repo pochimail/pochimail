@@ -28,7 +28,7 @@ export interface Data {
       accountId: string;
       senderHash: string;
       domain: string;
-      accountMail: boolean;
+      accountMail: boolean | null;
     }
   >;
   actionLog: Map<string, ActionLog>;

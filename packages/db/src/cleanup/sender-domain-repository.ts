@@ -40,7 +40,7 @@ export function createSenderDomainRepository(db: Database): SenderDomainReposito
             accountId,
             senderHash,
             domain,
-            Number(accountMail),
+            accountMail === null ? null : Number(accountMail),
           );
       }),
   };

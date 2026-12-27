@@ -83,7 +83,14 @@ describe("isAccountMail", () => {
   it("matches the exact local part only", () => {
     for (const local of ["account", "accounts", "security", "verification", "Verify"])
       expect(isAccountMail(`${local}@example.com`)).toBe(true);
-    for (const address of ["news@security.example", "securite.martin@example.com", "verify", ""])
+    for (const address of [
+      "news@security.example",
+      "securite.martin@example.com",
+      "verify",
+      "securityx",
+      "verifyz",
+      "",
+    ])
       expect(isAccountMail(address)).toBe(false);
   });
 });
