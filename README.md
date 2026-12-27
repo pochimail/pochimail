@@ -22,22 +22,22 @@ Planned, not available yet: Outlook, IMAP, a view of who has your address, a com
 Its assistant is **Pochi**, a plush envelope (from *pochi-bukuro*, ポチ袋).
 
 ## Warnings you will see
-Google has not verified Pochimail: at its warning, choose **Advanced**, then **Go to Pochimail (unsafe)**. You sign in in your browser, and Google limits the app to 100 users.
+Google has not verified Pochimail: at its warning, choose **Advanced**, then **Go to Pochimail (unsafe)**. Google limits the app to 100 users.
 
 Builds are not code-signed: the [release notes](https://github.com/pochimail/pochimail/releases/latest) say how to open them.
 
 ## Privacy
 - **Your email stays on your computer.** There is no Pochimail server.
-- **Local AI only.** Models are downloaded once, checksummed, and run locally.
+- **Local AI only.** Models run locally.
 - **No telemetry** or crash reporting.
-- **You decide.** Nothing changes without your approval. Once you agree to unsubscribe from a sender, Pochi may archive their later email; you can undo that.
-- **Deleting means the Trash**, only after you approve. Every batch is previewed and every action is logged.
+- **You decide.** Nothing changes without your approval. Autopilot only archives email from senders you accepted a suggestion for, when they have no unsubscribe link or keep writing after you unsubscribe. You can undo it.
+- **Deleting means the Trash.** Every batch is previewed and every action is logged.
 - **No email content is stored**: no subjects, text, names or addresses.
 
-Threat model: [docs/security.md](docs/security.md). Report a vulnerability or review the code: [SECURITY.md](SECURITY.md).
+Threat model: [docs/security.md](docs/security.md). Security reports and review: [SECURITY.md](SECURITY.md).
 
 ## Documentation
-[docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [CONTRIBUTING.md](CONTRIBUTING.md)
+[docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License and brand
 Code: [AGPL-3.0](LICENSE). The name, logo, icon and mascot are not covered by it: see [TRADEMARKS.md](TRADEMARKS.md).
