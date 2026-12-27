@@ -35,6 +35,7 @@ import {
   hardenWebContents,
   isAppUrl,
   isRequestAllowed,
+  logBlockedRequest,
   sessionEgress,
   webPreferences,
 } from "./security.ts";
@@ -64,14 +65,7 @@ const lockDownSession = (): void => {
       devServerOrigin,
       allowlist: sessionEgress.hosts(),
     });
-    if (!allowed)
-      console.warn(
-        JSON.stringify({
-          level: "warn",
-          event: "request-blocked",
-          host: new URL(details.url).host,
-        }),
-      );
+    if (!allowed) logBlockedRequest(details.url);
     callback({ cancel: !allowed });
   });
 };

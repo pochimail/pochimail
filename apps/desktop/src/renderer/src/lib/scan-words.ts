@@ -19,6 +19,8 @@ export const scanWords = (words: ScanLineWords, now: number, locale: string, t: 
       return t("scan.line.checking");
     case "reading":
       return t("scan.line.reading");
+    case "queued":
+      return t("scan.line.queued");
     case "paused":
       return t("scan.line.paused");
     case "offline":

@@ -13,7 +13,7 @@ runs:
         run=false
         if [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; then
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          if git diff --name-only "$BASE_SHA" HEAD | grep -E '^apps/desktop/(build|packaging/|src/(main|worker)/|electron-builder\.config\.ts|package\.json)|^\.github/(workflows/ci\.yml|actions/package/)|^pnpm-(lock|workspace)\.yaml$'; then
+          if git diff --name-only "$BASE_SHA" HEAD | grep -E '^apps/desktop/(build|packaging/|src/(main|worker|model-host|preload|shared)/|electron-builder\.config\.ts|package\.json)|^\.github/(workflows/ci\.yml|actions/package/)|^patches/|^pnpm-(lock|workspace)\.yaml$'; then
             run=true
           fi
         fi

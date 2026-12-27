@@ -44,6 +44,7 @@ export function useToday(
       : todayPlan(data, moves, {
           returning,
           scanning: busy && !alongside,
+          queued: scan.queued,
           read: scan.processed,
           unsorted: alongside ? 0 : unsorted,
         });

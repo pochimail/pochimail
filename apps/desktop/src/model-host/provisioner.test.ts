@@ -8,7 +8,8 @@ import { createModelStore } from "@pochimail/ai/model-store";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createModelDownloader } from "@pochimail/net/egress/model-download";
 import { createFakeModelServer } from "@pochimail/testing/fake-model-server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { createModelSignal } from "#test-support/model-state.ts";
 import { createProvisioner } from "./provisioner.ts";
 
 const commit = "e".repeat(40);
@@ -57,16 +58,23 @@ const setup = async (hash: string, serverFiles: Record<string, Uint8Array> = { [
       fetch: server.fetch,
     }),
   });
-  const provisioner = createProvisioner({ store, manifest: m, detectTier: async () => "T1" });
-  return { provisioner, server, files };
+  const signal = createModelSignal();
+  const provisioner = createProvisioner({
+    store,
+    manifest: m,
+    detectTier: async () => "T1",
+    onChange: signal.onChange,
+  });
+  const settled = () => signal.settled(provisioner.status);
+  return { provisioner, server, files, settled };
 };
 
 describe("createProvisioner", () => {
   it("downloads, verifies and becomes ready with the path of the model; status holds no names", async () => {
-    const { provisioner } = await setup(sha256);
+    const { provisioner, settled } = await setup(sha256);
     expect(provisioner.status().state).toBe("idle");
     provisioner.start();
-    await vi.waitFor(() => expect(provisioner.status().state).toBe("ready"));
+    expect(await settled()).toBe("ready");
     expect(provisioner.status()).toMatchObject({
       tier: "T1",
       receivedBytes: bytes.length,
@@ -78,20 +86,20 @@ describe("createProvisioner", () => {
 
   it("a bad hash is failed, never ready, and retry after the file is fixed recovers", async () => {
     const wrong = { [path]: Uint8Array.from(bytes, (b) => b ^ 1) };
-    const { provisioner, files } = await setup(sha256, wrong);
+    const { provisioner, files, settled } = await setup(sha256, wrong);
     provisioner.start();
-    await vi.waitFor(() => expect(provisioner.status().state).toBe("failed"));
+    expect(await settled()).toBe("failed");
     expect(provisioner.status().failure).toBe("hash-mismatch");
     expect(provisioner.paths().embeddingDir).toBeUndefined();
     files[path] = bytes;
     provisioner.retry();
-    await vi.waitFor(() => expect(provisioner.status().state).toBe("ready"));
+    expect(await settled()).toBe("ready");
   });
 
   it("start while ready makes no second download (a relaunch with the models present makes no network call)", async () => {
-    const { provisioner, server } = await setup(sha256);
+    const { provisioner, server, settled } = await setup(sha256);
     provisioner.start();
-    await vi.waitFor(() => expect(provisioner.status().state).toBe("ready"));
+    expect(await settled()).toBe("ready");
     const requests = server.requests().length;
     provisioner.start();
     await new Promise((r) => setTimeout(r, 20));

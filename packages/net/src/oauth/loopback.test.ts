@@ -1,3 +1,4 @@
+import { request as httpRequest } from "node:http";
 import { expect, it } from "vitest";
 import { type InvalidCallback, SignInCancelled } from "./errors.ts";
 import { openLoopbackReceiver } from "./loopback.ts";
@@ -147,5 +148,25 @@ it("answers 429 to a flood before the flow waits, and close is safe twice (guard
   );
   expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
   await receiver.close();
+  await receiver.close();
+});
+
+// Guards: a malformed request URL crashing the loopback OAuth server during sign-in.
+it("answers 400 to a malformed request target and keeps serving the real callback", async () => {
+  const receiver = await open();
+  const port = Number(new URL(receiver.redirectUri).port);
+  const waiting = receiver.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });
+  const badStatus = await new Promise<number | undefined>((resolve, reject) => {
+    const req = httpRequest({ hostname: "127.0.0.1", port, path: "http://[invalid" }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on("error", reject);
+    req.end();
+  });
+  expect(badStatus).toBe(400);
+  const real = await fetch(`${receiver.redirectUri}?state=s&code=code_ok`);
+  expect(real.status).toBe(200);
+  expect(await waiting).toEqual({ ok: true, value: "code_ok" });
   await receiver.close();
 });

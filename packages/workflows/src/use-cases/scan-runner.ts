@@ -23,7 +23,13 @@ interface Job {
   finished: boolean;
   generation: number;
   stop: (() => void) | undefined;
+  after: Promise<unknown> | undefined;
   run: Promise<void>;
+}
+
+interface StartOptions {
+  readonly announceFailure?: boolean;
+  readonly after?: Promise<unknown>;
 }
 
 interface ScanRunnerDeps {
@@ -49,7 +55,7 @@ export class ScanRunner {
 
   start(
     accountId: AccountId,
-    options: { readonly announceFailure?: boolean } = {},
+    options: StartOptions = {},
   ): AsyncResult<{ jobId: string }, StorageError | NotFound> {
     const live = [...this.jobs.values()].find(
       (j) => j.accountId === accountId && (j.status === "running" || j.status === "paused"),
@@ -60,9 +66,7 @@ export class ScanRunner {
     }
     const pending = this.starting.get(accountId);
     if (pending) return pending;
-    const created = this.create(accountId, options.announceFailure ?? true).finally(() =>
-      this.starting.delete(accountId),
-    );
+    const created = this.create(accountId, options).finally(() => this.starting.delete(accountId));
     this.starting.set(accountId, created);
     return created;
   }
@@ -111,6 +115,7 @@ export class ScanRunner {
     status: "running" | "paused";
     pausedBy: PauseSource | undefined;
     processed: number;
+    waiting?: true;
   }[] {
     return [...this.jobs.values()].flatMap((job) =>
       (job.status === "running" || job.status === "paused") &&
@@ -122,6 +127,7 @@ export class ScanRunner {
               status: job.status,
               pausedBy: job.pausedBy,
               processed: job.processed,
+              ...(job.after === undefined ? {} : { waiting: true as const }),
             },
           ]
         : [],
@@ -147,7 +153,7 @@ export class ScanRunner {
 
   private async create(
     accountId: AccountId,
-    announceFailure: boolean,
+    { announceFailure = true, after }: StartOptions,
   ): AsyncResult<{ jobId: string }, StorageError | NotFound> {
     const account = await this.deps.uow.reads.accounts.get(this.deps.workspaceId, accountId);
     if (!account.ok) return account;
@@ -162,9 +168,13 @@ export class ScanRunner {
       finished: false,
       generation: 0,
       stop: undefined,
+      after,
       run: Promise.resolve(),
     };
     this.jobs.set(job.id, job);
+    void after?.finally(() => {
+      job.after = undefined;
+    });
     this.drive(job);
     return ok({ jobId: job.id });
   }
@@ -177,8 +187,12 @@ export class ScanRunner {
     job.pausedBy = undefined;
     job.stop = stop.abort;
     const previous = job.run;
+    const stopped = new Promise<void>((resolve) => {
+      stop.signal.addEventListener("abort", () => resolve(), { once: true });
+    });
     const current = (async () => {
       await previous;
+      await Promise.race([job.after, stopped]);
       if (job.finished) {
         if (job.generation === generation) job.status = "completed";
         return;

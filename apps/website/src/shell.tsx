@@ -88,6 +88,9 @@ export function Shell({
         <main id="main">{children}</main>
         <footer>
           <p>{t(locale, "footer")}</p>
+          <a className="underline" href={`${ctx.repositoryUrl}/blob/main/docs/code-signing.md`}>
+            {t(locale, "nav.codeSigning")}
+          </a>
         </footer>
       </body>
     </html>

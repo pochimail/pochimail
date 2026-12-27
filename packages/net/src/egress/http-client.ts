@@ -123,6 +123,10 @@ export const createHttpClient = (options: {
         options.logger?.warn(`Outbound request refused: ${host}`);
         return err(new RequestFailedError("Only HTTPS requests are allowed"));
       }
+      if (url.username !== "" || url.password !== "") {
+        options.logger?.warn(`Outbound request refused: ${host}`);
+        return err(new RequestFailedError("URL credentials are not allowed"));
+      }
       if (request.signal?.aborted === true) return err(new RequestCancelledError());
 
       const controller = new AbortController();

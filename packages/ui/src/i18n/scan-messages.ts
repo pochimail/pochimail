@@ -3,6 +3,7 @@ export const scanMessages = {
     "scan.line.never": { text: "Nothing checked yet", params: [] },
     "scan.line.checked": { text: "Checked {when}", params: ["when"] },
     "scan.line.reading": { text: "Reading", params: [] },
+    "scan.line.queued": { text: "Waiting to read", params: [] },
     "scan.line.checking": { text: "Checking…", params: [] },
     "scan.line.waiting": {
       text: "Your provider asked me to slow down. I can go on after {time}.",
@@ -45,6 +46,7 @@ export const scanMessages = {
     "scan.line.never": { text: "Aucune analyse pour l’instant", params: [] },
     "scan.line.checked": { text: "Analysé {when}", params: ["when"] },
     "scan.line.reading": { text: "Lecture en cours", params: [] },
+    "scan.line.queued": { text: "Lecture en attente", params: [] },
     "scan.line.checking": { text: "Analyse en cours…", params: [] },
     "scan.line.waiting": {
       text: "Votre fournisseur me demande de ralentir. Je pourrai reprendre après {time}.",
@@ -90,6 +92,7 @@ export const scanMessages = {
     "scan.line.never": { text: "まだ確認していません", params: [] },
     "scan.line.checked": { text: "{when}に確認", params: ["when"] },
     "scan.line.reading": { text: "読み込み中", params: [] },
+    "scan.line.queued": { text: "読み取り待ち", params: [] },
     "scan.line.checking": { text: "確認中…", params: [] },
     "scan.line.waiting": {
       text: "プロバイダーから速度を落とすよう求められました。{time}以降に再開できます。",

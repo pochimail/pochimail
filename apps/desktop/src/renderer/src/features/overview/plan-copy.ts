@@ -64,6 +64,8 @@ const titleOf = (line: PochiLine, t: T): string => {
       return t("overview.pochi.sorting.title", { count: line.emails });
     case "reading":
       return t("overview.pochi.reading.title", { read: line.read, found: line.found });
+    case "queued":
+      return t("scan.line.queued");
     case "checking":
       return t("overview.pochi.checking.title");
     case "quiet":

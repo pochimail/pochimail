@@ -10,11 +10,11 @@ afterEach(() => {
 });
 
 function Broken(): never {
-  throw new Error("screen failed");
+  throw new TypeError("screen failed");
 }
 
-// Guards: a crash screen with no stack to diagnose it, or a rename of the logged event blinding the E2E smoke, which looks for "renderer-error" in the console.
-it("logs a render failure as the renderer-error event", () => {
+// Guards: a rename of the logged event blinding the E2E smoke, or raw error messages leaking sensitive content (ADR 0014).
+it("logs a render failure as the renderer-error event without the raw message or stack", () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   render(
     <I18nProvider locale="en">
@@ -25,7 +25,14 @@ it("logs a render failure as the renderer-error event", () => {
   );
   const events = logged.mock.calls.flatMap(([line]) => {
     try {
-      return [JSON.parse(String(line)) as { event?: string; message?: string; stack?: string }];
+      return [
+        JSON.parse(String(line)) as {
+          event?: string;
+          cause?: string;
+          message?: string;
+          stack?: string;
+        },
+      ];
     } catch {
       return [];
     }
@@ -33,14 +40,14 @@ it("logs a render failure as the renderer-error event", () => {
   expect(events).toContainEqual(
     expect.objectContaining({
       event: "renderer-error",
-      message: "screen failed",
-      stack: expect.stringContaining("screen failed"),
+      cause: "TypeError",
     }),
   );
+  expect(JSON.stringify(events)).not.toContain("screen failed");
 });
 
-// Guards: a crash screen that leaks the technical message up front or offers no way forward.
-it("shows plain words with one action and keeps the message behind Show details", () => {
+// Guards: a crash screen that leaks raw error messages or shows an unhelpful bare error class name.
+it("shows plain words with one action and a friendly category behind Show details", () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   render(
     <I18nProvider locale="en">
@@ -51,6 +58,8 @@ it("shows plain words with one action and keeps the message behind Show details"
   );
   expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   expect(screen.queryByText("screen failed")).toBeNull();
+  expect(screen.queryByText("A screen could not be displayed (TypeError)")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-  expect(screen.getByText("screen failed")).toBeTruthy();
+  expect(screen.getByText("A screen could not be displayed (TypeError)")).toBeTruthy();
+  expect(screen.queryByText("screen failed")).toBeNull();
 });
