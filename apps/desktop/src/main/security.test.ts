@@ -10,6 +10,7 @@ import { buildCsp } from "#shared/csp.ts";
 import { fuses } from "./fuses.ts";
 import {
   allowedHosts,
+  blockedRequestHost,
   hardenWebContents,
   isAppUrl,
   isRequestAllowed,
@@ -158,5 +159,12 @@ describe("security baseline checklist", () => {
       [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
       [FuseV1Options.OnlyLoadAppFromAsar]: true,
     });
+  });
+
+  // Guards: logging a blocked malformed URL throwing TypeError inside onBeforeRequest.
+  it("returns invalid-url for malformed or hostless blocked request URLs", () => {
+    expect(blockedRequestHost("https://example.test/path")).toBe("example.test");
+    expect(blockedRequestHost("http://[invalid")).toBe("invalid-url");
+    expect(blockedRequestHost("file:///etc/passwd")).toBe("invalid-url");
   });
 });
