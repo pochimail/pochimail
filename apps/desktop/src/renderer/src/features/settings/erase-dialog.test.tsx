@@ -15,13 +15,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const setup = async (removal: OutputOf<"accounts.remove">, damaged = false) => {
+const setup = async (
+  removal: OutputOf<"accounts.remove">,
+  damaged = false,
+  second: "google" | "microsoft" = "google",
+) => {
   const calls: string[] = [];
   const accounts: OutputOf<"accounts.list"> = damaged
     ? []
     : [
         { id: "a1", provider: "google", displayName: "ann@example.test" },
-        { id: "a2", provider: "google", displayName: "bob@example.test" },
+        { id: "a2", provider: second, displayName: "bob@example.test" },
       ];
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -88,6 +92,21 @@ it.each<OutputOf<"accounts.remove">>([
   await user.keyboard("{Escape}");
   await user.click(finish);
   await waitFor(() => expect(calls.at(-1)).toBe("erase"));
+});
+
+// Guards: an erase that promises to revoke Outlook access, which Microsoft does not allow, or sends Outlook to Google.
+it("says where to remove Outlook access, and lists only Google accounts as not revoked", async () => {
+  const removal = { status: "removed", remoteRevoked: false } as const;
+  const { user, open } = await setup(removal, false, "microsoft");
+  const dialog = await open();
+  expect(await dialog.findByText(/Outlook access in your Microsoft account/)).toBeDefined();
+  expect(dialog.queryByText(/revokes/)).toBeNull();
+
+  await user.click(dialog.getByRole("button", { name: "Erase everything" }));
+
+  await dialog.findByRole("button", { name: "Finish erasing" });
+  expect(dialog.getByText(/ann@example\.test/)).toBeDefined();
+  expect(dialog.queryByText(/bob@example\.test/)).toBeNull();
 });
 
 // Guards: a damaged database passing for a new install, or erased without the person confirming.

@@ -22,7 +22,7 @@ export function RemoveAccountDialog({
   provider,
   onClose,
 }: {
-  account: { readonly id: string; readonly displayName: string };
+  account: { readonly id: string; readonly provider: string; readonly displayName: string };
   provider: string;
   onClose: () => void;
 }) {
@@ -33,6 +33,8 @@ export function RemoveAccountDialog({
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Microsoft offers no way to revoke a sign-in, so nothing here may promise it.
+  const outlook = account.provider === "microsoft";
 
   const remove = async () => {
     setBusy(true);
@@ -51,9 +53,12 @@ export function RemoveAccountDialog({
     dropAccountQueries(queryClient, account.id);
     const address = account.displayName;
     toast(
-      outcome.remoteRevoked
+      outcome.remoteRevoked && !outlook
         ? t("accounts.removed", { address })
-        : t("accounts.removed.notRevoked", { address, provider }),
+        : t("accounts.removed.notRevoked", {
+            address,
+            provider: outlook ? "Microsoft" : provider,
+          }),
     );
     onClose();
     const remaining = await queryClient.fetchQuery({ ...accountsQuery(client), staleTime: 0 });
@@ -65,7 +70,9 @@ export function RemoveAccountDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("accounts.remove.title", { address: account.displayName })}</DialogTitle>
-          <DialogDescription>{t("accounts.remove.body", { device })}</DialogDescription>
+          <DialogDescription>
+            {t(outlook ? "accounts.remove.body.outlook" : "accounts.remove.body", { device })}
+          </DialogDescription>
         </DialogHeader>
         {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
         <DialogFooter>

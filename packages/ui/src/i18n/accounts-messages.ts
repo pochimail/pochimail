@@ -12,6 +12,10 @@ export const accountsMessages = {
       text: "Pochimail revokes its access and deletes what it kept for this account on this {device}. Your email and saved files stay.",
       params: ["device"],
     },
+    "accounts.remove.body.outlook": {
+      text: "Pochimail deletes what it kept for this account on this {device}. Your email and saved files stay. You can remove its access in your Microsoft account.",
+      params: ["device"],
+    },
     "accounts.remove.confirm": { text: "Remove account", params: [] },
     "accounts.remove.cancel": { text: "Keep account", params: [] },
     "accounts.remove.failed": {
@@ -45,6 +49,10 @@ export const accountsMessages = {
       text: "Pochimail révoque son accès et supprime ce qu’il a enregistré pour ce compte sur cet {device}. Vos e-mails et les fichiers enregistrés sont conservés.",
       params: ["device"],
     },
+    "accounts.remove.body.outlook": {
+      text: "Pochimail supprime ce qu’il a enregistré pour ce compte sur cet {device}. Vos e-mails et les fichiers enregistrés sont conservés. Vous pouvez retirer son accès dans votre compte Microsoft.",
+      params: ["device"],
+    },
     "accounts.remove.confirm": { text: "Retirer le compte", params: [] },
     "accounts.remove.cancel": { text: "Conserver le compte", params: [] },
     "accounts.remove.failed": {
@@ -76,6 +84,10 @@ export const accountsMessages = {
     "accounts.remove.title": { text: "{address}を削除しますか？", params: ["address"] },
     "accounts.remove.body": {
       text: "Pochimailはアクセス権を取り消し、このアカウントについてこの{device}に保存したデータを削除します。メールと保存したファイルは残ります。",
+      params: ["device"],
+    },
+    "accounts.remove.body.outlook": {
+      text: "このアカウントについてこの{device}に保存したデータを削除します。メールと保存したファイルは残ります。Pochimailのアクセス権は、Microsoftアカウントで削除できます。",
       params: ["device"],
     },
     "accounts.remove.confirm": { text: "アカウントを削除", params: [] },
