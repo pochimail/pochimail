@@ -7,6 +7,9 @@
   flex-direction: column;
   overflow-x: clip;
 }
+.wall:has(.others[open]) {
+  z-index: 1;
+}
 .paint {
   position: absolute;
   z-index: -1;
