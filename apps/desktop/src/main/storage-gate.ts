@@ -3,12 +3,10 @@ import { join } from "node:path";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { causeName } from "#shared/cause-name.ts";
-import {
-  passphraseSchema,
-  type StorageOutcome,
-  type StorageStatus,
-  unlockPassphraseSchema,
-} from "#shared/storage-calls.ts";
+import { RECONNECT_FILE } from "#shared/reconnect-marker.ts";
+import type { StorageStatus } from "#shared/storage-calls.ts";
+import { writeFileAtomic } from "./atomic-write.ts";
+import { SECRETS_FILE } from "./secret-vault.ts";
 import {
   createUnprotectedKey,
   readStorageChoice,
@@ -21,11 +19,6 @@ import {
   keyProtection,
   loadOrCreateDatabaseKey,
 } from "./storage-key.ts";
-import {
-  createPassphraseChoice,
-  keyForPassphrase,
-  type PassphraseChoice,
-} from "./storage-passphrase.ts";
 
 export const STORAGE_FILES = {
   choice: "storage-protection.json",
@@ -34,10 +27,6 @@ export const STORAGE_FILES = {
 } as const;
 
 type DatabaseKey = Result<Buffer | undefined, DatabaseKeyError>;
-type State =
-  | { kind: "choose" }
-  | { kind: "locked"; choice: PassphraseChoice }
-  | { kind: "settled"; key: DatabaseKey; passphrase?: true };
 
 type StorageGateOptions = {
   vault: KeyVault;
@@ -49,136 +38,64 @@ type StorageGateOptions = {
 };
 
 export const createStorageGate = (options: StorageGateOptions) => {
-  const { vault, platform, databaseFile, logger } = options;
-  const choiceFile = join(options.directory, STORAGE_FILES.choice);
-  const keychainKeyFile = join(options.directory, STORAGE_FILES.keychainKey);
-  const plainKeyFile = join(options.directory, STORAGE_FILES.plainKey);
+  const { vault, platform, directory, databaseFile, logger } = options;
+  const choiceFile = join(directory, STORAGE_FILES.choice);
+  const keychainKeyFile = join(directory, STORAGE_FILES.keychainKey);
+  const plainKeyFile = join(directory, STORAGE_FILES.plainKey);
+  const hasNoPasswordManager = async () =>
+    platform === "linux" && (await keyProtection(vault, platform)).level === "basic-text";
 
-  const decide = async (): Promise<State> => {
-    const choice = readStorageChoice(choiceFile);
-    if (!choice.ok) return { kind: "settled", key: choice };
-    if (choice.value?.mode === "unprotected")
-      return { kind: "settled", key: readUnprotectedKey(plainKeyFile) };
-    if (choice.value?.mode === "passphrase") return { kind: "locked", choice: choice.value };
-    if (options.keyless) return { kind: "settled", key: ok(undefined) };
-    if ((await keyProtection(vault, platform)).level === "basic-text")
-      return existsSync(databaseFile)
-        ? { kind: "settled", key: err(new DatabaseKeyError("key-missing-database-exists")) }
-        : { kind: "choose" };
-    return {
-      kind: "settled",
-      key: await loadOrCreateDatabaseKey(vault, keychainKeyFile, platform, databaseFile),
-    };
+  /** An earlier install may have left sign-ins on disk. The marker goes first, to survive a crash. */
+  const dropStoredSignIns = (): void => {
+    const secrets = join(directory, SECRETS_FILE);
+    if (!existsSync(secrets)) return;
+    writeFileAtomic(join(directory, RECONNECT_FILE), "");
+    rmSync(secrets);
   };
 
-  let state: State | undefined;
-  let busy = false;
-  let release!: () => void;
-  const released = new Promise<void>((resolve) => (release = resolve));
-  const started = decide()
-    .catch((cause: unknown): State => {
+  const decide = async (): Promise<DatabaseKey> => {
+    const choice = readStorageChoice(choiceFile);
+    if (!choice.ok) return choice;
+    // Still here only if setting the old data aside failed: nothing may be written over it.
+    if (choice.value?.mode === "passphrase")
+      return err(new DatabaseKeyError("key-missing-database-exists"));
+    if (choice.value?.mode === "unprotected") {
+      if (await hasNoPasswordManager()) dropStoredSignIns();
+      return readUnprotectedKey(plainKeyFile);
+    }
+    if (options.keyless) return ok(undefined);
+    if (!(await hasNoPasswordManager()))
+      return loadOrCreateDatabaseKey(vault, keychainKeyFile, platform, databaseFile);
+    if (existsSync(databaseFile)) return err(new DatabaseKeyError("key-missing-database-exists"));
+    const key = createUnprotectedKey(plainKeyFile);
+    writeStorageChoice(choiceFile, { mode: "unprotected" });
+    return ok(key);
+  };
+
+  let settled: DatabaseKey | undefined;
+  const decided = decide()
+    .catch((cause: unknown): DatabaseKey => {
       logger.error(`storage protection could not be read (${causeName(cause)})`, {
         operation: "start",
         code: "storage.failed",
       });
-      return { kind: "settled", key: err(new DatabaseKeyError("key-file-invalid")) };
+      return err(new DatabaseKeyError("key-file-invalid"));
     })
-    .then((next) => {
-      state = next;
-      if (next.kind === "settled") release();
+    .then((key) => {
+      settled = key;
+      return key;
     });
-  const settle = (key: Buffer, passphrase?: true): void => {
-    state = { kind: "settled", key: ok(key), ...(passphrase ? { passphrase } : {}) };
-    release();
-  };
-
-  const answer = async (
-    question: State["kind"],
-    run: (current: State) => Promise<StorageOutcome>,
-  ): Promise<StorageOutcome> => {
-    await started;
-    if (state?.kind !== question || busy) return "failed";
-    busy = true;
-    try {
-      return await run(state);
-    } catch (cause) {
-      logger.error(`storage protection could not be saved (${causeName(cause)})`, {
-        operation: "start",
-        code: "storage.failed",
-      });
-      return "failed";
-    } finally {
-      busy = false;
-    }
-  };
 
   return {
-    status: async (): Promise<StorageStatus> => {
-      await started;
-      if (state?.kind === "choose" || state?.kind === "locked") return state.kind;
-      return state?.kind === "settled" && !state.key.ok ? "blocked" : "ready";
-    },
+    status: async (): Promise<StorageStatus> => ((await decided).ok ? "ready" : "blocked"),
 
     key: async (): Promise<DatabaseKey> => {
-      await released;
-      const key =
-        state?.kind === "settled" ? state.key : err(new DatabaseKeyError("key-file-invalid"));
+      const key = await decided;
       return key.ok && key.value !== undefined ? ok(Buffer.from(key.value)) : key;
     },
 
-    passphraseKey: async (): Promise<Buffer | undefined> => {
-      await released;
-      return state?.kind === "settled" && state.passphrase && state.key.ok && state.key.value
-        ? Buffer.from(state.key.value)
-        : undefined;
-    },
-
-    setPassphrase: (raw: unknown): Promise<StorageOutcome> =>
-      answer("choose", async () => {
-        const passphrase = passphraseSchema.safeParse(raw);
-        if (!passphrase.success) return "failed";
-        const { choice, key } = await createPassphraseChoice(passphrase.data);
-        try {
-          writeStorageChoice(choiceFile, choice);
-        } catch (error) {
-          key.fill(0);
-          throw error;
-        }
-        rmSync(plainKeyFile, { force: true });
-        settle(key, true);
-        logger.info("storage protected with a passphrase", { operation: "start" });
-        return "ready";
-      }),
-
-    storeUnprotected: (): Promise<StorageOutcome> =>
-      answer("choose", async () => {
-        const key = createUnprotectedKey(plainKeyFile);
-        try {
-          writeStorageChoice(choiceFile, { mode: "unprotected" });
-        } catch (error) {
-          key.fill(0);
-          throw error;
-        }
-        settle(key);
-        logger.info("storage kept without protection by choice", { operation: "start" });
-        return "ready";
-      }),
-
-    unlock: (raw: unknown): Promise<StorageOutcome> =>
-      answer("locked", async (current) => {
-        const passphrase = unlockPassphraseSchema.safeParse(raw);
-        if (current.kind !== "locked" || !passphrase.success) return "wrong-passphrase";
-        const key = await keyForPassphrase(passphrase.data, current.choice);
-        if (key === undefined) {
-          logger.warn("storage unlock refused, wrong passphrase", { operation: "start" });
-          return "wrong-passphrase";
-        }
-        settle(key, true);
-        return "ready";
-      }),
-
     dispose: (): void => {
-      if (state?.kind === "settled" && state.key.ok) state.key.value?.fill(0);
+      if (settled?.ok) settled.value?.fill(0);
     },
   };
 };

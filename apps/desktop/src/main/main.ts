@@ -35,6 +35,7 @@ import { createOsScope } from "./os-scope.ts";
 import { isReleaseBuild } from "./release-build.ts";
 import { createSecretVault, SECRETS_FILE, type SecretVault } from "./secret-vault.ts";
 import { hardenWebContents, isAppUrl, lockDownSession, webPreferences } from "./security.ts";
+import { setAsidePassphraseData } from "./set-aside.ts";
 import { focusOrCreateWindow, holdSingleInstanceLock, onSecondLaunch } from "./single-instance.ts";
 import { smokeRuntimes } from "./smoke-runtimes.ts";
 import { smokeStorage } from "./smoke-storage.ts";
@@ -77,7 +78,6 @@ const processSecretVault = (): SecretVault => {
     vault: keyVault,
     file: join(app.getPath("userData"), SECRETS_FILE),
     platform: process.platform,
-    passphraseKey: () => processStorageGate().passphraseKey(),
     logger,
   });
   return secretVault;
@@ -91,8 +91,8 @@ const processStorageGate = (): StorageGate => {
     platform: process.platform,
     directory: userData,
     databaseFile: databasePathFor(userData),
-    // Demo data needs no key. Linux still asks, for the storage prompt.
-    keyless: demo !== undefined && process.platform !== "linux",
+    // Demo data needs no key.
+    keyless: demo !== undefined,
     logger,
   });
   return storageGate;
@@ -221,6 +221,7 @@ if (holdsLock)
     });
     if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
     keyVault.setAsideOldData?.(logger);
+    setAsidePassphraseData(app.getPath("userData"), logger);
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
       app.dock?.setIcon(nativeImage.createFromPath(devIconPath));

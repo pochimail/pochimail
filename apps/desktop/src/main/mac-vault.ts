@@ -92,7 +92,7 @@ export const createMacVault = (options: { tool: KeyTool; userData: string }): Ma
     },
     setAsideOldData: (logger: Pick<Logger, "error">) => {
       try {
-        setAsideForeignData(userData, (key) => !isOwn(key));
+        setAsideForeignData(userData, STORAGE_FILES.keychainKey, (key) => !isOwn(key));
       } catch (cause) {
         // The old key file stays, so the storage gate blocks and nothing is written over it.
         logger.error(`old data could not be set aside (${causeName(cause)})`, {

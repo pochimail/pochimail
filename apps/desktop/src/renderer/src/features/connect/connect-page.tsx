@@ -54,6 +54,9 @@ export function ConnectPage() {
               <ConnectChoices failed={problem !== undefined} onStart={connect.start} />
             )}
           </div>
+          {state?.sessionSignIn ? (
+            <p className="m-0 text-caption text-muted-foreground">{t("signIn.eachLaunch")}</p>
+          ) : null}
         </GateActs>
       </GateMasthead>
       <div className="mx-auto flex w-full max-w-page flex-1 flex-col p-5 @tablet:p-8">

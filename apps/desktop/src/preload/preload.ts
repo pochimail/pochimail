@@ -12,13 +12,7 @@ import {
   mailAppLinkSchema,
   osChannels,
 } from "#shared/os-calls.ts";
-import {
-  passphraseSchema,
-  storageChannels,
-  storageOutcomeSchema,
-  storageStatusSchema,
-  unlockPassphraseSchema,
-} from "#shared/storage-calls.ts";
+import { storageChannels, storageStatusSchema } from "#shared/storage-calls.ts";
 import {
   announcementSchema,
   autoCheckSchema,
@@ -104,16 +98,6 @@ const api = {
   },
   storage: {
     status: async () => storageStatusSchema.parse(await ipcRenderer.invoke(storageChannels.status)),
-    setPassphrase: async (passphrase: string) =>
-      storageOutcomeSchema.parse(
-        await ipcRenderer.invoke(storageChannels.setPassphrase, passphraseSchema.parse(passphrase)),
-      ),
-    storeUnprotected: async () =>
-      storageOutcomeSchema.parse(await ipcRenderer.invoke(storageChannels.storeUnprotected)),
-    unlock: async (passphrase: string) =>
-      storageOutcomeSchema.parse(
-        await ipcRenderer.invoke(storageChannels.unlock, unlockPassphraseSchema.parse(passphrase)),
-      ),
     restart: (): Promise<void> => ipcRenderer.invoke(storageChannels.restart),
   },
 };

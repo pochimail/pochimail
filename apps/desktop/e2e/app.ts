@@ -21,7 +21,8 @@ export interface AppOptions {
   readonly locale?: "en-US" | "fr" | "ja";
   readonly size?: { readonly width: number; readonly height: number };
   readonly exactSize?: boolean;
-  readonly storage?: object | "unchosen" | "kept";
+  /** Both start as on a computer with no password manager: a new profile, or the one already there. */
+  readonly storage?: "new" | "kept";
   readonly real?: { readonly seam: E2eSeam; readonly userData?: string };
 }
 
@@ -73,10 +74,9 @@ const environment = (options: AppOptions): Record<string, string> => {
 
 export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
   const userData = options.real?.userData ?? mkdtempSync(join(tmpdir(), "pochimail-e2e-"));
-  const storage = options.storage ?? { mode: "unprotected" };
-  if (storage !== "kept") {
-    if (storage !== "unchosen")
-      writeFileSync(join(userData, "storage-protection.json"), JSON.stringify(storage));
+  const { storage } = options;
+  if (storage === undefined) {
+    writeFileSync(join(userData, "storage-protection.json"), '{"mode":"unprotected"}');
     writeFileSync(join(userData, "db.key.plain"), "0".repeat(64));
   }
   const app = await electron.launch({
@@ -85,7 +85,7 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
       `--user-data-dir=${userData}`,
       `--lang=${options.locale ?? "en-US"}`,
       ...(process.platform === "linux" ? ["--no-sandbox", "--disable-gpu"] : []),
-      ...(typeof storage === "string" ? ["--password-store=basic"] : []),
+      ...(storage === undefined ? [] : ["--password-store=basic"]),
     ],
     env: environment(options),
   });

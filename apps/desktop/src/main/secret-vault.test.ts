@@ -70,15 +70,13 @@ describe("secret store behind the main process", () => {
   });
 
   // Guards: silently storing under Linux's hard-coded basic_text password; nothing may hit the disk.
-  it("refuses to set a secret on basic-text without a passphrase and writes nothing", async () => {
+  it("keeps a secret off the disk on basic-text", async () => {
     const path = file();
     const vault = createSecretVault({ vault: linux("basic_text"), file: path, platform: "linux" });
     const { client } = workerStore(vault);
     expect(await client.protection()).toEqual({ level: "basic-text" });
-    const result = await client.set("refresh-token", SECRET);
-    expect(result.ok).toBe(false);
-    expect(!result.ok && result.error).toMatchObject({ reason: "protection-unavailable" });
-    expect(() => readFileSync(path)).toThrow();
+    expect((await client.set("refresh-token", SECRET)).ok).toBe(true);
+    expect(existsSync(path)).toBe(false);
   });
 
   // Guards: a damaged entry or file crashing the worker, or being "repaired" by silently overwriting other secrets.
@@ -149,23 +147,12 @@ describe("secret store behind the main process", () => {
 
 describe("secret vault write safety", () => {
   // Guards: a plain read re-wrapping (writing) secrets under the weak basic_text backend.
-  it("a read on basic-text writes nothing", async () => {
+  it("a read on basic-text neither reads nor writes the file", async () => {
     const path = file();
     await darwinVault(path).set("refresh-token", SECRET);
     const before = readFileSync(path);
-    const reWrapping = linux("basic_text");
-    const noPassphrase = createSecretVault({
-      vault: {
-        ...reWrapping,
-        decryptStringAsync: async (cipher) => ({
-          ...(await reWrapping.decryptStringAsync(cipher)),
-          shouldReEncrypt: true,
-        }),
-      },
-      file: path,
-      platform: "linux",
-    });
-    expect(await noPassphrase.get("refresh-token")).toEqual({ ok: true, value: SECRET });
+    const vault = createSecretVault({ vault: linux("basic_text"), file: path, platform: "linux" });
+    expect(await vault.get("refresh-token")).toEqual({ ok: true, value: null });
     expect(readFileSync(path).equals(before)).toBe(true);
   });
 

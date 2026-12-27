@@ -4,7 +4,6 @@ import type { Logger } from "@pochimail/logger/logger";
 import { causeName } from "#shared/cause-name.ts";
 import { SecretStoreError } from "#shared/secret-error.ts";
 import { writeFileAtomic } from "./atomic-write.ts";
-import { isSealed, seal, unseal } from "./secret-seal.ts";
 import { type KeyProtection, type KeyVault, keyProtection } from "./storage-key.ts";
 
 export const SECRETS_FILE = "secrets.json";
@@ -22,11 +21,12 @@ export const createSecretVault = (options: {
   vault: KeyVault;
   file: string;
   platform: NodeJS.Platform;
-  passphraseKey?: () => Promise<Buffer | undefined>;
   logger?: Logger;
 }): SecretVault => {
   const { vault, file, platform, logger } = options;
-  const passphraseKey = options.passphraseKey ?? (async () => undefined);
+  // With no password manager, sign-ins live here only and end with the process.
+  const session = new Map<string, string>();
+  const sessionOnly = async () => (await keyProtection(vault, platform)).level === "basic-text";
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(task: () => Promise<T>): Promise<T> => {
     const next = queue.then(task);
@@ -64,41 +64,25 @@ export const createSecretVault = (options: {
   };
   const save = (entries: Entries): void =>
     writeFileAtomic(file, JSON.stringify({ version: 1, entries }));
-  const wrap = async (name: string, value: string): Promise<string | undefined> => {
-    const { level } = await keyProtection(vault, platform);
-    if (level === "os-keychain") return (await vault.encryptStringAsync(value)).toString("base64");
-    if (level !== "basic-text") return undefined;
-    const key = await passphraseKey();
-    if (key === undefined) return undefined;
-    try {
-      return seal(key, name, value);
-    } finally {
-      key.fill(0);
-    }
-  };
+  const wrap = async (value: string): Promise<string | undefined> =>
+    (await keyProtection(vault, platform)).level === "os-keychain"
+      ? (await vault.encryptStringAsync(value)).toString("base64")
+      : undefined;
   const unwrap = async (name: string, stored: string): Promise<string | undefined> => {
-    if (!isSealed(stored)) {
-      if ((await keyProtection(vault, platform)).level === "unavailable") return undefined;
-      const { result, shouldReEncrypt } = await vault.decryptStringAsync(
-        Buffer.from(stored, "base64"),
-      );
-      const rewrapped = shouldReEncrypt ? await wrap(name, result) : undefined;
-      if (rewrapped !== undefined) save({ ...load(), [name]: rewrapped });
-      return result;
-    }
-    const key = await passphraseKey();
-    if (key === undefined) return undefined;
-    try {
-      return unseal(key, name, stored);
-    } finally {
-      key.fill(0);
-    }
+    if ((await keyProtection(vault, platform)).level === "unavailable") return undefined;
+    const { result, shouldReEncrypt } = await vault.decryptStringAsync(
+      Buffer.from(stored, "base64"),
+    );
+    const rewrapped = shouldReEncrypt ? await wrap(result) : undefined;
+    if (rewrapped !== undefined) save({ ...load(), [name]: rewrapped });
+    return result;
   };
 
   return {
     protection: () => keyProtection(vault, platform),
     get: (key) =>
       serial(async () => {
+        if (await sessionOnly()) return ok(session.get(key) ?? null);
         const entries = load();
         if (entries === undefined) return fail("get", new SecretStoreError("corrupted"));
         const wrapped = entries[key];
@@ -114,10 +98,14 @@ export const createSecretVault = (options: {
       }),
     set: (key, value) =>
       serial(async () => {
+        if (await sessionOnly()) {
+          session.set(key, value);
+          return ok(undefined);
+        }
         const entries = load();
         if (entries === undefined) return fail("set", new SecretStoreError("corrupted"));
         try {
-          const wrapped = await wrap(key, value);
+          const wrapped = await wrap(value);
           if (wrapped === undefined)
             return fail("set", new SecretStoreError("protection-unavailable"));
           entries[key] = wrapped;
@@ -129,6 +117,7 @@ export const createSecretVault = (options: {
       }),
     remove: (key) =>
       serial(async () => {
+        session.delete(key);
         const entries = load();
         if (entries === undefined) return fail("remove", new SecretStoreError("corrupted"));
         if (!(key in entries)) return ok(undefined);

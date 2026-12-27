@@ -79,6 +79,7 @@ export const messages = {
     ["device"],
   ),
   "welcome.reconnect": entry("Welcome back. Please connect your account again.", []),
+  "signIn.eachLaunch": entry("You sign in again each time you open Pochimail.", []),
   "onboarding.progress": entry("Step {current} of {total}", ["current", "total"]),
   ...connectMessages.en,
   ...storageMessages.en,

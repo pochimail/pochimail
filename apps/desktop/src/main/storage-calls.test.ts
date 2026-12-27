@@ -30,17 +30,17 @@ const setup = () => {
 };
 
 describe("storage calls", () => {
-  // Guards: an extra main channel that could return key material, or a missing one the prompt needs.
-  it("registers exactly the five storage channels", () => {
+  // Guards: an extra main channel that could return key material, or a missing one the blocked screen needs.
+  it("registers exactly the two storage channels", () => {
     expect([...setup().handlers.keys()].sort()).toEqual(Object.values(storageChannels).sort());
   });
 
-  // Guards: an injected frame or navigated window answering the prompt on the person's behalf.
+  // Guards: an injected frame or navigated window restarting the app.
   it("refuses calls from a sender that is not the app page", () => {
     const { handlers } = setup();
     const stranger = { senderFrame: { url: "https://evil.example/" } } as never;
     for (const channel of Object.values(storageChannels))
-      expect(() => handlers.get(channel)?.(stranger, "a passphrase")).toThrow("unknown sender");
+      expect(() => handlers.get(channel)?.(stranger)).toThrow("unknown sender");
   });
 
   // Guards: Try again on the blocked screen not restarting the app.
@@ -51,11 +51,9 @@ describe("storage calls", () => {
     expect(app.quit).toHaveBeenCalledTimes(1);
   });
 
-  // Guards: an answer that carries the passphrase or the key back to the page instead of a status word.
+  // Guards: an answer that carries the key back to the page instead of a status word.
   it("answers with status words only", async () => {
     const { call } = setup();
-    expect(await call(storageChannels.status)).toBe("choose");
-    expect(await call(storageChannels.setPassphrase, "correct horse battery")).toBe("ready");
     expect(await call(storageChannels.status)).toBe("ready");
   });
 });

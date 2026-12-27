@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { createPassphraseChoice } from "#main/storage-passphrase.ts";
 import { launchApp } from "./app.ts";
 import { COLOR_SCHEMES } from "./baselines.ts";
 import { copy } from "./copy.ts";
@@ -181,34 +180,6 @@ for (const colorScheme of COLOR_SCHEMES) {
         .evaluateAll((items) => items.map((item) => item.getAttribute("data-gallery-entry") ?? ""));
       expect(states.length).toBeGreaterThan(0);
       for (const id of states) await expectAccessible(page, id, `[data-gallery-entry="${id}"]`);
-      expect(problems).toEqual([]);
-    } finally {
-      await close();
-    }
-  });
-
-  // Guards: a lock screen that fails WCAG AA or the keyboard, which keeps a person out of their own data.
-  test(`unlock screen is accessible, ${colorScheme}`, async () => {
-    const { choice } = await createPassphraseChoice("e2e passphrase");
-    const { page, close, problems } = await launchApp({ colorScheme, storage: choice });
-    try {
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await audit(page, "unlock", POPUP);
-      expect(problems).toEqual([]);
-    } finally {
-      await close();
-    }
-  });
-
-  // Guards: a first-launch protection choice that fails WCAG AA or the keyboard.
-  test(`protection choice screens are accessible, ${colorScheme}`, async () => {
-    test.skip(process.platform !== "linux", "Only Linux asks: macOS and Windows use the keychain.");
-    const { page, close, problems } = await launchApp({ colorScheme, storage: "unchosen" });
-    try {
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await audit(page, "passphrase", POPUP);
-      await page.getByRole("button", { name: copy("storage.unprotected.choose") }).click();
-      await audit(page, "unprotected", POPUP);
       expect(problems).toEqual([]);
     } finally {
       await close();

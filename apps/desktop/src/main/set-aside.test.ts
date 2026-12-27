@@ -27,11 +27,11 @@ const text = (...path: string[]) => readFileSync(join(...path), "utf8");
 // Guards: old data deleted or changed, or an earlier copy overwritten by a later one.
 it("moves old data aside, each time into its own copy", () => {
   const directory = profile();
-  setAsideForeignData(directory, foreign);
+  setAsideForeignData(directory, "db.key", foreign);
   expect(listed(directory)).toEqual(["notes.txt", "reconnect-needed", "set-aside"]);
   for (const name of OLD) expect(text(directory, "set-aside", "1", name)).toBe(`old ${name}`);
   for (const name of OLD) writeFileSync(join(directory, name), `old again ${name}`);
-  setAsideForeignData(directory, foreign);
+  setAsideForeignData(directory, "db.key", foreign);
   expect(text(directory, "set-aside", "1", "db.key")).toBe("old db.key");
   expect(text(directory, "set-aside", "2", "db.key")).toBe("old again db.key");
 });
@@ -42,12 +42,12 @@ it("finishes a move that stopped halfway, before or after the key", () => {
   mkdirSync(join(before, "set-aside", "partial"), { recursive: true });
   writeFileSync(join(before, "set-aside", "partial", "pochimail.db"), "moved first");
   rmSync(join(before, "pochimail.db"));
-  setAsideForeignData(before, foreign);
+  setAsideForeignData(before, "db.key", foreign);
   expect(listed(before, "set-aside", "1")).toEqual([...OLD].sort());
 
   const after = mkdtempSync(join(tmpdir(), "pochimail-aside-"));
   mkdirSync(join(after, "set-aside", "partial"), { recursive: true });
-  setAsideForeignData(after, foreign);
+  setAsideForeignData(after, "db.key", foreign);
   expect(listed(after, "set-aside")).toEqual(["1"]);
   expect(existsSync(join(after, "reconnect-needed"))).toBe(true);
 });
@@ -55,12 +55,12 @@ it("finishes a move that stopped halfway, before or after the key", () => {
 // Guards: this version's data, or a key that cannot be read, taken for old data.
 it("moves nothing it does not know to be old", () => {
   const current = profile("new");
-  setAsideForeignData(current, foreign);
+  setAsideForeignData(current, "db.key", foreign);
   expect(listed(current)).toEqual([...OLD, "notes.txt"].sort());
 
   const unreadable = profile();
   chmodSync(join(unreadable, "db.key"), 0o000);
   if (process.platform === "win32" || process.getuid?.() === 0) return;
-  expect(() => setAsideForeignData(unreadable, foreign)).not.toThrow();
+  expect(() => setAsideForeignData(unreadable, "db.key", foreign)).not.toThrow();
   expect(listed(unreadable)).toEqual([...OLD, "notes.txt"].sort());
 });

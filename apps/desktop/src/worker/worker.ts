@@ -1,6 +1,6 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { createLogger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { causeName } from "#shared/cause-name.ts";
@@ -23,9 +23,9 @@ import { createMainPowerMonitor } from "./environment/power-adapter.ts";
 import { createWindowActivity } from "./environment/window-activity-adapter.ts";
 import { createModelHostClient } from "./models/model-host-client.ts";
 import { acceptPorts } from "./ports.ts";
-import { withReconnectNotice } from "./reconnect-notice.ts";
 import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
 import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
+import { withSignInNotices } from "./sign-in-notices.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
 
 const timer: Timer = {
@@ -228,12 +228,12 @@ const realHandlers = async (): Promise<Handlers> => {
   if (app === undefined) return damaged ? damagedHandlers : unavailableHandlers;
   closeDatabase = app.close;
   if (shuttingDown) requestShutdown();
-  return withReconnectNotice(
+  return withSignInNotices(
     {
       procedures: { ...emptyHandlers.procedures, ...app.handlers.procedures },
       subscriptions: { ...emptyHandlers.subscriptions, ...app.handlers.subscriptions },
     },
-    dirname(start.databasePath),
+    start,
   );
 };
 

@@ -8,13 +8,15 @@ function NeedsReconnectState({
   provider,
   onAction,
   onSecondary,
-}: WithSecondary & { provider: string }) {
+  sessionSignIn = false,
+}: WithSecondary & { provider: string; sessionSignIn?: boolean }) {
   const t = useT();
   return (
     <EmptyState
       role="alert"
       object="mailbox"
       title={t("state.reconnect.title", { provider })}
+      description={sessionSignIn ? t("signIn.eachLaunch") : undefined}
       action={{ label: t("state.reconnect.action"), onClick: onAction }}
       secondaryAction={{ label: t("state.reconnect.remove"), onClick: onSecondary }}
     />
