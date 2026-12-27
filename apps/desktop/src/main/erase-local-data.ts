@@ -4,10 +4,12 @@ import type { Logger } from "@pochimail/logger/logger";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { localeFromLanguages } from "@pochimail/ui/i18n/locale.ts";
 import { causeName } from "#shared/cause-name.ts";
+import { RECONNECT_FILE } from "#shared/reconnect-marker.ts";
 import { tempPathFor, writeFileAtomic } from "./atomic-write.ts";
 import { databasePathFor } from "./database-path.ts";
 import { MODELS_DIR } from "./host-env.ts";
 import { SECRETS_FILE } from "./secret-vault.ts";
+import { SET_ASIDE_DIR } from "./set-aside.ts";
 import { STORAGE_FILES } from "./storage-gate.ts";
 import type { KeyVault } from "./storage-key.ts";
 import { UPDATE_PREFERENCES_FILE } from "./updater/update-preferences.ts";
@@ -18,9 +20,12 @@ const RETRY_LOCKED = { maxRetries: 5, retryDelay: 100 };
 
 const localFiles = (userData: string): string[] => {
   const database = databasePathFor(userData);
-  const written = [...Object.values(STORAGE_FILES), SECRETS_FILE, UPDATE_PREFERENCES_FILE].map(
-    (name) => join(userData, name),
-  );
+  const written = [
+    ...Object.values(STORAGE_FILES),
+    SECRETS_FILE,
+    UPDATE_PREFERENCES_FILE,
+    RECONNECT_FILE,
+  ].map((name) => join(userData, name));
   return [
     ...written.flatMap((path) => [path, tempPathFor(path)]),
     database,
@@ -66,7 +71,8 @@ export const finishPendingErase = async (deps: {
     await deps.browser.clearStorageData();
     await deps.browser.clearCache();
     for (const path of localFiles(userData)) rmSync(path, { force: true, ...RETRY_LOCKED });
-    rmSync(join(userData, MODELS_DIR), { recursive: true, force: true, ...RETRY_LOCKED });
+    for (const directory of [MODELS_DIR, SET_ASIDE_DIR])
+      rmSync(join(userData, directory), { recursive: true, force: true, ...RETRY_LOCKED });
     await deps.vault.eraseKey?.();
     rmSync(pending, RETRY_LOCKED);
     return true;

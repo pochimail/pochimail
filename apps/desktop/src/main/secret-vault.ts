@@ -14,8 +14,6 @@ export type SecretVault = {
   set: (key: string, value: string) => Promise<Result<void, SecretStoreError>>;
   remove: (key: string) => Promise<Result<void, SecretStoreError>>;
   protection: () => Promise<KeyProtection>;
-  /** Reads every entry, so one due for re-encryption moves now rather than at its next use. */
-  readAll: () => Promise<void>;
 };
 
 type Entries = Record<string, string>;
@@ -97,11 +95,8 @@ export const createSecretVault = (options: {
     }
   };
 
-  const secrets: SecretVault = {
+  return {
     protection: () => keyProtection(vault, platform),
-    readAll: async () => {
-      for (const name of Object.keys(load() ?? {})) await secrets.get(name);
-    },
     get: (key) =>
       serial(async () => {
         const entries = load();
@@ -146,5 +141,4 @@ export const createSecretVault = (options: {
         }
       }),
   };
-  return secrets;
 };

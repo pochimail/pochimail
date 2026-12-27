@@ -37,6 +37,8 @@ const ERASED = [
   "secrets.json.tmp",
   "update-preferences.json",
   "update-preferences.json.tmp",
+  "reconnect-needed",
+  "reconnect-needed.tmp",
 ];
 
 const profile = () => {
@@ -45,6 +47,8 @@ const profile = () => {
   for (const name of ERASED) writeFileSync(join(userData, name), "x");
   mkdirSync(join(userData, "models", "a-model"), { recursive: true });
   writeFileSync(join(userData, "models", "a-model", "weights.bin"), "x");
+  mkdirSync(join(userData, "set-aside", "1"), { recursive: true });
+  writeFileSync(join(userData, "set-aside", "1", "secrets.json"), "x");
   writeFileSync(join(outside, "invoice.pdf"), "saved");
   symlinkSync(outside, join(userData, "models", "linked"), "junction");
   mkdirSync(join(userData, "Pochimail"));

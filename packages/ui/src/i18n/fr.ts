@@ -70,6 +70,7 @@ export const fr = {
     "Vos e-mails restent sur votre {device}. Je ne change rien sans votre accord.",
     ["device"],
   ),
+  "welcome.reconnect": entry("Bon retour. Reconnectez votre compte.", []),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
 
   ...connectMessages.fr,

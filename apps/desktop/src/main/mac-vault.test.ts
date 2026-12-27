@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "@pochimail/logger/logger";
@@ -6,11 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeVault } from "#test-support/fake-key-vault.ts";
 import type { KeyTool } from "./mac-key-tool.ts";
 import { createMacVault, platformVault } from "./mac-vault.ts";
-import { createSecretVault } from "./secret-vault.ts";
 import { createStorageGate } from "./storage-gate.ts";
 import type { KeyVault } from "./storage-key.ts";
-
-const DB_KEY = "ab".repeat(32);
 
 const memoryTool = (): KeyTool & { held: () => Buffer | undefined } => {
   let held: Buffer | undefined;
@@ -25,125 +22,109 @@ const memoryTool = (): KeyTool & { held: () => Buffer | undefined } => {
     },
   };
 };
-
-/** A profile as `safeStorage` left it. */
-const oldProfile = async () => {
-  const directory = mkdtempSync(join(tmpdir(), "pochimail-mac-"));
-  const wrap = async (value: string) => fakeVault().encryptStringAsync(value);
-  writeFileSync(join(directory, "db.key"), await wrap(DB_KEY));
-  const entries = {
-    first: (await wrap("token-one")).toString("base64"),
-    second: (await wrap("token-two")).toString("base64"),
-  };
-  writeFileSync(join(directory, "secrets.json"), JSON.stringify({ version: 1, entries }));
-  const bytes = () =>
-    ["db.key", "secrets.json"].map((name) => readFileSync(join(directory, name), "base64"));
-  return { directory, bytes };
-};
-
-const start = (directory: string, tool: KeyTool, legacy: KeyVault) => {
-  const logger = createLogger({ sink: { write: () => undefined } });
-  const vault = createMacVault({ tool, legacy, hasOwnBlobs: () => false });
-  const file = join(directory, "secrets.json");
-  const secrets = createSecretVault({ vault, file, platform: "darwin", logger });
-  const gate = createStorageGate({
+const emptyProfile = () => mkdtempSync(join(tmpdir(), "pochimail-mac-"));
+const logger = createLogger({ sink: { write: () => undefined } });
+const gateFor = (directory: string, vault: KeyVault) =>
+  createStorageGate({
     vault,
     platform: "darwin",
     directory,
     databaseFile: join(directory, "pochimail.db"),
-    afterKeychainKey: () => secrets.readAll(),
     logger,
   });
-  return { gate, secrets };
-};
 
-const switchesFor = (directory: string, platform: NodeJS.Platform = "darwin") => {
+/** `safeStorage` that fails the test if anything at all is asked of it. */
+const untouchable = new Proxy({} as KeyVault, {
+  get: (_target, name) => {
+    throw new Error(`safeStorage.${String(name)} was used on macOS`);
+  },
+});
+
+const onPlatform = (platform: NodeJS.Platform, safeStorage: KeyVault) => {
   const appendSwitch = vi.fn();
-  const safeStorage = fakeVault();
-  const userData = directory;
+  const userData = emptyProfile();
   const vault = platformVault({ platform, userData, appName: "Test", safeStorage, appendSwitch });
-  return { calls: appendSwitch.mock.calls, kept: vault === safeStorage };
+  return { vault, switches: appendSwitch.mock.calls };
 };
 
-describe("moving off safeStorage", () => {
-  // Guards: an entry left behind, which would prompt again at a later launch or be lost.
-  it("moves every entry in one launch, then never asks the old vault", async () => {
-    const { directory } = await oldProfile();
-    const tool = memoryTool();
-    expect(switchesFor(directory).calls).toEqual([]);
-    expect(await start(directory, tool, fakeVault()).gate.status()).toBe("ready");
-    expect(switchesFor(directory).calls).toEqual([["use-mock-keychain"]]);
-
-    const gone = fakeVault({ decryptStringAsync: vi.fn(async () => Promise.reject(new Error())) });
-    const { gate, secrets } = start(directory, tool, gone);
-    const key = await gate.key();
-    expect(key.ok && key.value?.toString("hex")).toBe(DB_KEY);
-    expect(await secrets.get("second")).toEqual({ ok: true, value: "token-two" });
-    expect(gone.decryptStringAsync).not.toHaveBeenCalled();
+describe("the vault of each OS", () => {
+  // Guards: a macOS call to safeStorage, or Chromium left on the real keychain: either one prompts.
+  it("never touches safeStorage on macOS, and mocks Chromium's keychain", () => {
+    expect(onPlatform("darwin", untouchable).switches).toEqual([["use-mock-keychain"]]);
   });
 
-  // Guards: a refused prompt, or a locked keychain, overwriting what only the old key can read.
-  it("changes nothing when either keychain refuses", async () => {
-    const refuse = async () => Promise.reject(new Error("refused"));
-    for (const [tool, legacy] of [
-      [memoryTool(), fakeVault({ decryptStringAsync: refuse })],
-      [{ ...memoryTool(), find: refuse }, fakeVault()],
-    ] as const) {
-      const { directory, bytes } = await oldProfile();
-      const before = bytes();
-      expect(await start(directory, tool, legacy).gate.status()).toBe("blocked");
-      expect(bytes()).toEqual(before);
+  // Guards: Windows or Linux moved off safeStorage.
+  it("leaves other systems on safeStorage", () => {
+    for (const platform of ["win32", "linux"] as const) {
+      const safeStorage = fakeVault();
+      const { vault, switches } = onPlatform(platform, safeStorage);
+      expect(vault).toBe(safeStorage);
+      expect(switches).toEqual([]);
     }
   });
+});
 
-  // Guards: a launch interrupted between two entries leaving either of them unreadable.
-  it("finishes a move that stopped halfway", async () => {
-    const { directory } = await oldProfile();
-    const tool = memoryTool();
-    let asked = 0;
-    const once = fakeVault({
-      decryptStringAsync: async (cipher) => {
-        asked += 1;
-        if (asked > 1) throw new Error("stopped");
-        return fakeVault().decryptStringAsync(cipher);
-      },
-    });
-    await start(directory, tool, once).gate.status();
-    expect(switchesFor(directory).calls).toEqual([]);
-    const { gate, secrets } = start(directory, tool, fakeVault());
-    expect(await gate.status()).toBe("ready");
-    expect(await secrets.get("first")).toEqual({ ok: true, value: "token-one" });
-    expect(await secrets.get("second")).toEqual({ ok: true, value: "token-two" });
+describe("data left by safeStorage", () => {
+  // Guards: old data read, overwritten or deleted instead of set aside for a fresh start.
+  it("is set aside, then a new key is made", async () => {
+    const directory = emptyProfile();
+    writeFileSync(join(directory, "db.key"), "v10 old wrapped key");
+    const vault = createMacVault({ tool: memoryTool(), userData: directory });
+    vault.setAsideOldData(logger);
+    expect(await gateFor(directory, vault).status()).toBe("ready");
+    expect(readFileSync(join(directory, "set-aside", "1", "db.key"), "utf8")).toBe(
+      "v10 old wrapped key",
+    );
   });
+
+  // Guards: a move that failed, followed by a new key written over the old one.
+  it("blocks and keeps the old key when it could not be moved", async () => {
+    const directory = emptyProfile();
+    writeFileSync(join(directory, "db.key"), "v10 old wrapped key");
+    const vault = createMacVault({ tool: memoryTool(), userData: directory });
+    expect(await gateFor(directory, vault).status()).toBe("blocked");
+    expect(readFileSync(join(directory, "db.key"), "utf8")).toBe("v10 old wrapped key");
+  });
+
+  // Guards: an unreadable key file crashing startup instead of showing the blocked screen.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "blocks on a key file that cannot be read",
+    async () => {
+      const directory = emptyProfile();
+      writeFileSync(join(directory, "db.key"), "x");
+      chmodSync(join(directory, "db.key"), 0o000);
+      const tool = memoryTool();
+      const vault = createMacVault({ tool, userData: directory });
+      expect(() => vault.setAsideOldData(logger)).not.toThrow();
+      expect(await gateFor(directory, vault).status()).toBe("blocked");
+      await expect(vault.encryptStringAsync("x")).rejects.toThrow("missing");
+      expect(tool.held()).toBeUndefined();
+    },
+  );
 });
 
 describe("the data key", () => {
   // Guards: a new key created over data the lost one wrapped.
   it("is not replaced while something it wrapped remains", async () => {
+    const directory = emptyProfile();
+    writeFileSync(join(directory, "db.key"), "PMK1 sealed");
     const tool = memoryTool();
-    const vault = createMacVault({ tool, legacy: fakeVault(), hasOwnBlobs: () => true });
+    const vault = createMacVault({ tool, userData: directory });
     await expect(vault.encryptStringAsync("x")).rejects.toThrow("missing");
     expect(tool.held()).toBeUndefined();
   });
 
-  // Guards: plaintext in a sealed value, or a key still cached after erase.
+  // Guards: plaintext in a sealed value, a shortened tag accepted, or a key cached after erase.
   it("seals with a stored key and forgets it on erase", async () => {
-    const tool = memoryTool();
-    const vault = createMacVault({ tool, legacy: fakeVault(), hasOwnBlobs: () => false });
+    const vault = createMacVault({ tool: memoryTool(), userData: emptyProfile() });
     const sealed = await vault.encryptStringAsync("plain-value");
     expect(sealed.toString("latin1")).not.toContain("plain-value");
     expect(await vault.decryptStringAsync(sealed)).toEqual({
       result: "plain-value",
       shouldReEncrypt: false,
     });
+    await expect(vault.decryptStringAsync(sealed.subarray(0, 20))).rejects.toThrow();
     await vault.eraseKey();
     await expect(vault.decryptStringAsync(sealed)).rejects.toThrow();
-  });
-
-  // Guards: Windows or Linux moved off safeStorage.
-  it("leaves other systems on safeStorage", () => {
-    const directory = mkdtempSync(join(tmpdir(), "pochimail-mac-"));
-    for (const platform of ["win32", "linux"] as const)
-      expect(switchesFor(directory, platform)).toEqual({ calls: [], kept: true });
   });
 });

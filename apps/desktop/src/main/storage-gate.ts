@@ -45,8 +45,6 @@ type StorageGateOptions = {
   directory: string;
   databaseFile: string;
   keyless?: boolean;
-  /** Runs once the keychain has given up the database key, before anything is ready. */
-  afterKeychainKey?: () => Promise<void>;
   logger: Logger;
 };
 
@@ -67,9 +65,10 @@ export const createStorageGate = (options: StorageGateOptions) => {
       return existsSync(databaseFile)
         ? { kind: "settled", key: err(new DatabaseKeyError("key-missing-database-exists")) }
         : { kind: "choose" };
-    const key = await loadOrCreateDatabaseKey(vault, keychainKeyFile, platform, databaseFile);
-    if (key.ok) await options.afterKeychainKey?.();
-    return { kind: "settled", key };
+    return {
+      kind: "settled",
+      key: await loadOrCreateDatabaseKey(vault, keychainKeyFile, platform, databaseFile),
+    };
   };
 
   let state: State | undefined;

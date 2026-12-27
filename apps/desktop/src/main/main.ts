@@ -91,9 +91,6 @@ const processStorageGate = (): StorageGate => {
     platform: process.platform,
     directory: userData,
     databaseFile: databasePathFor(userData),
-    ...(process.platform === "darwin"
-      ? { afterKeychainKey: () => processSecretVault().readAll() }
-      : {}),
     // Demo data needs no key. Linux still asks, for the storage prompt.
     keyless: demo !== undefined && process.platform !== "linux",
     logger,
@@ -223,6 +220,7 @@ if (holdsLock)
       logger,
     });
     if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
+    keyVault.setAsideOldData?.(logger);
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
       app.dock?.setIcon(nativeImage.createFromPath(devIconPath));
