@@ -91,8 +91,17 @@ describe("release SBOM", () => {
     const declared = declaredRuntime(join(import.meta.dirname, "..", "..", ".."));
     expect(declared).toEqual(expect.arrayContaining(["electron", "react", "zod"]));
     expect(declared).not.toContain("vitest");
-    const shipped = declared.filter((name) => name !== "react").map(entry);
+    const shipped = declared.filter((name) => name !== "react" && name !== "imapflow").map(entry);
     expect(() => assertNothingMissing(shipped, declared)).toThrow(/react/);
+  });
+
+  // Guards: the not-wired exception hiding imapflow from the check after the app starts shipping it.
+  it("allows imapflow to be absent only while the app does not ship it", () => {
+    const declared = ["zod", "imapflow"];
+    expect(() => assertNothingMissing([entry("zod")], declared)).not.toThrow();
+    expect(() => assertNothingMissing(declared.map(entry), declared)).toThrow(
+      /NOT_WIRED: imapflow/,
+    );
   });
 
   // Guards: build tools in the published SBOM, or a shipped package losing its purl, licence or place in it.
