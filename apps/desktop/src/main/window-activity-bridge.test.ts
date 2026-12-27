@@ -91,4 +91,17 @@ describe("window activity from main to the worker", () => {
     w.emit("blur");
     expect(w.sent).toEqual(["focused"]);
   });
+
+  it("does not call off on a destroyed window", () => {
+    // Guards: throwing TypeError on teardown after the BrowserWindow is already destroyed.
+    const stub = stubWindow();
+    const off = () => {
+      throw new TypeError("Object has been destroyed");
+    };
+    const stop = bridgeWindowActivityToWorker(
+      { ...stub.window, off, isDestroyed: () => true } as never,
+      { postMessage: () => undefined },
+    );
+    expect(() => stop()).not.toThrow();
+  });
 });

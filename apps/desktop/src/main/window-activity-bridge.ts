@@ -2,7 +2,9 @@ import type { WindowActivityState } from "@pochimail/pipeline/window-activity";
 import type { BrowserWindow } from "electron";
 import type { WindowActivityMessage } from "#shared/window-activity-message.ts";
 
-type WindowLike = Pick<BrowserWindow, "isFocused" | "isVisible" | "isMinimized" | "on" | "off">;
+type WindowLike = Pick<BrowserWindow, "isFocused" | "isVisible" | "isMinimized" | "on" | "off"> & {
+  isDestroyed?: () => boolean;
+};
 
 export const windowActivityOf = (
   window: Pick<BrowserWindow, "isFocused" | "isVisible" | "isMinimized">,
@@ -27,6 +29,7 @@ export const bridgeWindowActivityToWorker = (
   send();
   for (const name of EVENTS) window.on(name as never, send);
   return () => {
+    if (window.isDestroyed?.()) return;
     for (const name of EVENTS) window.off(name as never, send);
   };
 };

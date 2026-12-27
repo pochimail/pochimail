@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-  # GitHub merge queue: every job below runs for real on merge_group; only the macOS package and e2e jobs and the Windows jobs are skipped, and only on pull_request. There is no push trigger: the queue already ran the identical commit.
+  # GitHub merge queue: every job below runs for real on merge_group; only the macOS and Windows jobs are skipped, and only on pull_request. There is no push trigger: the queue already ran the identical commit.
   merge_group:
     types: [checks_requested]
 
@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   # Required status checks (branch protection), names must stay stable:
-  #   check (ubuntu-latest), check (macos-latest), check (windows-latest), eval and osv-scanner
-  # Pull requests get Linux feedback plus the macOS check. Windows, and macOS package and e2e, are skipped on pull_request (GitHub treats a skipped required check as passing) and run for real on merge_group, so no PR or merge-queue entry can reach main without the 3-OS gate. Direct pushes by admins are a branch-protection setting (enforce_admins), not covered here.
+  #   check, package and e2e on ubuntu-latest, macos-latest and windows-latest, eval and osv-scanner
+  # Pull requests get Linux feedback only. macOS and Windows are skipped on pull_request (GitHub treats a skipped required check as passing) and run for real on merge_group, so no PR or merge-queue entry can reach main without the 3-OS gate. Direct pushes by admins are a branch-protection setting (enforce_admins), not covered here.
   # These are explicit jobs, not a matrix: a matrix job skipped by a job-level `if` reports the unexpanded name `check (${{ matrix.os }})`, so the required names would never appear and the PR would block. The steps live once, in .github/actions/check.
   check-linux:
     name: check (ubuntu-latest)
@@ -31,6 +31,7 @@ jobs:
 
   check-macos:
     name: check (macos-latest)
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:

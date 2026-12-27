@@ -5,7 +5,7 @@ type ChannelPorts = Pick<MessageChannelMain, "port1" | "port2"> & {
 };
 
 export const linkWorkerOnEveryLoad = (
-  contents: Pick<WebContents, "on" | "off" | "postMessage">,
+  contents: Pick<WebContents, "on" | "off" | "postMessage"> & { isDestroyed?: () => boolean },
   worker: { postMessage: (message: unknown, transfer: MessagePortMain[]) => void },
   createChannel: () => ChannelPorts,
 ): (() => void) => {
@@ -21,5 +21,7 @@ export const linkWorkerOnEveryLoad = (
     contents.postMessage("worker-port", null, [port2]);
   };
   contents.on("did-finish-load", link);
-  return () => contents.off("did-finish-load", link);
+  return () => {
+    if (!contents.isDestroyed?.()) contents.off("did-finish-load", link);
+  };
 };

@@ -6,12 +6,13 @@ import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import { displaySchema, fullMessageSchema, type GmailPart } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
-import { senderDomain, senderName } from "./sender-name.ts";
+import { senderAccountMail, senderDomain, senderName } from "./sender-name.ts";
 
 export interface DisplayFields {
   readonly id: string;
   readonly sender: string;
   readonly domain: string;
+  readonly accountMail: boolean;
 }
 
 const DISPLAY_FIELDS = "id,payload/headers";
@@ -74,6 +75,7 @@ export class GmailDisplay {
         id: parsed.data.id,
         sender: senderName(from?.value ?? ""),
         domain: senderDomain(from?.value ?? ""),
+        accountMail: senderAccountMail(from?.value ?? ""),
       });
     }
     return ok(out);
