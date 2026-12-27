@@ -17,7 +17,7 @@ export const FAKE_IMAP_USER = "owner@example.com";
 export const FAKE_IMAP_PASSWORD = "app-password";
 export const FAKE_IMAP_TOKEN = "access-2";
 
-type Fault = "drop" | "throttle" | "unavailable" | "refuse";
+type Fault = "drop" | "throttle" | "unavailable" | "refuse" | "lose-reply";
 
 export interface FakeImapOptions {
   readonly condstore?: boolean;
@@ -92,8 +92,8 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       const command = name.toUpperCase();
       commands.push(`${uid ?? ""}${command} ${command === "AUTHENTICATE" ? "" : rest}`.trim());
       const fault = faults.find((f) => f.command === command)?.fault;
-      if (fault) {
-        faults = faults.filter((f) => f.command !== command);
+      faults = faults.filter((f) => f.command !== command);
+      if (fault && fault !== "lose-reply") {
         if (fault === "drop") return socket.destroy();
         if (fault === "refuse") return send(`${tag} NO refused`);
         if (fault === "unavailable") return send(`${tag} NO [UNAVAILABLE] try later`);
@@ -130,8 +130,9 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           return send(`* SEARCH ${search(open, rest).join(" ")}`.trim(), `${tag} OK done`);
         case "FETCH": {
           const [set = "", ...items] = rest.split(" ");
+          const highest = uid ? open.uidNext - 1 : open.messages.length;
           const found = open.messages.flatMap((m, i) =>
-            inSet(set, m.uid, open.uidNext - 1) ? [fetchReply(m, i + 1, items.join(" "))] : [],
+            inSet(set, uid ? m.uid : i + 1, highest) ? [fetchReply(m, i + 1, items.join(" "))] : [],
           );
           return send(...found, `${tag} OK done`);
         }
@@ -140,6 +141,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           const [set = "", path = ""] = words(rest);
           const lines = transfer(open, set, folders.get(path), command === "MOVE");
           if (!lines) return send(`${tag} NO [TRYCREATE] no such folder`);
+          if (fault === "lose-reply") return socket.destroy();
           return send(...lines, `${tag} OK done`);
         }
         case "STORE": {

@@ -72,6 +72,37 @@ describe("IMAP archive and trash", () => {
     expect(ids(server.folder("INBOX"))).toEqual(["msg-2", "msg-3"]);
   });
 
+  it("keeps the origin of trashed mail through a replay", async () => {
+    // Guards: a replayed delete whose undo drops archived mail into the inbox.
+    const { server, provider } = await filled();
+    await apply(provider, command("archive", [1]));
+    await apply(provider, command("trash", [1]));
+    await undo(provider, await apply(provider, command("trash", [1])));
+    expect(ids(server.folder("Archive"))).toEqual(["msg-1"]);
+  });
+
+  it("keeps the origin when the reply to a delete is lost", async () => {
+    // Guards: the same, when the server moved the mail but the answer never arrived.
+    const { server, provider } = await filled();
+    await apply(provider, command("archive", [1]));
+    server.failNext("MOVE", "lose-reply");
+    const lost = await provider.applyCommands([command("trash", [1])], live());
+    expect(lost.ok ? null : lost.error.code).toBe("provider.offline");
+    await undo(provider, await apply(provider, command("trash", [1])));
+    expect(ids(server.folder("Archive"))).toEqual(["msg-1"]);
+  });
+
+  it("fails a replay after a restart instead of guessing where mail came from", async () => {
+    // Guards: a made-up inverse in the action log.
+    const { server, deps, provider } = await filled();
+    await apply(provider, command("archive", [1]));
+    await apply(provider, command("trash", [1]));
+    const restarted = await connectImap(deps);
+    const replay = await restarted.applyCommands([command("trash", [1])], live());
+    expect(replay.ok ? null : replay.error.code).toBe("provider.failed");
+    expect(ids(server.folder("Trash"))).toEqual(["msg-1"]);
+  });
+
   it("succeeds when a command is replayed", async () => {
     // Guards: a queued action failing after the server had already done it.
     const { server, provider } = await filled();
@@ -149,6 +180,7 @@ describe("IMAP organizing", () => {
     const applied = await apply(provider, command("apply-label", [1, 2], "Bills/2026"));
     expect(ids(server.folder("Pochimail/Bills-2026"))).toEqual(["msg-1", "msg-2"]);
     const trashed = await apply(provider, command("trash", [2]));
+    expect(trashed[0]?.inverse?.label).not.toMatch(/Pochimail|Bills/);
     await undo(provider, trashed);
     expect(ids(server.folder("Pochimail/Bills-2026"))).toEqual(["msg-1", "msg-2"]);
     await undo(provider, applied);

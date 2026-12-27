@@ -8,6 +8,9 @@ import { messageIdOf } from "./mapping.ts";
 /** The parent of the folders that stand in for labels. */
 const ORGANIZED = "Pochimail";
 
+/** Envelopes read per request: replies stay small and a recent message ends the search early. */
+const SCAN_SIZE = 1_000;
+
 export const refused = (connection: ImapConnection): Result<never, MailProviderError> =>
   err(connection.usable ? new ProviderFailed("The mail server refused the change") : new Offline());
 
@@ -29,7 +32,10 @@ export async function readFolders(connection: ImapConnection) {
   };
 }
 
-/** Opens a folder and finds messages in it. Ids are hashes, so every envelope is read. */
+/**
+ * Opens a folder and finds messages in it, newest first. Ids are hashes, so the server cannot
+ * search for them: envelopes are read until every id is found. Older copies of one found are left.
+ */
 export async function findUids(
   connection: ImapConnection,
   path: string,
@@ -38,15 +44,17 @@ export async function findUids(
 ): Promise<Map<MessageId, number[]>> {
   const mailbox = await connection.mailboxOpen(path, { readOnly });
   const found = new Map<MessageId, number[]>();
-  if (mailbox.exists === 0) return found;
-  const listed = await connection.fetchAll(
-    "1:*",
-    { uid: true, internalDate: true, size: true, envelope: true },
-    { uid: true },
-  );
-  for (const message of listed) {
-    const id = messageIdOf(message) as MessageId;
-    if (ids.has(id)) found.set(id, [...(found.get(id) ?? []), message.uid]);
+  for (let last = mailbox.exists; last > 0 && found.size < ids.size; last -= SCAN_SIZE) {
+    const listed = await connection.fetchAll(`${Math.max(1, last - SCAN_SIZE + 1)}:${last}`, {
+      uid: true,
+      internalDate: true,
+      size: true,
+      envelope: true,
+    });
+    for (const message of listed) {
+      const id = messageIdOf(message) as MessageId;
+      if (ids.has(id)) found.set(id, [...(found.get(id) ?? []), message.uid]);
+    }
   }
   return found;
 }

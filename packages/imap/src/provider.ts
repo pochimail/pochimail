@@ -6,6 +6,7 @@ import {
   PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import { readBody } from "./body.ts";
@@ -42,6 +43,7 @@ export async function createImapProvider(
     return ok(capabilities);
   });
   if (!probed.ok) return probed;
+  const trashed = new Map<MessageId, string>();
   return ok({
     capabilities: probed.value,
     sync: (cursor, signal) =>
@@ -55,6 +57,7 @@ export async function createImapProvider(
         keywords: probed.value.organization === "labels",
         allowFolders: deps.allowFolders ?? false,
         unsubscribe: deps.unsubscribe,
+        trashed,
       };
       const applied: AppliedCommand[] = [];
       const done = await withConnection(deps, signal, (connection) =>

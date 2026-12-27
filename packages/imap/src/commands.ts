@@ -1,14 +1,14 @@
 import { type Command, inverseOf } from "@pochimail/actions/model/action";
-import type { AppliedCommand, MailProviderError } from "@pochimail/actions/ports/mail-commands";
+import type { AppliedCommand } from "@pochimail/actions/ports/mail-commands";
 import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import type { OneClickError, OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
-import { z } from "zod";
 import { FolderOptInRequired } from "./errors.ts";
-import { findUids, moveUids, readFolders, refused } from "./folders.ts";
+import { findUids, readFolders, refused } from "./folders.ts";
 import { readHeaders, UNSUBSCRIBE_HEADERS } from "./mapping.ts";
+import { type Done, gone, move, type Progress, trash, untrash } from "./moves.ts";
 
 export type OneClickSender = (headers: OneClickHeaders) => Promise<Result<void, OneClickError>>;
 
@@ -17,27 +17,8 @@ export interface CommandSettings {
   readonly keywords: boolean;
   readonly allowFolders: boolean;
   readonly unsubscribe: OneClickSender | undefined;
-}
-
-type Done = Promise<Result<void, MailProviderError>>;
-
-/** The messages a command has dealt with, and the folder each was moved out of. */
-type Progress = Map<MessageId, string | undefined>;
-
-const gone = () => err(new ProviderFailed("A message is no longer where it was"));
-
-/** Kept in the label of `untrash`, the only place the inverse can say where mail came from. */
-const originsSchema = z.record(z.string(), z.array(z.string()));
-
-function parseOrigins(label: string | undefined): Map<string, string> {
-  let value: unknown;
-  try {
-    value = JSON.parse(label ?? "{}");
-  } catch {
-    value = {};
-  }
-  const folders = originsSchema.safeParse(value).data ?? {};
-  return new Map(Object.entries(folders).flatMap(([path, ids]) => ids.map((id) => [id, path])));
+  /** Where mail sent to Trash came from, kept in memory for a replay whose reply was lost. */
+  readonly trashed: Map<MessageId, string>;
 }
 
 function appliedOf(command: Command, progress: Progress): AppliedCommand {
@@ -53,49 +34,6 @@ function appliedOf(command: Command, progress: Progress): AppliedCommand {
   }
   if (inverse === null || Object.keys(origins).length === 0) return { command: done, inverse };
   return { command: done, inverse: { ...inverse, label: JSON.stringify(origins) } };
-}
-
-/** Moving a message that is already at the destination counts, so a replayed command succeeds. */
-async function move(
-  connection: ImapConnection,
-  ids: readonly MessageId[],
-  sources: readonly (string | undefined)[],
-  destination: string,
-  progress: Progress,
-): Done {
-  const left = new Set(ids);
-  for (const source of sources) {
-    if (source === undefined || left.size === 0) continue;
-    const found = await findUids(connection, source, left);
-    if (found.size === 0) continue;
-    const moved = await moveUids(connection, [...found.values()].flat(), destination);
-    if (!moved.ok) return moved;
-    for (const id of found.keys()) {
-      progress.set(id, source);
-      left.delete(id);
-    }
-  }
-  if (left.size === 0) return ok(undefined);
-  for (const id of (await findUids(connection, destination, left)).keys()) {
-    progress.set(id, undefined);
-    left.delete(id);
-  }
-  return left.size === 0 ? ok(undefined) : gone();
-}
-
-async function untrash(connection: ImapConnection, command: Command, progress: Progress): Done {
-  const folders = await readFolders(connection);
-  const origins = parseOrigins(command.label);
-  const groups = new Map<string, MessageId[]>();
-  for (const id of command.messageIds) {
-    const to = origins.get(id) ?? "INBOX";
-    groups.set(to, [...(groups.get(to) ?? []), id]);
-  }
-  for (const [destination, ids] of groups) {
-    const moved = await move(connection, ids, [folders.trash], destination, progress);
-    if (!moved.ok) return moved;
-  }
-  return ok(undefined);
 }
 
 /** A keyword is an IMAP atom; anything else in a label is written as `=` and its bytes. */
@@ -215,11 +153,8 @@ async function run(
       const { archive } = await readFolders(connection);
       return move(connection, ids, [archive], "INBOX", progress);
     }
-    case "trash": {
-      const { trash, archive, organized } = await readFolders(connection);
-      if (trash === undefined) return err(new ProviderFailed("The mail server has no Trash"));
-      return move(connection, ids, ["INBOX", archive, ...organized], trash, progress);
-    }
+    case "trash":
+      return trash(connection, ids, settings.trashed, progress);
     case "untrash":
       return untrash(connection, command, progress);
     case "apply-label":
