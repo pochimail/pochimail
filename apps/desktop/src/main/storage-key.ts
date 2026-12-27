@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import type { Logger } from "@pochimail/logger/logger";
 import { writeFileAtomic } from "./atomic-write.ts";
 
 export type KeyVault = {
@@ -8,6 +9,10 @@ export type KeyVault = {
   encryptStringAsync: (plain: string) => Promise<Buffer>;
   decryptStringAsync: (cipher: Buffer) => Promise<{ result: string; shouldReEncrypt: boolean }>;
   getSelectedStorageBackend?: () => string;
+  /** Removes the key this vault owns, where it owns one. */
+  eraseKey?: () => Promise<void>;
+  /** Moves aside data another kind of vault wrapped, before anything opens it. */
+  setAsideOldData?: (logger: Pick<Logger, "error">) => void;
 };
 
 export type KeyProtection =

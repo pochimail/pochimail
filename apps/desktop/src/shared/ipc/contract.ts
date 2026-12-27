@@ -74,6 +74,8 @@ const queries = {
     output: z.object({
       status: z.enum(["starting", "ready", "locked"]),
       hasConnectedAccount: z.boolean(),
+      /** Old data was set aside and no account has been connected since. */
+      reconnect: z.boolean().optional(),
       needsReauth: z.array(z.object({ accountId, provider: z.string().max(50) })).max(100),
     }),
   },

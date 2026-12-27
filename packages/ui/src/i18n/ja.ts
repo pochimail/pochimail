@@ -70,6 +70,7 @@ export const ja = {
     "メールはこの{device}の外に出ません。許可をもらうまで、何も変更しません。",
     ["device"],
   ),
+  "welcome.reconnect": entry("おかえりなさい。アカウントをもう一度接続してください。", []),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
 
   ...connectMessages.ja,

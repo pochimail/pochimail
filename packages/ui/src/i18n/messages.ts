@@ -78,6 +78,7 @@ export const messages = {
     "Your email stays on this {device}. I change nothing until you say yes.",
     ["device"],
   ),
+  "welcome.reconnect": entry("Welcome back. Please connect your account again.", []),
   "onboarding.progress": entry("Step {current} of {total}", ["current", "total"]),
   ...connectMessages.en,
   ...storageMessages.en,

@@ -21,6 +21,8 @@ Names only, in the protected `release` environment of the repository; only the S
 - Linux is never signed.
 - **Gmail** ([ADR 0007](adr/0007-oauth-credentials-scopes.md), Desktop client): repository variable `POCHIMAIL_GOOGLE_CLIENT_ID`, secret `POCHIMAIL_GOOGLE_CLIENT_SECRET`; only tag builds get them and they need both, so dry-run installers have no Gmail client. Google requires that secret but [does not treat it as confidential](https://developers.google.com/identity/protocols/oauth2#installed). Its [API terms](https://developers.google.com/terms) bar credentials in open source: a grey area, as only installers hold them.
 
+macOS sees each ad-hoc signed version as a new app, so the data key is kept through `/usr/bin/security` ([ADR 0005](adr/0005-local-storage.md)).
+
 The signed path is not proven until the first run with real secrets: the hardened-runtime entitlements (`apps/desktop/build/entitlements.mac.plist`) only bite on a signed build.
 
 ## Site

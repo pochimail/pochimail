@@ -53,11 +53,11 @@ export const storageMessages = {
     },
     "storage.blocked.title": { text: "Pochimail can’t open its data right now", params: [] },
     "storage.blocked.description": {
-      text: "If your {device} asks for a password, allow it. Your emails are safe with your provider.",
-      params: ["device"],
+      text: "Restart Pochimail to try again. Your emails are safe with your provider.",
+      params: [],
     },
     "storage.blocked.details": {
-      text: "I couldn’t get the key to your data. The password request was refused, your password store is unavailable, or the saved key is damaged. No new key was created, so your data is still there.",
+      text: "I couldn’t open your data. Nothing was changed, so your data is still there.",
       params: [],
     },
     "storage.failed": {
@@ -128,11 +128,11 @@ export const storageMessages = {
       params: [],
     },
     "storage.blocked.description": {
-      text: "Si votre {device} demande un mot de passe, autorisez l’accès. Vos e-mails restent en sécurité chez votre fournisseur.",
-      params: ["device"],
+      text: "Redémarrez Pochimail pour réessayer. Vos e-mails restent en sécurité chez votre fournisseur.",
+      params: [],
     },
     "storage.blocked.details": {
-      text: "Je n’ai pas pu obtenir la clé de vos données. La demande de mot de passe a été refusée, le trousseau est indisponible ou la clé enregistrée est endommagée. Aucune nouvelle clé n’a été créée : vos données sont toujours là.",
+      text: "Je n’ai pas pu ouvrir vos données. Rien n’a été modifié : vos données sont toujours là.",
       params: [],
     },
     "storage.failed": {
@@ -194,11 +194,11 @@ export const storageMessages = {
     },
     "storage.blocked.title": { text: "Pochimailがデータを開けません", params: [] },
     "storage.blocked.description": {
-      text: "{device}でパスワードを求められたら、許可してください。メールはプロバイダーに安全に保管されています。",
-      params: ["device"],
+      text: "Pochimailを再起動して、もう一度お試しください。メールはプロバイダーに安全に保管されています。",
+      params: [],
     },
     "storage.blocked.details": {
-      text: "データの鍵を取得できませんでした。パスワードの要求が拒否されたか、パスワードの保管先が利用できないか、保存した鍵が壊れています。新しい鍵は作成していないので、データは残っています。",
+      text: "データを開けませんでした。何も変更していないので、データは残っています。",
       params: [],
     },
     "storage.failed": {
