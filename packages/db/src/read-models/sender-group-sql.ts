@@ -25,6 +25,13 @@ const KEPT_SENDER = `(m.sender_hash <> '' AND EXISTS (SELECT 1 FROM keep_rule k 
 
 export const KEPT = `max(${KEPT_SENDER}) AS kept`;
 
+export const LEFT_SENDER = `(m.workspace_id, m.account_id, m.sender_hash) IN (
+  SELECT u.workspace_id, u.account_id, u.sender_hash
+  FROM action_log a, json_each(a.command, '$.messageIds') logged
+    JOIN message u ON u.workspace_id = a.workspace_id AND u.id = logged.value
+  WHERE a.command_kind = 'unsubscribe' AND a.outcome = 'applied' AND u.sender_hash <> '')`;
+export const CAN_UNSUBSCRIBE = `(coalesce(m.has_one_click_unsubscribe, 0) AND NOT ${LEFT_SENDER})`;
+
 export const OPENED = "sum(m.opened) AS opened_n";
 export const UNSURE = `sum(d.confidence < ${UNSURE_BELOW}) AS unsure`;
 
