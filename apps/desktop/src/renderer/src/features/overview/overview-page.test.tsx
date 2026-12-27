@@ -275,6 +275,10 @@ const setup = (
       "mailbox.unclassified": () => state.unclassified,
       "mailbox.topics": () => [],
       "overview.ask": () => state.question,
+      "review.senderNames": ({ messageIds }) => ({
+        status: "ok" as const,
+        names: messageIds.map((messageId) => ({ messageId, name: "bob@gmail.com" })),
+      }),
       "cleanup.acceptSender": ({ senderHash }) => {
         if (initial.offline) return { status: "offline" as const, emails: 0 };
         state.pressed.push(senderHash);
@@ -1131,6 +1135,11 @@ describe("Pochi's question", () => {
     await user.click(screen.getByRole("button", { name: "Undo archive" }));
     await waitFor(() => expect(said()).toMatch(/^Put back 25 emails.*You stay unsubscribed\.$/));
     expect(state.undone).toEqual(["batch_1"]);
+  });
+
+  it("names the person, not the host, for a sender on a free mail host", async () => {
+    setup({ overviews: { all: sorted }, question: { ...question, domain: "gmail.com" } });
+    expect(await screen.findByText("Unsubscribe from bob@gmail.com?")).toBeDefined();
   });
 
   it("says when an offline press changed nothing, and keeps the question", async () => {

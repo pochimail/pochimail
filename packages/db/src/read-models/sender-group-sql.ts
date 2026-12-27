@@ -3,10 +3,12 @@ import {
   ATTENTION_SIGNALS_BY_FILTER as SIGNAL,
 } from "@pochimail/cleanup/policies/review-filters";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
+import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
 
-export const GROUP_KEY =
-  "CASE WHEN sd.domain IS NULL THEN 's:' || m.sender_hash ELSE 'd:' || sd.domain END";
+const FREE_MAIL = [...FREE_MAIL_HOSTS].map((host) => `'${host}'`).join(", ");
+export const GROUP_KEY = `CASE WHEN sd.domain IS NULL OR sd.domain IN (${FREE_MAIL})
+  THEN 's:' || m.sender_hash ELSE 'd:' || sd.domain END`;
 export const FROM_DECIDED = `FROM message m
   JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
   LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id

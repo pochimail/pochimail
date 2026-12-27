@@ -1,3 +1,4 @@
+import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { Button } from "@pochimail/ui/components/button";
 import { MastheadActs, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
@@ -6,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys, queryRoots } from "#renderer/lib/query/keys.ts";
 import { scopeInput } from "#renderer/lib/query/overview-queries.ts";
+import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
@@ -19,6 +21,14 @@ type Result =
   | { readonly kind: "offline" }
   | { readonly kind: "error" };
 
+function usePersonNamed(question: Question | undefined): Question | undefined {
+  const person = question && FREE_MAIL_HOSTS.has(question.domain) ? question : undefined;
+  const { nameOf, settled } = useSenderNames(person ? [person] : []);
+  if (person === undefined) return question;
+  if (!settled) return undefined;
+  return { ...person, domain: nameOf(person.accountId, person.messageId) ?? person.domain };
+}
+
 export function useSenderQuestion(accountId: string | undefined) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
@@ -26,6 +36,7 @@ export function useSenderQuestion(accountId: string | undefined) {
     queryKey: queryKeys.overviewAsk(accountId),
     queryFn: () => client.call("overview.ask", scopeInput(accountId)),
   });
+  const next = usePersonNamed(asked.data ?? undefined);
   const refresh = () =>
     Promise.all(
       [queryRoots.overview, queryRoots.activity, queryRoots.review, queryRoots.mailbox].map(
@@ -70,7 +81,7 @@ export function useSenderQuestion(accountId: string | undefined) {
     if (undo.isSuccess) return { kind: "undone", ...undo.data, ...undo.variables };
     return undefined;
   };
-  const question = done ? pressed : (asked.data ?? undefined);
+  const question = done ? pressed : next;
   return {
     result: result(),
     busy,

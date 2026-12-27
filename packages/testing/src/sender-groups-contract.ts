@@ -133,6 +133,38 @@ const senderGroupChecks: readonly Check<H>[] = [
       expect(one).toEqual(["msg-7"]);
     },
   ),
+  // Guards: unrelated people on one free mail host merged into a row that a single action hits.
+  check("senderGroups keeps each address of a free mail host apart", async (h) => {
+    await write(h, async (tx) => {
+      await tx.repositories.messages.upsertMany(
+        ["ann@gmail.com", "bob@gmail.com"].map((from, i) => makeIncomingMessage(i + 1, { from })),
+      );
+      const { makeDerived } = await import("@pochimail/classification/testing/samples");
+      for (const n of [1, 2]) {
+        await tx.repositories.messages.setCategory(WS_A, `msg-${n}` as MessageId, "newsletter");
+        await tx.repositories.derived.save(makeDerived(n));
+      }
+    });
+    const facts = h.uow.reads.mailboxFacts;
+    const groups = unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, query));
+    expect(groups.map((g) => [g.key.slice(0, 2), g.domain, g.count])).toEqual([
+      ["s:", "gmail.com", 1],
+      ["s:", "gmail.com", 1],
+    ]);
+    const key = groups[0]?.key ?? "";
+    expect(
+      unwrap(await facts.messageIdsOfSenders(WS_A, ACCOUNT_1, "newsletter", [key], 10)),
+    ).toEqual(["msg-2"]);
+    const weeks = unwrap(
+      await facts.weeklyVolume(WS_A, ACCOUNT_1, {
+        category: "newsletter",
+        key,
+        weeks: 1,
+        now: new Date(makeIncomingMessage(2).receivedAt),
+      }),
+    );
+    expect(weeks).toEqual([1]);
+  }),
   // Guards: the people waiting longest listed last, or a sort that reads the newest email instead of the earliest.
   check("senderGroups sorts by impact, oldest and name, and pages by offset", async (h) => {
     await seed(h);

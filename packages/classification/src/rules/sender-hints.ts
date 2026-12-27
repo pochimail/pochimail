@@ -1,3 +1,4 @@
+import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 export type SenderHint =
   | "transactional"
   | "promotion"
@@ -20,9 +21,6 @@ const AUTOMATED = words("noreply no-reply donotreply do-not-reply");
 const NOTIFYING_DOMAINS = words(
   "github.com gitlab.com linkedin.com facebookmail.com slack.com atlassian.net twitter.com x.com reddit.com",
 );
-const FREE_MAIL = words(
-  "gmail.com googlemail.com outlook.com hotmail.com live.com yahoo.com icloud.com me.com proton.me protonmail.com gmx.com",
-);
 
 const parts = (address: string): { local: string; domain: string } => {
   const at = address.lastIndexOf("@");
@@ -39,6 +37,6 @@ export const senderHint = (address: string): SenderHint => {
   if (anyIn(NEWSLETTER, local)) return "newsletter";
   if (anyIn(AUTOMATED, local)) return "automated";
   if (anyIn(NOTIFICATION, local) || NOTIFYING_DOMAINS.has(domain)) return "notification";
-  if (FREE_MAIL.has(domain) || tokens(local).length >= 2) return "person";
+  if (FREE_MAIL_HOSTS.has(domain) || tokens(local).length >= 2) return "person";
   return "unknown";
 };

@@ -11,6 +11,7 @@ import type {
 } from "@pochimail/cleanup/ports/mailbox-facts";
 import type { SectionReads } from "@pochimail/cleanup/ports/section-reads";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
+import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import type { Message } from "@pochimail/mailbox/model/message";
@@ -33,7 +34,7 @@ export const domainOf = (d: Data, ws: string, m: Message): string | null =>
   d.senderDomains.get(key(ws, m.accountId, m.senderHash))?.domain ?? null;
 
 export const groupKey = (domain: string | null, m: Message): string =>
-  domain === null ? `s:${m.senderHash}` : `d:${domain}`;
+  domain === null || FREE_MAIL_HOSTS.has(domain) ? `s:${m.senderHash}` : `d:${domain}`;
 
 const WEEK = 7 * 86_400_000;
 const weeksOf = (g: SenderGroup): number =>

@@ -91,11 +91,6 @@ const groupsWithCertainty = (accounts: number, columns = "") =>
      AND m.category = ? AND ${NOT_HANDLED}
    GROUP BY m.account_id, gkey`);
 
-const columnOf = (key: string): { sql: string; value: string } =>
-  key.startsWith("d:")
-    ? { sql: "sd.domain = ?", value: key.slice(2) }
-    : { sql: "sd.domain IS NULL AND m.sender_hash = ?", value: key.slice(2) };
-
 const emptyTotals = (): ConfidenceTotals => ({
   senders: 0,
   emails: 0,
@@ -238,18 +233,17 @@ export function sectionReadsOver(db: Database): SectionReads {
     weeklyVolume: async (ws, accountId, q) =>
       guard(() => {
         const weeks = Math.max(1, Math.floor(q.weeks));
-        const found = columnOf(q.key);
         const counts = Array.from({ length: weeks }, () => 0);
         for (const r of all(
           `SELECT CAST((julianday(?) - julianday(m.received_at)) / 7 AS INTEGER) AS ago, count(*) AS n
            ${FROM_DECIDED}
-           WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ? AND ${NOT_HANDLED} AND ${found.sql}
+           WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ? AND ${NOT_HANDLED} AND ${GROUP_KEY} = ?
            GROUP BY ago`,
           q.now.toISOString(),
           ws,
           accountId,
           q.category,
-          found.value,
+          q.key,
         )) {
           const row = volumeRow.parse(r);
           if (row.ago >= 0 && row.ago < weeks) counts[weeks - 1 - row.ago] = row.n;
