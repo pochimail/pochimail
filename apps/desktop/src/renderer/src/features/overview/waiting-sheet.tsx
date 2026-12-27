@@ -44,7 +44,7 @@ export function SenderRow({
   const countId = useId();
   const ageId = useId();
   const open =
-    gmail === undefined || domain === null
+    gmail === undefined || domain === null || !row.senderKey.startsWith("d:")
       ? undefined
       : () =>
           void window.pochimail.openGmailSearch({ account: gmail, domain }).catch((error) => {

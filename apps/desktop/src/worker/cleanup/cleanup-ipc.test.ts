@@ -177,6 +177,31 @@ describe("cleanup over the real IPC layer", () => {
     close();
   });
 
+  it("undo counts a move that never went through, not a failed unsubscribe (guards mail reported as put back)", async () => {
+    // Guards: a failed unsubscribe read as a failed move, or covering one, so Undo says more or less than happened.
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const apply = (kind: "archive" | "trash" | "unsubscribe", messageIds: string[]) =>
+      client.call("cleanup.apply", {
+        accountId: ACCOUNT,
+        kind,
+        messageIds,
+        batchId: "batch_mixed",
+        confirmed: true,
+      });
+    spy.refuseNext = true;
+    expect(await apply("unsubscribe", pick.ids.slice(0, 1))).toMatchObject({ failed: 1 });
+    spy.refuseNext = true;
+    expect(await apply("trash", pick.ids.slice(0, 1))).toMatchObject({ failed: 1 });
+    await apply("archive", pick.ids.slice(1));
+    expect(await client.call("cleanup.undo", { batchId: "batch_mixed" })).toMatchObject({
+      undone: 1,
+      notApplied: 1,
+    });
+    close();
+  });
+
   it("the schema rejects delete and an unconfirmed call, and nothing deletes for good (guards the ADR 0012 invariant)", () => {
     // Guards: a way to delete permanently or to act without approval reaching the worker.
     const apply = cleanupMutations["cleanup.apply"].input;

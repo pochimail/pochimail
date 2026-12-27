@@ -12,6 +12,12 @@ describe("senderName", () => {
     expect(senderName("=?utf-8?Q?Caf=C3=A9_Noir?= <a@b.example>")).toBe("Café Noir");
     expect(senderName("")).toBe("");
   });
+
+  // Guards: several nameless people of one free mail host all shown as the host.
+  it("gives a nameless sender of a free mail host by address", () => {
+    expect(senderName("<pat@gmail.com>")).toBe("pat@gmail.com");
+    expect(senderName("pat@docomo.ne.jp")).toBe("pat@docomo.ne.jp");
+  });
 });
 
 describe("senderDomain", () => {

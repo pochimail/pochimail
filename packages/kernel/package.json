@@ -13,6 +13,7 @@
     "./event": "./src/event.ts",
     "./event-schema": "./src/event-schema.ts",
     "./event-sink": "./src/event-sink.ts",
+    "./free-mail": "./src/free-mail.ts",
     "./id-generator": "./src/id-generator.ts",
     "./ids": "./src/ids.ts",
     "./provider-kind": "./src/provider-kind.ts",

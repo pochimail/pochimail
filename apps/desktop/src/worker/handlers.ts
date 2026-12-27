@@ -4,6 +4,7 @@ import type { CountTopics } from "@pochimail/classification/use-cases/count-topi
 import type { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import type { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import type { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
+import type { GetLastCheck } from "@pochimail/cleanup/use-cases/get-last-check";
 import type { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { AccountId } from "@pochimail/kernel/ids";
@@ -24,6 +25,7 @@ interface HandlerDeps {
   readonly unclassified: CountUnclassified;
   readonly topics: CountTopics;
   readonly digestStatus: GetDigestStatus;
+  readonly lastCheck: GetLastCheck;
   readonly settings: ManageSettings;
   readonly scans: ScanRunner;
   readonly syncs: Pick<SyncRunner, "now" | "status" | "onChange" | "settled">;
@@ -141,10 +143,18 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         ).map((topic) => ({ ...topic })),
       "scan.status": ({ accountIds }) =>
         deps.scans.live(accountIds.map((id) => unwrapOrThrow(AccountId(id)))),
-      "digest.get": ({ accountId }) =>
-        deps.digestStatus.execute(
-          accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId)),
-        ),
+      "digest.get": async ({ accountId }) => {
+        const id = accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId));
+        const ids =
+          id === undefined
+            ? unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((a) => a.id)
+            : [id];
+        const checkedAt = unwrapOrThrow(await deps.lastCheck.execute(workspaceId, ids));
+        return {
+          ...deps.digestStatus.execute(id),
+          ...(checkedAt === null ? {} : { generatedAt: checkedAt }),
+        };
+      },
       "settings.get": async () => unwrapOrThrow(await deps.settings.get(workspaceId)),
       "settings.update": async (patch) => {
         unwrapOrThrow(await deps.settings.update(workspaceId, patch));

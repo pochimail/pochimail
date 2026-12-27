@@ -1,3 +1,4 @@
+import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { registrableDomain } from "@pochimail/mailbox/policies/registrable-domain";
 
 const decodeWords = (value: string): string =>
@@ -15,18 +16,19 @@ const decodeWords = (value: string): string =>
   );
 
 export function senderName(from: string): string {
-  const { name, host } = sender(from);
-  return name !== "" ? name : host;
+  const { name, address, host } = sender(from);
+  if (name !== "") return name;
+  return FREE_MAIL_HOSTS.has(registrableDomain(host)) ? address : host;
 }
 
 export const senderDomain = (from: string): string => registrableDomain(sender(from).host);
 
-function sender(from: string): { name: string; host: string } {
+function sender(from: string): { name: string; address: string; host: string } {
   const open = from.lastIndexOf("<");
   const address = (open === -1 ? from : from.slice(open + 1, from.indexOf(">", open))).trim();
   const name = decodeWords(open === -1 ? "" : from.slice(0, open))
     .replace(/^["'\s]+|["'\s]+$/g, "")
     .trim();
   const at = address.lastIndexOf("@");
-  return { name, host: at === -1 ? address : address.slice(at + 1) };
+  return { name, address, host: at === -1 ? address : address.slice(at + 1) };
 }

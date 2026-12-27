@@ -5,12 +5,12 @@ import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
 
 export function MoveRow({
-  edge,
+  swatch,
   icon,
   className,
   children,
 }: {
-  readonly edge: ActPattern;
+  readonly swatch?: ActPattern;
   readonly icon: IconName;
   readonly className?: string | undefined;
   readonly children: React.ReactNode;
@@ -19,13 +19,15 @@ export function MoveRow({
     <li
       data-slot="move-row"
       className={cn(
-        "relative grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-0.5 overflow-hidden rounded-xl border py-3.5 pr-4 pl-5 has-[a,button:enabled]:shadow-(--lift) has-[a,button:enabled]:hover:bg-accent @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]",
+        "relative grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-0.5 rounded-xl border px-4 py-3.5 has-[a,button:enabled]:shadow-(--lift) has-[a,button:enabled]:hover:bg-accent @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]",
         className,
       )}
     >
-      <ActSwatch pattern={edge} className="absolute inset-y-0 left-0 h-full w-1.5" />
-      <span className="col-start-1 row-span-2 row-start-1 grid size-8.5 place-items-center rounded-md bg-ink-5 text-foreground [&_svg]:size-4">
-        <Icon name={icon} />
+      <span className="col-start-1 row-span-2 row-start-1 flex flex-col items-center gap-1.5">
+        <span className="grid size-8.5 place-items-center rounded-md bg-ink-5 text-foreground [&_svg]:size-4">
+          <Icon name={icon} />
+        </span>
+        {swatch !== undefined && <ActSwatch pattern={swatch} className="h-2.5 w-3.5 rounded-bar" />}
       </span>
       {children}
     </li>
@@ -36,9 +38,8 @@ export function MoveSkeleton() {
   return (
     <li
       aria-hidden
-      className="relative grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 overflow-hidden rounded-xl border py-3.5 pr-4 pl-5 @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]"
+      className="relative grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 rounded-xl border px-4 py-3.5 @tablet:grid-cols-[34px_minmax(0,1fr)_auto_auto]"
     >
-      <Skeleton className="absolute inset-y-0 left-0 w-1.5 rounded-none" />
       <Skeleton className="col-start-1 row-span-2 row-start-1 size-8.5" />
       <Skeleton className="col-start-2 row-start-1 h-3.5 w-3/5" />
       <Skeleton className="col-start-2 row-start-2 h-3 w-2/5" />

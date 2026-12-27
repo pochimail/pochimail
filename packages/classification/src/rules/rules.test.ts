@@ -6,6 +6,7 @@ import { makeMessage } from "../testing/samples.ts";
 import { createLayeredClassifier } from "./layered-classifier.ts";
 import { decide } from "./rule-engine.ts";
 import { createRulesClassifier } from "./rules-classifier.ts";
+import { senderHint } from "./sender-hints.ts";
 
 const live = () => createCancelSource().signal;
 const FALLBACK = { category: "personal", confidence: 0.3, reason: "rules.unsure" } as const;
@@ -32,6 +33,11 @@ describe("rules and layers on varied realistic mail", () => {
     const result = await classifier.classify(messages, live());
     if (!result.ok) throw result.error;
     expect(result.value.map((c) => c.category)).toEqual(MAIL.map(([, , type]) => type));
+  });
+
+  it("hints a person on a free mail host unless the address says automated (guards a carrier's no-reply read as a person)", () => {
+    expect(senderHint("pat@docomo.ne.jp")).toBe("person");
+    expect(senderHint("noreply@docomo.ne.jp")).toBe("automated");
   });
 
   it("a person is never a newsletter, promotion or notification by rules alone (guards bulk header on a person)", async () => {

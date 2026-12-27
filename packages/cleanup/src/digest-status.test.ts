@@ -8,6 +8,7 @@ import { createInMemoryDigestTally } from "./testing/in-memory-digest-tally.ts";
 import { ACCOUNT_1, live, WS_A } from "./testing/samples.ts";
 import { BuildDigest } from "./use-cases/build-digest.ts";
 import { GetDigestStatus } from "./use-cases/get-digest-status.ts";
+import { GetLastCheck } from "./use-cases/get-last-check.ts";
 import { RecordDigestReady } from "./use-cases/record-digest-ready.ts";
 
 const fakeClock = () => {
@@ -131,6 +132,23 @@ describe("digest status", () => {
       unsubscribed: 0,
       generatedAt: "2026-01-02T00:00:00.000Z",
     });
+  });
+
+  // Guards: the last check forgotten with the tally, or an older account's check shown for all accounts.
+  it("reads the last check from the stored digest state, newest account first", async () => {
+    const h = createInMemoryCleanup();
+    const clock = fakeClock();
+    const other = "acc-2" as AccountId;
+    const last = new GetLastCheck({ digestState: h.uow.reads.digestState });
+    expect(unwrap(await last.execute(WS_A, [ACCOUNT_1, other]))).toBeNull();
+
+    const build = new BuildDigest({ uow: h.uow, clock });
+    const first = unwrap(await build.execute({ workspaceId: WS_A, accountId: other }, live()));
+    clock.advance(60_000);
+    const second = unwrap(await build.execute({ workspaceId: WS_A, accountId: ACCOUNT_1 }, live()));
+
+    expect(unwrap(await last.execute(WS_A, [ACCOUNT_1, other]))).toBe(second.generatedAt);
+    expect(unwrap(await last.execute(WS_A, [other]))).toBe(first.generatedAt);
   });
 
   // Guards: a later digest with no new items leaving old items on the Summary as if they were new.

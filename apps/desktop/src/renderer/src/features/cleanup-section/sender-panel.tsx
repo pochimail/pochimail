@@ -133,7 +133,7 @@ function SenderPanel({
           {t("section.panel.unkeep")}
         </Button>
       )}
-      {gmailAccount !== undefined && domain !== null && (
+      {gmailAccount !== undefined && domain !== null && row.senderKey.startsWith("d:") && (
         <Button
           variant="link"
           className="self-start px-0"

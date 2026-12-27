@@ -47,6 +47,12 @@ const COUNT_KEY: Record<UndoOutcome["status"], CountKey> = {
   failed: "failed",
 };
 
+// An unsubscribe that never went through moved nothing, so there is nothing to put back.
+const countUndo = (counts: Undo, entry: ActionLog, status: UndoOutcome["status"]): void => {
+  if (status === "not-applied" && entry.command.kind === "unsubscribe") return;
+  counts[COUNT_KEY[status]] += 1;
+};
+
 const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
   if (!result.ok) throw result.error;
   return result.value;
@@ -123,7 +129,7 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;
       reached.add(entry.actionId);
       for (const status of await undoOne(entry.actionId, account, only))
-        counts[COUNT_KEY[status]] += 1;
+        countUndo(counts, entry, status);
     }
     return reached;
   };

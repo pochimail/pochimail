@@ -1449,6 +1449,30 @@ describe("a cleanup section", () => {
     },
   );
 
+  // Guards: a failed unsubscribe on the screen covering a move that Undo could not put back.
+  it("keeps Undo when a move was not put back beside a failed unsubscribe", async () => {
+    const user = userEvent.setup();
+    setup("/type/newsletter", {
+      "cleanup.apply": ({ kind, messageIds = [] }) =>
+        kind === "unsubscribe"
+          ? { batchId: "b1", applied: 0, queued: 0, refused: 0, failed: messageIds.length }
+          : { batchId: "b1", applied: messageIds.length, queued: 0, refused: 0, failed: 0 },
+      "cleanup.undo": () => ({
+        undone: 1,
+        alreadyUndone: 0,
+        irreversible: 0,
+        notApplied: 1,
+        failed: 0,
+        emailsUndone: 20,
+        emailsRemaining: 0,
+      }),
+    });
+    await user.click(await readyButton("Unsubscribe and archive 20 emails"));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(/^I couldn’t undo all of it/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
   // Guards: focus falling to the page body after a confirmed move or its Undo, so a keyboard user starts over.
   it("moves the focus to the result line after a move and after its Undo", async () => {
     const user = userEvent.setup();

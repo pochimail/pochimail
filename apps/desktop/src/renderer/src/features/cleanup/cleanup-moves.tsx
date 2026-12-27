@@ -61,7 +61,7 @@ function FoundMove({
   const locale = useLocale();
   const copy = moveCopy(move, t);
   return (
-    <MoveRow edge={move.act} icon={ACT_ICON[move.act]}>
+    <MoveRow swatch={move.act} icon={ACT_ICON[move.act]}>
       <MoveTitle>
         {tag === undefined ? (
           copy.title
@@ -111,7 +111,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
       ))}
       <SignedOutMoves t={t} />
       {cleanup.unsaved > 0 && (
-        <MoveRow edge="kept" icon="clip">
+        <MoveRow icon="clip">
           <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
           <MoveDetail>{t("cleanup.documents.detail")}</MoveDetail>
           <MoveFigure value={number(cleanup.unsaved)}>
@@ -124,7 +124,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
         </MoveRow>
       )}
       {cleanup.yourCalls.map((call) => (
-        <MoveRow key={call.type} edge="kept" icon="people" className={waitingMoveClass}>
+        <MoveRow key={call.type} swatch="call" icon="people" className={waitingMoveClass}>
           <MoveTitle>{t("cleanup.call.title", { count: call.emails })}</MoveTitle>
           <MoveDetail>{t("cleanup.call.detail", { type: t(TYPE_LABELS[call.type]) })}</MoveDetail>
           <MoveFigure value={number(call.emails)}>

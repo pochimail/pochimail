@@ -1,4 +1,5 @@
 // Guards: a message body, a foreign account's mail or a phantom event reaching storage, and a repository that loses labels, sequence or cursors.
+import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import { registrableDomain } from "./policies/registrable-domain.ts";
@@ -40,6 +41,10 @@ describe("StoreMessages", () => {
 
 // Guards: addresses of one company landing under different names, or a country suffix standing for a company.
 describe("registrableDomain", () => {
+  it("names every free mail host as listed, so grouping recognises it", () => {
+    for (const host of FREE_MAIL_HOSTS) expect(registrableDomain(`a@${host}`)).toBe(host);
+  });
+
   it("names the company for subdomains and country suffixes", () => {
     expect(registrableDomain("a@mail.wanikani.com")).toBe("wanikani.com");
     expect(registrableDomain("a@WaniKani.com")).toBe("wanikani.com");
