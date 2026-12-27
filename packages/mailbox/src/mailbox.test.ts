@@ -2,6 +2,7 @@
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
+import { isAccountMail } from "./policies/account-mail.ts";
 import { registrableDomain } from "./policies/registrable-domain.ts";
 import { MAX_SNIPPET_CHARS } from "./policies/sanitize-incoming.ts";
 import { createInMemoryMailbox } from "./testing/in-memory-mailbox.ts";
@@ -74,5 +75,15 @@ describe("registrableDomain", () => {
     ["pref.osaka.lg.jp", "osaka.lg.jp"],
   ])("never names a sender of %s after a public suffix", (host, domain) => {
     expect(registrableDomain(`a@${host}`)).toBe(domain);
+  });
+});
+
+// Guards: sign-in mail missed, or a person or a newsletter taken for an account address.
+describe("isAccountMail", () => {
+  it("matches the exact local part only", () => {
+    for (const local of ["account", "accounts", "security", "verification", "Verify"])
+      expect(isAccountMail(`${local}@example.com`)).toBe(true);
+    for (const address of ["news@security.example", "securite.martin@example.com", "verify", ""])
+      expect(isAccountMail(address)).toBe(false);
   });
 });

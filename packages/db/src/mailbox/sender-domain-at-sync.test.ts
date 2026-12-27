@@ -1,4 +1,5 @@
-import { ACCOUNT_1 } from "@pochimail/testing/fixtures";
+import { unwrap } from "@pochimail/kernel/result";
+import { ACCOUNT_1, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
 import { harness, mail, put } from "../test-support/harness.ts";
 
@@ -7,6 +8,9 @@ const domainRows = (h: ReturnType<typeof harness>) =>
 
 const hashOf = (h: ReturnType<typeof harness>, from: string) =>
   h.storage.senderHasher.hash(ACCOUNT_1, from);
+
+const flagRows = (h: ReturnType<typeof harness>) =>
+  h.storage.reader.prepare("SELECT account_mail FROM sender_domain ORDER BY domain").pluck().all();
 
 describe("a sync keeps the domain of a new sender", () => {
   // Guards: a sender's address or name stored with its domain, or a sender of a later sync left without one (ADR 0014 addendum).
@@ -21,6 +25,30 @@ describe("a sync keeps the domain of a new sender", () => {
       { sender_hash: hashOf(h, "alerts@bank.example"), domain: "bank.example" },
       { sender_hash: hashOf(h, "news@mail.shop.example.co.uk"), domain: "example.co.uk" },
     ]);
+    expect(flagRows(h)).toEqual([0, 0]);
+  });
+
+  // Guards: a sender stored before the flag existed never being read again, so it stays unknown.
+  it("offers a sender without a flag to the backfill, and only that one", async () => {
+    const h = harness();
+    await put(h, [mail(1, { from: "a@old.example" }), mail(2, { from: "b@new.example" })]);
+    h.storage.writer
+      .prepare(
+        "INSERT INTO derived (workspace_id, message_id, account_id, category, reason_code, confidence, model_version, derived_at) SELECT workspace_id, id, account_id, 'newsletter', '', 0.9, 'test', '' FROM message",
+      )
+      .run();
+    h.storage.writer
+      .prepare("UPDATE sender_domain SET account_mail = NULL WHERE domain = 'old.example'")
+      .run();
+    const todo = unwrap(await h.uow.reads.mailboxFacts.unindexedSenders(WS_A, ACCOUNT_1, 10));
+    expect(todo.map((each) => each.senderHash)).toEqual([hashOf(h, "a@old.example")]);
+  });
+
+  // Guards: a new account address stored without its flag.
+  it("flags a sender that writes from an account address", async () => {
+    const h = harness();
+    await put(h, [mail(1, { from: "security@bank.example" })]);
+    expect(flagRows(h)).toEqual([1]);
   });
 
   // Guards: a later sync regrouping a listed sender (`s:` to `d:`) under an open plan, so a sender left out is acted on.

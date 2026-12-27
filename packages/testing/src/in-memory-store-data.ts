@@ -23,7 +23,13 @@ export interface Data {
   keepRules: Map<string, KeepRule>;
   senderDomains: Map<
     string,
-    { workspaceId: string; accountId: string; senderHash: string; domain: string }
+    {
+      workspaceId: string;
+      accountId: string;
+      senderHash: string;
+      domain: string;
+      accountMail: boolean;
+    }
   >;
   actionLog: Map<string, ActionLog>;
   actionLogAccount: Map<string, string>;

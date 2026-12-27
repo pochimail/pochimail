@@ -30,14 +30,17 @@ export function createSenderDomainRepository(db: Database): SenderDomainReposito
       ),
     record: async (ws, accountId, entries) =>
       guard(() => {
-        for (const { senderHash, domain } of entries)
+        for (const { senderHash, domain, accountMail } of entries)
           run(
-            `INSERT INTO sender_domain (workspace_id, account_id, sender_hash, domain) VALUES (?, ?, ?, ?)
-             ON CONFLICT (workspace_id, account_id, sender_hash) DO UPDATE SET domain = excluded.domain`,
+            `INSERT INTO sender_domain (workspace_id, account_id, sender_hash, domain, account_mail)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (workspace_id, account_id, sender_hash)
+             DO UPDATE SET domain = excluded.domain, account_mail = excluded.account_mail`,
             ws,
             accountId,
             senderHash,
             domain,
+            Number(accountMail),
           );
       }),
   };

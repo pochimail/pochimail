@@ -6,6 +6,7 @@ export const displayFieldsSchema = z.object({
   id: messageIdSchema,
   sender: z.string(),
   domain: z.string(),
+  accountMail: z.boolean(),
 });
 export type DisplayFields = z.infer<typeof displayFieldsSchema>;
 

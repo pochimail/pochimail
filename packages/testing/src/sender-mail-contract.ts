@@ -39,9 +39,9 @@ export const senderChecks: readonly Check<UnitOfWorkHarness>[] = [
     const [first, second, third] = ["1", "2", "3"].map((n) => n.repeat(64));
     await write(h, async (tx) => {
       await tx.repositories.senderDomains.record(WS_A, ACCOUNT_1, [
-        { senderHash: first ?? "", domain: "news.test" },
-        { senderHash: second ?? "", domain: "news.test" },
-        { senderHash: third ?? "", domain: "other.test" },
+        { senderHash: first ?? "", domain: "news.test", accountMail: false },
+        { senderHash: second ?? "", domain: "news.test", accountMail: false },
+        { senderHash: third ?? "", domain: "other.test", accountMail: false },
       ]);
     });
     const of = async (ws: typeof WS_A, domain: string) =>

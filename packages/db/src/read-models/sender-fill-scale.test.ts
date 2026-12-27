@@ -38,7 +38,11 @@ describe("the background fill on 100,000 messages", () => {
           tx.repositories.senderDomains.record(
             WS_A,
             ACCOUNT_1,
-            todo.map((u) => ({ senderHash: u.senderHash, domain: "filled.example" })),
+            todo.map((u) => ({
+              senderHash: u.senderHash,
+              domain: "filled.example",
+              accountMail: false,
+            })),
           ),
         ),
       );
