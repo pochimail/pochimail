@@ -40,6 +40,9 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
             </Button>
           )),
       )}
+      <p className="system-note" data-for="mac">
+        {t(locale, "download.intelNote")}
+      </p>
       <details className="others">
         <summary>
           <span className="with-button">{t(locale, "download.others")}</span>

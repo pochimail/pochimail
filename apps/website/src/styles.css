@@ -111,6 +111,12 @@ html[data-os="windows"] .get [data-for="windows"],
 html[data-os="linux"] .get [data-for="linux"] {
   display: inline-flex;
 }
+html[data-os="mac"] .get .system-note {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-wrap: balance;
+}
 html[data-os="phone"] .phone-note {
   display: block;
   width: 100%;

@@ -61,6 +61,7 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "download.for": "Télécharger pour {os}",
   "download.macArm": "Mac (puce Apple)",
   "download.macIntel": "Mac (Intel)",
+  "download.intelNote": "Sur les Mac Intel, le tri par le sens n’est pas disponible.",
   "download.others": "Autres systèmes",
   "download.all": "Tous les téléchargements",
   "download.checksums": "Sommes de contrôle (SHA-256)",
