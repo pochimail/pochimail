@@ -12,6 +12,7 @@ const uid = () => `u${++uidSeq}`;
 
 const I = (d, s = 18, w = 1.8, facet = "") => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${facet ? `<path d="${facet}" fill="currentColor" fill-opacity=".16" stroke="none"/>` : ""}${d}</svg>`;
 const ICON = {
+  services: I(`<circle cx="12" cy="12" r="3"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13"/>`, 18, 1.8, "M9 12a3 3 0 0 0 6 0z"),
   overview: I(`<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>`, 18, 1.8, "M14 14h7v7h-7z"),
   alert: I(`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>`, 18, 1.8, "M12 5a6 6 0 0 1 6 6v5l1.5 2H12z"),
   news: I(`<path d="M4 4h12v16H6a2 2 0 0 1-2-2z"/><path d="M16 8h4v10a2 2 0 0 1-2 2"/><path d="M8 8h4M8 12h4M8 16h4"/>`, 18, 1.8, "M16 8h4v10a2 2 0 0 1-2 2h-2z"),
@@ -267,7 +268,7 @@ const STATUS = {
 };
 const titlebar = () => UI.os === "mac" ? `<div class="titlebar"><span class="lights"><i></i><i></i><i></i></span></div>`
   : `<div class="titlebar"><span class="wctl ${UI.os === "linux" ? "linux" : ""}"><i>${I(`<path d="M6 12h12"/>`, 14)}</i><i>${I(`<rect x="6" y="6" width="12" height="12" rx="1"/>`, 13)}</i><i>${I(`<path d="M6 6l12 12M18 6L6 18"/>`, 14)}</i></span></div>`;
-const U_OF = { overview: "overview", cleanup: "cleanup", documents: "documents", activity: "activity", settings: "settings" };
+const U_OF = { overview: "overview", cleanup: "cleanup", documents: "documents", services: "setup", activity: "activity", settings: "settings" };
 function shell(active, content, o = {}) {
   const narrow = o.narrow ?? UI.narrow;
   const status = o.status ?? "idle";
@@ -286,6 +287,7 @@ function shell(active, content, o = {}) {
         ${nav("overview", "Overview", "overview")}
         ${nav("cleanup", "Clean up", "archive", counts.cleanup, nc.cleanup)}
         ${nav("documents", "Documents", "clip", counts.documents, nc.documents)}
+        ${nav("services", "Services", "services")}
         ${nav("activity", "Activity", "activity")}
         ${nav("settings", "Settings", "settings")}
         ${foot}

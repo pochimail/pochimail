@@ -30,7 +30,7 @@ import { ScanFooter } from "./scan-footer.tsx";
 import { ScanNotice } from "./scan-notice.tsx";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
 
-type NavTarget = "/overview" | "/activity" | "/settings";
+type NavTarget = "/overview" | "/services" | "/activity" | "/settings";
 
 function NavItem({
   to,
@@ -96,6 +96,12 @@ export function AppFrame() {
                 />
                 <CleanupItem pathname={pathname} fresh={fresh} />
                 <DocumentsItem pathname={pathname} />
+                <NavItem
+                  to="/services"
+                  label={t("services.title")}
+                  icon="services"
+                  active={pathname}
+                />
                 <NavItem
                   to="/activity"
                   label={t("activity.title")}

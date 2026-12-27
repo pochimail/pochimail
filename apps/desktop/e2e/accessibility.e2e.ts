@@ -32,6 +32,7 @@ const APP_SCREENS = [
   ["cleanup", "nav.cleanUp"],
   ["type/newsletter", "section.allMoves"],
   ["documents", "documents.title"],
+  ["services", "services.title"],
   ["activity", "activity.title"],
   ["settings", "settings.title"],
 ] as const;

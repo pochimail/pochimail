@@ -39,7 +39,7 @@ describe("port type tests", () => {
       | "delete";
     type MutatingOnReads = { [K in keyof Reads]: Extract<keyof Reads[K], Mutating> }[keyof Reads];
     expectTypeOf<MutatingOnReads>().toBeNever();
-    type ReadModels = "signalFacts" | "mailboxFacts";
+    type ReadModels = "signalFacts" | "mailboxFacts" | "services";
     expectTypeOf<Exclude<keyof Reads, ReadModels>>().toEqualTypeOf<
       keyof Transaction["repositories"]
     >();

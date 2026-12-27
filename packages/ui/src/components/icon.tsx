@@ -171,6 +171,15 @@ const GLYPHS = {
     size: 16,
     stroke: 2,
   },
+  services: {
+    lines: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13" />
+      </>
+    ),
+    plane: "M9 12a3 3 0 0 0 6 0z",
+  },
   settings: {
     lines: (
       <>

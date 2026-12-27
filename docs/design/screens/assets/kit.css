@@ -334,3 +334,12 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .next li span { display: block; font-size: 13px; color: var(--muted-foreground); }
 .next li.now b::after { content: "now"; font: 600 11px var(--font-sans); color: var(--pick-ink); background: var(--pick-soft); border-radius: 999px; padding: 0 7px; margin-left: 4px; }
 .sheet .obj { flex: none; }
+.lv { display: grid; grid-template-columns: 220px minmax(0, 1fr) 144px 56px; align-items: center; gap: 16px; min-height: 60px; padding: 0 8px; border-top: 1px solid var(--border); }
+.lv:first-child { border-top: 0; }
+.lv b { font-weight: 600; }
+.lv .n { font: 450 24px/1 var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+.lv .mgs { display: flex; gap: 4px; justify-content: flex-end; }
+.lv.look { border: 1px dashed var(--ink-3); border-radius: 16px; }
+.lv.quiet { color: var(--muted-foreground); }
+.win.narrow .lv { grid-template-columns: minmax(0, 1fr) auto; }
+.win.narrow .lv .cap, .win.narrow .lv .mgs { display: none; }

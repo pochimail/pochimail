@@ -48,6 +48,7 @@ import { wireNotifications } from "./notifications/wire-notifications.ts";
 import { createOverviewProcedures } from "./overview/overview-procedures.ts";
 import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
+import { createServicesProcedures } from "./services/services-procedures.ts";
 import { wireSignals } from "./signals/wire-signals.ts";
 import { wireSync } from "./sync/wire-sync.ts";
 
@@ -136,10 +137,11 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     logger: adapters.logger,
     settings,
   });
+  const listAccounts = new ListAccounts({ uow });
   const base = createHandlers({
     workspaceId,
     now: () => clock.now(),
-    listAccounts: new ListAccounts({ uow }),
+    listAccounts,
     getOverview: new GetOverview({ uow, clock }),
     types: new CountTypes({ uow }),
     unclassified: new CountUnclassified({ uow }),
@@ -194,6 +196,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),
+      ...createServicesProcedures({ workspaceId, uow, listAccounts }),
       ...createArrivalsProcedures({ workspaceId, uow }),
       ...createReviewProcedures({
         workspaceId,

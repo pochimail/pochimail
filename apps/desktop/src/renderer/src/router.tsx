@@ -19,6 +19,7 @@ import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
+import { ServicesPage } from "./features/services/services-page.tsx";
 import { AppearanceControls } from "./features/settings/appearance-controls.tsx";
 import { SettingsPage } from "./features/settings/settings-page.tsx";
 import { SetupPage } from "./features/setup/setup-page.tsx";
@@ -151,6 +152,12 @@ const documentsRoute = createRoute({
   component: DocumentsPage,
 });
 
+const servicesRoute = createRoute({
+  getParentRoute: () => gateRoute,
+  path: "/services",
+  component: ServicesPage,
+});
+
 const activityRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/activity",
@@ -203,6 +210,7 @@ const routeTree = rootRoute.addChildren([
       typeRoute,
       topicRoute,
       documentsRoute,
+      servicesRoute,
       activityRoute,
     ]),
     settingsRoute,

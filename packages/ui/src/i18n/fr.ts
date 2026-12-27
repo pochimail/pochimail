@@ -25,6 +25,7 @@ import { scanMessages } from "./scan-messages.ts";
 import { sectionConfirmMessages } from "./section-confirm-messages.ts";
 import { sectionMessages } from "./section-messages.ts";
 import { sectionPlanMessages } from "./section-plan-messages.ts";
+import { servicesMessages } from "./services-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
@@ -92,6 +93,7 @@ export const fr = {
   "settings.title": entry("Réglages", []),
   "settings.sections": entry("Sections", []),
   ...settingsMessages.fr,
+  ...servicesMessages.fr,
   ...pochimailNotificationMessages.fr,
 
   "nav.brand": entry("Pochimail", []),
