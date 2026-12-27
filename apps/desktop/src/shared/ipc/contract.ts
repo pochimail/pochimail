@@ -59,6 +59,10 @@ const queries = {
       documentFolders: documentFoldersSchema.optional(),
     }),
   },
+  "storage.state": {
+    input: z.undefined(),
+    output: z.object({ damaged: z.boolean() }),
+  },
   "app.state": {
     input: z.undefined(),
     output: z.object({

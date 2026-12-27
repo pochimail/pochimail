@@ -11,6 +11,11 @@ import type { Storage } from "./shared/storage.ts";
 const CACHE_KIB = 32 * 1024;
 const MMAP_BYTES = 256 * 1024 * 1024;
 
+/** The file is there and is not a database this key can read. */
+export class DamagedDatabase extends StorageError {}
+
+const UNREADABLE = /^SQLITE_(NOTADB|CORRUPT)/;
+
 function connect(path: string, key: Uint8Array, readonly: boolean): Database.Database {
   const db = new Database(path, { readonly });
   try {
@@ -52,9 +57,9 @@ export function openStorage(path: string, key: Uint8Array): Result<Storage, Stor
   } catch (cause) {
     writer?.close();
     reader?.close();
-    return err(
-      new StorageError("Could not open the database (wrong key or damaged file)", { cause }),
-    );
+    const message = "Could not open the database (wrong key or damaged file)";
+    const unreadable = cause instanceof Database.SqliteError && UNREADABLE.test(cause.code);
+    return err(new (unreadable ? DamagedDatabase : StorageError)(message, { cause }));
   }
   const [w, r] = [writer, reader];
   let tail: Promise<unknown> = Promise.resolve();

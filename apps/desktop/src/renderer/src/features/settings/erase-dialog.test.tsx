@@ -15,18 +15,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const setup = async (removal: OutputOf<"accounts.remove">) => {
+const setup = async (removal: OutputOf<"accounts.remove">, damaged = false) => {
   const calls: string[] = [];
-  const accounts: OutputOf<"accounts.list"> = [
-    { id: "a1", provider: "google", displayName: "ann@example.test" },
-    { id: "a2", provider: "google", displayName: "bob@example.test" },
-  ];
+  const accounts: OutputOf<"accounts.list"> = damaged
+    ? []
+    : [
+        { id: "a1", provider: "google", displayName: "ann@example.test" },
+        { id: "a2", provider: "google", displayName: "bob@example.test" },
+      ];
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   serveRpc(fromDomPort(port2), {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
+      "storage.state": () => ({ damaged }),
       "accounts.list": () => [...accounts],
       "accounts.remove": async ({ accountId }) => {
         calls.push(`remove ${accountId}`);
@@ -85,4 +88,18 @@ it.each<OutputOf<"accounts.remove">>([
   await user.keyboard("{Escape}");
   await user.click(finish);
   await waitFor(() => expect(calls.at(-1)).toBe("erase"));
+});
+
+// Guards: a damaged database passing for a new install, or erased without the person confirming.
+it("shows only the way out of a damaged database, and erases on confirmation alone", async () => {
+  const { calls, user, open } = await setup({ status: "removed", remoteRevoked: true }, true);
+  expect(await screen.findByText("I can’t read my database")).toBeDefined();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  const dialog = await open();
+  expect(dialog.getByText(/I can’t sign you out first/u)).toBeDefined();
+  expect(calls).toEqual([]);
+
+  await user.click(dialog.getByRole("button", { name: "Erase everything" }));
+
+  await waitFor(() => expect(calls).toEqual(["erase"]));
 });

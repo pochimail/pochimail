@@ -1,7 +1,7 @@
 // Guards: a worker that serves the connect dead end instead of opening the database it was handed at startup.
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openStorage } from "@pochimail/db/open-storage";
@@ -138,6 +138,18 @@ describe("worker entry", () => {
     await vi.waitFor(() => expect(sent).toEqual([{ type: "database-closed" }]));
   });
 
+  // Guards: a damaged database passing for a new install, or being replaced without being asked.
+  it("says a database it cannot read is damaged, and leaves the file as it was", async () => {
+    const databasePath = join(tempDir(), "pochimail.db");
+    const bytes = randomBytes(8192);
+    writeFileSync(databasePath, bytes);
+    const { client, close } = await boot(databasePath, randomBytes(32));
+
+    expect(await client.call("storage.state")).toEqual({ damaged: true });
+    expect(readFileSync(databasePath)).toEqual(bytes);
+    close();
+  });
+
   // Guards: a genuinely unusable database still gets a clear, closed failure.
   it("answers storage-unavailable when the handed path cannot be opened", async () => {
     const databasePath = tempDir();
@@ -147,6 +159,7 @@ describe("worker entry", () => {
       status: "failed",
       reason: "storage-unavailable",
     });
+    expect(await client.call("storage.state")).toEqual({ damaged: false });
     close();
   });
 
@@ -197,6 +210,7 @@ describe("worker entry", () => {
     process.env.POCHIMAIL_DEMO_FIRST_RUN = "1";
     const { client, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
     expect(await client.call("accounts.list")).toEqual([]);
+    expect(await client.call("storage.state")).toEqual({ damaged: false });
     // Guards: the demo reading mail at launch before anyone connected, so the first check is over before a screen can show it.
     expect(await client.call("sync.now", {})).toEqual({ results: [] });
     const connected = await client.call("accounts.connect", { provider: "google" });

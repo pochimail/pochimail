@@ -12,6 +12,7 @@ export const queryKeys = {
   updateState: () => ["updates", "state"] as const,
   needsReauth: () => ["needs-reauth"] as const,
   appState: () => ["app", "state"] as const,
+  storageState: () => ["storage", "state"] as const,
   accounts: () => ["accounts", "list"] as const,
   typeCounts: (accountIds: readonly string[]) => ["mailbox", "types", accountIds] as const,
   arrivals: (windows: readonly { accountId: string; since: number }[]) =>

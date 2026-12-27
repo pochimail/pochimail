@@ -19,6 +19,7 @@ import { useWorkerClient, WorkerClientProvider } from "#renderer/lib/worker-cont
 import { type AppRouter, createAppRouter } from "#renderer/router.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { WindowTheme } from "#shared/window-chrome.ts";
+import { DatabaseGate } from "./database-gate.tsx";
 import { TitleBar, WindowThemeSync } from "./title-bar.tsx";
 
 function AppShell({ router }: { router: AppRouter }) {
@@ -75,7 +76,9 @@ export function App(props: AppProps = {}) {
                         <WindowThemeSync setWindowTheme={props.setWindowTheme} />
                       )}
                       <UpdatesProvider api={props.updates}>
-                        <AppShell router={router} />
+                        <DatabaseGate>
+                          <AppShell router={router} />
+                        </DatabaseGate>
                         <UpdateNotice />
                       </UpdatesProvider>
                       {props.storage === undefined ? null : (

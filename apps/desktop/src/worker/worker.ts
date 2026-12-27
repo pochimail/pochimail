@@ -80,9 +80,12 @@ process.parentPort.on("message", (event) => {
 
 const started = new Promise<WorkerStart>((resolve) => acceptStart(process.parentPort, resolve));
 
+const undamagedStorage = () => ({ damaged: false });
+
 const emptyHandlers: Handlers = {
   procedures: {
     "app.state": () => ({ status: "ready", hasConnectedAccount: false, needsReauth: [] }),
+    "storage.state": undamagedStorage,
     "models.status": () => UNAVAILABLE_STATUS,
     "models.retry": () => undefined,
     "models.select": () => false,
@@ -140,6 +143,11 @@ const unavailableHandlers: Handlers = {
   },
 };
 
+const damagedHandlers: Handlers = {
+  ...unavailableHandlers,
+  procedures: { ...unavailableHandlers.procedures, "storage.state": () => ({ damaged: true }) },
+};
+
 const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean): Handlers => {
   let connected = !firstRun;
   const removed = new Set<string>();
@@ -155,6 +163,7 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
     ...demo,
     procedures: {
       ...demo.procedures,
+      "storage.state": undamagedStorage,
       "accounts.list": list,
       "sync.now": async (input) =>
         (await list()).length > 0
@@ -192,6 +201,7 @@ const realHandlers = async (): Promise<Handlers> => {
   const start = await started;
   const network = e2eNetwork(process.env);
   const openBrowser = e2eOpenBrowser(process.env);
+  let damaged = false;
   const app = createAccountsRuntime(openBrowser === undefined ? start : { ...start, openBrowser }, {
     env: process.env,
     timer,
@@ -204,8 +214,11 @@ const realHandlers = async (): Promise<Handlers> => {
     sendNotification: (message) => process.parentPort.postMessage(message),
     clearClassifierCache: () => void modelHost.clearCache(),
     postOsScope: (message) => process.parentPort.postMessage(message),
+    onDamagedDatabase: () => {
+      damaged = true;
+    },
   });
-  if (app === undefined) return unavailableHandlers;
+  if (app === undefined) return damaged ? damagedHandlers : unavailableHandlers;
   closeDatabase = app.close;
   if (shuttingDown) requestShutdown();
   return {

@@ -28,7 +28,14 @@ async function removeAccounts(client: RpcClient): Promise<string[]> {
   return unrevoked;
 }
 
-export function EraseDialog({ onClose }: { onClose: () => void }) {
+export function EraseDialog({
+  onClose,
+  unreadable = false,
+}: {
+  onClose: () => void;
+  /** No account can be read, so none can be signed out first. */
+  unreadable?: boolean;
+}) {
   const client = useWorkerClient();
   const t = useT();
   const locale = useLocale();
@@ -67,7 +74,7 @@ export function EraseDialog({ onClose }: { onClose: () => void }) {
               ? t("erase.unrevoked", {
                   addresses: new Intl.ListFormat(locale).format(unrevoked),
                 })
-              : t("erase.body", { device })}
+              : t(unreadable ? "erase.unreadable.body" : "erase.body", { device })}
           </DialogDescription>
         </DialogHeader>
         {failed ? <p role="alert">{t("erase.failed")}</p> : null}

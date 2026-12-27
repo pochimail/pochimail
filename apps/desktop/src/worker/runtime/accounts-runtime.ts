@@ -4,7 +4,7 @@ import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
-import { openStorage } from "@pochimail/db/open-storage";
+import { DamagedDatabase, openStorage } from "@pochimail/db/open-storage";
 import { createSqliteAttachmentCatalog } from "@pochimail/db/sqlite-attachment-catalog";
 import { createSqliteDocumentStore } from "@pochimail/db/sqlite-document-store";
 import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
@@ -57,6 +57,7 @@ export interface AccountsRuntimeOptions {
   readonly sendNotification?: (message: NotifyMessage) => void;
   readonly postOsScope?: (message: OsScopeMessage) => void;
   readonly clearClassifierCache?: () => void;
+  readonly onDamagedDatabase?: () => void;
   readonly clock?: Clock;
   readonly activity: WindowActivity;
   readonly models?: ModelsControl;
@@ -78,7 +79,10 @@ export const createAccountsRuntime = (
   if (start.databaseKey === undefined) return undefined;
   const storage = openStorage(start.databasePath, start.databaseKey);
   start.databaseKey.fill(0);
-  if (!storage.ok) return undefined;
+  if (!storage.ok) {
+    if (storage.error instanceof DamagedDatabase) options.onDamagedDatabase?.();
+    return undefined;
+  }
   const clock = options.clock ?? { now: () => new Date() };
   const { uow, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
   const oauthConfig = options.network?.oauthConfig ?? oauthProviderConfig("google");
