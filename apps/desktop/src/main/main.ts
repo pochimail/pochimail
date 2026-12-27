@@ -84,10 +84,11 @@ const logger = createLogger({
       ),
   },
 });
+const keyVault = e2eVaultOr(safeStorage, process.argv);
 let secretVault: SecretVault | undefined;
 const processSecretVault = (): SecretVault => {
   secretVault ??= createSecretVault({
-    vault: e2eVaultOr(safeStorage),
+    vault: keyVault,
     file: join(app.getPath("userData"), SECRETS_FILE),
     platform: process.platform,
     passphraseKey: () => processStorageGate().passphraseKey(),
@@ -100,7 +101,7 @@ let storageGate: StorageGate | undefined;
 const processStorageGate = (): StorageGate => {
   const userData = app.getPath("userData");
   storageGate ??= createStorageGate({
-    vault: safeStorage,
+    vault: keyVault,
     platform: process.platform,
     directory: userData,
     databaseFile: databasePathFor(userData),
@@ -181,7 +182,7 @@ const createWindow = (): BrowserWindow => {
     window.webContents.once("did-finish-load", () => {
       process.stdout.write(`smoke:window-loaded version=${app.getVersion()}\n`);
       void smokeStorage({
-        vault: safeStorage,
+        vault: keyVault,
         keyFile: process.env.POCHIMAIL_SMOKE_KEY_FILE,
         fork: () =>
           utilityProcess.fork(join(import.meta.dirname, "storage-smoke.js"), [], {

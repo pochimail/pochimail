@@ -136,12 +136,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
 
     const third = await launchApp({ real: { seam, userData }, storage: "kept" });
     try {
-      // Linux CI has no keychain, so a fresh start asks how to store data before Welcome.
-      await expect(
-        third.page
-          .getByRole("button", { name: copy("connect.gmail") })
-          .or(third.page.getByRole("button", { name: copy("storage.unprotected.choose") })),
-      ).toBeVisible();
+      await expect(third.page.getByRole("button", { name: copy("connect.gmail") })).toBeVisible();
       for (const gone of ["secrets.json", "models", "erase.pending", "db.key.plain"])
         expect(existsSync(join(userData, gone)), gone).toBe(false);
       expect(readFileSync(join(userData, "statement.pdf"), "utf8")).toBe("saved");
