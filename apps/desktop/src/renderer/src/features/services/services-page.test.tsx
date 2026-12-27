@@ -59,7 +59,7 @@ describe("services overview", () => {
     open([group("sign-in", 2, "bank.example"), group("paid", 1), group("mail", 4)]);
 
     await screen.findByText("7 services have written to you");
-    expect(screen.getByText(/^3 would matter/)).toBeTruthy();
+    expect(screen.getByText(/^3 services would matter/)).toBeTruthy();
     const main = screen.getByRole("main");
     expect(within(main).queryAllByRole("button")).toEqual([]);
     expect(within(main).queryAllByRole("link")).toEqual([]);

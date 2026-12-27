@@ -6,7 +6,7 @@ export const servicesMessages = {
       params: ["count"],
     },
     "services.matter": {
-      text: "{count, plural, one {# would matter} other {# would matter}} if this address stopped working. All of this stays on your {device}.",
+      text: "{count, plural, one {# service would matter} other {# services would matter}} if this address stopped working. All of this stays on your {device}.",
       params: ["count", "device"],
     },
     "services.local": { text: "All of this stays on your {device}.", params: ["device"] },
@@ -37,7 +37,7 @@ export const servicesMessages = {
       params: ["count"],
     },
     "services.matter": {
-      text: "{count, plural, one {# compterait} other {# compteraient}} si cette adresse ne marchait plus. Tout reste sur votre {device}.",
+      text: "{count, plural, one {# service compterait} other {# services compteraient}} si cette adresse ne marchait plus. Tout reste sur votre {device}.",
       params: ["count", "device"],
     },
     "services.local": { text: "Tout reste sur votre {device}.", params: ["device"] },
@@ -57,14 +57,17 @@ export const servicesMessages = {
     "services.level.money": { text: "Argent", params: [] },
     "services.why.money": { text: "Vous envoie des bulletins de paie", params: [] },
     "services.level.official": { text: "Administratif", params: [] },
-    "services.why.official": { text: "Adresses publiques et pièces d’identité", params: [] },
+    "services.why.official": {
+      text: "Adresses de l’administration et pièces d’identité",
+      params: [],
+    },
     "services.level.contracts": { text: "Logement et contrats", params: [] },
     "services.why.contracts": { text: "Vous envoie des contrats", params: [] },
     "services.level.paid": { text: "Achats", params: [] },
     "services.why.paid": { text: "Vous envoie des factures ou des billets", params: [] },
     "services.level.look": { text: "À vérifier", params: [] },
     "services.why.look": { text: "Rare ou incertain, à regarder", params: [] },
-    "services.level.mail": { text: "Simples envois", params: [] },
+    "services.level.mail": { text: "Courrier courant", params: [] },
     "services.why.mail": { text: "Seulement des lettres d’info, offres et alertes", params: [] },
   },
   ja: {

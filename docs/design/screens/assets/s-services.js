@@ -10,7 +10,7 @@
     level(["Just mail", "Only newsletters, offers and alerts", ["DF", "TG", "PD", "NW"], "86"], "quiet"),
   ].join("");
   const page = (head, inner) => `${mast({ u: "setup", title: "Services", ...head })}<div class="pad" style="padding-top:8px">${inner}</div>`;
-  const total = { pose: "idle", say: "212 services have written to you", lead: "68 would matter if this address stopped working. All of this stays on your Mac." };
+  const total = { pose: "idle", say: "212 services have written to you", lead: "68 services would matter if this address stopped working. All of this stays on your Mac." };
   screen("services", "By what breaks", "populated", () => shell("services", page(total, rows())));
   screen("services", "Still reading", "scanning", () => shell("services", page({ pose: "reading", say: "I’m still reading your mailbox", lead: "Services appear as I go." }, rows()), { status: "scanning" }));
   screen("services", "No service yet", "empty", () => shell("services", page({}, emptyP({ page: true, obj: "mailbox", u: "setup", title: "No service has written to you yet", act: "Back to overview" }))));
