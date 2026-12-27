@@ -3,7 +3,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection, MessageStructureObject } from "@pochimail/net/egress/imap-connection";
-import { messageIdOf } from "./mapping.ts";
+import { findUids } from "./folders.ts";
 
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -17,22 +17,11 @@ function textPart(root: MessageStructureObject): MessageStructureObject | undefi
   );
 }
 
-/** Ids are hashes, so finding a message again means hashing what INBOX holds. */
-async function findUid(connection: ImapConnection, id: MessageId): Promise<number | undefined> {
-  const listed = await connection.fetchAll(
-    "1:*",
-    { uid: true, internalDate: true, size: true, envelope: true },
-    { uid: true },
-  );
-  return listed.find((message) => messageIdOf(message) === id)?.uid;
-}
-
 export async function readBody(
   connection: ImapConnection,
   id: MessageId,
 ): Promise<Result<string, MailProviderError>> {
-  const inbox = await connection.mailboxOpen("INBOX", { readOnly: true });
-  const uid = inbox.exists === 0 ? undefined : await findUid(connection, id);
+  const uid = (await findUids(connection, "INBOX", new Set([id]), true)).get(id)?.[0];
   if (uid === undefined) return err(new ProviderFailed("Message no longer exists"));
   const found = await connection.fetchOne(String(uid), { bodyStructure: true }, { uid: true });
   const structure = found === false ? undefined : found.bodyStructure;

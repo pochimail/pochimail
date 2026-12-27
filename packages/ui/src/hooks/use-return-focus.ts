@@ -15,7 +15,7 @@ export function useReturnFocus(
     },
     onCloseAutoFocus: (event: Event) => {
       onCloseAutoFocus?.(event);
-      if (event.defaultPrevented || opener.current === null) return;
+      if (event.defaultPrevented || opener.current === null || !opener.current.isConnected) return;
       event.preventDefault();
       opener.current.focus();
     },

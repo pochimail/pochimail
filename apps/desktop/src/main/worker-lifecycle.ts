@@ -129,7 +129,11 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
         const running = current;
         current = undefined;
         if (running === undefined) return;
-        running.stop();
+        try {
+          running.stop();
+        } catch (cause) {
+          logger.warn(`worker teardown failed (${causeName(cause)})`, { operation: "worker" });
+        }
         running.worker.postMessage({ type: "shutdown" }, []);
         await new Promise<void>((resolve) => {
           const cancel = timer.set(resolve, SHUTDOWN_GRACE_MS);

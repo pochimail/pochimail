@@ -214,7 +214,8 @@ export function senderGroupsOver(db: Database): SenderReads {
         all(
           `SELECT m.sender_hash AS sender_hash, m.id AS latest_id, max(m.received_at) AS last_at
            ${FROM_DECIDED}
-           WHERE m.workspace_id = ? AND m.account_id = ? AND sd.domain IS NULL AND m.sender_hash <> ''
+           WHERE m.workspace_id = ? AND m.account_id = ? AND (sd.domain IS NULL OR sd.account_mail IS NULL)
+             AND m.sender_hash <> ''
            GROUP BY m.sender_hash LIMIT ?`,
           ws,
           accountId,

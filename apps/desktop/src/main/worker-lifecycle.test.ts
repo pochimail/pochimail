@@ -244,3 +244,22 @@ it("names why the worker could not start", async () => {
   );
   expect(JSON.stringify(records)).not.toContain("/Users/x");
 });
+
+// Guards: destroyed webContents throwing inside stop() and aborting worker shutdown/kill.
+it("shuts down and kills the worker even if webContents is already destroyed on close", async () => {
+  const { workers, build, fire } = setup();
+  const window = fakeWindow();
+  window.webContents.isDestroyed = vi.fn(() => true);
+  window.webContents.off = (() => {
+    throw new TypeError("Object has been destroyed");
+  }) as never;
+  const lifecycle = build();
+  lifecycle.connect(window as never);
+  await vi.waitFor(() => expect(workerAt(workers, 0).starts()).toHaveLength(1));
+
+  const done = lifecycle.shutdown();
+  expect(workerAt(workers, 0).posted.at(-1)).toEqual({ type: "shutdown" });
+  fire(3_000);
+  await done;
+  expect(workerAt(workers, 0).kill).toHaveBeenCalledTimes(1);
+});

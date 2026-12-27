@@ -1,53 +1,69 @@
 import { createServer, type TLSSocket } from "node:tls";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { createTestCertificate } from "./fake-imap-certificate.ts";
-import { type FakeImapMessage, fetchReply } from "./fake-imap-replies.ts";
+import {
+  append,
+  expunge,
+  type FakeImapFolder,
+  inSet,
+  newFolder,
+  store,
+  transfer,
+  words,
+} from "./fake-imap-mailbox.ts";
+import { fetchReply } from "./fake-imap-replies.ts";
 
 export const FAKE_IMAP_USER = "owner@example.com";
 export const FAKE_IMAP_PASSWORD = "app-password";
 export const FAKE_IMAP_TOKEN = "access-2";
 
-type Fault = "drop" | "throttle" | "unavailable";
+type Fault = "drop" | "throttle" | "unavailable" | "refuse" | "lose-reply";
 
 export interface FakeImapOptions {
   readonly condstore?: boolean;
   readonly keywords?: boolean;
+  readonly move?: boolean;
+  readonly uidplus?: boolean;
+  /** Folders besides INBOX, with their special use; a Trash alone by default. */
+  readonly folders?: Readonly<Record<string, string | undefined>>;
 }
 
 const certificate = createTestCertificate();
 
-const inSet = (set: string, uid: number, highest: number): boolean =>
-  set.split(",").some((range) => {
-    const [from = 0, to = from] = range.split(":").map((n) => (n === "*" ? highest : Number(n)));
-    return uid >= Math.min(from, to) && uid <= Math.max(from, to);
-  });
-
-/** A scripted IMAP server over TLS on 127.0.0.1, holding one INBOX. */
+/** A scripted IMAP server over TLS on 127.0.0.1. Folders are separated by `/`. */
 export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const condstore = options.condstore ?? true;
-  const capabilities = `IMAP4rev1 AUTH=PLAIN AUTH=XOAUTH2${condstore ? " CONDSTORE ENABLE" : ""}`;
+  const capabilities = [
+    "IMAP4rev1 AUTH=PLAIN AUTH=XOAUTH2 SPECIAL-USE",
+    ...(condstore ? ["CONDSTORE ENABLE"] : []),
+    ...((options.move ?? true) ? ["MOVE"] : []),
+    ...((options.uidplus ?? true) ? ["UIDPLUS"] : []),
+  ].join(" ");
   let uidValidity = 1;
-  let uidNext = 1;
   let modseq = 1;
-  let messages: FakeImapMessage[] = [];
+  const inbox = newFolder();
+  const folders = new Map<string, FakeImapFolder>([["INBOX", inbox]]);
+  for (const [name, use] of Object.entries(options.folders ?? { Trash: "\\Trash" }))
+    folders.set(name, newFolder(use));
   let faults: { readonly command: string; readonly fault: Fault }[] = [];
   const commands: string[] = [];
   const sockets = new Set<TLSSocket>();
 
-  const select = (tag: string) => [
-    `* ${messages.length} EXISTS`,
+  const permanent = `\\Seen \\Deleted${options.keywords === false ? "" : " \\*"}`;
+  const select = (tag: string, folder: FakeImapFolder) => [
+    `* ${folder.messages.length} EXISTS`,
     `* OK [UIDVALIDITY ${uidValidity}] ok`,
-    `* OK [UIDNEXT ${uidNext}] ok`,
+    `* OK [UIDNEXT ${folder.uidNext}] ok`,
     condstore ? `* OK [HIGHESTMODSEQ ${modseq}] ok` : "* OK [NOMODSEQ] ok",
-    `* OK [PERMANENTFLAGS (\\Seen${options.keywords === false ? "" : " \\*"})] ok`,
+    `* OK [PERMANENTFLAGS (${permanent})] ok`,
     `${tag} OK [READ-WRITE] done`,
   ];
 
-  const search = (criteria: string): number[] => {
+  const search = (folder: FakeImapFolder, criteria: string): number[] => {
     const [key, value = ""] = criteria.split(" ");
-    return messages
+    return folder.messages
       .filter((m) => {
-        if (key === "UID") return inSet(value, m.uid, uidNext - 1);
+        if (key === "UID") return inSet(value, m.uid, folder.uidNext - 1);
         return key === "MODSEQ" ? m.modseq >= Number(value) : true;
       })
       .map((m) => m.uid);
@@ -63,6 +79,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const serve = (socket: TLSSocket) => {
     let buffered = "";
     let login: { tag: string; mechanism: string } | undefined;
+    let open = inbox;
     const send = (...lines: string[]) => socket.write(`${lines.join("\r\n")}\r\n`);
     const handle = (line: string) => {
       if (login) {
@@ -75,9 +92,10 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       const command = name.toUpperCase();
       commands.push(`${uid ?? ""}${command} ${command === "AUTHENTICATE" ? "" : rest}`.trim());
       const fault = faults.find((f) => f.command === command)?.fault;
-      if (fault) {
-        faults = faults.filter((f) => f.command !== command);
+      faults = faults.filter((f) => f.command !== command);
+      if (fault && fault !== "lose-reply") {
         if (fault === "drop") return socket.destroy();
+        if (fault === "refuse") return send(`${tag} NO refused`);
         if (fault === "unavailable") return send(`${tag} NO [UNAVAILABLE] try later`);
         return send(`${tag} BAD Request is throttled. Suggested Backoff Time: 20 milliseconds`);
       }
@@ -87,20 +105,54 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
         case "AUTHENTICATE":
           login = { tag, mechanism: rest.split(" ")[0] ?? "" };
           return send("+ ");
-        case "LIST":
-          return send('* LIST () "/" INBOX', `${tag} OK done`);
+        case "LIST": {
+          // An empty pattern asks for the separator alone.
+          if (words(rest)[1] === "") return send('* LIST (\\Noselect) "/" ""', `${tag} OK done`);
+          const listed = [...folders].map(
+            ([path, { use }]) => `* LIST (${use ?? ""}) "/" "${path}"`,
+          );
+          return send(...listed, `${tag} OK done`);
+        }
+        case "CREATE": {
+          const [path = ""] = words(rest);
+          if (folders.has(path)) return send(`${tag} NO [ALREADYEXISTS] exists`);
+          folders.set(path, newFolder());
+          return send(`${tag} OK done`);
+        }
         case "SELECT":
-        case "EXAMINE":
-          return send(...select(tag));
+        case "EXAMINE": {
+          const folder = folders.get(words(rest)[0] ?? "");
+          if (!folder) return send(`${tag} NO no such folder`);
+          open = folder;
+          return send(...select(tag, open));
+        }
         case "SEARCH":
-          return send(`* SEARCH ${search(rest).join(" ")}`.trim(), `${tag} OK done`);
+          return send(`* SEARCH ${search(open, rest).join(" ")}`.trim(), `${tag} OK done`);
         case "FETCH": {
           const [set = "", ...items] = rest.split(" ");
-          const found = messages.flatMap((m, i) =>
-            inSet(set, m.uid, uidNext - 1) ? [fetchReply(m, i + 1, items.join(" "))] : [],
+          const highest = uid ? open.uidNext - 1 : open.messages.length;
+          const found = open.messages.flatMap((m, i) =>
+            inSet(set, uid ? m.uid : i + 1, highest) ? [fetchReply(m, i + 1, items.join(" "))] : [],
           );
           return send(...found, `${tag} OK done`);
         }
+        case "COPY":
+        case "MOVE": {
+          const [set = "", path = ""] = words(rest);
+          const lines = transfer(open, set, folders.get(path), command === "MOVE");
+          if (!lines) return send(`${tag} NO [TRYCREATE] no such folder`);
+          if (fault === "lose-reply") return socket.destroy();
+          return send(...lines, `${tag} OK done`);
+        }
+        case "STORE": {
+          const [, set = "", operation = "", flags = ""] =
+            /^(\S+) (\S+) \((.*)\)$/.exec(rest) ?? [];
+          store(open, set, operation, words(flags));
+          modseq += 1;
+          return send(`${tag} OK done`);
+        }
+        case "EXPUNGE":
+          return send(...expunge(open, rest), `${tag} OK done`);
         case "LOGOUT":
           send("* BYE", `${tag} OK done`);
           return socket.end();
@@ -134,19 +186,29 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     commands,
     add(source: IncomingMessage, body: { text?: string; html?: string } = { text: "Hello" }) {
       modseq += 1;
-      messages.push({ uid: uidNext++, modseq, seen: source.opened, source, ...body });
+      const flags = new Set(source.opened ? ["\\Seen"] : []);
+      append(inbox, { uid: 0, modseq, flags, source, ...body });
     },
+    /** The mail a folder holds, by the id it was added with. */
+    folder: (path: string) =>
+      folders.get(path)?.messages.map((m) => ({ id: m.source.id, flags: [...m.flags].sort() })),
+    /** Every message on the server, wherever it is. */
+    total: () => [...folders.values()].reduce((sum, folder) => sum + folder.messages.length, 0),
     markSeen(id: string) {
       modseq += 1;
-      for (const m of messages) if (m.source.id === id) Object.assign(m, { seen: true, modseq });
+      for (const m of inbox.messages)
+        if (m.source.id === id) {
+          m.flags.add("\\Seen");
+          m.modseq = modseq;
+        }
     },
     /** What a server does when it rebuilds a mailbox: same mail, new validity and UIDs. */
     renumber() {
       uidValidity += 1;
-      uidNext = 100;
-      messages = messages.map((m) => ({ ...m, uid: uidNext++ }));
+      inbox.uidNext = 100;
+      inbox.messages = inbox.messages.map((m) => ({ ...m, uid: inbox.uidNext++ }));
     },
-    failNext(command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH", fault: Fault) {
+    failNext(command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE", fault: Fault) {
       faults.push({ command, fault });
     },
     close() {

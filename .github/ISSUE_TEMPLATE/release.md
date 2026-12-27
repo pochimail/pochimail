@@ -8,7 +8,6 @@ labels: type:chore, area:infra, maintainer
 **Ready**
 - [ ] Every other issue of this version is closed.
 - [ ] Security findings are closed or accepted in `docs/security.md`, and its threat model matches the app.
-- [ ] The one-time step in `docs/release.md` is done: `check (macos-latest)` is required again.
 
 **Dry run** (from `main`)
 - [ ] All three builds and `publish` are green.
