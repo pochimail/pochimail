@@ -171,7 +171,7 @@ describe("worker entry", () => {
       reason: "storage-unavailable",
     });
     expect(await client.call("app.state")).toEqual({
-      status: "ready",
+      status: "locked",
       hasConnectedAccount: false,
       needsReauth: [],
     });
@@ -263,6 +263,22 @@ describe("worker entry", () => {
     await client.call("documents.chooseFolder", { kind: null });
     await client.call("documents.save", { accountIds });
     expect(await shown()).toBeGreaterThan(seeded);
+    close();
+  });
+
+  // Guards: a failed storage open reporting app.state as ready/empty instead of locked.
+  it("reports app.state as locked when storage cannot be opened", async () => {
+    const dir = tempDir();
+    const { client, close } = await boot(dir, randomBytes(32));
+    expect(await client.call("app.state")).toEqual({
+      status: "locked",
+      hasConnectedAccount: false,
+      needsReauth: [],
+    });
+    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+      status: "failed",
+      reason: "storage-unavailable",
+    });
     close();
   });
 });
