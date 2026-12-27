@@ -8,6 +8,8 @@ export type KeyVault = {
   encryptStringAsync: (plain: string) => Promise<Buffer>;
   decryptStringAsync: (cipher: Buffer) => Promise<{ result: string; shouldReEncrypt: boolean }>;
   getSelectedStorageBackend?: () => string;
+  /** Removes the key this vault owns, where it owns one. */
+  eraseKey?: () => Promise<void>;
 };
 
 export type KeyProtection =

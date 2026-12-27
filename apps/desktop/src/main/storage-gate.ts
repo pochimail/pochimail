@@ -44,6 +44,9 @@ type StorageGateOptions = {
   platform: NodeJS.Platform;
   directory: string;
   databaseFile: string;
+  keyless?: boolean;
+  /** Runs once the keychain has given up the database key, before anything is ready. */
+  afterKeychainKey?: () => Promise<void>;
   logger: Logger;
 };
 
@@ -59,14 +62,14 @@ export const createStorageGate = (options: StorageGateOptions) => {
     if (choice.value?.mode === "unprotected")
       return { kind: "settled", key: readUnprotectedKey(plainKeyFile) };
     if (choice.value?.mode === "passphrase") return { kind: "locked", choice: choice.value };
+    if (options.keyless) return { kind: "settled", key: ok(undefined) };
     if ((await keyProtection(vault, platform)).level === "basic-text")
       return existsSync(databaseFile)
         ? { kind: "settled", key: err(new DatabaseKeyError("key-missing-database-exists")) }
         : { kind: "choose" };
-    return {
-      kind: "settled",
-      key: await loadOrCreateDatabaseKey(vault, keychainKeyFile, platform, databaseFile),
-    };
+    const key = await loadOrCreateDatabaseKey(vault, keychainKeyFile, platform, databaseFile);
+    if (key.ok) await options.afterKeychainKey?.();
+    return { kind: "settled", key };
   };
 
   let state: State | undefined;

@@ -58,6 +58,7 @@ const run = (userData: string) => {
     app: { getPath: () => userData, quit: vi.fn(), getPreferredSystemLanguages: () => ["en-US"] },
     dialog: { showErrorBox: vi.fn() },
     browser: { clearStorageData: vi.fn(async () => {}), clearCache: vi.fn(async () => {}) },
+    vault: { eraseKey: vi.fn(async () => {}) },
     logger: { error: vi.fn() },
   };
   return { deps, done: finishPendingErase(deps) };
@@ -120,5 +121,21 @@ describe("erasing what is kept on this computer", () => {
     expect(relaunch).toHaveBeenCalledWith(
       expect.objectContaining({ execPath: "/apps/Pochimail.AppImage" }),
     );
+  });
+});
+
+describe("erasing the data key", () => {
+  // Guards: the keychain item outliving an erase, or a failed removal passing for a finished one.
+  it("removes it with the files, and stays pending when it cannot", async () => {
+    const { userData } = profile();
+    confirm(userData);
+    const first = run(userData);
+    first.deps.vault.eraseKey.mockRejectedValueOnce(new Error("locked"));
+    expect(await first.done).toBe(false);
+    expect(existsSync(join(userData, "erase.pending"))).toBe(true);
+    const second = run(userData);
+    expect(await second.done).toBe(true);
+    expect(second.deps.vault.eraseKey).toHaveBeenCalledOnce();
+    expect(existsSync(join(userData, "erase.pending"))).toBe(false);
   });
 });

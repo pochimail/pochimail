@@ -9,6 +9,7 @@ import { databasePathFor } from "./database-path.ts";
 import { MODELS_DIR } from "./host-env.ts";
 import { SECRETS_FILE } from "./secret-vault.ts";
 import { STORAGE_FILES } from "./storage-gate.ts";
+import type { KeyVault } from "./storage-key.ts";
 import { UPDATE_PREFERENCES_FILE } from "./updater/update-preferences.ts";
 
 const PENDING_FILE = "erase.pending";
@@ -55,6 +56,7 @@ export const finishPendingErase = async (deps: {
   app: Pick<EraseApp, "getPath" | "quit"> & { getPreferredSystemLanguages(): string[] };
   dialog: { showErrorBox(title: string, content: string): void };
   browser: { clearStorageData(): Promise<void>; clearCache(): Promise<void> };
+  vault: Pick<KeyVault, "eraseKey">;
   logger: Pick<Logger, "error">;
 }): Promise<boolean> => {
   const userData = deps.app.getPath("userData");
@@ -65,6 +67,7 @@ export const finishPendingErase = async (deps: {
     await deps.browser.clearCache();
     for (const path of localFiles(userData)) rmSync(path, { force: true, ...RETRY_LOCKED });
     rmSync(join(userData, MODELS_DIR), { recursive: true, force: true, ...RETRY_LOCKED });
+    await deps.vault.eraseKey?.();
     rmSync(pending, RETRY_LOCKED);
     return true;
   } catch (cause) {
