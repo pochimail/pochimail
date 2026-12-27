@@ -49,7 +49,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       id: `m${n}`,
       threadId: `t${n}`,
       receivedAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
-      from: "sender@example.test",
+      from: n % 2 === 0 ? "newsletter@example.test" : "sender@example.test",
       to: [ADDRESS],
       subject: `Subject ${n}`,
       snippet: `Snippet ${n}`,
@@ -89,6 +89,10 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
           timeout: 1000,
         });
       }).toPass();
+      await first.open("/cleanup");
+      await expect(
+        page.getByRole("link", { name: copy("cleanup.move.review", { count: 1 }) }),
+      ).toBeVisible();
       expect(first.problems).toEqual([]);
     } finally {
       await first.close();

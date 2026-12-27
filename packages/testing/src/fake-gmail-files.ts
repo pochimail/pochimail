@@ -17,7 +17,7 @@ export const fileParts = (messageId: string, files: readonly FakeGmailFile[], re
 
 export const metadataParts = (files: readonly FakeGmailFile[]) =>
   files.length === 0
-    ? {}
+    ? { mimeType: "text/plain" }
     : { mimeType: "multipart/mixed", parts: files.map((file) => ({ filename: file.name })) };
 
 export const attachmentData = (
