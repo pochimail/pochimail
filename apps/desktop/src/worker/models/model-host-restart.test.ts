@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 import { superviseModelHost } from "#main/model-host-supervisor.ts";
 import { createProvisioner } from "#model-host/provisioner.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { createModelSignal } from "#test-support/model-state.ts";
 import { createFakeHostFactory } from "#worker/test-support/fake-model-host.ts";
 import { createModelHostClient } from "./model-host-client.ts";
 
@@ -56,6 +57,7 @@ describe("a model host that crashes mid-download", () => {
         signal?.addEventListener("abort", () => resolve({ ok: false, error: "cancelled" })),
       );
     const provisioners: ReturnType<typeof createProvisioner>[] = [];
+    const signal = createModelSignal();
     const timer = createFakeTimer();
     const client = createModelHostClient({ timer });
     const factory = createFakeHostFactory(
@@ -65,6 +67,7 @@ describe("a model host that crashes mid-download", () => {
           store: createModelStore({ dir, manifest, transport: generation === 0 ? hang : real }),
           manifest,
           detectTier: async () => "T1",
+          onChange: signal.onChange,
         });
         provisioners.push(provisioner);
         return { models: provisioner };
@@ -92,7 +95,8 @@ describe("a model host that crashes mid-download", () => {
     timer.advance(500);
 
     await vi.waitFor(() => expect(factory.hosts).toHaveLength(2));
-    await vi.waitFor(async () => expect((await client.models.status()).state).toBe("ready"));
+    expect(await signal.settled(() => provisioners[1]?.status())).toBe("ready");
+    expect((await client.models.status()).state).toBe("ready");
     expect(restarted).toHaveBeenCalled();
     supervisor.stop();
     await rm(dir, { recursive: true, force: true });

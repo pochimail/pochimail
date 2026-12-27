@@ -12,6 +12,7 @@ Generic IMAP (v1.2, not wired into the app), behind the mailbox and actions port
 - Without keywords, labels are `Pochimail/` folders, once allowed.
 - `trash` inverses hold origins as `archive` or a folder hash, never a name.
 - Password from the `SecretStore`, or XOAUTH2.
+- Server presets from a bundled ISPDB snapshot (MPL-2.0, see `NOTICE`), no lookup.
 
 ## May import
 Domain packages (port types), `net`, `kernel`, `zod`.

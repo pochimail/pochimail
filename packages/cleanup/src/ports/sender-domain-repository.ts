@@ -5,6 +5,7 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 interface SenderDomain {
   readonly senderHash: string;
   readonly domain: string;
+  readonly accountMail: boolean | null;
 }
 
 export interface SenderDomainRepository {

@@ -57,7 +57,10 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
     ],
     extraMetadata: { homepage },
     asar: true,
-    extraResources: [{ from: "resources/tray", to: "tray" }],
+    extraResources: [
+      { from: "resources/tray", to: "tray" },
+      { from: "../../packages/imap/NOTICE", to: "notices/imap.txt" },
+    ],
     npmRebuild: true,
     afterPack: async (context) => {
       await applyFuses({

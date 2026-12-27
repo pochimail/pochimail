@@ -68,7 +68,13 @@ export const openLoopbackReceiver = async (): AsyncResult<LoopbackReceiver, Prov
   let deliver: ((url: URL, response: ServerResponse) => void) | undefined;
   const queued: Array<{ readonly url: URL; readonly response: ServerResponse }> = [];
   server.on("request", (request, response) => {
-    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    let url: URL;
+    try {
+      url = new URL(request.url ?? "/", "http://127.0.0.1");
+    } catch {
+      reply(response, 400, "failed");
+      return;
+    }
     if (deliver !== undefined) {
       deliver(url, response);
       return;
