@@ -13,16 +13,22 @@ export type ActionEntry = Omit<Entry, "unsubscribed" | "accounts" | "automatic">
 const sum = (parts: readonly ActionEntry[], pick: (part: ActionEntry) => number) =>
   parts.reduce((total, part) => total + pick(part), 0);
 
+const isUnmoved = (outcome: Entry["outcome"]) => outcome === "pending" || outcome === "cancelled";
+
 function outcomeOf(main: readonly ActionEntry[], changed: number): Entry["outcome"] {
+  const [head] = main;
+  if (head !== undefined && isUnmoved(head.outcome))
+    if (main.every((part) => part.outcome === head.outcome)) return head.outcome;
   if (main.every((part) => part.outcome === "undone")) return "undone";
   if (changed === 0) return main.every((part) => part.outcome === "refused") ? "refused" : "failed";
-  return main.some((part) => ["partial", "failed", "refused"].includes(part.outcome))
+  return main.some((part) => ["partial", "failed", "refused", "cancelled"].includes(part.outcome))
     ? "partial"
     : "applied";
 }
 
 function undoOf(parts: readonly ActionEntry[], main: readonly ActionEntry[]): Entry["undo"] {
   if (parts.some((part) => part.undo === "available")) return "available";
+  if (parts.some((part) => part.undo === "cancellable")) return "cancellable";
   return main.some((part) => part.undo === "irreversible") ? "irreversible" : "unavailable";
 }
 
@@ -61,7 +67,13 @@ function mergeConfirmation(parts: readonly [ActionEntry, ...ActionEntry[]]): Ent
 export function groupByConfirmation(actions: readonly ActionEntry[]): Entry[] {
   const groups = new Map<string, [ActionEntry, ...ActionEntry[]]>();
   for (const action of actions) {
-    const key = action.batchId ?? action.actionId;
+    // Mail still waiting, or cancelled by the person, is listed apart from what the same confirmation
+    // did move. What a stopped rule withdrew stays with its batch.
+    const apart =
+      action.outcome === "pending" ||
+      (action.outcome === "cancelled" && !isAutomaticBatch(action.batchId ?? ""));
+    const state = apart ? action.outcome : "";
+    const key = `${state} ${action.batchId ?? action.actionId}`;
     const group = groups.get(key);
     if (group === undefined) groups.set(key, [action]);
     else group.push(action);

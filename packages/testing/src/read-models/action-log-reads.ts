@@ -7,7 +7,9 @@ import { sequenced } from "./in-memory-paging.ts";
 export const actionLogReads = (
   data: () => Data,
   guarded: <T>(read: () => Result<T, never>) => Promise<unknown>,
-): Pick<ReadRepositories["actionLog"], "lastSeq" | "hasApplied"> => ({
+): Pick<ReadRepositories["actionLog"], "lastSeq" | "hasApplied" | "isUnsent"> => ({
+  isUnsent: (ws, idempotencyKey) =>
+    guarded(() => ok(data().unsentActions.has(key(ws, idempotencyKey)))) as never,
   lastSeq: (ws) => guarded(() => ok(sequenced(data().actionLog, ws).at(-1)?.seq ?? 0)) as never,
   hasApplied: (ws, accountIds) =>
     guarded(() =>

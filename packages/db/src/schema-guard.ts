@@ -130,6 +130,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   ],
   thread: ["workspace_id", "id", "account_id", "message_ids", "last_message_at"],
   topic: ["workspace_id", "id", "data"],
+  unsent_action: ["workspace_id", "idempotency_key"],
 };
 
 const nameRow = z.object({ name: z.string() });

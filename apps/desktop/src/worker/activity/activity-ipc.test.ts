@@ -310,6 +310,32 @@ describe("activity over the real IPC layer", () => {
     close();
   });
 
+  // Guards: an offline move missing from Activity, offered again, without a Cancel, or applied after one.
+  it("lists an offline move as waiting, stops offering it, and never sends it once cancelled", async () => {
+    const { adapters, spy } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    spy.offline = true;
+    const applied = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    const listed = async () => (await client.call("activity.list", {})).entries[0];
+    expect(await listed()).toMatchObject({
+      outcome: "pending",
+      messageCount: pick.ids.length,
+      undo: "cancellable",
+    });
+    expect(await client.call("cleanup.cancel", { batchId: applied.batchId })).toEqual({
+      cancelled: pick.ids.length,
+      kept: 0,
+    });
+    expect(await listed()).toMatchObject({ outcome: "cancelled", undo: "unavailable" });
+    close();
+  });
+
   // Guards: an Undo of one sender moving another's mail, the same email restored twice, or a row that still counts restored mail.
   it("details an action by sender and undoes only the chosen sender, once", async () => {
     const { adapters, spy } = await makeAdapters();

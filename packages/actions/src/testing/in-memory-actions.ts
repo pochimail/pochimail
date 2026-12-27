@@ -13,8 +13,11 @@ interface InMemoryActions {
 
 export function createInMemoryActions(): InMemoryActions {
   let logs: ActionLog[] = [];
+  let unsent = new Set<string>();
   let events: EventEnvelope[] = [];
+  const unsentKey = (ws: string, key: string) => `${ws}/${key}`;
   const reads: ActionsUnitOfWork["reads"]["actionLog"] = {
+    isUnsent: async (ws, key) => ok(unsent.has(unsentKey(ws, key))),
     get: async (ws, id) => {
       const found = logs.find((e) => e.workspaceId === ws && e.id === id);
       return found ? ok(copy(found)) : err(new NotFound("Action log entry"));
@@ -42,11 +45,17 @@ export function createInMemoryActions(): InMemoryActions {
     uow: {
       reads: { actionLog: reads },
       async run(work) {
-        const draft = { logs: [...logs], events: [...events] };
+        const draft = { logs: [...logs], events: [...events], unsent: new Set(unsent) };
         const result = await work({
           repositories: {
             actionLog: {
               ...reads,
+              isUnsent: async (ws, key) => ok(draft.unsent.has(unsentKey(ws, key))),
+              setUnsent: async (ws, key, value) => {
+                if (value) draft.unsent.add(unsentKey(ws, key));
+                else draft.unsent.delete(unsentKey(ws, key));
+                return ok(undefined);
+              },
               append: async (entry) => {
                 if (!actionLogSchema.safeParse(entry).success)
                   return err(new StorageError("Invalid action log entry"));
@@ -66,7 +75,7 @@ export function createInMemoryActions(): InMemoryActions {
             },
           },
         });
-        if (result.ok) ({ logs, events } = draft);
+        if (result.ok) ({ logs, events, unsent } = draft);
         return result;
       },
     },

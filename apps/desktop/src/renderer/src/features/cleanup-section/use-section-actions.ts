@@ -47,7 +47,7 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
         release();
       }
       const { tally } = runner;
-      const rest = Math.max(0, planned - tally.moved - tally.left);
+      const rest = Math.max(0, planned - tally.moved - tally.waiting - tally.left);
       return { ...tally, left: tally.left + (tally.stopped || failed ? rest : 0), failed };
     },
     onSuccess: (outcome) => {

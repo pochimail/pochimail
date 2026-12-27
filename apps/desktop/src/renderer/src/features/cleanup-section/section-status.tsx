@@ -55,6 +55,13 @@ function DoneSentence({
       : "",
     outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "",
   ].join("");
+  const waiting = outcome.waiting > 0 ? t("section.done.waiting", { count: outcome.waiting }) : "";
+  const moved = outcome.moved > 0 || outcome.unsubscribed > 0;
+  // "Done" would be wrong when everything is still waiting.
+  const done =
+    waiting === ""
+      ? t("section.done", counts)
+      : [moved ? t("section.done", counts) : "", waiting].filter(Boolean).join(" ");
   return (
     <>
       <span
@@ -63,7 +70,7 @@ function DoneSentence({
         tabIndex={-1}
         className="rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {undo === undefined && `${t("section.done", counts)}${left}`}
+        {undo === undefined && `${done}${left}`}
         {restored && t("section.undone", counts)}
         {undo !== undefined && !restored && t("section.undo.partly")}
       </span>{" "}

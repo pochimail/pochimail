@@ -48,11 +48,32 @@ function undoOf({ applied, reversed }: Settled): Entry["undo"] {
     : "available";
 }
 
+/** An approved move that has not reached the provider yet. */
+function waiting(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | undefined {
+  const last = rows.at(-1);
+  if (last === undefined || (last.command.kind !== "archive" && last.command.kind !== "trash"))
+    return undefined;
+  return {
+    actionId: last.actionId,
+    ...(last.batchId === undefined ? {} : { batchId: last.batchId }),
+    kind: last.command.kind,
+    restored: 0,
+    messageCount: last.command.messageIds.length,
+    changedCount: 0,
+    outcome: "pending",
+    undoFailed: false,
+    at: last.at,
+    undo: "unavailable",
+    cancelled: false,
+  };
+}
+
 function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | undefined {
   const first = rows[0];
   const last = rows.at(-1);
   const settled = rows.filter((row) => row.outcome !== "pending");
-  if (first === undefined || last === undefined || settled.length === 0) return undefined;
+  if (first === undefined || last === undefined) return undefined;
+  if (settled.length === 0) return waiting(rows);
   const applied = settled.filter((row) => row.outcome === "applied");
   const undone = settled.filter((row) => row.outcome === "undone");
   const restoredIds = new Set(undone.flatMap((row) => row.command.messageIds));
@@ -65,6 +86,8 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
     failed: failures.some((row) => row.command.kind === first.command.kind),
   };
   const undoneSoFar = state.reversed ? 0 : restored;
+  const cancelled =
+    applied.length === 0 && failures.some((row) => row.errorCode === "operation.cancelled");
   return {
     actionId: first.actionId,
     ...(first.batchId === undefined ? {} : { batchId: first.batchId }),
@@ -72,7 +95,7 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
     restored,
     messageCount: first.command.messageIds.length - undoneSoFar,
     changedCount: changed - undoneSoFar,
-    outcome: outcomeOf(state, rows),
+    outcome: cancelled ? "cancelled" : outcomeOf(state, rows),
     undoFailed:
       !state.reversed &&
       failures.some(
@@ -83,8 +106,7 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
     // An undo does not move the action to another day.
     at: applied.at(-1)?.at ?? last.at,
     undo: undoOf(state),
-    cancelled:
-      applied.length === 0 && failures.some((row) => row.errorCode === "operation.cancelled"),
+    cancelled,
   };
 }
 
@@ -112,6 +134,21 @@ const newestFirst = (a: Entry, b: Entry): number => {
   return a.at < b.at ? 1 : -1;
 };
 
+/** A waiting move can be cancelled without its account; an applied one cannot be undone without it. */
+async function undoState(
+  uow: Uow,
+  workspaceId: WorkspaceId,
+  entry: Pick<ActionEntry, "outcome" | "undo">,
+  first: ActionLog,
+  reachable: boolean,
+): Promise<Entry["undo"]> {
+  const unsent =
+    entry.outcome === "pending" &&
+    unwrapOrThrow(await uow.reads.actionLog.isUnsent(workspaceId, first.idempotencyKey));
+  if (unsent) return "cancellable";
+  return reachable ? entry.undo : "unavailable";
+}
+
 async function allActions(
   uow: Uow,
   workspaceId: WorkspaceId,
@@ -129,7 +166,7 @@ async function allActions(
     actions.push({
       ...entry,
       accountId: account?.id ?? null,
-      undo: account === undefined ? "unavailable" : entry.undo,
+      undo: await undoState(uow, workspaceId, entry, first, account !== undefined),
     });
   }
   return actions;
@@ -143,6 +180,12 @@ const started =
 
 const keyOf = (row: { readonly batchId?: string | undefined; readonly actionId: string }) =>
   row.batchId ?? row.actionId;
+
+/** Nothing moved for a waiting or cancelled entry, and what its confirmation did move has its own. */
+const previewed = (entry: Entry, logs: ReadonlyMap<string, ActionLog[]>): readonly ActionLog[] =>
+  entry.outcome === "pending" || entry.outcome === "cancelled"
+    ? []
+    : (logs.get(keyOf(entry)) ?? []);
 
 export function createActivityProcedures(deps: {
   readonly workspaceId: WorkspaceId;
@@ -170,7 +213,7 @@ export function createActivityProcedures(deps: {
         const preview = await senderPreview(
           uow,
           workspaceId,
-          logs.get(keyOf(entry)) ?? [],
+          previewed(entry, logs),
           accountIds,
           ROW_SENDERS,
         );

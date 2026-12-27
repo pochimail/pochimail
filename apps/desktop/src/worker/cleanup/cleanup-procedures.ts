@@ -2,6 +2,7 @@ import type { Account } from "@pochimail/accounts/model/account";
 import { ActionId } from "@pochimail/actions/ids";
 import type { ActionLog } from "@pochimail/actions/model/action";
 import { stillChanged } from "@pochimail/actions/model/undo-state";
+import { CancelPendingActions } from "@pochimail/actions/use-cases/cancel-pending-actions";
 import { UndoAction, type UndoOutcome } from "@pochimail/actions/use-cases/undo-action";
 import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import type { MoveToType } from "@pochimail/classification/use-cases/move-to-type";
@@ -68,6 +69,7 @@ const emailsLeft = (
 export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures {
   const { uow, workspaceId } = deps;
   const apply = createApplyProcedure(deps);
+  const canceller = new CancelPendingActions({ uow, clock: deps.clock, ids: deps.ids });
   const undoerFor = (account: Account) =>
     new UndoAction({
       uow,
@@ -215,6 +217,15 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
     "cleanup.retype": async (input) => {
       if (deps.move === undefined) throw new Error("Moving to another type is not available");
       return retype({ workspaceId, clock: deps.clock, uow, move: deps.move })(input);
+    },
+    "cleanup.cancel": async (input) => {
+      const target =
+        "batchId" in input
+          ? { workspaceId, batchId: input.batchId }
+          : { workspaceId, actionId: unwrapOrThrow(ActionId(input.actionId)) };
+      const report = unwrapOrThrow(await canceller.execute(target));
+      await deps.flush();
+      return report;
     },
     "cleanup.undo": (input) => {
       const next = lastUndo.then(() => undo(input));

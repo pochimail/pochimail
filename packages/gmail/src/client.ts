@@ -10,7 +10,11 @@ import {
 } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
-import type { HttpClientError, HttpResponse } from "@pochimail/net/egress/http-client";
+import {
+  type HttpClientError,
+  type HttpResponse,
+  RequestFailedError,
+} from "@pochimail/net/egress/http-client";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { GMAIL_BASE } from "./api.ts";
 
@@ -48,7 +52,7 @@ function transportError(error: HttpClientError | RateLimited): MailProviderError
   if (error instanceof RateLimited) return error;
   if (error.kind === "cancelled") return new Cancelled();
   if (error.kind === "blocked") return new ProviderFailed("Gmail host is not allowed");
-  return new Offline();
+  return new Offline(error instanceof RequestFailedError && error.unsent);
 }
 
 export class GmailClient {
@@ -71,7 +75,9 @@ export class GmailClient {
     const token = refresh ? await tokens.refresh(call.signal) : await tokens.token(call.signal);
     if (token.ok) return ok(token.value.token);
     const error = token.error;
-    if (error instanceof AuthExpired || error instanceof Offline) return err(error);
+    // Without a token the request is never made.
+    if (error instanceof Offline) return err(new Offline(true));
+    if (error instanceof AuthExpired) return err(error);
     return err(new ProviderFailed("Could not get an access token"));
   }
 

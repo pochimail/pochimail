@@ -40,6 +40,10 @@ export const sectionPlanMessages = {
       text: "{count, plural, one {# email} other {# emails}} left alone: protected or not changed.",
       params: ["count"],
     },
+    "section.done.waiting": {
+      text: "{count, plural, one {# email is waiting} other {# emails are waiting}} to move. They move when you’re back online. Activity shows them.",
+      params: ["count"],
+    },
     "section.undo": { text: "Undo", params: [] },
     "section.undone": {
       text: "Undone: {moved, plural, one {# email is back where it was} other {# emails are back where they were}}.{unsubscribed, plural, =0 {} one { You stay unsubscribed from # sender.} other { You stay unsubscribed from # senders.}}",
@@ -102,6 +106,10 @@ export const sectionPlanMessages = {
       text: "{count, plural, one {# e-mail laissé en place : protégé ou non modifié.} other {# e-mails laissés en place : protégés ou non modifiés.}}",
       params: ["count"],
     },
+    "section.done.waiting": {
+      text: "{count, plural, one {# e-mail attend d’être déplacé} other {# e-mails attendent d’être déplacés}}. Le déplacement se fera au retour de la connexion. Activité l’affiche.",
+      params: ["count"],
+    },
     "section.undo": { text: "Annuler", params: [] },
     "section.undone": {
       text: "Action annulée : {moved, plural, one {# e-mail est revenu à sa place} other {# e-mails sont revenus à leur place}}.{unsubscribed, plural, =0 {} one { Vous restez désabonné de # expéditeur.} other { Vous restez désabonné de # expéditeurs.}}",
@@ -159,6 +167,10 @@ export const sectionPlanMessages = {
     },
     "section.done.left": {
       text: "{count, number}件は保護中または変更できないため、そのままです。",
+      params: ["count"],
+    },
+    "section.done.waiting": {
+      text: "{count, plural, other {#件}}のメールが移動待ちです。オンラインに戻ると移動します。アクティビティで確認できます。",
       params: ["count"],
     },
     "section.undo": { text: "元に戻す", params: [] },

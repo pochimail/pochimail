@@ -17,7 +17,7 @@ import {
   paginate,
   removeAccount,
 } from "./in-memory-store-data.ts";
-import { appendActionLog, upsertMessages } from "./read-models/action-effects.ts";
+import { actionLogWrites, upsertMessages } from "./read-models/action-effects.ts";
 import { actionLogReads } from "./read-models/action-log-reads.ts";
 import { categoryReads } from "./read-models/category-reads.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
@@ -216,10 +216,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
       },
       actionLog: {
         ...r.actionLog,
-        append: async (entry) => {
-          const failure = fail();
-          return failure ? err(failure) : appendActionLog(data(), entry);
-        },
+        ...actionLogWrites(data, fail),
       },
       topics: { ...r.topics, save: (t) => put(() => data().topics, key(t.workspaceId, t.id), t) },
       cursors: {

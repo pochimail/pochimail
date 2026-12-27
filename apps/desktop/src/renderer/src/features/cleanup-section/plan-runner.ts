@@ -4,6 +4,8 @@ import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 
 export interface PlanOutcome {
   readonly moved: number;
+  /** Approved, but waiting for the connection. */
+  readonly waiting: number;
   readonly unsubscribed: number;
   readonly notUnsubscribed: number;
   readonly kept: number;
@@ -17,6 +19,7 @@ export interface PlanOutcome {
 type Kind = Exclude<Decision, "keep">;
 type Tally = {
   moved: number;
+  waiting: number;
   unsubscribed: number;
   notUnsubscribed: number;
   finalUnsubscribes: number;
@@ -35,6 +38,7 @@ export function planRunner(
   const batchId = `batch_${crypto.randomUUID()}`;
   const tally: Tally = {
     moved: 0,
+    waiting: 0,
     unsubscribed: 0,
     notUnsubscribed: 0,
     finalUnsubscribes: 0,
@@ -64,7 +68,8 @@ export function planRunner(
       if (answer.applied > 0) tally.finalUnsubscribes += 1;
     } else {
       tally.left += answer.refused + answer.failed;
-      tally.moved += answer.applied + answer.queued;
+      tally.moved += answer.applied;
+      tally.waiting += answer.queued;
       onMoved(answer.applied + answer.queued);
       if (answer.applied > 0 && !tally.batchIds.includes(answer.batchId))
         tally.batchIds.push(answer.batchId);

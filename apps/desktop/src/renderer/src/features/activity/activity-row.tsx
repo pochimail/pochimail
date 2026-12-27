@@ -17,14 +17,32 @@ function End({
   busy,
   describedBy,
   onUndo,
+  onCancel,
 }: {
   readonly entry: ActivityEntry;
   readonly busy: boolean;
   readonly describedBy: string;
   readonly onUndo: () => void;
+  readonly onCancel: () => void;
 }) {
   const t = useT();
   const quiet = "text-caption text-muted-foreground";
+  const button = "relative z-10 h-auto min-h-8 w-full whitespace-normal";
+  if (entry.undo === "cancellable")
+    return (
+      <Button
+        variant="secondary"
+        size="sm"
+        className={button}
+        aria-describedby={describedBy}
+        disabled={busy}
+        onClick={onCancel}
+      >
+        {t("activity.cancel")}
+      </Button>
+    );
+  if (entry.outcome === "pending") return <span className={quiet}>{t("activity.waiting")}</span>;
+  if (entry.outcome === "cancelled") return null;
   if (entry.undo === "irreversible") return <span className={quiet}>{t("activity.cantUndo")}</span>;
   if (entry.outcome === "undone") return <span className={quiet}>{t("activity.undone")}</span>;
   if (entry.undo === "unavailable")
@@ -35,7 +53,7 @@ function End({
     <Button
       variant="secondary"
       size="sm"
-      className="relative z-10 h-auto min-h-8 w-full whitespace-normal"
+      className={button}
       aria-describedby={describedBy}
       disabled={busy}
       onClick={onUndo}
@@ -53,6 +71,7 @@ export function ActivityRow({
   busy,
   onOpen,
   onUndo,
+  onCancel,
 }: {
   readonly entry: ActivityEntry;
   /** The senders of the row in a few words; empty when none is known. */
@@ -60,6 +79,7 @@ export function ActivityRow({
   readonly busy: boolean;
   readonly onOpen: () => void;
   readonly onUndo: () => void;
+  readonly onCancel: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -108,7 +128,7 @@ export function ActivityRow({
         </span>
       )}
       <div className={END}>
-        <End entry={entry} busy={busy} describedBy={titleId} onUndo={onUndo} />
+        <End entry={entry} busy={busy} describedBy={titleId} onUndo={onUndo} onCancel={onCancel} />
       </div>
       <Icon name="chev" className="size-4 shrink-0 text-muted-foreground" />
     </li>

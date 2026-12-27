@@ -19,8 +19,17 @@ const senders = z
 export const FOLLOWED_REASONS = ["stillWrites", "noUnsubscribe", "failed"] as const;
 const APPLY_KINDS = ["archive", "trash", "label", "unsubscribe"] as const;
 const ENTRY_KINDS = ["archive", "unarchive", "trash", "untrash", "unsubscribe", "other"] as const;
-const ENTRY_OUTCOMES = ["applied", "partial", "undone", "failed", "refused"] as const;
-const UNDO_STATES = ["available", "irreversible", "unavailable"] as const;
+const ENTRY_OUTCOMES = [
+  "applied",
+  "partial",
+  "undone",
+  "failed",
+  "refused",
+  "pending",
+  "cancelled",
+] as const;
+// "cancellable": a pending move that certainly never left this device.
+const UNDO_STATES = ["available", "irreversible", "unavailable", "cancellable"] as const;
 
 const detailPage = {
   accountIds: z.array(accountId).max(100).optional(),
@@ -157,6 +166,8 @@ export const cleanupMutations = {
     output: z.object({
       status: z.enum(["unsubscribed", "failed", "archived", "offline", "gone"]),
       emails: count,
+      /** Approved, but waiting for the connection. */
+      waiting: count.optional(),
       batchId: batchId.optional(),
     }),
   },
@@ -187,6 +198,10 @@ export const cleanupMutations = {
         z.object({ type: emailTypeSchema, messageIds: z.array(z.string().min(1).max(200)) }),
       ),
     }),
+  },
+  "cleanup.cancel": {
+    input: z.union([z.object({ batchId }).strict(), z.object({ actionId }).strict()]),
+    output: z.object({ cancelled: count, kept: count }),
   },
   "cleanup.undo": {
     input: z.union([

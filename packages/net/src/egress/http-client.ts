@@ -51,12 +51,27 @@ export class RequestCancelledError extends HttpClientError {
   }
 }
 
+const BEFORE_SENDING = new Set(["connect", "getaddrinfo"]);
+
+function neverConnected(error: unknown): boolean {
+  if (error instanceof AggregateError)
+    return error.errors.length > 0 && error.errors.every(neverConnected);
+  if (!(error instanceof Error)) return false;
+  const { code, syscall = "" } = error as Error & { code?: string; syscall?: string };
+  return (
+    code === "UND_ERR_CONNECT_TIMEOUT" || BEFORE_SENDING.has(syscall) || neverConnected(error.cause)
+  );
+}
+
 export class RequestFailedError extends HttpClientError {
   override readonly kind = "request-failed" as const;
+  /** True when no connection was made, so nothing was sent. */
+  readonly unsent: boolean;
 
   constructor(message = "Outbound request failed", cause?: unknown) {
     super(message, cause === undefined ? undefined : { cause });
     this.name = "RequestFailedError";
+    this.unsent = neverConnected(cause);
   }
 }
 

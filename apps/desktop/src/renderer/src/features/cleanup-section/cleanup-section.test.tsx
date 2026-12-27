@@ -327,7 +327,10 @@ describe("a cleanup section", () => {
     });
     const bar = await screen.findByRole("region", { name: "Your plan" });
     await confirmPlan(user, bar);
-    expect(await screen.findByText(/Done: 2 emails moved\. 18 emails left alone/u)).toBeTruthy();
+    expect(
+      await screen.findByText(/^2 emails are waiting to move\..*18 emails left alone/u),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Done/u)).toBeNull();
     expect(asked).toBe(1);
   });
 

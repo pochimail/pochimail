@@ -97,7 +97,8 @@ export function createSenderQuestionProcedures(
       messageIds: [...backlog],
       confirmed: true,
     });
-    return { status, emails: done.applied + done.queued, batchId: done.batchId };
+    const waiting = done.queued > 0 ? { waiting: done.queued } : {};
+    return { status, emails: done.applied, ...waiting, batchId: done.batchId };
   };
 
   let last: Promise<unknown> = Promise.resolve();

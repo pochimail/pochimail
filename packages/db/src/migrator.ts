@@ -18,6 +18,7 @@ import trashedSql from "./migrations/0014_message_trashed.sql?raw";
 import documentKindSql from "./migrations/0015_attachment_document_kind.sql?raw";
 import hiddenSql from "./migrations/0016_attachment_hidden.sql?raw";
 import oneClickSql from "./migrations/0017_one_click_unsubscribe.sql?raw";
+import unsentSql from "./migrations/0018_unsent_action.sql?raw";
 
 export interface Migration {
   readonly version: number;
@@ -43,6 +44,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 15, sql: documentKindSql },
   { version: 16, sql: hiddenSql },
   { version: 17, sql: oneClickSql },
+  { version: 18, sql: unsentSql },
 ];
 
 export function migrate(

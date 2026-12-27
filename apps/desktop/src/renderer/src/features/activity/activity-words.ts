@@ -24,11 +24,21 @@ const DRAWING: Readonly<Record<ActivityEntry["kind"], ActivityObjectName>> = {
 
 export const drawingOf = (entry: ActivityEntry): ActivityObjectName => DRAWING[entry.kind];
 
+/** Waiting or cancelled: nothing moved, so there are no senders to open or mail to put back. */
+export const isUnmoved = (entry: ActivityEntry) =>
+  entry.outcome === "pending" || entry.outcome === "cancelled";
+
 export const needsLook = (entry: ActivityEntry) =>
   entry.outcome === "partial" || entry.outcome === "failed" || entry.undoFailed;
 
 export const titleOf = (entry: ActivityEntry, t: T): string => {
   const params = { count: entry.messageCount };
+  if (entry.outcome === "cancelled") return t("activity.cancelled.title", params);
+  if (entry.outcome === "pending")
+    return t(
+      entry.kind === "trash" ? "activity.pending.trash.title" : "activity.pending.archive.title",
+      params,
+    );
   if (entry.outcome === "failed") return t("activity.failed.title", params);
   if (entry.outcome === "refused") return t("activity.refused.title", params);
   if (entry.outcome === "partial")
@@ -43,6 +53,11 @@ export const titleOf = (entry: ActivityEntry, t: T): string => {
 
 export const detailOf = (entry: ActivityEntry, t: T): string | null => {
   const stillLeft = entry.unsubscribed > 0;
+  if (entry.outcome === "cancelled") return t("activity.cancelled.detail");
+  if (entry.outcome === "pending")
+    return t(
+      entry.undo === "cancellable" ? "activity.pending.detail" : "activity.pending.sent.detail",
+    );
   if (entry.undoFailed)
     return t(stillLeft ? "activity.undoFailed.unsubscribed.detail" : "activity.undoFailed.detail");
   if (entry.outcome === "failed") return t("activity.failed.detail");

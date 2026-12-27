@@ -17,7 +17,14 @@ import { activityDetailQuery, activityTarget } from "#renderer/lib/query/activit
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { type ActivityEntry, detailOf, drawingOf, needsLook, titleOf } from "./activity-words.ts";
+import {
+  type ActivityEntry,
+  detailOf,
+  drawingOf,
+  isUnmoved,
+  needsLook,
+  titleOf,
+} from "./activity-words.ts";
 import { senderKeyOf } from "./undo-entry.ts";
 
 type Sender = OutputOf<"activity.detail">["senders"][number];
@@ -254,7 +261,11 @@ export function ActivitySheet({
             ) : null}
           </div>
         </SheetHeader>
-        <SheetBody key={entry.actionId} entry={entry} {...body} />
+        {isUnmoved(entry) ? (
+          <SheetNotes entry={entry} />
+        ) : (
+          <SheetBody key={entry.actionId} entry={entry} {...body} />
+        )}
       </SheetContent>
     </Sheet>
   );

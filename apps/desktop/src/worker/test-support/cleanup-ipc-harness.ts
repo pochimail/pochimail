@@ -51,7 +51,7 @@ export const makeAdapters = async (): Promise<{
         applyCommands: async (commands, signal) => {
           spy.calls.push(...commands.map((c) => c.kind));
           const first = commands[0];
-          if (spy.offline) return { ok: false, error: new Offline() };
+          if (spy.offline) return { ok: false, error: new Offline(true) };
           if (spy.refuseNext) {
             spy.refuseNext = false;
             return { ok: false, error: new ProviderFailed("boom") };

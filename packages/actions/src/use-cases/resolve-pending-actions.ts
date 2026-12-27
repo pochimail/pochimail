@@ -1,12 +1,21 @@
 import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import type { ErrorCode, NotFound, StorageError } from "@pochimail/kernel/errors";
+import {
+  type ErrorCode,
+  type NotFound,
+  Offline,
+  type StorageError,
+} from "@pochimail/kernel/errors";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
-import { unwrap } from "@pochimail/kernel/result";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import { ActionLogId as makeLogId } from "../ids.ts";
 import type { ActionLog, Command } from "../model/action.ts";
-import { type MailCommands, PartiallyApplied } from "../ports/mail-commands.ts";
+import {
+  type MailCommands,
+  type MailProviderError,
+  PartiallyApplied,
+} from "../ports/mail-commands.ts";
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import { RecordEntry } from "./record-entry.ts";
 import { type EntryBase, settleProviderResult } from "./settle-provider-result.ts";
@@ -53,7 +62,7 @@ export class ResolvePendingActions {
       const outcome = await this.resolve(entry, signal);
       if (outcome === "cancelled") break;
       if (outcome === "deferred") deferred++;
-      else settled++;
+      else if (outcome === "settled") settled++;
     }
     return { ok: true, value: { settled, deferred } };
   }
@@ -70,10 +79,42 @@ export class ResolvePendingActions {
     return withdrawn?.value ? "operation.cancelled" : undefined;
   }
 
+  /** Takes the entry for sending: from here it may reach the provider, so it cannot be cancelled. */
+  private claim({ workspaceId, idempotencyKey }: ActionLog) {
+    return this.deps.uow.run(async (tx) => {
+      const { actionLog } = tx.repositories;
+      const rows = await actionLog.listForKey(workspaceId, idempotencyKey);
+      if (!rows.ok) return rows;
+      if (rows.value.at(-1)?.outcome !== "pending") return ok("resolved" as const);
+      const unsent = await actionLog.isUnsent(workspaceId, idempotencyKey);
+      if (!unsent.ok) return unsent;
+      const cleared = await actionLog.setUnsent(workspaceId, idempotencyKey, false);
+      if (!cleared.ok) return cleared;
+      return ok(unsent.value ? ("unsent" as const) : ("maybe-sent" as const));
+    });
+  }
+
+  private async send(entry: ActionLog, provider: MailCommands, signal: CancelSignal) {
+    const claimed = await this.claim(entry);
+    if (!claimed.ok) return "deferred" as const;
+    if (claimed.value === "resolved") return "skipped" as const;
+    const result = await provider.applyCommands([entry.command], signal);
+    return { result, wasUnsent: claimed.value === "unsent" };
+  }
+
+  /** An attempt that never left this device leaves the entry as cancellable as it was. */
+  private async postpone(entry: ActionLog, error: MailProviderError, wasUnsent: boolean) {
+    if (wasUnsent && error instanceof Offline && error.unsent)
+      await this.deps.uow.run((tx) =>
+        tx.repositories.actionLog.setUnsent(entry.workspaceId, entry.idempotencyKey, true),
+      );
+    return "deferred" as const;
+  }
+
   private async resolve(
     entry: ActionLog,
     signal: CancelSignal,
-  ): Promise<"settled" | "deferred" | "cancelled"> {
+  ): Promise<"settled" | "skipped" | "deferred" | "cancelled"> {
     const { uow, clock, ids } = this.deps;
     const record = new RecordEntry({ uow });
     const base = (): EntryBase => ({
@@ -107,13 +148,17 @@ export class ResolvePendingActions {
       if (provider.error.code === "storage.not_found") return close("storage.not_found");
       return expired() ? close("action.replay_expired") : "deferred";
     }
-    const result = await provider.value.applyCommands([entry.command], signal);
+    const sent = await this.send(entry, provider.value, signal);
+    if (typeof sent === "string") return sent;
+    const { result, wasUnsent } = sent;
     if (
       !result.ok &&
       !(result.error instanceof PartiallyApplied) &&
       TRY_AGAIN_LATER.includes(result.error.code)
     ) {
-      return expired() ? close("action.replay_expired") : "deferred";
+      return expired()
+        ? close("action.replay_expired")
+        : this.postpone(entry, result.error, wasUnsent);
     }
     const done = await settleProviderResult({
       record,

@@ -60,6 +60,15 @@ export function createActionLogRepository(db: Database) {
         const r = one("SELECT * FROM action_log WHERE workspace_id = ? AND id = ?", ws, id);
         return r === undefined ? undefined : logOf(r);
       }),
+    isUnsent: (ws: string, key: string) =>
+      guard(
+        () =>
+          one(
+            "SELECT 1 AS found FROM unsent_action WHERE workspace_id = ? AND idempotency_key = ?",
+            ws,
+            key,
+          ) !== undefined,
+      ),
     listForAction: (ws: string, actionId: string) => logs("action_id = ?", ws, actionId),
     listForKey: (ws: string, key: string) => logs("idempotency_key = ?", ws, key),
     listForBatch: (ws: string, batchId: string) => logs("batch_id = ?", ws, batchId),
@@ -103,6 +112,16 @@ export function createActionLogRepository(db: Database) {
           limit + 1,
         );
         return page(rows, limit, logOf, (r) => [num(r.seq)]);
+      }),
+    setUnsent: (ws: string, key: string, unsent: boolean) =>
+      guard(() => {
+        run(
+          unsent
+            ? "INSERT OR IGNORE INTO unsent_action (workspace_id, idempotency_key) VALUES (?, ?)"
+            : "DELETE FROM unsent_action WHERE workspace_id = ? AND idempotency_key = ?",
+          ws,
+          key,
+        );
       }),
     append: (e: z.infer<typeof actionLogSchema>) =>
       guard(() => {

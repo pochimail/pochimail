@@ -135,6 +135,7 @@ export function ActivityPage() {
                         busy={undo.busy}
                         onOpen={() => openRow(entry.actionId)}
                         onUndo={() => undo.run({ entry })}
+                        onCancel={() => undo.cancel(entry)}
                       />
                     ),
                   )}

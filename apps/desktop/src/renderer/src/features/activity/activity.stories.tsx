@@ -107,6 +107,7 @@ function Page({
                       busy={undoing !== undefined}
                       onOpen={() => undefined}
                       onUndo={() => undefined}
+                      onCancel={() => undefined}
                     />
                   ),
                 )}

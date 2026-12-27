@@ -37,6 +37,8 @@ type Server = {
   undoResult?: Partial<OutputOf<"cleanup.undo">>;
   followed?: OutputOf<"cleanup.followedSenders">["senders"];
   stopped?: string[];
+  cancelled?: InputOf<"cleanup.cancel">[];
+  kept?: number;
 };
 
 const setup = (
@@ -82,6 +84,10 @@ const setup = (
         status: "ok" as const,
         names: messageIds.map((messageId) => ({ messageId, name: `Name ${messageId}` })),
       }),
+      "cleanup.cancel": (input) => {
+        server.cancelled = [...(server.cancelled ?? []), input];
+        return { cancelled: 3, kept: server.kept ?? 0 };
+      },
       "cleanup.undo": async (input) => {
         await server.undoGate;
         undone.push(input);
@@ -362,5 +368,23 @@ describe("activity screen", () => {
     await waitFor(() => expect(within(list).queryByText("b.example")).toBeNull());
     expect(state.stopped).toEqual(["b.example"]);
     expect(document.activeElement?.textContent).toBe("Archived as they arrive");
+  });
+
+  // Guards: a waiting move with no way to cancel it, or a Cancel offered when it may already be sent.
+  it("offers to cancel only a waiting move that never left", async () => {
+    const user = userEvent.setup();
+    const waiting = { outcome: "pending" as const, changedCount: 0 };
+    const server: Server = { failList: false, undoGate: Promise.resolve(), kept: 3 };
+    setup(
+      [
+        entry({ actionId: "act_1", batchId: "b1", kind: "trash", undo: "cancellable", ...waiting }),
+        entry({ actionId: "act_2", kind: "archive", undo: "unavailable", ...waiting }),
+      ],
+      server,
+    );
+    await user.click(await screen.findByRole("button", { name: "Don’t move" }));
+    expect(screen.getByText("Waiting")).toBeTruthy();
+    await waitFor(() => expect(server.cancelled).toEqual([{ batchId: "b1" }]));
+    expect(await screen.findByText(/some may already have been sent/u)).toBeTruthy();
   });
 });

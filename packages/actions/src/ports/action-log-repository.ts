@@ -17,10 +17,17 @@ export interface ActionLogReader {
   listForBatch(ws: WorkspaceId, batchId: string): AsyncResult<readonly ActionLog[], StorageError>;
   lastSeq(ws: WorkspaceId): AsyncResult<number, StorageError>;
   listPending(ws: WorkspaceId, bootSeq: number): AsyncResult<readonly ActionLog[], StorageError>;
+  /** Every attempt to send this pending action failed before reaching the provider. */
+  isUnsent(ws: WorkspaceId, idempotencyKey: string): AsyncResult<boolean, StorageError>;
   hasApplied(ws: WorkspaceId, accountIds?: readonly string[]): AsyncResult<boolean, StorageError>;
   list(ws: WorkspaceId, page: PageRequest): AsyncResult<Page<ActionLog>, StorageError>;
 }
 interface ActionLogWriter {
   append(entry: ActionLog): AsyncResult<void, StorageError>;
+  setUnsent(
+    ws: WorkspaceId,
+    idempotencyKey: string,
+    unsent: boolean,
+  ): AsyncResult<void, StorageError>;
 }
 export type ActionLogRepository = ActionLogReader & ActionLogWriter;

@@ -1,5 +1,6 @@
 import { activityLogMessages } from "./activity-log-messages.ts";
 import { activityMessages } from "./activity-messages.ts";
+import { activityWaitingMessages } from "./activity-waiting-messages.ts";
 import { aiModelMessages } from "./ai-model-messages.ts";
 import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
 import { cleanupMessages } from "./cleanup-messages.ts";
@@ -43,6 +44,7 @@ export const ja = {
   ...cleanupReadingMessages.ja,
   ...waitingSheetMessages.ja,
   ...activityMessages.ja,
+  ...activityWaitingMessages.ja,
   ...activityLogMessages.ja,
   ...documentsMessages.ja,
   ...documentsListMessages.ja,

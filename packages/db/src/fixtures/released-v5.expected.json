@@ -41,5 +41,6 @@
   "thread": [
     "{\"workspace_id\":\"w1\",\"id\":\"t1\",\"account_id\":\"a1\",\"message_ids\":\"[\\\"m1\\\"]\",\"last_message_at\":\"2026-01-02T00:00:00.000Z\"}"
   ],
-  "topic": []
+  "topic": [],
+  "unsent_action": []
 }

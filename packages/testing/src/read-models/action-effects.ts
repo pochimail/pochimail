@@ -5,9 +5,10 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { IncomingMessage, Message } from "@pochimail/mailbox/model/message";
 import { copy, type Data, key } from "../in-memory-store-data.ts";
+import type { WriteRepositories } from "../uow-types.ts";
 import { newSenderDomains } from "./sender-domain-store.ts";
 
-export function appendActionLog(data: Data, entry: ActionLog): Result<void, StorageError> {
+function appendActionLog(data: Data, entry: ActionLog): Result<void, StorageError> {
   if (!actionLogSchema.safeParse(entry).success)
     return err(new StorageError("Invalid action log entry"));
   const k = key(entry.workspaceId, entry.id);
@@ -59,3 +60,20 @@ export function upsertMessages(data: Data, messages: readonly IncomingMessage[])
     data.messages.set(k, stored);
   }
 }
+
+export const actionLogWrites = (
+  data: () => Data,
+  fail: () => StorageError | null,
+): Pick<WriteRepositories["actionLog"], "append" | "setUnsent"> => ({
+  append: async (entry) => {
+    const failure = fail();
+    return failure ? err(failure) : appendActionLog(data(), entry);
+  },
+  setUnsent: async (ws, idempotencyKey, unsent) => {
+    const failure = fail();
+    if (failure) return err(failure);
+    if (unsent) data().unsentActions.set(key(ws, idempotencyKey), true);
+    else data().unsentActions.delete(key(ws, idempotencyKey));
+    return ok(undefined);
+  },
+});

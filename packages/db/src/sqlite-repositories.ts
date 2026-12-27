@@ -90,6 +90,7 @@ export function createSqliteRepositories(
     listForBatch: lift(core.actionLog.listForBatch),
     lastSeq: lift(core.actionLog.lastSeq),
     hasApplied: lift(core.actionLog.hasApplied),
+    isUnsent: lift(core.actionLog.isUnsent),
     listPending: lift(core.actionLog.listPending),
     list: lift(core.actionLog.list),
   };
@@ -145,7 +146,11 @@ export function createSqliteRepositories(
     derived: { ...derived, save: lift(core.derived.save) },
     senders: { ...senders, upsert: lift(core.senders.upsert) },
     suggestions: { ...suggestions, save: lift(core.suggestions.save) },
-    actionLog: { ...actionLog, append: lift(core.actionLog.append) },
+    actionLog: {
+      ...actionLog,
+      append: lift(core.actionLog.append),
+      setUnsent: lift(core.actionLog.setUnsent),
+    },
     topics: { ...topics, save: lift(core.topics.save) },
     cursors: { ...cursors, set: lift(core.cursors.set) },
     signals: { ...signals, replaceForMessages: lift(core.signals.replaceForMessages) },

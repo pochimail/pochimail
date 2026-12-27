@@ -63,7 +63,13 @@ describe("planRunner", () => {
     await runner.bulk("a1", "archive", []);
     expect(of("cleanup.apply")).toHaveLength(2);
     expect(moved).toEqual([2, 1]);
-    expect(runner.tally).toMatchObject({ moved: 3, left: 2, stopped: true, batchIds: ["batch_1"] });
+    expect(runner.tally).toMatchObject({
+      moved: 2,
+      waiting: 1,
+      left: 2,
+      stopped: true,
+      batchIds: ["batch_1"],
+    });
   });
 
   it("stops when nothing was applied, though more is waiting", async () => {

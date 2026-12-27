@@ -79,7 +79,8 @@ export class RateLimited extends ProviderError {
 }
 
 export class Offline extends ProviderError {
-  constructor() {
+  /** True only when the request is known never to have left this device. */
+  constructor(readonly unsent = false) {
     super("provider.offline", "Provider is unreachable");
   }
 }

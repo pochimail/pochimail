@@ -27,6 +27,7 @@ export interface Data {
   >;
   actionLog: Map<string, ActionLog>;
   actionLogAccount: Map<string, string>;
+  unsentActions: Map<string, true>;
   topics: Map<string, Topic>;
   cursors: Map<string, SyncCursor>;
   signals: Map<string, StoredSignal>;
@@ -48,6 +49,7 @@ export const emptyData = (): Data => ({
   senderDomains: new Map(),
   actionLog: new Map(),
   actionLogAccount: new Map(),
+  unsentActions: new Map(),
   topics: new Map(),
   cursors: new Map(),
   signals: new Map(),

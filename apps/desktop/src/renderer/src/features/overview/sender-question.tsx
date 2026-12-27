@@ -110,10 +110,12 @@ const answerTitle = (status: Answer["status"], sender: string, t: T): string => 
     : t("overview.asked.archived.title", { sender });
 };
 
-const answerDetail = ({ status, emails }: Answer, t: T): string =>
-  status === "failed"
+const answerDetail = ({ status, emails, waiting }: Answer, t: T): string => {
+  if (waiting !== undefined) return t("section.done.waiting", { count: waiting });
+  return status === "failed"
     ? t("overview.asked.failed.detail", { count: emails })
     : t("overview.asked.detail", { count: emails });
+};
 
 const undoneSentence = (undone: Extract<Result, { kind: "undone" }>, t: T): string => {
   const { emailsUndone: count, emailsRemaining: rest, unsubscribed } = undone;
