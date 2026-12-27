@@ -36,8 +36,13 @@ function acceptedSender(
   if (!(ctx.confidence >= UNSURE_BELOW)) return deny("unsure-category");
   if (hasProtected(ctx)) return deny("protected-category");
   if (command.kind !== "archive") return deny("not-autopilot-eligible");
-  const { senderHash, since } = evidence.accepted;
-  if (senderHash === "" || evidence.senderHashes.some((hash) => hash !== senderHash))
+  const { senderHash, since, mode } = evidence.accepted;
+  if (
+    mode === "failed" ||
+    senderHash === "" ||
+    evidence.senderHashes.length === 0 ||
+    evidence.senderHashes.some((hash) => hash !== senderHash)
+  )
     return deny("sender-not-accepted");
   if (evidence.hasProtectedMail) return deny("protected-mail");
   if (command.messageIds.length > AUTOMATIC_BATCH_LIMIT) return deny("over-automatic-limit");
