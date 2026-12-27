@@ -43,9 +43,7 @@ function outcomeOf(
 
 function undoOf({ applied, reversed }: Settled): Entry["undo"] {
   if (applied.length === 0 || reversed) return "unavailable";
-  return applied.some((row) => row.irreversible || row.inverse === null)
-    ? "irreversible"
-    : "available";
+  return applied.some((row) => row.irreversible) ? "irreversible" : "available";
 }
 
 /** An approved move that has not reached the provider yet. */

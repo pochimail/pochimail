@@ -1,5 +1,7 @@
 import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
+import type { AsyncResult } from "@pochimail/kernel/common";
+import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { canonicalHost } from "./allowlist.ts";
@@ -16,6 +18,8 @@ export interface OneClickHeaders {
   readonly listUnsubscribe: string;
   readonly listUnsubscribePost: string | undefined;
 }
+
+export type OneClickSender = (headers: OneClickHeaders) => Promise<Result<void, OneClickError>>;
 
 export type OneClickPost = (
   url: URL,
@@ -170,7 +174,7 @@ export const createOneClickUnsubscribe = (options: {
   readonly resolve: ResolveAll;
   readonly logger?: Logger;
   readonly timeoutMs?: number;
-}): ((headers: OneClickHeaders) => Promise<Result<void, OneClickError>>) => {
+}): OneClickSender => {
   const transport = options.post ?? postToAddress;
   return async (headers) => {
     const target = targetOf(headers);
@@ -188,3 +192,29 @@ export const createOneClickUnsubscribe = (options: {
     return sent;
   };
 };
+
+/** Unsubscribes the sender of each message, one request per list; `done` gets the messages covered. */
+export async function unsubscribeEach<Id extends string, E>(
+  ids: readonly Id[],
+  read: (id: Id) => AsyncResult<OneClickHeaders | null, E>,
+  send: OneClickSender | undefined,
+  done: Id[],
+): AsyncResult<void, E | ProviderFailed> {
+  if (send === undefined) return err(new ProviderFailed("Unsubscribe is not available"));
+  const sent = new Map<string, boolean>();
+  let failed = false;
+  for (const id of ids) {
+    const headers = await read(id);
+    if (!headers.ok) return headers;
+    if (headers.value === null) {
+      failed = true;
+      continue;
+    }
+    const known = sent.get(headers.value.listUnsubscribe);
+    const outcome = known ?? (await send(headers.value)).ok;
+    sent.set(headers.value.listUnsubscribe, outcome);
+    if (outcome) done.push(id);
+    else failed = true;
+  }
+  return failed ? err(new ProviderFailed("Some senders could not be unsubscribed")) : ok(undefined);
+}

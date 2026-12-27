@@ -1,5 +1,6 @@
 import type { Fetch, FetchResponse } from "@pochimail/net/egress/http-client";
 import { reply } from "../fake-gmail-reply.ts";
+import { createFakeGraphBatch } from "./fake-graph-batch.ts";
 
 export interface FakeGraphMessage {
   readonly id: string;
@@ -15,6 +16,7 @@ export interface FakeGraphMessage {
 
 export interface GraphRequest {
   readonly url: URL;
+  readonly method: string;
   readonly prefer: string;
 }
 
@@ -25,6 +27,7 @@ interface Stored {
   senderName: string;
   body: string;
   seq: number;
+  categories: readonly string[];
 }
 
 interface Folder {
@@ -66,6 +69,7 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     from: recipient(s.message.from, s.senderName),
     toRecipients: s.message.to.map((a) => recipient(a)),
     body: { contentType: "text", content: s.body },
+    categories: s.categories,
     internetMessageHeaders: s.message.hasListUnsubscribe
       ? [
           { name: "List-Unsubscribe", value: "<https://unsub.example.com/u/1>" },
@@ -130,6 +134,19 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     });
   };
 
+  const move = (id: string, folder: string) => {
+    const s = stored(id);
+    removed.push({ folder: s.folder, id, seq: ++seq });
+    s.folder = `id-${folder}`;
+    s.seq = ++seq;
+  };
+
+  const batch = createFakeGraphBatch({
+    find: (id) => messages.get(id),
+    render: (found, fields) => select(render(found), fields),
+    move,
+  });
+
   const route = (url: URL, prefer: string): FetchResponse => {
     const path = url.pathname.slice(PREFIX.length);
     const notFound = () => reply(404, { error: { code: "ErrorItemNotFound" } });
@@ -154,7 +171,7 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
   const fetch: Fetch = async (rawUrl, init) => {
     const url = new URL(rawUrl);
     const prefer = init.headers?.prefer ?? "";
-    log.push({ url, prefer });
+    log.push({ url, method: init.method ?? "GET", prefer });
     if (fault !== null && fault.skip > 0) fault.skip -= 1;
     else if (fault !== null && fault.times > 0) {
       fault.times -= 1;
@@ -166,6 +183,8 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     }
     if (token !== null && init.headers?.authorization !== `Bearer ${token}`)
       return reply(401, { error: { code: "InvalidAuthenticationToken" } });
+    if (url.pathname === "/v1.0/$batch" && init.method === "POST")
+      return batch.answer(init.body ?? "");
     return route(url, prefer);
   };
 
@@ -179,6 +198,7 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
         senderName: "",
         body: "",
         seq: ++seq,
+        categories: [],
       });
     },
     addFolder(id: string, parent: string | null = null) {
@@ -190,11 +210,15 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
         1,
       );
     },
-    move(id: string, folder: string) {
-      const s = stored(id);
-      removed.push({ folder: s.folder, id, seq: ++seq });
-      s.folder = `id-${folder}`;
-      s.seq = ++seq;
+    move,
+    throttle: batch.throttle,
+    failItems: batch.failItems,
+    batches: batch.batches,
+    changes: batch.changes,
+    folderOf: (id: string) => stored(id).folder.slice("id-".length),
+    categoriesOf: (id: string) => stored(id).categories,
+    setCategories(id: string, categories: readonly string[]) {
+      stored(id).categories = categories;
     },
     delete(id: string) {
       removed.push({ folder: stored(id).folder, id, seq: ++seq });

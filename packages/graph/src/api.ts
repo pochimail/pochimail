@@ -3,6 +3,9 @@ import { z } from "zod";
 export const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 export const GRAPH_BASE = `${GRAPH_ROOT}/me`;
 
+// Immutable ids stay the same when a message moves between folders.
+export const IMMUTABLE_IDS = 'IdType="ImmutableId"';
+
 export const meSchema = z.object({
   mail: z.string().nullish(),
   userPrincipalName: z.string(),
@@ -41,3 +44,18 @@ export const senderSchema = messageSchema.pick({ id: true, from: true });
 export const bodySchema = z.object({ body: z.object({ content: z.string() }) });
 
 export const errorSchema = z.object({ error: z.object({ code: z.string() }) });
+
+export const batchSchema = z.object({
+  responses: z.array(
+    z.object({
+      id: z.string(),
+      status: z.number(),
+      headers: z.record(z.string(), z.string()).optional(),
+      body: z.unknown().optional(),
+    }),
+  ),
+});
+
+export const categoriesSchema = z.object({ categories: z.array(z.string()) });
+
+export const headersSchema = messageSchema.pick({ internetMessageHeaders: true });

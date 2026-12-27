@@ -59,6 +59,15 @@ export const actionSchema = z.object({
 });
 export type Action = z.infer<typeof actionSchema>;
 
+/** A label every message already had, or never had, is applied without changing anything. */
+export const canChangeNothing = ({ kind }: Command): boolean =>
+  kind === "apply-label" || kind === "remove-label";
+
+const needsNoUndo = ({ outcome, command }: { outcome: string; command: Command }): boolean =>
+  outcome === "failed" ||
+  outcome === "refused" ||
+  (outcome === "applied" && canChangeNothing(command));
+
 export const actionLogSchema = z
   .object({
     schemaVersion,
@@ -79,7 +88,7 @@ export const actionLogSchema = z
   .superRefine((log, ctx) => {
     const fail = (message: string, path: string) =>
       ctx.addIssue({ code: "custom", message, path: [path] });
-    const noUndoNeeded = log.outcome === "failed" || log.outcome === "refused";
+    const noUndoNeeded = needsNoUndo(log);
     if (log.irreversible) {
       if (log.command.kind !== "unsubscribe")
         fail("only unsubscribe may be irreversible", "irreversible");
