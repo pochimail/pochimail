@@ -33,11 +33,21 @@ export function createGraphHarness(
     random: () => 0,
     sleep: async () => true,
   });
+  const unsubscribed: string[] = [];
+  const waits: number[] = [];
   const provider: GraphProvider = createGraphProvider({
     workspaceId: WS_A,
     accountId: ACCOUNT_1,
     http,
     tokens,
+    sleep: async (ms) => {
+      waits.push(ms);
+      return true;
+    },
+    unsubscribe: async (headers) => {
+      unsubscribed.push(headers.listUnsubscribe);
+      return ok(undefined);
+    },
     sync: {
       ...(pageSize === undefined ? {} : { pageSize }),
       ...(onSkipped === undefined ? {} : { onSkipped }),
@@ -47,6 +57,8 @@ export function createGraphHarness(
     server,
     provider,
     clock,
+    unsubscribed,
+    waits,
     deliver: (...messages: FakeGraphMessage[]) => {
       for (const m of messages) server.add(m);
     },

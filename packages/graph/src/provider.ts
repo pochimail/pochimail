@@ -5,12 +5,15 @@ import type {
   MailProviderError,
 } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
+import { Cancelled } from "@pochimail/kernel/errors";
 import { err } from "@pochimail/kernel/result";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
-import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
+import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
+import { type RateLimitedClient, type Sleep, systemSleep } from "@pochimail/net/egress/rate-limit";
+import { BATCH_MAX, GraphBatch } from "./batch.ts";
 import { GraphClient } from "./client.ts";
+import { GraphCommands } from "./commands.ts";
 import { GraphDisplay } from "./display.ts";
 import type { Identity } from "./mapping.ts";
 import { GraphSync, type GraphSyncOptions } from "./sync.ts";
@@ -18,16 +21,19 @@ import { GraphSync, type GraphSyncOptions } from "./sync.ts";
 const GRAPH_CAPABILITIES: MailProviderCapabilities = {
   organization: "folders",
   archive: "move-to-archive-folder",
-  batchModify: null,
+  batchModify: { maxCommands: BATCH_MAX },
   deltaSync: true,
   pushWakeups: false,
-  unsubscribeSend: false,
+  unsubscribeSend: true,
 };
 
 interface GraphProviderDeps extends Identity {
   readonly http: RateLimitedClient;
   readonly tokens: OAuthTokenSource;
   readonly sync?: GraphSyncOptions;
+  readonly unsubscribe?: OneClickSender;
+  /** Waits out a throttled request of a batch. */
+  readonly sleep?: Sleep;
 }
 
 export interface GraphProvider
@@ -46,13 +52,14 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
   });
   const sync = new GraphSync(client, deps, deps.sync);
   const display = new GraphDisplay(client);
+  const batch = new GraphBatch(client, deps.sleep ?? systemSleep);
+  const commands = new GraphCommands(client, batch, deps.unsubscribe);
   const live = <T>(signal: CancelSignal, run: () => AsyncResult<T, MailProviderError>) =>
     signal.aborted ? Promise.resolve(err(new Cancelled())) : run();
   return {
     capabilities: GRAPH_CAPABILITIES,
     sync: (cursor: SyncCursor | null, signal) => live(signal, () => sync.execute(cursor, signal)),
-    applyCommands: (_commands, signal) =>
-      live(signal, async () => err(new ProviderFailed("Outlook actions are not supported"))),
+    applyCommands: (list, signal) => live(signal, () => commands.execute(list, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),

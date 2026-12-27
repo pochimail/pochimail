@@ -13,6 +13,7 @@ import { Cancelled } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err } from "@pochimail/kernel/result";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { GmailAttachments } from "./attachments.ts";
 import { GmailClient } from "./client.ts";
@@ -20,7 +21,6 @@ import { BATCH_MODIFY_MAX, GmailCommands } from "./commands.ts";
 import { type DisplayFields, GmailDisplay } from "./display-fields.ts";
 import type { Identity } from "./mapping.ts";
 import { GmailSync, type GmailSyncOptions } from "./sync.ts";
-import type { OneClickSender } from "./unsubscribe-headers.ts";
 
 const GMAIL_CAPABILITIES: MailProviderCapabilities = {
   organization: "labels",

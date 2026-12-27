@@ -4,24 +4,18 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import { ok } from "@pochimail/kernel/result";
-import { registerContract } from "@pochimail/kernel/testing/contract";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailProviderChecks } from "../mail-provider-contract.ts";
+import { mailProviderContract } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
-// Guards: the Graph adapter drifting from the read side of the provider contract every adapter meets.
-registerContract(
-  "MailProvider read contract",
-  // Actions are not part of this adapter yet.
-  mailProviderChecks.filter((c) => !c.name.startsWith("applyCommands")),
-  () => {
-    const { provider, deliver } = createGraphHarness({ pageSize: 2 });
-    return { provider, deliver };
-  },
-);
+// Guards: the Graph adapter drifting from the provider contract every adapter meets.
+mailProviderContract(() => {
+  const { provider, deliver } = createGraphHarness({ pageSize: 2 });
+  return { provider, deliver };
+});
 
 // Guards: a Graph account connecting, syncing or failing differently from what the use cases expect.
 runSyncContract(() => {

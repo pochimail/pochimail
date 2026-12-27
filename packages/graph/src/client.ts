@@ -16,7 +16,7 @@ import {
   RequestFailedError,
 } from "@pochimail/net/egress/http-client";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
-import { errorSchema, GRAPH_BASE } from "./api.ts";
+import { errorSchema, GRAPH_BASE, GRAPH_ROOT, IMMUTABLE_IDS } from "./api.ts";
 
 interface GraphClientDeps {
   readonly http: RateLimitedClient;
@@ -30,14 +30,18 @@ interface GraphCall {
   readonly signal: CancelSignal;
 }
 
+/** A call with a body is a POST. */
+interface GraphRequest extends GraphCall {
+  readonly body?: string;
+  readonly cost?: number;
+}
+
 /** 404 means the item is gone and 410 that the sync state is, whatever status Graph sent it with. */
 interface GraphReply {
   readonly status: number;
   readonly json: unknown;
 }
 
-// Immutable ids stay the same when a message moves between folders.
-const IMMUTABLE_IDS = 'IdType="ImmutableId"';
 const EXPIRED_STATE = "syncstatenotfound";
 // Graph lets one app run four requests at a time on a mailbox.
 const AT_ONCE = 4;
@@ -87,7 +91,20 @@ export class GraphClient {
     return out;
   }
 
-  async get(call: GraphCall): AsyncResult<GraphReply, MailProviderError> {
+  /** One `$batch` call of at most 20 requests; it counts as that many against the rate limit. */
+  batch(
+    requests: readonly object[],
+    signal: CancelSignal,
+  ): AsyncResult<GraphReply, MailProviderError> {
+    const body = JSON.stringify({ requests });
+    return this.call({ url: `${GRAPH_ROOT}/$batch`, body, cost: requests.length, signal });
+  }
+
+  get(call: GraphCall): AsyncResult<GraphReply, MailProviderError> {
+    return this.call(call);
+  }
+
+  private async call(call: GraphRequest): AsyncResult<GraphReply, MailProviderError> {
     if (call.signal.aborted) return err(new Cancelled());
     const first = await this.once(call, false);
     if (!first.ok || first.value.status !== 401) return first;
@@ -111,18 +128,21 @@ export class GraphClient {
   }
 
   private async once(
-    call: GraphCall,
+    call: GraphRequest,
     refresh: boolean,
   ): AsyncResult<GraphReply, MailProviderError> {
     const token = await this.accessToken(call.signal, refresh);
     if (!token.ok) return token;
     const response = await this.deps.http.request({
       url: call.url,
-      method: "GET",
+      method: call.body === undefined ? "GET" : "POST",
       headers: {
         authorization: `Bearer ${token.value}`,
         prefer: call.prefer === undefined ? IMMUTABLE_IDS : `${IMMUTABLE_IDS}, ${call.prefer}`,
+        ...(call.body === undefined ? {} : { "content-type": "application/json" }),
       },
+      ...(call.body === undefined ? {} : { body: call.body }),
+      ...(call.cost === undefined ? {} : { cost: call.cost }),
       signal: call.signal as AbortSignal,
       account: { id: this.deps.accountId, provider: "graph" },
     });

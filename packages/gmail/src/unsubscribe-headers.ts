@@ -1,13 +1,11 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
-import { err, ok, type Result } from "@pochimail/kernel/result";
-import type { OneClickError, OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
+import { err, ok } from "@pochimail/kernel/result";
+import type { OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import { displaySchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
-
-export type OneClickSender = (headers: OneClickHeaders) => Promise<Result<void, OneClickError>>;
 
 const NAMES = ["List-Unsubscribe", "List-Unsubscribe-Post"];
 

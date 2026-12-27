@@ -1,14 +1,15 @@
-import { type Command, inverseOf } from "@pochimail/actions/model/action";
+import type { Command } from "@pochimail/actions/model/action";
 import type { AppliedCommand, MailProviderError } from "@pochimail/actions/ports/mail-commands";
-import { PartiallyApplied } from "@pochimail/actions/ports/mail-commands";
+import { applyEach } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
+import { type OneClickSender, unsubscribeEach } from "@pochimail/net/egress/one-click-unsubscribe";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import { createdLabelSchema, EXTRA_QUOTA_UNITS, labelsSchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
-import { type OneClickSender, readUnsubscribeHeaders } from "./unsubscribe-headers.ts";
+import { readUnsubscribeHeaders } from "./unsubscribe-headers.ts";
 
 export const BATCH_MODIFY_MAX = 1_000;
 
@@ -22,30 +23,11 @@ export class GmailCommands {
     private readonly unsubscribe?: OneClickSender,
   ) {}
 
-  async execute(
+  execute(
     commands: readonly Command[],
     signal: CancelSignal,
   ): AsyncResult<readonly AppliedCommand[], MailProviderError> {
-    const applied: AppliedCommand[] = [];
-    for (const command of commands) {
-      const done: MessageId[] = [];
-      const result = await this.run(command, signal, done);
-      if (!result.ok) {
-        const partial =
-          done.length === 0
-            ? []
-            : [
-                {
-                  command: { ...command, messageIds: done },
-                  inverse: inverseOf({ ...command, messageIds: done }),
-                },
-              ];
-        const soFar = [...applied, ...partial];
-        return err(soFar.length > 0 ? new PartiallyApplied(result.error, soFar) : result.error);
-      }
-      applied.push({ command, inverse: inverseOf(command) });
-    }
-    return ok(applied);
+    return applyEach(commands, (command, done) => this.run(command, signal, done));
   }
 
   private async run(command: Command, signal: CancelSignal, done: MessageId[]): Done {
@@ -64,38 +46,16 @@ export class GmailCommands {
       case "untrash":
         return this.eachMessage(ids, "untrash", signal, done);
       case "unsubscribe":
-        return this.unsubscribeAll(ids, signal, done);
+        return unsubscribeEach(
+          ids,
+          (id) => readUnsubscribeHeaders(this.client, id, signal),
+          this.unsubscribe,
+          done,
+        );
       default:
         done.push(...ids);
         return ok(undefined);
     }
-  }
-
-  private async unsubscribeAll(
-    ids: readonly MessageId[],
-    signal: CancelSignal,
-    done: MessageId[],
-  ): Done {
-    const send = this.unsubscribe;
-    if (send === undefined) return err(new ProviderFailed("Unsubscribe is not available"));
-    const sent = new Map<string, boolean>();
-    let failed = false;
-    for (const id of ids) {
-      const headers = await readUnsubscribeHeaders(this.client, id, signal);
-      if (!headers.ok) return headers;
-      if (headers.value === null) {
-        failed = true;
-        continue;
-      }
-      const known = sent.get(headers.value.listUnsubscribe);
-      const outcome = known ?? (await send(headers.value)).ok;
-      sent.set(headers.value.listUnsubscribe, outcome);
-      if (outcome) done.push(id);
-      else failed = true;
-    }
-    return failed
-      ? err(new ProviderFailed("Some senders could not be unsubscribed"))
-      : ok(undefined);
   }
 
   private async modify(
