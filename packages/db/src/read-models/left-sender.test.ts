@@ -1,10 +1,41 @@
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
+import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
-import { ACCOUNT_1, makeActionLog, WS_A } from "@pochimail/testing/fixtures";
+import { ACCOUNT_1, makeAccount, makeActionLog, WS_A } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
 import { harness, mail, put, sender } from "../test-support/harness.ts";
 
 const scope = { category: "newsletter", protectingSignals: PROTECTING_SIGNALS } as const;
+
+function fileAsNewsletters(h: ReturnType<typeof harness>) {
+  h.storage.writer.prepare("UPDATE message SET category = 'newsletter'").run();
+  h.storage.writer
+    .prepare(
+      `INSERT INTO derived (workspace_id, message_id, account_id, category, reason_code, confidence, model_version, derived_at)
+       SELECT workspace_id, id, account_id, 'newsletter', 'Never opened', 0.9, 'test', received_at FROM message`,
+    )
+    .run();
+}
+
+async function unsubscribe(h: ReturnType<typeof harness>, id: MessageId) {
+  unwrap(
+    await h.uow.run(async (tx) => {
+      unwrap(
+        await tx.repositories.actionLog.append(
+          makeActionLog(1, {
+            outcome: "applied",
+            command: { kind: "unsubscribe", messageIds: [id] },
+            inverse: null,
+            irreversible: true,
+            irreversibleReason: "An unsubscribe request cannot be recalled",
+          }),
+        ),
+      );
+      return ok(undefined);
+    }),
+  );
+}
 
 async function twoSenders() {
   const h = harness();
@@ -12,13 +43,7 @@ async function twoSenders() {
     mail(n, { from: sender(n % 2), hasOneClickUnsubscribe: true }),
   );
   await put(h, messages);
-  h.storage.writer.prepare("UPDATE message SET category = 'newsletter'").run();
-  h.storage.writer
-    .prepare(
-      `INSERT INTO derived (workspace_id, message_id, account_id, category, reason_code, confidence, model_version, derived_at)
-       SELECT workspace_id, id, account_id, 'newsletter', '', 0.9, 'test', received_at FROM message`,
-    )
-    .run();
+  fileAsNewsletters(h);
   return { h, facts: h.uow.reads.mailboxFacts, messages };
 }
 
@@ -46,27 +71,35 @@ describe("a sender already unsubscribed", () => {
     const from = messages.find((m) => m.id === first?.newestMessageId)?.from;
     const ids = messages.filter((m) => m.from === from).map((m) => m.id);
 
-    unwrap(
-      await h.uow.run(async (tx) => {
-        unwrap(
-          await tx.repositories.actionLog.append(
-            makeActionLog(1, {
-              outcome: "applied",
-              command: { kind: "unsubscribe", messageIds: [ids[0] as (typeof ids)[number]] },
-              inverse: null,
-              irreversible: true,
-              irreversibleReason: "An unsubscribe request cannot be recalled",
-            }),
-          ),
-        );
-        return ok(undefined);
-      }),
-    );
+    await unsubscribe(h, ids[0] as MessageId);
 
     const after = await read();
     expect(after.groups.map((g) => g.canUnsubscribe).sort()).toEqual([false, true]);
     expect(after.groups.map((g) => g.count)).toEqual([2, 2]);
     expect(after.types).toMatchObject([{ emails: 4, canUnsubscribe: 1 }]);
     expect(after.asked?.senderHash).not.toBe(first?.senderHash);
+  });
+});
+
+describe("a scan after an unsubscribe", () => {
+  // Guards: the next scan proposing Unsubscribe again for a sender who was already asked to stop.
+  it("proposes to archive that sender's unopened mail instead", async () => {
+    const h = harness();
+    const messages = [1, 2, 3].map((n) =>
+      mail(n, { from: sender(1), hasOneClickUnsubscribe: true, savedCount: 0 }),
+    );
+    unwrap(await h.uow.run((tx) => tx.repositories.accounts.save(makeAccount())));
+    await put(h, messages);
+    fileAsNewsletters(h);
+    await unsubscribe(h, messages[0]?.id as MessageId);
+
+    const made = unwrap(
+      await new ProposeSuggestions({
+        uow: h.uow,
+        clock: { now: () => new Date("2026-01-01T00:00:00Z") },
+      }).execute({ workspaceId: WS_A, accountId: ACCOUNT_1 }, new AbortController().signal),
+    );
+
+    expect(made.map((s) => s.recommendation.kind)).toEqual(["archive"]);
   });
 });
