@@ -12,6 +12,7 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "nav.main": "Navigation principale",
   "nav.language": "Langue",
   "nav.privacy": "Confidentialité",
+  "nav.codeSigning": "Politique de signature du code",
   "nav.theme": "Passer en clair ou en sombre",
   footer:
     "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers. Il est hébergé sur GitHub Pages.",
