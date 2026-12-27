@@ -58,7 +58,7 @@ export const servicesMessages = {
     "services.why.money": { text: "Vous envoie des bulletins de paie", params: [] },
     "services.level.official": { text: "Administratif", params: [] },
     "services.why.official": {
-      text: "Adresses de l’administration et pièces d’identité",
+      text: "Administration et pièces d’identité",
       params: [],
     },
     "services.level.contracts": { text: "Logement et contrats", params: [] },
