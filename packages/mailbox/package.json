@@ -9,6 +9,7 @@
     "./model/message": "./src/model/message.ts",
     "./model/sender-stats": "./src/model/sender-stats.ts",
     "./model/thread": "./src/model/thread.ts",
+    "./policies/account-mail": "./src/policies/account-mail.ts",
     "./policies/poll-cadence": "./src/policies/poll-cadence.ts",
     "./policies/registrable-domain": "./src/policies/registrable-domain.ts",
     "./policies/sanitize-incoming": "./src/policies/sanitize-incoming.ts",

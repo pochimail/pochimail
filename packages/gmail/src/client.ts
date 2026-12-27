@@ -107,5 +107,10 @@ export class GmailClient {
 function answer({ status, body }: HttpResponse): Result<GmailReply, MailProviderError> {
   if (status === 401 || status === 404) return ok({ status, json: null });
   if (status < 200 || status >= 300) return err(new ProviderFailed(`Gmail answered ${status}`));
-  return ok({ status, json: body === "" ? null : (JSON.parse(body) as unknown) });
+  if (body === "") return ok({ status, json: null });
+  try {
+    return ok({ status, json: JSON.parse(body) as unknown });
+  } catch {
+    return err(new ProviderFailed("Gmail returned invalid JSON"));
+  }
 }

@@ -17,6 +17,19 @@ describe("job leases", () => {
     expect((await queue.fail(id, "storage.failed", undefined, "wrong")).ok).toBe(false);
     expect((await queue.complete(id, job?.lease)).ok).toBe(true);
   });
+
+  // Guards: invalid runAt/retryAt binding NaN as NULL and stranding jobs forever in pending.
+  it("rejects unparseable runAt and retryAt timestamps", async () => {
+    const { queue } = queueHarness();
+    const never = new AbortController().signal;
+    expect(
+      (await queue.enqueue(ws, { type: "t", payload: {}, idempotencyKey: "bad", runAt: "nope" }))
+        .ok,
+    ).toBe(false);
+    await queue.enqueue(ws, { type: "t", payload: {}, idempotencyKey: "ok" });
+    const job = unwrap(await queue.claim(["t"], never));
+    expect((await queue.fail(job?.id ?? "", "storage.failed", "nope", job?.lease)).ok).toBe(false);
+  });
 });
 
 describe("a broken adapter fails the contract", () => {

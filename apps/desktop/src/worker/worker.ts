@@ -136,6 +136,11 @@ const unavailableHandlers: Handlers = {
   ...emptyHandlers,
   procedures: {
     ...emptyHandlers.procedures,
+    "app.state": () => ({
+      status: "locked" as const,
+      hasConnectedAccount: false,
+      needsReauth: [],
+    }),
     "accounts.connect": () => ({
       status: "failed" as const,
       reason: "storage-unavailable" as const,
@@ -257,7 +262,10 @@ const demoHandlers = async (scale: DemoScale): Promise<Handlers> => {
 
 const handlers: Promise<Handlers> =
   scale === undefined
-    ? realHandlers()
+    ? realHandlers().catch((cause: unknown) => {
+        logger.error(`worker failed to start (${causeName(cause)})`, { operation: "start" });
+        return unavailableHandlers;
+      })
     : demoHandlers(scale).catch((cause: unknown) => {
         logger.error(`demo data failed to load (${causeName(cause)})`, { operation: "start" });
         return emptyHandlers;

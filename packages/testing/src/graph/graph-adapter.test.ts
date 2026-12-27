@@ -165,13 +165,26 @@ describe("Graph adapter", () => {
     h.server.setSenderName("msg-1", "Pat Example");
     h.server.setBody("msg-1", "Hello, invented body");
     expect(unwrap(await h.provider.fetchDisplayFields([1, 2, 3, 9].map(id), live()))).toEqual([
-      { id: id(1), sender: "Pat Example", domain: "example.org" },
-      { id: id(2), sender: "mail.shop.example", domain: "shop.example" },
-      { id: id(3), sender: "sam@outlook.com", domain: "outlook.com" },
+      { id: id(1), sender: "Pat Example", domain: "example.org", accountMail: false },
+      { id: id(2), sender: "mail.shop.example", domain: "shop.example", accountMail: false },
+      { id: id(3), sender: "sam@outlook.com", domain: "outlook.com", accountMail: false },
     ]);
     expect(unwrap(await h.provider.fetchBody(id(1), live()))).toBe("Hello, invented body");
     const gone = await h.provider.fetchBody(id(9), live());
     expect(!gone.ok && gone.error).toBeInstanceOf(ProviderFailed);
+  });
+
+  // Guards: the account flag read from the display name instead of the address.
+  it("flags a sender that writes from an account address", async () => {
+    const h = createGraphHarness();
+    h.deliver(
+      makeIncomingMessage(1, { from: "security@bank.example" }),
+      makeIncomingMessage(2, { from: "news@bank.example" }),
+    );
+    h.server.setSenderName("msg-1", "Example Bank");
+    h.server.setSenderName("msg-2", "Security");
+    const fields = unwrap(await h.provider.fetchDisplayFields([1, 2].map(id), live()));
+    expect(fields.map((f) => f.accountMail)).toEqual([true, false]);
   });
 
   // Guards: an Outlook sign-in that yields no usable account, or needs a client secret or another scope.

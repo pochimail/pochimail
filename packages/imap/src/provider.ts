@@ -1,19 +1,25 @@
-import type {
-  MailCommands,
-  MailProviderCapabilities,
-  MailProviderError,
+import {
+  type AppliedCommand,
+  type MailCommands,
+  type MailProviderCapabilities,
+  type MailProviderError,
+  PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import { readBody } from "./body.ts";
+import { applyCommands, type OneClickSender } from "./commands.ts";
 import type { Identity } from "./mapping.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
 import { type ImapSyncOptions, syncPage } from "./sync.ts";
 
 export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly sync?: ImapSyncOptions;
+  /** The user agreed to `Pochimail/` folders, for a server that takes no keywords. */
+  readonly allowFolders?: boolean;
+  readonly unsubscribe?: OneClickSender;
 }
 
 export interface ImapProvider extends MailReader<MailProviderError>, MailCommands {}
@@ -32,11 +38,12 @@ export async function createImapProvider(
       batchModify: null,
       deltaSync: true,
       pushWakeups: false,
-      unsubscribeSend: false,
+      unsubscribeSend: deps.unsubscribe !== undefined,
     };
     return ok(capabilities);
   });
   if (!probed.ok) return probed;
+  const trashed = new Map<MessageId, string>();
   return ok({
     capabilities: probed.value,
     sync: (cursor, signal) =>
@@ -45,7 +52,19 @@ export async function createImapProvider(
       ),
     fetchBody: (id, signal) =>
       withConnection(deps, signal, (connection) => readBody(connection, id)),
-    applyCommands: async (_, signal) =>
-      err(signal.aborted ? new Cancelled() : new ProviderFailed("IMAP cannot change mail yet")),
+    applyCommands: async (commands, signal) => {
+      const settings = {
+        keywords: probed.value.organization === "labels",
+        allowFolders: deps.allowFolders ?? false,
+        unsubscribe: deps.unsubscribe,
+        trashed,
+      };
+      const applied: AppliedCommand[] = [];
+      const done = await withConnection(deps, signal, (connection) =>
+        applyCommands(connection, commands, settings, signal, applied),
+      );
+      if (done.ok) return ok(applied);
+      return err(applied.length > 0 ? new PartiallyApplied(done.error, applied) : done.error);
+    },
   });
 }

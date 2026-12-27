@@ -19,6 +19,9 @@ interface ReclassifyUnsureReport {
 const PAGE = 200;
 const BATCH = 100;
 
+const stopReport = (error: unknown, retried: number) =>
+  error instanceof StorageError ? err(error) : ok({ retried, unavailable: false });
+
 export class ReclassifyUnsure {
   private readonly stages: ReturnType<typeof createClassifyStages>;
 
@@ -36,11 +39,10 @@ export class ReclassifyUnsure {
       const decided = await this.stages.classify.process({ ids });
       if (!decided.ok) {
         if (decided.error instanceof AiUnavailable) return ok({ retried, unavailable: true });
-        return decided.error instanceof StorageError
-          ? err(decided.error)
-          : ok({ retried, unavailable: false });
+        return stopReport(decided.error, retried);
       }
-      await this.stages.signals.process(decided.value);
+      const signaled = await this.stages.signals.process(decided.value);
+      if (!signaled.ok) return stopReport(signaled.error, retried);
       retried += ids.length;
     }
     return ok({ retried, unavailable: false });

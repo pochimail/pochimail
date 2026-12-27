@@ -9,7 +9,10 @@ export interface DisplayReader {
   fetchDisplayFields(
     ids: readonly string[],
     signal: CancelSignal,
-  ): AsyncResult<readonly { id: string; sender: string; domain: string }[], DomainError>;
+  ): AsyncResult<
+    readonly { id: string; sender: string; domain: string; accountMail: boolean }[],
+    DomainError
+  >;
 }
 
 export interface ReviewProcedureDeps {

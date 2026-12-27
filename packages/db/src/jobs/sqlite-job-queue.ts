@@ -10,6 +10,11 @@ import { exclusiveResult, type Storage } from "../shared/storage.ts";
 
 export const DEFAULT_LEASE_MS = 30_000;
 
+const parseTimestampMs = (value: string): number | null => {
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+};
+
 const jobRow = z.object({
   id: z.string(),
   workspace_id: workspaceIdSchema,
@@ -50,6 +55,8 @@ export function createSqliteJobQueue(
       exclusiveResult(storage, async () => {
         const guarded = guardPayload(request.payload);
         if (!guarded.ok) return guarded;
+        const runAtMs = request.runAt === undefined ? 0 : parseTimestampMs(request.runAt);
+        if (runAtMs === null) return err(new StorageError("Invalid job timestamp"));
         try {
           db.prepare(
             `INSERT OR IGNORE INTO job (id, workspace_id, type, payload, idempotency_key, run_at, run_at_ms, account_id)
@@ -61,7 +68,7 @@ export function createSqliteJobQueue(
             guarded.value,
             request.idempotencyKey,
             request.runAt ?? null,
-            request.runAt === undefined ? 0 : Date.parse(request.runAt),
+            runAtMs,
             accountIdOf(request.payload),
           );
           return ok(undefined);
@@ -135,6 +142,9 @@ export function createSqliteJobQueue(
       exclusiveResult(storage, async () => {
         if (lease === undefined)
           return err(new StorageError("Job lease is required to acknowledge"));
+        const retryAtMs = retryAt === undefined ? null : parseTimestampMs(retryAt);
+        if (retryAt !== undefined && retryAtMs === null)
+          return err(new StorageError("Invalid job timestamp"));
         try {
           const held = `id = ? AND state = 'claimed' AND lease_expires_ms > ? AND lease = ?`;
           const args = [jobId, clock.now().getTime(), lease] as const;
@@ -149,7 +159,7 @@ export function createSqliteJobQueue(
                   .prepare(
                     `UPDATE job SET state = 'pending', lease = NULL, run_at = ?, run_at_ms = ?, error_code = ? WHERE ${held}`,
                   )
-                  .run(retryAt, Date.parse(retryAt), code, ...args).changes;
+                  .run(retryAt, retryAtMs, code, ...args).changes;
           return changed === 1 ? ok(undefined) : err(new StorageError("Job lease is not held"));
         } catch (cause) {
           return failure("Could not fail the job", cause);

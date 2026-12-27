@@ -11,6 +11,8 @@ import { type UnitOfWorkHarness, writeThrough as write } from "./unit-of-work-co
 type H = UnitOfWorkHarness;
 const SECTION = { category: "newsletter", protectingSignals: PROTECTING_SIGNALS } as const;
 const id = (n: number) => `msg-${n}` as MessageId;
+const indexed = (domain: string) => (g?: { senderHash: string }) =>
+  ({ senderHash: g?.senderHash ?? "", domain, accountMail: false }) as const;
 
 const FROM: Record<number, string> = {
   1: "a",
@@ -154,7 +156,7 @@ const sectionChecks: readonly Check<H>[] = [
         await tx.repositories.senderDomains.record(
           WS_A,
           ACCOUNT_1,
-          [by.a, by.f].map((g) => ({ senderHash: g?.senderHash ?? "", domain: "news.test" })),
+          [by.a, by.f].map(indexed("news.test")),
         );
       });
       const except = `s:${by.f?.senderHash ?? ""}`;
@@ -233,7 +235,7 @@ const sectionChecks: readonly Check<H>[] = [
         await tx.repositories.senderDomains.record(
           WS_A,
           ACCOUNT_1,
-          [by.a, by.d].map((g) => ({ senderHash: g?.senderHash ?? "", domain: "acme.test" })),
+          [by.a, by.d].map(indexed("acme.test")),
         );
       });
       const acme = unwrap(await groupsOf(h)).find((g) => g.domain === "acme.test");
