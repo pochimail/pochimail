@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-Pochimail is a free, open-source desktop app that tidies your Gmail on your own computer. It runs on macOS, Windows and Linux, and helps you:
+Pochimail is a free, open-source desktop app that tidies your email on your own computer. It works with Gmail today; more providers are coming. It runs on macOS, Windows and Linux, and helps you:
 
 - see who is waiting on you
 - clean up what you approve
@@ -17,7 +17,7 @@ It helps anyone whose mailbox got out of hand. It is not a mail client: an email
 
 [Website](https://pochimail.github.io/) · [Download](https://github.com/pochimail/pochimail/releases/latest)
 
-Planned, not available yet: Outlook, IMAP, a view of who has your address, a command line and MCP.
+Planned, not available yet: a view of who has your address, a command line and MCP.
 
 Its assistant is **Pochi**, a plush envelope (from *pochi-bukuro*, ポチ袋).
 
