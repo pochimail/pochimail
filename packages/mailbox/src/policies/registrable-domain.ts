@@ -33,11 +33,6 @@ function suffixLength(labels: readonly string[]): number {
   return GENERIC_SECOND_LEVELS.includes(second) || local.includes(second) ? 2 : 1;
 }
 
-export function isPublicSuffix(domain: string): boolean {
-  const labels = labelsOf(domain);
-  return labels.length > 1 && suffixLength(labels) >= labels.length;
-}
-
 export function registrableDomain(address: string): string {
   const labels = labelsOf(address.slice(address.lastIndexOf("@") + 1));
   return labels.slice(-(suffixLength(labels) + 1)).join(".");

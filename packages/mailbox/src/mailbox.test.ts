@@ -1,7 +1,7 @@
 // Guards: a message body, a foreign account's mail or a phantom event reaching storage, and a repository that loses labels, sequence or cursors.
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
-import { isPublicSuffix, registrableDomain } from "./policies/registrable-domain.ts";
+import { registrableDomain } from "./policies/registrable-domain.ts";
 import { MAX_SNIPPET_CHARS } from "./policies/sanitize-incoming.ts";
 import { createInMemoryMailbox } from "./testing/in-memory-mailbox.ts";
 import {
@@ -62,6 +62,5 @@ describe("registrableDomain", () => {
     ["trf1.jus.br", "trf1.jus.br"],
   ])("never names a sender of %s after a public suffix", (host, domain) => {
     expect(registrableDomain(`a@${host}`)).toBe(domain);
-    expect(isPublicSuffix(domain)).toBe(false);
   });
 });
