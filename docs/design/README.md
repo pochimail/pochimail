@@ -10,4 +10,4 @@ Reference screens and design-tool fonts only. Tokens, fonts, brand and mascot li
 
 The screens show only what the app does today. A feature joins them when it is built.
 
-Brand assets (name, logo, icon, mascot) are not under the code license: see [TRADEMARKS.md](../../TRADEMARKS.md).
+Brand art is under the code license; the name, logo, icon and mascot are also trademarks: see [TRADEMARKS.md](../../TRADEMARKS.md).
