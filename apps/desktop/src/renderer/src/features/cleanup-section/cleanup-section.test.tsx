@@ -1449,8 +1449,8 @@ describe("a cleanup section", () => {
     },
   );
 
-  // Guards: a sender that was never unsubscribed reported as something Undo failed to put back.
-  it("says the emails are back when the only thing left to undo is a failed unsubscribe", async () => {
+  // Guards: a failed unsubscribe on the screen covering a move that Undo could not put back.
+  it("keeps Undo when a move was not put back beside a failed unsubscribe", async () => {
     const user = userEvent.setup();
     setup("/type/newsletter", {
       "cleanup.apply": ({ kind, messageIds = [] }) =>
@@ -1469,8 +1469,8 @@ describe("a cleanup section", () => {
     });
     await user.click(await readyButton("Unsubscribe and archive 20 emails"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
-    expect(await screen.findByText(/^Undone:/u)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(await screen.findByText(/^I couldn’t undo all of it/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
   });
 
   // Guards: focus falling to the page body after a confirmed move or its Undo, so a keyboard user starts over.
