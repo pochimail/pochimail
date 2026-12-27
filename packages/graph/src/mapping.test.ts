@@ -1,0 +1,41 @@
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
+import { describe, expect, it } from "vitest";
+import { toIncoming } from "./mapping.ts";
+
+const identity = { workspaceId: "wsp_1" as WorkspaceId, accountId: "acc_1" as AccountId };
+const message = {
+  id: "AAkAL-invented=",
+  conversationId: "AAQk-invented=",
+  receivedDateTime: "2026-01-02T03:04:05Z",
+  isRead: false,
+  from: { emailAddress: { name: "News", address: "News@Example.com" } },
+  toRecipients: [{ emailAddress: { address: "owner@example.com" } }, { emailAddress: null }],
+  internetMessageHeaders: [{ name: "list-unsubscribe", value: "<mailto:off@example.com>" }],
+};
+
+describe("Graph message mapping", () => {
+  // Guards: a subject or name stored (ADR 0014), or a mail-only unsubscribe offered as one click.
+  it("keeps only the minimal record", () => {
+    expect(toIncoming(message, identity)).toEqual({
+      schemaVersion: 1,
+      id: "AAkAL-invented=",
+      ...identity,
+      threadId: "AAQk-invented=",
+      from: "news@example.com",
+      to: ["owner@example.com"],
+      subject: "",
+      snippet: "",
+      receivedAt: "2026-01-02T03:04:05.000Z",
+      hasListUnsubscribe: true,
+      hasOneClickUnsubscribe: false,
+      opened: false,
+      topicIds: [],
+    });
+  });
+
+  // Guards: a broken date or a missing sender stored as a message.
+  it("refuses a message it cannot date or attribute", () => {
+    expect(toIncoming({ ...message, receivedDateTime: "soon" }, identity)).toBeNull();
+    expect(toIncoming({ ...message, from: null }, identity)).toBeNull();
+  });
+});

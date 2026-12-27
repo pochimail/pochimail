@@ -1,4 +1,4 @@
 {
-  "extends": "@pochimail/tsconfig/base.json",
+  "extends": "@pochimail/tsconfig/node-library.json",
   "include": ["src", "*.config.ts"]
 }

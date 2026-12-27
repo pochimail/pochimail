@@ -1,0 +1,54 @@
+import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
+import { createGraphProvider, type GraphProvider } from "@pochimail/graph/provider";
+import { ok } from "@pochimail/kernel/result";
+import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHttpClient } from "@pochimail/net/egress/http-client";
+import { createRateLimitedClient } from "@pochimail/net/egress/rate-limit";
+import { createFakeClock } from "../fake-clock.ts";
+import { ACCOUNT_1, WS_A } from "../fixtures.ts";
+import { createFakeGraphServer, type FakeGraphMessage } from "./fake-graph-server.ts";
+
+const fixedTokens = (): OAuthTokenSource => {
+  const at = { token: "access-1", expiresAt: "2099-01-01T00:00:00.000Z", scopes: [] as string[] };
+  return {
+    token: async () => ok(at),
+    refresh: async () => ok({ ...at, token: "access-2" }),
+  };
+};
+
+export function createGraphHarness(
+  options: {
+    pageSize?: number;
+    folderPageSize?: number;
+    tokens?: OAuthTokenSource;
+    onSkipped?: (count: number) => void;
+  } = {},
+) {
+  const { pageSize, folderPageSize, tokens = fixedTokens(), onSkipped } = options;
+  const server = createFakeGraphServer(folderPageSize === undefined ? {} : { folderPageSize });
+  const clock = createFakeClock();
+  const http = createRateLimitedClient({
+    inner: createHttpClient({ allowlist: egressPolicy.create(), fetch: server.fetch }),
+    clock,
+    random: () => 0,
+    sleep: async () => true,
+  });
+  const provider: GraphProvider = createGraphProvider({
+    workspaceId: WS_A,
+    accountId: ACCOUNT_1,
+    http,
+    tokens,
+    sync: {
+      ...(pageSize === undefined ? {} : { pageSize }),
+      ...(onSkipped === undefined ? {} : { onSkipped }),
+    },
+  });
+  return {
+    server,
+    provider,
+    clock,
+    deliver: (...messages: FakeGraphMessage[]) => {
+      for (const m of messages) server.add(m);
+    },
+  };
+}
