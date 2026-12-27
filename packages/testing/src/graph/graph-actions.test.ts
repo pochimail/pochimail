@@ -80,9 +80,12 @@ describe("Graph actions", () => {
   });
 
   // Guards: undo removing a category the person had set, or dropping their other categories.
-  it("restores the previous categories on undo", async () => {
+  it.each([
+    ["one message", ["Work"], "undone"],
+    ["every message", ["Work", "News"], "already-undone"],
+  ])("restores the previous categories on undo when %s had it", async (_, before, status) => {
     const h = mailbox(2);
-    h.server.setCategories("m1", ["Work"]);
+    h.server.setCategories("m1", before);
     h.server.setCategories("m2", ["News"]);
     let n = 0;
     const deps = {
@@ -107,13 +110,14 @@ describe("Graph actions", () => {
     };
     await new ApplyAction(deps).execute({ items: [{ action, authorization }] }, live());
     expect(h.server.categoriesOf("m1")).toEqual(["Work", "News"]);
-    unwrap(
+    const report = unwrap(
       await new UndoAction(deps).execute(
         { workspaceId: action.workspaceId, actionId: action.id },
         live(),
       ),
     );
-    expect(h.server.categoriesOf("m1")).toEqual(["Work"]);
+    expect(report.outcomes.map((o) => o.status)).toEqual([status]);
+    expect(h.server.categoriesOf("m1")).toEqual(before);
     expect(h.server.categoriesOf("m2")).toEqual(["News"]);
   });
 

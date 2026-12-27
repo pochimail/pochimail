@@ -1,7 +1,7 @@
 import { Cancelled, type DomainError, InvalidStateError } from "@pochimail/kernel/errors";
 import type { Result } from "@pochimail/kernel/result";
 import type { ActionLogId } from "../ids.ts";
-import { type ActionLog, type Command, inverseOf } from "../model/action.ts";
+import { type ActionLog, type Command, canChangeNothing, inverseOf } from "../model/action.ts";
 import {
   type AppliedCommand,
   type MailProviderError,
@@ -52,7 +52,9 @@ export const reversibility = (command: Command) =>
 const appliedFields = ({ command, inverse }: AppliedCommand) => ({
   command,
   ...reversibility(command),
-  ...(command.kind === "unsubscribe" || inverse === null ? {} : { inverse }),
+  ...(command.kind === "unsubscribe" || (inverse === null && !canChangeNothing(command))
+    ? {}
+    : { inverse }),
 });
 
 async function settleFailure(

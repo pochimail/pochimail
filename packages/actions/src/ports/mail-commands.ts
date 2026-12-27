@@ -52,7 +52,7 @@ const appliedTo = (command: Command, messageIds: MessageId[]): AppliedCommand =>
 
 /**
  * Runs commands in order for an adapter. `run` adds to `done` the messages it changed; if it
- * reports success without adding any, the whole command counts as applied.
+ * reports success without adding any, nothing changed and there is no inverse.
  */
 export async function applyEach(
   commands: readonly Command[],
@@ -66,7 +66,7 @@ export async function applyEach(
       const soFar = done.length === 0 ? applied : [...applied, appliedTo(command, done)];
       return err(soFar.length > 0 ? new PartiallyApplied(result.error, soFar) : result.error);
     }
-    applied.push(appliedTo(command, done.length > 0 ? done : command.messageIds));
+    applied.push(done.length > 0 ? appliedTo(command, done) : { command, inverse: null });
   }
   return ok(applied);
 }

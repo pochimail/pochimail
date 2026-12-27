@@ -15,7 +15,7 @@ export function stillChanged(entries: readonly ActionLog[]): StillChanged[] {
       .flatMap((e) => e.command.messageIds.map((id) => emailOf(e.actionId, id))),
   );
   return entries
-    .filter((entry) => entry.outcome === "applied")
+    .filter((e) => e.outcome === "applied" && (e.irreversible || e.inverse !== null))
     .map((entry) => ({
       entry,
       messageIds: entry.command.messageIds.filter(

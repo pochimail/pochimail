@@ -85,7 +85,7 @@ export class GraphBatch {
       const waitMs = round.waitMs || 1000 * 2 ** (attempt - 1);
       if (attempt === MAX_ATTEMPTS || waitMs > MAX_WAIT_MS)
         return new RateLimited({ retryAfterMs: waitMs });
-      if (!(await this.sleep(waitMs, signal as AbortSignal))) return new Cancelled();
+      if (!(await this.sleep(waitMs, signal))) return new Cancelled();
     }
   }
 

@@ -1,4 +1,5 @@
 import type { Clock } from "@pochimail/kernel/clock";
+import type { CancelSignal } from "@pochimail/kernel/common";
 import { RateLimited } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import type { ProviderKind } from "@pochimail/kernel/provider-kind";
@@ -34,7 +35,7 @@ const PROVIDER_DISPLAY_NAMES: Readonly<Record<ProviderKind, string>> = {
   graph: "Microsoft",
 };
 
-export type Sleep = (ms: number, signal?: AbortSignal) => Promise<boolean>;
+export type Sleep = (ms: number, signal?: CancelSignal) => Promise<boolean>;
 
 export const systemSleep: Sleep = (ms, signal) =>
   new Promise<boolean>((resolve) => {
