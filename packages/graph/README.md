@@ -5,7 +5,9 @@ Adapter package.
 Outlook and Microsoft 365 through Microsoft Graph, shipping in v1.2 (v1 is Gmail only), behind the accounts, mailbox, actions and documents ports.
 
 ## Owns
-- Delta sync, header fetch, categories, archive folder, Deleted Items and restore, attachments, unsubscribe headers.
+- Today: delta sync of every folder except junk, Deleted Items, drafts and the outbox (one delta link per folder), live reads by id (body, sender name and domain) and the mailbox address. Sign-in (OAuth PKCE) lives in `net`.
+- Graph returns all internet headers or none, so sync asks for them all and reads only the unsubscribe ones.
+- Later: categories, archive folder, Deleted Items and restore, attachments, sending unsubscribes.
 
 ## May import
 Domain packages (port types), `net`, `kernel`, `logger`, `zod`.

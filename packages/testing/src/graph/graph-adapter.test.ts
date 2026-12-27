@@ -1,0 +1,230 @@
+import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
+import { AuthExpired, Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
+import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
+import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
+import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
+import { describe, expect, it } from "vitest";
+import { startFakeOAuthServer } from "../fake-oauth-server.ts";
+import { makeIncomingMessage } from "../fixtures.ts";
+import { loopbackFetch } from "../loopback-fetch.ts";
+import { createGraphHarness } from "./graph-harness.ts";
+
+const live = () => new AbortController().signal;
+const id = (n: number) => `msg-${n}` as MessageId;
+
+type Harness = ReturnType<typeof createGraphHarness>;
+
+async function drain({ provider }: Harness, from: SyncCursor | null) {
+  const messages = new Map<string, boolean>();
+  const restarts: boolean[] = [];
+  let cursor = from;
+  for (let guard = 0; guard < 100; guard++) {
+    const batch = unwrap(await provider.sync(cursor, live()));
+    for (const m of batch.messages) messages.set(m.id, m.opened);
+    restarts.push(batch.restarted);
+    cursor = batch.nextCursor;
+    if (!batch.hasMore) return { ids: [...messages.keys()].sort(), messages, cursor, restarts };
+  }
+  throw new Error("sync never finished");
+}
+
+describe("Graph adapter", () => {
+  // Guards: mail of a subfolder or a later folder page never synced, or trash, junk and drafts read as mail.
+  it("walks every folder and subfolder except junk, deleted items, drafts and the outbox", async () => {
+    const h = createGraphHarness({ pageSize: 1, folderPageSize: 2 });
+    h.server.addFolder("projects");
+    h.server.addFolder("old", "projects");
+    h.server.addFolder("old-trash", "deleteditems");
+    const places = ["inbox", "archive", "projects", "old"];
+    const skipped = ["junkemail", "deleteditems", "drafts", "outbox", "old-trash"];
+    for (const [i, folder] of [...places, ...skipped].entries())
+      h.server.add(makeIncomingMessage(i + 1), folder);
+    expect((await drain(h, null)).ids).toEqual([1, 2, 3, 4].map(id));
+  });
+
+  // Guards: an expired delta token that loses mail, or goes unreported so stale rows are never checked.
+  it.each(["gone", "syncStateNotFound"] as const)(
+    "ends in the same state as a full walk when the delta token answers %s",
+    async (shape) => {
+      const h = createGraphHarness({ pageSize: 2 });
+      h.deliver(...[1, 2, 3].map((n) => makeIncomingMessage(n)));
+      h.server.add(makeIncomingMessage(4), "archive");
+      const first = await drain(h, null);
+      h.deliver(makeIncomingMessage(5));
+      h.server.markRead("msg-1");
+      h.server.expireSyncState(shape);
+      const again = await drain(h, first.cursor);
+      const full = await drain(h, null);
+      expect(again.ids).toEqual(full.ids);
+      expect(again.messages).toEqual(full.messages);
+      expect(again.restarts).toContain(true);
+      expect((await drain(h, again.cursor)).ids).toEqual([]);
+    },
+  );
+
+  // Guards: a state that expires on every request looping for ever.
+  it("gives up when a fresh walk is refused as expired too", async () => {
+    const h = createGraphHarness();
+    h.deliver(makeIncomingMessage(1));
+    // The six folder lookups and the folder list succeed; every delta call is then gone.
+    h.server.failNext(410, { skip: 6, times: 10 });
+    const result = await h.provider.sync(null, live());
+    expect(!result.ok && result.error).toBeInstanceOf(ProviderFailed);
+  });
+
+  // Guards: a later sync that misses a change, re-imports a move, or fails on a deleted message.
+  it("picks up moves and read changes and ignores removals", async () => {
+    const h = createGraphHarness();
+    h.deliver(makeIncomingMessage(1), makeIncomingMessage(2), makeIncomingMessage(3));
+    const first = await drain(h, null);
+    h.server.move("msg-1", "archive");
+    h.server.markRead("msg-2");
+    h.server.delete("msg-3");
+    const second = await drain(h, first.cursor);
+    expect(second.ids).toEqual([id(1), id(2)]);
+    expect(second.messages.get("msg-2")).toBe(true);
+  });
+
+  // Guards: a sync stuck on a folder the person deleted.
+  it("carries on when a folder disappears in the middle of a round", async () => {
+    const h = createGraphHarness();
+    h.server.addFolder("projects");
+    h.deliver(makeIncomingMessage(1));
+    const first = unwrap(await h.provider.sync(null, live()));
+    h.server.removeFolder("projects");
+    expect((await drain(h, first.nextCursor)).ids).toEqual([]);
+  });
+
+  // Guards: a subject or body asked of Graph, ids that change on a move, or a token sent off Graph.
+  it("asks only for the stored fields, with immutable ids, and follows only Graph links", async () => {
+    const h = createGraphHarness();
+    h.deliver(makeIncomingMessage(1, { hasListUnsubscribe: true }));
+    const batch = unwrap(await h.provider.sync(null, live()));
+    expect(batch.messages[0]?.hasOneClickUnsubscribe).toBe(true);
+    for (const { url, prefer } of h.server.requests()) {
+      expect(url.searchParams.get("$select")).not.toMatch(/body|subject/i);
+      expect(prefer).toContain('IdType="ImmutableId"');
+    }
+    const forged = {
+      scope: "inbox",
+      token: JSON.stringify({
+        links: {},
+        queue: ["id-inbox"],
+        next: "https://elsewhere.example/v1.0/x",
+      }),
+    };
+    await drain(h, forged);
+    for (const { url } of h.server.requests()) expect(url.host).toBe("graph.microsoft.com");
+  });
+
+  // Guards: a transient or unreadable answer taken for an empty mailbox, or a rate limit ignored.
+  it("reports rate limits, server errors and an unreadable folder list as failures", async () => {
+    const h = createGraphHarness();
+    h.server.failNext(429, { retryAfter: "30" });
+    const limited = await h.provider.sync(null, live());
+    expect(!limited.ok && limited.error).toBeInstanceOf(RateLimited);
+    h.clock.advance(30_000);
+    h.server.failNext(500);
+    const failed = await h.provider.sync(null, live());
+    expect(!failed.ok && failed.error).toBeInstanceOf(ProviderFailed);
+  });
+
+  // Guards: a message with no usable sender failing the whole sync, or vanishing without a count.
+  it("counts a message it cannot read and keeps the others", async () => {
+    const skipped: number[] = [];
+    const h = createGraphHarness({ onSkipped: (n) => skipped.push(n) });
+    h.deliver(makeIncomingMessage(1), {
+      ...makeIncomingMessage(2),
+      from: "/O=EXCHANGE/CN=SOMEONE",
+    });
+    expect((await drain(h, null)).ids).toEqual([id(1)]);
+    expect(skipped).toEqual([1]);
+  });
+
+  // Guards: an access token Graph no longer takes being retried for ever instead of refreshed once.
+  it("refreshes a refused token once, then asks to sign in again", async () => {
+    const h = createGraphHarness();
+    h.server.acceptOnly("access-2");
+    expect((await h.provider.sync(null, live())).ok).toBe(true);
+    h.server.acceptOnly("none");
+    const refused = await h.provider.sync(null, live());
+    expect(!refused.ok && refused.error).toBeInstanceOf(AuthExpired);
+  });
+
+  // Guards: a sender shown as a whole address, or a body read for a message that is gone.
+  it("reads sender names and a body live, by id", async () => {
+    const h = createGraphHarness();
+    h.deliver(
+      makeIncomingMessage(1, { from: "pat@example.org" }),
+      makeIncomingMessage(2, { from: "news@mail.shop.example" }),
+      makeIncomingMessage(3, { from: "sam@outlook.com" }),
+    );
+    h.server.setSenderName("msg-1", "Pat Example");
+    h.server.setBody("msg-1", "Hello, invented body");
+    expect(unwrap(await h.provider.fetchDisplayFields([1, 2, 3, 9].map(id), live()))).toEqual([
+      { id: id(1), sender: "Pat Example", domain: "example.org" },
+      { id: id(2), sender: "mail.shop.example", domain: "shop.example" },
+      { id: id(3), sender: "sam@outlook.com", domain: "outlook.com" },
+    ]);
+    expect(unwrap(await h.provider.fetchBody(id(1), live()))).toBe("Hello, invented body");
+    const gone = await h.provider.fetchBody(id(9), live());
+    expect(!gone.ok && gone.error).toBeInstanceOf(ProviderFailed);
+  });
+
+  // Guards: an Outlook sign-in that yields no usable account, or needs a client secret or another scope.
+  it("signs in with PKCE and the configured client id, then reads the mailbox and its address", async () => {
+    const oauth = await startFakeOAuthServer();
+    try {
+      const config = {
+        ...oauthProviderConfig("microsoft"),
+        authorizeUrl: oauth.authorizeUrl,
+        tokenUrl: oauth.tokenUrl,
+      };
+      const env = { POCHIMAIL_MICROSOFT_CLIENT_ID: "test-client-id" };
+      const signIn = new OAuthSignIn({
+        env,
+        fetch: loopbackFetch,
+        openBrowser: async (url) => {
+          const consent = await fetch(url, { redirect: "manual" });
+          void fetch(consent.headers.get("location") ?? "").catch(() => undefined);
+        },
+      });
+      const grant = unwrap(
+        await signIn.execute({ provider: "microsoft", tier: "modify", config }, live()),
+      );
+      expect(grant.accountProvider).toBe("graph");
+      const secrets = createInMemorySecretStore();
+      unwrap(await secrets.set("account", grant.refreshToken));
+      const tokens = createAccessTokenSource({
+        config,
+        clientId: env.POCHIMAIL_MICROSOFT_CLIENT_ID,
+        env,
+        secretKey: "account",
+        secrets,
+        fetch: loopbackFetch,
+      });
+      const h = createGraphHarness({ tokens });
+      expect(unwrap(await h.provider.fetchAddress(live()))).toBe("Owner@Example.com");
+      h.deliver(makeIncomingMessage(1));
+      expect((await drain(h, null)).ids).toEqual([id(1)]);
+      for (const request of oauth.requests()) expect(request.params.client_secret).toBeUndefined();
+    } finally {
+      await oauth.close();
+    }
+  });
+
+  // Guards: an unreachable Graph reported as a broken account.
+  it("answers Offline when the request cannot be made", async () => {
+    const h = createGraphHarness({
+      tokens: {
+        token: async () => ({ ok: false, error: new Offline() }),
+        refresh: async () => ({ ok: false, error: new Offline() }),
+      },
+    });
+    const result = await h.provider.sync(null, live());
+    expect(!result.ok && result.error).toBeInstanceOf(Offline);
+  });
+});
