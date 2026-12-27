@@ -3,5 +3,18 @@
   "0002_mail_repositories.sql": "5dfbb1ba5db6d2c47f82a63b077bf04e549d1d6a017fa0d0b1217d6a2cd30d09",
   "0003_account_granted_scopes.sql": "7ee0648d26f87d6e34f3f2957d493a7707334a7846eb8fcf2576a16b7db61868",
   "0004_message_size.sql": "c1fb5e0558d16856291176be1de5d65af919772a9e7ed1994a08c9249122b34d",
-  "0005_overview_figures.sql": "7df4ec6c82b8d83ad94fbecf557d38493409482be48ab88312b4d99c62302c92"
+  "0005_overview_figures.sql": "7df4ec6c82b8d83ad94fbecf557d38493409482be48ab88312b4d99c62302c92",
+  "0006_reports_only.sql": "f2c9dfef590d282b515deb09a04450a02c491bde2355a5b0cd7d378f9f2e70ba",
+  "0007_settings.sql": "676bfa0afcf63b1ec486e91f65df65c3944d13bf1263bed43f0f7732324553e5",
+  "0008_email_types.sql": "c5305c9a149bd82ad0be23a089de3303e4cab233aeae232353d977500e85855b",
+  "0009_saved_documents.sql": "c1c00d51f88d0014a1a0c21e2694fcb45a9c53b75c7b5a98c94a07205de2c7ed",
+  "0010_learned_rules.sql": "0640bfe7ea32085621b9bd765faff200b4cb1ec839b7427a465544da8daa93d4",
+  "0011_sender_indexes.sql": "37bf3fd142cf93f2eabb981780476fba60c1f3cbaaa0e7d602701bdb5ef621f7",
+  "0012_sender_domains.sql": "c12570a36dc4ad2986d9edfd5f563d55403b9594938df642f885a0895d5ee7fc",
+  "0013_attachments.sql": "0489d116140293c66cf496aee40109948c6237d5c77af1f6b8cdb0199a2cdf66",
+  "0014_message_trashed.sql": "55710d89beab64d76655bd8b3d6b60fe9cc25a7d9938aebed4bf8cd746d46e76",
+  "0015_attachment_document_kind.sql": "3ac84bb9e3089da078e39118aa82233d048a4d845c6f69928d70f7469f1db14e",
+  "0016_attachment_hidden.sql": "bba8baab8e092b9bd5fe1caa936e340e69419ae0b26bd2cd1e435eb9e8d2f23c",
+  "0017_one_click_unsubscribe.sql": "b5fa7fcd0a78bf8046bbc50638bb2c85fe547d27b573bbaa0592bc481ad5b1f5",
+  "0018_unsent_action.sql": "b26453c2424e82163e437d173f7b3f8f782b15f59f9c6f8ba2a88560bb9d36f5"
 }
