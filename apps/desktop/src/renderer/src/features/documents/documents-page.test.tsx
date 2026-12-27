@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { withFolder } from "@pochimail/documents/model/folders";
-import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
@@ -10,8 +10,6 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
-
-configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();
