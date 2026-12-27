@@ -29,6 +29,7 @@ export type PochiLine =
   | { readonly kind: "sorting"; readonly emails: number }
   | { readonly kind: "reading"; readonly read: number; readonly found: number }
   | { readonly kind: "checking" }
+  | { readonly kind: "queued" }
   | { readonly kind: "quiet" };
 
 export type Today = {
@@ -61,6 +62,7 @@ export const todayPlan = (
   context: {
     readonly returning: boolean;
     readonly scanning: boolean;
+    readonly queued?: boolean;
     readonly read: number;
     readonly unsorted: number;
   },
@@ -68,7 +70,9 @@ export const todayPlan = (
   const all = planItems(data, moves);
   if (context.scanning && (context.unsorted > 0 || !context.returning))
     return {
-      line: { kind: "reading", read: context.read, found: all.length },
+      line: context.queued
+        ? { kind: "queued" }
+        : { kind: "reading", read: context.read, found: all.length },
       lead: undefined,
       items: all,
     };

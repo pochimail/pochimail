@@ -181,8 +181,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
       },
       "scan.start": async ({ accountId }) => {
         const id = unwrapOrThrow(AccountId(accountId));
-        await deps.syncs.settled(id);
-        return unwrapOrThrow(await deps.scans.start(id));
+        return unwrapOrThrow(await deps.scans.start(id, { after: deps.syncs.settled(id) }));
       },
       "scan.pause": ({ jobId }) => {
         unwrapOrThrow(deps.scans.pause(jobId));
