@@ -446,4 +446,23 @@ describe("adaptive polling errors", () => {
     await scheduler.advance(FOCUSED_POLL_MS);
     expect(runs).toBe(2);
   });
+
+  it("runs once more when triggered during a run", async () => {
+    // Guards: mail pushed during a sync waiting for the next poll.
+    const { polling } = harness({ activity: "hidden", hiddenMs: null });
+    const blocked = blockedTask();
+    let runs = 0;
+    polling.watch("acc-1", async () => {
+      runs++;
+      if (runs === 1) await blocked.gate;
+      else blocked.finished();
+    });
+    polling.trigger("acc-1");
+    polling.trigger("acc-1");
+    polling.trigger("acc-1");
+    expect(runs).toBe(1);
+    blocked.release();
+    await blocked.done;
+    expect(runs).toBe(2);
+  });
 });

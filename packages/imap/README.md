@@ -7,6 +7,7 @@ Generic IMAP (v1.2, not wired into the app), behind the mailbox and actions port
 ## Owns
 - INBOX sync, newest first: the cursor holds `UIDVALIDITY`, `HIGHESTMODSEQ` with CONDSTORE, else the next UID. Without CONDSTORE, a message read later stays unread here.
 - Ids are a hash of `Message-ID`, so lookups scan envelopes, newest first; bodies are read live.
+- `watch` holds one IDLE on INBOX and only says "changed".
 - Commands only move or tag. Servers without MOVE or UIDPLUS are refused.
 - Without keywords, labels are `Pochimail/` folders, once allowed.
 - `trash` inverses hold origins as `archive` or a folder hash, never a name.

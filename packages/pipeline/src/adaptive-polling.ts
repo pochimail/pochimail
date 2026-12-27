@@ -31,12 +31,14 @@ interface AdaptivePolling {
 interface Watch {
   readonly task: (signal: CancelSignal) => Promise<void>;
   running: boolean;
+  /** Triggered while running: run once more. */
+  again: boolean;
   stopped: boolean;
   stopTimer: Unsubscribe | null;
   abort: (() => void) | null;
 }
 
-const isPaused = (state: PowerState): boolean =>
+export const isPaused = (state: PowerState): boolean =>
   state.asleep || !state.online || state.batterySaver;
 
 function reportSafely(onError: AdaptivePollingDeps["onError"], error: unknown): void {
@@ -68,8 +70,16 @@ export function createAdaptivePolling(deps: AdaptivePollingDeps): AdaptivePollin
     } finally {
       watch.running = false;
       watch.abort = null;
-      if (!watch.stopped && !disposed) schedule(watch);
+      settle(watch);
     }
+  };
+
+  const settle = (watch: Watch): void => {
+    if (watch.stopped || disposed) return;
+    if (watch.again) {
+      watch.again = false;
+      void run(watch);
+    } else schedule(watch);
   };
 
   const schedule = (watch: Watch): void => {
@@ -86,6 +96,7 @@ export function createAdaptivePolling(deps: AdaptivePollingDeps): AdaptivePollin
   const cancel = (watch: Watch): void => {
     watch.stopTimer?.();
     watch.stopTimer = null;
+    watch.again = false;
     watch.abort?.();
   };
 
@@ -120,7 +131,14 @@ export function createAdaptivePolling(deps: AdaptivePollingDeps): AdaptivePollin
         previous.stopped = true;
         watches.delete(key);
       }
-      const watch: Watch = { task, running: false, stopped: false, stopTimer: null, abort: null };
+      const watch: Watch = {
+        task,
+        running: false,
+        again: false,
+        stopped: false,
+        stopTimer: null,
+        abort: null,
+      };
       watches.set(key, watch);
       schedule(watch);
       return () => {
@@ -132,7 +150,9 @@ export function createAdaptivePolling(deps: AdaptivePollingDeps): AdaptivePollin
     },
     trigger(key) {
       const watch = watches.get(key);
-      if (watch) void run(watch);
+      if (!watch) return;
+      if (watch.running) watch.again = true;
+      else void run(watch);
     },
     dispose() {
       if (disposed) return;
