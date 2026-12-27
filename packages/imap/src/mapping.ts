@@ -1,0 +1,78 @@
+import { createHash } from "node:crypto";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
+import { MessageId, ThreadId } from "@pochimail/kernel/ids";
+import { emailAddressSchema } from "@pochimail/kernel/schemas";
+import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
+import type { FetchMessageObject } from "@pochimail/net/egress/imap-connection";
+import { offersOneClick } from "@pochimail/net/egress/one-click-unsubscribe";
+
+export interface Identity {
+  readonly workspaceId: WorkspaceId;
+  readonly accountId: AccountId;
+}
+
+export const SYNC_HEADERS = ["List-Unsubscribe", "List-Unsubscribe-Post", "References"];
+
+/** A Message-ID may hold a domain or an address, so only its hash is ever kept. */
+export const imapId = (key: string): string =>
+  `imap_${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
+
+/** Stable when UIDVALIDITY changes, unlike the UID. */
+export const messageIdOf = (message: FetchMessageObject): string =>
+  imapId(
+    message.envelope?.messageId?.trim() ||
+      JSON.stringify([message.internalDate, message.size, message.envelope?.from]),
+  );
+
+function headers(raw: Buffer | undefined): Map<string, string> {
+  const lines = (raw?.toString("utf8") ?? "").replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/);
+  return new Map(
+    lines.flatMap((line) => {
+      const colon = line.indexOf(":");
+      if (colon < 1) return [];
+      return [[line.slice(0, colon).toLowerCase(), line.slice(colon + 1).trim()] as const];
+    }),
+  );
+}
+
+const addresses = (list: readonly { address?: string | undefined }[] | undefined): string[] =>
+  (list ?? [])
+    .map((entry) => entry.address?.toLowerCase() ?? "")
+    .filter((address) => emailAddressSchema.safeParse(address).success);
+
+export function toIncoming(
+  message: FetchMessageObject,
+  identity: Identity,
+): IncomingMessage | null {
+  const found = headers(message.headers);
+  const root =
+    found.get("references")?.match(/<[^<>]*>/)?.[0] ?? message.envelope?.inReplyTo?.trim();
+  const id = MessageId(messageIdOf(message));
+  const threadId = ThreadId(root ? imapId(root) : messageIdOf(message));
+  const receivedAt = new Date(message.internalDate ?? Number.NaN);
+  const unsubscribe = found.get("list-unsubscribe");
+  if (!id.ok || !threadId.ok || Number.isNaN(receivedAt.getTime())) return null;
+  const parsed = incomingMessageSchema.safeParse({
+    schemaVersion: 1,
+    id: id.value,
+    workspaceId: identity.workspaceId,
+    accountId: identity.accountId,
+    threadId: threadId.value,
+    from: addresses(message.envelope?.from)[0],
+    to: addresses(message.envelope?.to),
+    subject: "",
+    snippet: "",
+    receivedAt: receivedAt.toISOString(),
+    hasListUnsubscribe: unsubscribe !== undefined,
+    hasOneClickUnsubscribe:
+      unsubscribe !== undefined &&
+      offersOneClick({
+        listUnsubscribe: unsubscribe,
+        listUnsubscribePost: found.get("list-unsubscribe-post"),
+      }),
+    opened: message.flags?.has("\\Seen") ?? false,
+    ...(message.size === undefined ? {} : { size: message.size }),
+    topicIds: [],
+  });
+  return parsed.success ? parsed.data : null;
+}

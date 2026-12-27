@@ -14,4 +14,4 @@ Domain packages (types), `kernel`, `zod`, test runtimes.
 ## Must not contain
 - Production code paths: if shipped code needs something here, it is in the wrong package.
 - Real mail, addresses or secrets (use the mock dataset).
-- Harnesses for providers or features that are not in v1 scope.
+- Harnesses for providers or features nobody is building yet.

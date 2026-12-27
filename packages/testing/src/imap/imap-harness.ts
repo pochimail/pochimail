@@ -1,0 +1,69 @@
+import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
+import { imapId } from "@pochimail/imap/mapping";
+import {
+  createImapProvider,
+  type ImapProvider,
+  type ImapProviderDeps,
+} from "@pochimail/imap/provider";
+import type { MessageId, ThreadId } from "@pochimail/kernel/ids";
+import { ok, unwrap } from "@pochimail/kernel/result";
+import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
+import { ACCOUNT_1, WS_A } from "../fixtures.ts";
+import {
+  FAKE_IMAP_PASSWORD,
+  FAKE_IMAP_USER,
+  type FakeImapOptions,
+  startFakeImapServer,
+} from "./fake-imap-server.ts";
+
+export const live = () => new AbortController().signal;
+
+export async function createImapHarness(
+  options: FakeImapOptions & { pageSize?: number; password?: string } = {},
+) {
+  const server = await startFakeImapServer(options);
+  const secrets = createInMemorySecretStore();
+  unwrap(await secrets.set("imap-password", options.password ?? FAKE_IMAP_PASSWORD));
+  const deps: ImapProviderDeps = {
+    workspaceId: WS_A,
+    accountId: ACCOUNT_1,
+    endpoint: server.endpoint,
+    user: FAKE_IMAP_USER,
+    auth: { kind: "password", secrets, key: "imap-password" },
+    ...(options.pageSize === undefined ? {} : { sync: { pageSize: options.pageSize } }),
+  };
+  return { server, deps };
+}
+
+export async function connectImap(deps: ImapProviderDeps): Promise<ImapProvider> {
+  return unwrap(await createImapProvider(deps, live()));
+}
+
+/** Gives synced mail the ids and owners the contract suites delivered it with. */
+export function asDelivered(provider: ImapProvider) {
+  const byImapId = new Map<string, string>();
+  const owners = new Map<string, Pick<IncomingMessage, "workspaceId" | "accountId">>();
+  const translated: MailProvider = {
+    ...provider,
+    sync: async (cursor, signal) => {
+      const batch = await provider.sync(cursor, signal);
+      if (!batch.ok) return batch;
+      return ok({
+        ...batch.value,
+        messages: batch.value.messages.map((m) => {
+          const id = (byImapId.get(m.id) ?? m.id) as MessageId;
+          const threadId = (byImapId.get(m.threadId) ?? m.threadId) as ThreadId;
+          return { ...m, ...owners.get(id), id, threadId };
+        }),
+      });
+    },
+  };
+  const remember = (message: IncomingMessage) => {
+    byImapId.set(imapId(`<${message.id}>`), message.id);
+    byImapId.set(imapId(`<${message.threadId}>`), message.threadId);
+    const { workspaceId, accountId } = message;
+    owners.set(message.id, { workspaceId, accountId });
+  };
+  return { provider: translated, remember };
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@pochimail/imap",
+  "private": true,
+  "version": "0.0.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./mapping": "./src/mapping.ts",
+    "./provider": "./src/provider.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "knip": "knip",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pochimail/accounts": "workspace:*",
+    "@pochimail/actions": "workspace:*",
+    "@pochimail/kernel": "workspace:*",
+    "@pochimail/mailbox": "workspace:*",
+    "@pochimail/net": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@pochimail/tsconfig": "workspace:*",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

@@ -7,8 +7,9 @@
   "exports": {
     "./egress/allowlist": "./src/egress/allowlist.ts",
     "./egress/http-client": "./src/egress/http-client.ts",
-    "./egress/one-click-unsubscribe": "./src/egress/one-click-unsubscribe.ts",
+    "./egress/imap-connection": "./src/egress/imap-connection.ts",
     "./egress/model-download": "./src/egress/model-download.ts",
+    "./egress/one-click-unsubscribe": "./src/egress/one-click-unsubscribe.ts",
     "./egress/rate-limit": "./src/egress/rate-limit.ts",
     "./egress/version-file": "./src/egress/version-file.ts",
     "./oauth/errors": "./src/oauth/errors.ts",
@@ -30,6 +31,7 @@
     "@pochimail/kernel": "workspace:*",
     "@pochimail/logger": "workspace:*",
     "@pochimail/pipeline": "workspace:*",
+    "imapflow": "2.15.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

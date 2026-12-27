@@ -46,6 +46,7 @@ describe("workspace rules (ADR 0001)", () => {
         "@pochimail/desktop",
         "@pochimail/gmail",
         "@pochimail/graph",
+        "@pochimail/imap",
         "@pochimail/kernel",
         "@pochimail/logger",
         "@pochimail/mailbox",
