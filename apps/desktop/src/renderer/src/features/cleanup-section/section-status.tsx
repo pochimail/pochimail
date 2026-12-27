@@ -46,7 +46,7 @@ function DoneSentence({
   const restored =
     undo !== undefined &&
     undo.failed === 0 &&
-    undo.notApplied === 0 &&
+    undo.notApplied <= outcome.notUnsubscribed &&
     undo.irreversible <= outcome.finalUnsubscribes;
   const counts = { moved: outcome.moved, unsubscribed: outcome.unsubscribed };
   const left = [
