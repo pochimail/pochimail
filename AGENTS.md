@@ -34,6 +34,7 @@ A package passes its own tests alone: `pnpm --filter @pochimail/<name> test`.
 14. Delete means move to the provider's Trash, after the user approves (ADR 0012). Autopilot never deletes.
 15. Every action is logged and undoable, except unsubscribe, which the UI states first.
 16. Never store or log email content, names, addresses, attachment names, unsubscribe URLs or tokens (ADR 0014). No real email or secrets anywhere in the repository. No personal names in code, docs, commits or PRs: say "the maintainer".
+16a. Released data stays readable: a change must still load the database, settings and queued payloads of every release ([packages/db](packages/db/README.md#released-schemas)).
 
 ## Docs
 17. Only the documents allowed in `packages/ci/src/quality-rules.ts` may exist, within their word budget. Decisions go in an ADR of at most 400 words.

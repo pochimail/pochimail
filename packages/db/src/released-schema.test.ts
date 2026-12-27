@@ -7,7 +7,10 @@ import { openStorage } from "./open-storage.ts";
 import type { Storage } from "./shared/storage.ts";
 import { freshPath, open } from "./test-support/storage.ts";
 
-const FIXTURES = [{ version: 5, key: Buffer.alloc(32, 5) }] as const;
+const FIXTURES = [
+  { version: 5, key: Buffer.alloc(32, 5) },
+  { version: 18, key: Buffer.alloc(32, 18) },
+] as const;
 const fixtureUrl = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
 
 function dump(storage: Storage): Record<string, string[]> {
