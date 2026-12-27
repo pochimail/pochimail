@@ -24,7 +24,7 @@ Decide with [product](docs/product.md), [design](docs/design.md) and [security](
 ## Packages
 Every package is `packages/<name>` and is one of three kinds (ARCHITECTURE.md):
 - **Domain** (accounts, mailbox, classification, cleanup, actions, documents): imports only `kernel` and `zod`. Never another domain, an adapter, `pipeline` or `ui`; another domain's data arrives as ids or events. Folders: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (in-memory adapters and contract suites, exported as `./testing`, used only by tests). One use case per intention: a class with injected ports and one `execute`.
-- **Adapter** (db, net, gmail, graph, ai): implements domain ports and passes their contract suites. Never imports another adapter, except `gmail` and `graph` → `net`. No business rules. All network goes through `net`.
+- **Adapter** (db, net, gmail, graph, imap, ai): implements domain ports and passes their contract suites. Never imports another adapter, except `gmail`, `graph` and `imap` → `net`. No business rules. All network goes through `net`.
 - **Shared** (kernel, workflows, pipeline, logger, ui, testing): see each README. Domains meet only in `workflows`.
 
 A package passes its own tests alone: `pnpm --filter @pochimail/<name> test`.

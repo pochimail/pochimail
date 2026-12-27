@@ -43,12 +43,17 @@ export const declaredRuntime = (repo: string): string[] => {
   );
 };
 
+// Declared by a package, not yet imported by the app: it has no IMAP accounts.
+const NOT_WIRED = ["imapflow"];
+
 export const assertNothingMissing = (
   shipped: readonly ShippedPackage[],
   declared: readonly string[],
 ): void => {
   const names = new Set(shipped.map((entry) => entry.name));
-  const missing = declared.filter((name) => !names.has(name));
+  const wired = NOT_WIRED.filter((name) => names.has(name));
+  if (wired.length > 0) throw new Error(`Shipped, so remove from NOT_WIRED: ${wired.join(", ")}`);
+  const missing = declared.filter((name) => !names.has(name) && !NOT_WIRED.includes(name));
   if (missing.length > 0) throw new Error(`The SBOM would miss: ${missing.join(", ")}`);
 };
 

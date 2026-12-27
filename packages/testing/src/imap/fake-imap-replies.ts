@@ -1,0 +1,78 @@
+import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+
+export interface FakeImapMessage {
+  uid: number;
+  modseq: number;
+  seen: boolean;
+  readonly source: IncomingMessage;
+  readonly text?: string;
+  readonly html?: string;
+}
+
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+const internalDate = (iso: string): string => {
+  const at = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(at.getUTCDate())}-${MONTHS[at.getUTCMonth()]}-${at.getUTCFullYear()} ${two(at.getUTCHours())}:${two(at.getUTCMinutes())}:${two(at.getUTCSeconds())} +0000`;
+};
+
+const address = (value: string): string => {
+  const [local, domain] = value.split("@");
+  return `(NIL NIL "${local}" "${domain}")`;
+};
+
+const envelope = ({ source }: FakeImapMessage): string => {
+  const from = `(${address(source.from)})`;
+  const to = `(${source.to.map(address).join("")})`;
+  return `(NIL "${source.subject}" ${from} ${from} ${from} ${to} NIL NIL NIL "<${source.id}>")`;
+};
+
+const textStructure = (subtype: string, content: string): string =>
+  `("TEXT" "${subtype}" ("CHARSET" "utf-8") NIL NIL "7BIT" ${content.length} 1)`;
+
+const literal = (content: string): string => `{${Buffer.byteLength(content)}}\r\n${content}`;
+
+function section(message: FakeImapMessage, name: string): string {
+  const { source, text, html } = message;
+  if (name.startsWith("HEADER.FIELDS")) {
+    const unsubscribe = source.hasListUnsubscribe
+      ? "List-Unsubscribe: <https://lists.example.com/u>\r\n"
+      : "";
+    const oneClick = source.hasOneClickUnsubscribe
+      ? "List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n"
+      : "";
+    return `References:\r\n <${source.threadId}>\r\n${unsubscribe}${oneClick}\r\n`;
+  }
+  if (name === "HEADER") return "Content-Type: text/plain; charset=utf-8\r\n\r\n";
+  if (name.endsWith("MIME")) {
+    const subtype = name === "1.MIME" && text !== undefined ? "plain" : "html";
+    return `Content-Type: text/${subtype}; charset=utf-8\r\n\r\n`;
+  }
+  if (name === "2") return html ?? "";
+  return text ?? html ?? "";
+}
+
+function structure({ text, html }: FakeImapMessage): string {
+  if (text !== undefined && html !== undefined)
+    return `(${textStructure("PLAIN", text)}${textStructure("HTML", html)} "ALTERNATIVE")`;
+  return html === undefined ? textStructure("PLAIN", text ?? "") : textStructure("HTML", html);
+}
+
+/** The untagged FETCH line for the items a client asked for. */
+export function fetchReply(message: FakeImapMessage, sequence: number, items: string): string {
+  const parts = [`UID ${message.uid}`];
+  const asked = (item: string) => new RegExp(`(^|[ (])${item}($|[ )])`).test(items);
+  if (asked("FLAGS")) parts.push(`FLAGS (${message.seen ? "\\Seen" : ""})`);
+  if (asked("INTERNALDATE"))
+    parts.push(`INTERNALDATE "${internalDate(message.source.receivedAt)}"`);
+  if (asked("RFC822\\.SIZE")) parts.push(`RFC822.SIZE ${message.source.size ?? 100}`);
+  if (asked("ENVELOPE")) parts.push(`ENVELOPE ${envelope(message)}`);
+  if (asked("BODYSTRUCTURE")) parts.push(`BODYSTRUCTURE ${structure(message)}`);
+  for (const [, name = "", start] of items.matchAll(/BODY\.PEEK\[([^\]]*)\](?:<(\d+)\.\d+>)?/g)) {
+    const origin = start === undefined ? "" : `<${start}>`;
+    const content = section(message, name.toUpperCase()).slice(Number(start ?? 0));
+    parts.push(`BODY[${name}]${origin} ${literal(content)}`);
+  }
+  return `* ${sequence} FETCH (${parts.join(" ")})`;
+}

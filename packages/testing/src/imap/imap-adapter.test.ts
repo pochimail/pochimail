@@ -1,0 +1,194 @@
+import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
+import { ok, unwrap } from "@pochimail/kernel/result";
+import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import { describe, expect, it } from "vitest";
+import { makeIncomingMessage } from "../fixtures.ts";
+import { FAKE_IMAP_TOKEN } from "./fake-imap-server.ts";
+import { connectImap, createImapHarness, live } from "./imap-harness.ts";
+
+async function walk(provider: ImapProvider, from: SyncCursor | null = null) {
+  const messages: IncomingMessage[] = [];
+  let cursor = from;
+  let restarted = false;
+  for (;;) {
+    const batch = unwrap(await provider.sync(cursor, live()));
+    messages.push(...batch.messages);
+    cursor = batch.nextCursor;
+    restarted ||= batch.restarted;
+    if (!batch.hasMore) return { messages, cursor, restarted };
+  }
+}
+
+/** What the store holds after upserting by id. */
+const state = (...walks: readonly IncomingMessage[][]) =>
+  [...new Map(walks.flat().map((m) => [m.id, m])).values()].sort((a, b) =>
+    a.receivedAt.localeCompare(b.receivedAt),
+  );
+
+const numbers = [1, 2, 3, 4, 5];
+
+async function filled(options: Parameters<typeof createImapHarness>[0] = {}) {
+  const harness = await createImapHarness({ pageSize: 2, ...options });
+  for (const n of numbers) harness.server.add(makeIncomingMessage(n));
+  return { ...harness, provider: await connectImap(harness.deps) };
+}
+
+describe("IMAP sync", () => {
+  it("walks newest first and reads headers only (guards a slow first screen and bodies on disk)", async () => {
+    // Guards: an oldest-first backfill, and message bodies fetched during sync.
+    const { server, provider } = await filled();
+    server.add(makeIncomingMessage(6, { hasListUnsubscribe: true, hasOneClickUnsubscribe: true }));
+    const { messages } = await walk(provider);
+    expect(messages.map((m) => m.receivedAt)).toEqual(
+      messages
+        .map((m) => m.receivedAt)
+        .toSorted()
+        .reverse(),
+    );
+    expect(messages[0]).toMatchObject({
+      from: "sender@example.com",
+      to: ["owner@example.com"],
+      subject: "",
+      snippet: "",
+      hasListUnsubscribe: true,
+      hasOneClickUnsubscribe: true,
+      opened: false,
+    });
+    const fetched = server.commands.filter((c) => c.startsWith("UIDFETCH"));
+    expect(fetched.join()).not.toMatch(/TEXT|BODY\.PEEK\[\]|BODYSTRUCTURE/);
+  });
+
+  it("ends in the same state after a UIDVALIDITY change", async () => {
+    // Guards: duplicated or lost mail when a server renumbers a mailbox.
+    const { server, provider } = await filled();
+    const before = await walk(provider);
+    server.renumber();
+    const after = await walk(provider, before.cursor);
+    expect(after.restarted).toBe(true);
+    expect(after.messages).toHaveLength(numbers.length);
+    expect(state(before.messages, after.messages)).toEqual(state(before.messages));
+  });
+
+  it("ends in the same state on a server without CONDSTORE", async () => {
+    // Guards: the UID-range fallback missing mail, or re-reading the last message.
+    const run = async (condstore: boolean) => {
+      const { server, provider } = await filled({ condstore });
+      const first = await walk(provider);
+      const idle = await walk(provider, first.cursor);
+      server.add(makeIncomingMessage(6));
+      const second = await walk(provider, idle.cursor);
+      expect([idle.messages.length, second.messages.length]).toEqual([0, 1]);
+      return state(first.messages, second.messages);
+    };
+    expect(await run(false)).toEqual(await run(true));
+  });
+
+  it("picks up mail read elsewhere when the server has CONDSTORE", async () => {
+    // Guards: opened state never refreshing after the first walk.
+    const { server, provider } = await filled();
+    const first = await walk(provider);
+    server.markSeen("msg-2");
+    const second = await walk(provider, first.cursor);
+    expect(second.messages.map((m) => m.opened)).toEqual([true]);
+  });
+
+  it("matches an uninterrupted walk after a dropped connection", async () => {
+    // Guards: gaps or repeats when a walk resumes, and a drop that is not retryable.
+    const whole = await walk((await filled()).provider);
+    const { server, provider } = await filled();
+    const first = unwrap(await provider.sync(null, live()));
+    server.failNext("FETCH", "drop");
+    const dropped = await provider.sync(first.nextCursor, live());
+    expect(dropped.ok ? null : dropped.error.code).toBe("provider.offline");
+    server.add(makeIncomingMessage(6));
+    const rest = await walk(provider, first.nextCursor);
+    expect(state(first.messages as IncomingMessage[], rest.messages)).toEqual(
+      state(whole.messages),
+    );
+    expect((await walk(provider, rest.cursor)).messages).toHaveLength(1);
+  });
+});
+
+describe("IMAP failures", () => {
+  const code = async (result: ReturnType<typeof createImapProvider>) => {
+    const settled = await result;
+    return settled.ok ? "ok" : settled.error.code;
+  };
+
+  it("reports a wrong password as expired credentials", async () => {
+    // Guards: retrying a password the server rejected.
+    const { deps } = await createImapHarness({ password: "wrong" });
+    expect(await code(createImapProvider(deps, live()))).toBe("provider.auth_expired");
+  });
+
+  it("reports an unreachable server as offline", async () => {
+    // Guards: a network failure that stops being retried.
+    const { server, deps } = await createImapHarness();
+    server.close();
+    expect(await code(createImapProvider(deps, live()))).toBe("provider.offline");
+  });
+
+  it("refuses a certificate it was not told to trust", async () => {
+    // Guards: certificate verification being turned off.
+    const { deps } = await createImapHarness();
+    const { host, port } = deps.endpoint;
+    const result = createImapProvider({ ...deps, endpoint: { host, port } }, live());
+    expect(await code(result)).toBe("provider.failed");
+  });
+
+  it("tells a busy server from bad credentials and from throttling", async () => {
+    // Guards: asking the user to sign in again, or hammering a server, during a server hiccup.
+    const { server, provider } = await filled();
+    server.failNext("EXAMINE", "unavailable");
+    const busy = await provider.sync(null, live());
+    expect(busy.ok ? null : busy.error.code).toBe("provider.offline");
+    server.failNext("SEARCH", "throttle");
+    const throttled = await provider.sync(null, live());
+    expect(throttled.ok ? null : throttled.error).toMatchObject({
+      code: "provider.rate_limited",
+      retryAfterMs: 20,
+    });
+  });
+
+  it("renews an expired access token once", async () => {
+    // Guards: an XOAUTH2 account asking for sign-in every time its token ages out.
+    const { deps } = await createImapHarness();
+    const token = (value: string) =>
+      ok({ token: value, expiresAt: "2099-01-01T00:00:00.000Z", scopes: [] });
+    const tokens = {
+      token: async () => token("stale"),
+      refresh: async () => token(FAKE_IMAP_TOKEN),
+    };
+    const result = createImapProvider({ ...deps, auth: { kind: "xoauth2", tokens } }, live());
+    expect(await code(result)).toBe("ok");
+  });
+});
+
+describe("IMAP capabilities and bodies", () => {
+  it("organizes with folders when the server takes no keywords", async () => {
+    // Guards: offering labels on a server that cannot store them.
+    const keywords = await connectImap((await createImapHarness()).deps);
+    const plain = await connectImap((await createImapHarness({ keywords: false })).deps);
+    expect([keywords.capabilities.organization, plain.capabilities.organization]).toEqual([
+      "labels",
+      "folders",
+    ]);
+  });
+
+  it("reads a body by id, as text, and says when the message is gone", async () => {
+    // Guards: the hashed id not leading back to its message, or raw HTML handed on.
+    const { server, deps } = await createImapHarness();
+    server.add(makeIncomingMessage(1), { text: "plain words", html: "<p>other</p>" });
+    server.add(makeIncomingMessage(2), { html: "<p>only html</p>" });
+    const provider = await connectImap(deps);
+    const [second, first] = (await walk(provider)).messages;
+    if (!first || !second) throw new Error("expected two messages");
+    expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
+    expect(unwrap(await provider.fetchBody(second.id, live()))).toBe("only html");
+    server.renumber();
+    expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
+    const gone = await provider.fetchBody("imap_gone" as never, live());
+    expect(gone.ok).toBe(false);
+  });
+});

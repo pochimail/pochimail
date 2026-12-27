@@ -38,6 +38,10 @@
     "lines": 92,
     "branches": 68
   },
+  "packages/imap/src/**": {
+    "lines": 92,
+    "branches": 70
+  },
   "packages/kernel/src/**": {
     "lines": 96,
     "branches": 94

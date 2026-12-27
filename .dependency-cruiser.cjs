@@ -19,7 +19,7 @@ const DEV_ONLY_ENTRIES = [
 
 /** Package kinds (ADR 0015, AGENTS.md "Packages"). */
 const DOMAINS = "accounts|mailbox|classification|cleanup|actions|documents";
-const ADAPTERS = "db|net|gmail|graph|ai";
+const ADAPTERS = "db|net|gmail|graph|imap|ai";
 
 /** db's folders: one per domain, plus jobs and read-models. They share only `shared/` (SQL helpers). */
 const DB_FOLDERS =
@@ -59,7 +59,7 @@ module.exports = {
       name: "adapters-are-independent",
       severity: "error",
       comment:
-        "An adapter implements domain ports. It never imports another adapter (gmail and graph may use net), workflows, ui or apps. Pipeline is covered by adapters-use-only-pipeline-ports.",
+        "An adapter implements domain ports. It never imports another adapter (gmail, graph and imap may use net), workflows, ui or apps. Pipeline is covered by adapters-use-only-pipeline-ports.",
       from: { path: `^packages/(${ADAPTERS})/src/`, pathNot: NOT_SHIPPED },
       to: {
         path: `^apps/|^packages/(${ADAPTERS}|workflows|ui|testing)/`,
@@ -131,7 +131,7 @@ module.exports = {
       severity: "error",
       comment:
         "net is the network exit for mail providers; other packages have no reason to call the network. testing is test support (never shipped) and hosts the net contract suites.",
-      from: { path: "^packages/(?!gmail/|graph/|net/|testing/)[^/]+/src/" },
+      from: { path: "^packages/(?!gmail/|graph/|imap/|net/|testing/)[^/]+/src/" },
       to: { path: "^packages/net/src/" },
     },
     {

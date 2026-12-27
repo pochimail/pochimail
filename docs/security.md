@@ -1,6 +1,6 @@
 # Security
 
-Pochimail handles a whole mailbox. Report vulnerabilities privately ([SECURITY.md](../SECURITY.md)). Reasons live in ADRs [0002](adr/0002-electron-process-model-and-ipc.md), [0005](adr/0005-local-storage.md), [0007](adr/0007-oauth-credentials-scopes.md), [0008](adr/0008-notifications-and-privacy.md), [0012](adr/0012-delete-moves-to-trash-with-approval.md), [0013](adr/0013-unsubscribe-suggested-user-decides.md), [0014](adr/0014-store-reports-and-actions-not-mail.md).
+Report vulnerabilities privately ([SECURITY.md](../SECURITY.md)). Reasons live in ADRs [0002](adr/0002-electron-process-model-and-ipc.md), [0005](adr/0005-local-storage.md), [0007](adr/0007-oauth-credentials-scopes.md), [0008](adr/0008-notifications-and-privacy.md), [0012](adr/0012-delete-moves-to-trash-with-approval.md), [0013](adr/0013-unsubscribe-suggested-user-decides.md), [0014](adr/0014-store-reports-and-actions-not-mail.md).
 
 ## Rules
 - **Storage**: the database is encrypted. Its key and OAuth refresh tokens live only in the OS keychain (`safeStorage`), never in files or logs. On Linux `basic_text` the key comes from a passphrase (scrypt, never stored) unless the user chooses no protection. There, refresh tokens persist only under a passphrase subkey, never the `basic_text` wrap; without protection the user signs in at each launch. The packaged smoke proves the keychain key survives a restart on macOS and Windows. Access tokens stay in memory. Erase everything revokes access, then deletes local data.
@@ -61,6 +61,7 @@ Enforced by `session.webRequest` on the default session and, in the worker, by e
 | `oauth2.googleapis.com` | Google token exchange and refresh (`/token`), revocation (`/revoke`) |
 | `graph.microsoft.com` | Microsoft Graph mail (v1.2; unreleased) |
 | `login.microsoftonline.com` | Microsoft token calls (v1.2; no public revocation endpoint) |
+| IMAP server | TLS |
 | `github.com`, `release-assets.githubusercontent.com` | Update notice only: a plain GET of `latest.json` from the latest GitHub Release, and the host it redirects to. No headers or identifiers; a redirect to any other host is refused |
 | `huggingface.co`, `us.aws.cdn.hf.co`, `us.gcp.cdn.hf.co`, `cdn-lfs-us-1.hf.co`, `cdn-lfs-eu-1.hf.co`, `transfer.xethub.hf.co`, `transfer.xethub-eu.hf.co` | Model downloads: the pinned file URL and the CDN hosts it redirects to |
 
