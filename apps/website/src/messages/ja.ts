@@ -62,7 +62,6 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   "download.for": "{os}版をダウンロード",
   "download.macArm": "Mac（Appleシリコン）",
   "download.macIntel": "Mac（Intel）",
-  "download.intelNote": "Intel搭載のMacでは、意味による仕分けは使えません。",
   "download.others": "ほかのOS",
   "download.all": "すべてのダウンロード",
   "download.checksums": "チェックサム（SHA-256）",

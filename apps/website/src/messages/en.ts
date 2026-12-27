@@ -60,7 +60,6 @@ export const en = {
   "download.for": "Download for {os}",
   "download.macArm": "Mac with Apple silicon",
   "download.macIntel": "Mac with Intel",
-  "download.intelNote": "On Intel Macs, meaning-based sorting is not available.",
   "download.others": "Other systems",
   "download.all": "All downloads",
   "download.checksums": "Checksums (SHA-256)",
