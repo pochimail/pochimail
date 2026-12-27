@@ -63,6 +63,7 @@ export const createLearnedClassifier = (deps: Deps): Classifier => ({
 export const putLearnedFirst = (learned: Classifier, next: Classifier): Classifier => ({
   async classify(messages, signal) {
     const first = await learned.classify(messages, signal);
+    if (!first.ok && first.error instanceof Cancelled) return first;
     const decided = first.ok ? first.value : [];
     const known = new Set(decided.map((c) => c.messageId));
     const rest = messages.filter((m) => !known.has(m.id));
