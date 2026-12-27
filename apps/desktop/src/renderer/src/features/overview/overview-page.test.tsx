@@ -729,6 +729,12 @@ describe("one screen", () => {
 });
 
 describe("states without a plan", () => {
+  it("shows no size for mail that was read without one (guards a 0 MB figure on an Outlook account)", async () => {
+    setup({ overviews: { all: { ...empty, scanned: 5 } } });
+    expect(await screen.findByText(/sorted/)).toBeTruthy();
+    expect(screen.queryByText(/\b0 MB\b/)).toBeNull();
+  });
+
   it("offers a retry when the figures cannot be loaded and recovers (guards skeletons forever after a failed first load)", async () => {
     const user = userEvent.setup();
     const state = setup({ overviews: { all: sorted } });

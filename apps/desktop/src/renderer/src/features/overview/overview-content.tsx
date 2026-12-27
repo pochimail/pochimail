@@ -111,6 +111,8 @@ export function OverviewContent({
   const moves = useCleanupMoves();
   const { news } = useWhatsNew();
   const quiet = today.line.kind === "quiet";
+  // Outlook does not give sizes: mail was read and none of it has one.
+  const sizeKnown = data.scanned === 0 || data.figures.mailboxSize > 0;
   const reading = READING.has(today.line.kind);
   const week = useWeekQuery(account, quiet);
   const nothingFoundYet = reading && sorted === 0 && today.items.length === 0;
@@ -140,12 +142,14 @@ export function OverviewContent({
             <GlanceCaption>{t("overview.glance.waiting", { count: data.waiting })}</GlanceCaption>
           </button>
         </GlanceItem>
-        <GlanceItem>
-          <Link to="/cleanup" search={carryAccount}>
-            <GlanceValue>{sizeLabel(canGoSize(data, found), t)}</GlanceValue>
-            <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
-          </Link>
-        </GlanceItem>
+        {sizeKnown && (
+          <GlanceItem>
+            <Link to="/cleanup" search={carryAccount}>
+              <GlanceValue>{sizeLabel(canGoSize(data, found), t)}</GlanceValue>
+              <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
+            </Link>
+          </GlanceItem>
+        )}
         <DocumentsFigure moves={moves} t={t} locale={locale} />
       </GlanceLine>
       {nothingFoundYet ? (
