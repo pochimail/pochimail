@@ -35,13 +35,20 @@ type EraseApp = {
   quit(): void;
 };
 
-export const restartToErase = (app: EraseApp, appImage: string | undefined): void => {
-  writeFileAtomic(join(app.getPath("userData"), PENDING_FILE), "");
+export const restartApp = (
+  app: Pick<EraseApp, "relaunch" | "quit">,
+  appImage: string | undefined,
+): void => {
   // An AppImage's own executable lives in a mount that is gone after quitting.
   app.relaunch(
     appImage === undefined ? undefined : { execPath: appImage, args: process.argv.slice(1) },
   );
   app.quit();
+};
+
+export const restartToErase = (app: EraseApp, appImage: string | undefined): void => {
+  writeFileAtomic(join(app.getPath("userData"), PENDING_FILE), "");
+  restartApp(app, appImage);
 };
 
 export const finishPendingErase = async (deps: {

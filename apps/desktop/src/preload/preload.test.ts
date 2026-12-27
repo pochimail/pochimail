@@ -50,6 +50,7 @@ describe("preload surface", () => {
       "state",
     ]);
     expect(Object.keys(api.storage as object).sort()).toEqual([
+      "restart",
       "setPassphrase",
       "status",
       "storeUnprotected",

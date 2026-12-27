@@ -1,6 +1,7 @@
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { storageStatusQuery } from "#renderer/lib/query/desktop-queries.ts";
 import type { StorageStatus } from "#shared/storage-calls.ts";
 import { BlockedStep } from "./blocked-step.tsx";
@@ -18,34 +19,16 @@ const STEP_FOR_STATUS: Record<StorageStatus, Step> = {
 };
 
 export function StoragePrompt({ storage }: { storage: StorageApi }) {
-  const [attempt, setAttempt] = useState(0);
-  return (
-    <PromptSteps
-      key={attempt}
-      attempt={attempt}
-      storage={storage}
-      onRetry={() => setAttempt((n) => n + 1)}
-    />
-  );
-}
-
-function PromptSteps({
-  attempt,
-  storage,
-  onRetry,
-}: {
-  attempt: number;
-  storage: StorageApi;
-  onRetry: () => void;
-}) {
-  const status = useQuery(storageStatusQuery(storage, attempt));
+  const status = useQuery(storageStatusQuery(storage));
   const [chosen, setStep] = useState<Step>();
   const found = status.data === undefined ? "loading" : STEP_FOR_STATUS[status.data];
   const step = chosen ?? (status.isError ? "blocked" : found);
 
   if (step === "loading" || step === "ready") return null;
   if (step === "blocked") {
-    return <BlockedStep onRetry={onRetry} />;
+    const restart = () =>
+      void storage.restart().catch((error: unknown) => logFailure("storage.restart", error));
+    return <BlockedStep onRetry={restart} />;
   }
   const ready = () => setStep("ready");
   return (

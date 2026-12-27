@@ -5,6 +5,7 @@ export const storageChannels = {
   setPassphrase: "storage:set-passphrase",
   storeUnprotected: "storage:store-unprotected",
   unlock: "storage:unlock",
+  restart: "storage:restart",
 } as const;
 
 export const PASSPHRASE_MIN_LENGTH = 12;

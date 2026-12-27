@@ -239,7 +239,7 @@ if (holdsLock)
       scope: osScope.current,
       eraseEverything: () => restartToErase(app, process.env.APPIMAGE),
     });
-    registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), isAppUrl: appUrl });
+    registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), app, isAppUrl: appUrl });
     registerWindowChrome({ ipc: ipcMain, isAppUrl: appUrl, platform: process.platform, windows });
     startUpdates({ app, ipc: ipcMain, openExternal, isAppUrl: appUrl, windows, logger });
     createWindow();

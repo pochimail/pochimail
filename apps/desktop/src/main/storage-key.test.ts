@@ -48,7 +48,7 @@ describe("database key", () => {
 
   it("reports an unavailable keychain", async () => {
     const vault = fakeVault({ isAsyncEncryptionAvailable: async () => false });
-    expect(await load(vault, keyFile(), "win32")).toBeUndefined();
+    expect(await load(vault, keyFile(), "win32")).toMatchObject({ reason: "keychain-unavailable" });
   });
 
   // Guards: a truncated/garbled key file being accepted (Buffer.from(hex) silently truncates) and used as a weak key.

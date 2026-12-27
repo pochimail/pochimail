@@ -8,7 +8,7 @@ export const queryRoots = {
 } as const;
 
 export const queryKeys = {
-  storageStatus: (attempt: number) => ["storage", "status", attempt] as const,
+  storageStatus: () => ["storage", "status"] as const,
   updateState: () => ["updates", "state"] as const,
   needsReauth: () => ["needs-reauth"] as const,
   appState: () => ["app", "state"] as const,

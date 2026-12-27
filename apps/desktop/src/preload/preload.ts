@@ -114,6 +114,7 @@ const api = {
       storageOutcomeSchema.parse(
         await ipcRenderer.invoke(storageChannels.unlock, unlockPassphraseSchema.parse(passphrase)),
       ),
+    restart: (): Promise<void> => ipcRenderer.invoke(storageChannels.restart),
   },
 };
 

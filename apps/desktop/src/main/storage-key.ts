@@ -29,7 +29,11 @@ export const keyProtection = async (
 };
 
 export class DatabaseKeyError extends Error {
-  readonly reason: "key-file-invalid" | "key-missing-database-exists" | "choice-file-invalid";
+  readonly reason:
+    | "keychain-unavailable"
+    | "key-file-invalid"
+    | "key-missing-database-exists"
+    | "choice-file-invalid";
   constructor(reason: DatabaseKeyError["reason"]) {
     super(`Database key: ${reason}`);
     this.name = "DatabaseKeyError";
@@ -43,7 +47,9 @@ export const loadOrCreateDatabaseKey = async (
   platform: NodeJS.Platform,
   databaseFile: string,
 ): Promise<Result<Buffer | undefined, DatabaseKeyError>> => {
-  if ((await keyProtection(vault, platform)).level !== "os-keychain") return ok(undefined);
+  const { level } = await keyProtection(vault, platform);
+  if (level === "unavailable") return err(new DatabaseKeyError("keychain-unavailable"));
+  if (level === "basic-text") return ok(undefined);
   if (existsSync(keyFile)) {
     try {
       const { result, shouldReEncrypt } = await vault.decryptStringAsync(readFileSync(keyFile));

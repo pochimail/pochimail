@@ -19,7 +19,7 @@ const PASSPHRASE = "correct horse battery";
 
 const fakeStorage = (
   status: StorageStatus | Error,
-  outcomes: Partial<Record<keyof StorageApi, StorageOutcome>> = {},
+  outcomes: Partial<Record<Exclude<keyof StorageApi, "restart">, StorageOutcome>> = {},
 ) => {
   const storage = {
     status: vi.fn(async () => {
@@ -29,6 +29,7 @@ const fakeStorage = (
     setPassphrase: vi.fn(async (_: string) => outcomes.setPassphrase ?? "ready"),
     storeUnprotected: vi.fn(async () => outcomes.storeUnprotected ?? "ready"),
     unlock: vi.fn(async (_: string) => outcomes.unlock ?? "ready"),
+    restart: vi.fn(async () => {}),
   } satisfies StorageApi;
   render(
     <QueryClientProvider client={createAppQueryClient()}>
@@ -65,6 +66,13 @@ describe("storage prompt", () => {
     expect(screen.queryByLabelText("Passphrase")).toBeNull();
     expect(screen.queryByRole("button", { name: "Store without protection" })).toBeNull();
     expect(storage.setPassphrase).not.toHaveBeenCalled();
+  });
+
+  // Guards: a "Try again" that only re-reads the same cached answer, since the keychain is asked once per process.
+  it("restarts the app on Try again", async () => {
+    const storage = fakeStorage("blocked");
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(storage.restart).toHaveBeenCalledTimes(1);
   });
 
   // Guards: a passphrase sent without confirmation, too short, or kept in the inputs after it was handed to main.

@@ -228,14 +228,21 @@ describe("storage gate: os-keychain", () => {
     expect(await open().status()).toBe("blocked");
   });
 
-  // Guards: a missing keychain being treated as basic-text and prompting, instead of the existing "no key" behaviour.
-  it("does not ask when no keychain exists at all", async () => {
-    const { gate, directory } = setup(
-      fakeVault({ isAsyncEncryptionAvailable: async () => false }),
-      "win32",
-    );
-    expect(await gate.status()).toBe("ready");
-    expect(await gate.key()).toEqual({ ok: true, value: undefined });
+  // Guards: a refused or missing keychain reported as ready, so the app looks fine and has no database.
+  it.each([
+    ["is unavailable", fakeVault({ isAsyncEncryptionAvailable: async () => false })],
+    [
+      "refuses the first key",
+      fakeVault({
+        encryptStringAsync: async () => {
+          throw new Error("denied");
+        },
+      }),
+    ],
+  ] as const)("blocks when the keychain %s, and writes nothing", async (_, vault) => {
+    const { gate, directory } = setup(vault, "darwin");
+    expect(await gate.status()).toBe("blocked");
+    expect((await gate.key()).ok).toBe(false);
     expect(filesIn(directory)).toEqual([]);
   });
 });

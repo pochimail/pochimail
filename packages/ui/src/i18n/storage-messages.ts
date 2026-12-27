@@ -44,11 +44,11 @@ export const storageMessages = {
     "storage.unlock.wrong": { text: "That isn’t the right passphrase.", params: [] },
     "storage.blocked.title": { text: "Pochimail can’t open its data right now", params: [] },
     "storage.blocked.description": {
-      text: "Your emails are safe with your provider. Close Pochimail and open it again.",
-      params: [],
+      text: "If your {device} asks for a password, allow it. Your emails are safe with your provider.",
+      params: ["device"],
     },
     "storage.blocked.details": {
-      text: "The key to the local data, or the saved choice of how to protect it, is missing or damaged. A new key was not created, so the existing data stays readable.",
+      text: "I couldn’t get the key to your data. The password request was refused, your password store is unavailable, or the saved key is damaged. No new key was created, so your data is still there.",
       params: [],
     },
     "storage.failed": {
@@ -110,11 +110,11 @@ export const storageMessages = {
       params: [],
     },
     "storage.blocked.description": {
-      text: "Vos e-mails sont en sécurité chez votre fournisseur. Fermez puis rouvrez Pochimail.",
-      params: [],
+      text: "Si votre {device} demande un mot de passe, autorisez l’accès. Vos e-mails restent en sécurité chez votre fournisseur.",
+      params: ["device"],
     },
     "storage.blocked.details": {
-      text: "La clé des données locales, ou le choix de protection enregistré, est absent ou endommagé. Aucune nouvelle clé n’a été créée : les données existantes restent lisibles.",
+      text: "Je n’ai pas pu obtenir la clé de vos données. La demande de mot de passe a été refusée, le trousseau est indisponible ou la clé enregistrée est endommagée. Aucune nouvelle clé n’a été créée : vos données sont toujours là.",
       params: [],
     },
     "storage.failed": {
@@ -167,11 +167,11 @@ export const storageMessages = {
     "storage.unlock.wrong": { text: "パスフレーズが正しくありません。", params: [] },
     "storage.blocked.title": { text: "Pochimailがデータを開けません", params: [] },
     "storage.blocked.description": {
-      text: "メールはプロバイダーに安全に保管されています。Pochimailを閉じて、もう一度開いてください。",
-      params: [],
+      text: "{device}でパスワードを求められたら、許可してください。メールはプロバイダーに安全に保管されています。",
+      params: ["device"],
     },
     "storage.blocked.details": {
-      text: "ローカルデータの鍵、または保存した保護方法の設定が見つからないか壊れています。新しい鍵は作成していないため、既存のデータは読める状態のままです。",
+      text: "データの鍵を取得できませんでした。パスワードの要求が拒否されたか、パスワードの保管先が利用できないか、保存した鍵が壊れています。新しい鍵は作成していないので、データは残っています。",
       params: [],
     },
     "storage.failed": {

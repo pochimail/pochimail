@@ -3,12 +3,9 @@ import type { StorageStatus } from "#shared/storage-calls.ts";
 import type { UpdateState } from "#shared/update-calls.ts";
 import { queryKeys } from "./keys.ts";
 
-export const storageStatusQuery = (
-  storage: { readonly status: () => Promise<StorageStatus> },
-  attempt: number,
-) =>
+export const storageStatusQuery = (storage: { readonly status: () => Promise<StorageStatus> }) =>
   queryOptions({
-    queryKey: queryKeys.storageStatus(attempt),
+    queryKey: queryKeys.storageStatus(),
     queryFn: () => storage.status(),
   });
 
