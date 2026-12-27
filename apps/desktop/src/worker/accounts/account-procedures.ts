@@ -16,7 +16,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import { causeName } from "#shared/cause-name.ts";
-import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 
 interface AccountProcedureDeps {
@@ -24,9 +24,17 @@ interface AccountProcedureDeps {
   readonly uow: AccountsUnitOfWork;
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
-  readonly signIn: (signal: CancelSignal) => AsyncResult<SignInGrant, SignInError>;
+  readonly signIn: (
+    provider: Account["provider"],
+    signal: CancelSignal,
+  ) => AsyncResult<SignInGrant, SignInError>;
+  readonly outlookAvailable: boolean;
   readonly startScan: (accountId: string) => Promise<{ readonly jobId: string }>;
-  readonly revoke: (refreshToken: string, signal: CancelSignal) => Promise<unknown>;
+  readonly revoke: (
+    provider: Account["provider"],
+    refreshToken: string,
+    signal: CancelSignal,
+  ) => Promise<unknown>;
   readonly forgetTokens: (accountId: string) => void;
   readonly stopScans: (accountId: string) => Promise<void>;
   readonly forgetAccount: (accountId: string) => Promise<void>;
@@ -34,6 +42,12 @@ interface AccountProcedureDeps {
   readonly logger: Logger;
   readonly emit: (event: EventOf<"app.events">) => void;
 }
+
+type ConnectInput = InputOf<"accounts.connect">;
+const PROVIDER_KINDS: Record<ConnectInput["provider"], Account["provider"]> = {
+  google: "gmail",
+  microsoft: "graph",
+};
 
 type ConnectOutcome = OutputOf<"accounts.connect">;
 type SignInFailure = Exclude<ConnectOutcome, { status: "connected" | "already-connected" }>;
@@ -83,6 +97,7 @@ export const createAccountProcedures = (
   deps: AccountProcedureDeps,
 ): Pick<
   Handlers["procedures"],
+  | "accounts.providers"
   | "accounts.connect"
   | "accounts.reconnect"
   | "accounts.remove"
@@ -118,6 +133,8 @@ export const createAccountProcedures = (
       if (waiting === current) waiting = undefined;
     }
   };
+  const revokeGrant = (grant: SignInGrant) =>
+    deps.revoke(grant.accountProvider, grant.refreshToken, new AbortController().signal);
   const discard = async <T>(grant: SignInGrant, except: string, answer: T): Promise<T> => {
     const address = grant.address?.trim().toLowerCase();
     const heldElsewhere = (await accounts()).some(
@@ -126,7 +143,7 @@ export const createAccountProcedures = (
         account.provider === grant.accountProvider &&
         account.address === address,
     );
-    if (!heldElsewhere) await deps.revoke(grant.refreshToken, new AbortController().signal);
+    if (!heldElsewhere) await revokeGrant(grant);
     return answer;
   };
   const accountToReconnect = async (accountId: string): Promise<Account | ReconnectFailure> => {
@@ -152,12 +169,13 @@ export const createAccountProcedures = (
     "accounts.cancelConnect": () => {
       waiting?.controller.abort();
     },
-    "accounts.connect": (): Promise<ConnectOutcome> =>
+    "accounts.providers": () => ({ outlook: deps.outlookAvailable }),
+    "accounts.connect": ({ provider }): Promise<ConnectOutcome> =>
       whileWaiting(undefined, async (signal) => {
-        const grant = await deps.signIn(signal);
+        const grant = await deps.signIn(PROVIDER_KINDS[provider], signal);
         if (!grant.ok) return failureOf(grant.error);
         if (grant.value.address === undefined) {
-          await deps.revoke(grant.value.refreshToken, new AbortController().signal);
+          await revokeGrant(grant.value);
           return { status: "failed", reason: "no-address" };
         }
         const connected = await deps.connectAccount.execute(
@@ -203,7 +221,7 @@ export const createAccountProcedures = (
       whileWaiting(accountId, async (signal) => {
         const account = await accountToReconnect(accountId);
         if ("status" in account) return account;
-        const grant = await deps.signIn(signal);
+        const grant = await deps.signIn(account.provider, signal);
         if (!grant.ok) return failureOf(grant.error);
         const { refreshToken, scopes, accountProvider } = grant.value;
         const refused = refusal(account, grant.value);

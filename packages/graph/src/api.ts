@@ -33,6 +33,7 @@ export const messageSchema = z.object({
   conversationId: z.string(),
   receivedDateTime: z.string(),
   isRead: z.boolean(),
+  hasAttachments: z.boolean().optional(),
   from: recipientSchema.nullish(),
   toRecipients: z.array(recipientSchema).default([]),
   internetMessageHeaders: z.array(z.object({ name: z.string(), value: z.string() })).default([]),

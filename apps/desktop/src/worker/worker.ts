@@ -92,6 +92,7 @@ const emptyHandlers: Handlers = {
     "models.verify": () => undefined,
     "models.delete": () => undefined,
     "accounts.list": () => [],
+    "accounts.providers": () => ({ outlook: false }),
     "accounts.connect": () => ({ status: "failed" as const, reason: "unknown" as const }),
     "overview.get": () => ({
       scanned: 0,
@@ -170,6 +171,7 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
       ...demo.procedures,
       "storage.state": undamagedStorage,
       "accounts.list": list,
+      "accounts.providers": () => ({ outlook: false }),
       "sync.now": async (input) =>
         (await list()).length > 0
           ? ((await demo.procedures["sync.now"]?.(input)) ?? { results: [] })

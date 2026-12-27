@@ -34,12 +34,14 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
   const reconnect = useReconnect();
   const [confirming, setConfirming] = useState(false);
   const provider = t(PROVIDER_LABELS[account.provider]);
+  // Every sign-in asks for the right to change mail.
+  const permission = account.provider === "microsoft" ? t("accounts.outlook.canChange") : undefined;
   const Row = signedOut ? SignedOutRow : AccountRow;
   return (
     <Row>
       {signedOut ? <SignedOutGlyph /> : <AccountGlyph provider={account.provider} />}
       <AccountText address={account.displayName}>
-        {signedOut ? t("accounts.needsReauth") : undefined}
+        {signedOut ? t("accounts.needsReauth") : permission}
       </AccountText>
       <AccountActions>
         {signedOut && (

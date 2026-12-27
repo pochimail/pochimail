@@ -1,5 +1,5 @@
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import type { Connected, ProblemKey } from "#renderer/lib/use-connect-account.ts";
+import type { Connected, ProblemKey, Provider } from "#renderer/lib/use-connect-account.ts";
 
 type Gate = {
   readonly title: MessageKey;
@@ -8,11 +8,16 @@ type Gate = {
   readonly alert: boolean;
 };
 
-export function gateOf(waiting: boolean, problem: ProblemKey | undefined, answered: boolean): Gate {
+export function gateOf(
+  waiting: boolean,
+  problem: ProblemKey | undefined,
+  answered: boolean,
+  provider: Provider = "google",
+): Gate {
   if (waiting)
     return {
       title: "connect.waiting.title",
-      says: "connect.waiting.say",
+      says: provider === "microsoft" ? "connect.outlook.waiting.say" : "connect.waiting.say",
       pose: "thinking",
       alert: false,
     };

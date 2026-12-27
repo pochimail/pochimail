@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 
 type Outcome = OutputOf<"accounts.connect">;
+export type Provider = InputOf<"accounts.connect">["provider"];
 
 export type ProblemKey =
   | "connect.failed"
@@ -11,15 +12,24 @@ export type ProblemKey =
   | "connect.notConfigured"
   | "connect.noAddress"
   | "connect.providerFailed"
+  | "connect.outlook.noAddress"
+  | "connect.outlook.providerFailed"
   | "connect.storageUnavailable";
 
-const problemKey = (outcome: Outcome | undefined, threw: boolean): ProblemKey | undefined => {
+const problemKey = (
+  outcome: Outcome | undefined,
+  threw: boolean,
+  provider: Provider,
+): ProblemKey | undefined => {
   if (threw) return "connect.failed";
   if (outcome?.status === "cancelled") return "connect.cancelled";
   if (outcome?.status !== "failed") return undefined;
   if (outcome.reason === "not-configured") return "connect.notConfigured";
-  if (outcome.reason === "no-address") return "connect.noAddress";
-  if (outcome.reason === "provider-failed") return "connect.providerFailed";
+  const outlook = provider === "microsoft";
+  if (outcome.reason === "no-address")
+    return outlook ? "connect.outlook.noAddress" : "connect.noAddress";
+  if (outcome.reason === "provider-failed")
+    return outlook ? "connect.outlook.providerFailed" : "connect.providerFailed";
   if (outcome.reason === "storage-unavailable") return "connect.storageUnavailable";
   return "connect.failed";
 };
@@ -45,9 +55,9 @@ export function useConnectAccount(onConnected: (connected: Connected) => Promise
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const connect = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (provider: Provider) => {
       const listing = client.call("accounts.list");
-      const connecting = client.call("accounts.connect", { provider: "google" });
+      const connecting = client.call("accounts.connect", { provider });
       const [existing, outcome] = await Promise.allSettled([listing, connecting]);
       if (outcome.status === "rejected") throw outcome.reason;
       return {
@@ -65,17 +75,19 @@ export function useConnectAccount(onConnected: (connected: Connected) => Promise
   });
   const cancel = useMutation({ mutationFn: () => client.call("accounts.cancelConnect") });
   const waiting = connect.isPending;
+  const provider = connect.variables ?? "google";
   return {
     waiting,
+    provider,
     problem: waiting
       ? undefined
-      : problemKey(connect.isError ? undefined : connect.data?.outcome, connect.isError),
+      : problemKey(connect.isError ? undefined : connect.data?.outcome, connect.isError, provider),
     outcome: connect.data?.outcome,
     cancelling: cancel.isPending || cancel.isSuccess,
-    start: () => {
+    start: (chosen: Provider) => {
       connect.reset();
       cancel.reset();
-      connect.mutate();
+      connect.mutate(chosen);
     },
     cancel: () => cancel.mutate(),
   };

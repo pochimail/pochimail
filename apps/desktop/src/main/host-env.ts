@@ -52,7 +52,11 @@ export const hostEnvironments = (
       typeof __POCHIMAIL_GOOGLE_CLIENT__ !== "undefined"
         ? __POCHIMAIL_GOOGLE_CLIENT__
         : {}),
-      ...pick(env, ["POCHIMAIL_GOOGLE_CLIENT_ID", "POCHIMAIL_GOOGLE_CLIENT_SECRET"]),
+      ...pick(env, [
+        "POCHIMAIL_GOOGLE_CLIENT_ID",
+        "POCHIMAIL_GOOGLE_CLIENT_SECRET",
+        "POCHIMAIL_MICROSOFT_CLIENT_ID",
+      ]),
     }),
   };
 };

@@ -14,6 +14,7 @@ export const queryKeys = {
   appState: () => ["app", "state"] as const,
   storageState: () => ["storage", "state"] as const,
   accounts: () => ["accounts", "list"] as const,
+  providers: () => ["accounts", "providers"] as const,
   typeCounts: (accountIds: readonly string[]) => ["mailbox", "types", accountIds] as const,
   arrivals: (windows: readonly { accountId: string; since: number }[]) =>
     ["mailbox", "arrivals", windows] as const,
