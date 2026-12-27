@@ -175,3 +175,38 @@ jobs:
           scan-args: |-
             --config=osv-scanner.toml
             --lockfile=pnpm-lock.yaml
+
+  # TEMPORARY: proves the runtime loads on Intel macOS, Windows and Apple silicon. Removed before merge.
+  runtime-proof:
+    name: runtime proof (${{ matrix.runner }})
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pochimail/desktop package
+      - run: pnpm --filter @pochimail/desktop package:smoke
+      - run: pnpm --filter @pochimail/desktop package:install
+      - name: Show the bundle signatures
+        if: runner.os == 'macOS'
+        working-directory: apps/desktop/release
+        run: |
+          app="$(echo mac*/Pochimail.app)"
+          codesign -dv "$app" 2>&1 || true
+          codesign --verify --deep --strict "$app" 2>&1 && echo "bundle verifies" || true
+          find "$app" -path '*onnxruntime-node*' \( -name '*.node' -o -name '*.dylib' \) | while read -r file; do
+            echo "== $file: $(lipo -archs "$file")"
+            codesign -dv "$file" 2>&1 | grep -E '^Signature|not signed' || true
+          done
