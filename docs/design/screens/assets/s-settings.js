@@ -15,6 +15,8 @@
   screen("settings", "All settings", "populated", () => shell("settings", body(), { tall: true }), { note: "One page, sections in a side list." });
   const outlook = `${arow("me@example.com")}${arow("me@work.example", "microsoft", "Outlook · can change")}`;
   screen("settings", "With an Outlook account", "populated", () => shell("settings", body({ accounts: outlook }), { tall: true }), { note: "An Outlook row says its provider and permission." });
+  const imap = `${arow("me@example.com")}${arow("me@example.org", "google", "Other email · can archive and delete")}`;
+  screen("settings", "With another email account", "populated", () => shell("settings", body({ accounts: imap }), { tall: true }), { note: "Connected by server and password. Removing it says to delete the app password." });
   screen("settings", "An account signed out", "error", () => shell("settings", body({ accounts: signedOut }), { status: "error" }), { note: "Dashed = needs you, with the one fix first. The sidebar says the same thing." });
   screen("settings", "Six accounts, long addresses", "extreme", () => shell("settings", body({ accounts: many }), { tall: true, accounts: "All accounts · 6" }), { note: "Addresses cut with an ellipsis and show in full on hover." });
   const erase = (text, buttons) => () => shell("settings", `${body()}<div class="scrim"></div><div class="dlg"><h3>Erase everything on this computer?</h3><p class="ui muted">${text}</p><div class="row" style="justify-content:flex-end;gap:8px">${buttons}</div></div>`, { tall: true });

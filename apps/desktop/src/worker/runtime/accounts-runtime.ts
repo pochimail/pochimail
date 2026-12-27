@@ -37,6 +37,7 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
 import { createAccountProcedures } from "#worker/accounts/account-procedures.ts";
+import { createImapAccounts } from "#worker/accounts/imap-account.ts";
 import { createWorkerApp, type WorkerApp } from "#worker/app.ts";
 import { ManageSettings } from "#worker/common/manage-settings.ts";
 import { createNodeFolderWriter } from "#worker/documents/node-folder-writer.ts";
@@ -74,6 +75,7 @@ export interface AccountsRuntimeOptions {
     readonly oauthFetch: FetchLike;
     readonly gmailFetch: Fetch;
     readonly graph?: { readonly oauthConfig: OAuthProviderConfig; readonly fetch: Fetch };
+    readonly imapCa?: string;
   };
 }
 
@@ -94,7 +96,7 @@ export const createAccountsRuntime = (
   }
   const clock = options.clock ?? { now: () => new Date() };
   const { uow, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
-  const oauthConfigs: Record<Account["provider"], OAuthProviderConfig> = {
+  const oauthConfigs: Record<Exclude<Account["provider"], "imap">, OAuthProviderConfig> = {
     gmail: options.network?.oauthConfig ?? oauthProviderConfig("google"),
     graph: options.network?.graph?.oauthConfig ?? oauthProviderConfig("microsoft"),
   };
@@ -113,7 +115,7 @@ export const createAccountsRuntime = (
   const tokensFor = (account: Account): OAuthTokenSource => {
     let source = tokenSources.get(account.id);
     if (source === undefined) {
-      const config = oauthConfigs[account.provider];
+      const config = oauthConfigs[account.provider === "graph" ? "graph" : "gmail"];
       const clientId = clientIdFrom(config, options.env);
       if (!clientId.ok) throw clientId.error;
       source = createAccessTokenSource({
@@ -134,30 +136,36 @@ export const createAccountsRuntime = (
     resolve: async (host) => (await lookup(host, { all: true })).map((entry) => entry.address),
     logger: options.logger,
   });
-  const gmailFor = (account: Account) =>
-    createGmailProvider({
-      workspaceId: account.workspaceId,
-      accountId: account.id,
-      http,
-      tokens: tokensFor(account),
-      unsubscribe: oneClick,
-      sync: {
-        onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
-      },
-    });
-  const graphFor = (account: Account) =>
-    createGraphProvider({
-      workspaceId: account.workspaceId,
-      accountId: account.id,
-      http,
-      tokens: tokensFor(account),
-      unsubscribe: oneClick,
-      sync: {
-        onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
-      },
-    });
-  const providerFor = (account: Account) =>
-    account.provider === "graph" ? graphFor(account) : gmailFor(account);
+  const onSkipped = (count: number) =>
+    options.logger.warn("sync skipped unreadable messages", { count });
+  const oauthAdapterDeps = (account: Account) => ({
+    workspaceId: account.workspaceId,
+    accountId: account.id,
+    http,
+    tokens: tokensFor(account),
+    unsubscribe: oneClick,
+    sync: { onSkipped },
+  });
+  const gmailFor = (account: Account) => createGmailProvider(oauthAdapterDeps(account));
+  const graphFor = (account: Account) => createGraphProvider(oauthAdapterDeps(account));
+  const connectAccount = new ConnectAccount({
+    uow,
+    secrets: start.secrets,
+    clock,
+    ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
+  });
+  const imap = createImapAccounts({
+    workspaceId: LOCAL_WORKSPACE,
+    connectAccount,
+    secrets: start.secrets,
+    unsubscribe: oneClick,
+    ca: options.network?.imapCa,
+    onSkipped,
+  });
+  const providerFor = (account: Account) => {
+    if (account.provider === "imap") return imap.providerFor(account);
+    return account.provider === "graph" ? graphFor(account) : gmailFor(account);
+  };
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
   const settingsStore = createSqliteSettingsStore(storage.value);
@@ -211,7 +219,11 @@ export const createAccountsRuntime = (
   const accounts = createAccountProcedures({
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
     outlookAvailable: clientIdFrom(oauthConfigs.graph, options.env).ok,
-    forgetTokens: (accountId) => tokenSources.delete(accountId),
+    forgetTokens: (accountId) => {
+      tokenSources.delete(accountId);
+      imap.forget(accountId);
+    },
+    imap,
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined
@@ -222,12 +234,7 @@ export const createAccountsRuntime = (
     workspaceId: LOCAL_WORKSPACE,
     uow,
     removeAccount: new RemoveAccount({ uow, secrets: start.secrets, revoker, clock }),
-    connectAccount: new ConnectAccount({
-      uow,
-      secrets: start.secrets,
-      clock,
-      ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
-    }),
+    connectAccount,
     signIn: async (provider, signal) => {
       const config = oauthConfigs[provider];
       const grant = await signIn.execute({ provider: config.id, tier: "modify", config }, signal);

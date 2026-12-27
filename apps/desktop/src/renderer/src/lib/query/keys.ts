@@ -15,6 +15,7 @@ export const queryKeys = {
   storageState: () => ["storage", "state"] as const,
   accounts: () => ["accounts", "list"] as const,
   providers: () => ["accounts", "providers"] as const,
+  imapPreset: (address: string) => ["accounts", "imap-preset", address] as const,
   typeCounts: (accountIds: readonly string[]) => ["mailbox", "types", accountIds] as const,
   arrivals: (windows: readonly { accountId: string; since: number }[]) =>
     ["mailbox", "arrivals", windows] as const,

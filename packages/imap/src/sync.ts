@@ -66,6 +66,7 @@ export async function syncPage(
             internalDate: true,
             size: true,
             envelope: true,
+            bodyStructure: true,
             headers: SYNC_HEADERS,
           },
           { uid: true },

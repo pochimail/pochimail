@@ -11,7 +11,7 @@ import {
   transfer,
   words,
 } from "./fake-imap-mailbox.ts";
-import { fetchReply } from "./fake-imap-replies.ts";
+import { type FakeImapMessage, fetchReply } from "./fake-imap-replies.ts";
 
 export const FAKE_IMAP_USER = "owner@example.com";
 export const FAKE_IMAP_PASSWORD = "app-password";
@@ -202,7 +202,10 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     disconnect() {
       for (const socket of sockets) socket.destroy();
     },
-    add(source: IncomingMessage, body: { text?: string; html?: string } = { text: "Hello" }) {
+    add(
+      source: IncomingMessage,
+      body: Pick<FakeImapMessage, "text" | "html" | "fromName" | "structure"> = { text: "Hello" },
+    ) {
       modseq += 1;
       const flags = new Set(source.opened ? ["\\Seen"] : []);
       append(inbox, { uid: 0, modseq, flags, source, ...body });

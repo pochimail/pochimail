@@ -3,7 +3,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useQuery } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   AccountActions,
@@ -27,6 +27,12 @@ type SettingsAccount = OutputOf<"accounts.list">[number];
 const PROVIDER_LABELS: Record<SettingsAccount["provider"], MessageKey> = {
   google: "accounts.provider.google",
   microsoft: "accounts.provider.microsoft",
+  imap: "accounts.provider.imap",
+};
+
+const PERMISSIONS: Partial<Record<SettingsAccount["provider"], MessageKey>> = {
+  microsoft: "accounts.outlook.canChange",
+  imap: "accounts.imap.canChange",
 };
 
 function AccountItem({ account, signedOut }: { account: SettingsAccount; signedOut: boolean }) {
@@ -35,13 +41,13 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
   const [confirming, setConfirming] = useState(false);
   const provider = t(PROVIDER_LABELS[account.provider]);
   // Every sign-in asks for the right to change mail.
-  const permission = account.provider === "microsoft" ? t("accounts.outlook.canChange") : undefined;
+  const permission = PERMISSIONS[account.provider];
   const Row = signedOut ? SignedOutRow : AccountRow;
   return (
     <Row>
       {signedOut ? <SignedOutGlyph /> : <AccountGlyph provider={account.provider} />}
       <AccountText address={account.displayName}>
-        {signedOut ? t("accounts.needsReauth") : permission}
+        {signedOut ? t("accounts.needsReauth") : permission && t(permission)}
       </AccountText>
       <AccountActions>
         {signedOut && (
@@ -76,10 +82,17 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
 export function AccountsSection() {
   const client = useWorkerClient();
   const t = useT();
-  const opened = useSearch({ strict: false }).add === true;
-  const [adding, setAdding] = useState(opened);
+  const search = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(search.add === true);
   const needsReauth = useNeedsReauth();
   const accounts = useQuery(accountsQuery(client));
+  const reconnecting = accounts.data?.find((account) => account.id === search.reconnect);
+  const closeDialog = () => {
+    setAdding(false);
+    if (search.reconnect !== undefined)
+      void navigate({ to: ".", search: ({ reconnect: _done, ...rest }) => rest, replace: true });
+  };
   return (
     <SettingsSection
       id="settings-accounts"
@@ -98,7 +111,9 @@ export function AccountsSection() {
           signedOut={needsReauth.some((entry) => entry.accountId === account.id)}
         />
       ))}
-      {adding && <AddAccountDialog onClose={() => setAdding(false)} />}
+      {(adding || reconnecting !== undefined) && (
+        <AddAccountDialog onClose={closeDialog} reconnect={reconnecting?.displayName} />
+      )}
       {accounts.isError && (
         <li role="alert" className={SETTINGS_ROW}>
           <span className="min-w-48 flex-1 text-body font-medium">{t("shell.error.title")}</span>

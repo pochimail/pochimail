@@ -90,6 +90,10 @@ const setup = async (options: {
       return { jobId: "job_1" };
     },
     outlookAvailable: false,
+    imap: {
+      preset: () => ({ known: false }),
+      connect: async () => ({ status: "cancelled" }),
+    },
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
     forgetTokens: () => {},
     stopScans: async () => {},

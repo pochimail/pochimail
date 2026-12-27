@@ -22,6 +22,7 @@ const GMAIL_CALL_TIMEOUT_MS = 10 * 60_000;
 const LONG_TIMEOUTS: Partial<Record<ProcedureName, number>> = {
   "accounts.connect": CONNECT_CALL_TIMEOUT_MS,
   "accounts.reconnect": CONNECT_CALL_TIMEOUT_MS,
+  "accounts.connectImap": CONNECT_CALL_TIMEOUT_MS,
   "documents.save": CONNECT_CALL_TIMEOUT_MS,
   "documents.chooseFolder": CONNECT_CALL_TIMEOUT_MS,
   "accounts.remove": GMAIL_CALL_TIMEOUT_MS,

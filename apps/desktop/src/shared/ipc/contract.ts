@@ -29,7 +29,7 @@ const queries = {
       .array(
         z.object({
           id: accountId,
-          provider: z.enum(["google", "microsoft"]),
+          provider: z.enum(["google", "microsoft", "imap"]),
           displayName: z.string().max(200),
         }),
       )
@@ -38,6 +38,10 @@ const queries = {
   "accounts.providers": {
     input: z.undefined(),
     output: z.object({ outlook: z.boolean() }),
+  },
+  "accounts.imapPreset": {
+    input: z.object({ address: z.email().max(320) }),
+    output: z.object({ known: z.boolean() }),
   },
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
@@ -82,7 +86,7 @@ const queries = {
       reconnect: z.boolean().optional(),
       /** No password manager: the sign-in lasts until the app closes. */
       sessionSignIn: z.boolean().optional(),
-      needsReauth: z.array(z.object({ accountId, provider: z.string().max(50) })).max(100),
+      needsReauth: z.array(z.object({ accountId, provider: z.string().max(320) })).max(100),
     }),
   },
   ...modelsQueries,
@@ -97,6 +101,7 @@ export const CONNECT_FAILURES = [
 ] as const;
 
 export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
+const IMAP_FAILURES = ["wrong-password", "unreachable", "storage-unavailable", "unknown"] as const;
 const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
 
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
@@ -114,10 +119,34 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
+  "accounts.connectImap": {
+    input: z.object({
+      address: z.email().max(320),
+      password: z.string().min(1).max(512),
+      /** Typed by hand when the address has no preset. */
+      server: z
+        .object({
+          host: z
+            .string()
+            .max(253)
+            .regex(/^[^\s/:@]+$/),
+          port: z.int().min(1).max(65535),
+        })
+        .optional(),
+    }),
+    output: z.discriminatedUnion("status", [
+      z.object({ status: z.literal("connected"), accountId }),
+      z.object({ status: z.literal("already-connected"), accountId }),
+      z.object({ status: z.literal("cancelled") }),
+      z.object({ status: z.literal("failed"), reason: z.enum(IMAP_FAILURES) }),
+    ]),
+  },
   "accounts.reconnect": {
     input: z.object({ accountId }),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("reconnected") }),
+      /** IMAP has no sign-in page: the app password is typed again. */
+      z.object({ status: z.literal("password-needed") }),
       z.object({ status: z.literal("cancelled") }),
       z.object({ status: z.literal("failed"), reason: z.enum(RECONNECT_FAILURES) }),
     ]),

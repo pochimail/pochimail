@@ -21,6 +21,13 @@ export const providersQuery = (client: RpcClient) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+export const imapPresetQuery = (client: RpcClient, address: string) =>
+  queryOptions({
+    queryKey: queryKeys.imapPreset(address),
+    queryFn: () => client.call("accounts.imapPreset", { address }),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 const mentions = (key: readonly unknown[], accountId: string): boolean =>
   JSON.stringify(key).includes(JSON.stringify(accountId));
 

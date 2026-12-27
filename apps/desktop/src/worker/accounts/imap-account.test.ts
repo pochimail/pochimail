@@ -1,0 +1,134 @@
+// Guards: an IMAP account that cannot connect, be read, cleaned up or undone in the app, keeps a refused
+// password, puts a password in a log, or cannot take a new one.
+
+import { imapId } from "@pochimail/imap/mapping";
+import { ok } from "@pochimail/kernel/result";
+import {
+  FAKE_IMAP_PASSWORD,
+  FAKE_IMAP_USER,
+  startFakeImapServer,
+} from "@pochimail/testing/fake-imap-server";
+import { makeIncomingMessage } from "@pochimail/testing/fixtures";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  closeHarnesses,
+  eventually,
+  type RuntimeHarness,
+  startRuntimeHarness,
+} from "#test-support/accounts-runtime-harness.ts";
+
+const servers: Awaited<ReturnType<typeof startFakeImapServer>>[] = [];
+
+afterEach(async () => {
+  await closeHarnesses();
+  for (const server of servers.splice(0)) server.close();
+});
+
+const messages = [1, 2, 3].map((n) => makeIncomingMessage(n, { hasListUnsubscribe: true }));
+const ids = messages.map((m) => imapId(`<${m.id}>`));
+
+const start = async () => {
+  const server = await startFakeImapServer({
+    folders: { Archive: "\\Archive", Trash: "\\Trash" },
+  });
+  servers.push(server);
+  for (const message of messages) server.add(message, { text: "Hi", fromName: "Shop News" });
+  const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca });
+  const login = (password = FAKE_IMAP_PASSWORD) =>
+    harness.client.call("accounts.connectImap", {
+      address: FAKE_IMAP_USER,
+      password,
+      server: { host: "127.0.0.1", port: server.endpoint.port },
+    });
+  const connect = async () => {
+    const outcome = await login();
+    if (outcome.status !== "connected") throw new Error(`connect answered ${outcome.status}`);
+    await harness.idle();
+    return outcome.accountId;
+  };
+  const held = (folder: string) => server.folder(folder)?.length;
+  return { server, harness, client: harness.client, login, connect, held };
+};
+
+const secretKey = (harness: RuntimeHarness, accountId: string) => {
+  const [row] = harness.sql("SELECT workspace_id AS workspace FROM account") as {
+    workspace: string;
+  }[];
+  return `account/${row?.workspace}/${accountId}`;
+};
+
+describe("an IMAP account in the app", () => {
+  it("refuses a wrong password and keeps nothing", async () => {
+    const { client, harness, login } = await start();
+    expect(await login("wrong")).toEqual({ status: "failed", reason: "wrong-password" });
+    expect(await client.call("accounts.list")).toEqual([]);
+    expect(harness.sql("SELECT * FROM account")).toEqual([]);
+  });
+
+  it("knows which domains need no server", async () => {
+    const { client } = await start();
+    expect(await client.call("accounts.imapPreset", { address: "a@icloud.com" })).toEqual({
+      known: true,
+    });
+    expect(await client.call("accounts.imapPreset", { address: "a@example.com" })).toEqual({
+      known: false,
+    });
+  });
+
+  it("connects, reads, names senders, then archives, deletes and undoes", async () => {
+    const { client, harness, connect, held } = await start();
+    const accountId = await connect();
+    expect(await client.call("accounts.list")).toEqual([
+      { id: accountId, provider: "imap", displayName: FAKE_IMAP_USER },
+    ]);
+    expect(await client.call("overview.get", { accountId })).toMatchObject({ scanned: 3 });
+    expect(await client.call("review.senderNames", { accountId, messageIds: ids })).toMatchObject({
+      status: "ok",
+      names: expect.arrayContaining([{ messageId: ids[0], name: "Shop News" }]),
+    });
+
+    for (const [kind, folder] of [
+      ["archive", "Archive"],
+      ["trash", "Trash"],
+    ] as const) {
+      const { batchId } = await client.call("cleanup.apply", {
+        accountId,
+        kind,
+        messageIds: ids.slice(0, 2),
+        confirmed: true,
+      });
+      await eventually(() => expect(held(folder)).toBe(2));
+      await client.call("cleanup.undo", { batchId });
+      await eventually(() => expect(held("INBOX")).toBe(3));
+    }
+    expect(harness.logs.join()).not.toContain(FAKE_IMAP_PASSWORD);
+  });
+
+  it("asks for the password again once it is gone, and takes it", async () => {
+    const { client, harness, connect, login } = await start();
+    const accountId = await connect();
+    // What a restart without a password manager does: the secret store is memory only.
+    await harness.secrets.remove(secretKey(harness, accountId));
+    expect(await client.call("accounts.reconnect", { accountId })).toEqual({
+      status: "password-needed",
+    });
+    expect(await login()).toEqual({ status: "already-connected", accountId });
+    await eventually(() =>
+      expect(harness.events).toContainEqual({ type: "Reconnected", accountId }),
+    );
+  });
+
+  it("forgets the password on removal without sending it anywhere to revoke", async () => {
+    const { client, harness, connect } = await start();
+    const accountId = await connect();
+    const key = secretKey(harness, accountId);
+    // A revocation that was tried would now fail and answer `false`.
+    harness.setRevocationOffline(true);
+    expect(await client.call("accounts.remove", { accountId })).toEqual({
+      status: "removed",
+      remoteRevoked: true,
+    });
+    expect(await harness.secrets.get(key)).toEqual(ok(null));
+    expect(harness.rowsOf(accountId)).toBe(0);
+  });
+});

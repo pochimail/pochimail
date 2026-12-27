@@ -82,19 +82,28 @@ const ROWS = [
   { provider: "microsoft", label: "connect.continueOutlook" },
 ] as const;
 
-/** One row per provider when Outlook is set up; the Gmail button alone otherwise. */
+/** One row per provider when Outlook is set up; the Gmail button otherwise; other email below. */
 export const ConnectChoices = ({
   failed,
   onStart,
+  onOther,
 }: {
   failed: boolean;
   onStart: (provider: Provider) => void;
+  onOther: () => void;
 }) => {
   const t = useT();
   const providers = useQuery(providersQuery(useWorkerClient()));
   if (providers.data?.outlook !== true) {
     const google = () => onStart("google");
-    return failed ? <RetryButton onRetry={google} /> : <ConnectGmailButton onStart={google} />;
+    return (
+      <div className="flex flex-col items-center gap-1">
+        {failed ? <RetryButton onRetry={google} /> : <ConnectGmailButton onStart={google} />}
+        <Button variant="link" onClick={onOther}>
+          {t("connect.other")}
+        </Button>
+      </div>
+    );
   }
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-2.5">
@@ -111,6 +120,16 @@ export const ConnectChoices = ({
           <Icon name="down" className="-rotate-90 text-muted-foreground" />
         </Button>
       ))}
+      <Button
+        variant="secondary"
+        size="lg"
+        className="h-13 w-full gap-3 rounded-xl px-4.5"
+        onClick={onOther}
+      >
+        <Icon name="mail" className="size-5" />
+        <span className="flex-1 text-left">{t("connect.other")}</span>
+        <Icon name="down" className="-rotate-90 text-muted-foreground" />
+      </Button>
     </div>
   );
 };

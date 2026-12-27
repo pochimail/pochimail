@@ -1,0 +1,168 @@
+import type { Account } from "@pochimail/accounts/model/account";
+import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
+import {
+  accountSecretKey,
+  type ConnectAccount,
+} from "@pochimail/accounts/use-cases/connect-account";
+import type { MailProviderCapabilities } from "@pochimail/actions/ports/mail-commands";
+import { resolvePreset } from "@pochimail/imap/presets";
+import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
+import type { CancelSignal } from "@pochimail/kernel/common";
+import { AuthExpired, ProviderFailed, StorageError } from "@pochimail/kernel/errors";
+import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { err, ok, unwrap } from "@pochimail/kernel/result";
+import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
+import { z } from "zod";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+
+/** What the secret store holds for an IMAP account: nothing else remembers the server. */
+const secretSchema = z.object({
+  host: z.string().min(1),
+  port: z.int().min(1).max(65535),
+  password: z.string().min(1),
+});
+type ImapSecret = z.infer<typeof secretSchema>;
+
+const CAPABILITIES: MailProviderCapabilities = {
+  organization: "folders",
+  archive: "move-to-archive-folder",
+  batchModify: null,
+  deltaSync: true,
+  pushWakeups: false,
+  unsubscribeSend: true,
+};
+
+const readSecret = (stored: string): ImapSecret | undefined => {
+  try {
+    return secretSchema.safeParse(JSON.parse(stored)).data;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The adapter asks a store for the password, so it is handed one that holds only that. */
+const holding = (password: string): SecretStore => ({
+  get: async () => ok(password),
+  set: async () => ok(undefined),
+  remove: async () => ok(undefined),
+});
+
+type ConnectOutcome = OutputOf<"accounts.connectImap">;
+type ConnectFailure = Extract<ConnectOutcome, { status: "failed" }>["reason"];
+
+const failed = (reason: ConnectFailure): ConnectOutcome => ({ status: "failed", reason });
+
+const refusalOf = (error: Error): ConnectFailure =>
+  error instanceof AuthExpired ? "wrong-password" : "unreachable";
+
+interface ImapAccountsDeps {
+  readonly workspaceId: WorkspaceId;
+  readonly connectAccount: ConnectAccount;
+  readonly secrets: SecretStore;
+  readonly unsubscribe: OneClickSender;
+  readonly onSkipped: (count: number) => void;
+  /** Trusts a test server's certificate; `net` accepts it for 127.0.0.1 only. */
+  readonly ca: string | undefined;
+}
+
+interface ImapLogin extends ImapSecret {
+  readonly address: string;
+}
+
+export function createImapAccounts(deps: ImapAccountsDeps) {
+  const providers = new Map<string, ImapProvider>();
+  const signIn = (
+    owner: Pick<Account, "workspaceId" | "id">,
+    { address, host, port, password }: ImapLogin,
+    signal: CancelSignal,
+  ) =>
+    createImapProvider(
+      {
+        workspaceId: owner.workspaceId,
+        accountId: owner.id,
+        endpoint: {
+          host,
+          port,
+          ...(deps.ca !== undefined && host === "127.0.0.1" ? { ca: deps.ca } : {}),
+        },
+        user: address,
+        auth: { kind: "password", secrets: holding(password), key: "" },
+        unsubscribe: deps.unsubscribe,
+        sync: { onSkipped: deps.onSkipped },
+      },
+      signal,
+    );
+  const open = async (account: Account, signal: CancelSignal) => {
+    const known = providers.get(account.id);
+    if (known !== undefined) return ok(known);
+    const stored = await deps.secrets.get(accountSecretKey(account));
+    if (!stored.ok) return err(new ProviderFailed("The password could not be read"));
+    const secret = stored.value === null ? undefined : readSecret(stored.value);
+    if (secret === undefined) return err(new AuthExpired());
+    const built = await signIn(account, { ...secret, address: account.address }, signal);
+    if (built.ok) providers.set(account.id, built.value);
+    return built;
+  };
+  /** Signs in once, before anything is saved. */
+  const check = (login: ImapLogin, signal: CancelSignal) =>
+    signIn(
+      // No account exists yet: the ids only satisfy the provider's shape.
+      {
+        workspaceId: deps.workspaceId,
+        id: unwrap(AccountId(`acc_${crypto.randomUUID()}`)),
+      },
+      login,
+      signal,
+    );
+  const connect = async (
+    { address, password, server }: InputOf<"accounts.connectImap">,
+    signal: CancelSignal,
+  ): Promise<ConnectOutcome> => {
+    const endpoint = server ?? resolvePreset(address);
+    if (endpoint === null) return failed("unreachable");
+    const { host, port } = endpoint;
+    const login = { address: address.trim().toLowerCase(), host, port, password };
+    const signedIn = await check(login, signal);
+    if (signal.aborted) return { status: "cancelled" };
+    if (!signedIn.ok) return failed(refusalOf(signedIn.error));
+    const credentials = JSON.stringify({ host, port, password } satisfies ImapSecret);
+    const connected = await deps.connectAccount.execute(
+      { workspaceId: deps.workspaceId, provider: "imap", address: login.address, credentials },
+      signal,
+    );
+    if (connected.ok)
+      return { status: connected.value.status, accountId: connected.value.account.id };
+    if (signal.aborted) return { status: "cancelled" };
+    return failed(connected.error instanceof StorageError ? "storage-unavailable" : "unknown");
+  };
+  return {
+    connect,
+    preset: (address: string) => ({ known: resolvePreset(address) !== null }),
+    providerFor: (account: Account): ImapProvider => ({
+      capabilities: CAPABILITIES,
+      sync: async (cursor, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.sync(cursor, signal) : opened;
+      },
+      fetchBody: async (id, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.fetchBody(id, signal) : opened;
+      },
+      fetchDisplayFields: async (ids, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.fetchDisplayFields(ids, signal) : opened;
+      },
+      applyCommands: async (commands, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.applyCommands(commands, signal) : opened;
+      },
+      watch: async (onChange, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.watch(onChange, signal) : opened;
+      },
+    }),
+    forget: (accountId: string): void => {
+      providers.delete(accountId);
+    },
+  };
+}

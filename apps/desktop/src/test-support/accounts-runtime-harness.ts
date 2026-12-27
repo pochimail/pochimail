@@ -79,6 +79,8 @@ export const startRuntimeHarness = async (
     readonly classifier?: Classifier;
     /** A fake Outlook mailbox; also configures the Microsoft client id. */
     readonly outlook?: ReturnType<typeof createFakeGraphServer>;
+    /** The certificate of a fake IMAP server on 127.0.0.1. */
+    readonly imapCa?: string;
   } = {},
 ): Promise<RuntimeHarness> => {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-accounts-"));
@@ -189,6 +191,7 @@ export const startRuntimeHarness = async (
         },
         oauthFetch,
         gmailFetch,
+        ...(options.imapCa === undefined ? {} : { imapCa: options.imapCa }),
         ...(options.outlook === undefined
           ? {}
           : {

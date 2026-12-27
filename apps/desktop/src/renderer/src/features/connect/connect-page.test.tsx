@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
@@ -33,6 +33,7 @@ const harness = (
   port2.start();
   let connects = 0;
   let lists = 0;
+  const logins: InputOf<"accounts.connectImap">[] = [];
   const chosen: string[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -63,6 +64,15 @@ const harness = (
         if (hang && (hang === "always" || connects === 1))
           await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
+      },
+      "accounts.imapPreset": ({ address }: InputOf<"accounts.imapPreset">) => ({
+        known: address.endsWith("@icloud.com"),
+      }),
+      "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
+        logins.push(input);
+        return logins.length === 1
+          ? { status: "failed" as const, reason: "wrong-password" as const }
+          : { status: "connected" as const, accountId: "acc-1" };
       },
       "settings.get": () => ({
         notifications: true,
@@ -106,7 +116,7 @@ const harness = (
     { initialEntries },
   );
   render(<App workerClient={client} router={router} />);
-  return { router, connects: () => connects, chosen };
+  return { router, connects: () => connects, chosen, logins };
 };
 
 const findGmail = () => screen.findByRole("button", { name: "Connect Gmail" });
@@ -151,6 +161,33 @@ describe("Connect screen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
     expect(h.chosen).toEqual(["microsoft"]);
     expect(screen.getByRole("button", { name: "Continue with Gmail" })).toBeTruthy();
+  });
+
+  // Guards: an app password kept on screen after it is refused, a form emptied by one mistake, or server
+  // fields asked of someone whose domain is known.
+  it("takes another email, asks the server only for an unknown domain, and keeps the form", async () => {
+    const h = harness([]);
+    await userEvent.click(await screen.findByRole("button", { name: "Other email" }));
+    const address = screen.getByLabelText<HTMLInputElement>("Email address");
+    const password = screen.getByLabelText<HTMLInputElement>("Password");
+    await userEvent.type(address, "me@icloud.com");
+    expect(screen.queryByLabelText("IMAP server")).toBeNull();
+    await userEvent.clear(address);
+    await userEvent.type(address, "me@example.com");
+    const server = await screen.findByLabelText<HTMLInputElement>("IMAP server");
+    await userEvent.type(server, "imap.example.com");
+    await userEvent.type(password, "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("didn’t accept");
+    expect([address.value, server.value, password.value]).toEqual([
+      "me@example.com",
+      "imap.example.com",
+      "",
+    ]);
+    await userEvent.type(password, "right");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
+    expect(h.logins[1]?.server).toEqual({ host: "imap.example.com", port: 993 });
   });
 
   it("a first account goes to Setup and leaves nothing to go back to", async () => {

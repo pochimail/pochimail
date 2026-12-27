@@ -169,8 +169,10 @@ const activityRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/settings",
-  validateSearch: (search: Record<string, unknown>): { add?: true } =>
-    search.add === true ? { add: true } : {},
+  validateSearch: (search: Record<string, unknown>): { add?: true; reconnect?: string } => ({
+    ...(search.add === true ? { add: true as const } : {}),
+    ...(typeof search.reconnect === "string" ? { reconnect: search.reconnect } : {}),
+  }),
   component: () => (
     <SettingsPage>
       <UpdatesSection />

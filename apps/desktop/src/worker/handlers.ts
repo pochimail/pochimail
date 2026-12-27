@@ -35,9 +35,13 @@ interface HandlerDeps {
 const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["provider"]> = {
   gmail: "google",
   graph: "microsoft",
+  imap: "imap",
 };
 
-const PROVIDER_NAMES: Record<Account["provider"], string> = { gmail: "Gmail", graph: "Outlook" };
+const nameOf = ({ provider, address }: Account): string => {
+  if (provider === "imap") return address;
+  return provider === "graph" ? "Outlook" : "Gmail";
+};
 
 type FailureReason = Extract<EventOf<"app.events">, { type: "ActionFailed" }>["reason"];
 
@@ -91,7 +95,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
     const account = accounts.find((item) => item.id === accountId);
     if (account === undefined) return;
-    emitAppEvent({ type: "NeedsReauth", accountId, provider: PROVIDER_NAMES[account.provider] });
+    emitAppEvent({ type: "NeedsReauth", accountId, provider: nameOf(account) });
   });
   return {
     emitAppEvent,

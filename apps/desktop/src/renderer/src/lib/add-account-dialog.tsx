@@ -10,10 +10,11 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
+import { ImapForm } from "#renderer/lib/imap-form.tsx";
 import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 
@@ -66,7 +67,14 @@ function ConnectedList({ t }: { readonly t: T }) {
   );
 }
 
-export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) {
+export function AddAccountDialog({
+  onClose,
+  reconnect,
+}: {
+  readonly onClose: () => void;
+  /** An IMAP account's address: the form opens to take its password again. */
+  readonly reconnect?: string | undefined;
+}) {
   const t = useT();
   const navigate = useNavigate();
   const { list } = useSelectedAccounts();
@@ -75,6 +83,7 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
     onClose();
     await navigate({ to: "/overview", search: { account: outcome.accountId } });
   });
+  const [other, setOther] = useState(reconnect !== undefined);
   const outcome = connect.outcome;
   const already = outcome?.status === "already-connected" ? outcome.accountId : undefined;
   const address = list.find((account) => account.id === already)?.displayName;
@@ -107,7 +116,18 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
             </Button>
           </DialogClose>
         </div>
-        {already !== undefined && (
+        {other ? (
+          <ImapForm
+            address={reconnect}
+            onBack={reconnect === undefined ? () => setOther(false) : onClose}
+            onConnected={async ({ outcome }) => {
+              onClose();
+              if (reconnect === undefined)
+                await navigate({ to: "/overview", search: { account: outcome.accountId } });
+            }}
+          />
+        ) : null}
+        {!other && already !== undefined && (
           <Notice>
             <span title={address} className="min-w-0 flex-1 break-words">
               {t("connect.already", { address: address ?? "" })}
@@ -129,10 +149,14 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
             <span className="min-w-0 flex-1">{t(problemSays(connect.problem))}</span>
           </Notice>
         )}
-        {!connect.waiting && (
-          <ConnectChoices failed={connect.problem !== undefined} onStart={connect.start} />
+        {!other && !connect.waiting && (
+          <ConnectChoices
+            failed={connect.problem !== undefined}
+            onStart={connect.start}
+            onOther={() => setOther(true)}
+          />
         )}
-        <ConnectedList t={t} />
+        {!other && <ConnectedList t={t} />}
       </DialogContent>
     </Dialog>
   );
