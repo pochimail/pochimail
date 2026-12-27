@@ -65,6 +65,10 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "download.others": "Autres systèmes",
   "download.all": "Tous les téléchargements",
   "download.checksums": "Sommes de contrôle (SHA-256)",
+  "download.verify": "Vérifier votre téléchargement",
+  "download.verifyHow":
+    "Dans le dossier du téléchargement, lancez la commande de votre système et comparez le résultat avec le fichier des sommes de contrôle.",
+  "download.releases": "Toutes les versions",
   "download.phone": "Pochimail s’installe sur un ordinateur. Ouvrez cette page depuis le vôtre.",
   "notFound.title": "Cette page n’existe pas",
   "notFound.body": "L’adresse a peut-être changé.",

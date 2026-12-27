@@ -63,6 +63,10 @@ export const en = {
   "download.others": "Other systems",
   "download.all": "All downloads",
   "download.checksums": "Checksums (SHA-256)",
+  "download.verify": "Check your download",
+  "download.verifyHow":
+    "In the download folder, run the command for your system and compare the result with the checksum file.",
+  "download.releases": "All releases",
   "download.phone": "Pochimail runs on a computer. Open this page there.",
   "notFound.title": "This page isn’t here",
   "notFound.body": "The address may have changed.",
