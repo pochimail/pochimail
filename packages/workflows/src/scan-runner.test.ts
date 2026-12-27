@@ -51,6 +51,23 @@ describe("ScanRunner", () => {
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
+  it("answers with a job before what it waits for has ended, and runs only afterwards (guards a start call that times out behind a long sync)", async () => {
+    const execute = vi.fn<Execute>(async () => ok({ status: "completed", processed: 1 }));
+    const { runner } = await setup(execute);
+    let release: () => void = () => {};
+    const after = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = await runner.start(ACCOUNT_1, { after });
+    expect(started.ok).toBe(true);
+    for (let tick = 0; tick < 20; tick += 1) await undefined;
+    expect(execute).not.toHaveBeenCalled();
+    expect(runner.busy(ACCOUNT_1)).toBe(true);
+    release();
+    await runner.idle();
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
   it("resume right after pause waits for the paused run to settle, so two runs never overlap and both carry the job's start (guards two runs advancing one cursor, and a check counting new mail from its resume)", async () => {
     let inFlight = 0;
     let maxInFlight = 0;

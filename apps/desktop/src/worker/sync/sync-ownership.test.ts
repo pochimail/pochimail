@@ -82,27 +82,25 @@ describe("who runs an account's sync, and when", () => {
     expect(await kit.scanned()).toBe(4);
   });
 
-  it("starts a scan only after the account's sync in flight has ended", async () => {
-    // Guards: a scan and a sync advancing one account's cursor at the same time.
+  it("answers a scan start at once, and reads only after the account's sync in flight has ended", async () => {
+    // Guards: Setup reporting a failed start because a long sync outlasted the call, or a scan and a sync advancing one cursor together.
     const { kit, gmail, client } = await start();
     const id = await kit.connect("one@example.test");
     gmail.add(mail(4, "box0"));
     const release = kit.hold();
     const polling = kit.advance(60_000);
-    await vi.waitFor(async () =>
-      expect(await client.call("sync.status", { accountIds: [id] })).toMatchObject([
-        { running: true },
-      ]),
-    );
-    let started = false;
-    const scan = client.call("scan.start", { accountId: id }).then(() => {
-      started = true;
-    });
+    await vi.waitFor(() => expect(kit.parked()).toBe(1));
+
+    const { jobId } = await client.call("scan.start", { accountId: id });
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(started).toBe(false);
+    expect(kit.parked()).toBe(1);
+    expect(await client.call("scan.status", { accountIds: [id] })).toMatchObject([{ jobId }]);
+
     release();
-    await Promise.all([polling, scan]);
-    expect(started).toBe(true);
+    await polling;
+    await vi.waitFor(() =>
+      expect(kit.events.filter((event) => event.type === "ScanCompleted")).toHaveLength(2),
+    );
     expect(await kit.scanned()).toBe(4);
   });
 });

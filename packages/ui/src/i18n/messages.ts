@@ -85,7 +85,10 @@ export const messages = {
   "setup.connected": entry("Connected.", []),
   "setup.useMeanwhile": entry("You can use the app while I read.", []),
   "setup.start": entry("Read my mailbox", []),
-  "setup.error": entry("I couldn’t start checking your email. Please try again.", []),
+  "setup.error": entry(
+    "I couldn’t start checking your email. Try again, or quit Pochimail and reopen it.",
+    [],
+  ),
   "documents.title": entry("Documents", []),
   "activity.title": entry("Activity", []),
   "settings.title": entry("Settings", []),

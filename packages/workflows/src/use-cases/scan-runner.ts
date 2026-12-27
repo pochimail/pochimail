@@ -26,6 +26,11 @@ interface Job {
   run: Promise<void>;
 }
 
+interface StartOptions {
+  readonly announceFailure?: boolean;
+  readonly after?: Promise<unknown>;
+}
+
 interface ScanRunnerDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
@@ -49,20 +54,18 @@ export class ScanRunner {
 
   start(
     accountId: AccountId,
-    options: { readonly announceFailure?: boolean } = {},
+    options: StartOptions = {},
   ): AsyncResult<{ jobId: string }, StorageError | NotFound> {
     const live = [...this.jobs.values()].find(
       (j) => j.accountId === accountId && (j.status === "running" || j.status === "paused"),
     );
     if (live) {
-      if (live.status === "paused") this.drive(live);
+      if (live.status === "paused") this.drive(live, options.after);
       return Promise.resolve(ok({ jobId: live.id }));
     }
     const pending = this.starting.get(accountId);
     if (pending) return pending;
-    const created = this.create(accountId, options.announceFailure ?? true).finally(() =>
-      this.starting.delete(accountId),
-    );
+    const created = this.create(accountId, options).finally(() => this.starting.delete(accountId));
     this.starting.set(accountId, created);
     return created;
   }
@@ -147,7 +150,7 @@ export class ScanRunner {
 
   private async create(
     accountId: AccountId,
-    announceFailure: boolean,
+    { announceFailure = true, after }: StartOptions,
   ): AsyncResult<{ jobId: string }, StorageError | NotFound> {
     const account = await this.deps.uow.reads.accounts.get(this.deps.workspaceId, accountId);
     if (!account.ok) return account;
@@ -165,11 +168,11 @@ export class ScanRunner {
       run: Promise.resolve(),
     };
     this.jobs.set(job.id, job);
-    this.drive(job);
+    this.drive(job, after);
     return ok({ jobId: job.id });
   }
 
-  private drive(job: Job): void {
+  private drive(job: Job, after?: Promise<unknown>): void {
     const stop = createCancelSource();
     const generation = job.generation + 1;
     job.generation = generation;
@@ -179,6 +182,7 @@ export class ScanRunner {
     const previous = job.run;
     const current = (async () => {
       await previous;
+      await after;
       if (job.finished) {
         if (job.generation === generation) job.status = "completed";
         return;

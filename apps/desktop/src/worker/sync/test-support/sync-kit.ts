@@ -59,12 +59,16 @@ export async function createSyncKit(accounts = 1) {
   const online = { value: true };
   const classifier = createFakeClassifier();
   let held: Promise<void> | null = null;
+  let parked = 0;
 
   const bound = new Map<string, FakeGmailServer>();
   let connecting = 0;
   const gmailFetch = async (url: string, init: FetchInit) => {
     if (!online.value) throw new TypeError("offline");
-    if (held !== null) await held;
+    if (held !== null) {
+      parked += 1;
+      await held;
+    }
     const auth = init.headers?.authorization ?? init.headers?.Authorization ?? "";
     let server = bound.get(auth);
     if (server === undefined) {
@@ -176,6 +180,7 @@ export async function createSyncKit(accounts = 1) {
         },
       };
     },
+    parked: () => parked,
     hold(): () => void {
       let release: () => void = () => {};
       held = new Promise<void>((resolve) => {
