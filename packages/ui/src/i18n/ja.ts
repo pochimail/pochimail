@@ -71,7 +71,7 @@ export const ja = {
     ["device"],
   ),
   "welcome.reconnect": entry("おかえりなさい。アカウントをもう一度接続してください。", []),
-  "signIn.eachLaunch": entry("Pochimailを開くたびに、もう一度サインインします。", []),
+  "signIn.eachLaunch": entry("Pochimailを開くたびにサインインします。", []),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
 
   ...connectMessages.ja,

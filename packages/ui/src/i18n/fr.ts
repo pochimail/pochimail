@@ -71,7 +71,7 @@ export const fr = {
     ["device"],
   ),
   "welcome.reconnect": entry("Bon retour. Reconnectez votre compte.", []),
-  "signIn.eachLaunch": entry("Reconnectez-vous à chaque ouverture de Pochimail.", []),
+  "signIn.eachLaunch": entry("La connexion est demandée à chaque ouverture de Pochimail.", []),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
 
   ...connectMessages.fr,
