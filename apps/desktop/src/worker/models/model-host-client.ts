@@ -125,20 +125,24 @@ export const createModelHostClient = (options: {
       if (signal.aborted) return resolve({ ok: false, error: new Cancelled() });
       if (unavailable && !transport) return resolve({ ok: false, error: new AiUnavailable() });
       const id = nextId++;
+      const onAbort = (): void => {
+        if (pending.delete(id)) {
+          entry.cancelDeadline?.();
+          if (entry.sent)
+            callIsolated(() => transport?.post({ id, method: "cancel" } satisfies HostRequest));
+          entry.settle({ ok: false, error: new Cancelled() });
+        }
+      };
       const entry: Pending = {
         request: { id, method, ...body } as unknown as HostRequest,
-        settle: resolve,
+        settle: (value) => {
+          signal.removeEventListener("abort", onAbort);
+          resolve(value);
+        },
         cancelDeadline: undefined,
         sent: false,
       };
       pending.set(id, entry);
-      const onAbort = (): void => {
-        if (pending.delete(id)) {
-          entry.cancelDeadline?.();
-          if (entry.sent) transport?.post({ id, method: "cancel" } satisfies HostRequest);
-          resolve({ ok: false, error: new Cancelled() });
-        }
-      };
       signal.addEventListener("abort", onAbort, { once: true });
       if (transport) send(entry);
       else armDeadline(id, entry, waitMs);
