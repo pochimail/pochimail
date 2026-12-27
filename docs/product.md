@@ -1,9 +1,9 @@
 # Product
 
-Pochimail is a private assistant that gives you the big picture of your email accounts, flags what needs you, clears clutter and saves your documents. Everything runs on your computer. Pochi (from *pochi-bukuro* ポチ袋, the small Japanese gift envelope) is the assistant; the site is [pochimail.github.io](https://pochimail.github.io/).
+Pochimail is a free desktop app that tidies your Gmail on your own computer: it shows who is waiting on you, cleans up, unsubscribes and saves documents. Pochi (from *pochi-bukuro* ポチ袋, the small Japanese gift envelope) is the assistant; the site is [pochimail.github.io](https://pochimail.github.io/).
 
 ## What it is, and is not
-- **Is**: an overview and cleanup assistant for one or several Gmail accounts. Outlook / Microsoft 365 and other providers (IMAP) come in v1.2 ([ADR 0011](adr/0011-v1-providers-google-and-microsoft.md)).
+- **Is**: an overview and cleanup assistant for one or several Gmail accounts. Outlook and IMAP accounts are planned for v1.2 ([ADR 0011](adr/0011-v1-providers-google-and-microsoft.md)).
 - **Is not**: a mail client. Nobody reads or writes email in Pochimail; a single email opens in the user's mail app.
 - **Users**: non-technical people with years of email across accounts who want to stop missing what matters, free space, find documents and trust that nothing is lost.
 
@@ -45,9 +45,9 @@ Pochimail is a private assistant that gives you the big picture of your email ac
 Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
 
 ## Scope
-- **v1**: macOS first, then Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.
+- **v1**: macOS, Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.
 - **Out of v1**: reading or composing mail, permanent deletion, mobile, any cloud AI, Teams, IMAP providers.
-- **v1.x**: IMAP accounts (v1.2), an optional notification relay, rclone export, custom rules.
+- **v1.x**: Footprint (v1.1); Outlook and IMAP (v1.2); a command line, then MCP (v1.3); an optional notification relay, rclone export, custom rules.
 - **v2**: natural-language search, a mobile companion, encrypted device sync through the user's own drive.
 - **Teams** (later): shared workspaces and handover when someone leaves. v1 keeps `workspaceId` on every entity.
 

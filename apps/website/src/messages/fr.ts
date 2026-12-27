@@ -3,7 +3,7 @@ import type { SiteKey } from "./en.ts";
 export const fr: Readonly<Record<SiteKey, string>> = {
   "meta.home.title": "Pochimail : rangez vos e-mails sur votre ordinateur",
   "meta.home.description":
-    "Pochimail est un assistant gratuit et libre qui range vos e-mails sur votre propre ordinateur : qui attend votre réponse, nettoyage, désabonnements, documents. Vos e-mails restent chez vous.",
+    "Pochimail est un assistant gratuit et libre qui range votre boîte Gmail sur votre propre ordinateur : qui attend votre réponse, nettoyage, désabonnements, documents. Vos e-mails restent chez vous.",
   "meta.privacy.title": "Politique de confidentialité | Pochimail",
   "meta.privacy.description":
     "Ce que Pochimail fait de vos données : elles sont traitées sur votre ordinateur. Inclut la déclaration d’utilisation limitée des services d’API Google.",
@@ -16,7 +16,7 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   footer:
     "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers. Il est hébergé sur GitHub Pages.",
   "home.title": "Rangez vos e-mails sur votre propre ordinateur",
-  "home.lead": "Gratuit et libre, sans serveur ni IA dans le cloud.",
+  "home.lead": "Pour Gmail. Gratuit et libre, sans serveur ni IA dans le cloud.",
   "home.jobs": "Ce que fait Pochimail",
   "home.job.waiting": "Voyez qui attend une réponse",
   "home.job.cleanup": "Nettoyez ce que vous approuvez",

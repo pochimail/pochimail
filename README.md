@@ -5,29 +5,39 @@
   </picture>
 </p>
 
-A private assistant for the email accounts you already have. It shows the big picture of your mailboxes, flags what matters, proposes cleanups and saves your important documents. **Your email never leaves your computer.**
+Pochimail is a free, open-source desktop app that tidies your Gmail on your own computer. It runs on macOS, Windows and Linux, and helps you:
 
-Free and open source ([AGPL-3.0](LICENSE)). The assistant is **Pochi**, a small plush envelope (from *pochi-bukuro*, ポチ袋). Website: [pochimail.github.io](https://pochimail.github.io/). [Download the latest release](https://github.com/pochimail/pochimail/releases/latest).
+- see who is waiting on you
+- clean up what you approve
+- unsubscribe from newsletters
+- save documents to your folders
+- undo a cleanup (an unsubscribe can't be undone)
 
-Pochimail is **not a mail client**: any single email opens in your usual mail app. v1 supports Gmail; Outlook and other providers come in v1.2.
+It helps anyone whose mailbox got out of hand. It is not a mail client: an email opens in your usual mail app.
 
-## Prompts to expect
-Pochimail is unverified: at Google's "unverified app" warning, choose **Advanced**, then **Go to Pochimail (unsafe)**. Sign-in happens in your browser: Pochimail never sees your password. Google allows up to 100 new users in total.
+[Website](https://pochimail.github.io/) · [Download](https://github.com/pochimail/pochimail/releases/latest)
 
-While builds are unsigned, macOS will likely ask once per update for your login password. **Always Allow** covers that version.
+Planned, not available yet: Outlook, IMAP, a view of who has your address, a command line and MCP.
 
-## The privacy promise
-- **Your email stays on this computer.** There is no Pochimail server.
-- **Local AI only.** Models run on your device and are downloaded once, checksummed.
-- **No telemetry** and no crash reporting in v1.
-- **You decide.** Nothing changes without your approval. Autopilot only archives mail from senders you answered about, and you can undo it.
-- **The promise on deleting email** is in [docs/product.md](docs/product.md). Every batch is previewed and every action is logged.
-- **No email content is stored**: only ids, dates, counts and what Pochimail did.
+Its assistant is **Pochi**, a plush envelope (from *pochi-bukuro*, ポチ袋).
 
-Security design, network allow-list and threat model: [docs/security.md](docs/security.md). Report vulnerabilities privately, and review the code: [SECURITY.md](SECURITY.md) (public call for review).
+## Warnings you will see
+Google has not verified Pochimail: at its warning, choose **Advanced**, then **Go to Pochimail (unsafe)**. You sign in in your browser, and Google limits the app to 100 users.
+
+Builds are not code-signed: the [release notes](https://github.com/pochimail/pochimail/releases/latest) say how to open them.
+
+## Privacy
+- **Your email stays on your computer.** There is no Pochimail server.
+- **Local AI only.** Models are downloaded once, checksummed, and run locally.
+- **No telemetry** or crash reporting.
+- **You decide.** Nothing changes without your approval. Once you agree to unsubscribe from a sender, Pochi may archive their later email; you can undo that.
+- **Deleting means the Trash**, only after you approve. Every batch is previewed and every action is logged.
+- **No email content is stored**: no subjects, text, names or addresses.
+
+Threat model: [docs/security.md](docs/security.md). Report a vulnerability or review the code: [SECURITY.md](SECURITY.md).
 
 ## Documentation
-[docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+[docs/product.md](docs/product.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License and brand
 Code: [AGPL-3.0](LICENSE). The name, logo, icon and mascot are not covered by it: see [TRADEMARKS.md](TRADEMARKS.md).

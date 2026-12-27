@@ -14,7 +14,7 @@ You can expect an acknowledgement within 7 days and a status update at least eve
 In scope: the Pochimail desktop app, its build and update pipeline, and handling of OAuth tokens, app passwords and mailbox data. Out of scope: vulnerabilities in the mail providers themselves, and attacks requiring full control of an unlocked device.
 
 ## Supported versions
-Only the latest stable release receives security fixes. There is no release yet.
+Only the latest stable release receives security fixes. See the [latest release](https://github.com/pochimail/pochimail/releases/latest).
 
 ## How v1 is reviewed
 Honestly: a Reviewer-bot security pass and an open public call for review (below). There is no paid or external audit for v1. Progress is in the [security review log](docs/security.md#security-review-log).
