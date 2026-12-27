@@ -59,7 +59,7 @@ export type SigningModes = Readonly<Record<"mac" | "windows", string>>;
 const UNSIGNED = {
   mac: {
     name: "macOS",
-    open: "Open the app once, then choose Open Anyway in System Settings → Privacy & Security.",
+    open: "Open the app once, then choose Open Anyway in System Settings → Privacy & Security. After each update, macOS will likely ask once for your login password, as the keychain sees a new app; Always Allow covers that version only.",
   },
   windows: { name: "Windows", open: "In the SmartScreen warning, choose More info → Run anyway." },
 } as const;
