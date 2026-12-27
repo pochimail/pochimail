@@ -207,6 +207,7 @@ export async function createFixtureAdapters(
           id,
           sender: hostOf(from),
           domain: hostOf(from),
+          accountMail: false,
         })),
         ...demoDocs,
       ]),

@@ -8,6 +8,9 @@ const domainRows = (h: ReturnType<typeof harness>) =>
 const hashOf = (h: ReturnType<typeof harness>, from: string) =>
   h.storage.senderHasher.hash(ACCOUNT_1, from);
 
+const flagRows = (h: ReturnType<typeof harness>) =>
+  h.storage.reader.prepare("SELECT account_mail FROM sender_domain ORDER BY domain").pluck().all();
+
 describe("a sync keeps the domain of a new sender", () => {
   // Guards: a sender's address or name stored with its domain, or a sender of a later sync left without one (ADR 0014 addendum).
   it("stores only the registrable domain of each sender, once", async () => {
@@ -21,6 +24,14 @@ describe("a sync keeps the domain of a new sender", () => {
       { sender_hash: hashOf(h, "alerts@bank.example"), domain: "bank.example" },
       { sender_hash: hashOf(h, "news@mail.shop.example.co.uk"), domain: "example.co.uk" },
     ]);
+    expect(flagRows(h)).toEqual([0, 0]);
+  });
+
+  // Guards: a new account address stored without its flag.
+  it("flags a sender that writes from an account address", async () => {
+    const h = harness();
+    await put(h, [mail(1, { from: "security@bank.example" })]);
+    expect(flagRows(h)).toEqual([1]);
   });
 
   // Guards: a later sync regrouping a listed sender (`s:` to `d:`) under an open plan, so a sender left out is acted on.
