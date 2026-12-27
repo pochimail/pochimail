@@ -101,6 +101,22 @@ describe("worker app over the real IPC layer", () => {
     close();
   });
 
+  it('still says when the last check ran after a restart (guards "Nothing checked yet" over a read mailbox)', async () => {
+    const first = await connect();
+    await first.client.call("scan.start", { accountId: FIRST_ACCOUNT });
+    await vi.waitFor(() => expect(first.appEvents.map((e) => e.type)).toContain("DigestReady"));
+    const { generatedAt } = await first.client.call("digest.get", {});
+    expect(generatedAt).toBeDefined();
+    first.close();
+
+    const second = await connect({ adapters: first.adapters });
+    expect(await second.client.call("digest.get", {})).toMatchObject({ generatedAt });
+    expect(await second.client.call("digest.get", { accountId: FIRST_ACCOUNT })).toMatchObject({
+      generatedAt,
+    });
+    second.close();
+  });
+
   it("pause stops at a batch boundary and resume finishes without losing or repeating an email (guards a double count or a scan that never completes)", async () => {
     const real = groundTruth();
     let calls = 0;

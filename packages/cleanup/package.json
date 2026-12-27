@@ -24,6 +24,7 @@
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",
     "./use-cases/build-digest": "./src/use-cases/build-digest.ts",
     "./use-cases/get-digest-status": "./src/use-cases/get-digest-status.ts",
+    "./use-cases/get-last-check": "./src/use-cases/get-last-check.ts",
     "./use-cases/get-mailbox-profile": "./src/use-cases/get-mailbox-profile.ts",
     "./use-cases/get-overview": "./src/use-cases/get-overview.ts",
     "./use-cases/get-week": "./src/use-cases/get-week.ts",

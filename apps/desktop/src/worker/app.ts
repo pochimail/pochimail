@@ -6,6 +6,7 @@ import { CountTopics } from "@pochimail/classification/use-cases/count-topics";
 import { CountTypes } from "@pochimail/classification/use-cases/count-types";
 import { CountUnclassified } from "@pochimail/classification/use-cases/count-unclassified";
 import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
+import { GetLastCheck } from "@pochimail/cleanup/use-cases/get-last-check";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
@@ -144,6 +145,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     unclassified: new CountUnclassified({ uow }),
     topics: new CountTopics({ uow }),
     digestStatus: new GetDigestStatus({ tally: cleanup.tally }),
+    lastCheck: new GetLastCheck({ digestState: uow.reads.digestState }),
     settings,
     scans,
     syncs,
