@@ -43,6 +43,19 @@ export const isRequestAllowed = (
   return allowlist.some((entry) => matchesAllowlistEntry(entry, url));
 };
 
+export const blockedRequestHost = (rawUrl: string): string =>
+  URL.parse(rawUrl)?.host || "invalid-url";
+
+const logBlockedRequest = (rawUrl: string): void => {
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      event: "request-blocked",
+      host: blockedRequestHost(rawUrl),
+    }),
+  );
+};
+
 export const lockDownSession = (target: Session, devServerOrigin: string | undefined): void => {
   target.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   target.setPermissionCheckHandler(() => false);
@@ -52,14 +65,7 @@ export const lockDownSession = (target: Session, devServerOrigin: string | undef
       devServerOrigin,
       allowlist: sessionEgress.hosts(),
     });
-    if (!allowed)
-      console.warn(
-        JSON.stringify({
-          level: "warn",
-          event: "request-blocked",
-          host: new URL(details.url).host,
-        }),
-      );
+    if (!allowed) logBlockedRequest(details.url);
     callback({ cancel: !allowed });
   });
 };
