@@ -12,16 +12,16 @@ export function createReviewIndexProcedure(
   const read = async (
     reader: DisplayReader,
     todo: readonly { senderHash: string; messageId: string }[],
-  ): Promise<{ senderHash: string; domain: string }[]> => {
+  ): Promise<{ senderHash: string; domain: string; accountMail: boolean }[]> => {
     const fields = await reader.fetchDisplayFields(
       todo.map((sender) => sender.messageId),
       new AbortController().signal,
     );
     if (!fields.ok) return [];
-    const domains = new Map(fields.value.map((f) => [f.id, f.domain] as const));
+    const found = new Map(fields.value.map((f) => [f.id, f] as const));
     return todo.flatMap((sender) => {
-      const domain = domains.get(sender.messageId) ?? "";
-      return domain === "" ? [] : [{ senderHash: sender.senderHash, domain }];
+      const { domain = "", accountMail = false } = found.get(sender.messageId) ?? {};
+      return domain === "" ? [] : [{ senderHash: sender.senderHash, domain, accountMail }];
     });
   };
   return {

@@ -29,6 +29,7 @@ export type ScanStatus = {
   readonly known: boolean;
   readonly active: boolean;
   readonly paused: boolean;
+  readonly queued: boolean;
   readonly percent: number;
   readonly processed: number;
   readonly total: number | null;
@@ -160,6 +161,7 @@ export function useScanStatus(accountIds: readonly string[]): ScanStatus {
     lastRun: state.lastRun,
     active: live.length > 0,
     paused: live.some((job) => job.status === "paused"),
+    queued: live.length > 0 && live.every((job) => job.waiting),
     percent,
     processed,
     total,

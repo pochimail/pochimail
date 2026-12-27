@@ -70,6 +70,7 @@ export const fr = {
     "Vos e-mails restent sur votre {device}. Je ne change rien sans votre accord.",
     ["device"],
   ),
+  "welcome.reconnect": entry("Bon retour. Reconnectez votre compte.", []),
   "onboarding.progress": entry("Étape {current} sur {total}", ["current", "total"]),
 
   ...connectMessages.fr,
@@ -78,7 +79,10 @@ export const fr = {
   "setup.connected": entry("Connecté.", []),
   "setup.useMeanwhile": entry("Vous pouvez utiliser l’application pendant que je lis.", []),
   "setup.start": entry("Lire mes e-mails", []),
-  "setup.error": entry("Je n’ai pas pu lancer l’analyse. Veuillez réessayer.", []),
+  "setup.error": entry(
+    "Je n’ai pas pu lancer l’analyse. Réessayez, ou quittez Pochimail puis rouvrez-le.",
+    [],
+  ),
 
   "documents.title": entry("Documents", []),
 

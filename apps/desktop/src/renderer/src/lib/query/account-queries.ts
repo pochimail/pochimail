@@ -2,6 +2,12 @@ import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys, queryRoots } from "./keys.ts";
 
+export const appStateQuery = (client: RpcClient) =>
+  queryOptions({
+    queryKey: queryKeys.appState(),
+    queryFn: () => client.call("app.state"),
+  });
+
 export const accountsQuery = (client: RpcClient) =>
   queryOptions({
     queryKey: queryKeys.accounts(),

@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { egressPolicy, matchesAllowlistEntry } from "@pochimail/net/egress/allowlist";
-import type { WebContents, WebPreferences } from "electron";
+import type { Session, WebContents, WebPreferences } from "electron";
 
 export const allowedHosts: readonly string[] = [];
 
@@ -41,6 +41,33 @@ export const isRequestAllowed = (
     return true;
   if (url.protocol === "http:") return false;
   return allowlist.some((entry) => matchesAllowlistEntry(entry, url));
+};
+
+export const blockedRequestHost = (rawUrl: string): string =>
+  URL.parse(rawUrl)?.host || "invalid-url";
+
+const logBlockedRequest = (rawUrl: string): void => {
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      event: "request-blocked",
+      host: blockedRequestHost(rawUrl),
+    }),
+  );
+};
+
+export const lockDownSession = (target: Session, devServerOrigin: string | undefined): void => {
+  target.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  target.setPermissionCheckHandler(() => false);
+  target.setDevicePermissionHandler(() => false);
+  target.webRequest.onBeforeRequest((details, callback) => {
+    const allowed = isRequestAllowed(details.url, {
+      devServerOrigin,
+      allowlist: sessionEgress.hosts(),
+    });
+    if (!allowed) logBlockedRequest(details.url);
+    callback({ cancel: !allowed });
+  });
 };
 
 export const hardenWebContents = (

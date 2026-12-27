@@ -10,6 +10,7 @@ export const en = {
   "nav.main": "Main",
   "nav.language": "Language",
   "nav.privacy": "Privacy",
+  "nav.codeSigning": "Code signing policy",
   "nav.theme": "Switch light or dark",
   footer:
     "This website sets no cookies and loads no third-party scripts, fonts or trackers. It is hosted on GitHub Pages.",
@@ -63,6 +64,10 @@ export const en = {
   "download.others": "Other systems",
   "download.all": "All downloads",
   "download.checksums": "Checksums (SHA-256)",
+  "download.verify": "Check your download",
+  "download.verifyHow":
+    "In the download folder, run the command for your system and compare the result with the checksum file.",
+  "download.releases": "All releases",
   "download.phone": "Pochimail runs on a computer. Open this page there.",
   "notFound.title": "This page isn’t here",
   "notFound.body": "The address may have changed.",

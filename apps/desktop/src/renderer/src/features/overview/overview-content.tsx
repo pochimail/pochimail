@@ -23,7 +23,7 @@ import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
 import { WaitingPreview } from "./waiting-preview.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
-const READING = new Set(["reading", "sorting", "checking"]);
+const READING = new Set(["reading", "sorting", "checking", "queued"]);
 
 function NewFigure({
   news,

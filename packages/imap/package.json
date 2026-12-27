@@ -5,7 +5,9 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
+    "./errors": "./src/errors.ts",
     "./mapping": "./src/mapping.ts",
+    "./presets": "./src/presets.ts",
     "./provider": "./src/provider.ts"
   },
   "scripts": {

@@ -20,6 +20,7 @@
     "./ports/sender-domain-repository": "./src/ports/sender-domain-repository.ts",
     "./ports/mailbox-facts": "./src/ports/mailbox-facts.ts",
     "./ports/section-reads": "./src/ports/section-reads.ts",
+    "./ports/service-reads": "./src/ports/service-reads.ts",
     "./ports/suggestion-repository": "./src/ports/suggestion-repository.ts",
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",
     "./use-cases/build-digest": "./src/use-cases/build-digest.ts",

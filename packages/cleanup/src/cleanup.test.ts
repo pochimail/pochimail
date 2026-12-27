@@ -6,7 +6,9 @@ import { createSuggestion } from "./model/suggestion.ts";
 import { digestContract } from "./testing/digest-contract.ts";
 import { digestStateContract } from "./testing/digest-state-contract.ts";
 import { createInMemoryCleanup } from "./testing/in-memory-cleanup.ts";
+import { createInMemoryServiceReads } from "./testing/in-memory-service-reads.ts";
 import { ACCOUNT_1, live, makeSuggestion, WS_A } from "./testing/samples.ts";
+import { serviceReadsContract } from "./testing/service-reads-contract.ts";
 import { suggestionRepositoryContract } from "./testing/suggestion-repository-contract.ts";
 import { suggestionsContract } from "./testing/suggestions-contract.ts";
 import { GetOverview } from "./use-cases/get-overview.ts";
@@ -26,6 +28,7 @@ const fakeClock = () => {
 
 digestStateContract(() => createInMemoryCleanup());
 suggestionRepositoryContract(() => createInMemoryCleanup());
+serviceReadsContract(async (seed) => createInMemoryServiceReads(seed));
 suggestionsContract(() => ({ ...createInMemoryCleanup(), clock: fakeClock() }));
 digestContract(() => ({ ...createInMemoryCleanup(), clock: fakeClock() }));
 

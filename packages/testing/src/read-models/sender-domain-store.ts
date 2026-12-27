@@ -1,5 +1,6 @@
 import { ok } from "@pochimail/kernel/result";
 import type { Message } from "@pochimail/mailbox/model/message";
+import { isAccountMail } from "@pochimail/mailbox/policies/account-mail";
 import { registrableDomain } from "@pochimail/mailbox/policies/registrable-domain";
 import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
@@ -31,12 +32,13 @@ export const senderDomainWrites = (
 ): WriteRepositories["senderDomains"] => ({
   ...reads,
   record: async (ws, accountId, entries) => {
-    for (const { senderHash, domain } of entries)
+    for (const { senderHash, domain, accountMail } of entries)
       data().senderDomains.set(key(ws, accountId, senderHash), {
         workspaceId: ws,
         accountId,
         senderHash,
         domain,
+        accountMail,
       });
     return ok(undefined);
   },
@@ -55,6 +57,7 @@ export function newSenderDomains(data: Data): (m: Message, from: string) => void
         accountId: m.accountId,
         senderHash: m.senderHash,
         domain,
+        accountMail: isAccountMail(from),
       });
     listed.add(k);
   };

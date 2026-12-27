@@ -369,4 +369,23 @@ describe("model host process", () => {
     port1.close();
     port2.close();
   });
+
+  // Guards: AbortSignal listener leaks on long-lived signals after requests settle.
+  it("removes its abort listener when a request settles", async () => {
+    const { client, close } = connect({});
+    const listeners = new Set<() => void>();
+    const signal = {
+      aborted: false,
+      addEventListener: (_type: "abort", fn: () => void) => {
+        listeners.add(fn);
+      },
+      removeEventListener: (_type: "abort", fn: () => void) => {
+        listeners.delete(fn);
+      },
+    };
+    const result = await client.llm.complete({ prompt: "hi" }, signal);
+    expect(result.ok).toBe(true);
+    expect(listeners.size).toBe(0);
+    close();
+  });
 });

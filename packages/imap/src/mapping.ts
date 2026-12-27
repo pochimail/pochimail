@@ -11,7 +11,8 @@ export interface Identity {
   readonly accountId: AccountId;
 }
 
-export const SYNC_HEADERS = ["List-Unsubscribe", "List-Unsubscribe-Post", "References"];
+export const UNSUBSCRIBE_HEADERS = ["List-Unsubscribe", "List-Unsubscribe-Post"];
+export const SYNC_HEADERS = [...UNSUBSCRIBE_HEADERS, "References"];
 
 /** A Message-ID may hold a domain or an address, so only its hash is ever kept. */
 export const imapId = (key: string): string =>
@@ -24,7 +25,7 @@ export const messageIdOf = (message: FetchMessageObject): string =>
       JSON.stringify([message.internalDate, message.size, message.envelope?.from]),
   );
 
-function headers(raw: Buffer | undefined): Map<string, string> {
+export function readHeaders(raw: Buffer | undefined): Map<string, string> {
   const lines = (raw?.toString("utf8") ?? "").replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/);
   return new Map(
     lines.flatMap((line) => {
@@ -44,7 +45,7 @@ export function toIncoming(
   message: FetchMessageObject,
   identity: Identity,
 ): IncomingMessage | null {
-  const found = headers(message.headers);
+  const found = readHeaders(message.headers);
   const root =
     found.get("references")?.match(/<[^<>]*>/)?.[0] ?? message.envelope?.inReplyTo?.trim();
   const id = MessageId(messageIdOf(message));

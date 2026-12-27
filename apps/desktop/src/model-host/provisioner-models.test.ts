@@ -8,7 +8,8 @@ import { createModelStore } from "@pochimail/ai/model-store";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createModelDownloader } from "@pochimail/net/egress/model-download";
 import { createFakeModelServer } from "@pochimail/testing/fake-model-server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { createModelSignal } from "#test-support/model-state.ts";
 import { createProvisioner } from "./provisioner.ts";
 
 const commit = "d".repeat(40);
@@ -61,18 +62,19 @@ const setup = async (served: Partial<Record<keyof typeof bytes, Uint8Array>> = b
     }),
   });
   const swaps: string[] = [];
+  const signal = createModelSignal();
   const provisioner = createProvisioner({
     store,
     manifest,
     detectTier: async () => "T2",
     onSwapped: () => swaps.push("swapped"),
+    onChange: signal.onChange,
   });
+  const settled = () => signal.settled(provisioner.status);
   provisioner.start();
-  await vi.waitFor(() => expect(provisioner.status().state).toBe("ready"));
-  return { dir, provisioner, swaps, store };
+  expect(await settled()).toBe("ready");
+  return { dir, provisioner, swaps, store, settled };
 };
-const ready = (p: { status(): { state: string } }) =>
-  vi.waitFor(() => expect(p.status().state).toBe("ready"));
 
 describe("the models in use, and switching within the tier", () => {
   it("lists the tier's models, the recommended one in use, with sizes measured on disk", async () => {
@@ -87,39 +89,40 @@ describe("the models in use, and switching within the tier", () => {
   });
 
   it("switches to a lower model, keeps the old one on disk, and refuses an id the tier may not run", async () => {
-    const { provisioner, swaps } = await setup();
+    const { provisioner, swaps, settled } = await setup();
     const before = provisioner.paths().llm;
     expect(provisioner.select("nope")).toBe(false);
     expect(provisioner.select("small")).toBe(true);
     expect(provisioner.paths().llm).toBe(before);
-    await vi.waitFor(() => expect(provisioner.paths().llm).toContain("small"));
-    await ready(provisioner);
+    expect(await settled()).toBe("ready");
+    expect(provisioner.paths().llm).toContain("small");
     expect(swaps).toHaveLength(2);
     const listing = await provisioner.listing();
     expect(listing.find((m) => m.id === "small")?.inUse).toBe(true);
     expect(listing.find((m) => m.id === "big")).toMatchObject({ inUse: false, state: "ready" });
     expect(provisioner.select(null)).toBe(true);
-    await vi.waitFor(() => expect(provisioner.paths().llm).toContain("big"));
+    expect(await settled()).toBe("ready");
+    expect(provisioner.paths().llm).toContain("big");
   });
 
   it("keeps the old model and the old choice when the new one fails its hash", async () => {
-    const { provisioner } = await setup({ ...bytes, small: payload(9) });
+    const { provisioner, settled } = await setup({ ...bytes, small: payload(9) });
     const before = provisioner.paths().llm;
     provisioner.select("small");
-    await vi.waitFor(() => expect(provisioner.status().state).toBe("failed"));
+    expect(await settled()).toBe("failed");
     expect(provisioner.status().failure).toBe("hash-mismatch");
     expect(provisioner.paths().llm).toBe(before);
     expect((await provisioner.listing()).find((m) => m.id === "big")?.inUse).toBe(true);
   });
 
   it("verify reports a changed file as failed and stops using it; delete frees the bytes and does not download again", async () => {
-    const { dir, provisioner, store } = await setup();
+    const { dir, provisioner, store, settled } = await setup();
     const file = join(dir, "big", "big.bin");
     const content = await readFile(file);
     content[0] = (content[0] ?? 0) ^ 1;
     await writeFile(file, content);
     provisioner.verify();
-    await vi.waitFor(() => expect(provisioner.status().state).toBe("failed"));
+    expect(await settled()).toBe("failed");
     expect(provisioner.status().failure).toBe("hash-mismatch");
     expect(provisioner.paths().llm).toBeUndefined();
     expect((await provisioner.listing()).find((m) => m.id === "big")?.state).toBe("failed");
@@ -130,7 +133,7 @@ describe("the models in use, and switching within the tier", () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(await store.diskBytes("big")).toBe(0);
     provisioner.retry();
-    await ready(provisioner);
+    expect(await settled()).toBe("ready");
     expect(await store.diskBytes("big")).toBe(50_000);
   });
 });

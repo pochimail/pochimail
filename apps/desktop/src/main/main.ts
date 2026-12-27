@@ -22,22 +22,19 @@ import {
 import { causeName } from "#shared/cause-name.ts";
 import { demoScale } from "#shared/demo.ts";
 import { type NotificationScreen, openScreenChannel } from "#shared/notifications.ts";
+import { separateFromRelease } from "./app-identity.ts";
 import { appMenuTemplate } from "./app-menu.ts";
 import { sendBackOnSwipe } from "./back-swipe.ts";
 import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
 import { finishPendingErase, restartToErase } from "./erase-local-data.ts";
 import { hostEnvironments } from "./host-env.ts";
+import { platformVault } from "./mac-vault.ts";
 import { registerOsCalls } from "./os-calls.ts";
 import { createOsScope } from "./os-scope.ts";
+import { isReleaseBuild } from "./release-build.ts";
 import { createSecretVault, SECRETS_FILE, type SecretVault } from "./secret-vault.ts";
-import {
-  hardenWebContents,
-  isAppUrl,
-  isRequestAllowed,
-  sessionEgress,
-  webPreferences,
-} from "./security.ts";
+import { hardenWebContents, isAppUrl, lockDownSession, webPreferences } from "./security.ts";
 import { focusOrCreateWindow, holdSingleInstanceLock, onSecondLaunch } from "./single-instance.ts";
 import { smokeRuntimes } from "./smoke-runtimes.ts";
 import { smokeStorage } from "./smoke-storage.ts";
@@ -49,32 +46,12 @@ import { registerWindowChrome, windowChromeOptions } from "./window-chrome.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
 import { attachWorkerServices } from "./worker-services.ts";
 
+const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
+separateFromRelease(app, isReleaseBuild(), demo);
 const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
 const devServerOrigin = devServerUrl === undefined ? undefined : new URL(devServerUrl).origin;
 const rendererFile = join(import.meta.dirname, "../renderer/index.html");
 const devIconPath = app.isPackaged ? undefined : join(import.meta.dirname, "../../build/icon.png");
-
-const lockDownSession = (): void => {
-  const { defaultSession } = session;
-  defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  defaultSession.setPermissionCheckHandler(() => false);
-  defaultSession.setDevicePermissionHandler(() => false);
-  defaultSession.webRequest.onBeforeRequest((details, callback) => {
-    const allowed = isRequestAllowed(details.url, {
-      devServerOrigin,
-      allowlist: sessionEgress.hosts(),
-    });
-    if (!allowed)
-      console.warn(
-        JSON.stringify({
-          level: "warn",
-          event: "request-blocked",
-          host: new URL(details.url).host,
-        }),
-      );
-    callback({ cancel: !allowed });
-  });
-};
 
 const logger = createLogger({
   sink: {
@@ -84,7 +61,16 @@ const logger = createLogger({
       ),
   },
 });
-const keyVault = e2eVaultOr(safeStorage, process.argv);
+const keyVault = e2eVaultOr(
+  platformVault({
+    platform: process.platform,
+    userData: app.getPath("userData"),
+    appName: app.getName(),
+    safeStorage,
+    appendSwitch: (name) => app.commandLine.appendSwitch(name),
+  }),
+  process.argv,
+);
 let secretVault: SecretVault | undefined;
 const processSecretVault = (): SecretVault => {
   secretVault ??= createSecretVault({
@@ -105,12 +91,13 @@ const processStorageGate = (): StorageGate => {
     platform: process.platform,
     directory: userData,
     databaseFile: databasePathFor(userData),
+    // Demo data needs no key. Linux still asks, for the storage prompt.
+    keyless: demo !== undefined && process.platform !== "linux",
     logger,
   });
   return storageGate;
 };
 
-const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
 const { demoEnv, workerEnv } = hostEnvironments(demo, process.env, app.getPath("userData"));
 
 const osScope = createOsScope();
@@ -225,12 +212,19 @@ const holdsLock = holdSingleInstanceLock(app);
 
 if (holdsLock)
   void app.whenReady().then(async () => {
-    const erased = finishPendingErase({ app, dialog, browser: session.defaultSession, logger });
+    const erased = finishPendingErase({
+      app,
+      dialog,
+      browser: session.defaultSession,
+      vault: keyVault,
+      logger,
+    });
     if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
+    keyVault.setAsideOldData?.(logger);
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
       app.dock?.setIcon(nativeImage.createFromPath(devIconPath));
-    lockDownSession();
+    lockDownSession(session.defaultSession, devServerOrigin);
     registerOsCalls({
       ipc: ipcMain,
       openExternal,

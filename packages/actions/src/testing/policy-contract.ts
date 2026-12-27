@@ -96,11 +96,15 @@ export function authorizeContract(authorize: Authorize, labels: PolicyLabels): v
     });
 
     it("refuses another sender's mail, alone or mixed in, and an unknown sender", () => {
-      for (const senderHashes of [["hash-2"], [accepted.senderHash, "hash-2"]])
+      for (const senderHashes of [[], ["hash-2"], [accepted.senderHash, "hash-2"]])
         expect(reasonFor(withEvidence({ senderHashes }))).toBe("sender-not-accepted");
       expect(
         reasonFor(withEvidence({ accepted: { ...accepted, senderHash: "" }, senderHashes: [""] })),
       ).toBe("sender-not-accepted");
+      expect(reasonFor(withEvidence({ accepted: { ...accepted, mode: "failed" } }))).toBe(
+        "sender-not-accepted",
+      );
+      expect(reasonFor(withEvidence({ accepted: { ...accepted, mode: "watch" } }))).toBe("allowed");
     });
 
     it("refuses protected categories, even mixed with open ones", () => {

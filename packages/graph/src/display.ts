@@ -3,17 +3,19 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { err, ok } from "@pochimail/kernel/result";
+import { isAccountMail } from "@pochimail/mailbox/policies/account-mail";
 import { registrableDomain } from "@pochimail/mailbox/policies/registrable-domain";
 import type { DisplayFields } from "@pochimail/mailbox/ports/display-fields-reader";
 import { bodySchema, GRAPH_BASE, meSchema, senderSchema } from "./api.ts";
 import type { GraphClient } from "./client.ts";
 
 /** The name a screen shows: a person at a free mail host keeps the whole address. */
-function sender(name: string, address: string): Pick<DisplayFields, "sender" | "domain"> {
+function sender(name: string, address: string): Omit<DisplayFields, "id"> {
   const host = address.slice(address.lastIndexOf("@") + 1);
   const domain = registrableDomain(host);
-  if (name !== "") return { sender: name, domain };
-  return { sender: FREE_MAIL_HOSTS.has(domain) ? address : host, domain };
+  const flags = { domain, accountMail: isAccountMail(address) };
+  if (name !== "") return { sender: name, ...flags };
+  return { sender: FREE_MAIL_HOSTS.has(domain) ? address : host, ...flags };
 }
 
 export class GraphDisplay {

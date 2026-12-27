@@ -119,6 +119,7 @@ const DOC_BUDGETS: readonly (readonly [pattern: RegExp, maxWords: number])[] = [
   [/^docs\/design\.md$/, 1200],
   [/^docs\/security\.md$/, 1200],
   [/^docs\/release\.md$/, 500],
+  [/^docs\/code-signing\.md$/, 150],
   [/^docs\/adr\/README\.md$/, 200],
   [/^docs\/adr\/\d{4}-[a-z0-9-]+\.md$/, 400],
   [/^docs\/design\/README\.md$/, 200],

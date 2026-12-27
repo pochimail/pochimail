@@ -16,6 +16,8 @@ describe("Gmail search link", () => {
       "https://mail.google.com:8443/mail/u/a%40b.c/#search/from%3Anews.example",
       "http://mail.google.com/mail/u/a%40b.c/#search/from%3Anews.example",
       "https://mail.google.com/mail/u/a%40b.c/#inbox",
+      "https://mail.google.com/mail/u/%E0%A4%A/#search/from%3Anews.example",
+      "https://mail.google.com/mail/u/a%40b.c/#search/from%3A%E0%A4%A",
       "javascript:alert(1)",
     ])
       expect(isGmailSearchUrl(bad)).toBe(false);

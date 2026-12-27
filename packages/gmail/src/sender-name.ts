@@ -1,4 +1,5 @@
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
+import { isAccountMail } from "@pochimail/mailbox/policies/account-mail";
 import { registrableDomain } from "@pochimail/mailbox/policies/registrable-domain";
 
 const decodeWords = (value: string): string =>
@@ -22,6 +23,8 @@ export function senderName(from: string): string {
 }
 
 export const senderDomain = (from: string): string => registrableDomain(sender(from).host);
+
+export const senderAccountMail = (from: string): boolean => isAccountMail(sender(from).address);
 
 function sender(from: string): { name: string; address: string; host: string } {
   const open = from.lastIndexOf("<");

@@ -26,10 +26,15 @@ export const isGmailSearchUrl = (raw: string): boolean => {
   const path = /^\/mail\/u\/([^/]+)\/$/.exec(url.pathname);
   const hash = /^#search\/from%3A([^/]+)$/.exec(url.hash);
   if (path?.[1] === undefined || hash?.[1] === undefined) return false;
-  const parts = gmailSearchSchema.safeParse({
-    account: decodeURIComponent(path[1]),
-    domain: decodeURIComponent(hash[1]),
-  });
+  let account: string;
+  let domain: string;
+  try {
+    account = decodeURIComponent(path[1]);
+    domain = decodeURIComponent(hash[1]);
+  } catch {
+    return false;
+  }
+  const parts = gmailSearchSchema.safeParse({ account, domain });
   return (
     parts.success &&
     url.protocol === "https:" &&

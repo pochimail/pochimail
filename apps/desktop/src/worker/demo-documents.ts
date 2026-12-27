@@ -156,7 +156,12 @@ const RECORD_CHUNK = 5_000;
 const hex = (n: number) => n.toString(16).padStart(64, "0");
 
 export const demoDisplayFields = (documents: readonly DemoDocument[]) =>
-  documents.map((each) => ({ id: each.messageId, sender: each.issuer, domain: each.domain }));
+  documents.map((each) => ({
+    id: each.messageId,
+    sender: each.issuer,
+    domain: each.domain,
+    accountMail: false,
+  }));
 
 async function saveSome(
   deps: {

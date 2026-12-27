@@ -24,6 +24,7 @@ const harness = (
   listFails: boolean | "after-first" = false,
   throwFirst = false,
   initialEntries = ["/connect"],
+  reconnect = false,
 ) => {
   let release: (() => void) | undefined;
   const { port1, port2 } = new MessageChannel();
@@ -37,6 +38,7 @@ const harness = (
         status: "ready" as const,
         hasConnectedAccount: existing > 0,
         needsReauth: [],
+        ...(reconnect ? { reconnect } : {}),
       }),
       "accounts.list": () => {
         lists += 1;
@@ -367,5 +369,14 @@ describe("Connect screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     const again = (await screen.findByRole("button", { name: "Cancel" })) as HTMLButtonElement;
     expect(again.disabled).toBe(false);
+  });
+
+  // Guards: a person whose old data was set aside seeing a first run with no word of why.
+  it("asks to reconnect in place of the usual description", async () => {
+    harness([], 0, false, false, false, ["/connect"], true);
+    expect(
+      await screen.findByText("Welcome back. Please connect your account again."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/I change nothing until you say yes/)).toBeNull();
   });
 });

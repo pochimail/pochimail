@@ -149,9 +149,24 @@ html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button
   text-align: left;
   white-space: nowrap;
 }
-.others li a {
+.others li > a {
   display: block;
   padding: 4px 0;
+}
+.verify {
+  padding: 4px 0;
+}
+.verify p {
+  padding-top: 4px;
+}
+/* the sentence wraps to the list's width instead of widening it; the commands stay on one line */
+.verify summary + p {
+  width: 0;
+  min-width: 100%;
+  white-space: normal;
+}
+.verify code {
+  font-size: var(--text-caption);
 }
 
 footer {

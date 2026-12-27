@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { senderDomain, senderName } from "./sender-name.ts";
+import { senderAccountMail, senderDomain, senderName } from "./sender-name.ts";
 
 describe("senderName", () => {
   // Guards: a screen that shows a whole address, or an encoded name as raw text.
@@ -27,5 +27,13 @@ describe("senderDomain", () => {
     expect(senderDomain("news@mail.wanikani.com")).toBe("wanikani.com");
     expect(senderDomain("Shop <a@shop.example.co.uk>")).toBe("example.co.uk");
     expect(senderDomain("")).toBe("");
+  });
+});
+
+describe("senderAccountMail", () => {
+  // Guards: the flag read from the display name instead of the address.
+  it("reads the address, not the display name", () => {
+    expect(senderAccountMail("Bank <security@bank.example>")).toBe(true);
+    expect(senderAccountMail("Security <news@bank.example>")).toBe(false);
   });
 });

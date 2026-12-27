@@ -225,9 +225,12 @@ export function senderGroupsOver(data: () => Data): Omit<SenderReads, keyof Sect
     unindexedSenders: async (ws, accountId, limit) => {
       const d = data();
       const found = new Map<string, MessageId>();
-      for (const m of decided(d, ws, accountId))
-        if (m.senderHash !== "" && domainOf(d, ws, m) === null && !found.has(m.senderHash))
+      for (const m of decided(d, ws, accountId)) {
+        const known = d.senderDomains.get(key(ws, m.accountId, m.senderHash));
+        const unread = known === undefined || known.accountMail === null;
+        if (m.senderHash !== "" && unread && !found.has(m.senderHash))
           found.set(m.senderHash, m.id);
+      }
       return ok(
         [...found]
           .slice(0, Math.max(1, Math.floor(limit)))

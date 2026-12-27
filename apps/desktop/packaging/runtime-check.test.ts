@@ -14,21 +14,11 @@ const good = {
 describe("runtime smoke output", () => {
   // Guards: a packaged build whose native runtimes fail to load still passing the smoke.
   it("passes when every runtime loaded", () => {
-    expect(checkRuntimesOutput(line(good), "darwin", "arm64")).toEqual([
+    expect(checkRuntimesOutput(line(good))).toEqual([
       "onnx: identity graph ran",
       "transformers: imported",
       "llama: binding loaded",
     ]);
-  });
-
-  // Guards: the Intel Mac build failing for a runtime it cannot have, or passing without llama.
-  it("expects only llama on an Intel Mac", () => {
-    const failed = { ok: false, error: "no binding" };
-    const intel = { onnx: failed, transformers: failed, llama: good.llama };
-    expect(checkRuntimesOutput(line(intel), "darwin", "x64")[0]).toBe("llama: binding loaded");
-    expect(() => checkRuntimesOutput(line({ ...intel, llama: failed }), "darwin", "x64")).toThrow(
-      /llama: no binding/,
-    );
   });
 
   it.each([
@@ -50,7 +40,7 @@ describe("runtime smoke output", () => {
     ],
     ["a worker that died", line({ error: "runtime worker exited with 1" }), /exited with 1/],
   ])("fails on %s", (_name, output, message) => {
-    expect(() => checkRuntimesOutput(output, "linux", "x64")).toThrow(message);
+    expect(() => checkRuntimesOutput(output)).toThrow(message);
   });
 });
 

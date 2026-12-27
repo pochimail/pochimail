@@ -1,0 +1,16 @@
+Third-party notice: Thunderbird ISPDB
+
+The IMAP provider presets in Pochimail are taken from the Thunderbird ISP
+database (https://github.com/thunderbird/autoconfig), commit
+713ec7c20488a519281240a293d22b17cbf3ef84, files ispdb/me.com.xml,
+ispdb/messagingengine.com.xml, ispdb/yahoo.com.xml, ispdb/gmx.com.xml and
+ispdb/gmx.net.xml.
+
+Only the domain lists and the first incoming IMAP host and port were kept,
+rewritten as TypeScript.
+
+This data is licensed under the Mozilla Public License, v. 2.0:
+https://mozilla.org/MPL/2.0/
+
+Its source code form is packages/imap/src/ispdb.ts in the Pochimail repository:
+https://github.com/pochimail/pochimail

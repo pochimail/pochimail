@@ -70,6 +70,7 @@ export const ja = {
     "メールはこの{device}の外に出ません。許可をもらうまで、何も変更しません。",
     ["device"],
   ),
+  "welcome.reconnect": entry("おかえりなさい。アカウントをもう一度接続してください。", []),
   "onboarding.progress": entry("ステップ{current}／{total}", ["current", "total"]),
 
   ...connectMessages.ja,
@@ -78,7 +79,10 @@ export const ja = {
   "setup.connected": entry("接続しました。", []),
   "setup.useMeanwhile": entry("読んでいる間もアプリは使えます。", []),
   "setup.start": entry("メールボックスを読む", []),
-  "setup.error": entry("メールの確認を開始できませんでした。もう一度お試しください。", []),
+  "setup.error": entry(
+    "メールの確認を開始できませんでした。もう一度試すか、Pochimailを終了して開き直してください。",
+    [],
+  ),
 
   "documents.title": entry("書類", []),
 

@@ -3,16 +3,18 @@ import { AiUnavailable } from "@pochimail/classification/errors";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
-import { err } from "@pochimail/kernel/result";
-import { registerContract } from "@pochimail/kernel/testing/contract";
+import { err, ok } from "@pochimail/kernel/result";
 import { createFakeClock } from "../fake-clock.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailProviderChecks } from "../mail-provider-contract.ts";
+import { mailProviderContract } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { asDelivered, connectImap, createImapHarness } from "./imap-harness.ts";
 
 async function makeProvider() {
-  const { server, deps } = await createImapHarness({ pageSize: 2 });
+  const { server, deps } = await createImapHarness({
+    pageSize: 2,
+    unsubscribe: async () => ok(undefined),
+  });
   const { provider, remember } = asDelivered(await connectImap(deps));
   return {
     server,
@@ -26,13 +28,8 @@ async function makeProvider() {
   };
 }
 
-// Guards: the IMAP adapter drifting from the provider contract. The applyCommands check needs
-// archive and unsubscribe, which this read-only adapter does not have yet.
-registerContract(
-  "MailProvider contract (read side)",
-  mailProviderChecks.filter((c) => !c.name.startsWith("applyCommands")),
-  makeProvider,
-);
+// Guards: the IMAP adapter drifting from the provider contract.
+mailProviderContract(makeProvider);
 
 // Guards: the IMAP adapter drifting from the sync contract every adapter must meet.
 runSyncContract(async () => {

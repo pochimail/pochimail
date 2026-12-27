@@ -39,7 +39,13 @@ const queries = {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
       .array(
-        z.object({ accountId, jobId, status: z.enum(["running", "paused"]), processed: count }),
+        z.object({
+          accountId,
+          jobId,
+          status: z.enum(["running", "paused"]),
+          processed: count,
+          waiting: z.literal(true).optional(),
+        }),
       )
       .max(100),
   },
@@ -68,6 +74,8 @@ const queries = {
     output: z.object({
       status: z.enum(["starting", "ready", "locked"]),
       hasConnectedAccount: z.boolean(),
+      /** Old data was set aside and no account has been connected since. */
+      reconnect: z.boolean().optional(),
       needsReauth: z.array(z.object({ accountId, provider: z.string().max(50) })).max(100),
     }),
   },

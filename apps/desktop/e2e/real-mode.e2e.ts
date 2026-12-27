@@ -68,12 +68,24 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
     gmailOrigin: http.origin,
     models: { origin: models.origin, manifest: MODELS_MANIFEST },
   };
+  const reconnectMarker = join(userData, "reconnect-needed");
   try {
+    // As left by an upgrade that set old data aside: the line stays until an account is connected.
+    writeFileSync(reconnectMarker, "");
+    const before = await launchApp({ real: { seam, userData } });
+    try {
+      await before.open("/connect");
+      await expect(before.page.getByText(copy("welcome.reconnect"))).toBeVisible();
+    } finally {
+      await before.close();
+    }
+
     const first = await launchApp({ real: { seam, userData } });
     let counts = "";
     try {
       const { page } = first;
       await first.open("/connect");
+      await expect(page.getByText(copy("welcome.reconnect"))).toBeVisible();
       await page.getByRole("button", { name: copy("connect.gmail") }).click();
       await expect(page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
       const brain = page.getByRole("status").filter({ hasText: copy("models.title") });
@@ -101,6 +113,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
     const second = await launchApp({ real: { seam, userData } });
     try {
       const { page } = second;
+      expect(existsSync(reconnectMarker)).toBe(false);
       await second.open("/overview");
       await expect(
         page.getByRole("heading", { level: 1, name: copy("overview.title") }),

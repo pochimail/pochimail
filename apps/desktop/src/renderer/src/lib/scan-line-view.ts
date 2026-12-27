@@ -11,6 +11,7 @@ export type ScanLineWords =
   | { kind: "checked"; at: number }
   | { kind: "checking" }
   | { kind: "reading" }
+  | { kind: "queued" }
   | { kind: "paused" }
   | { kind: "offline" }
   | { kind: "waiting"; until: number }
@@ -27,6 +28,7 @@ type ScanLineInput = {
   scan: {
     active: boolean;
     paused: boolean;
+    queued?: boolean;
     processed: number;
     total: number | null;
     lastRun: LastRun | null;
@@ -41,15 +43,21 @@ type ScanLineInput = {
 export const justChecked = (lastRun: LastRun | null, now: number): boolean =>
   lastRun !== null && lastRun.processed !== null && now - lastRun.at < DONE_WINDOW_MS;
 
-const liveView = ({ paused, processed, total }: ScanLineInput["scan"]): ScanLineView =>
-  paused
-    ? { status: "paused", words: { kind: "paused" }, count: { processed, total }, action: "resume" }
-    : {
-        status: "scanning",
-        words: { kind: "reading" },
-        count: { processed, total },
-        action: "pause",
-      };
+const liveView = ({ paused, queued, processed, total }: ScanLineInput["scan"]): ScanLineView => {
+  if (paused)
+    return {
+      status: "paused",
+      words: { kind: "paused" },
+      count: { processed, total },
+      action: "resume",
+    };
+  return {
+    status: "scanning",
+    words: { kind: queued ? "queued" : "reading" },
+    count: queued ? null : { processed, total },
+    action: "pause",
+  };
+};
 
 const failureView = (
   { reason, resumeAt }: ScanFailure,

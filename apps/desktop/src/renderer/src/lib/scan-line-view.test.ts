@@ -43,6 +43,15 @@ describe("scanLineView", () => {
     });
   });
 
+  // Guards: a scan still waiting behind a sync shown as reading 0, which looks stuck.
+  it("says a queued scan is waiting, with no count", () => {
+    expect(view({ scan: { active: true, queued: true } })).toMatchObject({
+      words: { kind: "queued" },
+      count: null,
+      action: "pause",
+    });
+  });
+
   // Guards: a failure with no way forward, or an action that cannot help: Retry for a lost sign-in, a Reconnect with no account to reconnect.
   it("offers Retry after offline and other failures, and Reconnect only for a lost sign-in", () => {
     expect(view({ failure: failure("offline") })).toMatchObject({

@@ -1,0 +1,64 @@
+import type { FakeImapMessage } from "./fake-imap-replies.ts";
+
+export interface FakeImapFolder {
+  readonly use: string | undefined;
+  uidNext: number;
+  messages: FakeImapMessage[];
+}
+
+export const inSet = (set: string, uid: number, highest: number): boolean =>
+  set.split(",").some((range) => {
+    const [from = 0, to = from] = range.split(":").map((n) => (n === "*" ? highest : Number(n)));
+    return uid >= Math.min(from, to) && uid <= Math.max(from, to);
+  });
+
+/** Quoted or bare arguments, as far as the tests' folder names need. */
+export const words = (line: string): string[] =>
+  [...line.matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((match) => match[1] ?? match[2] ?? "");
+
+export const newFolder = (use?: string): FakeImapFolder => ({ use, uidNext: 1, messages: [] });
+
+export function append(folder: FakeImapFolder, message: FakeImapMessage) {
+  folder.messages.push({ ...message, flags: new Set(message.flags), uid: folder.uidNext++ });
+}
+
+const selected = (folder: FakeImapFolder, set: string) =>
+  folder.messages.filter((m) => inSet(set, m.uid, folder.uidNext - 1));
+
+/** Removes what `matches` and returns the untagged EXPUNGE lines a server sends for it. */
+function remove(folder: FakeImapFolder, matches: (message: FakeImapMessage) => boolean): string[] {
+  const lines: string[] = [];
+  folder.messages = folder.messages.filter((message, index) => {
+    if (!matches(message)) return true;
+    lines.push(`* ${index + 1 - lines.length} EXPUNGE`);
+    return false;
+  });
+  return lines;
+}
+
+/** MOVE and COPY; `undefined` when the destination does not exist. */
+export function transfer(
+  source: FakeImapFolder,
+  set: string,
+  destination: FakeImapFolder | undefined,
+  move: boolean,
+): string[] | undefined {
+  if (!destination) return undefined;
+  const chosen = selected(source, set);
+  for (const message of chosen) append(destination, message);
+  return move ? remove(source, (message) => chosen.includes(message)) : [];
+}
+
+export function store(folder: FakeImapFolder, set: string, operation: string, flags: string[]) {
+  for (const message of selected(folder, set))
+    for (const flag of flags) {
+      if (operation.startsWith("-")) message.flags.delete(flag);
+      else message.flags.add(flag);
+    }
+}
+
+/** EXPUNGE removes every message flagged `\Deleted`; UID EXPUNGE only those in the set. */
+export function expunge(folder: FakeImapFolder, set: string): string[] {
+  const chosen = set === "" ? folder.messages : selected(folder, set);
+  return remove(folder, (message) => message.flags.has("\\Deleted") && chosen.includes(message));
+}

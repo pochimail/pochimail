@@ -12,6 +12,7 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "nav.main": "Navigation principale",
   "nav.language": "Langue",
   "nav.privacy": "Confidentialité",
+  "nav.codeSigning": "Politique de signature du code",
   "nav.theme": "Passer en clair ou en sombre",
   footer:
     "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers. Il est hébergé sur GitHub Pages.",
@@ -65,6 +66,10 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "download.others": "Autres systèmes",
   "download.all": "Tous les téléchargements",
   "download.checksums": "Sommes de contrôle (SHA-256)",
+  "download.verify": "Vérifier votre téléchargement",
+  "download.verifyHow":
+    "Dans le dossier du téléchargement, lancez la commande de votre système et comparez le résultat avec le fichier des sommes de contrôle.",
+  "download.releases": "Toutes les versions",
   "download.phone": "Pochimail s’installe sur un ordinateur. Ouvrez cette page depuis le vôtre.",
   "notFound.title": "Cette page n’existe pas",
   "notFound.body": "L’adresse a peut-être changé.",
