@@ -23,6 +23,7 @@ interface Job {
   finished: boolean;
   generation: number;
   stop: (() => void) | undefined;
+  after: Promise<unknown> | undefined;
   run: Promise<void>;
 }
 
@@ -60,7 +61,7 @@ export class ScanRunner {
       (j) => j.accountId === accountId && (j.status === "running" || j.status === "paused"),
     );
     if (live) {
-      if (live.status === "paused") this.drive(live, options.after);
+      if (live.status === "paused") this.drive(live);
       return Promise.resolve(ok({ jobId: live.id }));
     }
     const pending = this.starting.get(accountId);
@@ -114,6 +115,7 @@ export class ScanRunner {
     status: "running" | "paused";
     pausedBy: PauseSource | undefined;
     processed: number;
+    waiting?: true;
   }[] {
     return [...this.jobs.values()].flatMap((job) =>
       (job.status === "running" || job.status === "paused") &&
@@ -125,6 +127,7 @@ export class ScanRunner {
               status: job.status,
               pausedBy: job.pausedBy,
               processed: job.processed,
+              ...(job.after === undefined ? {} : { waiting: true as const }),
             },
           ]
         : [],
@@ -165,14 +168,18 @@ export class ScanRunner {
       finished: false,
       generation: 0,
       stop: undefined,
+      after,
       run: Promise.resolve(),
     };
     this.jobs.set(job.id, job);
-    this.drive(job, after);
+    void after?.finally(() => {
+      job.after = undefined;
+    });
+    this.drive(job);
     return ok({ jobId: job.id });
   }
 
-  private drive(job: Job, after?: Promise<unknown>): void {
+  private drive(job: Job): void {
     const stop = createCancelSource();
     const generation = job.generation + 1;
     job.generation = generation;
@@ -180,9 +187,12 @@ export class ScanRunner {
     job.pausedBy = undefined;
     job.stop = stop.abort;
     const previous = job.run;
+    const stopped = new Promise<void>((resolve) => {
+      stop.signal.addEventListener("abort", () => resolve(), { once: true });
+    });
     const current = (async () => {
       await previous;
-      await after;
+      await Promise.race([job.after, stopped]);
       if (job.finished) {
         if (job.generation === generation) job.status = "completed";
         return;

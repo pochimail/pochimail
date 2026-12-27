@@ -103,4 +103,25 @@ describe("who runs an account's sync, and when", () => {
     );
     expect(await kit.scanned()).toBe(4);
   });
+
+  it("removes an account whose scan is waiting behind a sync, without waiting for the sync", async () => {
+    // Guards: a removal that hangs, then fails, behind a long sync.
+    const { kit, client } = await start();
+    const id = await kit.connect("one@example.test");
+    const release = kit.hold();
+    let synced = false;
+    const polling = kit.advance(60_000).then(() => {
+      synced = true;
+    });
+    await vi.waitFor(() => expect(kit.parked()).toBe(1));
+    await client.call("scan.start", { accountId: id });
+
+    expect(await client.call("accounts.remove", { accountId: id })).toMatchObject({
+      status: "removed",
+    });
+    expect(synced).toBe(false);
+    expect(await client.call("scan.status", { accountIds: [id] })).toEqual([]);
+    release();
+    await polling;
+  });
 });

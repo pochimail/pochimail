@@ -68,6 +68,43 @@ describe("ScanRunner", () => {
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["cancel", "stopAccount"] as const)(
+    "%s on a job still waiting ends it at once and reads nothing (guards an account removal hung behind a long sync)",
+    async (how) => {
+      const execute = vi.fn<Execute>(async () => ok({ status: "completed", processed: 1 }));
+      const { runner, scanFor } = await setup(execute);
+      const started = await runner.start(ACCOUNT_1, { after: new Promise(() => {}) });
+      if (!started.ok) throw started.error;
+      if (how === "cancel") runner.cancel(started.value.jobId);
+      else await runner.stopAccount(ACCOUNT_1);
+      await runner.idle();
+      expect(runner.latest(ACCOUNT_1)).toBe("cancelled");
+      expect(scanFor).not.toHaveBeenCalled();
+    },
+  );
+
+  it("pause then resume on a job still waiting keeps it waiting (guards a resume reading alongside the sync)", async () => {
+    const execute = vi.fn<Execute>(async () => ok({ status: "completed", processed: 1 }));
+    const { runner } = await setup(execute);
+    let release: () => void = () => {};
+    const after = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = await runner.start(ACCOUNT_1, { after });
+    if (!started.ok) throw started.error;
+    runner.pause(started.value.jobId);
+    await runner.idle();
+    expect(runner.latest(ACCOUNT_1)).toBe("paused");
+    runner.resume(started.value.jobId);
+    for (let tick = 0; tick < 20; tick += 1) await undefined;
+    expect(execute).not.toHaveBeenCalled();
+    expect(runner.latest(ACCOUNT_1)).toBe("running");
+    release();
+    await runner.idle();
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(runner.latest(ACCOUNT_1)).toBe("completed");
+  });
+
   it("resume right after pause waits for the paused run to settle, so two runs never overlap and both carry the job's start (guards two runs advancing one cursor, and a check counting new mail from its resume)", async () => {
     let inFlight = 0;
     let maxInFlight = 0;
