@@ -10,6 +10,7 @@ import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedure
 import { overviewQueries } from "./overview-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
+import { servicesQueries } from "./services-contract.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 const jobId = z.string().min(1).max(200);
@@ -23,6 +24,7 @@ const queries = {
   ...cleanupQueries,
   ...documentsQueries,
   ...overviewQueries,
+  ...servicesQueries,
   "accounts.list": {
     input: z.undefined(),
     output: z

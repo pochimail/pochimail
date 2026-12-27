@@ -6,6 +6,7 @@ import type { DigestStateReader, DigestStateRepository } from "./digest-state-re
 import type { KeepRuleRepository } from "./keep-rule-repository.ts";
 import type { MailboxFacts } from "./mailbox-facts.ts";
 import type { SenderDomainRepository } from "./sender-domain-repository.ts";
+import type { ServiceReads } from "./service-reads.ts";
 import type { SuggestionReader, SuggestionRepository } from "./suggestion-repository.ts";
 
 export interface CleanupTransaction {
@@ -21,6 +22,7 @@ export interface CleanupTransaction {
 export interface CleanupUnitOfWork {
   readonly reads: {
     readonly mailboxFacts: MailboxFacts;
+    readonly services: ServiceReads;
     readonly suggestions: SuggestionReader;
     readonly digestState: DigestStateReader;
     readonly keepRules: Pick<KeepRuleRepository, "list">;
