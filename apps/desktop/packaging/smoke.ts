@@ -101,8 +101,7 @@ try {
   rmSync(userData, { recursive: true, force: true });
 }
 
-for (const line of checkRuntimesOutput(output, process.platform, process.arch))
-  console.log(`runtime ${line}`);
+for (const line of checkRuntimesOutput(output)) console.log(`runtime ${line}`);
 console.log("runtimes: ok");
 
 const storage = checkStorageOutput(output);
