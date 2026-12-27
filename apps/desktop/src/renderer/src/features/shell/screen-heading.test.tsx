@@ -51,6 +51,7 @@ const open = async (path: string) => {
           mailboxSize: 0,
         },
       }),
+      "services.overview": () => ({ groups: [] }),
       "settings.get": () => ({
         notifications: true,
       }),
@@ -72,6 +73,7 @@ describe("screen titles", () => {
     ["/cleanup", "Clean up"],
     ["/type/notification", "Alert emails"],
     ["/documents", "Documents"],
+    ["/services", "Services"],
     ["/activity", "Activity"],
     ["/settings", "Settings"],
   ])("titles %s in the masthead that opens the page", async (path, title) => {

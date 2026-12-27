@@ -1,13 +1,16 @@
 import type { ServiceFacts } from "../ports/service-reads.ts";
 
-export type ServiceLevel =
-  | "sign-in"
-  | "money"
-  | "official"
-  | "contracts"
-  | "paid"
-  | "look"
-  | "mail";
+export const SERVICE_LEVELS = [
+  "sign-in",
+  "money",
+  "official",
+  "contracts",
+  "paid",
+  "look",
+  "mail",
+] as const;
+
+export type ServiceLevel = (typeof SERVICE_LEVELS)[number];
 
 // Matches what follows the first label of a registrable domain: "gouv.fr" in "impots.gouv.fr",
 // "vic.gov.au" in "health.vic.gov.au".

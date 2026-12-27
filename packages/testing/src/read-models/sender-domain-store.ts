@@ -1,3 +1,4 @@
+import { createInMemoryServiceReads } from "@pochimail/cleanup/testing/in-memory-service-reads";
 import { ok } from "@pochimail/kernel/result";
 import type { Message } from "@pochimail/mailbox/model/message";
 import { isAccountMail } from "@pochimail/mailbox/policies/account-mail";
@@ -24,6 +25,25 @@ export const senderDomainReads = (data: () => Data): ReadRepositories["senderDom
         }),
       ),
     ),
+});
+
+// Attachments live in the documents' own in-memory catalog, so these carry no document kinds.
+export const senderDomainServices = (data: () => Data): ReadRepositories["services"] => ({
+  services: (ws, accountIds, q) =>
+    createInMemoryServiceReads(
+      [...data().messages.values()].flatMap((m) => {
+        const known = data().senderDomains.get(key(m.workspaceId, m.accountId, m.senderHash));
+        if (known === undefined) return [];
+        return [
+          {
+            ...m,
+            domain: known.domain,
+            accountMail: known.accountMail === true,
+            confidence: data().derived.get(key(m.workspaceId, m.id))?.confidence,
+          },
+        ];
+      }),
+    ).services(ws, accountIds, q),
 });
 
 export const senderDomainWrites = (

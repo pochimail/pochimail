@@ -20,6 +20,7 @@ import { monthlyCountsOver } from "./read-models/monthly-counts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
 import { recentCountsOver } from "./read-models/recent-counts.ts";
 import { senderGroupsOver } from "./read-models/sender-groups.ts";
+import { servicesOver } from "./read-models/services.ts";
 import { signalFactsOver } from "./read-models/signal-facts.ts";
 import type { RepositoryContext } from "./shared/repository-context.ts";
 import type { ReadRepositories, WriteRepositories } from "./unit-of-work-types.ts";
@@ -123,6 +124,7 @@ export function createSqliteRepositories(
   const reads: ReadRepositories = {
     ...base,
     signalFacts,
+    services: servicesOver(db),
     mailboxFacts: mailboxFactsOver({
       ...base,
       signalFacts,
