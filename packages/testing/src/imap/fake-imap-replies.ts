@@ -3,7 +3,7 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 export interface FakeImapMessage {
   uid: number;
   modseq: number;
-  seen: boolean;
+  readonly flags: Set<string>;
   readonly source: IncomingMessage;
   readonly text?: string;
   readonly html?: string;
@@ -63,7 +63,7 @@ function structure({ text, html }: FakeImapMessage): string {
 export function fetchReply(message: FakeImapMessage, sequence: number, items: string): string {
   const parts = [`UID ${message.uid}`];
   const asked = (item: string) => new RegExp(`(^|[ (])${item}($|[ )])`).test(items);
-  if (asked("FLAGS")) parts.push(`FLAGS (${message.seen ? "\\Seen" : ""})`);
+  if (asked("FLAGS")) parts.push(`FLAGS (${[...message.flags].join(" ")})`);
   if (asked("INTERNALDATE"))
     parts.push(`INTERNALDATE "${internalDate(message.source.receivedAt)}"`);
   if (asked("RFC822\\.SIZE")) parts.push(`RFC822.SIZE ${message.source.size ?? 100}`);

@@ -20,7 +20,11 @@ import {
 export const live = () => new AbortController().signal;
 
 export async function createImapHarness(
-  options: FakeImapOptions & { pageSize?: number; password?: string } = {},
+  options: FakeImapOptions &
+    Pick<ImapProviderDeps, "allowFolders" | "unsubscribe"> & {
+      pageSize?: number;
+      password?: string;
+    } = {},
 ) {
   const server = await startFakeImapServer(options);
   const secrets = createInMemorySecretStore();
@@ -31,6 +35,8 @@ export async function createImapHarness(
     endpoint: server.endpoint,
     user: FAKE_IMAP_USER,
     auth: { kind: "password", secrets, key: "imap-password" },
+    ...(options.allowFolders === undefined ? {} : { allowFolders: options.allowFolders }),
+    ...(options.unsubscribe === undefined ? {} : { unsubscribe: options.unsubscribe }),
     ...(options.pageSize === undefined ? {} : { sync: { pageSize: options.pageSize } }),
   };
   return { server, deps };
@@ -44,15 +50,34 @@ export async function connectImap(deps: ImapProviderDeps): Promise<ImapProvider>
 export function asDelivered(provider: ImapProvider) {
   const byImapId = new Map<string, string>();
   const owners = new Map<string, Pick<IncomingMessage, "workspaceId" | "accountId">>();
+  const onServer = (id: MessageId) => imapId(`<${id}>`) as MessageId;
+  const delivered = (id: MessageId) => (byImapId.get(id) ?? id) as MessageId;
   const translated: MailProvider = {
     ...provider,
+    applyCommands: async (commands, signal) => {
+      const result = await provider.applyCommands(
+        commands.map((c) => ({ ...c, messageIds: c.messageIds.map(onServer) })),
+        signal,
+      );
+      if (!result.ok) return result;
+      const back = <T extends { messageIds: MessageId[] }>(command: T): T => ({
+        ...command,
+        messageIds: command.messageIds.map(delivered),
+      });
+      return ok(
+        result.value.map(({ command, inverse }) => ({
+          command: back(command),
+          inverse: inverse && back(inverse),
+        })),
+      );
+    },
     sync: async (cursor, signal) => {
       const batch = await provider.sync(cursor, signal);
       if (!batch.ok) return batch;
       return ok({
         ...batch.value,
         messages: batch.value.messages.map((m) => {
-          const id = (byImapId.get(m.id) ?? m.id) as MessageId;
+          const id = delivered(m.id);
           const threadId = (byImapId.get(m.threadId) ?? m.threadId) as ThreadId;
           return { ...m, ...owners.get(id), id, threadId };
         }),
