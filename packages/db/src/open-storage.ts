@@ -3,6 +3,7 @@ import { closeSync, openSync, readSync } from "node:fs";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import Database from "better-sqlite3-multiple-ciphers";
+import { dropSuffixDomains } from "./mailbox/drop-suffix-domains.ts";
 import { createSenderHasher } from "./mailbox/hmac-sender-hasher.ts";
 import { migrate } from "./migrator.ts";
 import { guardSchema } from "./schema-guard.ts";
@@ -48,6 +49,7 @@ export function openStorage(path: string, key: Uint8Array): Result<Storage, Stor
       writer.close();
       return guarded;
     }
+    dropSuffixDomains(writer);
     reader = connect(path, key, true);
   } catch (cause) {
     writer?.close();
