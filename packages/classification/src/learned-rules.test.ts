@@ -1,6 +1,6 @@
 // Guards: a correction that does not decide the sender's next mail, a rule that beats nothing, and an unknown sender learning.
 
-import { NotFound } from "@pochimail/kernel/errors";
+import { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
@@ -99,5 +99,21 @@ describe("MoveToType", () => {
     expect(rules.all().map((r) => [r.senderHash, r.type])).toEqual([["h-news", "personal"]]);
     unwrap(await move.execute(WS_A, "msg-1" as MessageId, "newsletter", live()));
     expect(rules.all().map((r) => r.type)).toEqual(["newsletter"]);
+  });
+
+  // Guards: MoveToType losing a correction failure or falsely reporting the committed move as failed.
+  it("keeps the move successful and reports the correction error code separately", async () => {
+    const c = createInMemoryClassification();
+    await c.seed({ 1: { message: { from: "news@example.com" }, category: "newsletter" } });
+    const failing = new StorageError("disk full");
+    const move = new MoveToType({
+      uow: c.uow,
+      correction: {
+        execute: async () => err(failing),
+      } as unknown as RecordCorrection,
+      clock,
+    });
+    const result = await move.execute(WS_A, "msg-1" as MessageId, "personal", live());
+    expect(result).toEqual(ok({ previous: "newsletter", correctionError: "storage.failed" }));
   });
 });
