@@ -10,7 +10,7 @@ export function SignedOutMoves({ t }: { readonly t: T }) {
   const reconnect = useReconnect();
   const lost = list.filter((account) => signedOut.includes(account.id));
   return lost.map((account) => (
-    <MoveRow key={account.id} edge="kept" icon="warn" className={waitingMoveClass}>
+    <MoveRow key={account.id} icon="warn" className={waitingMoveClass}>
       <MoveTitle>{t("cleanup.signedOut.title", { account: account.displayName })}</MoveTitle>
       <MoveDetail>{t("cleanup.signedOut.detail")}</MoveDetail>
       <button

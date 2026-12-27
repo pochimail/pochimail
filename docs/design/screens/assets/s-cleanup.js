@@ -9,10 +9,10 @@
   };
   const key = (c, n, l) => `<span title="${KEYS[c]}"><i class="sw ${c}"></i><b class="num">${fmt(n)}</b> ${l}</span>`;
   const mailbar = (segs, h = 22) => `<div class="ibar" style="height:${h}px;margin-top:18px" role="img" aria-label="${segs.map((s) => `${fmt(s[1])} ${s[2]}`).join(", ")}">${segs.map(([c, n]) => `<i class="${c}" style="flex:${n}"></i>`).join("")}</div><div class="ikeys" style="flex-direction:column;gap:4px">${segs.map(([c, n, l]) => key(c, n, l)).join("")}</div>`;
-  const move = (sw, icon, title, why, n, act, o = {}) => `<div class="move ${o.dim ? "dim" : ""} ${o.dashed ? "dashed" : ""}"><i class="edge ${sw}"></i><span class="glyph">${ICON[icon]}</span>
+  const move = (sw, icon, title, why, n, act, o = {}) => `<div class="move ${o.dim ? "dim" : ""} ${o.dashed ? "dashed" : ""}"><span class="lead"><span class="glyph">${ICON[icon]}</span>${icon === "clip" || icon === "warn" ? "" : `<i class="sw ${sw}"></i>`}</span>
     <div style="min-width:0"><div class="row" style="gap:8px"><span class="ui ell" style="font-size:15px">${title}</span>${o.pick ? `<span class="stamp-tag">${ICON.stamp}Pochi’s pick</span>` : ""}</div><div class="cap ell">${why}</div></div>
     <div class="figcol" style="text-align:right"><div class="fig">${n}</div><div class="cap">emails</div></div><span class="go-cue ${o.primary ? "pick" : ""}">${act}${act === "Wait" ? "" : ICON.chev}</span></div>`;
-  const call = (kind, n) => `<div class="move dashed"><i class="edge sw-call" style="border:0;background:var(--ink-4)"></i><span class="glyph">${ICON.people}</span><div style="min-width:0"><div class="ui">${fmt(n)} emails to check</div><div class="cap">${kind}, sometimes opened</div></div><div class="figcol" style="text-align:right"><div class="fig">${fmt(n)}</div><div class="cap">emails</div></div><span class="go-cue">Review${ICON.chev}</span></div>`;
+  const call = (kind, n) => `<div class="move dashed"><span class="lead"><span class="glyph">${ICON.people}</span><i class="sw sw-call"></i></span><div style="min-width:0"><div class="ui">${fmt(n)} emails to check</div><div class="cap">${kind}, sometimes opened</div></div><div class="figcol" style="text-align:right"><div class="fig">${fmt(n)}</div><div class="cap">emails</div></div><span class="go-cue">Review${ICON.chev}</span></div>`;
   const calls = `${call("Newsletters", 9100)}${call("Promotions", 6300)}${call("Alert emails", 2800)}`;
   const top = (sub, pose, t, lead, state = "") => mast({ u: "cleanup", title: "Clean up", sub, pose, state, say: t, sayCls: "say-sm", lead, size: 64 });
 
@@ -32,7 +32,7 @@
     <h2 style="margin-top:22px">Moves</h2>
     ${move("sw-leave", "archive", "Archive 12,300 alert emails", "260 senders, never opened", "12,300", "Wait")}
     ${move("sw-trash", "trash", "Move 7,400 promotions you never open to the Trash", "340 senders, never opened", "7,400", "Wait", { dim: false })}
-    ${[1, 2].map(() => `<div class="move" style="cursor:default"><i class="edge skel"></i><span class="glyph skel"></span><div><div class="skel" style="width:60%;height:14px"></div><div class="skel" style="width:40%;margin-top:8px"></div></div><div class="figcol"><div class="skel" style="width:70px;height:22px"></div></div><span class="skel" style="width:90px;height:30px;border-radius:10px"></span></div>`).join("")}</div>`;
+    ${[1, 2].map(() => `<div class="move" style="cursor:default"><span class="glyph skel"></span><div><div class="skel" style="width:60%;height:14px"></div><div class="skel" style="width:40%;margin-top:8px"></div></div><div class="figcol"><div class="skel" style="width:70px;height:22px"></div></div><span class="skel" style="width:90px;height:30px;border-radius:10px"></span></div>`).join("")}</div>`;
 
   const done = () => `${top("44,842 emails from 1,830 senders · 3 accounts", "happy", "Nothing to clear")}<div class="pad" style="padding-top:14px">
     <div class="ov" style="margin-top:6px"><div style="min-width:0">${emptyP({ obj: "pigeonholes", u: "cleanup", title: "New moves appear after each check" })}
