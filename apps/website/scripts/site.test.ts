@@ -194,7 +194,10 @@ describe("website", () => {
       expect(
         [...early].map((link) => link[1]),
         home,
-      ).toEqual(Array(11).fill("https://github.com/pochimail/pochimail/releases/latest"));
+      ).toEqual([
+        ...Array(12).fill("https://github.com/pochimail/pochimail/releases/latest"),
+        "https://github.com/pochimail/pochimail/releases",
+      ]);
       const released = readFileSync(join(releasedDist, home), "utf8");
       for (const file of [...installers, "SHA256SUMS"])
         expect(released, `${home} ${file}`).toContain(`/releases/latest/download/${file}"`);
