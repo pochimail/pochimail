@@ -2,15 +2,13 @@ import { type Command, inverseOf } from "@pochimail/actions/model/action";
 import type { AppliedCommand } from "@pochimail/actions/ports/mail-commands";
 import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
-import { err, ok, type Result } from "@pochimail/kernel/result";
+import { err, ok } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import type { OneClickError, OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
+import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { FolderOptInRequired } from "./errors.ts";
 import { findUids, readFolders, refused } from "./folders.ts";
 import { readHeaders, UNSUBSCRIBE_HEADERS } from "./mapping.ts";
 import { type Done, gone, move, type Progress, trash, untrash } from "./moves.ts";
-
-export type OneClickSender = (headers: OneClickHeaders) => Promise<Result<void, OneClickError>>;
 
 export interface CommandSettings {
   /** The server takes `\*` keywords; without them a label is a folder. */
