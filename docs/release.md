@@ -5,7 +5,7 @@ Direct download only: GitHub Releases, no app store. **v1 ships unsigned on ever
 ## Cut a release
 Open an issue from the [Release checklist](../.github/ISSUE_TEMPLATE/release.md) and tick it as you go.
 
-First, once: move the jobs of `macos.yml` back into `ci.yml`, then add `check (macos-latest)` back to the required checks of `main`.
+First, once: add `check (macos-latest)` back to the required checks of `main`.
 
 1. Tag the tip of `main` `vX.Y.Z` (plain version, no suffix) and push the tag; a tag on an older commit is refused. Workflow `release.yml` builds on macOS (Apple silicon and Intel, one job each), Windows and Linux, runs the packaging smoke, installs and launches each installer, and drafts a GitHub Release.
 2. The draft holds six installers, `SHA256SUMS`, `latest.json` (`{"version":"X.Y.Z"}`, nothing else) and `pochimail-sbom.cdx.json` (CycloneDX). Each installer has signed build provenance: `gh attestation verify <file> -R pochimail/pochimail`. Read the notes, then publish. The app's update notice reads `latest.json` from the latest published Release and only opens the download page (nothing installs itself, [security.md](security.md)).
