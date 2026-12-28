@@ -1,7 +1,7 @@
 import type { Release } from "../src/context.ts";
 
 const SUM_LINE = /^([0-9a-f]{64}) {2}(\S+)$/gm;
-const VERSION = /\/releases\/download\/v(\d+\.\d+\.\d+)\/SHA256SUMS$/;
+const VERSION = /^v(\d+\.\d+\.\d+)\/SHA256SUMS$/;
 
 const answer = async (get: typeof fetch, url: string, init?: RequestInit): Promise<Response> => {
   const response = await get(url, { ...init, signal: AbortSignal.timeout(10_000) });
@@ -18,7 +18,10 @@ export const latestRelease = async (
   try {
     const latest = `${repositoryUrl}/releases/latest/download/SHA256SUMS`;
     const location = (await answer(get, latest, { redirect: "manual" })).headers.get("location");
-    const version = location?.match(VERSION)?.[1];
+    const downloads = `${repositoryUrl}/releases/download/`;
+    const version = location?.startsWith(downloads)
+      ? location.slice(downloads.length).match(VERSION)?.[1]
+      : undefined;
     if (!location || !version) throw new Error(`${latest} names no version`);
     const sums = await (await answer(get, location)).text();
     const hashes = new Map([...sums.matchAll(SUM_LINE)].map(([, hash, file]) => [file, hash]));

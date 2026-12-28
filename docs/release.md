@@ -26,4 +26,4 @@ macOS sees each ad-hoc signed version as a new app, so the data key is kept thro
 The signed path is not proven until the first run with real secrets: the hardened-runtime entitlements (`apps/desktop/build/entitlements.mac.plist`) only bite on a signed build.
 
 ## Site
-[`apps/website`](../apps/website/README.md) is built by `pnpm --filter @pochimail/website build` and checked by `check`. `pochimail/pochimail.github.io` publishes it at the root; Google OAuth links to `/privacy/`. `pages.yml` checks pull requests and keeps redirects at `/pochimail/`. After publishing a Release, run Publish by hand in `pochimail/pochimail.github.io`: checksums are read at build time.
+[`apps/website`](../apps/website/README.md) is built by `pnpm --filter @pochimail/website build` and checked by `check`. `pochimail/pochimail.github.io` publishes it at the root; Google OAuth links to `/privacy/`. `pages.yml` checks pull requests and keeps redirects at `/pochimail/`. The build reads the latest Release's checksums, following GitHub to its asset host. After publishing a Release, run Publish by hand in `pochimail/pochimail.github.io`: until then the site serves the previous version.

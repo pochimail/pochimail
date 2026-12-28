@@ -32,7 +32,9 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
   const { locale, release, repositoryUrl, installers } = ctx;
   const latest = `${repositoryUrl}/releases/latest`;
   /* Without a readable release its files may not exist, so every link opens the page. */
-  const hrefOf = (file: string) => (release ? `${latest}/download/${file}` : latest);
+  /* The release the checksums were read from, so a file and its hash always match. */
+  const hrefOf = (file: string) =>
+    release ? `${repositoryUrl}/releases/download/v${release.version}/${file}` : latest;
   const nameOf = (file: string, system: string): string => {
     if (file.includes("-mac-arm64")) return t(locale, "download.macArm");
     return file.includes("-mac-x64") ? t(locale, "download.macIntel") : system;

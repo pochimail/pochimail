@@ -8,6 +8,7 @@ import { LIMITED_USE } from "../src/policy/types.ts";
 import { buildSite } from "./build.ts";
 import { checkSite } from "./check.ts";
 import { buildRedirects } from "./redirects.ts";
+import { latestRelease } from "./release.ts";
 
 const installers = [
   ...readFileSync(
@@ -217,20 +218,38 @@ describe("website", () => {
     }
   });
 
-  // Guards: a draft or a prerelease being offered: only GitHub's "latest" address, which skips both, may be asked or linked.
-  it("asks for and links only the latest published release", () => {
+  // Guards: a draft or a prerelease being offered, or a file from another release than its checksum: ask GitHub's "latest", which skips both, and link the version it names.
+  it("asks for the latest published release and links that version's files", () => {
     expect(installers).toHaveLength(6);
-    const latest = "https://github.com/pochimail/pochimail/releases/latest/download/";
-    expect(asked[0]).toBe(`${latest}SHA256SUMS`);
+    const releases = "https://github.com/pochimail/pochimail/releases";
+    expect(asked[0]).toBe(`${releases}/latest/download/SHA256SUMS`);
     for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
       const html = readFileSync(join(releasedDist, home), "utf8");
       const links = [...html.matchAll(/href="([^"]*\/releases\/[^"]*)"/g)].map((link) => link[1]);
       expect(new Set(links), home).toEqual(
-        new Set([...installers, "SHA256SUMS"].map((file) => `${latest}${file}`)),
+        new Set([...installers, "SHA256SUMS"].map((file) => `${releases}/download/v9.8.7/${file}`)),
       );
       expect(html, home).not.toContain('class="unavailable"');
     }
     expect(checkSite(releasedDist)).toEqual([]);
+  });
+
+  // Guards: a release built into the page without a trustworthy version, or with an installer nobody can check.
+  it("reads no release without a location in the repository or with an installer unlisted", async () => {
+    const repository = "https://github.com/pochimail/pochimail";
+    const redirect = (location?: string) =>
+      new Response(null, { status: 302, headers: location ? { location } : {} });
+    const elsewhere = "https://example.test/releases/download/v9.8.7/SHA256SUMS";
+    const sums = `${repository}/releases/download/v9.8.7/SHA256SUMS`;
+    const read = (...answers: Response[]) =>
+      latestRelease(repository, installers, async () => answers.shift() ?? Response.error());
+    const listed = (names: readonly string[]) =>
+      new Response(names.map((name) => `${hashOf(name)}  ${name}\n`).join(""));
+
+    expect(await read(redirect(), listed(installers))).toBeUndefined();
+    expect(await read(redirect(elsewhere), listed(installers))).toBeUndefined();
+    expect(await read(redirect(sums), listed(installers.slice(1)))).toBeUndefined();
+    expect((await read(redirect(sums), listed(installers)))?.version).toBe("9.8.7");
   });
 
   // Guards: a checksum on the page that differs from the release's file, or sits beside another file's name.
