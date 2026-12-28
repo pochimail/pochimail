@@ -1,0 +1,181 @@
+import type { ServiceLevel } from "@pochimail/cleanup/policies/service-level";
+import { Button } from "@pochimail/ui/components/button";
+import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Icon } from "@pochimail/ui/components/icon";
+import { Monogram } from "@pochimail/ui/components/monogram";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
+import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { serviceListQuery } from "#renderer/lib/query/overview-queries.ts";
+import { readingWords } from "#renderer/lib/reading-copy.ts";
+import { PAGE_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
+import { useNow } from "#renderer/lib/use-now.ts";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { OutputOf } from "#shared/ipc/contract.ts";
+import { shownYears, YearsStrip } from "./years-strip.tsx";
+
+type Service = OutputOf<"services.list">["services"][number];
+
+const DOCUMENTS = ["payslip", "id", "contract", "invoice", "ticket"] as const;
+const DOCUMENTS_SHOWN = 2;
+// Silent for this many calendar years.
+const QUIET_AFTER = 2;
+
+const ROW =
+  "grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-4 px-2 @tablet:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_13.5rem]";
+const WIDE_ONLY = "hidden @tablet:block";
+
+function rhythmOf(service: Service, thisYear: number, t: T): readonly string[] {
+  const last = new Date(service.lastReceivedAt).getUTCFullYear();
+  if (thisYear - last >= QUIET_AFTER) return [t("services.quietSince", { year: String(last) })];
+  return service.onceAYear ? [t("services.onceAYear")] : [];
+}
+
+function reasonOf(service: Service, thisYear: number, t: T): string {
+  const documents = DOCUMENTS.flatMap((kind) => {
+    const count = service.documents[kind];
+    return count === undefined ? [] : [t(`services.documents.${kind}`, { count })];
+  }).slice(0, DOCUMENTS_SHOWN);
+  const sent =
+    documents.length > 0 ? documents : [t("review.row.emails", { count: service.emails })];
+  return [...sent, ...rhythmOf(service, thisYear, t)].join(t("list.separator"));
+}
+
+function ServiceRows({ services }: { readonly services: readonly Service[] }) {
+  const t = useT();
+  const now = useNow();
+  const years = shownYears(now);
+  const { nameOf, settled } = useSenderNames(services);
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div aria-hidden className={`${ROW} hidden border-y py-1.5 @tablet:grid`}>
+        <span />
+        <span />
+        <span />
+        <span className="flex justify-between text-caption text-muted-foreground tabular-nums">
+          <span>{years[0]}</span>
+          <span>{years.at(-1)}</span>
+        </span>
+      </div>
+      <ul className="m-0 flex list-none flex-col divide-y border-t p-0 @tablet:border-t-0">
+        {services.map((service) => {
+          const name = nameOf(service.accountId, service.messageId);
+          const title = name ?? (settled ? service.domain : undefined);
+          const reason = reasonOf(service, new Date(now).getUTCFullYear(), t);
+          return (
+            <li key={service.domain} className={`${ROW} min-h-15 py-2`}>
+              <Monogram issuer={name ?? service.domain} />
+              <div className="flex min-w-0 flex-col">
+                <span className="h-5 truncate text-ui font-semibold" title={title}>
+                  {title}
+                </span>
+                {title !== service.domain && (
+                  <span
+                    className="truncate text-caption text-muted-foreground"
+                    title={service.domain}
+                  >
+                    {service.domain}
+                  </span>
+                )}
+              </div>
+              <span
+                className={`${WIDE_ONLY} truncate text-caption text-muted-foreground`}
+                title={reason}
+              >
+                {reason}
+              </span>
+              <div className={WIDE_ONLY}>
+                <YearsStrip years={service.years} shown={years} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div aria-hidden className="flex flex-col gap-2">
+      {["a", "b", "c", "d", "e", "f", "g", "h"].map((row) => (
+        <Skeleton key={row} className="h-13" />
+      ))}
+    </div>
+  );
+}
+
+export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const client = useWorkerClient();
+  const { accountIds, selected, loaded } = useSelectedAccounts();
+  const { reading } = useReading(accountIds);
+  const noAccount = loaded && accountIds.length === 0;
+  const pages = useInfiniteQuery({
+    ...serviceListQuery(client, level, selected ?? undefined),
+    enabled: loaded && !noAccount,
+  });
+  const total = pages.data?.pages[0]?.total;
+  const services = pages.data?.pages.flatMap((page) => page.services) ?? [];
+  const note = [
+    total === undefined || total === 0 ? "" : t("services.count", { count: total }),
+    reading === null ? "" : readingWords(reading, t).title,
+  ]
+    .filter((part) => part !== "")
+    .join(t("list.separator"));
+  const toServices = () => void navigate({ to: "/services", search: carryAccount });
+  return (
+    <main className="@container mx-auto flex w-full max-w-page flex-col gap-5 px-8 pt-8 pb-16">
+      <header className="flex flex-col items-start gap-1">
+        <Link
+          to="/services"
+          search={carryAccount}
+          className="flex min-h-8 items-center gap-1 rounded-md text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Icon name="chev" className="size-3.5 rotate-180" />
+          {t("services.title")}
+        </Link>
+        <h1 className={PAGE_TITLE_CLASS}>{t(`services.level.${level}`)}</h1>
+        <p aria-live="polite" className="m-0 min-h-5 text-ui text-muted-foreground">
+          {note}
+        </p>
+      </header>
+      {noAccount && <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />}
+      {!noAccount && pages.isPending && <Loading />}
+      {pages.isError && (
+        <EmptyState
+          role="alert"
+          object="pigeonholes"
+          title={t("services.error")}
+          action={{ label: t("overview.retry"), onClick: () => void pages.refetch() }}
+        />
+      )}
+      {services.length > 0 && <ServiceRows services={services} />}
+      {total === 0 && reading === null && (
+        <EmptyState
+          role="status"
+          object="mailbox"
+          title={t("services.group.empty")}
+          action={{ label: t("services.group.back"), onClick: toServices }}
+        />
+      )}
+      {pages.hasNextPage && (
+        <Button
+          variant="secondary"
+          className="self-start"
+          disabled={pages.isFetchingNextPage}
+          onClick={() => void pages.fetchNextPage()}
+        >
+          {t("review.list.more")}
+        </Button>
+      )}
+    </main>
+  );
+}

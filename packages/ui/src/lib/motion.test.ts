@@ -108,11 +108,10 @@ describe("motion catalog timings", () => {
     expect(css).toMatch(new RegExp(`\\[data-sonner-toast\\][^}]*${MOTION.toastMs}ms`));
   });
 
-  // Guards: a decorative loop sneaking in; only Pochi's breathing, blink, thinking sway and sleepy breathing and the scan hairline's glide may repeat, never an idle flourish or a hop.
+  // Guards: a decorative loop sneaking in; only Pochi's breathing, thinking sway and sleepy breathing and the scan hairline's glide may repeat, never an idle flourish or a hop.
   it("only the mascot animations loop", () => {
     const loops = [...css.matchAll(/--animate-([\w-]+):[^;]*\binfinite\b/g)].map((m) => m[1]);
     expect(loops.sort()).toEqual([
-      "pochi-blink",
       "pochi-breathe",
       "presence-breathe",
       "presence-breathe-slow",

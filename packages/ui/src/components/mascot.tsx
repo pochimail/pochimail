@@ -1,13 +1,9 @@
 import { useLoopsEnabled, useMotionEnabled } from "@pochimail/ui/hooks/use-motion";
-import { POCHI_ASPECT, Pochi, type PochiPose, PochiStill } from "@pochimail/ui/illustrations/pochi";
+import { Pochi, type PochiPose, PochiStill } from "@pochimail/ui/illustrations/pochi";
 import { MOTION } from "@pochimail/ui/lib/motion";
 import { cn } from "@pochimail/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
-
-export const MASCOT_BREATHING_DURATION_MS = MOTION.mascotBreathingMs;
-export const MASCOT_BLINK_DURATION_MS = MOTION.mascotBlinkMs;
-export const MASCOT_FOUND_DURATION_MS = MOTION.mascotFoundMs;
 
 const idlePoses = ["glance", "nod", "tilt"] as const;
 const [firstIdlePose] = idlePoses;
@@ -53,18 +49,6 @@ function useMascotIdle(enabled: boolean): MascotIdlePose | null {
   return pose;
 }
 
-const ShowPochiContext = React.createContext(true);
-
-function MascotProvider({
-  showPochi = true,
-  children,
-}: {
-  showPochi?: boolean;
-  children: React.ReactNode;
-}) {
-  return <ShowPochiContext value={showPochi}>{children}</ShowPochiContext>;
-}
-
 const mascotVariants = cva("block h-auto select-none", {
   variants: {
     size: { mini: "w-6", xs: "w-10", sm: "w-16", md: "w-32", lg: "w-60" },
@@ -75,7 +59,6 @@ const mascotVariants = cva("block h-auto select-none", {
 type MascotProps = Omit<React.ComponentProps<"span">, "children"> &
   VariantProps<typeof mascotVariants> & {
     pose?: PochiPose;
-    show?: boolean;
     animations?: boolean;
     reaction?: "found";
     alt?: string;
@@ -84,7 +67,6 @@ type MascotProps = Omit<React.ComponentProps<"span">, "children"> &
 function Mascot({
   pose = "idle",
   size,
-  show = true,
   animations,
   reaction,
   alt = "",
@@ -92,22 +74,9 @@ function Mascot({
   style,
   ...props
 }: MascotProps) {
-  const showPochi = React.use(ShowPochiContext);
   const animationsEnabled = useMotionEnabled(animations);
   const breathing = useLoopsEnabled(animations);
-  const idle = useMascotIdle(animationsEnabled && show && showPochi);
-
-  if (!show || !showPochi) {
-    return (
-      <span
-        data-slot="mascot-placeholder"
-        aria-hidden="true"
-        className={cn(mascotVariants({ size }), "invisible", className)}
-        style={{ aspectRatio: POCHI_ASPECT, ...style }}
-        {...props}
-      />
-    );
-  }
+  const idle = useMascotIdle(animationsEnabled);
 
   const found = reaction === "found" && animationsEnabled;
 
@@ -152,4 +121,4 @@ function Mascot({
   );
 }
 
-export { Mascot, type MascotProps, MascotProvider, mascotVariants };
+export { Mascot, type MascotProps, mascotVariants };

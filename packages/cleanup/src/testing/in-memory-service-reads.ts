@@ -5,6 +5,11 @@ import type { ServiceMail } from "./service-reads-contract.ts";
 
 const distinct = (values: readonly string[]) => [...new Set(values)].sort();
 
+const tally = (values: readonly string[]) =>
+  Object.fromEntries(
+    distinct(values).map((value) => [value, values.filter((each) => each === value).length]),
+  );
+
 export function createInMemoryServiceReads(mail: readonly ServiceMail[]): ServiceReads {
   return {
     services: async (ws, accountIds, q) => {
@@ -28,9 +33,10 @@ export function createInMemoryServiceReads(mail: readonly ServiceMail[]): Servic
             allSure: sent.every((m) => (m.confidence ?? 0) >= UNSURE_BELOW),
             accountMail: sent.some((m) => m.accountMail),
             categories: distinct(sent.map((m) => m.category)),
-            documentKinds: distinct(
+            documents: tally(
               sent.flatMap((m) => m.documents ?? []).flatMap((d) => (d.hidden ? [] : [d.kind])),
             ),
+            years: tally(sent.map((m) => m.receivedAt.slice(0, 4))),
             firstReceivedAt: (sent[0] as ServiceMail).receivedAt,
             lastReceivedAt: newest.receivedAt,
             newest: { accountId: newest.accountId, messageId: newest.id },

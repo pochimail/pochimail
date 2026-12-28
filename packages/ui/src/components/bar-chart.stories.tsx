@@ -1,5 +1,4 @@
 import { BarChart } from "@pochimail/ui/components/bar-chart";
-import { formatCount } from "@pochimail/ui/lib/format-number";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { darkDecorator, lightDecorator } from "./story-utils";
 
@@ -10,7 +9,7 @@ const kinds = (values: number[], picks: number[] = []) =>
       id: label,
       label,
       value: values[index] ?? 0,
-      valueLabel: `${formatCount(values[index] ?? 0, "en")} emails`,
+      valueLabel: `${(values[index] ?? 0).toLocaleString("en")} emails`,
       pick: picks.includes(index),
     }));
 

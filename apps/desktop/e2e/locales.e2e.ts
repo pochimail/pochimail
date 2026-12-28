@@ -55,6 +55,7 @@ for (const locale of ["fr", "ja"] as const) {
         ["/overview", "overview.title"],
         ["/cleanup", "nav.cleanUp"],
         ["/services", "services.title"],
+        ["/services?level=look", "services.level.look"],
         ["/activity", "activity.title"],
         ["/settings", "settings.title"],
       ] as const) {

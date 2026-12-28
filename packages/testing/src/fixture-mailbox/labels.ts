@@ -2,10 +2,10 @@ import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { SIGNAL_KINDS } from "@pochimail/classification/model/signal";
 import { z } from "zod";
 
-export const LANGUAGES = ["en", "fr", "ja"] as const;
-export const SUGGESTION_KINDS = ["archive", "unsubscribe"] as const;
+const LANGUAGES = ["en", "fr", "ja"] as const;
+const SUGGESTION_KINDS = ["archive", "unsubscribe"] as const;
 
-export const messageLabelSchema = z.object({
+const messageLabelSchema = z.object({
   messageId: z.string().min(1),
   accountId: z.string().min(1),
   threadId: z.string().min(1),

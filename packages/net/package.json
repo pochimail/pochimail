@@ -14,8 +14,6 @@
     "./egress/imap-connection": "./src/egress/imap-connection.ts",
     "./oauth/errors": "./src/oauth/errors.ts",
     "./oauth/http": "./src/oauth/http.ts",
-    "./oauth/loopback": "./src/oauth/loopback.ts",
-    "./oauth/ports": "./src/oauth/ports.ts",
     "./oauth/providers": "./src/oauth/providers.ts",
     "./oauth/revoke": "./src/oauth/revoke.ts",
     "./oauth/sign-in": "./src/oauth/sign-in.ts",
