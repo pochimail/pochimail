@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -18,7 +18,26 @@ const group = (level: Groups[number]["level"], count: number, domain?: string) =
   samples: domain ? [{ domain, accountId: "a1", messageId: `m-${level}` }] : [],
 });
 
-const open = (groups: Groups, generatedAt: string | null = "2026-12-04T12:00:00Z") => {
+type Services = OutputOf<"services.list">["services"];
+
+const service = (domain: string, over: Partial<Services[number]> = {}): Services[number] => ({
+  domain,
+  accountId: "a1",
+  messageId: `m-${domain}`,
+  emails: 14,
+  documents: {},
+  years: { "2025": 14 },
+  lastReceivedAt: "2026-03-01T00:00:00.000Z",
+  onceAYear: false,
+  ...over,
+});
+
+const open = (
+  groups: Groups,
+  generatedAt: string | null = "2026-12-04T12:00:00Z",
+  services: Services = [],
+  total = services.length,
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -42,6 +61,7 @@ const open = (groups: Groups, generatedAt: string | null = "2026-12-04T12:00:00Z
       }),
       "review.senderNames": () => ({ status: "offline" as const }),
       "services.overview": () => ({ groups }),
+      "services.list": ({ offset }) => ({ total, services: services.slice(offset, offset + 1) }),
     },
     subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
   });
@@ -54,15 +74,20 @@ const open = (groups: Groups, generatedAt: string | null = "2026-12-04T12:00:00Z
 };
 
 describe("services overview", () => {
-  // Guards: a wrong headline figure, a row that looks clickable, or a blank monogram when offline.
-  it("says how many wrote and how many matter, with a row per level and nothing to click", async () => {
-    open([group("sign-in", 2, "bank.example"), group("paid", 1), group("mail", 4)]);
+  // Guards: a wrong headline figure, an empty group that looks clickable, or a blank monogram when offline.
+  it("says how many wrote and how many matter, with a link on each group that has services", async () => {
+    open([
+      group("sign-in", 2, "bank.example"),
+      group("money", 0),
+      group("paid", 1),
+      group("mail", 4),
+    ]);
 
     await screen.findByText("7 services have written to you");
     expect(screen.getByText(/^3 services would matter/)).toBeTruthy();
     const main = screen.getByRole("main");
     expect(within(main).queryAllByRole("button")).toEqual([]);
-    expect(within(main).queryAllByRole("link")).toEqual([]);
+    expect(within(main).getAllByRole("link")).toHaveLength(3);
     expect(within(main).getByTitle("bank.example").textContent).toBe("BA");
   });
 
@@ -81,5 +106,34 @@ describe("services overview", () => {
 
     await screen.findByRole("heading", { name: "No service has written to you yet" });
     expect(screen.getByRole("button", { name: "Back to overview" })).toBeTruthy();
+  });
+
+  // Guards: a row that leads nowhere, a list with no way back, or rows that look clickable.
+  it("opens a group from its row, says why each service is there, pages and goes back", async () => {
+    open([group("contracts", 2)], undefined, [
+      service("energy.example", { documents: { contract: 1, invoice: 84 } }),
+      service("storage.example", { emails: 3, lastReceivedAt: "2021-05-01T00:00:00.000Z" }),
+    ]);
+
+    fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
+    await screen.findByText("2 services");
+    expect(screen.getByRole("heading", { level: 1, name: "Home and contracts" })).toBeTruthy();
+    expect(screen.getByTitle("1 contract, 84 invoices")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    await screen.findByTitle(/3 emails, quiet since 2021/);
+    const main = screen.getByRole("main");
+    expect(within(main).queryAllByRole("button")).toEqual([]);
+    fireEvent.click(within(main).getByRole("link", { name: "Services" }));
+    await screen.findByText("2 services have written to you");
+  });
+
+  // Guards: a blank page when the chosen account has nothing in this group.
+  it("says so when a group has no service", async () => {
+    open([group("money", 1)], undefined, []);
+
+    fireEvent.click(await screen.findByRole("link", { name: /Money/ }));
+    await screen.findByRole("heading", { name: "No service in this group" });
+    fireEvent.click(screen.getByRole("button", { name: "Back to services" }));
+    await screen.findByText("1 service has written to you");
   });
 });

@@ -23,14 +23,14 @@ const isGovernment = (domain: string) =>
   GOVERNMENT_SUFFIX.test(domain.slice(domain.indexOf(".") + 1));
 
 // Whole years, so leap days do not turn a yearly sender into a more frequent one.
-const writesMoreThanYearly = (facts: ServiceFacts) =>
+export const writesMoreThanYearly = (facts: ServiceFacts) =>
   facts.emails >
   1 + Math.round((Date.parse(facts.lastReceivedAt) - Date.parse(facts.firstReceivedAt)) / YEAR_MS);
 
 // Undefined: only personal email, so these are people and not a service.
 export function serviceLevelOf(facts: ServiceFacts): ServiceLevel | undefined {
   if (facts.categories.every((category) => category === "personal")) return undefined;
-  const has = (kind: string) => facts.documentKinds.includes(kind);
+  const has = (kind: string) => kind in facts.documents;
   if (facts.accountMail) return "sign-in";
   if (has("payslip")) return "money";
   if (has("id") || isGovernment(facts.domain)) return "official";
