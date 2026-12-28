@@ -20,6 +20,12 @@
     ["WS", "Willow Storage", "willow-storage.example", "1 contract, quiet since 2021", "001221100000"],
   ].map(row).join("")}</div>`;
   screen("services", "One group", "populated", () => shell("services", list()));
+  const fact = ([name, value]) => `<span class="muted">${name}</span><span>${value}</span>`;
+  const sheet = () => `<div class="scrim"></div><div class="sheet" style="gap:18px"><div class="row" style="gap:12px;align-items:flex-start"><span class="mono">CI</span><span class="name grow"><h2 style="font:450 24px/1.2 var(--font-display)">Cedar Insurance</h2><span class="muted">cedar-insurance.example has written to you</span></span><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
+    <div style="display:grid;grid-template-columns:128px 1fr;gap:8px 16px">${[["Why here", "Sends you contracts"], ["First email", "Mar 2017"], ["Last email", "Mar 2026"], ["How often", "About once a year, 14 emails"], ["You open", "12 of 14"], ["Documents", "1 contract"]].map(fact).join("")}</div>
+    <div style="max-width:320px"><span class="cap">Emails by month</span><div style="display:flex;align-items:flex-end;gap:4px;height:96px;margin:6px 0">${[3, 6, 96, 8, 3, 3, 3, 3, 14, 3, 3, 5].map((h) => `<i style="flex:1;height:${h}px;border-radius:3px;background:var(--ink-2)"></i>`).join("")}</div><div class="row cap" style="justify-content:space-between"><span>Jan</span><span>Dec</span></div></div>
+    <span class="btn" style="margin-top:auto;align-self:flex-start">Open in Gmail ${ICON.ext}</span></div>`;
+  screen("services", "One service", "populated", () => shell("services", list() + sheet()));
   screen("services", "One group, narrow", "populated", () => shell("services", list(), { narrow: true }));
   screen("services", "Empty group", "empty", () => shell("services", `<div class="pad"><span class="btn sm ghost">${ICON.back}Services</span><h1>Money</h1>${emptyP({ page: true, obj: "mailbox", u: "setup", title: "No service in this group", act: "Back to services" })}</div>`));
   screen("services", "By what breaks", "populated", () => shell("services", page(total, rows())));

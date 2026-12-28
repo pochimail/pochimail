@@ -7,11 +7,13 @@ import { serviceLevelOf } from "./service-level.ts";
 const bulk: ServiceFacts = {
   domain: "shop.example",
   emails: 12,
+  opened: 0,
   allSure: true,
   accountMail: false,
   categories: ["newsletter", "promotion"],
   documents: {},
   years: {},
+  months: {},
   firstReceivedAt: "2025-01-01T00:00:00.000Z",
   lastReceivedAt: "2025-12-01T00:00:00.000Z",
   newest: { accountId: ACCOUNT_1, messageId: idOf(1) },

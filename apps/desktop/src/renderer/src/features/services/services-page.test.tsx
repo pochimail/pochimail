@@ -27,6 +27,9 @@ const service = (domain: string, over: Partial<Services[number]> = {}): Services
   emails: 14,
   documents: {},
   years: { "2025": 14 },
+  opened: 12,
+  months: { "03": 14 },
+  firstReceivedAt: "2017-03-01T00:00:00.000Z",
   lastReceivedAt: "2026-03-01T00:00:00.000Z",
   onceAYear: false,
   ...over,
@@ -122,9 +125,32 @@ describe("services overview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     await screen.findByTitle(/3 emails, quiet since 2021/);
     const main = screen.getByRole("main");
-    expect(within(main).queryAllByRole("button")).toEqual([]);
     fireEvent.click(within(main).getByRole("link", { name: "Services" }));
     await screen.findByText("2 services have written to you");
+  });
+
+  // Guards: a row that opens nothing or the wrong service, a sheet with wrong dates or counts, or no way back.
+  it("opens a service from its row and closes back to the list", async () => {
+    open([group("contracts", 1)], undefined, [
+      service("energy.example", { documents: { contract: 1 }, onceAYear: true }),
+    ]);
+
+    fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "energy.example" }));
+    const sheet = await screen.findByRole("dialog", { name: "energy.example" });
+    for (const fact of [
+      "energy.example has written to you",
+      "Mar 2017",
+      "Mar 2026",
+      "About once a year, 14 emails",
+      "12 of 14",
+      "1 contract",
+    ])
+      expect(within(sheet).getByText(fact)).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Open in Gmail" })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Home and contracts" })).toBeTruthy();
   });
 
   // Guards: a blank page when the chosen account has nothing in this group.

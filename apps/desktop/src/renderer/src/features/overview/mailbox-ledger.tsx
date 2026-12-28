@@ -8,12 +8,12 @@ import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
+import { monthLabel } from "#renderer/lib/month-label.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import type { LedgerFigures, LedgerRow as Row } from "./mailbox-view.ts";
-import { monthLabel } from "./month-label.ts";
 
 function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t: T }) {
   const stays = Math.max(0, figures.size - figures.canGoSize);
