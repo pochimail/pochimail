@@ -1,5 +1,6 @@
 import type { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { CleanupUnitOfWork } from "@pochimail/cleanup/ports/unit-of-work";
+import { ChooseService } from "@pochimail/cleanup/use-cases/choose-service";
 import { GetServiceOverview } from "@pochimail/cleanup/use-cases/get-service-overview";
 import { ListServices } from "@pochimail/cleanup/use-cases/list-services";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
@@ -12,6 +13,7 @@ export function createServicesProcedures(deps: {
 }): Handlers["procedures"] {
   const overview = new GetServiceOverview({ uow: deps.uow });
   const list = new ListServices({ uow: deps.uow });
+  const choose = new ChooseService({ uow: deps.uow });
   // The accounts asked for, and every own address so none shows as a service.
   const scope = async (accountId: string | undefined) => {
     const listed = await deps.listAccounts.execute(deps.workspaceId);
@@ -52,8 +54,16 @@ export function createServicesProcedures(deps: {
           firstReceivedAt: each.firstReceivedAt,
           lastReceivedAt: each.lastReceivedAt,
           onceAYear: each.onceAYear,
+          moved: each.moved,
+          pinned: each.pinned,
         })),
       };
+    },
+    "services.choose": async ({ accountId, ...choice }) => {
+      const [accountIds] = await scope(accountId);
+      const saved = await choose.execute(deps.workspaceId, accountIds, choice);
+      if (!saved.ok) throw saved.error;
+      return {};
     },
   };
 }

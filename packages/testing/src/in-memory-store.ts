@@ -20,11 +20,10 @@ import {
 import { actionLogWrites, upsertMessages } from "./read-models/action-effects.ts";
 import { actionLogReads } from "./read-models/action-log-reads.ts";
 import { categoryReads } from "./read-models/category-reads.ts";
+import { cleanupReads, cleanupWrites } from "./read-models/cleanup-stores.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
 import { inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
-import { keepRuleReads, keepRuleWrites } from "./read-models/keep-rule-store.ts";
-import { senderDomainReads, senderDomainWrites } from "./read-models/sender-domain-store.ts";
 import type { ReadRepositories, Transaction, UnitOfWork, WriteRepositories } from "./uow-types.ts";
 
 export interface InMemoryUnitOfWork {
@@ -107,8 +106,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
             return ok(paginate(rows, page));
           }) as never,
       },
-      keepRules: keepRuleReads(data, guarded),
-      senderDomains: senderDomainReads(data),
+      ...cleanupReads(data, guarded),
       actionLog: {
         get: (ws, id) => found(data().actionLog, key(ws, id), "Action log entry"),
         listForAction: (ws, actionId) => logs(ws, (l) => l.actionId === actionId),
@@ -208,8 +206,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         ...r.senders,
         upsert: (s) => put(() => data().senders, key(s.workspaceId, s.accountId, s.address), s),
       },
-      keepRules: keepRuleWrites(data, put, r.keepRules),
-      senderDomains: senderDomainWrites(data, r.senderDomains),
+      ...cleanupWrites(data, put, r),
       suggestions: {
         ...r.suggestions,
         save: (s) => put(() => data().suggestions, key(s.workspaceId, s.id), s),

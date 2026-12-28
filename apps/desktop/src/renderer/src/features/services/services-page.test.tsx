@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
@@ -32,6 +32,8 @@ const service = (domain: string, over: Partial<Services[number]> = {}): Services
   firstReceivedAt: "2017-03-01T00:00:00.000Z",
   lastReceivedAt: "2026-03-01T00:00:00.000Z",
   onceAYear: false,
+  moved: false,
+  pinned: false,
   ...over,
 });
 
@@ -40,6 +42,7 @@ const open = (
   generatedAt: string | null = "2026-12-04T12:00:00Z",
   services: Services = [],
   total = services.length,
+  chosen: InputOf<"services.choose">[] = [],
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -65,6 +68,10 @@ const open = (
       "review.senderNames": () => ({ status: "offline" as const }),
       "services.overview": () => ({ groups }),
       "services.list": ({ offset }) => ({ total, services: services.slice(offset, offset + 1) }),
+      "services.choose": (input) => {
+        chosen.push(input);
+        return {};
+      },
     },
     subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
   });
@@ -151,6 +158,27 @@ describe("services overview", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Home and contracts" })).toBeTruthy();
+  });
+
+  // Guards: a pin that sends the wrong choice, or an Undo that does not restore the last one.
+  it("saves a pin from the sheet and takes it back with Undo", async () => {
+    const chosen: InputOf<"services.choose">[] = [];
+    const moved = [service("energy.example", { moved: true })];
+    open([group("contracts", 1)], undefined, moved, 1, chosen);
+
+    fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "energy.example" }));
+    const sheet = await screen.findByRole("dialog", { name: "energy.example" });
+    expect(within(sheet).getByText("You moved it here")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Pin to top" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() =>
+      expect(chosen).toEqual([
+        { domain: "energy.example", level: "contracts", pinned: true },
+        { domain: "energy.example", level: "contracts", pinned: false },
+      ]),
+    );
   });
 
   // Guards: a blank page when the chosen account has nothing in this group.

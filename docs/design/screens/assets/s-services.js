@@ -14,7 +14,7 @@
   const row = ([mono, name, domain, why, years]) => `<div class="sv"><span class="mono">${mono}</span><span class="name"><b class="ell">${name}</b><span class="cap ell">${domain}</span></span><span class="cap ell why">${why}</span><span class="years">${[...years].map((c) => `<i class="${{ 1: "a", 2: "b", 3: "c" }[c] ?? ""}"></i>`).join("")}</span></div>`;
   const list = () => `<div class="pad"><span class="btn sm ghost">${ICON.back}Services</span><h1>Home and contracts</h1><p class="muted" style="margin:4px 0 18px">9 services</p>
     <div class="sv yrs"><span></span><span></span><span></span><span class="cap"><span>2015</span><span>2026</span></span></div>${[
-    ["FH", "Fernway Housing", "fernway-housing.example", "2 contracts, 31 invoices", "000001122333"],
+    ["FH", "Fernway Housing", "Pinned, fernway-housing.example", "You moved it here, 2 contracts", "000001122333"],
     ["CI", "Cedar Insurance", "cedar-insurance.example", "1 contract, writes once a year", "001111111111"],
     ["HE", "Harbor Energy", "harbor-energy.example", "1 contract, 84 invoices", "000022333333"],
     ["WS", "Willow Storage", "willow-storage.example", "1 contract, quiet since 2021", "001221100000"],
@@ -24,6 +24,7 @@
   const sheet = () => `<div class="scrim"></div><div class="sheet" style="gap:18px"><div class="row" style="gap:12px;align-items:flex-start"><span class="mono">CI</span><span class="name grow"><h2 style="font:450 24px/1.2 var(--font-display)">Cedar Insurance</h2><span class="muted">cedar-insurance.example has written to you</span></span><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
     <div style="display:grid;grid-template-columns:128px 1fr;gap:8px 16px">${[["Why here", "Sends you contracts"], ["First email", "Mar 2017"], ["Last email", "Mar 2026"], ["How often", "About once a year, 14 emails"], ["You open", "12 of 14"], ["Documents", "1 contract"]].map(fact).join("")}</div>
     <div style="max-width:320px"><span class="cap">Emails by month</span><div style="display:flex;align-items:flex-end;gap:4px;height:96px;margin:6px 0">${[3, 6, 96, 8, 3, 3, 3, 3, 14, 3, 3, 5].map((h) => `<i style="flex:1;height:${h}px;border-radius:3px;background:var(--ink-2)"></i>`).join("")}</div><div class="row cap" style="justify-content:space-between"><span>Jan</span><span>Dec</span></div></div>
+    <div class="row" style="gap:8px"><span class="btn sm">Home and contracts${ICON.down}</span><span class="btn sm">Pin to top</span></div>
     <span class="btn" style="margin-top:auto;align-self:flex-start">Open in Gmail ${ICON.ext}</span></div>`;
   screen("services", "One service", "populated", () => shell("services", list() + sheet()));
   screen("services", "One group, narrow", "populated", () => shell("services", list(), { narrow: true }));

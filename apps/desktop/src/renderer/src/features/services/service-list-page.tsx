@@ -20,6 +20,7 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { documentCounts, type Service, ServiceSheet } from "./service-sheet.tsx";
+import { useServiceChoice } from "./use-service-choice.ts";
 import { shownYears, YearsStrip } from "./years-strip.tsx";
 
 const DOCUMENTS_SHOWN = 2;
@@ -40,15 +41,18 @@ function reasonOf(service: Service, thisYear: number, t: T): string {
   const documents = documentCounts(service, t).slice(0, DOCUMENTS_SHOWN);
   const sent =
     documents.length > 0 ? documents : [t("review.row.emails", { count: service.emails })];
-  return [...sent, ...rhythmOf(service, thisYear, t)].join(t("list.separator"));
+  const chosen = service.moved ? [t("services.why.chosen")] : [];
+  return [...chosen, ...sent, ...rhythmOf(service, thisYear, t)].join(t("list.separator"));
 }
 
 function ServiceRows({
   level,
   services,
+  choose,
 }: {
   readonly level: ServiceLevel;
   readonly services: readonly Service[];
+  readonly choose: ReturnType<typeof useServiceChoice>;
 }) {
   const t = useT();
   const now = useNow();
@@ -85,12 +89,15 @@ function ServiceRows({
                 >
                   <span className="block truncate">{title}</span>
                 </button>
-                {title !== service.domain && (
+                {(service.pinned || title !== service.domain) && (
                   <span
                     className="truncate text-caption text-muted-foreground"
                     title={service.domain}
                   >
-                    {service.domain}
+                    {[
+                      ...(service.pinned ? [t("services.pinned")] : []),
+                      ...(title === service.domain ? [] : [service.domain]),
+                    ].join(t("list.separator"))}
                   </span>
                 )}
               </div>
@@ -113,6 +120,12 @@ function ServiceRows({
           service={opened}
           name={nameOf(opened.accountId, opened.messageId) ?? opened.domain}
           onClose={() => setOpenDomain(null)}
+          onChoose={(to, said) => {
+            // The list shows the result, and Undo stays reachable outside the sheet.
+            setOpenDomain(null);
+            const was = { level: opened.moved ? level : null, pinned: opened.pinned };
+            choose({ domain: opened.domain, to, was, said });
+          }}
         />
       )}
     </div>
@@ -135,6 +148,7 @@ export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
   const client = useWorkerClient();
   const { accountIds, selected, loaded } = useSelectedAccounts();
   const { reading } = useReading(accountIds);
+  const choose = useServiceChoice();
   const noAccount = loaded && accountIds.length === 0;
   const pages = useInfiniteQuery({
     ...serviceListQuery(client, level, selected ?? undefined),
@@ -175,7 +189,7 @@ export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
           action={{ label: t("overview.retry"), onClick: () => void pages.refetch() }}
         />
       )}
-      {services.length > 0 && <ServiceRows level={level} services={services} />}
+      {services.length > 0 && <ServiceRows level={level} services={services} choose={choose} />}
       {total === 0 && reading === null && (
         <EmptyState
           role="status"

@@ -1,3 +1,4 @@
+import type { ServiceLevel } from "@pochimail/cleanup/policies/service-level";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT, makeAdapters, scanned } from "#worker/test-support/cleanup-ipc-harness.ts";
 
@@ -30,6 +31,29 @@ describe("services over the real IPC layer", () => {
       const page = await client.call("services.list", { level, offset: 0 });
       expect([level, page.total]).toEqual([level, count]);
     }
+    close();
+  });
+
+  // Guards: a choice that is not read back, a moved service counted twice, or an Undo that leaves it moved.
+  it("moves and pins a service, then puts it back", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const listOf = (level: ServiceLevel) => client.call("services.list", { level, offset: 0 });
+    const { groups } = await client.call("services.overview", {});
+    const from = groups.find((group) => group.count > 0);
+    if (from === undefined) throw new Error("no service scanned");
+    const target = from.level === "money" ? "look" : "money";
+    const before = (await listOf(from.level)).services;
+    const moving = before.at(-1);
+    if (moving === undefined) throw new Error("no service listed");
+
+    await client.call("services.choose", { domain: moving.domain, level: target, pinned: true });
+    const [first] = (await listOf(target)).services;
+    expect(first).toMatchObject({ domain: moving.domain, moved: true, pinned: true });
+    expect((await listOf(from.level)).total).toBe(before.length - 1);
+
+    await client.call("services.choose", { domain: moving.domain, level: null, pinned: false });
+    expect((await listOf(from.level)).services).toEqual(before);
     close();
   });
 });

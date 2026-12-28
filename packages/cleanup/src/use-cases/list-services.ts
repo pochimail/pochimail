@@ -11,7 +11,11 @@ export const SERVICE_PAGE_SIZE = 50;
 
 export interface ServicePage {
   readonly total: number;
-  readonly services: readonly (ServiceFacts & { readonly onceAYear: boolean })[];
+  readonly services: readonly (ServiceFacts & {
+    readonly onceAYear: boolean;
+    readonly moved: boolean;
+    readonly pinned: boolean;
+  })[];
 }
 
 export class ListServices {

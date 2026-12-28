@@ -47,9 +47,23 @@ export const servicesQueries = {
             firstReceivedAt: z.iso.datetime(),
             lastReceivedAt: z.iso.datetime(),
             onceAYear: z.boolean(),
+            moved: z.boolean(),
+            pinned: z.boolean(),
           }),
         )
         .max(SERVICE_PAGE_SIZE),
     }),
+  },
+} as const;
+
+export const servicesMutations = {
+  "services.choose": {
+    input: z.object({
+      accountId: accountId.optional(),
+      domain: service.domain,
+      level: z.enum(SERVICE_LEVELS).nullable(),
+      pinned: z.boolean(),
+    }),
+    output: z.object({}),
   },
 } as const;
