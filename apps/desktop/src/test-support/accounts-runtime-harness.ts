@@ -79,6 +79,8 @@ export const startRuntimeHarness = async (
     readonly classifier?: Classifier;
     /** A fake Outlook mailbox; also configures the Microsoft client id. */
     readonly outlook?: ReturnType<typeof createFakeGraphServer>;
+    /** Statements run on the database before the runtime opens it, as an earlier launch would have. */
+    readonly seed?: readonly string[];
   } = {},
 ): Promise<RuntimeHarness> => {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-accounts-"));
@@ -108,6 +110,17 @@ export const startRuntimeHarness = async (
   let pickedFolder: string | null = null;
   let gmailOffline = false;
   const scopes: OsScopeMessage[] = [];
+  const sql = (statement: string, ...parameters: string[]): unknown[] => {
+    const storage = openStorage(databasePath, key);
+    if (!storage.ok) throw storage.error;
+    try {
+      const prepared = storage.value.writer.prepare(statement);
+      return prepared.reader ? prepared.all(...parameters) : [prepared.run(...parameters)];
+    } finally {
+      storage.value.close();
+    }
+  };
+  for (const statement of options.seed ?? []) sql(statement);
 
   const learn = (body: string, usedRefreshToken: string | null): void => {
     const tokens = JSON.parse(body) as {
@@ -264,16 +277,7 @@ export const startRuntimeHarness = async (
     setRevocationOffline: (offline) => {
       revocationOffline = offline;
     },
-    sql: (statement, ...parameters) => {
-      const storage = openStorage(databasePath, key);
-      if (!storage.ok) throw storage.error;
-      try {
-        const prepared = storage.value.writer.prepare(statement);
-        return prepared.reader ? prepared.all(...parameters) : [prepared.run(...parameters)];
-      } finally {
-        storage.value.close();
-      }
-    },
+    sql,
     rowsOf: (accountId) => {
       const tables = harness.sql("SELECT name FROM sqlite_master WHERE type = 'table'") as {
         name: string;

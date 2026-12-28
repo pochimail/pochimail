@@ -8,6 +8,7 @@
     "./open-storage": "./src/open-storage.ts",
     "./storage": "./src/shared/storage.ts",
     "./migrator": "./src/migrator.ts",
+    "./prune": "./src/prune.ts",
     "./sqlite-unit-of-work": "./src/sqlite-unit-of-work.ts",
     "./sqlite-job-queue": "./src/jobs/sqlite-job-queue.ts",
     "./sqlite-settings-repository": "./src/settings/sqlite-settings-repository.ts",
