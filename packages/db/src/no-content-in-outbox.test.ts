@@ -1,5 +1,6 @@
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { sampleEvent } from "@pochimail/testing/event-samples";
+import { makeActionLog } from "@pochimail/testing/fixtures";
 import { describe, expect, it } from "vitest";
 import { pruneStorage } from "./prune.ts";
 import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
@@ -51,6 +52,38 @@ describe("D11: no mail content in the outbox or queue", () => {
         })
       ).ok,
     ).toBe(true);
+  });
+
+  // Guards: pruning taking the undo history, a queued action or work not yet done.
+  it("never prunes the action log, undelivered events or unfinished jobs, however old", async () => {
+    const h = queueHarness();
+    const { uow, outboxStore } = createSqliteUnitOfWork(h.storage, h.clock);
+    const written = await uow.run(async (tx) => {
+      await tx.repositories.actionLog.append(makeActionLog(1, { outcome: "applied" }));
+      await tx.repositories.actionLog.append(makeActionLog(2, { outcome: "pending" }));
+      return tx.outbox.append({ kind: "event", event: sampleEvent(1) });
+    });
+    expect(written.ok).toBe(true);
+    const never = new AbortController().signal;
+    for (const k of ["claimed", "retrying", "waiting"])
+      await h.queue.enqueue(ws, { type: "t", payload: {}, idempotencyKey: k });
+    unwrap(await h.queue.claim(["t"], never));
+    const retrying = unwrap(await h.queue.claim(["t"], never));
+    await h.queue.fail(
+      retrying?.id ?? "",
+      "provider.offline",
+      "2100-01-01T00:00:00.000Z",
+      retrying?.lease,
+    );
+    const rows = () =>
+      ["action_log", "outbox", "job"].map((table) =>
+        h.storage.reader.prepare(`SELECT * FROM ${table} ORDER BY seq`).all(),
+      );
+    const before = rows();
+    h.clock.advance(10 * 365 * 24 * 60 * 60 * 1000);
+    expect(unwrap(await pruneStorage(h.storage, h.clock, 0))).toEqual({ outboxRows: 0, jobs: 0 });
+    expect(rows()).toEqual(before);
+    expect(unwrap(await outboxStore.pending(10)).length).toBe(1);
   });
 
   it("prunes delivered outbox rows and finished jobs but keeps pending work (guards unbounded growth)", async () => {
