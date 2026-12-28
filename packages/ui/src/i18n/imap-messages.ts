@@ -14,11 +14,11 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.yahoo": {
-      text: "In your Yahoo account security settings, choose to create an app password.",
+      text: "On your Yahoo Account Security page, under External connections, choose Create app password.",
       params: [],
     },
     "connect.imap.steps.fastmail": {
-      text: "In Fastmail settings, open Privacy & Security, then Manage app passwords.",
+      text: "In Fastmail settings, open Privacy & Security, then Manage app passwords and access.",
       params: [],
     },
     "connect.imap.steps.paste": { text: "Create one and paste it below.", params: [] },
@@ -63,11 +63,11 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.yahoo": {
-      text: "Dans la sécurité de votre compte Yahoo, créez un mot de passe d’application.",
+      text: "Sur la page Sécurité du compte Yahoo, sous Connexions externes, choisissez Créer un mot de passe d’application.",
       params: [],
     },
     "connect.imap.steps.fastmail": {
-      text: "Dans les réglages Fastmail, ouvrez Privacy & Security, puis Manage app passwords.",
+      text: "Dans les réglages Fastmail, ouvrez Privacy & Security, puis Manage app passwords and access.",
       params: [],
     },
     "connect.imap.steps.paste": { text: "Créez-en un et collez-le ci-dessous.", params: [] },
@@ -112,11 +112,11 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.yahoo": {
-      text: "Yahooアカウントのセキュリティ設定で、アプリパスワードの作成を選びます。",
+      text: "YahooのAccount Securityページで、「External connections」の「Create app password」を選びます。",
       params: [],
     },
     "connect.imap.steps.fastmail": {
-      text: "Fastmailの設定で「Privacy & Security」の「Manage app passwords」を開きます。",
+      text: "Fastmailの設定で「Privacy & Security」の「Manage app passwords and access」を開きます。",
       params: [],
     },
     "connect.imap.steps.paste": { text: "パスワードを作成して、下に貼り付けます。", params: [] },
