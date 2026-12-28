@@ -22,6 +22,32 @@ describe("services over the real IPC layer", () => {
     close();
   });
 
+  // Guards: a demo library that Documents shows and Services does not, or one of its issuers that cannot be pinned.
+  it("groups the demo library's issuers by what they send, and pins one", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const listOf = (level: ServiceLevel) =>
+      client.call("services.list", { level, show: "all", offset: 0 });
+
+    const payslips = (await listOf("money")).services.filter((each) => each.documents.payslip);
+    const contracts = (await listOf("contracts")).services.filter(
+      (each) => each.documents.contract,
+    );
+    const paid = (await listOf("paid")).services.filter(
+      (each) => each.documents.invoice || each.documents.ticket,
+    );
+    expect([payslips, contracts, paid].map((found) => found.length > 0)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+
+    const domain = payslips.at(-1)?.domain ?? "";
+    await client.call("services.choose", { domain, pinned: true });
+    expect((await listOf("money")).services[0]).toMatchObject({ domain, pinned: true });
+    close();
+  });
+
   // Guards: a group list that disagrees with the overview count, or a reply the contract refuses.
   it("lists the services of each counted group", async () => {
     const { adapters } = await makeAdapters();

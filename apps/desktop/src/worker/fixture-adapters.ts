@@ -34,6 +34,7 @@ import {
   demoDisplayFields,
   demoDocumentList,
 } from "./demo-documents.ts";
+import { withDemoIssuers } from "./demo-service-reads.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
 
@@ -152,7 +153,9 @@ export async function createFixtureAdapters(
     connectedAt: clock.now().toISOString(),
     grantedScopes: [],
   }));
+  const demoDocuments = demoDocumentList(options.documents ?? DEMO_DOCUMENT_COUNT[options.scale]);
   const first = mailbox.accounts[0];
+  const libraryAccount = accounts[0]?.id;
   const picked = first === undefined ? [] : pickDemoHistory(mailbox, first);
   const seeded = await store.uow.run(async (tx) => {
     for (const account of accounts) {
@@ -194,7 +197,6 @@ export async function createFixtureAdapters(
       return [account.id, paced] as const;
     }),
   );
-  const demoDocuments = demoDocumentList(options.documents ?? DEMO_DOCUMENT_COUNT[options.scale]);
   const demoDocs = demoDisplayFields(demoDocuments);
   const readers = new Map(
     mailbox.accounts.map((account) => [
@@ -220,7 +222,7 @@ export async function createFixtureAdapters(
     timer: options.timer,
     logger: options.logger,
     newJobId: options.newJobId,
-    uow: store.uow,
+    uow: await withDemoIssuers(store.uow, workspaceId, libraryAccount, demoDocuments),
     outboxStore: store.outboxStore,
     queue: createInMemoryJobQueue(clock),
     settings,
@@ -235,7 +237,7 @@ export async function createFixtureAdapters(
     activity: ALWAYS_VISIBLE,
     documents: await createDemoDocuments({
       workspaceId,
-      accountId: accounts[0]?.id,
+      accountId: libraryAccount,
       documents: demoDocuments,
       writer: options.writer,
     }),

@@ -19,7 +19,7 @@ export interface ServiceMail {
   // Absent: nothing has decided this message yet.
   readonly confidence?: number | undefined;
   readonly documents?: readonly {
-    readonly kind: "invoice" | "payslip" | "other";
+    readonly kind: "invoice" | "payslip" | "contract" | "id" | "ticket" | "other";
     readonly hidden?: boolean;
   }[];
 }
