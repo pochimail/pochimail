@@ -55,6 +55,9 @@ function NavItem({
   );
 }
 
+const groupOf = (search: object | undefined) =>
+  search !== undefined && "level" in search ? search.level : undefined;
+
 export function AppFrame() {
   const t = useT();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -68,8 +71,10 @@ export function AppFrame() {
 
   useEffect(
     () =>
-      router.subscribe("onRendered", ({ pathChanged }) => {
-        if (pathChanged && screen.current !== null) screen.current.scrollTop = 0;
+      router.subscribe("onRendered", ({ fromLocation, toLocation, pathChanged }) => {
+        // A services group is its own screen on the same path.
+        const groupChanged = groupOf(fromLocation?.search) !== groupOf(toLocation.search);
+        if ((pathChanged || groupChanged) && screen.current !== null) screen.current.scrollTop = 0;
       }),
     [router],
   );

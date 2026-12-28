@@ -19,4 +19,17 @@ describe("services over the real IPC layer", () => {
     expect(await totalOf("nobody")).toBe(0);
     close();
   });
+
+  // Guards: a group list that disagrees with the overview count, or a reply the contract refuses.
+  it("lists the services of each counted group", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const { groups } = await client.call("services.overview", {});
+
+    for (const { level, count } of groups) {
+      const page = await client.call("services.list", { level, offset: 0 });
+      expect([level, page.total]).toEqual([level, count]);
+    }
+    close();
+  });
 });

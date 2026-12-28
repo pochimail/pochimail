@@ -10,7 +10,8 @@ const bulk: ServiceFacts = {
   allSure: true,
   accountMail: false,
   categories: ["newsletter", "promotion"],
-  documentKinds: [],
+  documents: {},
+  years: {},
   firstReceivedAt: "2025-01-01T00:00:00.000Z",
   lastReceivedAt: "2025-12-01T00:00:00.000Z",
   newest: { accountId: ACCOUNT_1, messageId: idOf(1) },
@@ -20,13 +21,13 @@ const levelOf = (over: Partial<ServiceFacts>) => serviceLevelOf({ ...bulk, ...ov
 describe("service level", () => {
   // Guards: a weaker proof winning over a stronger one, which would hide what breaks first.
   it("takes the first matching proof", () => {
-    const all = ["invoice", "contract", "id", "payslip"];
-    expect(levelOf({ accountMail: true, documentKinds: all })).toBe("sign-in");
-    expect(levelOf({ documentKinds: all })).toBe("money");
-    expect(levelOf({ documentKinds: ["invoice", "contract", "id"] })).toBe("official");
-    expect(levelOf({ documentKinds: ["invoice", "contract"] })).toBe("contracts");
-    expect(levelOf({ documentKinds: ["invoice"] })).toBe("paid");
-    expect(levelOf({ documentKinds: ["ticket"] })).toBe("paid");
+    const all = { invoice: 1, contract: 1, id: 1, payslip: 1 };
+    expect(levelOf({ accountMail: true, documents: all })).toBe("sign-in");
+    expect(levelOf({ documents: all })).toBe("money");
+    expect(levelOf({ documents: { invoice: 1, contract: 1, id: 1 } })).toBe("official");
+    expect(levelOf({ documents: { invoice: 1, contract: 1 } })).toBe("contracts");
+    expect(levelOf({ documents: { invoice: 1 } })).toBe("paid");
+    expect(levelOf({ documents: { ticket: 1 } })).toBe("paid");
   });
 
   // Guards: a public body filed as just mail, or a company with "gov" in its name filed as official.
@@ -55,7 +56,7 @@ describe("service level", () => {
 
   // Guards: listing people as services.
   it("is not a service when all of its mail is personal", () => {
-    expect(levelOf({ categories: ["personal"], documentKinds: ["payslip"] })).toBeUndefined();
+    expect(levelOf({ categories: ["personal"], documents: { payslip: 1 } })).toBeUndefined();
     expect(levelOf({ categories: ["personal", "newsletter"] })).toBe("look");
   });
 });

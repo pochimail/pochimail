@@ -1,3 +1,4 @@
+import { SERVICE_LEVELS, type ServiceLevel } from "@pochimail/cleanup/policies/service-level";
 import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
@@ -19,6 +20,7 @@ import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
+import { ServiceListPage } from "./features/services/service-list-page.tsx";
 import { ServicesPage } from "./features/services/services-page.tsx";
 import { AppearanceControls } from "./features/settings/appearance-controls.tsx";
 import { SettingsPage } from "./features/settings/settings-page.tsx";
@@ -155,7 +157,13 @@ const documentsRoute = createRoute({
 const servicesRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/services",
-  component: ServicesPage,
+  validateSearch: (search: Record<string, unknown>): { level?: ServiceLevel | undefined } => ({
+    level: SERVICE_LEVELS.find((level) => level === search.level),
+  }),
+  component: function ServicesRoute() {
+    const { level } = servicesRoute.useSearch();
+    return level === undefined ? <ServicesPage /> : <ServiceListPage key={level} level={level} />;
+  },
 });
 
 const activityRoute = createRoute({

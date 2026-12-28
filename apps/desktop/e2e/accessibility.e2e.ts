@@ -33,6 +33,7 @@ const APP_SCREENS = [
   ["type/newsletter", "section.allMoves"],
   ["documents", "documents.title"],
   ["services", "services.title"],
+  ["services?level=look", "services.level.look"],
   ["activity", "activity.title"],
   ["settings", "settings.title"],
 ] as const;

@@ -1,7 +1,16 @@
 import { SERVICE_LEVELS } from "@pochimail/cleanup/policies/service-level";
 import { SERVICE_SAMPLES_MAX } from "@pochimail/cleanup/use-cases/get-service-overview";
+import { SERVICE_PAGE_SIZE } from "@pochimail/cleanup/use-cases/list-services";
+import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
+
+// One email of the service, to read its name live.
+const service = {
+  domain: z.string().min(1).max(255),
+  accountId,
+  messageId: z.string().min(1).max(200),
+};
 
 export const servicesQueries = {
   "services.overview": {
@@ -12,18 +21,32 @@ export const servicesQueries = {
           z.object({
             level: z.enum(SERVICE_LEVELS),
             count,
-            samples: z
-              .array(
-                z.object({
-                  domain: z.string().min(1).max(255),
-                  accountId,
-                  messageId: z.string().min(1).max(200),
-                }),
-              )
-              .max(SERVICE_SAMPLES_MAX),
+            samples: z.array(z.object(service)).max(SERVICE_SAMPLES_MAX),
           }),
         )
         .max(SERVICE_LEVELS.length),
+    }),
+  },
+  "services.list": {
+    input: z.object({
+      accountId: accountId.optional(),
+      level: z.enum(SERVICE_LEVELS),
+      offset: count,
+    }),
+    output: z.object({
+      total: count,
+      services: z
+        .array(
+          z.object({
+            ...service,
+            emails: count,
+            documents: z.partialRecord(z.enum(DOCUMENT_KINDS), count),
+            years: z.record(z.string().regex(/^\d{4}$/), count),
+            lastReceivedAt: z.iso.datetime(),
+            onceAYear: z.boolean(),
+          }),
+        )
+        .max(SERVICE_PAGE_SIZE),
     }),
   },
 } as const;

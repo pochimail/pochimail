@@ -29,6 +29,34 @@ export const servicesMessages = {
     "services.why.look": { text: "Rare or unclear, so worth a glance", params: [] },
     "services.level.mail": { text: "Just mail", params: [] },
     "services.why.mail": { text: "Only newsletters, offers and alerts", params: [] },
+    "services.count": {
+      text: "{count, plural, one {# service} other {# services}}",
+      params: ["count"],
+    },
+    "services.documents.payslip": {
+      text: "{count, plural, one {# payslip} other {# payslips}}",
+      params: ["count"],
+    },
+    "services.documents.id": {
+      text: "{count, plural, one {# ID document} other {# ID documents}}",
+      params: ["count"],
+    },
+    "services.documents.contract": {
+      text: "{count, plural, one {# contract} other {# contracts}}",
+      params: ["count"],
+    },
+    "services.documents.invoice": {
+      text: "{count, plural, one {# invoice} other {# invoices}}",
+      params: ["count"],
+    },
+    "services.documents.ticket": {
+      text: "{count, plural, one {# ticket} other {# tickets}}",
+      params: ["count"],
+    },
+    "services.quietSince": { text: "quiet since {year}", params: ["year"] },
+    "services.onceAYear": { text: "writes once a year", params: [] },
+    "services.group.empty": { text: "No service in this group", params: [] },
+    "services.group.back": { text: "Back to services", params: [] },
   },
   fr: {
     "services.title": { text: "Services", params: [] },
@@ -69,6 +97,34 @@ export const servicesMessages = {
     "services.why.look": { text: "Rare ou incertain, à regarder", params: [] },
     "services.level.mail": { text: "Courrier courant", params: [] },
     "services.why.mail": { text: "Seulement des lettres d’info, offres et alertes", params: [] },
+    "services.count": {
+      text: "{count, plural, one {# service} other {# services}}",
+      params: ["count"],
+    },
+    "services.documents.payslip": {
+      text: "{count, plural, one {# bulletin de paie} other {# bulletins de paie}}",
+      params: ["count"],
+    },
+    "services.documents.id": {
+      text: "{count, plural, one {# pièce d’identité} other {# pièces d’identité}}",
+      params: ["count"],
+    },
+    "services.documents.contract": {
+      text: "{count, plural, one {# contrat} other {# contrats}}",
+      params: ["count"],
+    },
+    "services.documents.invoice": {
+      text: "{count, plural, one {# facture} other {# factures}}",
+      params: ["count"],
+    },
+    "services.documents.ticket": {
+      text: "{count, plural, one {# billet} other {# billets}}",
+      params: ["count"],
+    },
+    "services.quietSince": { text: "rien depuis {year}", params: ["year"] },
+    "services.onceAYear": { text: "écrit une fois par an", params: [] },
+    "services.group.empty": { text: "Aucun service dans ce groupe", params: [] },
+    "services.group.back": { text: "Retour aux services", params: [] },
   },
   ja: {
     "services.title": { text: "サービス", params: [] },
@@ -103,5 +159,15 @@ export const servicesMessages = {
     "services.why.look": { text: "まれか、判断がつかないものです", params: [] },
     "services.level.mail": { text: "お知らせのみ", params: [] },
     "services.why.mail": { text: "ニュースレター、広告、通知だけです", params: [] },
+    "services.count": { text: "{count, number}件のサービス", params: ["count"] },
+    "services.documents.payslip": { text: "給与明細{count, number}件", params: ["count"] },
+    "services.documents.id": { text: "身分証{count, number}件", params: ["count"] },
+    "services.documents.contract": { text: "契約書{count, number}件", params: ["count"] },
+    "services.documents.invoice": { text: "請求書{count, number}件", params: ["count"] },
+    "services.documents.ticket": { text: "チケット{count, number}件", params: ["count"] },
+    "services.quietSince": { text: "{year}年から届いていません", params: ["year"] },
+    "services.onceAYear": { text: "年に一度届きます", params: [] },
+    "services.group.empty": { text: "このグループのサービスはありません", params: [] },
+    "services.group.back": { text: "サービスに戻る", params: [] },
   },
 } as const;
