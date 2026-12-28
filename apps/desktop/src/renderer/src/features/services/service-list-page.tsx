@@ -1,8 +1,10 @@
 import type { ServiceLevel } from "@pochimail/cleanup/policies/service-level";
+import { SERVICE_FILTERS, type ServiceFilter } from "@pochimail/cleanup/use-cases/list-services";
 import { Button } from "@pochimail/ui/components/button";
 import { EmptyState } from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
+import { SegmentedRadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
@@ -20,6 +22,7 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { documentCounts, type Service, ServiceSheet } from "./service-sheet.tsx";
+import { StatusMenu } from "./status-menu.tsx";
 import { useServiceChoice } from "./use-service-choice.ts";
 import { shownYears, YearsStrip } from "./years-strip.tsx";
 
@@ -28,7 +31,7 @@ const DOCUMENTS_SHOWN = 2;
 const QUIET_AFTER = 2;
 
 const ROW =
-  "grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-4 px-2 @tablet:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_13.5rem]";
+  "grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 px-2 @tablet:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_13.5rem_11rem]";
 const WIDE_ONLY = "hidden @tablet:block";
 
 function rhythmOf(service: Service, thisYear: number, t: T): readonly string[] {
@@ -70,6 +73,7 @@ function ServiceRows({
           <span>{years[0]}</span>
           <span>{years.at(-1)}</span>
         </span>
+        <span />
       </div>
       <ul className="m-0 flex list-none flex-col divide-y border-t p-0 @tablet:border-t-0">
         {services.map((service) => {
@@ -110,6 +114,12 @@ function ServiceRows({
               <div className={WIDE_ONLY}>
                 <YearsStrip years={service.years} shown={years} />
               </div>
+              <StatusMenu
+                status={service.status}
+                name={title ?? service.domain}
+                className="relative z-10 justify-self-end"
+                onChoose={(change, said) => choose(service.domain, change, said)}
+              />
             </li>
           );
         })}
@@ -140,7 +150,37 @@ function Loading() {
   );
 }
 
-export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
+function StatusFilter({ show }: { readonly show: ServiceFilter }) {
+  const t = useT();
+  const navigate = useNavigate();
+  return (
+    <SegmentedRadioGroup
+      value={show}
+      aria-label={t("services.filter.label")}
+      className="flex-wrap"
+      onValueChange={(value) => {
+        const status = SERVICE_FILTERS.find((each) => each === value);
+        void navigate({ to: ".", search: (prev) => ({ ...prev, status }), replace: true });
+      }}
+    >
+      {SERVICE_FILTERS.map((each) => (
+        <SegmentedRadioItem key={each} value={each}>
+          {each === "all" || each === "none"
+            ? t(`services.filter.${each}`)
+            : t(`services.status.${each}`)}
+        </SegmentedRadioItem>
+      ))}
+    </SegmentedRadioGroup>
+  );
+}
+
+export function ServiceListPage({
+  level,
+  show,
+}: {
+  readonly level: ServiceLevel;
+  readonly show: ServiceFilter;
+}) {
   const t = useT();
   const navigate = useNavigate();
   const client = useWorkerClient();
@@ -149,7 +189,7 @@ export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
   const choose = useServiceChoice();
   const noAccount = loaded && accountIds.length === 0;
   const pages = useInfiniteQuery({
-    ...serviceListQuery(client, level, selected ?? undefined),
+    ...serviceListQuery(client, level, show, selected ?? undefined),
     enabled: loaded && !noAccount,
   });
   const total = pages.data?.pages[0]?.total;
@@ -163,19 +203,22 @@ export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
   const toServices = () => void navigate({ to: "/services", search: carryAccount });
   return (
     <main className="@container mx-auto flex w-full max-w-page flex-col gap-5 px-8 pt-8 pb-16">
-      <header className="flex flex-col items-start gap-1">
-        <Link
-          to="/services"
-          search={carryAccount}
-          className="flex min-h-8 items-center gap-1 rounded-md text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Icon name="chev" className="size-3.5 rotate-180" />
-          {t("services.title")}
-        </Link>
-        <h1 className={PAGE_TITLE_CLASS}>{t(`services.level.${level}`)}</h1>
-        <p aria-live="polite" className="m-0 min-h-5 text-ui text-muted-foreground">
-          {note}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col items-start gap-1">
+          <Link
+            to="/services"
+            search={carryAccount}
+            className="flex min-h-8 items-center gap-1 rounded-md text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Icon name="chev" className="size-3.5 rotate-180" />
+            {t("services.title")}
+          </Link>
+          <h1 className={PAGE_TITLE_CLASS}>{t(`services.level.${level}`)}</h1>
+          <p aria-live="polite" className="m-0 min-h-5 text-ui text-muted-foreground">
+            {note}
+          </p>
+        </div>
+        {!noAccount && <StatusFilter show={show} />}
       </header>
       {noAccount && <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />}
       {!noAccount && pages.isPending && <Loading />}
@@ -188,7 +231,23 @@ export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
         />
       )}
       {services.length > 0 && <ServiceRows level={level} services={services} choose={choose} />}
-      {total === 0 && reading === null && (
+      {total === 0 && reading === null && show !== "all" && (
+        <EmptyState
+          role="status"
+          object="mailbox"
+          title={t("services.filter.empty")}
+          action={{
+            label: t("services.filter.showAll"),
+            onClick: () =>
+              void navigate({
+                to: ".",
+                search: (prev) => ({ ...prev, status: undefined }),
+                replace: true,
+              }),
+          }}
+        />
+      )}
+      {total === 0 && reading === null && show === "all" && (
         <EmptyState
           role="status"
           object="mailbox"

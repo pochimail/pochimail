@@ -44,11 +44,13 @@ describe("choosing a service under several accounts", () => {
     unwrap(await choose.execute(WS_A, [ONE], DOMAIN, { level: "money" }));
     const before = await stored();
 
-    const was = unwrap(await choose.execute(WS_A, [ONE, TWO, WITHOUT], DOMAIN, { pinned: true }));
+    const was = unwrap(
+      await choose.execute(WS_A, [ONE, TWO, WITHOUT], DOMAIN, { pinned: true, status: "change" }),
+    );
 
     expect(await stored()).toEqual([
-      { accountId: ONE, domain: DOMAIN, level: "money", pinned: true },
-      { accountId: TWO, domain: DOMAIN, level: null, pinned: true },
+      { accountId: ONE, domain: DOMAIN, level: "money", pinned: true, status: "change" },
+      { accountId: TWO, domain: DOMAIN, level: null, pinned: true, status: "change" },
     ]);
     unwrap(await new RestoreServiceChoices({ uow }).execute(WS_A, DOMAIN, was));
     expect(await stored()).toEqual(before);
@@ -63,7 +65,7 @@ describe("choosing a service under several accounts", () => {
     unwrap(await new RestoreServiceChoices({ uow }).execute(WS_A, DOMAIN, pinned));
 
     expect(unwrap(await uow.reads.serviceChoices.list(WS_A, [ONE]))).toEqual([
-      { accountId: ONE, domain: DOMAIN, level: "paid", pinned: false },
+      { accountId: ONE, domain: DOMAIN, level: "paid", pinned: false, status: null },
     ]);
   });
 });

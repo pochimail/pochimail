@@ -4,6 +4,7 @@ import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import { SERVICE_LEVELS, type ServiceLevel, serviceLevelOf } from "../policies/service-level.ts";
+import { SERVICE_STATUSES, type ServiceStatus } from "../ports/service-choice-repository.ts";
 import type { ServiceFacts } from "../ports/service-reads.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
 
@@ -20,6 +21,7 @@ type LevelledService = ServiceFacts & {
   // The person chose the group.
   readonly moved: boolean;
   readonly pinned: boolean;
+  readonly status: ServiceStatus | null;
 };
 
 // "a@mail.corp.example" gives mail.corp.example and corp.example, so its registrable domain is in.
@@ -32,7 +34,7 @@ const domainsOf = (address: string) => {
 };
 
 // Every service of these accounts with its level, pinned then busiest first. A choice wins over the rules;
-// accounts that disagree take the most serious group.
+// accounts that disagree take the most serious group and the most pressing status.
 export async function readLevelledServices(
   uow: CleanupUnitOfWork,
   workspaceId: WorkspaceId,
@@ -55,6 +57,9 @@ export async function readLevelledServices(
           level: moved ?? serviceLevelOf(facts),
           moved: moved !== undefined,
           pinned: choices.some((each) => each.pinned),
+          status:
+            SERVICE_STATUSES.findLast((status) => choices.some((each) => each.status === status)) ??
+            null,
         };
       })
       .toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.emails - a.emails),

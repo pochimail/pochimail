@@ -40,6 +40,7 @@ const service = (domain: string, over: Partial<Services[number]> = {}): Services
   onceAYear: false,
   moved: false,
   pinned: false,
+  status: null,
   ...over,
 });
 
@@ -57,6 +58,7 @@ const open = (
   services: Services = [],
   total = services.length,
   sent: Sent = [],
+  listed: string[] = [],
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -82,7 +84,10 @@ const open = (
       }),
       "review.senderNames": () => ({ status: "offline" as const }),
       "services.overview": () => ({ groups }),
-      "services.list": ({ offset }) => ({ total, services: services.slice(offset, offset + 1) }),
+      "services.list": ({ show, offset }) => {
+        listed.push(show);
+        return { total, services: services.slice(offset, offset + 1) };
+      },
       "services.choose": (input) => {
         sent.push(input);
         return { was: wasOf(sent.length) };
@@ -229,6 +234,27 @@ describe("services overview", () => {
         ]),
       ),
     );
+  });
+
+  // Guards: a row status that opens the sheet or is not saved, or a filter the list or the URL ignores.
+  it("sets a status from the row and filters the list", async () => {
+    const sent: Sent = [];
+    const listed: string[] = [];
+    const services = [service("energy.example")];
+    const router = open([group("contracts", 1)], undefined, services, 1, sent, listed);
+
+    fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Set status: energy.example" }), {
+      key: "Enter",
+    });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Change address" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await screen.findByText("Status: Change address");
+    fireEvent.click(screen.getByRole("radio", { name: "Close" }));
+
+    await waitFor(() => expect(listed).toContain("close"));
+    expect(router.state.location.search).toMatchObject({ level: "contracts", status: "close" });
+    expect(sent).toEqual([{ domain: "energy.example", status: "change" }]);
   });
 
   // Guards: a blank page when the chosen account has nothing in this group.

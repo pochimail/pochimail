@@ -103,7 +103,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "last_message_at",
     "vip",
   ],
-  service_choice: ["workspace_id", "account_id", "domain", "level", "pinned"],
+  service_choice: ["workspace_id", "account_id", "domain", "level", "pinned", "status"],
   sender_domain: ["workspace_id", "account_id", "sender_hash", "domain", "account_mail"],
   learned_rule: ["workspace_id", "account_id", "sender_hash", "rule_type", "source", "created_at"],
   saved_document: [

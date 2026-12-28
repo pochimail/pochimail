@@ -12,6 +12,7 @@ const choice = (over: Partial<ServiceChoice> = {}): ServiceChoice => ({
   domain: "acme.example",
   level: "money",
   pinned: false,
+  status: null,
   ...over,
 });
 
@@ -20,11 +21,11 @@ const checks: readonly Check<ServiceChoiceRepository>[] = [
     "replaces the choice of one account and domain, and reads only what was asked for (guards a second row, or another account's choice showing)",
     async (repository) => {
       unwrap(await repository.save(WS_A, choice()));
-      unwrap(await repository.save(WS_A, choice({ level: null, pinned: true })));
+      unwrap(await repository.save(WS_A, choice({ level: null, pinned: true, status: "close" })));
       unwrap(await repository.save(WS_A, choice({ accountId: ACCOUNT_2 })));
       unwrap(await repository.save(WS_B, choice({ domain: "other.example" })));
       expect(unwrap(await repository.list(WS_A, [ACCOUNT_1]))).toEqual([
-        choice({ level: null, pinned: true }),
+        choice({ level: null, pinned: true, status: "close" }),
       ]);
       expect(unwrap(await repository.list(WS_A, []))).toEqual([]);
     },

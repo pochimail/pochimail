@@ -1,5 +1,8 @@
 import { SERVICE_LEVELS } from "@pochimail/cleanup/policies/service-level";
-import type { ServiceChoiceRepository } from "@pochimail/cleanup/ports/service-choice-repository";
+import {
+  SERVICE_STATUSES,
+  type ServiceChoiceRepository,
+} from "@pochimail/cleanup/ports/service-choice-repository";
 import { accountIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
@@ -10,6 +13,7 @@ const choiceRow = z.object({
   domain: z.string(),
   level: z.enum(SERVICE_LEVELS).nullable(),
   pinned: z.number(),
+  status: z.enum(SERVICE_STATUSES).nullable(),
 });
 
 export function createServiceChoiceRepository(db: Database): ServiceChoiceRepository {
@@ -18,7 +22,7 @@ export function createServiceChoiceRepository(db: Database): ServiceChoiceReposi
     list: async (ws, accountIds) =>
       guard(() =>
         all(
-          `SELECT account_id, domain, level, pinned FROM service_choice
+          `SELECT account_id, domain, level, pinned, status FROM service_choice
            WHERE workspace_id = ? AND account_id IN (SELECT value FROM json_each(?))
            ORDER BY account_id, domain`,
           ws,
@@ -30,20 +34,22 @@ export function createServiceChoiceRepository(db: Database): ServiceChoiceReposi
             domain: row.domain,
             level: row.level,
             pinned: row.pinned === 1,
+            status: row.status,
           };
         }),
       ),
     save: async (ws, choice) =>
       guard(() => {
         run(
-          `INSERT INTO service_choice (workspace_id, account_id, domain, level, pinned)
-           VALUES (?, ?, ?, ?, ?) ON CONFLICT (workspace_id, account_id, domain)
-           DO UPDATE SET level = excluded.level, pinned = excluded.pinned`,
+          `INSERT INTO service_choice (workspace_id, account_id, domain, level, pinned, status)
+           VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (workspace_id, account_id, domain)
+           DO UPDATE SET level = excluded.level, pinned = excluded.pinned, status = excluded.status`,
           ws,
           choice.accountId,
           choice.domain,
           choice.level,
           Number(choice.pinned),
+          choice.status,
         );
       }),
     remove: async (ws, accountId, domain) =>

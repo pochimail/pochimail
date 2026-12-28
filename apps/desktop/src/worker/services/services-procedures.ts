@@ -37,9 +37,10 @@ export function createServicesProcedures(deps: {
         })),
       };
     },
-    "services.list": async ({ accountId, level, offset }) => {
+    "services.list": async ({ accountId, level, show, offset }) => {
       const page = await list.execute(deps.workspaceId, ...(await scope(accountId)), {
         level,
+        show,
         offset,
       });
       if (!page.ok) throw page.error;
@@ -58,6 +59,7 @@ export function createServicesProcedures(deps: {
           onceAYear: each.onceAYear,
           moved: each.moved,
           pinned: each.pinned,
+          status: each.status,
         })),
       };
     },
