@@ -95,9 +95,11 @@ export const createAccountsRuntime = (
     return undefined;
   }
   const clock = options.clock ?? { now: () => new Date() };
-  void pruneStorage(storage.value, clock, QUEUE_RETENTION_MS).then((pruned) => {
-    if (!pruned.ok) options.logger.error("old queue rows not pruned", { code: pruned.error.code });
-  });
+  void pruneStorage(storage.value, clock, QUEUE_RETENTION_MS)
+    .then((pruned) => {
+      if (!pruned.ok) throw pruned.error;
+    })
+    .catch(() => options.logger.error("old queue rows not pruned", { code: "storage.failed" }));
   const { uow, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
   const oauthConfigs: Record<Account["provider"], OAuthProviderConfig> = {
     gmail: options.network?.oauthConfig ?? oauthProviderConfig("google"),

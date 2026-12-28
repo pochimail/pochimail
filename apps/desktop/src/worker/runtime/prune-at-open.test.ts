@@ -1,10 +1,16 @@
-// Guards: the app never pruning, so delivered outbox rows and finished jobs grow forever.
-import { afterEach, describe, expect, it } from "vitest";
+// Guards: the app never pruning, so queue tables grow forever, or a failed prune breaking startup.
+import { pruneStorage } from "@pochimail/db/prune";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   closeHarnesses,
   eventually,
   startRuntimeHarness,
 } from "#test-support/accounts-runtime-harness.ts";
+
+vi.mock("@pochimail/db/prune", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@pochimail/db/prune")>();
+  return { pruneStorage: vi.fn(actual.pruneStorage) };
+});
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -31,6 +37,15 @@ describe("opening the database", () => {
     await eventually(() => {
       expect(harness.sql("SELECT workspace_id FROM outbox")).toEqual([{ workspace_id: "recent" }]);
       expect(harness.sql("SELECT id FROM job")).toEqual([{ id: "recent" }]);
+    });
+  });
+
+  it("still starts when pruning rejects, and logs it", async () => {
+    vi.mocked(pruneStorage).mockRejectedValueOnce(new Error("disk"));
+    const harness = await startRuntimeHarness();
+    expect(await harness.client.call("accounts.list")).toEqual([]);
+    await eventually(() => {
+      expect(harness.logs.join()).toContain("old queue rows not pruned");
     });
   });
 });
