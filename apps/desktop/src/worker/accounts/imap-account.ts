@@ -5,7 +5,7 @@ import {
   type ConnectAccount,
 } from "@pochimail/accounts/use-cases/connect-account";
 import type { MailProviderCapabilities } from "@pochimail/actions/ports/mail-commands";
-import { resolvePreset } from "@pochimail/imap/presets";
+import { presetFor, resolvePreset } from "@pochimail/imap/presets";
 import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
 import type { CancelSignal } from "@pochimail/kernel/common";
 import { AuthExpired, ProviderFailed, StorageError } from "@pochimail/kernel/errors";
@@ -115,10 +115,10 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       signal,
     );
   const connect = async (
-    { address, password, server }: InputOf<"accounts.connectImap">,
+    { address, password, provider, server }: InputOf<"accounts.connectImap">,
     signal: CancelSignal,
   ): Promise<ConnectOutcome> => {
-    const endpoint = server ?? resolvePreset(address);
+    const endpoint = server ?? (provider === undefined ? null : presetFor(provider, address));
     if (endpoint === null) return failed("unreachable");
     const { host, port } = endpoint;
     const login = { address: address.trim().toLowerCase(), host, port, password };
@@ -137,7 +137,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
   };
   return {
     connect,
-    preset: (address: string) => ({ known: resolvePreset(address) !== null }),
+    preset: (address: string) => ({ provider: resolvePreset(address)?.provider ?? null }),
     providerFor: (account: Account): ImapProvider => ({
       capabilities: CAPABILITIES,
       sync: async (cursor, signal) => {

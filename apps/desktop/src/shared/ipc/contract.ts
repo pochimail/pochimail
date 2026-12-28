@@ -13,6 +13,7 @@ import { accountId, count } from "./schema-parts.ts";
 import { servicesQueries } from "./services-contract.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
+const imapProvider = z.enum(["icloud", "fastmail", "yahoo", "gmx"]);
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 const themeSchema = z.enum(THEMES);
@@ -43,7 +44,7 @@ const queries = {
   },
   "accounts.imapPreset": {
     input: z.object({ address: z.email().max(320) }),
-    output: z.object({ known: z.boolean() }),
+    output: z.object({ provider: imapProvider.nullable() }),
   },
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
@@ -125,7 +126,9 @@ const mutations = {
     input: z.object({
       address: z.email().max(320),
       password: z.string().min(1).max(512),
-      /** Typed by hand when the address has no preset. */
+      /** The provider picked by name; its server is bundled. */
+      provider: imapProvider.optional(),
+      /** Typed by hand for any other provider. */
       server: z
         .object({
           host: z

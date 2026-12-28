@@ -65,13 +65,13 @@ describe("an IMAP account in the app", () => {
     expect(harness.sql("SELECT * FROM account")).toEqual([]);
   });
 
-  it("knows which domains need no server", async () => {
+  it("knows which provider an address belongs to", async () => {
     const { client } = await start();
     expect(await client.call("accounts.imapPreset", { address: "a@icloud.com" })).toEqual({
-      known: true,
+      provider: "icloud",
     });
     expect(await client.call("accounts.imapPreset", { address: "a@example.com" })).toEqual({
-      known: false,
+      provider: null,
     });
   });
 

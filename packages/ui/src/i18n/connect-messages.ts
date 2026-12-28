@@ -1,8 +1,10 @@
 import { accountsMessages } from "./accounts-messages.ts";
+import { imapMessages } from "./imap-messages.ts";
 
 export const connectMessages = {
   en: {
     ...accountsMessages.en,
+    ...imapMessages.en,
     "connect.title": { text: "Add an account", params: [] },
     "connect.gmail": { text: "Connect Gmail", params: [] },
     "connect.choose": { text: "Choose provider", params: [] },
@@ -34,8 +36,6 @@ export const connectMessages = {
       params: ["address"],
     },
     "connect.already.open": { text: "Open it", params: [] },
-    "connect.continueGmail": { text: "Continue with Gmail", params: [] },
-    "connect.continueOutlook": { text: "Continue with Outlook", params: [] },
     "connect.outlook.waiting.say": { text: "Sign in on Microsoft’s page.", params: [] },
     "connect.outlook.providerFailed": {
       text: "I couldn’t finish signing in with Microsoft. Check your connection and try again. Nothing was changed.",
@@ -46,29 +46,11 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "Connected", params: [] },
-    "connect.other": { text: "Other email", params: [] },
-    "connect.imap.address": { text: "Email address", params: [] },
-    "connect.imap.password": { text: "Password", params: [] },
-    "connect.imap.password.hint": {
-      text: "Use an app password if your provider offers one.",
-      params: [],
-    },
-    "connect.imap.server": { text: "IMAP server", params: [] },
-    "connect.imap.port": { text: "Port", params: [] },
-    "connect.imap.submit": { text: "Connect", params: [] },
-    "connect.imap.connecting": { text: "Connecting…", params: [] },
-    "connect.imap.back": { text: "Back", params: [] },
-    "connect.imap.wrongPassword": {
-      text: "The server didn’t accept this address and password.",
-      params: [],
-    },
-    "connect.imap.unreachable": {
-      text: "I couldn’t connect securely to the server. Check the server and port.",
-      params: [],
-    },
+    "connect.other": { text: "Another provider", params: [] },
   },
   fr: {
     ...accountsMessages.fr,
+    ...imapMessages.fr,
     "connect.title": { text: "Ajouter un compte", params: [] },
     "connect.gmail": { text: "Connecter Gmail", params: [] },
     "connect.choose": { text: "Choisir le service de messagerie", params: [] },
@@ -112,8 +94,6 @@ export const connectMessages = {
       params: ["address"],
     },
     "connect.already.open": { text: "L’ouvrir", params: [] },
-    "connect.continueGmail": { text: "Continuer avec Gmail", params: [] },
-    "connect.continueOutlook": { text: "Continuer avec Outlook", params: [] },
     "connect.outlook.waiting.say": { text: "Connectez-vous sur la page de Microsoft.", params: [] },
     "connect.outlook.providerFailed": {
       text: "Je n’ai pas pu terminer la connexion avec Microsoft. Vérifiez votre connexion, puis réessayez. Rien n’a été modifié.",
@@ -124,29 +104,11 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "Connectés", params: [] },
-    "connect.other": { text: "Autre messagerie", params: [] },
-    "connect.imap.address": { text: "Adresse e-mail", params: [] },
-    "connect.imap.password": { text: "Mot de passe", params: [] },
-    "connect.imap.password.hint": {
-      text: "Utilisez un mot de passe d’application si votre messagerie en propose.",
-      params: [],
-    },
-    "connect.imap.server": { text: "Serveur IMAP", params: [] },
-    "connect.imap.port": { text: "Port", params: [] },
-    "connect.imap.submit": { text: "Se connecter", params: [] },
-    "connect.imap.connecting": { text: "Connexion…", params: [] },
-    "connect.imap.back": { text: "Retour", params: [] },
-    "connect.imap.wrongPassword": {
-      text: "Le serveur n’a pas accepté cette adresse et ce mot de passe.",
-      params: [],
-    },
-    "connect.imap.unreachable": {
-      text: "Je n’ai pas pu établir de connexion sécurisée avec le serveur. Vérifiez le serveur et le port.",
-      params: [],
-    },
+    "connect.other": { text: "Autre service", params: [] },
   },
   ja: {
     ...accountsMessages.ja,
+    ...imapMessages.ja,
     "connect.title": { text: "アカウントを追加", params: [] },
     "connect.gmail": { text: "Gmailを接続", params: [] },
     "connect.choose": { text: "メールサービスを選択", params: [] },
@@ -187,8 +149,6 @@ export const connectMessages = {
       params: ["address"],
     },
     "connect.already.open": { text: "開く", params: [] },
-    "connect.continueGmail": { text: "Gmailで続ける", params: [] },
-    "connect.continueOutlook": { text: "Outlookで続ける", params: [] },
     "connect.outlook.waiting.say": {
       text: "Microsoftのページでログインしてください。",
       params: [],
@@ -202,25 +162,6 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "接続済み", params: [] },
-    "connect.other": { text: "その他のメール", params: [] },
-    "connect.imap.address": { text: "メールアドレス", params: [] },
-    "connect.imap.password": { text: "パスワード", params: [] },
-    "connect.imap.password.hint": {
-      text: "アプリパスワードがある場合は、それを使ってください。",
-      params: [],
-    },
-    "connect.imap.server": { text: "IMAPサーバー", params: [] },
-    "connect.imap.port": { text: "ポート", params: [] },
-    "connect.imap.submit": { text: "接続", params: [] },
-    "connect.imap.connecting": { text: "接続中…", params: [] },
-    "connect.imap.back": { text: "戻る", params: [] },
-    "connect.imap.wrongPassword": {
-      text: "サーバーがこのアドレスとパスワードを受け付けませんでした。",
-      params: [],
-    },
-    "connect.imap.unreachable": {
-      text: "サーバーに安全に接続できませんでした。サーバーとポートを確認してください。",
-      params: [],
-    },
+    "connect.other": { text: "その他のサービス", params: [] },
   },
 } as const;

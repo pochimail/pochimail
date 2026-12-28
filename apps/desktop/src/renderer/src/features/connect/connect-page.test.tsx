@@ -65,9 +65,7 @@ const harness = (
           await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
-      "accounts.imapPreset": ({ address }: InputOf<"accounts.imapPreset">) => ({
-        known: address.endsWith("@icloud.com"),
-      }),
+      "accounts.imapPreset": () => ({ provider: "icloud" as const }),
       "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
         logins.push(input);
         return logins.length === 1
@@ -121,6 +119,13 @@ const harness = (
 
 const findGmail = () => screen.findByRole("button", { name: "Connect Gmail" });
 
+const pick = async (provider: string) => {
+  await userEvent.click(await screen.findByRole("button", { name: "Choose provider" }));
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: new RegExp(`${provider}$`, "u") }),
+  );
+};
+
 describe("Connect screen", () => {
   it("offers Connect Gmail, with the promise and the three drawings", async () => {
     harness([]);
@@ -135,18 +140,23 @@ describe("Connect screen", () => {
     expect(screen.queryByText("Outlook")).toBeNull();
   });
 
-  // Guards: a list that the keyboard cannot reach or leave, or that lets Outlook be chosen.
-  it("opens the list by keyboard, with Gmail ticked and Outlook off, and Escape closes it", async () => {
+  // Guards: a list that the keyboard cannot reach or leave, that drops a provider or lets Outlook be chosen.
+  it("opens one list by keyboard, Gmail first and Outlook off, and Escape closes it", async () => {
     const h = harness([]);
     const arrow = await screen.findByRole("button", { name: "Choose provider" });
     arrow.focus();
     await userEvent.keyboard("{Enter}");
-    const [first, second, ...rest] = await screen.findAllByRole("menuitemradio");
-    expect(rest).toHaveLength(0);
-    expect(first?.textContent).toBe("Gmail");
-    expect(first?.getAttribute("aria-checked")).toBe("true");
-    expect(second?.textContent).toBe("OutlookLater");
-    expect(second?.getAttribute("aria-disabled")).toBe("true");
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Gmail",
+      "OutlookLater",
+      "ICiCloud",
+      "YAYahoo",
+      "FAFastmail",
+      "GMGMX",
+      "Another provider",
+    ]);
+    expect(items[1]?.getAttribute("aria-disabled")).toBe("true");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).toBe(arrow);
@@ -154,27 +164,38 @@ describe("Connect screen", () => {
   });
 
   // Guards: a build set up for Outlook that hides it, signs in with the wrong provider, or blames Google for it.
-  it("offers both providers when Outlook is set up, and speaks of Microsoft when it fails", async () => {
+  it("offers Outlook when it is set up, and tries Microsoft again when it fails", async () => {
     const failed = { status: "failed", reason: "provider-failed" } as const;
     const h = harness([failed], 0, false, false, false, ["/connect"], false, true);
-    fireEvent.click(await screen.findByRole("button", { name: "Continue with Outlook" }));
+    await pick("Outlook");
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
-    expect(h.chosen).toEqual(["microsoft"]);
-    expect(screen.getByRole("button", { name: "Continue with Gmail" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(h.chosen).toEqual(["microsoft", "microsoft"]));
   });
 
-  // Guards: an app password kept on screen after it is refused, a form emptied by one mistake, or server
-  // fields asked of someone whose domain is known.
-  it("takes another email, asks the server only for an unknown domain, and keeps the form", async () => {
+  // Guards: a named provider asking for its server, or signing in to another one.
+  it("presets the server of a provider picked by name and says where its password is", async () => {
     const h = harness([]);
-    await userEvent.click(await screen.findByRole("button", { name: "Other email" }));
+    await pick("iCloud");
+    const dialog = await screen.findByRole("dialog", { name: "Connect iCloud" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(dialog).queryByLabelText("IMAP server")).toBeNull();
+    await userEvent.type(within(dialog).getByLabelText("Email address"), "me@example.com");
+    await userEvent.type(within(dialog).getByLabelText("App password"), "app-password");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(h.logins).toHaveLength(1));
+    expect(h.logins[0]?.provider).toBe("icloud");
+    expect(h.logins[0]?.server).toBeUndefined();
+  });
+
+  // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.
+  it("asks any other provider for its server and keeps the form", async () => {
+    const h = harness([]);
+    await pick("Another provider");
     const address = screen.getByLabelText<HTMLInputElement>("Email address");
     const password = screen.getByLabelText<HTMLInputElement>("Password");
-    await userEvent.type(address, "me@icloud.com");
-    expect(screen.queryByLabelText("IMAP server")).toBeNull();
-    await userEvent.clear(address);
+    const server = screen.getByLabelText<HTMLInputElement>("IMAP server");
     await userEvent.type(address, "me@example.com");
-    const server = await screen.findByLabelText<HTMLInputElement>("IMAP server");
     await userEvent.type(server, "imap.example.com");
     await userEvent.type(password, "wrong");
     await userEvent.click(screen.getByRole("button", { name: "Connect" }));

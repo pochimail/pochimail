@@ -1,14 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
+import { DialogFooter } from "@pochimail/ui/components/dialog";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
-import { imapPresetQuery } from "#renderer/lib/query/account-queries.ts";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
-import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { InputOf } from "#shared/ipc/contract.ts";
 
-const ADDRESS = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const TLS_PORT = "993";
 
 const PROBLEMS: Record<"unreachable" | "storage-unavailable" | "unknown", MessageKey> = {
@@ -17,28 +15,39 @@ const PROBLEMS: Record<"unreachable" | "storage-unavailable" | "unknown", Messag
   unknown: "connect.failed",
 };
 
-/** Address and password; the server is asked only for a domain without a preset. */
+type Provider = InputOf<"accounts.connectImap">["provider"];
+/** A provider picked by name, or any other one, whose server is typed. */
+export type ImapChoice = NonNullable<Provider> | "other";
+
+/** Address and password; the server is asked only of a provider that was not picked by name. */
 export function ImapForm({
+  choice,
   address: known = "",
   onConnected,
   onBack,
 }: {
+  readonly choice: ImapChoice;
   readonly address?: string | undefined;
   readonly onConnected: (connected: Connected) => Promise<void>;
   readonly onBack: () => void;
 }) {
   const t = useT();
-  const client = useWorkerClient();
   const [address, setAddress] = useState(known);
   const [password, setPassword] = useState("");
   const [host, setHost] = useState("");
   const [port, setPort] = useState(TLS_PORT);
   const { connect, cancel } = useConnectImap(onConnected);
-  const preset = useQuery({
-    ...imapPresetQuery(client, address),
-    enabled: ADDRESS.test(address),
-  });
-  const manual = preset.data?.known === false;
+  const manual = choice === "other";
+  const appPassword = choice !== "other" && choice !== "gmx";
+  const form = useRef<HTMLFormElement>(null);
+  // After the dialog has noted what to return to; a known address leaves only the password.
+  useEffect(() => {
+    const field = known === "" ? "input[type=email]" : "input[type=password]";
+    queueMicrotask(() => (form.current?.querySelector(field) as HTMLElement | null)?.focus());
+  }, [known]);
+  // Leaving the form, by any way out, stops a sign-in still running.
+  const { mutate: abort } = cancel;
+  useEffect(() => () => abort(), [abort]);
   const outcome = connect.data?.outcome;
   const reason = outcome?.status === "failed" ? outcome.reason : undefined;
   const wrongPassword = reason === "wrong-password";
@@ -47,9 +56,12 @@ export function ImapForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const server = manual ? { host: host.trim(), port: Number(port) } : undefined;
+    const target =
+      choice === "other"
+        ? { server: { host: host.trim(), port: Number(port) } }
+        : { provider: choice };
     connect.mutate(
-      { address, password, ...(server === undefined ? {} : { server }) },
+      { address, password, ...target },
       // A refused password is typed again; the rest stays.
       {
         onSuccess: ({ outcome }) => {
@@ -58,30 +70,23 @@ export function ImapForm({
       },
     );
   };
-  const back = () => {
-    if (connect.isPending) cancel.mutate();
-    onBack();
-  };
-
   return (
-    <form onSubmit={submit} className="mx-auto flex w-full max-w-sm flex-col gap-4 text-left">
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-4 text-left">
       <TextField
         label={t("connect.imap.address")}
         type="email"
         autoComplete="email"
         required
-        autoFocus={known === ""}
         value={address}
         onChange={(event) => setAddress(event.target.value.trim())}
       />
       <TextField
-        label={t("connect.imap.password")}
+        label={t(appPassword ? "connect.imap.appPassword" : "connect.imap.password")}
         type="password"
         required
-        autoFocus={known !== ""}
         value={password}
         error={wrongPassword ? t("connect.imap.wrongPassword") : undefined}
-        hint={t("connect.imap.password.hint")}
+        hint={manual ? t("connect.imap.password.hint") : undefined}
         onChange={(event) => setPassword(event.target.value)}
       />
       {manual && (
@@ -107,17 +112,17 @@ export function ImapForm({
       )}
       {failure !== undefined && (
         <p role="alert" className="m-0 text-ui">
-          {t(PROBLEMS[failure])}
+          {t(failure === "unreachable" && !manual ? "connect.imap.offline" : PROBLEMS[failure])}
         </p>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={back}>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onBack}>
           {t("connect.imap.back")}
         </Button>
-        <Button type="submit" disabled={connect.isPending || preset.isFetching}>
+        <Button type="submit" disabled={connect.isPending}>
           {t(connect.isPending ? "connect.imap.connecting" : "connect.imap.submit")}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

@@ -91,7 +91,7 @@ const setup = async (options: {
     },
     outlookAvailable: false,
     imap: {
-      preset: () => ({ known: false }),
+      preset: () => ({ provider: null }),
       connect: async () => ({ status: "cancelled" }),
     },
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),

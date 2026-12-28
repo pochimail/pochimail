@@ -1,10 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConnectChoices } from "#renderer/lib/connect-choices.tsx";
-import { ImapForm } from "#renderer/lib/imap-form.tsx";
+import { ImapSignIn } from "#renderer/lib/imap-dialog.tsx";
+import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
 import { GateActs, GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
 import { appStateQuery } from "#renderer/lib/query/account-queries.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
@@ -20,7 +22,7 @@ export function ConnectPage() {
   const { data: state } = useQuery(appStateQuery(useWorkerClient()));
   const greeting = state?.reconnect ? "welcome.reconnect" : "welcome.description";
 
-  const [other, setOther] = useState(false);
+  const [picked, setPicked] = useState<ImapChoice>();
   const proceed = (connected: Connected) =>
     navigate({ to: routeAfterConnect(connected), replace: true });
   const connect = useConnectAccount(proceed);
@@ -42,39 +44,40 @@ export function ConnectPage() {
         size="gateShort"
       >
         <GateActs>
-          {other ? null : (
-            <div className="flex min-h-18 items-center">
-              {waiting ? (
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="min-w-56"
-                  disabled={connect.cancelling}
-                  onClick={connect.cancel}
-                >
-                  {t("connect.cancel")}
-                </Button>
-              ) : (
-                <ConnectChoices
-                  failed={problem !== undefined}
-                  onStart={connect.start}
-                  onOther={() => setOther(true)}
-                />
-              )}
-            </div>
-          )}
+          <div className="flex min-h-18 items-center">
+            {waiting ? (
+              <Button
+                variant="secondary"
+                size="lg"
+                className="min-w-56"
+                disabled={connect.cancelling}
+                onClick={connect.cancel}
+              >
+                {t("connect.cancel")}
+              </Button>
+            ) : (
+              <ConnectChoices
+                retry={problem === undefined ? undefined : connect.provider}
+                onStart={connect.start}
+                onImap={setPicked}
+              />
+            )}
+          </div>
           {state?.sessionSignIn ? (
             <p className="m-0 text-caption text-muted-foreground">{t("signIn.eachLaunch")}</p>
           ) : null}
         </GateActs>
       </GateMasthead>
       <div className="mx-auto flex w-full max-w-page flex-1 flex-col p-5 @tablet:p-8">
-        {other ? (
-          <ImapForm onConnected={proceed} onBack={() => setOther(false)} />
-        ) : (
-          <ResultsPreview />
-        )}
+        <ResultsPreview />
       </div>
+      {picked === undefined ? null : (
+        <Dialog open onOpenChange={() => setPicked(undefined)}>
+          <DialogContent aria-describedby={undefined}>
+            <ImapSignIn choice={picked} onBack={() => setPicked(undefined)} onConnected={proceed} />
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

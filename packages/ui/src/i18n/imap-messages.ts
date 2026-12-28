@@ -1,0 +1,149 @@
+export const imapMessages = {
+  en: {
+    "connect.imap.address": { text: "Email address", params: [] },
+    "connect.imap.password": { text: "Password", params: [] },
+    "connect.imap.password.hint": {
+      text: "Use an app password if your provider offers one.",
+      params: [],
+    },
+    "connect.imap.title": { text: "Connect {provider}", params: ["provider"] },
+    "connect.imap.title.other": { text: "Connect another provider", params: [] },
+    "connect.imap.appPassword": { text: "App password", params: [] },
+    "connect.imap.steps.icloud": {
+      text: "On account.apple.com, open Sign-In and Security, then App-Specific Passwords.",
+      params: [],
+    },
+    "connect.imap.steps.yahoo": {
+      text: "In your Yahoo account security settings, choose to create an app password.",
+      params: [],
+    },
+    "connect.imap.steps.fastmail": {
+      text: "In Fastmail settings, open Privacy & Security, then Manage app passwords.",
+      params: [],
+    },
+    "connect.imap.steps.paste": { text: "Create one and paste it below.", params: [] },
+    "connect.imap.steps.gmx": {
+      text: "In GMX mail settings, open POP3 & IMAP and turn on access.",
+      params: [],
+    },
+    "connect.imap.steps.gmxPassword": {
+      text: "Use your password, or an app password with two-factor sign-in.",
+      params: [],
+    },
+    "connect.imap.offline": {
+      text: "I couldn’t connect securely to the server. Check your connection and try again.",
+      params: [],
+    },
+    "connect.imap.server": { text: "IMAP server", params: [] },
+    "connect.imap.port": { text: "Port", params: [] },
+    "connect.imap.submit": { text: "Connect", params: [] },
+    "connect.imap.connecting": { text: "Connecting…", params: [] },
+    "connect.imap.back": { text: "Back", params: [] },
+    "connect.imap.wrongPassword": {
+      text: "The server didn’t accept this address and password.",
+      params: [],
+    },
+    "connect.imap.unreachable": {
+      text: "I couldn’t connect securely to the server. Check the server and port.",
+      params: [],
+    },
+  },
+  fr: {
+    "connect.imap.address": { text: "Adresse e-mail", params: [] },
+    "connect.imap.password": { text: "Mot de passe", params: [] },
+    "connect.imap.password.hint": {
+      text: "Utilisez un mot de passe d’application si votre messagerie en propose.",
+      params: [],
+    },
+    "connect.imap.title": { text: "Connecter {provider}", params: ["provider"] },
+    "connect.imap.title.other": { text: "Connecter un autre service", params: [] },
+    "connect.imap.appPassword": { text: "Mot de passe d’application", params: [] },
+    "connect.imap.steps.icloud": {
+      text: "Sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour applications.",
+      params: [],
+    },
+    "connect.imap.steps.yahoo": {
+      text: "Dans la sécurité de votre compte Yahoo, créez un mot de passe d’application.",
+      params: [],
+    },
+    "connect.imap.steps.fastmail": {
+      text: "Dans les réglages Fastmail, ouvrez Privacy & Security, puis Manage app passwords.",
+      params: [],
+    },
+    "connect.imap.steps.paste": { text: "Créez-en un et collez-le ci-dessous.", params: [] },
+    "connect.imap.steps.gmx": {
+      text: "Dans les réglages de GMX, ouvrez POP3 & IMAP et activez l’accès.",
+      params: [],
+    },
+    "connect.imap.steps.gmxPassword": {
+      text: "Utilisez votre mot de passe, ou un mot de passe d’application avec la double authentification.",
+      params: [],
+    },
+    "connect.imap.offline": {
+      text: "Je n’ai pas pu établir de connexion sécurisée avec le serveur. Vérifiez votre connexion, puis réessayez.",
+      params: [],
+    },
+    "connect.imap.server": { text: "Serveur IMAP", params: [] },
+    "connect.imap.port": { text: "Port", params: [] },
+    "connect.imap.submit": { text: "Se connecter", params: [] },
+    "connect.imap.connecting": { text: "Connexion…", params: [] },
+    "connect.imap.back": { text: "Retour", params: [] },
+    "connect.imap.wrongPassword": {
+      text: "Le serveur n’a pas accepté cette adresse et ce mot de passe.",
+      params: [],
+    },
+    "connect.imap.unreachable": {
+      text: "Je n’ai pas pu établir de connexion sécurisée avec le serveur. Vérifiez le serveur et le port.",
+      params: [],
+    },
+  },
+  ja: {
+    "connect.imap.address": { text: "メールアドレス", params: [] },
+    "connect.imap.password": { text: "パスワード", params: [] },
+    "connect.imap.password.hint": {
+      text: "アプリパスワードがある場合は、それを使ってください。",
+      params: [],
+    },
+    "connect.imap.title": { text: "{provider}を接続", params: ["provider"] },
+    "connect.imap.title.other": { text: "その他のサービスを接続", params: [] },
+    "connect.imap.appPassword": { text: "アプリ用パスワード", params: [] },
+    "connect.imap.steps.icloud": {
+      text: "account.apple.comで「サインインとセキュリティ」の「アプリ用パスワード」を開きます。",
+      params: [],
+    },
+    "connect.imap.steps.yahoo": {
+      text: "Yahooアカウントのセキュリティ設定で、アプリパスワードの作成を選びます。",
+      params: [],
+    },
+    "connect.imap.steps.fastmail": {
+      text: "Fastmailの設定で「Privacy & Security」の「Manage app passwords」を開きます。",
+      params: [],
+    },
+    "connect.imap.steps.paste": { text: "パスワードを作成して、下に貼り付けます。", params: [] },
+    "connect.imap.steps.gmx": {
+      text: "GMXのメール設定で「POP3 & IMAP」を開き、アクセスを有効にします。",
+      params: [],
+    },
+    "connect.imap.steps.gmxPassword": {
+      text: "通常のパスワードを使います。2段階認証の場合はアプリパスワードを使います。",
+      params: [],
+    },
+    "connect.imap.offline": {
+      text: "サーバーに安全に接続できませんでした。接続を確認して、もう一度お試しください。",
+      params: [],
+    },
+    "connect.imap.server": { text: "IMAPサーバー", params: [] },
+    "connect.imap.port": { text: "ポート", params: [] },
+    "connect.imap.submit": { text: "接続", params: [] },
+    "connect.imap.connecting": { text: "接続中…", params: [] },
+    "connect.imap.back": { text: "戻る", params: [] },
+    "connect.imap.wrongPassword": {
+      text: "サーバーがこのアドレスとパスワードを受け付けませんでした。",
+      params: [],
+    },
+    "connect.imap.unreachable": {
+      text: "サーバーに安全に接続できませんでした。サーバーとポートを確認してください。",
+      params: [],
+    },
+  },
+} as const;

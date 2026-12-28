@@ -1,22 +1,20 @@
 import { Button } from "@pochimail/ui/components/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@pochimail/ui/components/dialog";
+import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
-import { ImapForm } from "#renderer/lib/imap-form.tsx";
+import { AccountDialogHead, ImapSignIn } from "#renderer/lib/imap-dialog.tsx";
+import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
+import { imapPresetQuery } from "#renderer/lib/query/account-queries.ts";
 import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 const problemSays = (problem: ProblemKey) =>
   problem === "connect.cancelled" ? "state.signInCancelled.body" : problem;
@@ -67,6 +65,21 @@ function ConnectedList({ t }: { readonly t: T }) {
   );
 }
 
+/** The provider whose form is open; a reconnect starts from the one its address belongs to. */
+function useImapChoice(reconnect: string | undefined) {
+  const [picked, setPicked] = useState<ImapChoice>();
+  const preset = useQuery({
+    ...imapPresetQuery(useWorkerClient(), reconnect ?? ""),
+    enabled: reconnect !== undefined,
+  });
+  const found = preset.isPending ? undefined : (preset.data?.provider ?? "other");
+  return {
+    choice: reconnect === undefined ? picked : found,
+    adding: reconnect === undefined && picked === undefined,
+    setPicked,
+  };
+}
+
 export function AddAccountDialog({
   onClose,
   reconnect,
@@ -83,7 +96,7 @@ export function AddAccountDialog({
     onClose();
     await navigate({ to: "/overview", search: { account: outcome.accountId } });
   });
-  const [other, setOther] = useState(reconnect !== undefined);
+  const { choice, adding, setPicked } = useImapChoice(reconnect);
   const outcome = connect.outcome;
   const already = outcome?.status === "already-connected" ? outcome.accountId : undefined;
   const address = list.find((account) => account.id === already)?.displayName;
@@ -98,36 +111,25 @@ export function AddAccountDialog({
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : close())}>
       <DialogContent aria-describedby={undefined}>
-        <div className="flex items-center gap-3.5">
-          <ObjectIcon name="mailbox" className="w-14 shrink-0 forced-colors:hidden" />
-          <DialogHeader className="min-w-0 flex-1 text-left">
-            <DialogTitle className="font-display text-heading leading-heading font-title">
-              {t("connect.title")}
-            </DialogTitle>
-          </DialogHeader>
-          <DialogClose asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="self-start"
-              aria-label={t("action.close")}
-            >
-              <Icon name="x" />
-            </Button>
-          </DialogClose>
-        </div>
-        {other ? (
-          <ImapForm
+        {adding ? (
+          <AccountDialogHead
+            mark={<ObjectIcon name="mailbox" className="w-14 shrink-0 forced-colors:hidden" />}
+            title={t("connect.title")}
+          />
+        ) : null}
+        {choice === undefined ? null : (
+          <ImapSignIn
+            choice={choice}
             address={reconnect}
-            onBack={reconnect === undefined ? () => setOther(false) : onClose}
+            onBack={reconnect === undefined ? () => setPicked(undefined) : onClose}
             onConnected={async ({ outcome }) => {
               onClose();
               if (reconnect === undefined)
                 await navigate({ to: "/overview", search: { account: outcome.accountId } });
             }}
           />
-        ) : null}
-        {!other && already !== undefined && (
+        )}
+        {adding && already !== undefined && (
           <Notice>
             <span title={address} className="min-w-0 flex-1 break-words">
               {t("connect.already", { address: address ?? "" })}
@@ -149,14 +151,14 @@ export function AddAccountDialog({
             <span className="min-w-0 flex-1">{t(problemSays(connect.problem))}</span>
           </Notice>
         )}
-        {!other && !connect.waiting && (
+        {adding && !connect.waiting && (
           <ConnectChoices
-            failed={connect.problem !== undefined}
+            retry={connect.problem === undefined ? undefined : connect.provider}
             onStart={connect.start}
-            onOther={() => setOther(true)}
+            onImap={setPicked}
           />
         )}
-        {!other && <ConnectedList t={t} />}
+        {adding && <ConnectedList t={t} />}
       </DialogContent>
     </Dialog>
   );
