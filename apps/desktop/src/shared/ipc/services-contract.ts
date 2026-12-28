@@ -40,8 +40,11 @@ export const servicesQueries = {
           z.object({
             ...service,
             emails: count,
+            opened: count,
             documents: z.partialRecord(z.enum(DOCUMENT_KINDS), count),
             years: z.record(z.string().regex(/^\d{4}$/), count),
+            months: z.record(z.string().regex(/^(0[1-9]|1[0-2])$/), count),
+            firstReceivedAt: z.iso.datetime(),
             lastReceivedAt: z.iso.datetime(),
             onceAYear: z.boolean(),
           }),

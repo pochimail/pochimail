@@ -2,10 +2,9 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Sheet, SheetContent, SheetTitle } from "@pochimail/ui/components/sheet";
-import { toast } from "@pochimail/ui/components/sonner";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { logFailure } from "#renderer/lib/log-failure.ts";
+import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
@@ -137,14 +136,7 @@ function SenderPanel({
         <Button
           variant="link"
           className="self-start px-0"
-          onClick={() =>
-            void window.pochimail
-              .openGmailSearch({ account: gmailAccount, domain })
-              .catch((error) => {
-                logFailure("gmail.open", error);
-                toast.error(t("section.panel.gmailFailed"));
-              })
-          }
+          onClick={() => openGmailSearch({ account: gmailAccount, domain }, t)}
         >
           {t("section.panel.gmail")}
           <Icon name="ext" className="size-4" />
