@@ -22,6 +22,7 @@ import { monthLabel } from "#renderer/lib/month-label.ts";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { StatusMenu } from "./status-menu.tsx";
 import type { ServiceChange } from "./use-service-choice.ts";
 
 export type Service = OutputOf<"services.list">["services"][number];
@@ -95,10 +96,12 @@ function Months({ months }: { readonly months: Service["months"] }) {
 function Choices({
   level,
   service,
+  name,
   onChoose,
 }: {
   readonly level: ServiceLevel;
   readonly service: Service;
+  readonly name: string;
   readonly onChoose: (change: ServiceChange, said: string) => void;
 }) {
   const t = useT();
@@ -151,6 +154,8 @@ function Choices({
       >
         {t("services.choice.pin")}
       </Button>
+      <StatusMenu status={service.status} name={name} onChoose={onChoose} />
+      <p className="m-0 w-full text-caption text-muted-foreground">{t("services.status.note")}</p>
     </fieldset>
   );
 }
@@ -185,7 +190,7 @@ export function ServiceSheet({
         </SheetHeader>
         <Facts level={level} service={service} />
         <Months months={service.months} />
-        <Choices level={level} service={service} onChoose={onChoose} />
+        <Choices level={level} service={service} name={name} onChoose={onChoose} />
         {account?.provider === "google" && (
           <Button
             variant="secondary"

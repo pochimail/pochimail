@@ -61,6 +61,7 @@ describe("account removal: events, jobs, log and schema coverage", () => {
             domain: "bank.example",
             level: "money",
             pinned: true,
+            status: "close",
           }),
         ),
       );

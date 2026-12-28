@@ -1,6 +1,7 @@
 import { SERVICE_LEVELS } from "@pochimail/cleanup/policies/service-level";
+import { SERVICE_STATUSES } from "@pochimail/cleanup/ports/service-choice-repository";
 import { SERVICE_SAMPLES_MAX } from "@pochimail/cleanup/use-cases/get-service-overview";
-import { SERVICE_PAGE_SIZE } from "@pochimail/cleanup/use-cases/list-services";
+import { SERVICE_FILTERS, SERVICE_PAGE_SIZE } from "@pochimail/cleanup/use-cases/list-services";
 import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
@@ -31,6 +32,7 @@ export const servicesQueries = {
     input: z.object({
       accountId: accountId.optional(),
       level: z.enum(SERVICE_LEVELS),
+      show: z.enum(SERVICE_FILTERS),
       offset: count,
     }),
     output: z.object({
@@ -49,6 +51,7 @@ export const servicesQueries = {
             onceAYear: z.boolean(),
             moved: z.boolean(),
             pinned: z.boolean(),
+            status: z.enum(SERVICE_STATUSES).nullable(),
           }),
         )
         .max(SERVICE_PAGE_SIZE),
@@ -60,6 +63,7 @@ export const servicesQueries = {
 const change = {
   level: z.enum(SERVICE_LEVELS).nullable().optional(),
   pinned: z.boolean().optional(),
+  status: z.enum(SERVICE_STATUSES).nullable().optional(),
 };
 const changes = z.array(z.object({ accountId, ...change })).max(100);
 

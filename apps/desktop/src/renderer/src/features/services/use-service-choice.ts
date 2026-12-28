@@ -7,7 +7,7 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { InputOf } from "#shared/ipc/contract.ts";
 
-export type ServiceChange = Pick<InputOf<"services.choose">, "level" | "pinned">;
+export type ServiceChange = Pick<InputOf<"services.choose">, "level" | "pinned" | "status">;
 
 export function useServiceChoice() {
   const t = useT();

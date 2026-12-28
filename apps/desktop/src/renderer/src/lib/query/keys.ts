@@ -25,8 +25,8 @@ export const queryKeys = {
   overviewAsk: (accountId?: string) => ["overview", "ask", accountId ?? "all"] as const,
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   services: (accountId?: string) => ["overview", "services", accountId ?? "all"] as const,
-  serviceList: (level: string, accountId?: string) =>
-    ["overview", "services", accountId ?? "all", level] as const,
+  serviceList: (level: string, show: string, accountId?: string) =>
+    ["overview", "services", accountId ?? "all", level, show] as const,
   activity: (accountId?: string, show?: string) =>
     ["activity", accountId ?? "all", show ?? "all"] as const,
   followedSenders: (accountId?: string) => ["activity", "senders", accountId ?? "all"] as const,
