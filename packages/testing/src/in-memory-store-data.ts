@@ -5,6 +5,7 @@ import type { StoredSignal } from "@pochimail/classification/model/signal";
 import type { Topic } from "@pochimail/classification/model/topic";
 import type { KeepRule } from "@pochimail/cleanup/model/keep-rule";
 import type { Suggestion } from "@pochimail/cleanup/model/suggestion";
+import type { ChoiceRows } from "@pochimail/cleanup/testing/in-memory-service-choices";
 import type { Page, PageRequest } from "@pochimail/kernel/common";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { Message } from "@pochimail/mailbox/model/message";
@@ -31,6 +32,7 @@ export interface Data {
       accountMail: boolean | null;
     }
   >;
+  serviceChoices: ChoiceRows;
   actionLog: Map<string, ActionLog>;
   actionLogAccount: Map<string, string>;
   unsentActions: Map<string, true>;
@@ -53,6 +55,7 @@ export const emptyData = (): Data => ({
   suggestions: new Map(),
   keepRules: new Map(),
   senderDomains: new Map(),
+  serviceChoices: new Map(),
   actionLog: new Map(),
   actionLogAccount: new Map(),
   unsentActions: new Map(),
@@ -102,6 +105,7 @@ export function removeAccount(data: Data, ws: WorkspaceId, id: string): void {
   owned(data.suggestions);
   owned(data.keepRules);
   owned(data.senderDomains);
+  owned(data.serviceChoices);
   for (const [k, s] of data.signals)
     if (s.workspaceId === ws && doomed.has(s.messageId)) data.signals.delete(k);
   data.outbox = data.outbox.filter((e) => {

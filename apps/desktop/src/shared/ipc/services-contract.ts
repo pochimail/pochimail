@@ -47,9 +47,29 @@ export const servicesQueries = {
             firstReceivedAt: z.iso.datetime(),
             lastReceivedAt: z.iso.datetime(),
             onceAYear: z.boolean(),
+            moved: z.boolean(),
+            pinned: z.boolean(),
           }),
         )
         .max(SERVICE_PAGE_SIZE),
     }),
+  },
+} as const;
+
+// A field left out stays as it is.
+const change = {
+  level: z.enum(SERVICE_LEVELS).nullable().optional(),
+  pinned: z.boolean().optional(),
+};
+const changes = z.array(z.object({ accountId, ...change })).max(100);
+
+export const servicesMutations = {
+  "services.choose": {
+    input: z.object({ accountId: accountId.optional(), domain: service.domain, ...change }),
+    output: z.object({ was: changes }),
+  },
+  "services.restore": {
+    input: z.object({ domain: service.domain, was: changes }),
+    output: z.object({}),
   },
 } as const;

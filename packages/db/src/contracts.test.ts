@@ -11,10 +11,13 @@ import { signalRepositoryContract } from "@pochimail/classification/testing/sign
 import { signalsContract } from "@pochimail/classification/testing/signals-contract";
 import { signalsSafetyContract } from "@pochimail/classification/testing/signals-safety-contract";
 import type { KeepRuleRepository } from "@pochimail/cleanup/ports/keep-rule-repository";
+import type { ServiceChoiceRepository } from "@pochimail/cleanup/ports/service-choice-repository";
 import { digestContract } from "@pochimail/cleanup/testing/digest-contract";
 import { digestStateContract } from "@pochimail/cleanup/testing/digest-state-contract";
 import { createInMemoryKeepRuleRepository } from "@pochimail/cleanup/testing/in-memory-keep-rule-repository";
+import { createInMemoryServiceChoices } from "@pochimail/cleanup/testing/in-memory-service-choices";
 import { keepRuleRepositoryContract } from "@pochimail/cleanup/testing/keep-rule-repository-contract";
+import { serviceChoiceRepositoryContract } from "@pochimail/cleanup/testing/service-choice-repository-contract";
 import { suggestionRepositoryContract } from "@pochimail/cleanup/testing/suggestion-repository-contract";
 import { suggestionsContract } from "@pochimail/cleanup/testing/suggestions-contract";
 import type { ProviderError } from "@pochimail/kernel/errors";
@@ -43,6 +46,18 @@ const sqliteKeepRules = (h: ReturnType<typeof harness>): KeepRuleRepository => (
 });
 keepRuleRepositoryContract(createInMemoryKeepRuleRepository);
 keepRuleRepositoryContract(() => sqliteKeepRules(harness()));
+const sqliteServiceChoices = (h: ReturnType<typeof harness>) => ({
+  list: h.uow.reads.serviceChoices.list,
+  save: (...args: Parameters<ServiceChoiceRepository["save"]>) =>
+    h.uow.run((tx) => tx.repositories.serviceChoices.save(...args)),
+  remove: (...args: Parameters<ServiceChoiceRepository["remove"]>) =>
+    h.uow.run((tx) => tx.repositories.serviceChoices.remove(...args)),
+});
+serviceChoiceRepositoryContract(() => {
+  const rows = new Map();
+  return createInMemoryServiceChoices(() => rows);
+});
+serviceChoiceRepositoryContract(() => sqliteServiceChoices(harness()));
 
 accountRepositoryContract(uowHarness);
 describeActionUseCases("sqlite", () =>
