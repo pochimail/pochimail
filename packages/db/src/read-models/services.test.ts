@@ -16,6 +16,7 @@ serviceReadsContract(async (seed) => {
       accountId: each.accountId,
       from: each.from,
       receivedAt: each.receivedAt,
+      opened: each.opened ?? false,
     });
     await put(h, [message]);
     unwrap(

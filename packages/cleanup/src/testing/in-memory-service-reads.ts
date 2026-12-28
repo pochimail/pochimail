@@ -30,6 +30,7 @@ export function createInMemoryServiceReads(mail: readonly ServiceMail[]): Servic
           return {
             domain,
             emails: sent.length,
+            opened: sent.filter((m) => m.opened).length,
             allSure: sent.every((m) => (m.confidence ?? 0) >= UNSURE_BELOW),
             accountMail: sent.some((m) => m.accountMail),
             categories: distinct(sent.map((m) => m.category)),
@@ -37,6 +38,7 @@ export function createInMemoryServiceReads(mail: readonly ServiceMail[]): Servic
               sent.flatMap((m) => m.documents ?? []).flatMap((d) => (d.hidden ? [] : [d.kind])),
             ),
             years: tally(sent.map((m) => m.receivedAt.slice(0, 4))),
+            months: tally(sent.map((m) => m.receivedAt.slice(5, 7))),
             firstReceivedAt: (sent[0] as ServiceMail).receivedAt,
             lastReceivedAt: newest.receivedAt,
             newest: { accountId: newest.accountId, messageId: newest.id },

@@ -9,11 +9,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@pochimail/ui/components/sheet";
-import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useId } from "react";
-import { logFailure } from "#renderer/lib/log-failure.ts";
+import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
@@ -46,11 +45,7 @@ export function SenderRow({
   const open =
     gmail === undefined || domain === null || !row.senderKey.startsWith("d:")
       ? undefined
-      : () =>
-          void window.pochimail.openGmailSearch({ account: gmail, domain }).catch((error) => {
-            logFailure("gmail.open", error);
-            toast.error(t("section.panel.gmailFailed"));
-          });
+      : () => openGmailSearch({ account: gmail, domain }, t);
   const title = <span className="block truncate font-semibold">{name}</span>;
   return (
     <li

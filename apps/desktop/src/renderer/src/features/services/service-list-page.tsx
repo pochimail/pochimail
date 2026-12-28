@@ -5,8 +5,10 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { serviceListQuery } from "#renderer/lib/query/overview-queries.ts";
@@ -17,12 +19,9 @@ import { useNow } from "#renderer/lib/use-now.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import { documentCounts, type Service, ServiceSheet } from "./service-sheet.tsx";
 import { shownYears, YearsStrip } from "./years-strip.tsx";
 
-type Service = OutputOf<"services.list">["services"][number];
-
-const DOCUMENTS = ["payslip", "id", "contract", "invoice", "ticket"] as const;
 const DOCUMENTS_SHOWN = 2;
 // Silent for this many calendar years.
 const QUIET_AFTER = 2;
@@ -38,20 +37,25 @@ function rhythmOf(service: Service, thisYear: number, t: T): readonly string[] {
 }
 
 function reasonOf(service: Service, thisYear: number, t: T): string {
-  const documents = DOCUMENTS.flatMap((kind) => {
-    const count = service.documents[kind];
-    return count === undefined ? [] : [t(`services.documents.${kind}`, { count })];
-  }).slice(0, DOCUMENTS_SHOWN);
+  const documents = documentCounts(service, t).slice(0, DOCUMENTS_SHOWN);
   const sent =
     documents.length > 0 ? documents : [t("review.row.emails", { count: service.emails })];
   return [...sent, ...rhythmOf(service, thisYear, t)].join(t("list.separator"));
 }
 
-function ServiceRows({ services }: { readonly services: readonly Service[] }) {
+function ServiceRows({
+  level,
+  services,
+}: {
+  readonly level: ServiceLevel;
+  readonly services: readonly Service[];
+}) {
   const t = useT();
   const now = useNow();
   const years = shownYears(now);
   const { nameOf, settled } = useSenderNames(services);
+  const [openDomain, setOpenDomain] = useState<string | null>(null);
+  const opened = services.find((service) => service.domain === openDomain);
   return (
     <div className="flex min-w-0 flex-col">
       <div aria-hidden className={`${ROW} hidden border-y py-1.5 @tablet:grid`}>
@@ -69,12 +73,18 @@ function ServiceRows({ services }: { readonly services: readonly Service[] }) {
           const title = name ?? (settled ? service.domain : undefined);
           const reason = reasonOf(service, new Date(now).getUTCFullYear(), t);
           return (
-            <li key={service.domain} className={`${ROW} min-h-15 py-2`}>
+            <li key={service.domain} className={cn(ROW, "relative min-h-15 py-2 hover:bg-accent")}>
               <Monogram issuer={name ?? service.domain} />
               <div className="flex min-w-0 flex-col">
-                <span className="h-5 truncate text-ui font-semibold" title={title}>
-                  {title}
-                </span>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={title ?? service.domain}
+                  onClick={() => setOpenDomain(service.domain)}
+                  className={cn("h-5 min-w-0 text-left text-ui font-semibold", ROW_ACTION)}
+                >
+                  <span className="block truncate">{title}</span>
+                </button>
                 {title !== service.domain && (
                   <span
                     className="truncate text-caption text-muted-foreground"
@@ -97,6 +107,14 @@ function ServiceRows({ services }: { readonly services: readonly Service[] }) {
           );
         })}
       </ul>
+      {opened !== undefined && (
+        <ServiceSheet
+          level={level}
+          service={opened}
+          name={nameOf(opened.accountId, opened.messageId) ?? opened.domain}
+          onClose={() => setOpenDomain(null)}
+        />
+      )}
     </div>
   );
 }
@@ -157,7 +175,7 @@ export function ServiceListPage({ level }: { readonly level: ServiceLevel }) {
           action={{ label: t("overview.retry"), onClick: () => void pages.refetch() }}
         />
       )}
-      {services.length > 0 && <ServiceRows services={services} />}
+      {services.length > 0 && <ServiceRows level={level} services={services} />}
       {total === 0 && reading === null && (
         <EmptyState
           role="status"
