@@ -59,6 +59,7 @@ const open = (
   total = services.length,
   sent: Sent = [],
   listed: string[] = [],
+  named: Record<string, string> = {},
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -82,7 +83,13 @@ const open = (
         unsubscribed: 0,
         ...(generatedAt === null ? {} : { generatedAt }),
       }),
-      "review.senderNames": () => ({ status: "offline" as const }),
+      "review.senderNames": ({ messageIds }) => ({
+        status: "ok" as const,
+        names: messageIds.flatMap((messageId) => {
+          const name = named[messageId];
+          return name === undefined ? [] : [{ messageId, name }];
+        }),
+      }),
       "services.overview": () => ({ groups }),
       "services.list": ({ show, offset }) => {
         listed.push(show);
@@ -163,13 +170,13 @@ describe("services overview", () => {
 
   // Guards: a row that opens nothing or the wrong service, a sheet with wrong dates or counts, or no way back.
   it("opens a service from its row and closes back to the list", async () => {
-    open([group("contracts", 1)], undefined, [
-      service("energy.example", { documents: { contract: 1 }, onceAYear: true }),
-    ]);
+    const energy = service("energy.example", { documents: { contract: 1 }, onceAYear: true });
+    open([group("contracts", 1)], undefined, [energy], 1, [], [], {
+      [energy.messageId]: "Example Energy",
+    });
 
     fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "energy.example" }));
-    const sheet = await screen.findByRole("dialog", { name: "energy.example" });
+    const sheet = await openService("Example Energy");
     for (const fact of [
       "energy.example has written to you",
       "Mar 2017",
@@ -195,6 +202,7 @@ describe("services overview", () => {
     fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
     const sheet = await openService("energy.example");
     expect(within(sheet).getByText("You moved it here")).toBeTruthy();
+    expect(within(sheet).queryByText(/has written to you/)).toBeNull();
     fireEvent.click(within(sheet).getByRole("button", { name: "Pin to top" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     const undo = await screen.findByRole("button", { name: "Undo" });

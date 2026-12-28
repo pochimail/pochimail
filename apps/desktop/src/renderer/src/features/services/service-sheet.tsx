@@ -18,6 +18,7 @@ import {
   SheetTitle,
 } from "@pochimail/ui/components/sheet";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { cn } from "@pochimail/ui/lib/utils";
 import { monthLabel } from "#renderer/lib/month-label.ts";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -176,16 +177,19 @@ export function ServiceSheet({
   const t = useT();
   const { list: accounts } = useSelectedAccounts();
   const account = accounts.find((each) => each.id === service.accountId);
+  const named = name !== service.domain;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent>
-        <SheetHeader className="flex-row items-start gap-3">
+      <SheetContent {...(!named && { "aria-describedby": undefined })}>
+        <SheetHeader className={cn("flex-row gap-3", named ? "items-start" : "items-center")}>
           <Monogram issuer={name} />
           <div className="flex min-w-0 flex-col gap-1">
             <SheetTitle className="m-0 break-words">{name}</SheetTitle>
-            <SheetDescription className="m-0 break-all">
-              {t("services.sheet.written", { domain: service.domain })}
-            </SheetDescription>
+            {named && (
+              <SheetDescription className="m-0 break-all">
+                {t("services.sheet.written", { domain: service.domain })}
+              </SheetDescription>
+            )}
           </div>
         </SheetHeader>
         <Facts level={level} service={service} />

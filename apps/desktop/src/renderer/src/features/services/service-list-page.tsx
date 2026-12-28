@@ -30,8 +30,10 @@ const DOCUMENTS_SHOWN = 2;
 // Silent for this many calendar years.
 const QUIET_AFTER = 2;
 
-const ROW =
-  "grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 px-2 @tablet:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_13.5rem_11rem]";
+const COLUMNS =
+  "grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-4 @tablet:grid-cols-[2rem_auto_minmax(6rem,1fr)_13.5rem_11rem]";
+const ROWS = "col-span-full grid grid-cols-subgrid";
+const ROW = `${ROWS} items-center px-2`;
 const WIDE_ONLY = "hidden @tablet:block";
 
 function rhythmOf(service: Service, thisYear: number, t: T): readonly string[] {
@@ -64,7 +66,7 @@ function ServiceRows({
   const [openDomain, setOpenDomain] = useState<string | null>(null);
   const opened = services.find((service) => service.domain === openDomain);
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className={COLUMNS}>
       <div aria-hidden className={`${ROW} hidden border-y py-1.5 @tablet:grid`}>
         <span />
         <span />
@@ -75,7 +77,7 @@ function ServiceRows({
         </span>
         <span />
       </div>
-      <ul className="m-0 flex list-none flex-col divide-y border-t p-0 @tablet:border-t-0">
+      <ul className={cn(ROWS, "m-0 list-none divide-y border-t p-0 @tablet:border-t-0")}>
         {services.map((service) => {
           const name = nameOf(service.accountId, service.messageId);
           const title = name ?? (settled ? service.domain : undefined);
