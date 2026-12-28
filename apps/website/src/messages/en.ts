@@ -66,6 +66,8 @@ export const en = {
   "download.verify": "Check your download",
   "download.verifyHow":
     "In the download folder, run the command for your system and compare the result with the checksum file.",
+  "download.hashes": "SHA-256, version {version}",
+  "download.unavailable": "Direct downloads are unavailable right now.",
   "download.releases": "All releases",
   "download.phone": "Pochimail runs on a computer. Open this page there.",
   "notFound.title": "This page isn’t here",
