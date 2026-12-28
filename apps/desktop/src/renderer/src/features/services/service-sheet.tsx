@@ -22,7 +22,7 @@ import { monthLabel } from "#renderer/lib/month-label.ts";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import type { ServiceChoice } from "./use-service-choice.ts";
+import type { ServiceChange } from "./use-service-choice.ts";
 
 export type Service = OutputOf<"services.list">["services"][number];
 
@@ -99,7 +99,7 @@ function Choices({
 }: {
   readonly level: ServiceLevel;
   readonly service: Service;
-  readonly onChoose: (to: ServiceChoice, said: string) => void;
+  readonly onChoose: (change: ServiceChange, said: string) => void;
 }) {
   const t = useT();
   const { moved, pinned } = service;
@@ -119,7 +119,7 @@ function Choices({
             onValueChange={(value) => {
               const to = SERVICE_LEVELS.find((each) => each === value) ?? null;
               onChoose(
-                { level: to, pinned },
+                { level: to },
                 to === null
                   ? t("services.choice.automaticDone")
                   : t("services.choice.moved", { group: t(`services.level.${to}`) }),
@@ -144,7 +144,7 @@ function Choices({
         className="aria-pressed:border-pick aria-pressed:text-pick-ink"
         onClick={() =>
           onChoose(
-            { level: moved ? level : null, pinned: !pinned },
+            { pinned: !pinned },
             t(pinned ? "services.choice.unpinned" : "services.choice.pinned"),
           )
         }
@@ -166,7 +166,7 @@ export function ServiceSheet({
   readonly service: Service;
   readonly name: string;
   readonly onClose: () => void;
-  readonly onChoose: (to: ServiceChoice, said: string) => void;
+  readonly onChoose: (change: ServiceChange, said: string) => void;
 }) {
   const t = useT();
   const { list: accounts } = useSelectedAccounts();

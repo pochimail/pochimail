@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "#renderer/app/app.tsx";
@@ -8,7 +9,11 @@ import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
-afterEach(cleanup);
+// Toasts live in a global store, so one test's Undo would be counted by the next.
+afterEach(() => {
+  toast.dismiss();
+  cleanup();
+});
 
 type Groups = OutputOf<"services.overview">["groups"];
 
@@ -18,6 +23,7 @@ const group = (level: Groups[number]["level"], count: number, domain?: string) =
   samples: domain ? [{ domain, accountId: "a1", messageId: `m-${level}` }] : [],
 });
 
+type Sent = (InputOf<"services.choose"> | InputOf<"services.restore">)[];
 type Services = OutputOf<"services.list">["services"];
 
 const service = (domain: string, over: Partial<Services[number]> = {}): Services[number] => ({
@@ -37,12 +43,20 @@ const service = (domain: string, over: Partial<Services[number]> = {}): Services
   ...over,
 });
 
+// What the nth choice replaced.
+const wasOf = (n: number) => [{ accountId: `a${n}`, pinned: false }];
+
+const openService = async (domain: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: domain }));
+  return screen.findByRole("dialog", { name: domain });
+};
+
 const open = (
   groups: Groups,
   generatedAt: string | null = "2026-12-04T12:00:00Z",
   services: Services = [],
   total = services.length,
-  chosen: InputOf<"services.choose">[] = [],
+  sent: Sent = [],
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -52,6 +66,7 @@ const open = (
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [
         { id: "a1", provider: "google" as const, displayName: "a@example.test" },
+        { id: "a2", provider: "google" as const, displayName: "b@example.test" },
       ],
       "scan.status": () =>
         generatedAt === null
@@ -69,7 +84,11 @@ const open = (
       "services.overview": () => ({ groups }),
       "services.list": ({ offset }) => ({ total, services: services.slice(offset, offset + 1) }),
       "services.choose": (input) => {
-        chosen.push(input);
+        sent.push(input);
+        return { was: wasOf(sent.length) };
+      },
+      "services.restore": (input) => {
+        sent.push(input);
         return {};
       },
     },
@@ -81,6 +100,7 @@ const open = (
     { initialEntries: ["/services"] },
   );
   render(<App workerClient={client} router={router} />);
+  return router;
 };
 
 describe("services overview", () => {
@@ -160,24 +180,54 @@ describe("services overview", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Home and contracts" })).toBeTruthy();
   });
 
-  // Guards: a pin that sends the wrong choice, or an Undo that does not restore the last one.
-  it("saves a pin from the sheet and takes it back with Undo", async () => {
-    const chosen: InputOf<"services.choose">[] = [];
+  // Guards: an Undo that runs under the account chosen later, or rewrites more than the choice replaced.
+  it("takes a pin back as it was, after the account was switched", async () => {
+    const sent: Sent = [];
     const moved = [service("energy.example", { moved: true })];
-    open([group("contracts", 1)], undefined, moved, 1, chosen);
+    const router = open([group("contracts", 1)], undefined, moved, 1, sent);
+    await router.navigate({ to: "/services", search: { account: "a1" } });
 
     fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "energy.example" }));
-    const sheet = await screen.findByRole("dialog", { name: "energy.example" });
+    const sheet = await openService("energy.example");
     expect(within(sheet).getByText("You moved it here")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("button", { name: "Pin to top" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    await router.navigate({ to: "/services", search: { level: "contracts", account: "a2" } });
+    fireEvent.click(undo);
+
     await waitFor(() =>
-      expect(chosen).toEqual([
-        { domain: "energy.example", level: "contracts", pinned: true },
-        { domain: "energy.example", level: "contracts", pinned: false },
+      expect(sent).toEqual([
+        { accountId: "a1", domain: "energy.example", pinned: true },
+        { domain: "energy.example", was: wasOf(1) },
       ]),
+    );
+  });
+
+  // Guards: a second quick choice, or leaving the list, that loses the first one's Undo.
+  it("offers an Undo for each of two quick choices, even after leaving the list", async () => {
+    const sent: Sent = [];
+    const services = [service("energy.example"), service("water.example")];
+    const router = open([group("contracts", 2)], undefined, services, 2, sent);
+
+    fireEvent.click(await screen.findByRole("link", { name: /Home and contracts/ }));
+    await screen.findByRole("button", { name: "energy.example" });
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    for (const domain of ["energy.example", "water.example"])
+      fireEvent.click(
+        within(await openService(domain)).getByRole("button", { name: "Pin to top" }),
+      );
+    await router.navigate({ to: "/services" });
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(2));
+    for (const undo of screen.getAllByRole("button", { name: "Undo" })) fireEvent.click(undo);
+
+    await waitFor(() =>
+      expect(sent.slice(2)).toEqual(
+        expect.arrayContaining([
+          { domain: "energy.example", was: wasOf(1) },
+          { domain: "water.example", was: wasOf(2) },
+        ]),
+      ),
     );
   });
 

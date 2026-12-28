@@ -24,6 +24,7 @@
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",
     "./use-cases/build-digest": "./src/use-cases/build-digest.ts",
     "./use-cases/choose-service": "./src/use-cases/choose-service.ts",
+    "./use-cases/restore-service-choices": "./src/use-cases/restore-service-choices.ts",
     "./use-cases/get-digest-status": "./src/use-cases/get-digest-status.ts",
     "./use-cases/get-last-check": "./src/use-cases/get-last-check.ts",
     "./use-cases/get-mailbox-profile": "./src/use-cases/get-mailbox-profile.ts",

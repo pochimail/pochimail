@@ -120,11 +120,9 @@ function ServiceRows({
           service={opened}
           name={nameOf(opened.accountId, opened.messageId) ?? opened.domain}
           onClose={() => setOpenDomain(null)}
-          onChoose={(to, said) => {
-            // The list shows the result, and Undo stays reachable outside the sheet.
+          onChoose={(change, said) => {
             setOpenDomain(null);
-            const was = { level: opened.moved ? level : null, pinned: opened.pinned };
-            choose({ domain: opened.domain, to, was, said });
+            choose(opened.domain, change, said);
           }}
         />
       )}

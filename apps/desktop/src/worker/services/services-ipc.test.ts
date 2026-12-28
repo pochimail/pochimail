@@ -47,12 +47,13 @@ describe("services over the real IPC layer", () => {
     const moving = before.at(-1);
     if (moving === undefined) throw new Error("no service listed");
 
-    await client.call("services.choose", { domain: moving.domain, level: target, pinned: true });
+    const change = { domain: moving.domain, level: target, pinned: true } as const;
+    const { was } = await client.call("services.choose", change);
     const [first] = (await listOf(target)).services;
     expect(first).toMatchObject({ domain: moving.domain, moved: true, pinned: true });
     expect((await listOf(from.level)).total).toBe(before.length - 1);
 
-    await client.call("services.choose", { domain: moving.domain, level: null, pinned: false });
+    await client.call("services.restore", { domain: moving.domain, was });
     expect((await listOf(from.level)).services).toEqual(before);
     close();
   });

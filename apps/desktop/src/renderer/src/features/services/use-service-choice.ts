@@ -7,36 +7,35 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { InputOf } from "#shared/ipc/contract.ts";
 
-export type ServiceChoice = Pick<InputOf<"services.choose">, "level" | "pinned">;
-
-type Change = {
-  readonly domain: string;
-  readonly to: ServiceChoice;
-  readonly was: ServiceChoice;
-  readonly said: string;
-};
+export type ServiceChange = Pick<InputOf<"services.choose">, "level" | "pinned">;
 
 export function useServiceChoice() {
   const t = useT();
   const client = useWorkerClient();
   const queryClient = useQueryClient();
   const { selected } = useSelectedAccounts();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryRoots.overview });
   const save = useMutation({
-    mutationFn: ({ domain, to }: Pick<Change, "domain" | "to">) =>
-      client.call("services.choose", {
-        domain,
-        ...to,
-        ...(selected === null ? {} : { accountId: selected }),
-      }),
-    onError: (error) => {
-      logFailure("services.choose", error);
-      toast.error(t("services.choice.failed"));
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryRoots.overview }),
+    mutationFn: (input: InputOf<"services.choose">) => client.call("services.choose", input),
+    onSettled: refresh,
   });
-  return ({ domain, to, was, said }: Change) =>
-    save.mutate(
-      { domain, to },
-      { onSuccess: () => undoToast(said, () => save.mutate({ domain, to: was })) },
-    );
+  const restore = useMutation({
+    mutationFn: (input: InputOf<"services.restore">) => client.call("services.restore", input),
+    onSettled: refresh,
+  });
+  const failed = (operation: string) => (error: unknown) => {
+    logFailure(operation, error);
+    toast.error(t("services.choice.failed"));
+  };
+  // Promises, not mutate callbacks: those are dropped by a second choice or an unmount.
+  return (domain: string, change: ServiceChange, said: string) =>
+    void save
+      .mutateAsync({ domain, ...change, ...(selected === null ? {} : { accountId: selected }) })
+      .then(
+        ({ was }) =>
+          undoToast(said, () => {
+            restore.mutateAsync({ domain, was }).catch(failed("services.restore"));
+          }),
+        failed("services.choose"),
+      );
 }
