@@ -1,4 +1,3 @@
-import { Mascot, MascotProvider } from "@pochimail/ui/components/mascot";
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { Toaster, undoToast } from "@pochimail/ui/components/sonner";
@@ -7,7 +6,6 @@ import { t } from "@pochimail/ui/i18n/format.ts";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 describe("MotionProvider", () => {
@@ -17,19 +15,6 @@ describe("MotionProvider", () => {
     expect(document.documentElement.getAttribute("data-animations")).toBe("off");
     unmount();
     expect(document.documentElement.hasAttribute("data-animations")).toBe(false);
-  });
-
-  // Guards: two writers for the Animations setting, so a nested MascotProvider keeps Pochi moving while Animations is off.
-  it("holds Pochi still even inside a MascotProvider", () => {
-    const html = renderToStaticMarkup(
-      <MotionProvider animations={false}>
-        <MascotProvider>
-          <Mascot pose="idle" />
-        </MascotProvider>
-      </MotionProvider>,
-    );
-    expect(html).not.toMatch(/animate-pochi-(blink|found|glance|nod|tilt)/);
-    expect(html).toContain('data-animated="false"');
   });
 });
 

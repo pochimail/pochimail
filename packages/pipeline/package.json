@@ -6,7 +6,6 @@
   "type": "module",
   "exports": {
     "./adaptive-polling": "./src/adaptive-polling.ts",
-    "./concurrency": "./src/concurrency.ts",
     "./event-batching": "./src/event-batching.ts",
     "./event-bus": "./src/event-bus.ts",
     "./in-memory-event-bus": "./src/in-memory-event-bus.ts",

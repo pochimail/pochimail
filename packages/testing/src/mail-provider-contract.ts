@@ -28,7 +28,7 @@ async function syncAll(provider: MailProvider, from: SyncCursor | null) {
   throw new Error("sync never finished");
 }
 
-export const mailProviderChecks: readonly Check<MailProviderHarness>[] = [
+const mailProviderChecks: readonly Check<MailProviderHarness>[] = [
   check(
     "a first sync returns every message across pages (guards a backfill that stops early)",
     async ({ provider, deliver }) => {

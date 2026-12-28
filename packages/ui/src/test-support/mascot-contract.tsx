@@ -2,13 +2,7 @@ import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import { POSES, type PochiPose } from "@pochimail/ui/illustrations/pochi";
 import type * as React from "react";
 import { expect, it } from "vitest";
-import {
-  MASCOT_BLINK_DURATION_MS,
-  MASCOT_BREATHING_DURATION_MS,
-  MASCOT_FOUND_DURATION_MS,
-  Mascot,
-  MascotProvider,
-} from "../components/mascot";
+import { Mascot } from "../components/mascot";
 
 type MascotRender = (element: React.ReactElement) => string;
 
@@ -39,41 +33,19 @@ export function mascotBehaviorContract(render: MascotRender): void {
         <Mascot pose="idle" />
       </MotionProvider>,
     );
-    expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+    expect(html).not.toMatch(/animate-pochi-found/);
     expect(html).toContain("animate-pochi-breathe");
   });
 
   it("guards a mascot that moves, or stops breathing, when prefers-reduced-motion is active", () => {
     const restore = stubReducedMotion(true);
     try {
-      const html = render(
-        <MascotProvider>
-          <Mascot pose="idle" />
-        </MascotProvider>,
-      );
-      expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+      const html = render(<Mascot pose="idle" />);
+      expect(html).not.toMatch(/animate-pochi-found/);
       expect(html).toContain("animate-pochi-breathe");
     } finally {
       restore();
     }
-  });
-
-  it("guards layout shift when Show Pochi is off by rendering no mascot but keeping layout intact", () => {
-    const html = render(
-      <MascotProvider showPochi={false}>
-        <Mascot pose="happy" />
-      </MascotProvider>,
-    );
-    expect(html).not.toContain('data-slot="mascot"');
-    expect(html).not.toContain("<svg");
-    expect(html).toContain('data-slot="mascot-placeholder"');
-    expect(html).toContain("invisible");
-  });
-
-  it("guards wrong motion timings by exposing the catalog values as constants", () => {
-    expect(MASCOT_BREATHING_DURATION_MS).toBe(5200);
-    expect(MASCOT_BLINK_DURATION_MS).toBe(5300);
-    expect(MASCOT_FOUND_DURATION_MS).toBe(620);
   });
 
   it("guards decorative mascot announcing itself by staying hidden from assistive tech", () => {

@@ -4,7 +4,6 @@ import {
   SheetClose,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -49,12 +48,12 @@ const ExampleSheet = ({
           </div>
         ))}
       </dl>
-      <SheetFooter>
+      <div className="flex justify-end gap-2">
         <SheetClose asChild>
           <Button variant="ghost">Later</Button>
         </SheetClose>
         <Button>Review 9 emails</Button>
-      </SheetFooter>
+      </div>
     </SheetContent>
   </Sheet>
 );

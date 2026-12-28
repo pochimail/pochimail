@@ -102,11 +102,11 @@ function decodeQuotedPrintableBytes(text: string): Uint8Array {
   return Uint8Array.from(bytes);
 }
 
-export function decodeQuotedPrintable(text: string, charset: string): string {
+function decodeQuotedPrintable(text: string, charset: string): string {
   return decodeBytes(decodeQuotedPrintableBytes(text.replace(/=\n/g, "")), charset);
 }
 
-export function decodeBase64(text: string): Uint8Array {
+function decodeBase64(text: string): Uint8Array {
   return Uint8Array.from(Buffer.from(text.replace(/\s+/g, ""), "base64"));
 }
 
@@ -114,7 +114,7 @@ export function quoteFromLines(body: string): string {
   return body.replace(/^(>*From )/gm, ">$1");
 }
 
-export function unquoteFromLines(body: string): string {
+function unquoteFromLines(body: string): string {
   return body.replace(/^>(>*From )/gm, "$1");
 }
 
@@ -124,7 +124,7 @@ export interface RawMessage {
   readonly size: number;
 }
 
-export function splitMboxRaw(mbox: string): string[] {
+function splitMboxRaw(mbox: string): string[] {
   const messages: string[] = [];
   let current: string[] | null = null;
   const finish = () => {

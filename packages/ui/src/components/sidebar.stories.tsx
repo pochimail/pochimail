@@ -7,11 +7,7 @@ import {
   AccountSwitcherTrigger,
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
-import {
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@pochimail/ui/components/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import {
   Sidebar,
@@ -71,7 +67,6 @@ function Frame({
                   <Icon name="down" className="@min-phone:@max-desktop:hidden" />
                 </AccountSwitcherTrigger>
                 <AccountSwitcherContent>
-                  <DropdownMenuLabel>Account</DropdownMenuLabel>
                   <AccountSwitcherGroup
                     value={account ?? ALL_ACCOUNTS}
                     onValueChange={(next) => setAccount(next === ALL_ACCOUNTS ? null : next)}

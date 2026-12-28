@@ -4,7 +4,7 @@ import type { EvalReport } from "./report.ts";
 
 export const DEFAULT_TOLERANCE = 0.02;
 
-export interface Regression {
+interface Regression {
   readonly group: "category" | "signal" | "suspicious";
   readonly name: string;
   readonly metric: "precision" | "recall";

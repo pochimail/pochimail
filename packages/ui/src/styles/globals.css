@@ -27,7 +27,6 @@
 
 @theme {
   --animate-pochi-breathe: pochi-breathe 5.2s ease-in-out infinite;
-  --animate-pochi-blink: pochi-blink 5.3s infinite;
   --animate-pochi-found: pochi-found 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pochi-glance: pochi-glance 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pochi-nod: pochi-nod 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -36,11 +35,6 @@
   @keyframes pochi-breathe {
     0%, 100% { transform: scale(1, 1); }
     50% { transform: scale(1.012, 1.025); }
-  }
-
-  @keyframes pochi-blink {
-    0%, 93%, 100% { transform: scaleY(1); }
-    96% { transform: scaleY(0.12); }
   }
 
   @keyframes pochi-found {
