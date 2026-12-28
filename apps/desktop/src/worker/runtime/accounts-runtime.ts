@@ -5,6 +5,7 @@ import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { DamagedDatabase, openStorage } from "@pochimail/db/open-storage";
+import { pruneStorage } from "@pochimail/db/prune";
 import { createSqliteAttachmentCatalog } from "@pochimail/db/sqlite-attachment-catalog";
 import { createSqliteDocumentStore } from "@pochimail/db/sqlite-document-store";
 import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
@@ -49,6 +50,7 @@ import { fetchOutlookAddress } from "./outlook-address.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
 
 const LOCAL_WORKSPACE = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));
+const QUEUE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const providerFetch =
   (network: NonNullable<AccountsRuntimeOptions["network"]>): Fetch =>
@@ -95,6 +97,11 @@ export const createAccountsRuntime = (
     return undefined;
   }
   const clock = options.clock ?? { now: () => new Date() };
+  void pruneStorage(storage.value, clock, QUEUE_RETENTION_MS)
+    .then((pruned) => {
+      if (!pruned.ok) throw pruned.error;
+    })
+    .catch(() => options.logger.error("old queue rows not pruned", { code: "storage.failed" }));
   const { uow, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
   const oauthConfigs: Record<Exclude<Account["provider"], "imap">, OAuthProviderConfig> = {
     gmail: options.network?.oauthConfig ?? oauthProviderConfig("google"),
@@ -146,8 +153,6 @@ export const createAccountsRuntime = (
     unsubscribe: oneClick,
     sync: { onSkipped },
   });
-  const gmailFor = (account: Account) => createGmailProvider(oauthAdapterDeps(account));
-  const graphFor = (account: Account) => createGraphProvider(oauthAdapterDeps(account));
   const connectAccount = new ConnectAccount({
     uow,
     secrets: start.secrets,
@@ -162,10 +167,10 @@ export const createAccountsRuntime = (
     ca: options.network?.imapCa,
     onSkipped,
   });
-  const providerFor = (account: Account) => {
-    if (account.provider === "imap") return imap.providerFor(account);
-    return account.provider === "graph" ? graphFor(account) : gmailFor(account);
-  };
+  const gmailFor = (account: Account) => createGmailProvider(oauthAdapterDeps(account));
+  const graphFor = (account: Account) => createGraphProvider(oauthAdapterDeps(account));
+  const adapters = { gmail: gmailFor, graph: graphFor, imap: imap.providerFor };
+  const providerFor = (account: Account) => adapters[account.provider](account);
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
   const settingsStore = createSqliteSettingsStore(storage.value);
