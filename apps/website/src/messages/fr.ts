@@ -68,6 +68,8 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "download.verify": "Vérifier votre téléchargement",
   "download.verifyHow":
     "Dans le dossier du téléchargement, lancez la commande de votre système et comparez le résultat avec le fichier des sommes de contrôle.",
+  "download.hashes": "SHA-256, version {version}",
+  "download.unavailable": "Le téléchargement direct est indisponible pour le moment.",
   "download.releases": "Toutes les versions",
   "download.phone": "Pochimail s’installe sur un ordinateur. Ouvrez cette page depuis le vôtre.",
   "notFound.title": "Cette page n’existe pas",

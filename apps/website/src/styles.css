@@ -122,6 +122,14 @@ html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .with-button {
 html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button {
   display: none;
 }
+.unavailable {
+  width: 100%;
+  text-wrap: balance;
+}
+.unavailable a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .get summary {
   min-height: 24px;
   text-decoration: underline;
@@ -160,6 +168,17 @@ html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button
   white-space: normal;
 }
 .verify code {
+  font-size: var(--text-caption);
+}
+/* as wide as the list, so a hash breaks instead of widening it */
+.hashes {
+  width: 0;
+  min-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hashes dt {
+  padding-top: 4px;
   font-size: var(--text-caption);
 }
 

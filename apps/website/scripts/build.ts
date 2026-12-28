@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
 import { BASE_PATH, PAGES, pageFile, USER_LOCALES } from "../src/site.ts";
+import { latestRelease } from "./release.ts";
 
 const WEBSITE = join(import.meta.dirname, "..");
 /* The installers a release carries are listed once, where they are built. */
@@ -39,11 +40,10 @@ const pruneAssets = (outDir: string): void => {
 
 type Manifest = Record<string, { file: string }>;
 
-export const buildSite = async (outDir: string, released?: boolean): Promise<void> => {
+export const buildSite = async (outDir: string, get: typeof fetch = fetch): Promise<void> => {
   const config = JSON.parse(readFileSync(join(WEBSITE, "site.config.json"), "utf8")) as {
     contactEmail: string;
     lastUpdated: string;
-    released: boolean;
   };
   const manifest = JSON.parse(readFileSync(join(WEBSITE, "..", "..", "package.json"), "utf8")) as {
     repository: { url: string };
@@ -94,6 +94,7 @@ export const buildSite = async (outDir: string, released?: boolean): Promise<voi
   )) as typeof import("../src/render.tsx");
 
   const installers = installerNames();
+  const release = await latestRelease(repositoryUrl, installers, get);
   for (const locale of USER_LOCALES)
     for (const page of PAGES) {
       const file = join(outDir, pageFile(locale, page));
@@ -109,7 +110,7 @@ export const buildSite = async (outDir: string, released?: boolean): Promise<voi
           installers,
           contactEmail: config.contactEmail,
           lastUpdated: config.lastUpdated,
-          released: released ?? config.released,
+          release,
         }),
       );
     }

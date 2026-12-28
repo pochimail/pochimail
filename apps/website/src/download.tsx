@@ -29,10 +29,10 @@ const SYSTEMS = [
 ] as const;
 
 export function Download({ ctx }: { readonly ctx: PageContext }) {
-  const { locale, released, repositoryUrl, installers } = ctx;
+  const { locale, release, repositoryUrl, installers } = ctx;
   const latest = `${repositoryUrl}/releases/latest`;
-  /* A release's files answer "not found" until it is published, so until then every link opens the page. */
-  const hrefOf = (file: string | undefined) => (released ? `${latest}/download/${file}` : latest);
+  /* Without a readable release its files may not exist, so every link opens the page. */
+  const hrefOf = (file: string) => (release ? `${latest}/download/${file}` : latest);
   const nameOf = (file: string, system: string): string => {
     if (file.includes("-mac-arm64")) return t(locale, "download.macArm");
     return file.includes("-mac-x64") ? t(locale, "download.macIntel") : system;
@@ -68,6 +68,11 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
             )),
         ),
       )}
+      {release === undefined && (
+        <p className="unavailable">
+          {t(locale, "download.unavailable")} <a href={latest}>{t(locale, "download.releases")}</a>
+        </p>
+      )}
       <details className="others">
         <summary>
           <span className="with-button">{t(locale, "download.others")}</span>
@@ -89,6 +94,21 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
                   {name}: <code>{verify} Pochimail-*</code>
                 </p>
               ))}
+              {release && (
+                <div className="hashes">
+                  <p>{t(locale, "download.hashes", { version: release.version })}</p>
+                  <dl>
+                    {release.files.map(({ name, sha256 }) => (
+                      <div key={name}>
+                        <dt>{name}</dt>
+                        <dd>
+                          <code>{sha256}</code>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
             </details>
           </li>
           <li>

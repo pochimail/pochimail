@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,13 +9,34 @@ import { buildSite } from "./build.ts";
 import { checkSite } from "./check.ts";
 import { buildRedirects } from "./redirects.ts";
 
+const installers = [
+  ...readFileSync(
+    join(import.meta.dirname, "../../desktop/packaging/release-assets.ts"),
+    "utf8",
+  ).matchAll(/Pochimail-[\w-]+\.(?:dmg|exe|AppImage|deb|rpm)/g),
+].map(([name]) => name);
+const hashOf = (name: string) => createHash("sha256").update(name).digest("hex");
+const asked: string[] = [];
+/* GitHub as the build sees it: "latest" redirects to the newest published release's file. */
+const github = async (input: string | URL | Request) => {
+  asked.push(String(input));
+  return String(input).includes("/releases/latest/")
+    ? new Response(null, {
+        status: 302,
+        headers: {
+          location: "https://github.com/pochimail/pochimail/releases/download/v9.8.7/SHA256SUMS",
+        },
+      })
+    : new Response(installers.map((name) => `${hashOf(name)}  ${name}\n`).join(""));
+};
+
 let dist = "";
 let releasedDist = "";
 beforeAll(async () => {
   dist = mkdtempSync(join(tmpdir(), "pochimail-website-"));
   releasedDist = mkdtempSync(join(tmpdir(), "pochimail-website-released-"));
-  await buildSite(dist, false);
-  await buildSite(releasedDist, true);
+  await buildSite(dist, async () => new Response("", { status: 404 }));
+  await buildSite(releasedDist, github);
 }, 120_000);
 afterAll(() => {
   rmSync(dist, { recursive: true, force: true });
@@ -181,28 +203,46 @@ describe("website", () => {
     }
   });
 
-  // Guards: a download link that answers "not found" before a release exists, or stops short of the file once it does.
-  it("opens the releases page until a release is out, then links every installer and the checksums", () => {
-    const assets = readFileSync(
-      join(import.meta.dirname, "../../desktop/packaging/release-assets.ts"),
-      "utf8",
-    );
-    const installers = assets.match(/Pochimail-[\w-]+\.(?:dmg|exe|AppImage|deb|rpm)/g) ?? [];
-    expect(installers).toHaveLength(6);
+  // Guards: a download link that answers "not found", or no explanation, when the release can't be read.
+  it("opens the releases page and says so when there is no release to read", () => {
     for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
-      const early = readFileSync(page(home), "utf8").matchAll(/href="([^"]*\/releases[^"]*)"/g);
-      expect(
-        [...early].map((link) => link[1]),
-        home,
-      ).toEqual([
-        ...Array(12).fill("https://github.com/pochimail/pochimail/releases/latest"),
+      const html = readFileSync(page(home), "utf8");
+      const links = [...html.matchAll(/href="([^"]*\/releases[^"]*)"/g)].map((link) => link[1]);
+      expect(links, home).toEqual([
+        ...Array(13).fill("https://github.com/pochimail/pochimail/releases/latest"),
         "https://github.com/pochimail/pochimail/releases",
       ]);
-      const released = readFileSync(join(releasedDist, home), "utf8");
-      for (const file of [...installers, "SHA256SUMS"])
-        expect(released, `${home} ${file}`).toContain(`/releases/latest/download/${file}"`);
+      expect(html, home).toContain('class="unavailable"');
+      expect(html, home).not.toContain("<dl>");
+    }
+  });
+
+  // Guards: a draft or a prerelease being offered: only GitHub's "latest" address, which skips both, may be asked or linked.
+  it("asks for and links only the latest published release", () => {
+    expect(installers).toHaveLength(6);
+    const latest = "https://github.com/pochimail/pochimail/releases/latest/download/";
+    expect(asked[0]).toBe(`${latest}SHA256SUMS`);
+    for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
+      const html = readFileSync(join(releasedDist, home), "utf8");
+      const links = [...html.matchAll(/href="([^"]*\/releases\/[^"]*)"/g)].map((link) => link[1]);
+      expect(new Set(links), home).toEqual(
+        new Set([...installers, "SHA256SUMS"].map((file) => `${latest}${file}`)),
+      );
+      expect(html, home).not.toContain('class="unavailable"');
     }
     expect(checkSite(releasedDist)).toEqual([]);
+  });
+
+  // Guards: a checksum on the page that differs from the release's file, or sits beside another file's name.
+  it("shows each installer's checksum from the release, without JavaScript", () => {
+    for (const home of ["index.html", "fr/index.html", "ja/index.html"]) {
+      const html = readFileSync(join(releasedDist, home), "utf8");
+      for (const name of installers)
+        expect(html, `${home} ${name}`).toContain(
+          `<dt>${name}</dt><dd><code>${hashOf(name)}</code></dd>`,
+        );
+      expect(html, home).toContain("9.8.7");
+    }
   });
 
   // Guards: a language picked in the switcher being undone by the redirect to the browser's language, or no redirect at all.
