@@ -7,11 +7,7 @@ import {
   AccountSwitcherTrigger,
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
-import {
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@pochimail/ui/components/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -40,7 +36,6 @@ function Demo({
           <Icon name="down" />
         </AccountSwitcherTrigger>
         <AccountSwitcherContent>
-          <DropdownMenuLabel>{copy.menu}</DropdownMenuLabel>
           <AccountSwitcherGroup value={value} onValueChange={setValue}>
             <AccountSwitcherItem value={ALL_ACCOUNTS}>{copy.all}</AccountSwitcherItem>
             {accounts.map((a) => (

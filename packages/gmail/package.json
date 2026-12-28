@@ -5,13 +5,6 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    "./api": "./src/api.ts",
-    "./attachments": "./src/attachments.ts",
-    "./client": "./src/client.ts",
-    "./commands": "./src/commands.ts",
-    "./cursor": "./src/cursor.ts",
-    "./display-fields": "./src/display-fields.ts",
-    "./mapping": "./src/mapping.ts",
     "./provider": "./src/provider.ts",
     "./sync": "./src/sync.ts"
   },

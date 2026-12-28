@@ -91,19 +91,6 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sheet-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 @min-phone:flex-row @min-phone:justify-end",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {
   return (
     <SheetPrimitive.Title
@@ -133,7 +120,6 @@ export {
   SheetContent,
   type SheetContentProps,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetOverlay,
   SheetTitle,

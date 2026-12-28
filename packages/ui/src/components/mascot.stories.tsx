@@ -1,6 +1,6 @@
 import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mascot, MascotProvider } from "./mascot";
+import { Mascot } from "./mascot";
 import { darkDecorator } from "./story-utils";
 
 const meta = {
@@ -39,19 +39,6 @@ export const AnimationsOff: Story = {
       <MotionProvider animations={false}>
         <Story />
       </MotionProvider>
-    ),
-  ],
-};
-
-export const ShowPochiOff: Story = {
-  decorators: [
-    (Story) => (
-      <MascotProvider showPochi={false}>
-        <div className="flex items-center gap-2 border border-dashed border-border p-2">
-          <Story />
-          <span className="text-ui text-muted-foreground">Layout space remains.</span>
-        </div>
-      </MascotProvider>
     ),
   ],
 };

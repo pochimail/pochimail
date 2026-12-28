@@ -4,7 +4,6 @@ import {
   SheetClose,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -33,12 +32,10 @@ function Harness() {
             <SheetTitle>Title</SheetTitle>
             <SheetDescription>Sentence</SheetDescription>
           </SheetHeader>
-          <SheetFooter>
-            <SheetClose asChild>
-              <Button variant="ghost">Later</Button>
-            </SheetClose>
-            <Button>Review</Button>
-          </SheetFooter>
+          <SheetClose asChild>
+            <Button variant="ghost">Later</Button>
+          </SheetClose>
+          <Button>Review</Button>
         </SheetContent>
       </Sheet>
     </>

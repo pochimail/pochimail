@@ -1,12 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@pochimail/ui/components/dropdown-menu";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -21,13 +18,8 @@ const meta = {
         <Button variant="secondary">Account</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">
-        <DropdownMenuLabel>Mock account</DropdownMenuLabel>
+        <DropdownMenuItem>Settings</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
-          Settings
-          <DropdownMenuShortcut>⌘,</DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuCheckboxItem checked>Show Pochi</DropdownMenuCheckboxItem>
         <DropdownMenuItem disabled>Teams · Soon</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

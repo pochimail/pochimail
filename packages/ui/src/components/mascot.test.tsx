@@ -3,7 +3,7 @@ import { MOTION } from "@pochimail/ui/lib/motion";
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mascotBehaviorContract } from "../test-support/mascot-contract";
-import { Mascot, MascotProvider } from "./mascot";
+import { Mascot } from "./mascot";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -74,7 +74,6 @@ describe("Mascot public behavior", () => {
       </MotionProvider>,
     );
     expect(html).not.toContain("animate-pochi-found");
-    expect(html).not.toContain("animate-pochi-blink");
   });
 
   it("guards a mascot that moves, or stops breathing, under the real prefers-reduced-motion media query", () => {
@@ -91,7 +90,7 @@ describe("Mascot public behavior", () => {
     })) as typeof window.matchMedia;
     try {
       const html = renderMarkup(<Mascot pose="idle" />);
-      expect(html).not.toMatch(/animate-pochi-(blink|found)/);
+      expect(html).not.toMatch(/animate-pochi-found/);
       expect(html).toContain("animate-pochi-breathe");
       expect(html).toContain('data-animated="false"');
       expect(html).not.toMatch(/data-idle=|animate-pochi-(glance|nod|tilt)/);
@@ -146,32 +145,18 @@ describe("Mascot idle flourishes", () => {
     expect(container.innerHTML).toContain(`animate-pochi-${pose}`);
   });
 
-  it("guards no idle timers when Animations are off or Pochi is hidden", () => {
-    // Guards: a hidden or motionless Pochi still animating in the background.
+  it("guards no idle timers when Animations are off", () => {
+    // Guards: a motionless Pochi still animating in the background.
     vi.useFakeTimers();
-    const off = render(
+    const { container } = render(
       <MotionProvider animations={false}>
         <Mascot />
-      </MotionProvider>,
-    );
-    const hiddenLocal = render(
-      <MotionProvider animations>
-        <Mascot show={false} />
-      </MotionProvider>,
-    );
-    const hiddenSetting = render(
-      <MotionProvider animations>
-        <MascotProvider showPochi={false}>
-          <Mascot />
-        </MascotProvider>
       </MotionProvider>,
     );
     act(() => {
       vi.advanceTimersByTime(MOTION.mascotIdleMaxGapMs * 10);
     });
-    for (const html of [off, hiddenLocal, hiddenSetting].map((r) => r.container.innerHTML)) {
-      expect(html).not.toContain("data-idle=");
-      expect(html).not.toMatch(/animate-pochi-(glance|nod|tilt)/);
-    }
+    expect(container.innerHTML).not.toContain("data-idle=");
+    expect(container.innerHTML).not.toMatch(/animate-pochi-(glance|nod|tilt)/);
   });
 });
