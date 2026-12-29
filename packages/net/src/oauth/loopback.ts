@@ -9,6 +9,15 @@ const CALLBACK_PATH = "/callback";
 export const SIGN_IN_TIMEOUT_MS = 5 * 60_000;
 const CLOSE_GRACE_MS = 250;
 
+const OAUTH_ERROR = /^[a-z_]{1,40}$/;
+const AADSTS = /\bAADSTS\d{4,7}\b/;
+
+/** Only these two shapes leave the callback: the rest of the query may name the person. */
+const providerCodeOf = (error: string, description: string): string =>
+  [OAUTH_ERROR.test(error) ? error : "unrecognised", AADSTS.exec(description)?.[0]]
+    .filter(Boolean)
+    .join(" ");
+
 type LoopbackFailure = SignInCancelled | InvalidCallback;
 
 interface WaitForCodeOptions {
@@ -149,7 +158,9 @@ export const openLoopbackReceiver = async (): AsyncResult<LoopbackReceiver, Prov
               finish(err(new SignInCancelled()));
             } else {
               reply(response, 400, "failed");
-              finish(err(new InvalidCallback("provider-error")));
+              const description = url.searchParams.get("error_description") ?? "";
+              const providerCode = providerCodeOf(failure, description);
+              finish(err(new InvalidCallback("provider-error", providerCode)));
             }
             return;
           }

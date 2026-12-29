@@ -61,8 +61,6 @@ type ImapOutcome = OutputOf<"accounts.connectImap">;
 
 const failureOf = (error: SignInError): SignInFailure => {
   if (error instanceof SignInCancelled) return { status: "cancelled" };
-  if (error instanceof InvalidCallback && error.reason === "provider-error")
-    return { status: "cancelled" };
   if (error instanceof MissingClientConfig) return { status: "failed", reason: "not-configured" };
   if (error instanceof ProviderFailed || error instanceof InvalidCallback)
     return { status: "failed", reason: "provider-failed" };
@@ -111,6 +109,12 @@ export const createAccountProcedures = (
   | "accounts.cancelConnect"
   | "scan.start"
 > => {
+  const signInFailed = (error: SignInError): SignInFailure => {
+    // The logger redacts long unbroken words, so the code is written as words.
+    if (error instanceof InvalidCallback && error.providerCode !== undefined)
+      deps.logger.error(`sign-in refused by provider (${error.providerCode.replaceAll("_", " ")})`);
+    return failureOf(error);
+  };
   const list = new ListAccounts({ uow: deps.uow });
   const accounts = async () => {
     const listed = await list.execute(deps.workspaceId);
@@ -188,7 +192,7 @@ export const createAccountProcedures = (
     "accounts.connect": ({ provider }): Promise<ConnectOutcome> =>
       whileWaiting(undefined, async (signal) => {
         const grant = await deps.signIn(PROVIDER_KINDS[provider], signal);
-        if (!grant.ok) return failureOf(grant.error);
+        if (!grant.ok) return signInFailed(grant.error);
         if (grant.value.address === undefined) {
           await revokeGrant(grant.value);
           return { status: "failed", reason: "no-address" };
@@ -251,7 +255,7 @@ export const createAccountProcedures = (
         const account = await accountToReconnect(accountId);
         if ("status" in account) return account;
         const grant = await deps.signIn(account.provider, signal);
-        if (!grant.ok) return failureOf(grant.error);
+        if (!grant.ok) return signInFailed(grant.error);
         const { refreshToken, scopes, accountProvider } = grant.value;
         const refused = refusal(account, grant.value);
         if (refused !== undefined) return discard(grant.value, account.id, refused);

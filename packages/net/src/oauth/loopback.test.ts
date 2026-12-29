@@ -102,6 +102,20 @@ it("a provider refusal that is not a user cancel is rejected, not treated as suc
   await receiver.close();
 });
 
+it("keeps only the error code and AADSTS number of a refusal (guards a log line naming the person)", async () => {
+  const receiver = await open();
+  const waiting = receiver.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });
+  const description = encodeURIComponent("AADSTS50020: User person@example.test does not exist");
+  await fetch(
+    `${receiver.redirectUri}?state=s&error=invalid_request&error_description=${description}`,
+  );
+  const result = await waiting;
+  expect(!result.ok && (result.error as InvalidCallback).providerCode).toBe(
+    "invalid_request AADSTS50020",
+  );
+  await receiver.close();
+});
+
 it("access_denied is a cancel, a missing code is invalid, and an already-aborted signal cancels at once (guards a consent screen answered with nothing)", async () => {
   const denied = await open();
   const waitingDenied = denied.waitForCode({ state: "s", signal: live(), timeoutMs: 5000 });

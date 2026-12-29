@@ -30,6 +30,7 @@ const setup = async (options: {
   address?: string;
   env?: Record<string, string>;
   deny?: boolean;
+  refuse?: string;
   failScan?: boolean;
   hang?: boolean;
   failBrowser?: boolean;
@@ -60,6 +61,15 @@ const setup = async (options: {
       opened.push(url);
       if (options.failBrowser) throw new Error("browser unavailable");
       if (options.hang) return;
+      if (options.refuse !== undefined) {
+        const asked = new URL(url).searchParams;
+        const back = new URL(asked.get("redirect_uri") ?? "");
+        back.searchParams.set("state", asked.get("state") ?? "");
+        back.searchParams.set("error", options.refuse);
+        back.searchParams.set("error_description", "AADSTS50076: person@example.test");
+        void fetch(back).catch(() => undefined);
+        return;
+      }
       const consent = await fetch(url, { redirect: "manual" });
       const location = consent.headers.get("location");
       if (location !== null) void fetch(location).catch(() => undefined);
@@ -197,6 +207,17 @@ describe("accounts.connect", () => {
     );
     expect(await client.call("accounts.list")).toHaveLength(1);
     expect(logged).toEqual(["scan could not start (Error)"]);
+    close();
+  });
+
+  it("answers failed, not cancelled, when the provider refuses, and logs only its code", async () => {
+    const logged: string[] = [];
+    const { client, close } = await setup({ refuse: "interaction_required", logged });
+    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+      status: "failed",
+      reason: "provider-failed",
+    });
+    expect(logged).toEqual(["sign-in refused by provider (interaction required AADSTS50076)"]);
     close();
   });
 
