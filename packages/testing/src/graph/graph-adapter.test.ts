@@ -2,7 +2,7 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { AuthExpired, Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
-import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { SubjectMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
@@ -98,14 +98,14 @@ describe("Graph adapter", () => {
     expect((await drain(h, first.nextCursor)).ids).toEqual([]);
   });
 
-  // Guards: a subject or body asked of Graph, ids that change on a move, or a token sent off Graph.
+  // Guards: a body asked of Graph, ids that change on a move, or a token sent off Graph.
   it("asks only for the stored fields, with immutable ids, and follows only Graph links", async () => {
     const h = createGraphHarness();
     h.deliver(makeIncomingMessage(1, { hasListUnsubscribe: true }));
     const batch = unwrap(await h.provider.sync(null, live()));
     expect(batch.messages[0]?.hasOneClickUnsubscribe).toBe(true);
     for (const { url, prefer } of h.server.requests()) {
-      expect(url.searchParams.get("$select")).not.toMatch(/body|subject/i);
+      expect(url.searchParams.get("$select")).not.toMatch(/body/i);
       expect(prefer).toContain('IdType="ImmutableId"');
     }
     const forged = {
@@ -239,5 +239,24 @@ describe("Graph adapter", () => {
     });
     const result = await h.provider.sync(null, live());
     expect(!result.ok && result.error).toBeInstanceOf(Offline);
+  });
+
+  // Guards: old account mail never found, or a search that stops after the first word or page.
+  it("searches each word in turn, following pages", async () => {
+    const h = createGraphHarness();
+    for (let n = 1; n <= 45; n++) h.deliver(makeIncomingMessage(n, { subject: `Order ${n}` }));
+    h.deliver(makeIncomingMessage(46, { subject: "Password reset" }));
+    h.deliver(makeIncomingMessage(47, { subject: "Lunch" }));
+    const subjects: string[] = [];
+    let page: string | null = null;
+    do {
+      const found: SubjectMatches = unwrap(
+        await h.provider.searchSubjects(["order", "password"], page, live()),
+      );
+      subjects.push(...found.messages.map((m) => m.subject));
+      page = found.next;
+    } while (page !== null);
+    expect(new Set(subjects).size).toBe(46);
+    expect(subjects).not.toContain("Lunch");
   });
 });

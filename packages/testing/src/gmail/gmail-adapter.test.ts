@@ -121,8 +121,8 @@ describe("Gmail adapter", () => {
     expect(unwrap(await h.provider.sync(null, live())).messages).toHaveLength(1);
   });
 
-  // Guards: privacy at the wire: a sync that asks Gmail for a subject, snippet or body.
-  it("no sync request asks for a subject, snippet or body", async () => {
+  // Guards: privacy at the wire: a sync that asks Gmail for a snippet or body.
+  it("no sync request asks for a snippet or body", async () => {
     const h = createGmailHarness({ pageSize: 2 });
     h.deliver(...seed(3));
     const first = await drain(h.provider, null);
@@ -136,12 +136,13 @@ describe("Gmail adapter", () => {
         "From",
         "List-Unsubscribe",
         "List-Unsubscribe-Post",
+        "Subject",
         "To",
       ]);
-      expect(r.query.get("fields")).not.toMatch(/snippet|body|subject/i);
+      expect(r.query.get("fields")).not.toMatch(/snippet|body/i);
     }
     const synced = unwrap(await h.provider.sync(null, live())).messages;
-    expect(synced.every((m) => m.subject === "" && m.snippet === "")).toBe(true);
+    expect(synced.every((m) => m.subject !== "" && m.snippet === "")).toBe(true);
   });
 
   // Guards: an archive that cannot be undone, or a trash that cannot be restored.
@@ -313,5 +314,21 @@ describe("Gmail adapter", () => {
     const h = createGmailHarness();
     h.server.failNext(500);
     expect((await h.provider.listAttachments(["msg-1"], live())).ok).toBe(false);
+  });
+
+  // Guards: old account mail never found, or the whole mailbox read to find it.
+  it("searches subjects and reads only the matches, page by page", async () => {
+    const h = createGmailHarness();
+    h.deliver(
+      ...[1, 2, 3].map((n) =>
+        makeIncomingMessage(n, { subject: n === 2 ? "Lunch" : `Order ${n}` }),
+      ),
+    );
+    const found = unwrap(await h.provider.searchSubjects(["order", "password"], null, live()));
+    expect(found.messages.map((m) => m.subject).sort()).toEqual(["Order 1", "Order 3"]);
+    expect(found.next).toBeNull();
+    const [list, ...gets] = h.server.requests();
+    expect(list?.query.get("q")).toBe('{subject:"order" subject:"password"}');
+    expect(gets).toHaveLength(2);
   });
 });

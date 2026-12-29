@@ -161,9 +161,7 @@ export const syncChecks: readonly Check<SyncHarness>[] = [
       const stop = new AbortController();
       let calls = 0;
       const interrupting: MailProvider = {
-        capabilities: h.provider.capabilities,
-        applyCommands: (c, s) => h.provider.applyCommands(c, s),
-        fetchBody: (id, s) => h.provider.fetchBody(id, s),
+        ...h.provider,
         sync: async (cursor, signal) => {
           calls += 1;
           const batch = await h.provider.sync(cursor, signal);

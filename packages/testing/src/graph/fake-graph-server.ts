@@ -136,6 +136,22 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     });
   };
 
+  // Only the query the adapter sends: one quoted `subject:word`.
+  const search = (url: URL): FetchResponse => {
+    const term = /^"subject:(.*)"$/.exec(url.searchParams.get("$search") ?? "")?.[1] ?? "";
+    const found = [...messages.values()].filter((s) =>
+      s.message.subject.toLowerCase().includes(term),
+    );
+    const start = Number(url.searchParams.get("$skiptoken") ?? 0);
+    const end = start + Number(url.searchParams.get("$top") ?? 10);
+    const next = new URL(`${ROOT}${url.pathname}${url.search}`);
+    next.searchParams.set("$skiptoken", String(end));
+    return reply(200, {
+      value: found.slice(start, end).map((s) => ({ id: s.message.id })),
+      ...(end < found.length ? { "@odata.nextLink": next.toString() } : {}),
+    });
+  };
+
   const move = (id: string, folder: string) => {
     const s = stored(id);
     removed.push({ folder: s.folder, id, seq: ++seq });
@@ -155,6 +171,7 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     if (path === "")
       return reply(200, { mail: "Owner@Example.com", userPrincipalName: "owner@example.com" });
     if (path === "/mailFolders") return listFolders(null, url);
+    if (path === "/messages") return search(url);
     const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages\/delta)?$/.exec(path);
     if (one !== null) {
       const key = decodeURIComponent(one[1] ?? "");

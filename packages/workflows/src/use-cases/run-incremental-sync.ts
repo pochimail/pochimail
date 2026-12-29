@@ -18,6 +18,7 @@ import type { DomainEvent, DomainEventOf, DomainEventType } from "../events.ts";
 import { flagSuspicious } from "../flag-suspicious.ts";
 import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
+import { readAccountEvent } from "../read-account-event.ts";
 
 const DEFAULT_CURSOR_SCOPE = "inbox";
 const DEFAULT_RATE_LIMIT_DELAY_MS = 60_000;
@@ -139,7 +140,10 @@ export class RunIncrementalSync {
       }
 
       const { messages, nextCursor, hasMore } = batch.value;
-      const keep = messages.flatMap((m) => sanitizeIncoming(m, request)).map(flagSuspicious);
+      const keep = messages
+        .map(readAccountEvent)
+        .flatMap((m) => sanitizeIncoming(m, request))
+        .map(flagSuspicious);
       const key = `${accountId}:${scope}:${position}`;
       const committed = await uow.run(async (tx) => {
         const rows = await tx.repositories.messages.upsertMany(keep);

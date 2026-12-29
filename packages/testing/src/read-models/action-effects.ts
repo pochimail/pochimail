@@ -1,6 +1,6 @@
 import { type ActionLog, actionLogSchema } from "@pochimail/actions/model/action";
 import { DEFAULT_EMAIL_TYPE } from "@pochimail/classification/model/email-type";
-import { StorageError } from "@pochimail/kernel/errors";
+import { NotFound, StorageError } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { IncomingMessage, Message } from "@pochimail/mailbox/model/message";
@@ -59,6 +59,34 @@ export function upsertMessages(data: Data, messages: readonly IncomingMessage[])
     }
     data.messages.set(k, stored);
   }
+}
+
+/** The writes that change stored messages one column at a time. */
+export function messageWrites(
+  data: () => Data,
+  fail: () => StorageError | null,
+): Pick<WriteRepositories["messages"], "setCategory" | "setTopics" | "markAccountEvents"> {
+  const patch = async (ws: string, id: string, change: Partial<Message>) => {
+    const failure = fail();
+    if (failure) return err(failure);
+    const existing = data().messages.get(key(ws, id));
+    if (!existing) return err(new NotFound("Message"));
+    data().messages.set(key(ws, id), { ...existing, ...change });
+    return ok(undefined);
+  };
+  return {
+    setCategory: (ws, id, category) => patch(ws, id, { category }),
+    setTopics: (ws, id, topicIds) => patch(ws, id, { topicIds: [...topicIds] }),
+    markAccountEvents: async (ws, accountId, found) => {
+      for (const { id, accountEvent } of found) {
+        if (accountEvent === undefined) continue;
+        if (data().messages.get(key(ws, id))?.accountId !== accountId) continue;
+        const marked = await patch(ws, id, { accountEvent });
+        if (!marked.ok) return marked;
+      }
+      return ok(undefined);
+    },
+  };
 }
 
 export const actionLogWrites = (

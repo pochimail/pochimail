@@ -2,7 +2,7 @@ import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { decodeCursor, encodeCursor, type ImapMark } from "./cursor.ts";
 import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
@@ -13,6 +13,7 @@ export interface ImapSyncOptions {
 }
 
 const DEFAULT_PAGE_SIZE = 500;
+const SEARCH_PAGE_SIZE = 200;
 
 /** The UIDs that appeared or changed since `since`, or every UID on a first walk. */
 async function changedUids(
@@ -28,6 +29,58 @@ async function changedUids(
   const found = await search({ uid: `${since.uidNext}:*` });
   // `n:*` always matches the last message, even below n.
   return found === false ? false : found.filter((uid) => uid >= since.uidNext);
+}
+
+async function read(
+  connection: ImapConnection,
+  uids: number[],
+  identity: Identity,
+  options: ImapSyncOptions,
+): Promise<IncomingMessage[]> {
+  if (uids.length === 0) return [];
+  const fetched = await connection.fetchAll(
+    uids,
+    {
+      uid: true,
+      flags: true,
+      internalDate: true,
+      size: true,
+      envelope: true,
+      headers: SYNC_HEADERS,
+    },
+    { uid: true },
+  );
+  const messages: IncomingMessage[] = [];
+  for (const raw of fetched.sort((a, b) => b.uid - a.uid)) {
+    const message = toIncoming(raw, identity);
+    if (message) messages.push(message);
+  }
+  if (messages.length < fetched.length) options.onSkipped?.(fetched.length - messages.length);
+  return messages;
+}
+
+/** One page of the INBOX mail whose subject holds a word, newest first; `below` is the last UID read. */
+export async function searchPage(
+  connection: ImapConnection,
+  terms: readonly string[],
+  below: string | null,
+  identity: Identity,
+  options: ImapSyncOptions,
+): Promise<Result<SubjectMatches, MailProviderError>> {
+  const inbox = await connection.mailboxOpen("INBOX", { readOnly: true });
+  if (inbox.exists === 0) return ok({ messages: [], next: null });
+  const found = await connection.search(
+    { or: terms.map((subject) => ({ subject })) },
+    { uid: true },
+  );
+  if (!found) return err(new ProviderFailed("The mail server refused the search"));
+  const limit = below === null ? Number.POSITIVE_INFINITY : Number(below);
+  const left = found.filter((uid) => uid < limit).sort((a, b) => a - b);
+  const page = left.slice(-SEARCH_PAGE_SIZE);
+  return ok({
+    messages: await read(connection, page, identity, options),
+    next: page.length < left.length ? String(page[0]) : null,
+  });
 }
 
 /** One page of the walk through INBOX, newest first. */
@@ -55,28 +108,7 @@ export async function syncPage(
   const page = left.slice(-(options.pageSize ?? DEFAULT_PAGE_SIZE));
   const hasMore = page.length < left.length;
 
-  const fetched =
-    page.length === 0
-      ? []
-      : await connection.fetchAll(
-          page,
-          {
-            uid: true,
-            flags: true,
-            internalDate: true,
-            size: true,
-            envelope: true,
-            headers: SYNC_HEADERS,
-          },
-          { uid: true },
-        );
-  const messages: IncomingMessage[] = [];
-  for (const raw of fetched.sort((a, b) => b.uid - a.uid)) {
-    const message = toIncoming(raw, identity);
-    if (message) messages.push(message);
-  }
-  if (messages.length < fetched.length) options.onSkipped?.(fetched.length - messages.length);
-
+  const messages = await read(connection, page, identity, options);
   return ok({
     messages,
     nextCursor: encodeCursor(

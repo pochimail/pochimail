@@ -49,14 +49,26 @@ describe("IMAP sync", () => {
     expect(messages[0]).toMatchObject({
       from: "sender@example.com",
       to: ["owner@example.com"],
-      subject: "",
+      subject: makeIncomingMessage(6).subject,
       snippet: "",
       hasListUnsubscribe: true,
       hasOneClickUnsubscribe: true,
       opened: false,
     });
-    const fetched = server.commands.filter((c) => c.startsWith("UIDFETCH"));
+    const fetched = server.commands.filter((c) => c.startsWith("UID FETCH"));
     expect(fetched.join()).not.toMatch(/TEXT|BODY\.PEEK\[\]|BODYSTRUCTURE/);
+  });
+
+  it("searches subjects and fetches only the matches", async () => {
+    // Guards: old account mail never found, or the whole mailbox fetched to find it.
+    const { server, provider } = await filled();
+    server.add(makeIncomingMessage(11, { subject: "Your order" }));
+    server.add(makeIncomingMessage(12, { subject: "Lunch" }));
+    server.add(makeIncomingMessage(13, { subject: "Password reset" }));
+    const found = unwrap(await provider.searchSubjects(["order", "password"], null, live()));
+    expect(found.messages.map((m) => m.subject)).toEqual(["Password reset", "Your order"]);
+    expect(found.next).toBeNull();
+    expect(server.commands.filter((c) => c.startsWith("UID FETCH"))).toHaveLength(1);
   });
 
   it("ends in the same state after a UIDVALIDITY change", async () => {

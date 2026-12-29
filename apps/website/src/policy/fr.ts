@@ -81,9 +81,12 @@ export const policyFr: Policy = [
       { p: "Pochimail conserve ce qu’elle a trouvé et ce qu’elle a fait, pas votre courrier :" },
       {
         ul: [
-          "**Conservé :** les identifiants de messages et de fils du fournisseur, la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
+          "**Conservé :** les identifiants de messages et de fils du fournisseur, la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), le type d’un e-mail de compte quand c’en est un, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
           "**Jamais conservé :** objets, extraits, texte des messages, noms et adresses en clair, noms de pièces jointes, liens de désabonnement.",
         ],
+      },
+      {
+        p: "Pochimail lit l’objet des e-mails sur votre ordinateur pour reconnaître les e-mails de compte : compte créé, adresse à vérifier, mot de passe réinitialisé, nouvelle connexion, commande, abonnement commencé, compte fermé. Elle ne garde que ce type, jamais l’objet. Pour le courrier déjà présent, elle demande une fois à Gmail les messages dont l’objet contient de tels mots.",
       },
       {
         p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de Gmail à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",

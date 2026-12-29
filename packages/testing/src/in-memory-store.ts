@@ -1,10 +1,9 @@
 import { type ActionLog, unresolvedPending } from "@pochimail/actions/model/action";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled, NotFound, StorageError } from "@pochimail/kernel/errors";
-import type { MessageId, WorkspaceId } from "@pochimail/kernel/ids";
+import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
-import type { Message } from "@pochimail/mailbox/model/message";
 import type { OutboxEntry, OutboxRecord, OutboxStore } from "@pochimail/pipeline/outbox";
 import { eventSinkOver } from "@pochimail/pipeline/outbox-event-sink";
 import {
@@ -17,7 +16,7 @@ import {
   paginate,
   removeAccount,
 } from "./in-memory-store-data.ts";
-import { actionLogWrites, upsertMessages } from "./read-models/action-effects.ts";
+import { actionLogWrites, messageWrites, upsertMessages } from "./read-models/action-effects.ts";
 import { actionLogReads } from "./read-models/action-log-reads.ts";
 import { categoryReads } from "./read-models/category-reads.ts";
 import { cleanupReads, cleanupWrites } from "./read-models/cleanup-stores.ts";
@@ -164,14 +163,6 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
       map().set(k, copy(value));
       return Promise.resolve(ok(undefined));
     };
-    const patchMessage = async (ws: WorkspaceId, id: MessageId, change: Partial<Message>) => {
-      const failure = fail();
-      if (failure) return err(failure);
-      const existing = data().messages.get(key(ws, id));
-      if (!existing) return err(new NotFound("Message"));
-      data().messages.set(key(ws, id), { ...existing, ...change });
-      return ok(undefined);
-    };
     return {
       accounts: {
         ...r.accounts,
@@ -191,8 +182,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
           upsertMessages(data(), messages);
           return ok(undefined);
         },
-        setCategory: (ws, id, category) => patchMessage(ws, id, { category }),
-        setTopics: (ws, id, topicIds) => patchMessage(ws, id, { topicIds: [...topicIds] }),
+        ...messageWrites(data, fail),
       },
       derived: {
         ...r.derived,

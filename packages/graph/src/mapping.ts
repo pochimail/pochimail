@@ -29,7 +29,7 @@ export function toIncoming(message: GraphMessage, identity: Identity): IncomingM
     to: message.toRecipients
       .map((r) => r.emailAddress?.address?.toLowerCase())
       .filter((a) => emailAddressSchema.safeParse(a).success),
-    subject: "",
+    subject: message.subject ?? "",
     snippet: "",
     receivedAt: new Date(receivedMs).toISOString(),
     hasListUnsubscribe: unsubscribe !== undefined,

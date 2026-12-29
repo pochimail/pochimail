@@ -18,6 +18,11 @@ export const folderListSchema = z.object({
   "@odata.nextLink": z.string().optional(),
 });
 
+export const searchSchema = z.object({
+  value: z.array(z.object({ id: z.string() })),
+  "@odata.nextLink": z.string().optional(),
+});
+
 export const deltaSchema = z.object({
   value: z.array(z.object({ id: z.string(), "@removed": z.object({}).optional() })),
   "@odata.nextLink": z.string().optional(),
@@ -34,6 +39,7 @@ export const messageSchema = z.object({
   receivedDateTime: z.string(),
   isRead: z.boolean(),
   hasAttachments: z.boolean().optional(),
+  subject: z.string().nullish(),
   from: recipientSchema.nullish(),
   toRecipients: z.array(recipientSchema).default([]),
   internetMessageHeaders: z.array(z.object({ name: z.string(), value: z.string() })).default([]),

@@ -9,6 +9,7 @@ import {
   workspaceIdSchema,
 } from "@pochimail/kernel/schemas";
 import { z } from "zod";
+import { accountEventKindSchema } from "../policies/account-event.ts";
 
 export const incomingMessageSchema = z.object({
   schemaVersion,
@@ -20,6 +21,7 @@ export const incomingMessageSchema = z.object({
   to: z.array(emailAddressSchema),
   subject: z.string(),
   snippet: z.string(),
+  accountEvent: accountEventKindSchema.optional(),
   receivedAt: timestampSchema,
   hasListUnsubscribe: z.boolean(),
   hasOneClickUnsubscribe: z.boolean().optional(),
