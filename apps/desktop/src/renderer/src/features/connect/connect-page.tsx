@@ -51,7 +51,10 @@ export function ConnectPage() {
                 {t("connect.cancel")}
               </Button>
             ) : (
-              <ConnectChoices failed={problem !== undefined} onStart={connect.start} />
+              <ConnectChoices
+                retry={problem === undefined ? undefined : connect.provider}
+                onStart={connect.start}
+              />
             )}
           </div>
           {state?.sessionSignIn ? (

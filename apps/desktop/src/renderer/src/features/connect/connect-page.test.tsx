@@ -125,16 +125,15 @@ describe("Connect screen", () => {
     expect(screen.queryByText("Outlook")).toBeNull();
   });
 
-  // Guards: a list that the keyboard cannot reach or leave, or that lets Outlook be chosen.
-  it("opens the list by keyboard, with Gmail ticked and Outlook off, and Escape closes it", async () => {
+  // Guards: a list that the keyboard cannot reach or leave, or that lets Outlook be chosen where it is not set up.
+  it("opens the list by keyboard, with Outlook off and marked Later, and Escape closes it", async () => {
     const h = harness([]);
     const arrow = await screen.findByRole("button", { name: "Choose provider" });
     arrow.focus();
     await userEvent.keyboard("{Enter}");
-    const [first, second, ...rest] = await screen.findAllByRole("menuitemradio");
+    const [first, second, ...rest] = await screen.findAllByRole("menuitem");
     expect(rest).toHaveLength(0);
     expect(first?.textContent).toBe("Gmail");
-    expect(first?.getAttribute("aria-checked")).toBe("true");
     expect(second?.textContent).toBe("OutlookLater");
     expect(second?.getAttribute("aria-disabled")).toBe("true");
     await userEvent.keyboard("{Escape}");
@@ -143,14 +142,21 @@ describe("Connect screen", () => {
     expect(h.connects()).toBe(0);
   });
 
-  // Guards: a build set up for Outlook that hides it, signs in with the wrong provider, or blames Google for it.
-  it("offers both providers when Outlook is set up, and speaks of Microsoft when it fails", async () => {
+  // Guards: a build set up for Outlook that drops the one button, signs in or retries with the wrong provider,
+  // or blames Google for a Microsoft failure.
+  it.each([
+    ["Connect", "/connect", 0],
+    ["Add account", "/settings?add=true", 1],
+  ])("%s signs in to Outlook from the list and retries it", async (_, entry, existing) => {
     const failed = { status: "failed", reason: "provider-failed" } as const;
-    const h = harness([failed], 0, false, false, false, ["/connect"], false, true);
-    fireEvent.click(await screen.findByRole("button", { name: "Continue with Outlook" }));
+    const h = harness([failed], existing, false, false, false, [entry], false, true);
+    await findGmail();
+    await userEvent.click(screen.getByRole("button", { name: "Choose provider" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Outlook" }));
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
-    expect(h.chosen).toEqual(["microsoft"]);
-    expect(screen.getByRole("button", { name: "Continue with Gmail" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(h.chosen).toEqual(["microsoft", "microsoft"]));
+    expect(await screen.findByRole("button", { name: "Choose provider" })).toBeTruthy();
   });
 
   it("a first account goes to Setup and leaves nothing to go back to", async () => {
