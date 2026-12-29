@@ -10,7 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
 import { monthLabel } from "#renderer/lib/month-label.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionHeader, SectionNote, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import type { LedgerFigures, LedgerRow as Row } from "./mailbox-view.ts";
@@ -59,14 +59,12 @@ export function MailboxLedger({
 }) {
   return (
     <section aria-labelledby="mailbox-title" className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id="mailbox-title" className={SECTION_TITLE_CLASS}>
-          {t("overview.mailbox.title")}
-        </h2>
-        <p className="m-0 min-w-0 truncate text-caption text-muted-foreground">
+      <SectionHeader className="gap-y-0">
+        <SectionTitle id="mailbox-title">{t("overview.mailbox.title")}</SectionTitle>
+        <SectionNote className="min-w-0 truncate">
           {t("overview.mailbox.scope", { count: figures.emails })}
-        </p>
-      </div>
+        </SectionNote>
+      </SectionHeader>
       {figures.size > 0 && <SpaceLine figures={figures} t={t} />}
       <ul className="m-0 flex flex-col p-0">
         {rows.map((row) => {

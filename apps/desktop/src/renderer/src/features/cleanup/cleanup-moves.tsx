@@ -7,7 +7,7 @@ import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionHeader, SectionNote, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import {
   MoveDetail,
@@ -35,12 +35,10 @@ function Moves({
       className="flex flex-col gap-2.5"
     >
       {title !== undefined && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="moves-title" className={SECTION_TITLE_CLASS}>
-            {title}
-          </h2>
-          {note !== undefined && <p className="m-0 text-caption text-muted-foreground">{note}</p>}
-        </div>
+        <SectionHeader>
+          <SectionTitle id="moves-title">{title}</SectionTitle>
+          {note !== undefined && <SectionNote>{note}</SectionNote>}
+        </SectionHeader>
       )}
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">{children}</ul>
     </section>

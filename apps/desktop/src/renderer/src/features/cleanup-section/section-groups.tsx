@@ -1,8 +1,9 @@
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
 import { Button } from "@pochimail/ui/components/button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import type { SectionTotals } from "./section-plan.ts";
-import { type RowControls, SenderGroup, SenderRows } from "./sender-list.tsx";
+import { type RowControls, SenderRows } from "./sender-list.tsx";
 import {
   GROUP_ORDER,
   type SectionGroupPages,
@@ -72,18 +73,21 @@ export function SectionGroups({
       {GROUP_ORDER.filter((confidence) => totals[confidence].senders > 0).map((confidence) => {
         const { pages, rows } = groups[confidence];
         return (
-          <SenderGroup
-            key={confidence}
-            title={t(`section.group.${confidence}`)}
-            count={t("section.group.count", {
-              emails: totals[confidence].emails,
-            })}
-            action={action[confidence]}
-            open={unfolded.has(confidence)}
-            more={<More pages={pages} t={t} />}
-          >
-            <SenderRows rows={rows} controls={controls} t={t} />
-          </SenderGroup>
+          <section key={confidence} className="flex flex-col gap-2">
+            <SectionHeader className="justify-start gap-x-3">
+              <SectionTitle className="m-0">{t(`section.group.${confidence}`)}</SectionTitle>
+              <span className="text-ui text-muted-foreground">
+                {t("section.group.count", { emails: totals[confidence].emails })}
+              </span>
+              {action[confidence] && <div className="ml-auto">{action[confidence]}</div>}
+            </SectionHeader>
+            {unfolded.has(confidence) && (
+              <>
+                <SenderRows rows={rows} controls={controls} t={t} />
+                <More pages={pages} t={t} />
+              </>
+            )}
+          </section>
         );
       })}
     </div>

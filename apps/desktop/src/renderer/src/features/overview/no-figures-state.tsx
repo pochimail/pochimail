@@ -2,7 +2,7 @@ import { EmptyState } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import type { OverviewView } from "./overview-state.ts";
 
 export function NoFiguresState({
@@ -53,7 +53,7 @@ export function NoFiguresState({
   if (view === "syncing")
     return (
       <>
-        <h2 className={SECTION_TITLE_CLASS}>{t("overview.syncing.title")}</h2>
+        <SectionTitle>{t("overview.syncing.title")}</SectionTitle>
         <ResultsPreview />
       </>
     );

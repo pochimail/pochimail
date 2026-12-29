@@ -3,11 +3,7 @@ import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { useAppearance } from "#renderer/features/settings/appearance.tsx";
-import {
-  PAGE_MAIN_CLASS,
-  PAGE_TITLE_CLASS,
-  SECTION_TITLE_CLASS,
-} from "#renderer/lib/screen-heading.tsx";
+import { PAGE_MAIN_CLASS, PAGE_TITLE_CLASS, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { dataEntries, type GalleryEntry, motionEntries, stateEntries } from "./gallery-entries.tsx";
 
 function Section({
@@ -21,9 +17,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={`gallery-${kind}`}>
-      <h2 id={`gallery-${kind}`} className={SECTION_TITLE_CLASS}>
-        {title}
-      </h2>
+      <SectionTitle id={`gallery-${kind}`}>{title}</SectionTitle>
       <ul className="m-0 mt-4 list-none p-0">
         {entries.map((entry) => (
           <li

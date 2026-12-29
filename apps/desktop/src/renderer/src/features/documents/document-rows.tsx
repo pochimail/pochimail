@@ -5,7 +5,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useId } from "react";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { dayOf, monthOfYear } from "./documents-copy.ts";
 import { byMonth, type DocumentRow } from "./documents-view.ts";
@@ -128,9 +128,9 @@ export function DocumentRows({
     unknown;
   return byMonth(files).map(({ month, rows }) => (
     <section key={month} aria-labelledby={`month-${month}`} className="flex min-w-0 flex-col gap-2">
-      <h2 id={`month-${month}`} className={cn("m-0 first-letter:uppercase", SECTION_TITLE_CLASS)}>
+      <SectionTitle id={`month-${month}`} className="m-0 first-letter:uppercase">
         {monthOfYear(locale, month)}
-      </h2>
+      </SectionTitle>
       <ul className="m-0 flex list-none flex-col border-t p-0">
         {rows.map((file) => (
           <Row

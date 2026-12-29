@@ -3,7 +3,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { PickButton } from "@pochimail/ui/components/pick-button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
@@ -179,33 +179,5 @@ export function SenderRows({
         />
       ))}
     </ul>
-  );
-}
-
-export function SenderGroup({
-  title,
-  count,
-  action,
-  open = true,
-  more,
-  children,
-}: {
-  readonly title: string;
-  readonly count: string;
-  readonly action?: ReactNode;
-  readonly open?: boolean;
-  readonly more?: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="m-0 text-section font-semibold">{title}</h2>
-        <span className="text-ui text-muted-foreground">{count}</span>
-        {action && <div className="ml-auto">{action}</div>}
-      </header>
-      {open && children}
-      {open && more}
-    </section>
   );
 }
