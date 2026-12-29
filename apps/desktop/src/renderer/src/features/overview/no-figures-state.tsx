@@ -1,4 +1,10 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateDescription,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
@@ -22,33 +28,6 @@ export function NoFiguresState({
     readonly act: () => void;
   };
 }) {
-  const copy = {
-    error: {
-      object: "door",
-      title: t("overview.worker.unavailable"),
-      action: { label: t("overview.retry"), onClick: onRetry },
-    },
-    empty: {
-      object: "mailbox",
-      title: t("overview.empty.title"),
-      description: t("overview.empty.description"),
-      action: { label: t("overview.empty.action"), onClick: onConnect },
-    },
-    stopped: {
-      object: "plane",
-      title: t("scan.stopped.title"),
-      description: stopped.words,
-      action:
-        stopped.view.action === null
-          ? undefined
-          : {
-              label: t(
-                stopped.view.action === "reconnect" ? "scan.line.reconnect" : "overview.retry",
-              ),
-              onClick: stopped.act,
-            },
-    },
-  } as const;
   if (view === "loading" || view === "content") return null;
   if (view === "syncing")
     return (
@@ -59,7 +38,36 @@ export function NoFiguresState({
     );
   return (
     <>
-      <EmptyState {...copy[view]} />
+      {view === "error" && (
+        <EmptyState object="door">
+          <EmptyStateTitle>{t("overview.worker.unavailable")}</EmptyStateTitle>
+          <EmptyStateActions>
+            <Button onClick={onRetry}>{t("overview.retry")}</Button>
+          </EmptyStateActions>
+        </EmptyState>
+      )}
+      {view === "empty" && (
+        <EmptyState object="mailbox">
+          <EmptyStateTitle>{t("overview.empty.title")}</EmptyStateTitle>
+          <EmptyStateDescription>{t("overview.empty.description")}</EmptyStateDescription>
+          <EmptyStateActions>
+            <Button onClick={onConnect}>{t("overview.empty.action")}</Button>
+          </EmptyStateActions>
+        </EmptyState>
+      )}
+      {view === "stopped" && (
+        <EmptyState object="plane">
+          <EmptyStateTitle>{t("scan.stopped.title")}</EmptyStateTitle>
+          <EmptyStateDescription>{stopped.words}</EmptyStateDescription>
+          <EmptyStateActions>
+            {stopped.view.action !== null && (
+              <Button onClick={stopped.act}>
+                {t(stopped.view.action === "reconnect" ? "scan.line.reconnect" : "overview.retry")}
+              </Button>
+            )}
+          </EmptyStateActions>
+        </EmptyState>
+      )}
       {view === "empty" && <ResultsPreview />}
     </>
   );

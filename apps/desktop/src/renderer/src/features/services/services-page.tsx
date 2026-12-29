@@ -1,4 +1,9 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -85,22 +90,22 @@ export function ServicesPage() {
       <PageBody page="services">
         {noAccount && <EmptyCategoryState onAction={toOverview} />}
         {services.isError && (
-          <EmptyState
-            role="alert"
-            object="pigeonholes"
-            title={t("services.error")}
-            action={{ label: t("overview.retry"), onClick: () => void services.refetch() }}
-          />
+          <EmptyState role="alert" object="pigeonholes">
+            <EmptyStateTitle>{t("services.error")}</EmptyStateTitle>
+            <EmptyStateActions>
+              <Button onClick={() => void services.refetch()}>{t("overview.retry")}</Button>
+            </EmptyStateActions>
+          </EmptyState>
         )}
         {!noAccount && services.isPending && <ServiceLevelsLoading />}
         {groups !== undefined && (found || reading !== null) && <ServiceLevels groups={groups} />}
         {groups !== undefined && !found && reading === null && (
-          <EmptyState
-            role="status"
-            object="mailbox"
-            title={t("services.empty")}
-            action={{ label: t("action.backToOverview"), onClick: toOverview }}
-          />
+          <EmptyState role="status" object="mailbox">
+            <EmptyStateTitle>{t("services.empty")}</EmptyStateTitle>
+            <EmptyStateActions>
+              <Button onClick={toOverview}>{t("action.backToOverview")}</Button>
+            </EmptyStateActions>
+          </EmptyState>
         )}
       </PageBody>
     </main>

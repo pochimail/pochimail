@@ -1,5 +1,5 @@
 import { buttonVariants } from "@pochimail/ui/components/button";
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Cleanup } from "#renderer/lib/moves.ts";
@@ -22,7 +22,9 @@ export function CleanupDone({
   const stays = cleanup.emails > 0 || call !== undefined || moved;
   return (
     <div className="flex flex-col gap-6">
-      <EmptyState role="status" size="panel" object="pigeonholes" title={t("cleanup.done.empty")} />
+      <EmptyState role="status" size="panel" object="pigeonholes">
+        <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
+      </EmptyState>
       {stays && (
         <section aria-labelledby="stays-title" className="flex flex-col gap-4">
           <h2 id="stays-title" className={SECTION_TITLE_CLASS}>

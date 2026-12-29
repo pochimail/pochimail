@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -10,7 +10,11 @@ import { SenderRow } from "./waiting-sheet.tsx";
 const SHOWN = 3;
 
 function NobodyWaiting({ t }: { readonly t: T }) {
-  return <EmptyState size="panel" object="tray" title={t("overview.wait.empty.title")} />;
+  return (
+    <EmptyState size="panel" object="tray">
+      <EmptyStateTitle>{t("overview.wait.empty.title")}</EmptyStateTitle>
+    </EmptyState>
+  );
 }
 
 export function WaitingPreview({

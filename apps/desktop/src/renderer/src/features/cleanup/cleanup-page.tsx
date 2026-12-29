@@ -1,4 +1,9 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
@@ -113,12 +118,12 @@ export function CleanupPage() {
             <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />
           )}
           {moves.status === "error" && (
-            <EmptyState
-              role="alert"
-              object="pigeonholes"
-              title={t("cleanup.error")}
-              action={{ label: t("overview.retry"), onClick: moves.retry }}
-            />
+            <EmptyState role="alert" object="pigeonholes">
+              <EmptyStateTitle>{t("cleanup.error")}</EmptyStateTitle>
+              <EmptyStateActions>
+                <Button onClick={moves.retry}>{t("overview.retry")}</Button>
+              </EmptyStateActions>
+            </EmptyState>
           )}
           {moves.status === "pending" && (
             <div aria-hidden className="flex flex-col gap-6.5">

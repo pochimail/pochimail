@@ -1,5 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -84,7 +88,7 @@ export function ActivityPage() {
     show === undefined &&
     (firstPage === undefined ? started.data === false && !list.isError : entries.length === 0);
   const now = new Date();
-  const retry = { label: t("overview.retry"), onClick: () => void list.refetch() };
+  const retry = () => void list.refetch();
 
   return (
     <main className="@container flex w-full flex-col">
@@ -94,24 +98,25 @@ export function ActivityPage() {
       <PageBody page="activity">
         {list.isPending && !nothingYet && <Loading label={t("activity.loading")} />}
         {list.isError && firstPage === undefined && (
-          <EmptyState
-            role="alert"
-            object="ledger"
-            title={t("activity.error.title")}
-            action={retry}
-          />
+          <EmptyState role="alert" object="ledger">
+            <EmptyStateTitle>{t("activity.error.title")}</EmptyStateTitle>
+            <EmptyStateActions>
+              <Button onClick={retry}>{t("overview.retry")}</Button>
+            </EmptyStateActions>
+          </EmptyState>
         )}
         {nothingYet && <ActivityEmpty onPlan={() => void navigate({ to: "/overview" })} t={t} />}
         {firstPage !== undefined && !nothingYet && (
           <>
             {list.isError && (
-              <EmptyState
-                role="alert"
-                size="panel"
-                object="ledger"
-                title={t("activity.error.stale")}
-                action={retry}
-              />
+              <EmptyState role="alert" size="panel" object="ledger">
+                <EmptyStateTitle>{t("activity.error.stale")}</EmptyStateTitle>
+                <EmptyStateActions>
+                  <Button variant="link" size="inline" onClick={retry}>
+                    {t("overview.retry")}
+                  </Button>
+                </EmptyStateActions>
+              </EmptyState>
             )}
             <ActivityTiles counts={firstPage.counts} show={show} onShow={showOnly} />
             <FollowedSenders account={account} />

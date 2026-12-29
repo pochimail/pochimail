@@ -1,4 +1,4 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
@@ -180,15 +180,15 @@ export function OverviewContent({
                   retry={() => void week.refetch()}
                   t={t}
                 />
-                <EmptyState
-                  size="panel"
-                  object="pigeonholes"
-                  title={t("overview.plan.quiet.title")}
-                />
+                <EmptyState size="panel" object="pigeonholes">
+                  <EmptyStateTitle>{t("overview.plan.quiet.title")}</EmptyStateTitle>
+                </EmptyState>
               </>
             )}
             {!quiet && !reading && today.items.length === 0 && (
-              <EmptyState size="panel" object="pigeonholes" title={t("overview.plan.rest.title")} />
+              <EmptyState size="panel" object="pigeonholes">
+                <EmptyStateTitle>{t("overview.plan.rest.title")}</EmptyStateTitle>
+              </EmptyState>
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">

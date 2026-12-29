@@ -1,4 +1,4 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Toaster } from "@pochimail/ui/components/sonner";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { once } from "@pochimail/ui/lib/once";
@@ -8,51 +8,21 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("empty state", () => {
-  // Guards: an empty or error state that is a dead end, or that offers two competing primary actions.
-  it("always renders exactly one primary action, secondary stays quiet", async () => {
-    const onAction = vi.fn();
-    const { rerender } = render(
-      <EmptyState
-        object="pigeonholes"
-        title="Nothing to clean here"
-        action={{ label: "Back to overview", onClick: onAction }}
-      />,
-    );
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: "Back to overview" }));
-    expect(onAction).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <EmptyState
-        object="mailbox"
-        title="I lost access to your Gmail"
-        action={{ label: "Reconnect", onClick: onAction }}
-        secondaryAction={{ label: "Remove account", onClick: vi.fn() }}
-      />,
-    );
-    const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(2);
-    const primary = buttons.filter((b) => b.className.includes("bg-primary"));
-    expect(primary).toHaveLength(1);
-    expect(primary[0]?.textContent).toBe("Reconnect");
-  });
-
-  // Guards: a second h1 per screen (brief §6) or a title that is not a heading.
-  it("titles itself with an h2", () => {
+  // Guards: an empty or error state whose section is not named by its heading, or a second h1 per screen.
+  it("is a section named by its h2", () => {
     render(
-      <EmptyState
-        object="plane"
-        title="You’re offline"
-        action={{ label: "Got it", onClick: vi.fn() }}
-      />,
+      <EmptyState object="plane">
+        <EmptyStateTitle>You’re offline</EmptyStateTitle>
+      </EmptyState>,
     );
+    expect(screen.getByRole("region", { name: "You’re offline" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "You’re offline" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
   // Guards: Pochi back in an empty state, or an object drawn in another section's colours.
   it("shows its object in the object's world, never Pochi", () => {
-    render(<EmptyState object="ledger" title="Nothing done yet" />);
+    render(<EmptyState object="ledger" />);
     const state = document.querySelector("[data-slot=empty-state]");
     expect(state?.getAttribute("data-u")).toBe("activity");
     expect(state?.querySelector("[data-slot=object-icon]")?.getAttribute("aria-hidden")).toBe(

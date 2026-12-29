@@ -65,12 +65,7 @@ export function SaveDialog({
                     .join(t("list.separator"))}
                 </span>
               </div>
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto min-h-0 p-0"
-                onClick={() => onChange(group.kind)}
-              >
+              <Button variant="link" size="inline" onClick={() => onChange(group.kind)}>
                 {t("documents.change")}
               </Button>
             </li>
