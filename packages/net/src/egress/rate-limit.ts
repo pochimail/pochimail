@@ -28,11 +28,14 @@ interface BucketConfig {
 const DEFAULT_BUCKETS: Readonly<Record<ProviderKind, BucketConfig>> = {
   gmail: { capacity: 6_000, refillPerMinute: 6_000 },
   graph: { capacity: 1_000, refillPerMinute: 1_000 },
+  // IMAP opens its own connections; only HTTP calls are limited here.
+  imap: { capacity: 1_000, refillPerMinute: 1_000 },
 };
 
 const PROVIDER_DISPLAY_NAMES: Readonly<Record<ProviderKind, string>> = {
   gmail: "Google",
   graph: "Microsoft",
+  imap: "The mail server",
 };
 
 export type Sleep = (ms: number, signal?: CancelSignal) => Promise<boolean>;

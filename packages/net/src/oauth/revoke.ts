@@ -9,6 +9,7 @@ import { OAUTH_PROVIDER_CONFIGS, type OAuthProviderConfig } from "./providers.ts
 const OAUTH_PROVIDER_OF: Readonly<Record<ProviderKind, "google" | "microsoft" | null>> = {
   gmail: "google",
   graph: "microsoft",
+  imap: null,
 };
 
 interface OAuthRevokerOptions {

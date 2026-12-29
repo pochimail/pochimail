@@ -137,11 +137,11 @@ export const composeDocumentProcedures = (deps: {
     clock,
   });
   const reading = new IndexAttachments({ catalog: documents.catalog, source });
-  // Outlook attachments are not read yet; its mail stays unread here until they are.
+  // Only Gmail attachments are read yet; other mail stays unread here until they are.
   const index: Pick<IndexAttachments, "execute"> = {
     execute: async (ws, accountId, signal) => {
       const account = await uow.reads.accounts.get(ws, accountId);
-      return account.ok && account.value.provider === "graph"
+      return account.ok && account.value.provider !== "gmail"
         ? ok({ indexed: 0, more: false })
         : reading.execute(ws, accountId, signal);
     },

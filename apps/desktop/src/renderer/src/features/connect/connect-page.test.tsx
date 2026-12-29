@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
@@ -33,6 +33,7 @@ const harness = (
   port2.start();
   let connects = 0;
   let lists = 0;
+  const logins: InputOf<"accounts.connectImap">[] = [];
   const chosen: string[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -63,6 +64,13 @@ const harness = (
         if (hang && (hang === "always" || connects === 1))
           await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
+      },
+      "accounts.imapPreset": () => ({ provider: "icloud" as const }),
+      "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
+        logins.push(input);
+        return logins.length === 1
+          ? { status: "failed" as const, reason: "wrong-password" as const }
+          : { status: "connected" as const, accountId: "acc-1" };
       },
       "settings.get": () => ({
         notifications: true,
@@ -106,10 +114,17 @@ const harness = (
     { initialEntries },
   );
   render(<App workerClient={client} router={router} />);
-  return { router, connects: () => connects, chosen };
+  return { router, connects: () => connects, chosen, logins };
 };
 
 const findGmail = () => screen.findByRole("button", { name: "Connect Gmail" });
+
+const pick = async (provider: string) => {
+  await userEvent.click(await screen.findByRole("button", { name: "Choose provider" }));
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: new RegExp(`${provider}$`, "u") }),
+  );
+};
 
 describe("Connect screen", () => {
   it("offers Connect Gmail, with the promise and the three drawings", async () => {
@@ -125,17 +140,23 @@ describe("Connect screen", () => {
     expect(screen.queryByText("Outlook")).toBeNull();
   });
 
-  // Guards: a list that the keyboard cannot reach or leave, or that lets Outlook be chosen where it is not set up.
-  it("opens the list by keyboard, with Outlook off and marked Later, and Escape closes it", async () => {
+  // Guards: a list that the keyboard cannot reach or leave, that drops a provider or lets Outlook be chosen.
+  it("opens one list by keyboard, Gmail first and Outlook off, and Escape closes it", async () => {
     const h = harness([]);
     const arrow = await screen.findByRole("button", { name: "Choose provider" });
     arrow.focus();
     await userEvent.keyboard("{Enter}");
-    const [first, second, ...rest] = await screen.findAllByRole("menuitem");
-    expect(rest).toHaveLength(0);
-    expect(first?.textContent).toBe("Gmail");
-    expect(second?.textContent).toBe("OutlookLater");
-    expect(second?.getAttribute("aria-disabled")).toBe("true");
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Gmail",
+      "OutlookLater",
+      "iCloud",
+      "Yahoo",
+      "Fastmail",
+      "GMX",
+      "Another provider",
+    ]);
+    expect(items[1]?.getAttribute("aria-disabled")).toBe("true");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).toBe(arrow);
@@ -157,6 +178,44 @@ describe("Connect screen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.chosen).toEqual(["microsoft", "microsoft"]));
     expect(await screen.findByRole("button", { name: "Choose provider" })).toBeTruthy();
+  });
+
+  // Guards: a named provider asking for its server, or signing in to another one.
+  it("presets the server of a provider picked by name and says where its password is", async () => {
+    const h = harness([]);
+    await pick("iCloud");
+    const dialog = await screen.findByRole("dialog", { name: "Connect iCloud" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(dialog).queryByLabelText("IMAP server")).toBeNull();
+    await userEvent.type(within(dialog).getByLabelText("Email address"), "me@example.com");
+    await userEvent.type(within(dialog).getByLabelText("App password"), "app-password");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(h.logins).toHaveLength(1));
+    expect(h.logins[0]?.provider).toBe("icloud");
+    expect(h.logins[0]?.server).toBeUndefined();
+  });
+
+  // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.
+  it("asks any other provider for its server and keeps the form", async () => {
+    const h = harness([]);
+    await pick("Another provider");
+    const address = screen.getByLabelText<HTMLInputElement>("Email address");
+    const password = screen.getByLabelText<HTMLInputElement>("Password");
+    const server = screen.getByLabelText<HTMLInputElement>("IMAP server");
+    await userEvent.type(address, "me@example.com");
+    await userEvent.type(server, "imap.example.com");
+    await userEvent.type(password, "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("didn’t accept");
+    expect([address.value, server.value, password.value]).toEqual([
+      "me@example.com",
+      "imap.example.com",
+      "",
+    ]);
+    await userEvent.type(password, "right");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(h.router.state.location.pathname).toBe("/setup"));
+    expect(h.logins[1]?.server).toEqual({ host: "imap.example.com", port: 993 });
   });
 
   it("a first account goes to Setup and leaves nothing to go back to", async () => {
