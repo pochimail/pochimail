@@ -52,10 +52,14 @@ describe("a model host that crashes mid-download", () => {
       allowlist: egressPolicy.createForModelDownloads(),
       fetch: server.fetch,
     });
-    const hang: ModelTransport = ({ signal }) =>
-      new Promise((resolve) =>
-        signal?.addEventListener("abort", () => resolve({ ok: false, error: "cancelled" })),
-      );
+    let parkDownload = () => {};
+    const midDownload = new Promise<void>((resolve) => {
+      parkDownload = resolve;
+    });
+    const hang: ModelTransport = () => {
+      parkDownload();
+      return new Promise(() => {});
+    };
     const provisioners: ReturnType<typeof createProvisioner>[] = [];
     const signal = createModelSignal();
     const timer = createFakeTimer();
@@ -90,7 +94,7 @@ describe("a model host that crashes mid-download", () => {
     client.models.onRestart(restarted);
 
     await client.models.start();
-    await vi.waitFor(async () => expect((await client.models.status()).state).toBe("downloading"));
+    await midDownload;
     factory.hosts[0]?.kill();
     timer.advance(500);
 

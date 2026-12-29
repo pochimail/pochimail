@@ -1,3 +1,4 @@
+import { createInMemoryServiceReads } from "@pochimail/cleanup/testing/in-memory-service-reads";
 import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/document-kind";
 import type { DocumentFolders } from "@pochimail/documents/model/folders";
 import { DEFAULT_DOCUMENT_LAYOUT } from "@pochimail/documents/model/layout";
@@ -71,7 +72,7 @@ const MIX: readonly {
   { kind: "other", share: 1, file: (n) => `Photos-${n}.zip` },
 ];
 
-interface DemoDocument {
+export interface DemoDocument {
   readonly messageId: MessageId;
   readonly issuer: string;
   readonly domain: string;
@@ -162,6 +163,27 @@ export const demoDisplayFields = (documents: readonly DemoDocument[]) =>
     domain: each.domain,
     accountMail: false,
   }));
+
+export const createDemoServiceReads = (
+  workspaceId: WorkspaceId,
+  accountId: AccountId,
+  documents: readonly DemoDocument[],
+) =>
+  createInMemoryServiceReads(
+    documents.map((each) => ({
+      id: each.messageId,
+      workspaceId,
+      accountId,
+      from: `documents@${each.domain}`,
+      domain: each.domain,
+      accountMail: false,
+      category: "transactional",
+      receivedAt: each.receivedAt,
+      opened: true,
+      confidence: 1,
+      documents: [{ kind: each.kind }],
+    })),
+  );
 
 async function saveSome(
   deps: {

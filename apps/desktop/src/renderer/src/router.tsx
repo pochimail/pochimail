@@ -1,4 +1,5 @@
 import { SERVICE_LEVELS, type ServiceLevel } from "@pochimail/cleanup/policies/service-level";
+import { SERVICE_FILTERS, type ServiceFilter } from "@pochimail/cleanup/use-cases/list-services";
 import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/document-kind";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
@@ -157,12 +158,19 @@ const documentsRoute = createRoute({
 const servicesRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/services",
-  validateSearch: (search: Record<string, unknown>): { level?: ServiceLevel | undefined } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { level?: ServiceLevel | undefined; status?: ServiceFilter | undefined } => ({
     level: SERVICE_LEVELS.find((level) => level === search.level),
+    status: SERVICE_FILTERS.find((filter) => filter !== "all" && filter === search.status),
   }),
   component: function ServicesRoute() {
-    const { level } = servicesRoute.useSearch();
-    return level === undefined ? <ServicesPage /> : <ServiceListPage key={level} level={level} />;
+    const { level, status = "all" } = servicesRoute.useSearch();
+    return level === undefined ? (
+      <ServicesPage />
+    ) : (
+      <ServiceListPage key={level} level={level} show={status} />
+    );
   },
 });
 

@@ -1,6 +1,13 @@
-import type { ServiceLevel } from "@pochimail/cleanup/policies/service-level";
+import { SERVICE_LEVELS, type ServiceLevel } from "@pochimail/cleanup/policies/service-level";
 import { BarChart } from "@pochimail/ui/components/bar-chart";
 import { Button } from "@pochimail/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import {
@@ -11,14 +18,18 @@ import {
   SheetTitle,
 } from "@pochimail/ui/components/sheet";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { cn } from "@pochimail/ui/lib/utils";
 import { monthLabel } from "#renderer/lib/month-label.ts";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { StatusMenu } from "./status-menu.tsx";
+import type { ServiceChange } from "./use-service-choice.ts";
 
 export type Service = OutputOf<"services.list">["services"][number];
 
 const DOCUMENTS = ["payslip", "id", "contract", "invoice", "ticket"] as const;
+const AUTOMATIC = "automatic";
 const MONTHS = Array.from({ length: 12 }, (_, n) => String(n + 1).padStart(2, "0"));
 
 export const documentCounts = (service: Service, t: T): readonly string[] =>
@@ -32,7 +43,7 @@ function Facts({ level, service }: { readonly level: ServiceLevel; readonly serv
   const locale = useLocale();
   const documents = documentCounts(service, t);
   const facts = [
-    ["why", t(`services.why.${level}`)],
+    ["why", service.moved ? t("services.why.chosen") : t(`services.why.${level}`)],
     ["first", monthLabel(service.firstReceivedAt.slice(0, 7), locale)],
     ["last", monthLabel(service.lastReceivedAt.slice(0, 7), locale)],
     [
@@ -83,34 +94,107 @@ function Months({ months }: { readonly months: Service["months"] }) {
   );
 }
 
+function Choices({
+  level,
+  service,
+  name,
+  onChoose,
+}: {
+  readonly level: ServiceLevel;
+  readonly service: Service;
+  readonly name: string;
+  readonly onChoose: (change: ServiceChange, said: string) => void;
+}) {
+  const t = useT();
+  const { moved, pinned } = service;
+  return (
+    <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+      <legend className="sr-only">{t("services.choice.legend")}</legend>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="secondary">
+            {t(`services.level.${level}`)}
+            <Icon name="down" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuRadioGroup
+            value={moved ? level : AUTOMATIC}
+            onValueChange={(value) => {
+              const to = SERVICE_LEVELS.find((each) => each === value) ?? null;
+              onChoose(
+                { level: to },
+                to === null
+                  ? t("services.choice.automaticDone")
+                  : t("services.choice.moved", { group: t(`services.level.${to}`) }),
+              );
+            }}
+          >
+            {SERVICE_LEVELS.map((each) => (
+              <DropdownMenuRadioItem key={each} value={each}>
+                {t(`services.level.${each}`)}
+              </DropdownMenuRadioItem>
+            ))}
+            <DropdownMenuRadioItem value={AUTOMATIC}>
+              {t("services.choice.automatic")}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-pressed={pinned}
+        className="aria-pressed:border-pick aria-pressed:text-pick-ink"
+        onClick={() =>
+          onChoose(
+            { pinned: !pinned },
+            t(pinned ? "services.choice.unpinned" : "services.choice.pinned"),
+          )
+        }
+      >
+        {t("services.choice.pin")}
+      </Button>
+      <StatusMenu status={service.status} name={name} onChoose={onChoose} />
+      <p className="m-0 w-full text-caption text-muted-foreground">{t("services.status.note")}</p>
+    </fieldset>
+  );
+}
+
 export function ServiceSheet({
   level,
   service,
   name,
   onClose,
+  onChoose,
 }: {
   readonly level: ServiceLevel;
   readonly service: Service;
   readonly name: string;
   readonly onClose: () => void;
+  readonly onChoose: (change: ServiceChange, said: string) => void;
 }) {
   const t = useT();
   const { list: accounts } = useSelectedAccounts();
   const account = accounts.find((each) => each.id === service.accountId);
+  const named = name !== service.domain;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent>
-        <SheetHeader className="flex-row items-start gap-3">
+      <SheetContent {...(!named && { "aria-describedby": undefined })}>
+        <SheetHeader className={cn("flex-row gap-3", named ? "items-start" : "items-center")}>
           <Monogram issuer={name} />
           <div className="flex min-w-0 flex-col gap-1">
             <SheetTitle className="m-0 break-words">{name}</SheetTitle>
-            <SheetDescription className="m-0 break-all">
-              {t("services.sheet.written", { domain: service.domain })}
-            </SheetDescription>
+            {named && (
+              <SheetDescription className="m-0 break-all">
+                {t("services.sheet.written", { domain: service.domain })}
+              </SheetDescription>
+            )}
           </div>
         </SheetHeader>
         <Facts level={level} service={service} />
         <Months months={service.months} />
+        <Choices level={level} service={service} name={name} onChoose={onChoose} />
         {account?.provider === "google" && (
           <Button
             variant="secondary"

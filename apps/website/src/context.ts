@@ -1,6 +1,11 @@
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import type { Page } from "./site.ts";
 
+export type Release = {
+  readonly version: string;
+  readonly files: readonly { readonly name: string; readonly sha256: string }[];
+};
+
 export type PageContext = {
   readonly locale: UserLocale;
   readonly page: Page;
@@ -9,6 +14,6 @@ export type PageContext = {
   readonly repositoryUrl: string;
   readonly contactEmail: string;
   readonly lastUpdated: string;
-  readonly released: boolean;
+  readonly release: Release | undefined;
   readonly installers: readonly string[];
 };

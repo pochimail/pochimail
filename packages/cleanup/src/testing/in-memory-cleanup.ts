@@ -13,6 +13,7 @@ import type {
   MessageFact,
 } from "../ports/mailbox-facts.ts";
 import type { CleanupUnitOfWork } from "../ports/unit-of-work.ts";
+import { type ChoiceRows, createInMemoryServiceChoices } from "./in-memory-service-choices.ts";
 import { createInMemoryServiceReads } from "./in-memory-service-reads.ts";
 import { ACCOUNT_1, idOf, type Seeder, WS_A } from "./samples.ts";
 
@@ -56,16 +57,19 @@ interface Data {
   suggestions: Map<string, Suggestion>;
   digestState: Map<string, { at: string; sequence: number }>;
   keepRules: Map<string, KeepRule>;
+  serviceChoices: ChoiceRows;
 }
 const empty = (): Data => ({
   suggestions: new Map(),
   digestState: new Map(),
   keepRules: new Map(),
+  serviceChoices: new Map(),
 });
 const clone = (d: Data): Data => ({
   suggestions: new Map(d.suggestions),
   digestState: new Map(d.digestState),
   keepRules: new Map(d.keepRules),
+  serviceChoices: new Map(d.serviceChoices),
 });
 
 interface InMemoryCleanup extends Seeder {
@@ -162,6 +166,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
   const reads = (data: () => Data): CleanupUnitOfWork["reads"] => ({
     mailboxFacts,
     services: createInMemoryServiceReads([]),
+    serviceChoices: createInMemoryServiceChoices(() => data().serviceChoices),
     suggestions: {
       get: async (ws, id) => {
         const s = data().suggestions.get(`${ws}/${id}`);
@@ -210,6 +215,7 @@ export function createInMemoryCleanup(): InMemoryCleanup {
             },
           },
           senderDomains: { ...r.senderDomains, record: async () => ok(undefined) },
+          serviceChoices: createInMemoryServiceChoices(() => draft.serviceChoices),
           keepRules: {
             ...r.keepRules,
             remove: async (ws, accountId, senderHash) => {

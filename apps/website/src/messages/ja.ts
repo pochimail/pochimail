@@ -68,6 +68,8 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   "download.verify": "ダウンロードを確認する",
   "download.verifyHow":
     "ダウンロードしたフォルダーで、お使いのOSのコマンドを実行し、結果をチェックサムファイルと見比べてください。",
+  "download.hashes": "SHA-256（バージョン{version}）",
+  "download.unavailable": "現在、直接ダウンロードできません。",
   "download.releases": "すべてのリリース",
   "download.phone": "Pochimailはパソコン用のアプリです。パソコンでこのページを開いてください。",
   "notFound.title": "ページが見つかりません",

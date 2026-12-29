@@ -6,7 +6,7 @@ import { createInMemoryCleanup } from "../testing/in-memory-cleanup.ts";
 import { createInMemoryServiceReads } from "../testing/in-memory-service-reads.ts";
 import { idOf, WS_A } from "../testing/samples.ts";
 import type { ServiceMail } from "../testing/service-reads-contract.ts";
-import { ListServices, SERVICE_PAGE_SIZE } from "./list-services.ts";
+import { ListServices, SERVICE_PAGE_SIZE, type ServiceFilter } from "./list-services.ts";
 
 const ACCOUNT = unwrap(AccountId("acc-1"));
 
@@ -27,7 +27,7 @@ const list = (sent: readonly ServiceMail[], offset = 0) => {
   return new ListServices({
     uow: { ...uow, reads: { ...uow.reads, services: createInMemoryServiceReads(sent) } },
   })
-    .execute(WS_A, [ACCOUNT], [], { level: "sign-in", offset })
+    .execute(WS_A, [ACCOUNT], [], { level: "sign-in", show: "all", offset })
     .then(unwrap);
 };
 
@@ -46,6 +46,40 @@ describe("service list", () => {
     expect(first.total).toBe(domains.length);
     expect(first.services[0]?.domain).toBe("s120.example");
     expect([...first.services, ...rest.services].map((s) => s.domain).sort()).toEqual(domains);
+  });
+
+  it("filters by status, the most pressing one winning across accounts", async () => {
+    const other = unwrap(AccountId("acc-2"));
+    const { uow } = createInMemoryCleanup();
+    const sent = [mail(1, "bank.example"), mail(2, "shop.example"), mail(3, "water.example")];
+    const useCase = new ListServices({
+      uow: { ...uow, reads: { ...uow.reads, services: createInMemoryServiceReads(sent) } },
+    });
+    for (const [accountId, domain, status] of [
+      [ACCOUNT, "bank.example", "keep"],
+      [other, "bank.example", "close"],
+      [ACCOUNT, "shop.example", "change"],
+    ] as const)
+      unwrap(
+        await uow.run(async (tx) =>
+          tx.repositories.serviceChoices.save(WS_A, {
+            accountId,
+            domain,
+            status,
+            level: null,
+            pinned: false,
+          }),
+        ),
+      );
+    const domainsShown = async (show: ServiceFilter) =>
+      unwrap(
+        await useCase.execute(WS_A, [ACCOUNT, other], [], { level: "sign-in", show, offset: 0 }),
+      ).services.map((s) => s.domain);
+
+    expect(await domainsShown("close")).toEqual(["bank.example"]);
+    expect(await domainsShown("change")).toEqual(["shop.example"]);
+    expect(await domainsShown("none")).toEqual(["water.example"]);
+    expect(await domainsShown("all")).toHaveLength(3);
   });
 
   it("calls a sender yearly only once it has written again", async () => {

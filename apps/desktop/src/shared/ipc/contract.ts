@@ -10,7 +10,7 @@ import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedure
 import { overviewQueries } from "./overview-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
-import { servicesQueries } from "./services-contract.ts";
+import { servicesMutations, servicesQueries } from "./services-contract.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 const imapProvider = z.enum(["icloud", "fastmail", "yahoo", "gmx"]);
@@ -113,6 +113,7 @@ const mutations = {
   ...cleanupMutations,
   ...reviewMutations,
   ...documentsMutations,
+  ...servicesMutations,
   "accounts.connect": {
     input: z.object({ provider: z.enum(["google", "microsoft"]) }),
     output: z.discriminatedUnion("status", [

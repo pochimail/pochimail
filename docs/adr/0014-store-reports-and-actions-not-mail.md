@@ -14,12 +14,12 @@ ADR 0009 kept message metadata at rest: subjects, snippets, sender addresses, un
 
 ## Consequences
 - A stolen database reveals counts, ids and dates, not what anyone wrote or who they are.
-- Review lists fetch their rows from the provider, so they need a connected account; without one they show counts.
-- A schema allow-list test fails if a column outside this list is added; a fixture test checks that no fixture text reaches the database file.
+- Review lists fetch rows from the provider; without a connected account they show counts.
+- Tests fail on a column outside this list, or on fixture text in the database file.
 
 ## Alternatives considered
 - Keep metadata (ADR 0009): rejected, privacy.
 - Store nothing between sessions: rejected; undo and sync need state.
 
-## Addendum (2026-11-29, amended 2026-12-06)
-Also kept: the sender's registrable domain and an account-address yes or no (once per sender hash); per attachment its MIME type, size, extension, its kind (invoice, payslip, ID, contract, ticket or other: told from the name at indexing), once downloaded its SHA-256, and the date the person hid it; never the file name; a saved document's path, built from kind, domain, year and a generated name; and, in settings, the folders the person chose for saved documents. Names and versions stay live, in memory.
+## Addendum (2026-11-29, amended 2026-12-28)
+Also kept: the sender's registrable domain and an account-address yes or no (once per sender hash); per attachment its MIME type, size, extension, its kind (invoice, payslip, ID, contract, ticket or other: told from the name at indexing), once downloaded its SHA-256, and the date the person hid it; never the file name; a saved document's path, built from kind, domain, year and a generated name; and, in settings, the folders the person chose for saved documents; per service the person changed, its domain, group, pin and status, per account. Names and versions stay live, in memory.

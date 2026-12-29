@@ -50,6 +50,27 @@ describe("account removal", () => {
 });
 
 describe("account removal: events, jobs, log and schema coverage", () => {
+  it("removes that account's service choices only (guards a removed account's services staying stored)", async () => {
+    const h = harness();
+    const other = "acc-2" as AccountId;
+    for (const accountId of [ACCOUNT_1, other])
+      unwrap(
+        await h.uow.run((tx) =>
+          tx.repositories.serviceChoices.save(WS_A, {
+            accountId,
+            domain: "bank.example",
+            level: "money",
+            pinned: true,
+            status: "close",
+          }),
+        ),
+      );
+    await h.uow.run((tx) => tx.repositories.accounts.remove(WS_A, ACCOUNT_1));
+    expect(h.storage.reader.prepare("SELECT account_id FROM service_choice").all()).toEqual([
+      { account_id: other },
+    ]);
+  });
+
   it("purges the removed account's pending jobs and outbox rows and keeps the other account's (guards a removed account being synced again)", async () => {
     const h = harness();
     const queue = createSqliteJobQueue(h.storage, createFakeClock());
@@ -133,6 +154,7 @@ describe("account removal: events, jobs, log and schema coverage", () => {
       "saved_document",
       "sender_domain",
       "sender_stats",
+      "service_choice",
       "suggestion",
       "thread",
     ]);
