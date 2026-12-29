@@ -59,20 +59,10 @@ export const wireSync = (deps: {
       }),
     classifyFor: (account) =>
       new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
-    pastFor: (account) => {
-      const past = new FindPastAccountEvents({ uow, provider: adapters.providerFor(account) });
-      return {
-        execute: async (request, signal) => {
-          const done = await past.execute(request, signal);
-          if (!done.ok)
-            adapters.logger.error("old mail not read", {
-              code: done.error.code,
-              operation: "sync.past",
-            });
-          return done;
-        },
-      };
-    },
+    pastFor: (account) =>
+      new FindPastAccountEvents({ uow, provider: adapters.providerFor(account) }),
+    onPastError: (code) =>
+      adapters.logger.error("old mail not read", { code, operation: "sync.past" }),
     flush,
   });
   bus.subscribe("AccountConnected", (event) => syncs.reconnected(event.payload.accountId));

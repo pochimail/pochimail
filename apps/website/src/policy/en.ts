@@ -86,7 +86,7 @@ export const policyEn: Policy = [
         ],
       },
       {
-        p: "Pochimail reads email subjects on your computer to recognise account emails: a new account, an address to verify, a password reset, a new sign-in, an order, a plan that started, a closed account. It keeps only that kind, never the subject. For mail that was there before, it asks Gmail once for the messages whose subject holds such words.",
+        p: "Pochimail reads email subjects on your computer to recognise account emails: a new account, an address to verify, a password reset, a new sign-in, an order, a plan that started, a closed account. It keeps only that kind, never the subject. For mail that was there before, it asks your mail provider for the messages whose subject holds such words, a few at a time after each sync, until that older mail is covered.",
       },
       {
         p: "When a screen needs to show an email's sender or subject, the app fetches it from Gmail at that moment and keeps it in memory only. If you ask Pochimail to save an attachment, it is written to a folder you choose, on your computer.",

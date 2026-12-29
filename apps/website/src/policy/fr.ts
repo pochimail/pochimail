@@ -86,7 +86,7 @@ export const policyFr: Policy = [
         ],
       },
       {
-        p: "Pochimail lit l’objet des e-mails sur votre ordinateur pour reconnaître les e-mails de compte : compte créé, adresse à vérifier, mot de passe réinitialisé, nouvelle connexion, commande, abonnement commencé, compte fermé. Elle ne garde que ce type, jamais l’objet. Pour le courrier déjà présent, elle demande une fois à Gmail les messages dont l’objet contient de tels mots.",
+        p: "Pochimail lit l’objet des e-mails sur votre ordinateur pour reconnaître les e-mails de compte : compte créé, adresse à vérifier, mot de passe réinitialisé, nouvelle connexion, commande, abonnement commencé, compte fermé. Elle ne garde que ce type, jamais l’objet. Pour le courrier déjà présent, elle demande à votre fournisseur de messagerie les messages dont l’objet contient de tels mots, quelques-uns à la fois après chaque synchronisation, jusqu’à avoir couvert cet ancien courrier.",
       },
       {
         p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de Gmail à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",

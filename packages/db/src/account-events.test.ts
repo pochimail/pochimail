@@ -123,6 +123,7 @@ describe("account events", () => {
         },
       }),
       flush: async () => undefined,
+      onPastError: vi.fn(),
     });
     for (const n of [1, 2]) {
       provider.deliver(mail(n, RESET));
@@ -130,6 +131,33 @@ describe("account events", () => {
     }
     expect(events()).toHaveLength(2);
     expect(asked).toBe(1);
+  });
+
+  it("reports why old mail was not read by its code alone", async () => {
+    const { uow } = await setUp();
+    const provider = createFakeMailProvider();
+    const clock = createFakeClock();
+    unwrap(await uow.run((tx) => tx.repositories.cursors.set(WS_A, ACCOUNT_1, FIRST_SCAN_DONE)));
+    const onPastError = vi.fn();
+    const runner = new SyncRunner({
+      uow,
+      workspaceId: WS_A,
+      clock,
+      scans: { busy: () => false, latest: () => undefined, start: vi.fn() },
+      syncFor: () => new RunIncrementalSync({ uow, provider, clock, cursorCodec: scanCursorCodec }),
+      classifyFor: () =>
+        new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
+      pastFor: () => ({
+        execute: async () => {
+          throw new Error(RESET);
+        },
+      }),
+      flush: async () => undefined,
+      onPastError,
+    });
+    await runner.run(ACCOUNT_1, never);
+    await runner.idle();
+    expect(onPastError.mock.calls).toEqual([["provider.failed"]]);
   });
 
   it("reads old mail a page at a time, resumes, writes only the event and stops", async () => {
