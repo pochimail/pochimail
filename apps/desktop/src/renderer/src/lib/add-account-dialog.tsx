@@ -130,7 +130,10 @@ export function AddAccountDialog({ onClose }: { readonly onClose: () => void }) 
           </Notice>
         )}
         {!connect.waiting && (
-          <ConnectChoices failed={connect.problem !== undefined} onStart={connect.start} />
+          <ConnectChoices
+            retry={connect.problem === undefined ? undefined : connect.provider}
+            onStart={connect.start}
+          />
         )}
         <ConnectedList t={t} />
       </DialogContent>
