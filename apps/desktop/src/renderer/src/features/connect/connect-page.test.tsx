@@ -163,14 +163,21 @@ describe("Connect screen", () => {
     expect(h.connects()).toBe(0);
   });
 
-  // Guards: a build set up for Outlook that hides it, signs in with the wrong provider, or blames Google for it.
-  it("offers Outlook when it is set up, and tries Microsoft again when it fails", async () => {
+  // Guards: a build set up for Outlook that drops the one button, signs in or retries with the wrong provider,
+  // or blames Google for a Microsoft failure.
+  it.each([
+    ["Connect", "/connect", 0],
+    ["Add account", "/settings?add=true", 1],
+  ])("%s signs in to Outlook from the list and retries it", async (_, entry, existing) => {
     const failed = { status: "failed", reason: "provider-failed" } as const;
-    const h = harness([failed], 0, false, false, false, ["/connect"], false, true);
-    await pick("Outlook");
+    const h = harness([failed], existing, false, false, false, [entry], false, true);
+    await findGmail();
+    await userEvent.click(screen.getByRole("button", { name: "Choose provider" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Outlook" }));
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(h.chosen).toEqual(["microsoft", "microsoft"]));
+    expect(await screen.findByRole("button", { name: "Choose provider" })).toBeTruthy();
   });
 
   // Guards: a named provider asking for its server, or signing in to another one.

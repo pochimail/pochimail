@@ -37,7 +37,7 @@
   screen("setup", "Connect another provider: refused", "error", () => signIn({ other: true, error: "The server didn’t accept this address and password." }), { note: "The form stays filled; only the password is emptied." });
   screen("setup", "Connect: one split button", "populated", () => connect(), { note: "The front gate." });
   screen("setup", "Waiting for the sign-in in the browser", "scanning", () => connect({ pose: "reading", h: "Continue in your browser", say: "Sign in on Google’s page.", acts: `<span class="btn lg">Cancel</span>` }), { note: "Pochi reads (glasses, slow sway) while the browser does the work." });
-  screen("setup", "Sign-in did not finish", "error", () => connect({ pose: "signedout", h: "Sign-in was cancelled", say: "Nothing was connected.", acts: `<span class="btn primary lg">${G}Try again</span>` }), { note: "A failure reads the same way, under Couldn’t connect." });
+  screen("setup", "Sign-in did not finish", "error", () => connect({ pose: "signedout", h: "Sign-in was cancelled", say: "Nothing was connected.", acts: split.replace("Connect Gmail", "Try again") }), { note: "A failure reads the same way, under Couldn’t connect." });
   screen("setup", "Connected, then read", "populated", () => ready(), { note: "Nothing to choose. Pochi hops once on arrival." });
   screen("setup", "Account switcher", "populated", () => shell("overview", bg() + menu(two)), { note: "Accounts live in the switcher; Add another account sits at its foot." });
   screen("setup", "Six accounts, long addresses", "extreme", () => shell("overview", bg() + menu(six), { accounts: "All accounts · 6" }), { note: "Long addresses cut with an ellipsis." });
