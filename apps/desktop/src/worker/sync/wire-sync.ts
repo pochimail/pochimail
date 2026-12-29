@@ -11,6 +11,7 @@ import { scanCursorCodec } from "@pochimail/workflows/jobs/scan-pipeline";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
+import { FindPastAccountEvents } from "@pochimail/workflows/use-cases/find-past-account-events";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
@@ -58,6 +59,10 @@ export const wireSync = (deps: {
       }),
     classifyFor: (account) =>
       new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
+    pastFor: (account) =>
+      new FindPastAccountEvents({ uow, provider: adapters.providerFor(account) }),
+    onPastError: (code) =>
+      adapters.logger.error("old mail not read", { code, operation: "sync.past" }),
     flush,
   });
   bus.subscribe("AccountConnected", (event) => syncs.reconnected(event.payload.accountId));

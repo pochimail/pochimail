@@ -14,8 +14,19 @@ export interface SyncBatch {
   readonly restarted: boolean;
 }
 
+/** One page of the mail whose subject holds one of the words; `next` is null after the last. */
+export interface SubjectMatches {
+  readonly messages: readonly IncomingMessage[];
+  readonly next: string | null;
+}
+
 export interface MailReader<E extends Error = Error> {
   sync(cursor: SyncCursor | null, signal: CancelSignal): AsyncResult<SyncBatch, E>;
+  searchSubjects(
+    terms: readonly string[],
+    page: string | null,
+    signal: CancelSignal,
+  ): AsyncResult<SubjectMatches, E>;
   fetchBody(messageId: MessageId, signal: CancelSignal): AsyncResult<string, E>;
 }
 

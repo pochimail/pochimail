@@ -104,6 +104,31 @@ describe("an IMAP account in the app", () => {
     expect(harness.logs.join()).not.toContain(FAKE_IMAP_PASSWORD);
   });
 
+  it("keeps what a subject proves and the subject nowhere", async () => {
+    const { server, harness, client, connect } = await start();
+    server.add(
+      makeIncomingMessage(4, {
+        subject: "Password reset MARKER_IMAP_4d2a",
+        from: "no-reply@fernbank.test",
+      }),
+      { text: "Hi" },
+    );
+    const accountId = await connect();
+    // A sync, then the search that reads old mail beside it.
+    await client.call("sync.now", { accountId });
+    await harness.idle();
+    expect(server.commands.join()).toMatch(/SEARCH.*SUBJECT/);
+    await client.call("review.senderNames", { accountId, messageIds: ids });
+    expect(
+      harness.sql("SELECT account_event FROM message WHERE account_event IS NOT NULL"),
+    ).toEqual([{ account_event: "password-reset" }]);
+    const tables = harness.sql("SELECT name FROM sqlite_master WHERE type = 'table'") as {
+      name: string;
+    }[];
+    const rows = tables.map(({ name }) => harness.sql(`SELECT * FROM "${name}"`));
+    expect(JSON.stringify(rows) + harness.logs.join()).not.toContain("MARKER_IMAP_4d2a");
+  });
+
   it("asks for the password again once it is gone, and takes it", async () => {
     const { client, harness, connect, login } = await start();
     const accountId = await connect();

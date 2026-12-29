@@ -16,6 +16,7 @@ import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
+import { searchBySubject } from "./fake-subject-search.ts";
 
 export interface FakeMailProvider extends MailProvider {
   readonly faults: Faults<ProviderError>;
@@ -80,6 +81,11 @@ export function createFakeMailProvider(
         hasMore: end < mailbox.length,
         restarted: false,
       });
+    },
+    async searchSubjects(terms, page, signal) {
+      const failure = gate(signal);
+      if (failure) return err(failure as MailProviderError);
+      return ok(searchBySubject(mailbox, terms, page, pageSize));
     },
     async applyCommands(commands, signal) {
       const failure = gate(signal);

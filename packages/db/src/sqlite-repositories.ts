@@ -146,6 +146,7 @@ export function createSqliteRepositories(
     messages: {
       ...messages,
       upsertMany: lift(core.messages.upsertMany),
+      markAccountEvents: lift(core.messages.markAccountEvents),
       setCategory: lift(core.messages.setCategory),
       setTopics: lift(core.messages.setTopics),
     },

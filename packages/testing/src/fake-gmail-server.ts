@@ -52,6 +52,11 @@ export interface FakeGmailServer {
   requests(): readonly RecordedRequest[];
 }
 
+// Only the query the adapter sends: `{subject:"a" subject:"b"}`.
+const matchesSubject = (q: string | null, subject: string): boolean =>
+  q === null ||
+  [...q.matchAll(/subject:"([^"]*)"/g)].some((m) => subject.toLowerCase().includes(m[1] ?? ""));
+
 export function createFakeGmailServer(): FakeGmailServer {
   const messages = new Map<string, Stored>();
   const history: {
@@ -131,6 +136,7 @@ export function createFakeGmailServer(): FakeGmailServer {
       const start = Number(query.get("pageToken") ?? 0);
       const listed = [...messages.values()]
         .filter((s) => !s.labels.has("TRASH"))
+        .filter((s) => matchesSubject(query.get("q"), s.message.subject))
         .sort(
           (a, b) =>
             Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt) || b.seq - a.seq,

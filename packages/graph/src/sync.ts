@@ -3,8 +3,9 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
-import { deltaSchema, GRAPH_BASE, messageSchema } from "./api.ts";
+import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import { z } from "zod";
+import { deltaSchema, GRAPH_BASE, messageSchema, searchSchema } from "./api.ts";
 import type { GraphClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GraphPosition, linkSchema } from "./cursor.ts";
 import { syncedFolders } from "./folders.ts";
@@ -12,7 +13,7 @@ import { type Identity, toIncoming } from "./mapping.ts";
 
 // Graph can only return all headers or none; only the unsubscribe ones are read.
 const MESSAGE_FIELDS =
-  "id,conversationId,receivedDateTime,isRead,hasAttachments,from,toRecipients,internetMessageHeaders";
+  "id,conversationId,subject,receivedDateTime,isRead,hasAttachments,from,toRecipients,internetMessageHeaders";
 
 export interface GraphSyncOptions {
   readonly pageSize?: number;
@@ -20,6 +21,20 @@ export interface GraphSyncOptions {
 }
 
 type Step = AsyncResult<SyncBatch, MailProviderError>;
+
+const SEARCH_PAGE_SIZE = 40;
+const searchPageSchema = z.object({
+  term: z.number().int().nonnegative(),
+  link: linkSchema.nullable(),
+});
+
+function parsedJson(text: string | null): unknown {
+  try {
+    return JSON.parse(text ?? "null");
+  } catch {
+    return null;
+  }
+}
 
 const firstPage = (folder: string): string =>
   `${GRAPH_BASE}/mailFolders/${encodeURIComponent(folder)}/messages/delta?$select=id&$orderby=receivedDateTime+desc`;
@@ -41,6 +56,37 @@ export class GraphSync {
     const stored = decodeCursor(cursor);
     if (stored !== null && stored.queue.length > 0) return this.page(stored, false, signal);
     return this.startRound(stored?.links ?? {}, false, signal);
+  }
+
+  /** One word per search: Graph stops a search at 1,000 results. */
+  async search(
+    terms: readonly string[],
+    page: string | null,
+    signal: CancelSignal,
+  ): AsyncResult<SubjectMatches, MailProviderError> {
+    const at = searchPageSchema.safeParse(parsedJson(page)).data ?? { term: 0, link: null };
+    const term = terms[at.term];
+    if (term === undefined) return ok({ messages: [], next: null });
+    const reply = await this.client.get({
+      url:
+        at.link ??
+        `${GRAPH_BASE}/messages?$search=${encodeURIComponent(`"subject:${term}"`)}&$select=id&$top=${SEARCH_PAGE_SIZE}`,
+      signal,
+    });
+    if (!reply.ok) return reply;
+    const parsed = searchSchema.safeParse(reply.value.json);
+    if (!parsed.success) return err(new ProviderFailed("Unexpected Graph search"));
+    const link = linkSchema.safeParse(parsed.data["@odata.nextLink"]).data ?? null;
+    const messages = await this.messages(
+      parsed.data.value.map((m) => m.id),
+      signal,
+    );
+    if (!messages.ok) return messages;
+    const next = link === null ? { term: at.term + 1, link } : { term: at.term, link };
+    return ok({
+      messages: messages.value,
+      next: next.term < terms.length ? JSON.stringify(next) : null,
+    });
   }
 
   private async startRound(

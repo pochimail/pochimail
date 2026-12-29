@@ -158,6 +158,18 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                 }
                 return ok(undefined);
               },
+              markAccountEvents: async (
+                ws: string,
+                accountId: string,
+                found: readonly Pick<IncomingMessage, "id" | "accountEvent">[],
+              ) => {
+                for (const { id, accountEvent } of found) {
+                  const before = draft.messages.get(`${ws}/${id}`);
+                  if (accountEvent !== undefined && before?.accountId === accountId)
+                    draft.messages.set(`${ws}/${id}`, { ...before, accountEvent });
+                }
+                return ok(undefined);
+              },
               setCategory: async (ws: string, id: string, category: string) => {
                 const before = draft.messages.get(`${ws}/${id}`);
                 if (!before) return err(new NotFound("Message"));

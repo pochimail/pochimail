@@ -18,8 +18,9 @@ const connected = async (accounts = 1) => {
   return { kit, first, gmail };
 };
 
-const listCalls = (gmail: { requests(): readonly { path: string }[] }) =>
-  gmail.requests().filter((r) => r.path === "messages").length;
+// Without the subject search that reads old account mail once.
+const listCalls = (gmail: { requests(): readonly { path: string; query: URLSearchParams }[] }) =>
+  gmail.requests().filter((r) => r.path === "messages" && !r.query.has("q")).length;
 
 const historyCalls = (gmail: { requests(): readonly { path: string }[] }) =>
   gmail.requests().filter((r) => r.path === "history").length;

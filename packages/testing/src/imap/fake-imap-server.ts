@@ -62,8 +62,11 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
 
   const search = (folder: FakeImapFolder, criteria: string): number[] => {
     const [key, value = ""] = criteria.split(" ");
+    const subjects = [...criteria.matchAll(/SUBJECT "?([^\s")]+)/g)].map((m) => m[1] ?? "");
     return folder.messages
       .filter((m) => {
+        if (subjects.length > 0)
+          return subjects.some((word) => m.source.subject.toLowerCase().includes(word));
         if (key === "UID") return inSet(value, m.uid, folder.uidNext - 1);
         return key === "MODSEQ" ? m.modseq >= Number(value) : true;
       })

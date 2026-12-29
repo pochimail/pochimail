@@ -32,6 +32,12 @@ interface MessageWriter {
     messages: readonly IncomingMessage[],
     signal?: CancelSignal,
   ): AsyncResult<void, StorageError>;
+  /** Writes only the account event of messages already stored; unknown ids are left alone. */
+  markAccountEvents(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    found: readonly Pick<IncomingMessage, "id" | "accountEvent">[],
+  ): AsyncResult<void, StorageError>;
   setCategory(
     ws: WorkspaceId,
     id: MessageId,

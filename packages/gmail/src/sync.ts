@@ -3,7 +3,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import {
   attachmentMessageSchema,
@@ -21,6 +21,8 @@ import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
 import { type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 const SYNC_BATCH_QUOTA_UNITS = 1_000;
+// Small: a search page runs beside the syncs and shares their quota.
+const SEARCH_PAGE_SIZE = 40;
 const METADATA_FIELDS =
   "id,threadId,labelIds,sizeEstimate,internalDate,payload/mimeType,payload/filename,payload/headers,payload/parts/filename";
 const TREE_FIELDS = `id,payload(mimeType,${nest(3)})`;
@@ -59,6 +61,39 @@ export class GmailSync {
     return this.historyPage(position, signal);
   }
 
+  async search(
+    terms: readonly string[],
+    page: string | null,
+    signal: CancelSignal,
+  ): AsyncResult<SubjectMatches, MailProviderError> {
+    const listed = await this.list(signal, {
+      q: `{${terms.map((term) => `subject:"${term}"`).join(" ")}}`,
+      ...(page === null ? {} : { pageToken: page }),
+      maxResults: SEARCH_PAGE_SIZE,
+    });
+    if (!listed.ok) return listed;
+    const messages = await this.metadata(
+      listed.value.messages.map((m) => m.id),
+      signal,
+    );
+    if (!messages.ok) return messages;
+    return ok({ messages: messages.value, next: listed.value.nextPageToken ?? null });
+  }
+
+  private async list(signal: CancelSignal, query: Record<string, string | number>) {
+    const listed = await this.client.call({
+      path: "messages",
+      query,
+      cost: GMAIL_QUOTA_UNITS.messagesList,
+      signal,
+    });
+    if (!listed.ok) return listed;
+    const parsed = messageListSchema.safeParse(listed.value.json);
+    return parsed.success
+      ? ok(parsed.data)
+      : err(new ProviderFailed("Unexpected Gmail message list"));
+  }
+
   private async startBackfill(restarted: boolean, signal: CancelSignal): Step {
     const profile = await this.client.call({
       path: "profile",
@@ -80,24 +115,17 @@ export class GmailSync {
     restarted: boolean,
     signal: CancelSignal,
   ): Step {
-    const listed = await this.client.call({
-      path: "messages",
-      query: {
-        maxResults: this.pageSize,
-        ...(position.pageToken === "" ? {} : { pageToken: position.pageToken }),
-      },
-      cost: GMAIL_QUOTA_UNITS.messagesList,
-      signal,
+    const listed = await this.list(signal, {
+      maxResults: this.pageSize,
+      ...(position.pageToken === "" ? {} : { pageToken: position.pageToken }),
     });
     if (!listed.ok) return listed;
-    const parsed = messageListSchema.safeParse(listed.value.json);
-    if (!parsed.success) return err(new ProviderFailed("Unexpected Gmail message list"));
     const messages = await this.metadata(
-      parsed.data.messages.map((m) => m.id),
+      listed.value.messages.map((m) => m.id),
       signal,
     );
     if (!messages.ok) return messages;
-    const next = parsed.data.nextPageToken;
+    const next = listed.value.nextPageToken;
     return ok({
       messages: messages.value,
       nextCursor: encodeCursor(

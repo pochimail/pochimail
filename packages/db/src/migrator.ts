@@ -23,6 +23,7 @@ import japaneseDomainsSql from "./migrations/0019_japanese_sender_domains.sql?ra
 import accountMailSql from "./migrations/0020_sender_account_mail.sql?raw";
 import serviceChoiceSql from "./migrations/0021_service_choice.sql?raw";
 import serviceStatusSql from "./migrations/0022_service_status.sql?raw";
+import accountEventSql from "./migrations/0023_message_account_event.sql?raw";
 
 export interface Migration {
   readonly version: number;
@@ -53,6 +54,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 20, sql: accountMailSql },
   { version: 21, sql: serviceChoiceSql },
   { version: 22, sql: serviceStatusSql },
+  { version: 23, sql: accountEventSql },
 ];
 
 export function migrate(

@@ -10,7 +10,13 @@ export interface Identity {
   readonly accountId: AccountId;
 }
 
-export const SYNC_HEADERS = ["From", "To", "List-Unsubscribe", "List-Unsubscribe-Post"] as const;
+export const SYNC_HEADERS = [
+  "From",
+  "To",
+  "Subject",
+  "List-Unsubscribe",
+  "List-Unsubscribe-Post",
+] as const;
 
 const ADDRESS = /<([^<>\s]+@[^<>\s]+)>|([^\s,<>";]+@[^\s,<>";]+)/g;
 
@@ -68,7 +74,7 @@ export function toIncoming(
     threadId: threadId.value,
     from,
     to: addresses(header(message, "To")).filter((a) => emailAddressSchema.safeParse(a).success),
-    subject: "",
+    subject: header(message, "Subject") ?? "",
     snippet: "",
     receivedAt: new Date(receivedMs).toISOString(),
     hasListUnsubscribe: unsubscribe !== undefined,

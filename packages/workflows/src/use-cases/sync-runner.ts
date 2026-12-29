@@ -6,10 +6,12 @@ import {
   createCancelSource,
   type Unsubscribe,
 } from "@pochimail/kernel/common";
+import { DomainError, type ErrorCode } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { DomainEventOf } from "../events.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { ClassifyPending } from "./classify-pending.ts";
+import type { FindPastAccountEvents } from "./find-past-account-events.ts";
 import type { RunIncrementalSync } from "./run-incremental-sync.ts";
 import { FIRST_SCAN_DONE } from "./run-scan.ts";
 import type { ScanRunner } from "./scan-runner.ts";
@@ -42,11 +44,15 @@ interface SyncRunnerDeps {
   readonly scans: Pick<ScanRunner, "busy" | "latest" | "start">;
   readonly syncFor: (account: Account) => RunIncrementalSync;
   readonly classifyFor: (account: Account) => ClassifyPending;
+  readonly pastFor: (account: Account) => Pick<FindPastAccountEvents, "execute">;
   readonly flush: () => Promise<void>;
+  /** Told why old mail was not read: an error code only, since a message may quote mail. */
+  readonly onPastError: (code: ErrorCode) => void;
 }
 
 export class SyncRunner {
   private readonly inFlight = new Map<AccountId, Promise<SyncResult>>();
+  private readonly past = new Map<AccountId, Promise<unknown>>();
   private readonly resumeAt = new Map<AccountId, string>();
   private readonly needsReauth = new Set<AccountId>();
   private readonly last = new Map<AccountId, SyncStatus["last"]>();
@@ -106,6 +112,7 @@ export class SyncRunner {
 
   async idle(): Promise<void> {
     await Promise.all(this.inFlight.values());
+    await Promise.all(this.past.values());
   }
 
   private finish(accountId: AccountId, result: SyncResult): SyncResult {
@@ -167,7 +174,29 @@ export class SyncRunner {
       await this.announce(accountId, stored, classified?.ok ? classified.value.classified : 0);
     }
     await this.deps.flush();
+    if (outcome?.ok && outcome.value.status === "completed") this.lookBack(account.value);
     return this.resultOf(accountId, outcome);
+  }
+
+  // Beside the sync, never inside it: new mail and sorting do not wait for old mail.
+  private lookBack(account: Account): void {
+    if (this.past.has(account.id)) return;
+    const request = { workspaceId: this.deps.workspaceId, accountId: account.id };
+    const read = async () => {
+      const done = await this.deps.pastFor(account).execute(request, this.manual.signal);
+      if (!done.ok) this.reportPast(done.error.code);
+    };
+    // A crash leaves the cursor where it was; the next sync asks for the same page.
+    const page = read()
+      .catch((cause: unknown) =>
+        this.reportPast(cause instanceof DomainError ? cause.code : "provider.failed"),
+      )
+      .finally(() => this.past.delete(account.id));
+    this.past.set(account.id, page);
+  }
+
+  private reportPast(code: ErrorCode): void {
+    if (code !== "operation.cancelled") this.deps.onPastError(code);
   }
 
   private resultOf(

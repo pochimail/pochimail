@@ -16,6 +16,7 @@ import type { RetryPolicy } from "@pochimail/pipeline/retry";
 import { flagSuspicious } from "../flag-suspicious.ts";
 import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
+import { readAccountEvent } from "../read-account-event.ts";
 import type { CursorCodec } from "../use-cases/run-incremental-sync.ts";
 
 const SCAN_PIPELINE_NAME = "scan";
@@ -77,7 +78,7 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
       if (!fetched.ok) return fetched;
       const { messages, nextCursor, hasMore } = fetched.value;
       return ok({
-        items: messages.length === 0 ? [] : [{ messages }],
+        items: messages.length === 0 ? [] : [{ messages: messages.map(readAccountEvent) }],
         nextCursor: encode(nextCursor),
         hasMore,
       });

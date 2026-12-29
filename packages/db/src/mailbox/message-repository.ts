@@ -16,6 +16,7 @@ import type { RepositoryContext } from "../shared/repository-context.ts";
 import { CHUNK, find, guard, sqlHelpers } from "../shared/sql.ts";
 import { encodeReasons } from "../shared/suspicious-reasons.ts";
 import { countRow, text } from "../shared/values.ts";
+import { accountEventWriter } from "./account-event-writer.ts";
 import { MESSAGE_COLUMNS, messageOf } from "./message-row.ts";
 import { newSenderDomainWriter } from "./new-sender-domain.ts";
 
@@ -31,10 +32,10 @@ export function createMessageRepository(db: Database, context: RepositoryContext
   const insertMessage = db.prepare(
     `INSERT INTO message (workspace_id, id, account_id, thread_id, sender_hash, received_at,
        has_list_unsubscribe, has_one_click_unsubscribe, opened, size, saved_count, saved_size, topic_ids,
-       suspicious_reason_code, suspicious_confidence, category, ingest_seq)
+       suspicious_reason_code, suspicious_confidence, category, ingest_seq, account_event)
      VALUES (@workspace_id, @id, @account_id, @thread_id, @sender_hash, @received_at,
        @has_list_unsubscribe, @has_one_click_unsubscribe, @opened, @size, @saved_count, @saved_size, @topic_ids,
-       @suspicious_reason_code, @suspicious_confidence, @category, @ingest_seq)`,
+       @suspicious_reason_code, @suspicious_confidence, @category, @ingest_seq, @account_event)`,
   );
   const updateMessage = db.prepare(
     `UPDATE message SET account_id = @account_id, thread_id = @thread_id, sender_hash = @sender_hash,
@@ -42,7 +43,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
        has_one_click_unsubscribe = @has_one_click_unsubscribe, opened = @opened,
        size = @size, saved_count = @saved_count, saved_size = @saved_size,
        suspicious_reason_code = @suspicious_reason_code,
-       suspicious_confidence = @suspicious_confidence
+       suspicious_confidence = @suspicious_confidence, account_event = @account_event
      WHERE workspace_id = @workspace_id AND id = @id
        AND (account_id IS NOT @account_id OR thread_id IS NOT @thread_id
          OR sender_hash IS NOT @sender_hash OR received_at IS NOT @received_at
@@ -50,7 +51,8 @@ export function createMessageRepository(db: Database, context: RepositoryContext
          OR has_one_click_unsubscribe IS NOT @has_one_click_unsubscribe
          OR size IS NOT @size OR saved_count IS NOT @saved_count OR saved_size IS NOT @saved_size
          OR suspicious_reason_code IS NOT @suspicious_reason_code
-         OR suspicious_confidence IS NOT @suspicious_confidence)`,
+         OR suspicious_confidence IS NOT @suspicious_confidence
+         OR account_event IS NOT @account_event)`,
   );
   const bumpSender = db.prepare(
     `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at, vip)
@@ -61,6 +63,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
        last_message_at = max(last_message_at, excluded.last_message_at)`,
   );
   const recordNewSenderDomain = newSenderDomainWriter(db);
+  const markEvents = accountEventWriter(db);
   const openedFlip = db.prepare(
     `UPDATE sender_stats SET opened_count = opened_count + ? WHERE workspace_id = ? AND account_id = ? AND sender_hash = ?`,
   );
@@ -127,6 +130,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
         suspicious_reason_code:
           m.suspicious === undefined ? null : encodeReasons(m.suspicious.reasons),
         suspicious_confidence: m.suspicious === undefined ? null : m.suspicious.confidence,
+        account_event: m.accountEvent ?? null,
       };
       const before = one(
         "SELECT account_id, sender_hash, received_at, opened FROM message WHERE workspace_id = ? AND id = ?",
@@ -268,6 +272,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
           upsertBatch(batch.slice(i, i + CHUNK));
         }
       }),
+    markAccountEvents: (...args: Parameters<typeof markEvents>) => guard(() => markEvents(...args)),
     setCategory: (ws: string, id: string, category: EmailType) => {
       const r = guard(
         () =>

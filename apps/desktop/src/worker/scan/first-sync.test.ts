@@ -100,9 +100,7 @@ it("connecting starts the first scan on the real database, tells the renderer an
   expect(events.find((e) => e.type === "ScanCompleted")).toMatchObject({ processed: 3 });
   expect(await runtime.handlers.procedures["overview.get"]?.({})).toMatchObject({ scanned: 3 });
 
-  expect(JSON.stringify(gmail.requests().map((r) => r.query.toString()))).not.toMatch(
-    /Subject|snippet/i,
-  );
+  expect(JSON.stringify(gmail.requests().map((r) => r.query.toString()))).not.toMatch(/snippet/i);
   await runtime.close();
   cleanups.pop();
   const storage = openStorage(databasePath, key);

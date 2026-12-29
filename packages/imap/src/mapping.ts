@@ -92,7 +92,7 @@ export function toIncoming(
     threadId: threadId.value,
     from: addresses(message.envelope?.from)[0],
     to: addresses(message.envelope?.to),
-    subject: "",
+    subject: message.envelope?.subject ?? "",
     snippet: "",
     receivedAt: receivedAt.toISOString(),
     hasListUnsubscribe: unsubscribe !== undefined,
