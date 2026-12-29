@@ -11,6 +11,7 @@ export const e2eNetwork = (
   const seam = e2eSeam(env);
   if (seam === undefined) return undefined;
   return {
+    ...(seam.imapCa === undefined ? {} : { imapCa: seam.imapCa }),
     oauthConfig: { ...oauthProviderConfig("google"), ...seam.oauth },
     oauthFetch: async (url, init) => {
       const response = await fetch(url, {

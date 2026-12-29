@@ -22,6 +22,7 @@ const DOT = "size-2 shrink-0 rounded-full";
 const PROVIDER_DOT = {
   google: "bg-(--provider-google-blue)",
   microsoft: "bg-(--provider-microsoft-blue)",
+  imap: "bg-muted-foreground",
 } as const;
 const MENU_ITEM = "cursor-pointer gap-2.5 rounded-md px-2.5 py-2";
 

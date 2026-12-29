@@ -1,8 +1,10 @@
 import { accountsMessages } from "./accounts-messages.ts";
+import { imapMessages } from "./imap-messages.ts";
 
 export const connectMessages = {
   en: {
     ...accountsMessages.en,
+    ...imapMessages.en,
     "connect.title": { text: "Add an account", params: [] },
     "connect.gmail": { text: "Connect Gmail", params: [] },
     "connect.choose": { text: "Choose provider", params: [] },
@@ -44,9 +46,11 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "Connected", params: [] },
+    "connect.other": { text: "Another provider", params: [] },
   },
   fr: {
     ...accountsMessages.fr,
+    ...imapMessages.fr,
     "connect.title": { text: "Ajouter un compte", params: [] },
     "connect.gmail": { text: "Connecter Gmail", params: [] },
     "connect.choose": { text: "Choisir le service de messagerie", params: [] },
@@ -100,9 +104,11 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "Connectés", params: [] },
+    "connect.other": { text: "Autre service", params: [] },
   },
   ja: {
     ...accountsMessages.ja,
+    ...imapMessages.ja,
     "connect.title": { text: "アカウントを追加", params: [] },
     "connect.gmail": { text: "Gmailを接続", params: [] },
     "connect.choose": { text: "メールサービスを選択", params: [] },
@@ -156,5 +162,6 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "接続済み", params: [] },
+    "connect.other": { text: "その他のサービス", params: [] },
   },
 } as const;

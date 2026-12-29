@@ -9,7 +9,9 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { IMAP_NAMES } from "#renderer/lib/imap-dialog.tsx";
+import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
 import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -24,22 +26,34 @@ const BRAND = { gmail: "Gmail", outlook: "Outlook" } as const;
 const half = "h-12 focus-visible:relative focus-visible:z-10";
 const option = "h-9 gap-3 rounded-lg px-3";
 const LOGOS: Record<Provider, string> = { google: gmailLogo, microsoft: outlookLogo };
+const CHOICES = ["icloud", "yahoo", "fastmail", "gmx", "other"] as const;
 
-const Mark = ({ children }: { children: ReactNode }) => (
+/** A logo's place, left empty for a provider whose logo the app may not show. */
+const Mark = ({ children }: { children?: ReactNode }) => (
   <span className="grid size-6 shrink-0 place-items-center">{children}</span>
 );
 
+/** The Gmail button, and every other provider in one list behind its arrow. */
 export const ConnectChoices = ({
   retry,
   onStart,
+  onImap,
 }: {
+  /** The sign-in that did not finish, which the button then starts again. */
   retry?: Provider | undefined;
   onStart: (provider: Provider) => void;
+  onImap: (choice: ImapChoice) => void;
 }) => {
   const t = useT();
   const providers = useQuery(providersQuery(useWorkerClient()));
   const outlook = providers.data?.outlook === true;
   const main = retry ?? "google";
+  // A dialog opens once the list has closed, so that closing it returns to the arrow.
+  const picked = useRef<ImapChoice>(undefined);
+  const openPicked = () => {
+    if (picked.current !== undefined) onImap(picked.current);
+    picked.current = undefined;
+  };
   return (
     <div className="flex justify-center">
       <Button
@@ -60,7 +74,12 @@ export const ConnectChoices = ({
             <Icon name="down" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} className="min-w-62 rounded-xl p-1.5">
+        <DropdownMenuContent
+          align="end"
+          sideOffset={6}
+          className="min-w-62 rounded-xl p-1.5"
+          onCloseAutoFocus={openPicked}
+        >
           <DropdownMenuItem className={cn(option, "bg-muted")} onSelect={() => onStart("google")}>
             <Mark>
               <ProviderLogo src={gmailLogo} />
@@ -81,6 +100,18 @@ export const ConnectChoices = ({
             <span className="flex-1">{BRAND.outlook}</span>
             {outlook ? null : t("connect.later")}
           </DropdownMenuItem>
+          {CHOICES.map((choice) => (
+            <DropdownMenuItem
+              key={choice}
+              className={option}
+              onSelect={() => {
+                picked.current = choice;
+              }}
+            >
+              <Mark />
+              {choice === "other" ? t("connect.other") : IMAP_NAMES[choice]}
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

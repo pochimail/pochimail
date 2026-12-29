@@ -46,6 +46,7 @@ async function read(
       internalDate: true,
       size: true,
       envelope: true,
+      bodyStructure: true,
       headers: SYNC_HEADERS,
     },
     { uid: true },

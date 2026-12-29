@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { startFakeGmailHttp } from "@pochimail/testing/fake-gmail-http";
 import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
+import { startFakeImapServer } from "@pochimail/testing/fake-imap-server";
 import { startFakeModelHttp } from "@pochimail/testing/fake-model-http";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
+import { makeIncomingMessage } from "@pochimail/testing/fixtures";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { startChecking } from "./onboarding.ts";
@@ -218,6 +220,65 @@ test("real mode with no password manager: no question, sign-in for this launch o
   } finally {
     await models.close();
     await http.close();
+    await oauth.close();
+    rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+// Guards: an IMAP account that connects in the worker's tests and not in the app: the form, TLS in the app's own runtime, clean up or undo.
+test("real mode with an IMAP account: connect, read, archive and undo", async () => {
+  const oauth = await startFakeOAuthServer({ address: ADDRESS });
+  const imap = await startFakeImapServer({ folders: { Archive: "\\Archive", Trash: "\\Trash" } });
+  for (let n = 1; n <= MAILS; n += 1)
+    imap.add(makeIncomingMessage(n, { from: "news@shop.example.test", hasListUnsubscribe: true }), {
+      text: "Hello",
+      fromName: "Shop News",
+    });
+  const models = await startFakeModelHttp({ [MODEL_PATH]: MODEL_BYTES });
+  const userData = mkdtempSync(join(tmpdir(), "pochimail-imap-"));
+  const seam = {
+    oauth: {
+      authorizeUrl: oauth.authorizeUrl,
+      tokenUrl: oauth.tokenUrl,
+      revokeUrl: oauth.revokeUrl,
+    },
+    gmailOrigin: oauth.authorizeUrl,
+    imapCa: imap.endpoint.ca,
+    models: { origin: models.origin, manifest: MODELS_MANIFEST },
+  };
+  const running = await launchApp({ real: { seam, userData } });
+  try {
+    const { page } = running;
+    await running.open("/connect");
+    await page.getByRole("button", { name: copy("connect.choose") }).click();
+    await page.getByRole("menuitem", { name: copy("connect.other") }).click();
+    await page.getByLabel(copy("connect.imap.address")).fill("owner@example.com");
+    await page.getByLabel(copy("connect.imap.server")).fill("127.0.0.1");
+    await page.getByLabel(copy("connect.imap.port")).fill(String(imap.endpoint.port));
+    const password = page.getByLabel(copy("connect.imap.password"));
+    const submit = page.getByRole("button", { name: copy("connect.imap.submit") });
+    await password.fill("wrong");
+    await submit.click();
+    await expect(page.getByRole("alert")).toHaveText(copy("connect.imap.wrongPassword"));
+    await expect(password).toHaveValue("");
+    await password.fill("app-password");
+    await submit.click();
+    await startChecking(page);
+
+    await page
+      .getByRole("navigation", { name: copy("nav.label") })
+      .getByRole("link", { name: copy("nav.cleanUp") })
+      .click();
+    await page.getByRole("link", { name: copy("cleanup.move.review", { count: 1 }) }).click();
+    await page.getByRole("button", { name: /^Archive [\d,]+ emails?$/u }).click();
+    await expect.poll(() => imap.folder("Archive")?.length).toBe(MAILS);
+    await page.getByRole("button", { name: copy("section.undo") }).click();
+    await expect.poll(() => imap.folder("INBOX")?.length).toBe(MAILS);
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+    imap.close();
+    await models.close();
     await oauth.close();
     rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }

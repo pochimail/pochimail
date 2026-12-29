@@ -79,6 +79,8 @@ export const startRuntimeHarness = async (
     readonly classifier?: Classifier;
     /** A fake Outlook mailbox; also configures the Microsoft client id. */
     readonly outlook?: ReturnType<typeof createFakeGraphServer>;
+    /** The certificate of a fake IMAP server on 127.0.0.1. */
+    readonly imapCa?: string;
     /** Statements run on the database before the runtime opens it, as an earlier launch would have. */
     readonly seed?: readonly string[];
   } = {},
@@ -202,6 +204,7 @@ export const startRuntimeHarness = async (
         },
         oauthFetch,
         gmailFetch,
+        ...(options.imapCa === undefined ? {} : { imapCa: options.imapCa }),
         ...(options.outlook === undefined
           ? {}
           : {

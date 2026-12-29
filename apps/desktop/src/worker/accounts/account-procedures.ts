@@ -18,14 +18,18 @@ import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
+import type { createImapAccounts } from "./imap-account.ts";
+
+type OAuthAccount = Exclude<Account["provider"], "imap">;
 
 interface AccountProcedureDeps {
   readonly workspaceId: WorkspaceId;
   readonly uow: AccountsUnitOfWork;
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
+  readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "connect">;
   readonly signIn: (
-    provider: Account["provider"],
+    provider: OAuthAccount,
     signal: CancelSignal,
   ) => AsyncResult<SignInGrant, SignInError>;
   readonly outlookAvailable: boolean;
@@ -44,7 +48,7 @@ interface AccountProcedureDeps {
 }
 
 type ConnectInput = InputOf<"accounts.connect">;
-const PROVIDER_KINDS: Record<ConnectInput["provider"], Account["provider"]> = {
+const PROVIDER_KINDS: Record<ConnectInput["provider"], OAuthAccount> = {
   google: "gmail",
   microsoft: "graph",
 };
@@ -53,6 +57,7 @@ type ConnectOutcome = OutputOf<"accounts.connect">;
 type SignInFailure = Exclude<ConnectOutcome, { status: "connected" | "already-connected" }>;
 type ReconnectOutcome = OutputOf<"accounts.reconnect">;
 type RemoveOutcome = OutputOf<"accounts.remove">;
+type ImapOutcome = OutputOf<"accounts.connectImap">;
 
 const failureOf = (error: SignInError): SignInFailure => {
   if (error instanceof SignInCancelled) return { status: "cancelled" };
@@ -99,6 +104,8 @@ export const createAccountProcedures = (
   Handlers["procedures"],
   | "accounts.providers"
   | "accounts.connect"
+  | "accounts.imapPreset"
+  | "accounts.connectImap"
   | "accounts.reconnect"
   | "accounts.remove"
   | "accounts.cancelConnect"
@@ -146,11 +153,19 @@ export const createAccountProcedures = (
     if (!heldElsewhere) await revokeGrant(grant);
     return answer;
   };
-  const accountToReconnect = async (accountId: string): Promise<Account | ReconnectFailure> => {
+  const accountToReconnect = async (
+    accountId: string,
+  ): Promise<
+    (Account & { provider: OAuthAccount }) | ReconnectFailure | { status: "password-needed" }
+  > => {
     const id = AccountId(accountId);
     if (!id.ok || removing.has(accountId)) return reconnectFailure("not-found");
     const found = await deps.uow.reads.accounts.get(deps.workspaceId, id.value);
-    if (found.ok) return found.value;
+    if (found.ok) {
+      const { provider } = found.value;
+      if (provider === "imap") return { status: "password-needed" };
+      return { ...found.value, provider };
+    }
     return reconnectFailure(found.error instanceof NotFound ? "not-found" : "storage-unavailable");
   };
   const startScanWithoutFailingConnect = async (accountId: string) => {
@@ -193,6 +208,20 @@ export const createAccountProcedures = (
         await startScanWithoutFailingConnect(accountId);
         return { status: connected.value.status, accountId };
       }),
+    "accounts.imapPreset": ({ address }) => deps.imap.preset(address),
+    "accounts.connectImap": (input): Promise<ImapOutcome> =>
+      whileWaiting(undefined, async (signal) => {
+        const outcome = await deps.imap.connect(input, signal);
+        if (outcome.status !== "connected" && outcome.status !== "already-connected")
+          return outcome;
+        // Connecting again is how a new app password is taken.
+        if (outcome.status === "already-connected") {
+          deps.forgetTokens(outcome.accountId);
+          deps.emit({ type: "Reconnected", accountId: outcome.accountId });
+        }
+        await startScanWithoutFailingConnect(outcome.accountId);
+        return outcome;
+      }),
     "accounts.remove": async ({ accountId }): Promise<RemoveOutcome> => {
       const id = AccountId(accountId);
       if (!id.ok) return { status: "failed", reason: "not-found" };
@@ -218,7 +247,7 @@ export const createAccountProcedures = (
       }
     },
     "accounts.reconnect": ({ accountId }): Promise<ReconnectOutcome> =>
-      whileWaiting(accountId, async (signal) => {
+      whileWaiting<ReconnectOutcome>(accountId, async (signal) => {
         const account = await accountToReconnect(accountId);
         if ("status" in account) return account;
         const grant = await deps.signIn(account.provider, signal);

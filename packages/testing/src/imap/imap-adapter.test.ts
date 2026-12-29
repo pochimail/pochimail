@@ -56,7 +56,7 @@ describe("IMAP sync", () => {
       opened: false,
     });
     const fetched = server.commands.filter((c) => c.startsWith("UID FETCH"));
-    expect(fetched.join()).not.toMatch(/TEXT|BODY\.PEEK\[\]|BODYSTRUCTURE/);
+    expect(fetched.join()).not.toMatch(/TEXT|BODY\.PEEK\[\]/);
   });
 
   it("searches subjects and fetches only the matches", async () => {
@@ -202,5 +202,51 @@ describe("IMAP capabilities and bodies", () => {
     expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
     const gone = await provider.fetchBody("imap_gone" as never, live());
     expect(gone.ok).toBe(false);
+  });
+});
+
+const TEXT = `("TEXT" "PLAIN" ("CHARSET" "utf-8") NIL NIL "7BIT" 5 1)`;
+const FILE = `("APPLICATION" "PDF" ("NAME" "a.pdf") NIL NIL "BASE64" 9 NIL ("ATTACHMENT" ("FILENAME" "a.pdf")))`;
+
+describe("IMAP attachments and sender names", () => {
+  it("counts files from the structure and says nothing when it cannot tell", async () => {
+    // Guards: a message with a file, or one the server does not describe, losing its protection.
+    const { server, deps } = await createImapHarness();
+    const structures = [
+      undefined,
+      `(${TEXT}${FILE} "MIXED")`,
+      null,
+      `("APPLICATION" "OCTET-STREAM" NIL NIL NIL "BASE64" 9)`,
+      `(${TEXT}("IMAGE" "PNG" NIL NIL NIL "BASE64" 9) "MIXED")`,
+    ];
+    structures.forEach((structure, at) => {
+      const body = structure === undefined ? { text: "Hello" } : { structure };
+      server.add(makeIncomingMessage(at + 1), body);
+    });
+    const { messages } = await walk(await connectImap(deps));
+    const counts = messages
+      .toSorted((a, b) => a.receivedAt.localeCompare(b.receivedAt))
+      .map((m) => m.savedCount);
+    expect(counts).toEqual([0, 1, undefined, undefined, undefined]);
+  });
+
+  it("reads sender names live, wherever the message now is", async () => {
+    // Guards: blank sender names, or a name lost once the message is archived.
+    const { server, deps } = await createImapHarness({
+      folders: { Archive: "\\Archive", Trash: "\\Trash" },
+    });
+    server.add(makeIncomingMessage(1), { text: "Hi", fromName: "Shop News" });
+    server.add(makeIncomingMessage(2));
+    const provider = await connectImap(deps);
+    const { messages } = await walk(provider);
+    const ids = messages.map((m) => m.id);
+    unwrap(
+      await provider.applyCommands([{ kind: "archive", messageIds: [ids[1] as never] }], live()),
+    );
+    const fields = unwrap(await provider.fetchDisplayFields(ids, live()));
+    expect(fields.map((f) => [f.sender, f.domain]).toSorted()).toEqual([
+      ["Shop News", "example.com"],
+      ["example.com", "example.com"],
+    ]);
   });
 });

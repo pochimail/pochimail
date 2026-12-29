@@ -7,6 +7,9 @@ export interface FakeImapMessage {
   readonly source: IncomingMessage;
   readonly text?: string;
   readonly html?: string;
+  readonly fromName?: string;
+  /** The BODYSTRUCTURE to answer instead of one built from `text` and `html`; `null` sends none. */
+  readonly structure?: string | null;
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -17,14 +20,14 @@ const internalDate = (iso: string): string => {
   return `${two(at.getUTCDate())}-${MONTHS[at.getUTCMonth()]}-${at.getUTCFullYear()} ${two(at.getUTCHours())}:${two(at.getUTCMinutes())}:${two(at.getUTCSeconds())} +0000`;
 };
 
-const address = (value: string): string => {
+const address = (value: string, name?: string): string => {
   const [local, domain] = value.split("@");
-  return `(NIL NIL "${local}" "${domain}")`;
+  return `(${name === undefined ? "NIL" : `"${name}"`} NIL "${local}" "${domain}")`;
 };
 
-const envelope = ({ source }: FakeImapMessage): string => {
-  const from = `(${address(source.from)})`;
-  const to = `(${source.to.map(address).join("")})`;
+const envelope = ({ source, fromName }: FakeImapMessage): string => {
+  const from = `(${address(source.from, fromName)})`;
+  const to = `(${source.to.map((value) => address(value)).join("")})`;
   return `(NIL "${source.subject}" ${from} ${from} ${from} ${to} NIL NIL NIL "<${source.id}>")`;
 };
 
@@ -68,7 +71,8 @@ export function fetchReply(message: FakeImapMessage, sequence: number, items: st
     parts.push(`INTERNALDATE "${internalDate(message.source.receivedAt)}"`);
   if (asked("RFC822\\.SIZE")) parts.push(`RFC822.SIZE ${message.source.size ?? 100}`);
   if (asked("ENVELOPE")) parts.push(`ENVELOPE ${envelope(message)}`);
-  if (asked("BODYSTRUCTURE")) parts.push(`BODYSTRUCTURE ${structure(message)}`);
+  if (asked("BODYSTRUCTURE") && message.structure !== null)
+    parts.push(`BODYSTRUCTURE ${message.structure ?? structure(message)}`);
   for (const [, name = "", start] of items.matchAll(/BODY\.PEEK\[([^\]]*)\](?:<(\d+)\.\d+>)?/g)) {
     const origin = start === undefined ? "" : `<${start}>`;
     const content = section(message, name.toUpperCase()).slice(Number(start ?? 0));
