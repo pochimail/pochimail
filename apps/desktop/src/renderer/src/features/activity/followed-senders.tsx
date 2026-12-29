@@ -1,9 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { cn } from "@pochimail/ui/lib/utils";
 import { useRef } from "react";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useFollowedSenders } from "#renderer/lib/use-followed-senders.ts";
 
 const REASONS = {
@@ -19,17 +18,14 @@ export function FollowedSenders({ account }: { readonly account: string | undefi
   if (senders.length === 0) return null;
   return (
     <section aria-labelledby="followed-title" className="flex flex-col gap-2">
-      <h2
+      <SectionTitle
         id="followed-title"
         ref={heading}
         tabIndex={-1}
-        className={cn(
-          SECTION_TITLE_CLASS,
-          "w-fit rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        )}
+        className="w-fit rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("activity.senders.title")}
-      </h2>
+      </SectionTitle>
       <ul className="m-0 flex list-none flex-col divide-y p-0">
         {senders.map((sender) => (
           <li

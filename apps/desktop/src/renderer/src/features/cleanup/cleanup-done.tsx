@@ -4,7 +4,7 @@ import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { MailBar } from "./mail-bar.tsx";
 
 export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanup.unsaved === 0;
@@ -27,9 +27,7 @@ export function CleanupDone({
       </EmptyState>
       {stays && (
         <section aria-labelledby="stays-title" className="flex flex-col gap-4">
-          <h2 id="stays-title" className={SECTION_TITLE_CLASS}>
-            {t("cleanup.done.stays")}
-          </h2>
+          <SectionTitle id="stays-title">{t("cleanup.done.stays")}</SectionTitle>
           {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} t={t} />}
           <div className="flex flex-wrap gap-2">
             {call && (

@@ -9,7 +9,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { ActivityEmpty } from "./activity-empty.tsx";
 import { ActivityRow, UndoingRow } from "./activity-row.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
@@ -100,7 +100,7 @@ function Page({
               onShow={() => undefined}
             />
             <section className="flex min-w-0 flex-col gap-1">
-              <h2 className={SECTION_TITLE_CLASS}>{t("activity.today")}</h2>
+              <SectionTitle>{t("activity.today")}</SectionTitle>
               <ul className="m-0 flex list-none flex-col p-0">
                 {rows.map((row) =>
                   row.actionId === undoing ? (

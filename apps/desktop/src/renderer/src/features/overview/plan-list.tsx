@@ -3,7 +3,7 @@ import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ACT_ICON } from "#renderer/lib/move-copy.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionHeader, SectionNote, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { rowCopy, sizeOf } from "./plan-copy.ts";
 import type { PlanItem } from "./plan-view.ts";
 
@@ -61,12 +61,10 @@ function PlanRows({ items, pick, t, onOpen }: PlanProps) {
 export function PlanList({ items, pick, t, onOpen }: PlanProps) {
   return (
     <section aria-labelledby="plan-title" data-slot="pochi-plan" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="plan-title" className={SECTION_TITLE_CLASS}>
-          {t("overview.plan.title")}
-        </h2>
-        <p className="m-0 text-caption text-muted-foreground">{t("overview.clean.never")}</p>
-      </div>
+      <SectionHeader>
+        <SectionTitle id="plan-title">{t("overview.plan.title")}</SectionTitle>
+        <SectionNote>{t("overview.clean.never")}</SectionNote>
+      </SectionHeader>
       <PlanRows items={items} pick={pick} t={t} onOpen={onOpen} />
     </section>
   );

@@ -15,7 +15,7 @@ import {
   activityQuery,
   activityStartedQuery,
 } from "#renderer/lib/query/activity-query.ts";
-import { SECTION_TITLE_CLASS } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { dayGroupHeading, groupByDay } from "./activity-days.ts";
@@ -127,7 +127,7 @@ export function ActivityPage() {
             ) : null}
             {groupByDay(entries, now).map(({ key, group, rows }) => (
               <section key={key} className="flex min-w-0 flex-col gap-1">
-                <h2 className={SECTION_TITLE_CLASS}>{dayGroupHeading(group, locale, now, t)}</h2>
+                <SectionTitle>{dayGroupHeading(group, locale, now, t)}</SectionTitle>
                 <ul className="m-0 flex list-none flex-col p-0">
                   {rows.map((entry) =>
                     undo.undoingId === entry.actionId ? (
