@@ -50,7 +50,9 @@ export function EraseDialog({
   const byHand = unrevoked.length > 0;
   const accounts = useQuery(accountsQuery(client));
   const outlook = accounts.data?.some((account) => account.provider === "microsoft") === true;
-  const body = outlook ? "erase.body.outlook" : "erase.body";
+  const imap = accounts.data?.some((account) => account.provider === "imap") === true;
+  const oauthBody = outlook ? "erase.body.outlook" : "erase.body";
+  const body = imap ? "erase.body.imap" : oauthBody;
 
   const erase = async () => {
     setBusy(true);

@@ -43,6 +43,10 @@ export const settingsMessages = {
       text: "Close any program using {folder}, then open Pochimail again.",
       params: ["folder"],
     },
+    "erase.body.imap": {
+      text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay. You can remove its access in your email accounts.",
+      params: ["device"],
+    },
   },
   fr: {
     "settings.appearance": { text: "Apparence", params: [] },
@@ -91,6 +95,10 @@ export const settingsMessages = {
       text: "Fermez les programmes qui utilisent {folder}, puis rouvrez Pochimail.",
       params: ["folder"],
     },
+    "erase.body.imap": {
+      text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés. Vous pouvez retirer son accès dans vos comptes de messagerie.",
+      params: ["device"],
+    },
   },
   ja: {
     "settings.appearance": { text: "外観", params: [] },
@@ -135,6 +143,10 @@ export const settingsMessages = {
     "erase.blocked.body": {
       text: "{folder}を使用しているプログラムを終了してから、Pochimailをもう一度開いてください。",
       params: ["folder"],
+    },
+    "erase.body.imap": {
+      text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。アクセス権は各メールアカウントで削除できます。",
+      params: ["device"],
     },
   },
 } as const;

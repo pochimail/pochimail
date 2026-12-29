@@ -3,7 +3,10 @@ import { generateKeyPairSync, sign, X509Certificate } from "node:crypto";
 /** One DER element. Node makes keys and signatures but no certificates. */
 function der(tag: number, ...content: readonly Buffer[]): Buffer {
   const body = Buffer.concat(content);
-  const length = body.length < 128 ? [body.length] : [0x82, body.length >> 8, body.length & 0xff];
+  // Electron's TLS refuses a length written longer than it needs to be.
+  const long =
+    body.length < 256 ? [0x81, body.length] : [0x82, body.length >> 8, body.length & 0xff];
+  const length = body.length < 128 ? [body.length] : long;
   return Buffer.concat([Buffer.from([tag, ...length]), body]);
 }
 

@@ -1,12 +1,16 @@
 import { Button } from "@pochimail/ui/components/button";
+import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { ConnectChoices } from "#renderer/lib/connect-choices.tsx";
+import { ImapSignIn } from "#renderer/lib/imap-dialog.tsx";
+import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
 import { GateActs, GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
 import { appStateQuery } from "#renderer/lib/query/account-queries.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
-import { useConnectAccount } from "#renderer/lib/use-connect-account.ts";
+import { type Connected, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { gateOf, routeAfterConnect } from "./connect-view.ts";
@@ -18,9 +22,10 @@ export function ConnectPage() {
   const { data: state } = useQuery(appStateQuery(useWorkerClient()));
   const greeting = state?.reconnect ? "welcome.reconnect" : "welcome.description";
 
-  const connect = useConnectAccount((connected) =>
-    navigate({ to: routeAfterConnect(connected), replace: true }),
-  );
+  const [picked, setPicked] = useState<ImapChoice>();
+  const proceed = (connected: Connected) =>
+    navigate({ to: routeAfterConnect(connected), replace: true });
+  const connect = useConnectAccount(proceed);
   const { waiting, problem } = connect;
   const gate = gateOf(waiting, problem, connect.outcome !== undefined, connect.provider);
   return (
@@ -54,6 +59,7 @@ export function ConnectPage() {
               <ConnectChoices
                 retry={problem === undefined ? undefined : connect.provider}
                 onStart={connect.start}
+                onImap={setPicked}
               />
             )}
           </div>
@@ -65,6 +71,13 @@ export function ConnectPage() {
       <div className="mx-auto flex w-full max-w-page flex-1 flex-col p-5 @tablet:p-8">
         <ResultsPreview />
       </div>
+      {picked === undefined ? null : (
+        <Dialog open onOpenChange={() => setPicked(undefined)}>
+          <DialogContent aria-describedby={undefined}>
+            <ImapSignIn choice={picked} onBack={() => setPicked(undefined)} onConnected={proceed} />
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

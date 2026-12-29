@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { RpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 
 type Outcome = OutputOf<"accounts.connect">;
+type ImapOutcome = OutputOf<"accounts.connectImap">;
 export type Provider = InputOf<"accounts.connect">["provider"];
 
 export type ProblemKey =
@@ -36,7 +38,7 @@ const problemKey = (
 
 type Settled = Extract<Outcome, { status: "connected" | "already-connected" }>;
 
-const settledOf = (outcome: Outcome): Settled | undefined => {
+const settledOf = (outcome: Outcome | ImapOutcome): Settled | undefined => {
   switch (outcome.status) {
     case "connected":
     case "already-connected":
@@ -51,13 +53,17 @@ const settledOf = (outcome: Outcome): Settled | undefined => {
 
 export type Connected = { readonly outcome: Settled; readonly firstAccount: boolean };
 
-export function useConnectAccount(onConnected: (connected: Connected) => Promise<void>) {
+/** Runs a sign-in; a connected account refreshes what lists it, then `onConnected` moves on. */
+function useSignIn<Input, Result extends Outcome | ImapOutcome>(
+  call: (client: RpcClient, input: Input) => Promise<Result>,
+  onConnected: (connected: Connected) => Promise<void>,
+) {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const connect = useMutation({
-    mutationFn: async (provider: Provider) => {
+  return useMutation({
+    mutationFn: async (input: Input) => {
       const listing = client.call("accounts.list");
-      const connecting = client.call("accounts.connect", { provider });
+      const connecting = call(client, input);
       const [existing, outcome] = await Promise.allSettled([listing, connecting]);
       if (outcome.status === "rejected") throw outcome.reason;
       return {
@@ -73,6 +79,24 @@ export function useConnectAccount(onConnected: (connected: Connected) => Promise
       await onConnected({ outcome: settled, firstAccount });
     },
   });
+}
+
+export function useConnectImap(onConnected: (connected: Connected) => Promise<void>) {
+  const client = useWorkerClient();
+  const connect = useSignIn(
+    (worker, input: InputOf<"accounts.connectImap">) => worker.call("accounts.connectImap", input),
+    onConnected,
+  );
+  const cancel = useMutation({ mutationFn: () => client.call("accounts.cancelConnect") });
+  return { connect, cancel };
+}
+
+export function useConnectAccount(onConnected: (connected: Connected) => Promise<void>) {
+  const client = useWorkerClient();
+  const connect = useSignIn(
+    (worker, provider: Provider) => worker.call("accounts.connect", { provider }),
+    onConnected,
+  );
   const cancel = useMutation({ mutationFn: () => client.call("accounts.cancelConnect") });
   const waiting = connect.isPending;
   const provider = connect.variables ?? "google";

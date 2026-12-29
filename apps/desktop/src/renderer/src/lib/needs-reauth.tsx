@@ -1,6 +1,7 @@
 import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
@@ -44,6 +45,7 @@ let latestAttempt = 0;
 export function useReconnect(): (accountId: string) => Promise<void> {
   const client = useWorkerClient();
   const t = useT();
+  const navigate = useNavigate();
   return useCallback(
     async function reconnect(accountId: string): Promise<void> {
       latestAttempt += 1;
@@ -55,6 +57,10 @@ export function useReconnect(): (accountId: string) => Promise<void> {
           return { status: "failed", reason: "unknown" } as const;
         });
       if (outcome.status === "reconnected" || attempt !== latestAttempt) return;
+      if (outcome.status === "password-needed") {
+        await navigate({ to: "/settings", search: { reconnect: accountId } });
+        return;
+      }
       const action = { label: t("connect.retry"), onClick: () => void reconnect(accountId) };
       if (outcome.status === "cancelled") {
         toast(t("connect.cancelled"), { action });
@@ -65,6 +71,6 @@ export function useReconnect(): (accountId: string) => Promise<void> {
         { action },
       );
     },
-    [client, t],
+    [client, navigate, t],
   );
 }
