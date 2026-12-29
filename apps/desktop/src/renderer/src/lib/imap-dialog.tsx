@@ -1,10 +1,8 @@
 import { Button } from "@pochimail/ui/components/button";
 import { DialogClose, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
-import { Monogram } from "@pochimail/ui/components/monogram";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
 import { type ImapChoice, ImapForm } from "#renderer/lib/imap-form.tsx";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
@@ -25,30 +23,12 @@ const STEPS: Record<NamedProvider, readonly MessageKey[]> = {
   gmx: ["connect.imap.steps.gmx", "connect.imap.steps.gmxPassword"],
 };
 
-/** Monograms, so no provider's artwork ships with the app. */
-export function ImapMark({
-  choice,
-  className,
-}: {
-  readonly choice: ImapChoice;
-  readonly className?: string;
-}) {
-  const size = cn("size-6 rounded-md", className);
-  return choice === "other" ? (
-    <span aria-hidden="true" className={cn("grid shrink-0 place-items-center bg-ink-5", size)}>
-      <Icon name="mail" />
-    </span>
-  ) : (
-    <Monogram issuer={IMAP_NAMES[choice]} className={size} />
-  );
-}
-
-/** The top of an account dialog: a mark, its title and Close. */
+/** The top of an account dialog: its title and Close, after a drawing when it has one. */
 export function AccountDialogHead({
   mark,
   title,
 }: {
-  readonly mark: ReactNode;
+  readonly mark?: ReactNode;
   readonly title: string;
 }) {
   const t = useT();
@@ -88,10 +68,7 @@ export function ImapSignIn({
       : t("connect.imap.title", { provider: IMAP_NAMES[choice] });
   return (
     <>
-      <AccountDialogHead
-        mark={<ImapMark choice={choice} className="size-11 rounded-xl text-body" />}
-        title={title}
-      />
+      <AccountDialogHead title={title} />
       {choice !== "other" && (
         <ol className="m-0 flex list-decimal flex-col gap-1 rounded-xl bg-muted py-3 pr-4 pl-9 text-ui">
           {STEPS[choice].map((step) => (

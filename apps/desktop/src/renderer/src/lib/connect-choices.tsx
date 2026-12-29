@@ -10,7 +10,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
-import { IMAP_NAMES, ImapMark } from "#renderer/lib/imap-dialog.tsx";
+import { IMAP_NAMES } from "#renderer/lib/imap-dialog.tsx";
 import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
 import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
@@ -28,7 +28,8 @@ const option = "h-9 gap-3 rounded-lg px-3";
 const LOGOS: Record<Provider, string> = { google: gmailLogo, microsoft: outlookLogo };
 const CHOICES = ["icloud", "yahoo", "fastmail", "gmx", "other"] as const;
 
-const Mark = ({ children }: { children: ReactNode }) => (
+/** A logo's place, left empty for a provider whose logo the app may not show. */
+const Mark = ({ children }: { children?: ReactNode }) => (
   <span className="grid size-6 shrink-0 place-items-center">{children}</span>
 );
 
@@ -107,7 +108,7 @@ export const ConnectChoices = ({
                 picked.current = choice;
               }}
             >
-              <ImapMark choice={choice} />
+              <Mark />
               {choice === "other" ? t("connect.other") : IMAP_NAMES[choice]}
             </DropdownMenuItem>
           ))}

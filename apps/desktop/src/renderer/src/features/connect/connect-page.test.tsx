@@ -150,10 +150,10 @@ describe("Connect screen", () => {
     expect(items.map((item) => item.textContent)).toEqual([
       "Gmail",
       "OutlookLater",
-      "ICiCloud",
-      "YAYahoo",
-      "FAFastmail",
-      "GMGMX",
+      "iCloud",
+      "Yahoo",
+      "Fastmail",
+      "GMX",
       "Another provider",
     ]);
     expect(items[1]?.getAttribute("aria-disabled")).toBe("true");
