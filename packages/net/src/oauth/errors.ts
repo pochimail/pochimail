@@ -11,10 +11,13 @@ type InvalidCallbackReason = (typeof INVALID_CALLBACK_REASONS)[number];
 
 export class InvalidCallback extends DomainError {
   readonly reason: InvalidCallbackReason;
+  /** The OAuth error code and AADSTS number only, safe to log. */
+  readonly providerCode: string | undefined;
 
-  constructor(reason: InvalidCallbackReason) {
+  constructor(reason: InvalidCallbackReason, providerCode?: string) {
     super("auth.invalid_callback", `Invalid sign-in callback: ${reason}`);
     this.reason = reason;
+    this.providerCode = providerCode;
   }
 }
 
