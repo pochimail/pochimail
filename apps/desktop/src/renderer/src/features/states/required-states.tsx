@@ -1,4 +1,10 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateDescription,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 
 type Handler = { onAction: () => void };
@@ -12,14 +18,16 @@ function NeedsReconnectState({
 }: WithSecondary & { provider: string; sessionSignIn?: boolean }) {
   const t = useT();
   return (
-    <EmptyState
-      role="alert"
-      object="mailbox"
-      title={t("state.reconnect.title", { provider })}
-      description={sessionSignIn ? t("signIn.eachLaunch") : undefined}
-      action={{ label: t("state.reconnect.action"), onClick: onAction }}
-      secondaryAction={{ label: t("state.reconnect.remove"), onClick: onSecondary }}
-    />
+    <EmptyState role="alert" object="mailbox">
+      <EmptyStateTitle>{t("state.reconnect.title", { provider })}</EmptyStateTitle>
+      {sessionSignIn && <EmptyStateDescription>{t("signIn.eachLaunch")}</EmptyStateDescription>}
+      <EmptyStateActions>
+        <Button onClick={onAction}>{t("state.reconnect.action")}</Button>
+        <Button variant="ghost" className="text-muted-foreground" onClick={onSecondary}>
+          {t("state.reconnect.remove")}
+        </Button>
+      </EmptyStateActions>
+    </EmptyState>
   );
 }
 

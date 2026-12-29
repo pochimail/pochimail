@@ -1,4 +1,8 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import {
+  EmptyState,
+  EmptyStateDescription,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -55,27 +59,24 @@ export function DocumentsStates({
   }
   if (sheet === "no-account") {
     return (
-      <EmptyState
-        object="mailbox"
-        title={t("documents.noAccount.title")}
-        description={t("documents.noAccount.body")}
-      />
+      <EmptyState object="mailbox">
+        <EmptyStateTitle>{t("documents.noAccount.title")}</EmptyStateTitle>
+        <EmptyStateDescription>{t("documents.noAccount.body")}</EmptyStateDescription>
+      </EmptyState>
     );
   }
   if (sheet === "error") {
     return (
-      <EmptyState
-        object="cabinet"
-        title={t("documents.error.title")}
-        description={t("documents.error.body")}
-      />
+      <EmptyState object="cabinet">
+        <EmptyStateTitle>{t("documents.error.title")}</EmptyStateTitle>
+        <EmptyStateDescription>{t("documents.error.body")}</EmptyStateDescription>
+      </EmptyState>
     );
   }
   return (
-    <EmptyState
-      object="cabinet"
-      title={t("documents.empty.title")}
-      description={t("documents.empty.body")}
-    />
+    <EmptyState object="cabinet">
+      <EmptyStateTitle>{t("documents.empty.title")}</EmptyStateTitle>
+      <EmptyStateDescription>{t("documents.empty.body")}</EmptyStateDescription>
+    </EmptyState>
   );
 }

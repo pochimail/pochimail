@@ -1,7 +1,11 @@
 import type { ServiceLevel } from "@pochimail/cleanup/policies/service-level";
 import { SERVICE_FILTERS, type ServiceFilter } from "@pochimail/cleanup/use-cases/list-services";
 import { Button } from "@pochimail/ui/components/button";
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import { SegmentedRadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
@@ -225,37 +229,39 @@ export function ServiceListPage({
       {noAccount && <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />}
       {!noAccount && pages.isPending && <Loading />}
       {pages.isError && (
-        <EmptyState
-          role="alert"
-          object="pigeonholes"
-          title={t("services.error")}
-          action={{ label: t("overview.retry"), onClick: () => void pages.refetch() }}
-        />
+        <EmptyState role="alert" object="pigeonholes">
+          <EmptyStateTitle>{t("services.error")}</EmptyStateTitle>
+          <EmptyStateActions>
+            <Button onClick={() => void pages.refetch()}>{t("overview.retry")}</Button>
+          </EmptyStateActions>
+        </EmptyState>
       )}
       {services.length > 0 && <ServiceRows level={level} services={services} choose={choose} />}
       {total === 0 && reading === null && show !== "all" && (
-        <EmptyState
-          role="status"
-          object="mailbox"
-          title={t("services.filter.empty")}
-          action={{
-            label: t("services.filter.showAll"),
-            onClick: () =>
-              void navigate({
-                to: ".",
-                search: (prev) => ({ ...prev, status: undefined }),
-                replace: true,
-              }),
-          }}
-        />
+        <EmptyState role="status" object="mailbox">
+          <EmptyStateTitle>{t("services.filter.empty")}</EmptyStateTitle>
+          <EmptyStateActions>
+            <Button
+              onClick={() =>
+                void navigate({
+                  to: ".",
+                  search: (prev) => ({ ...prev, status: undefined }),
+                  replace: true,
+                })
+              }
+            >
+              {t("services.filter.showAll")}
+            </Button>
+          </EmptyStateActions>
+        </EmptyState>
       )}
       {total === 0 && reading === null && show === "all" && (
-        <EmptyState
-          role="status"
-          object="mailbox"
-          title={t("services.group.empty")}
-          action={{ label: t("services.group.back"), onClick: toServices }}
-        />
+        <EmptyState role="status" object="mailbox">
+          <EmptyStateTitle>{t("services.group.empty")}</EmptyStateTitle>
+          <EmptyStateActions>
+            <Button onClick={toServices}>{t("services.group.back")}</Button>
+          </EmptyStateActions>
+        </EmptyState>
       )}
       {pages.hasNextPage && (
         <Button

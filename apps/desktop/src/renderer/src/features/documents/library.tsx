@@ -76,8 +76,7 @@ export function Library({
           </span>
           <Button
             variant="link"
-            size="sm"
-            className="h-auto min-h-0 p-0"
+            size="inline"
             aria-label={t("documents.change.for", { kind: t(`documents.kind.${shown}`) })}
             onClick={() => onChangeFolder(shown)}
           >

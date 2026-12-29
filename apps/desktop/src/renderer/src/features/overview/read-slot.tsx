@@ -1,4 +1,9 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
 
@@ -15,10 +20,11 @@ export function ReadSlot({
 }) {
   if (ready !== undefined) return ready;
   return failed ? (
-    <EmptyState
-      object="door"
-      title={t("overview.worker.unavailable")}
-      action={{ label: t("overview.retry"), onClick: retry }}
-    />
+    <EmptyState object="door">
+      <EmptyStateTitle>{t("overview.worker.unavailable")}</EmptyStateTitle>
+      <EmptyStateActions>
+        <Button onClick={retry}>{t("overview.retry")}</Button>
+      </EmptyStateActions>
+    </EmptyState>
   ) : null;
 }

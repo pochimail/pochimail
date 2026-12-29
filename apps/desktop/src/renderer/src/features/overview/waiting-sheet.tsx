@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import {
@@ -154,7 +154,9 @@ export function WaitingSheet({
           ready={
             rows &&
             (asOf === undefined || rows.length === 0 ? (
-              <EmptyState object="tray" title={t("waiting.empty.title")} />
+              <EmptyState object="tray">
+                <EmptyStateTitle>{t("waiting.empty.title")}</EmptyStateTitle>
+              </EmptyState>
             ) : (
               <div className="flex min-w-0 flex-col gap-4">
                 <SenderGroups

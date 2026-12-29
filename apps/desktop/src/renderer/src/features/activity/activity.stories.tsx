@@ -1,4 +1,9 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
@@ -80,13 +85,14 @@ function Page({
         {rows !== undefined && (
           <>
             {stale && (
-              <EmptyState
-                role="alert"
-                size="panel"
-                object="ledger"
-                title={t("activity.error.stale")}
-                action={{ label: t("overview.retry"), onClick: () => undefined }}
-              />
+              <EmptyState role="alert" size="panel" object="ledger">
+                <EmptyStateTitle>{t("activity.error.stale")}</EmptyStateTitle>
+                <EmptyStateActions>
+                  <Button variant="link" size="inline">
+                    {t("overview.retry")}
+                  </Button>
+                </EmptyStateActions>
+              </EmptyState>
             )}
             <ActivityTiles
               counts={{ archive: 1_248 * scale, trash: 744 * scale, unsubscribe: 32 * scale }}
@@ -133,12 +139,12 @@ function Failed() {
   const t = useT();
   return (
     <Page>
-      <EmptyState
-        role="alert"
-        object="ledger"
-        title={t("activity.error.title")}
-        action={{ label: t("overview.retry"), onClick: () => undefined }}
-      />
+      <EmptyState role="alert" object="ledger">
+        <EmptyStateTitle>{t("activity.error.title")}</EmptyStateTitle>
+        <EmptyStateActions>
+          <Button>{t("overview.retry")}</Button>
+        </EmptyStateActions>
+      </EmptyState>
     </Page>
   );
 }

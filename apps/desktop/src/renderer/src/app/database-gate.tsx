@@ -1,4 +1,10 @@
-import { EmptyState } from "@pochimail/ui/components/empty-state";
+import { Button } from "@pochimail/ui/components/button";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateDescription,
+  EmptyStateTitle,
+} from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
@@ -14,13 +20,15 @@ function DamagedStep() {
   const [confirming, setConfirming] = useState(false);
   return (
     <main className="mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center p-8">
-      <EmptyState
-        object="envelope"
-        title={t("storage.damaged.title")}
-        description={t("storage.damaged.description", { device })}
-        action={{ label: t("erase.open"), onClick: () => setConfirming(true) }}
-        className="w-full"
-      />
+      <EmptyState object="envelope" className="w-full">
+        <EmptyStateTitle>{t("storage.damaged.title")}</EmptyStateTitle>
+        <EmptyStateDescription>
+          {t("storage.damaged.description", { device })}
+        </EmptyStateDescription>
+        <EmptyStateActions>
+          <Button onClick={() => setConfirming(true)}>{t("erase.open")}</Button>
+        </EmptyStateActions>
+      </EmptyState>
       {confirming && <EraseDialog unreadable onClose={() => setConfirming(false)} />}
     </main>
   );

@@ -25,6 +25,7 @@ const buttonVariants = cva(
         sm: `${hitArea} min-h-7.5 gap-1.5 rounded-md px-2.5 text-caption`,
         lg: "min-h-11 px-5 text-body",
         icon: `${hitArea} size-7.5 rounded-md`,
+        inline: `${hitArea} min-h-0 gap-1.5 rounded-md p-0 text-caption`,
       },
     },
     compoundVariants: [
