@@ -44,9 +44,9 @@ function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
       toastOptions={{
         closeButtonAriaLabel: t("action.close"),
         classNames: {
-          toast: "inset-x-0 mx-auto w-fit! max-w-full whitespace-nowrap",
+          toast: "inset-x-0 mx-auto w-fit! max-w-full",
           content: "min-w-0",
-          title: "truncate",
+          title: "break-words",
         },
       }}
       icons={{ error: <Icon name="warn" /> }}
