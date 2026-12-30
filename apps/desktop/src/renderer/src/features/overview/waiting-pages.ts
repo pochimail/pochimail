@@ -8,6 +8,8 @@ export type WaitingSender = {
   readonly firstAt: string;
 };
 
+export type OpenedSender = { readonly row: WaitingSender; readonly now: number };
+
 export type WaitingStream = {
   readonly accountId: string;
   readonly type: EmailType;

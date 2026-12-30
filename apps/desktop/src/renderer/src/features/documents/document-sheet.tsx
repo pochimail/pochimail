@@ -39,11 +39,12 @@ export function DocumentSheet({
   const t = useT();
   const locale = useLocale();
   const openEmail = useOpenEmail()(file.accountId, parseDocumentId(file.id)?.messageId);
-  const { path } = file;
+  const { saved, path } = file;
   const chosen = destination?.own ? destination.folder : undefined;
-  const folder = path === null ? chosen : folderOf(path);
+  const savedIn = path === null ? undefined : folderOf(path);
+  const folder = saved ? savedIn : chosen;
   const facts: (readonly [string, React.ReactNode])[] = [
-    [t("documents.panel.file"), t(file.saved ? "documents.row.saved" : "documents.row.unsaved")],
+    [t("documents.panel.file"), t(saved ? "documents.row.saved" : "documents.row.unsaved")],
   ];
   if (folder !== undefined)
     facts.unshift([
@@ -55,43 +56,52 @@ export function DocumentSheet({
       logFailure("folder.show", error);
       toast.error(t("documents.file.showFailed"));
     });
+  // One button that changes, so saving from the keyboard does not lose the focus.
+  const fileAction = () => {
+    if (!saved)
+      return (
+        <Button
+          key="file"
+          aria-disabled={save.blocked}
+          onClick={() => {
+            if (!save.blocked) save.onSave();
+          }}
+        >
+          {save.saving ? t("documents.confirm.saving") : t("documents.row.save")}
+        </Button>
+      );
+    if (path === null) return null;
+    return (
+      <Button key="file" variant="secondary" onClick={() => show(path)}>
+        {t("documents.panel.show")}
+      </Button>
+    );
+  };
+  const action = fileAction();
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent withClose={false}>
         <PanelHead title={sender} />
         <SheetDescription className="-mt-3">{fullDayOf(locale, file.receivedAt)}</SheetDescription>
         <Facts rows={facts} />
-        <div className={PANEL_FOOT}>
-          {save.problem !== undefined && (
-            <p role="alert" className="m-0 text-ui">
-              {save.problem}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            {openEmail !== null && (
-              <Button variant="secondary" onClick={openEmail}>
-                {t("section.panel.gmail")}
-                <Icon name="ext" className="size-4" />
-              </Button>
+        {(openEmail !== null || action !== null) && (
+          <div className={PANEL_FOOT}>
+            {save.problem !== undefined && (
+              <p role="alert" className="m-0 text-ui">
+                {save.problem}
+              </p>
             )}
-            {/* One button that changes, so saving from the keyboard does not lose the focus. */}
-            {path === null ? (
-              <Button
-                key="file"
-                aria-disabled={save.blocked}
-                onClick={() => {
-                  if (!save.blocked) save.onSave();
-                }}
-              >
-                {save.saving ? t("documents.confirm.saving") : t("documents.row.save")}
-              </Button>
-            ) : (
-              <Button key="file" variant="secondary" onClick={() => show(path)}>
-                {t("documents.panel.show")}
-              </Button>
-            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              {openEmail !== null && (
+                <Button variant="secondary" onClick={openEmail}>
+                  {t("section.panel.gmail")}
+                  <Icon name="ext" className="size-4" />
+                </Button>
+              )}
+              {action}
+            </div>
           </div>
-        </div>
+        )}
       </SheetContent>
     </Sheet>
   );

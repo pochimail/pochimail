@@ -15,12 +15,16 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useWaitingSenders } from "./use-waiting-senders.ts";
-import { type AgeGroup, ageOf, senderId, type WaitingSender } from "./waiting-pages.ts";
+import {
+  type AgeGroup,
+  ageOf,
+  type OpenedSender,
+  senderId,
+  type WaitingSender,
+} from "./waiting-pages.ts";
 import { WaitingPerson } from "./waiting-person.tsx";
 
 type Account = { readonly id: string; readonly provider: string; readonly displayName: string };
-
-export type OpenedSender = { readonly row: WaitingSender; readonly now: number };
 
 const GROUPS: readonly AgeGroup[] = ["older", "week", "today"];
 

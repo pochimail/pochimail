@@ -5,8 +5,8 @@ import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useWaitingSenders } from "./use-waiting-senders.ts";
-import { senderId } from "./waiting-pages.ts";
-import { type OpenedSender, SenderRow } from "./waiting-sheet.tsx";
+import { type OpenedSender, senderId } from "./waiting-pages.ts";
+import { SenderRow } from "./waiting-sheet.tsx";
 
 const SHOWN = 3;
 

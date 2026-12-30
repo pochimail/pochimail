@@ -22,7 +22,8 @@ import { type AttentionFilter, type PlanItem, planItems } from "./plan-view.ts";
 import { useSenderQuestion } from "./sender-question.tsx";
 import { useContentPending } from "./use-overview-queries.ts";
 import { useToday } from "./use-today.ts";
-import { type OpenedSender, WaitingSheet } from "./waiting-sheet.tsx";
+import type { OpenedSender } from "./waiting-pages.ts";
+import { WaitingSheet } from "./waiting-sheet.tsx";
 
 export function OverviewPage() {
   const t = useT();

@@ -21,8 +21,8 @@ import { PlanList } from "./plan-list.tsx";
 import type { AttentionFilter, PlanItem, Today } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
+import type { OpenedSender } from "./waiting-pages.ts";
 import { WaitingPreview } from "./waiting-preview.tsx";
-import type { OpenedSender } from "./waiting-sheet.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
 const READING = new Set(["reading", "sorting", "checking", "queued"]);

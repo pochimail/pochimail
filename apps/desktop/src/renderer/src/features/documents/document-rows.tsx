@@ -116,10 +116,9 @@ export function DocumentRows({
     }),
   );
   const unknown = names.settled ? t("review.row.unknownSender") : "\u00a0";
-  const senderOf = (file: DocumentRow) =>
-    names.nameOf(file.accountId, parseDocumentId(file.id)?.messageId ?? "") ??
-    file.domain ??
-    unknown;
+  const knownSender = (file: DocumentRow) =>
+    names.nameOf(file.accountId, parseDocumentId(file.id)?.messageId ?? "") ?? file.domain;
+  const senderOf = (file: DocumentRow) => knownSender(file) ?? unknown;
   const months = byMonth(files).map(({ month, rows }) => (
     <section key={month} aria-labelledby={`month-${month}`} className="flex min-w-0 flex-col gap-2">
       <SectionTitle id={`month-${month}`} className="m-0 first-letter:uppercase">
@@ -146,7 +145,7 @@ export function DocumentRows({
       {opened !== undefined && (
         <DocumentSheet
           file={opened}
-          sender={senderOf(opened)}
+          sender={knownSender(opened) ?? t("review.row.unknownSender")}
           destination={destination}
           save={{
             saving: savingId === opened.id,

@@ -67,6 +67,7 @@ interface Setup {
   readonly accounts?: boolean;
   readonly hidden?: number;
   readonly provider?: "google" | "microsoft";
+  readonly namesPending?: boolean;
   readonly files?: (calls: number, offset: number) => OutputOf<"documents.files">;
   readonly index?: (calls: number) => Promise<OutputOf<"documents.index">>;
 }
@@ -154,13 +155,16 @@ const setup = (options: Setup = {}) => {
         indexCalls += 1;
         return options.index?.(indexCalls) ?? { indexed: 0, more: false };
       },
-      "review.senderNames": ({ messageIds }) => ({
-        status: "ok" as const,
-        names: messageIds.map((messageId) => ({
-          messageId,
-          name: messageId.includes("harbor") ? "Harbor Energy" : "Atlas Water",
-        })),
-      }),
+      "review.senderNames": ({ messageIds }) => {
+        const answer = {
+          status: "ok" as const,
+          names: messageIds.map((messageId) => ({
+            messageId,
+            name: messageId.includes("harbor") ? "Harbor Energy" : "Atlas Water",
+          })),
+        };
+        return options.namesPending ? new Promise<typeof answer>(() => {}) : answer;
+      },
       "documents.chooseFolder": (input) => {
         chosen.push(input);
         if (options.folderFails) throw new Error("not kept");
@@ -328,6 +332,40 @@ describe("documents screen", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(row);
+  });
+
+  // Guards: a panel with a blank title and no accessible name while sender names are still being read.
+  it("names the panel before the sender's name is read", async () => {
+    const user = userEvent.setup();
+    bridge();
+    setup({
+      namesPending: true,
+      files: () => ({
+        files: [file("harbor.example", "2026-11-12T09:00:00.000Z", { domain: null })],
+        nextOffset: null,
+      }),
+    });
+    const month = await screen.findByRole("region", { name: "November 2026" });
+    const [row] = within(month).getAllByRole("button");
+    await user.click(row as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "Unknown sender" })).toBeTruthy();
+  });
+
+  // Guards: a file saved with no known path offered for saving again, or shown in a folder it may not be in.
+  it("offers neither Save nor the folder for a saved file with no path", async () => {
+    const user = userEvent.setup();
+    bridge();
+    setup({
+      files: () => ({
+        files: [file("atlas.example", "2026-11-02T09:00:00.000Z", { saved: true })],
+        nextOffset: null,
+      }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Details: Atlas Water" }));
+    const panel = within(screen.getByRole("dialog", { name: "Atlas Water" }));
+    expect(panel.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual(["FileSaved"]);
+    expect(panel.queryByRole("button", { name: /^(Save|Show in folder)$/u })).toBeNull();
+    expect(panel.getByRole("button", { name: "Open in Gmail" })).toBeTruthy();
   });
 
   // Guards: the panel of an unsaved file saving another one, or staying unsaved after it was saved.
