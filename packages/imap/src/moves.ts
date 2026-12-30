@@ -5,7 +5,7 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { z } from "zod";
-import { findUids, moveUids, readFolders } from "./folders.ts";
+import { changeInBatches, findUids, moveUids, readFolders } from "./folders.ts";
 import { imapId } from "./mapping.ts";
 
 export type Done = Promise<Result<void, MailProviderError>>;
@@ -50,13 +50,14 @@ async function moveFrom(
   if (found.size === 0) return ok(undefined);
   const origin = trail?.originOf(source);
   for (const id of found.keys()) if (origin !== undefined) trail?.memory.set(id, origin);
-  const moved = await moveUids(connection, [...found.values()].flat(), destination);
-  if (!moved.ok) return moved;
-  for (const id of found.keys()) {
-    progress.set(id, origin);
-    left.delete(id);
-  }
-  return ok(undefined);
+  return changeInBatches(
+    found,
+    (uids) => moveUids(connection, uids, destination),
+    (id) => {
+      progress.set(id, origin);
+      left.delete(id);
+    },
+  );
 }
 
 /**

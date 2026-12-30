@@ -11,6 +11,12 @@ const ORGANIZED = "Pochimail";
 /** Envelopes read per request: replies stay small and a recent message ends the search early. */
 const SCAN_SIZE = 1_000;
 
+/**
+ * Messages one command names. A server refuses a long command line (Dovecot above 64 KB), and
+ * RFC 7162 asks clients to stay near 8192 octets.
+ */
+const CHANGE_SIZE = 500;
+
 export const refused = (connection: ImapConnection): Result<never, MailProviderError> =>
   err(connection.usable ? new ProviderFailed("The mail server refused the change") : new Offline());
 
@@ -72,4 +78,20 @@ export async function moveUids(
     return err(new ProviderFailed("The mail server cannot move mail safely"));
   const moved = await connection.messageMove(uids, destination, { uid: true });
   return moved ? ok(undefined) : refused(connection);
+}
+
+/** Changes messages a batch at a time; `changed` hears of each one as its batch succeeds. */
+export async function changeInBatches(
+  found: ReadonlyMap<MessageId, readonly number[]>,
+  change: (uids: number[]) => Promise<Result<void, MailProviderError>>,
+  changed: (id: MessageId) => void,
+): Promise<Result<void, MailProviderError>> {
+  const messages = [...found].flatMap(([id, uids]) => uids.map((uid) => ({ id, uid })));
+  for (let start = 0; start < messages.length; start += CHANGE_SIZE) {
+    const batch = messages.slice(start, start + CHANGE_SIZE);
+    const result = await change(batch.map(({ uid }) => uid));
+    if (!result.ok) return result;
+    for (const { id } of batch) changed(id);
+  }
+  return ok(undefined);
 }

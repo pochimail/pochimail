@@ -47,7 +47,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const folders = new Map<string, FakeImapFolder>([["INBOX", inbox]]);
   for (const [name, use] of Object.entries(options.folders ?? { Trash: "\\Trash" }))
     folders.set(name, newFolder(use));
-  let faults: { readonly command: string; readonly fault: Fault }[] = [];
+  let faults: { readonly command: string; readonly fault: Fault; skip: number }[] = [];
   const commands: string[] = [];
   const sockets = new Set<TLSSocket>();
   const idling = new Map<TLSSocket, string>();
@@ -102,8 +102,9 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       const [, tag = "", uid, name = "", rest = ""] = /^(\S+) (UID )?(\S+) ?(.*)$/.exec(line) ?? [];
       const command = name.toUpperCase();
       commands.push(`${uid ?? ""}${command} ${command === "AUTHENTICATE" ? "" : rest}`.trim());
-      const fault = faults.find((f) => f.command === command)?.fault;
-      faults = faults.filter((f) => f.command !== command);
+      const due = faults.find((f) => f.command === command);
+      const fault = due && due.skip-- === 0 ? due.fault : undefined;
+      if (fault) faults = faults.filter((f) => f !== due);
       if (fault && fault !== "lose-reply") {
         if (fault === "drop") return socket.destroy();
         if (fault === "refuse") return send(`${tag} NO refused`);
@@ -235,8 +236,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       inbox.uidNext = 100;
       inbox.messages = inbox.messages.map((m) => ({ ...m, uid: inbox.uidNext++ }));
     },
-    failNext(command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE", fault: Fault) {
-      faults.push({ command, fault });
+    /** `after` lets that many of the same command through first. */
+    failNext(
+      command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE" | "STORE",
+      fault: Fault,
+      after = 0,
+    ) {
+      faults.push({ command, fault, skip: after });
     },
     close() {
       for (const socket of sockets) socket.destroy();
