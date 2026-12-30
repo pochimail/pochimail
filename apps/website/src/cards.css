@@ -271,3 +271,54 @@
 .cursor.show {
   opacity: 1;
 }
+
+/* six across leaves each card narrow: the same cards, set tighter */
+@media (min-width: 1220px) and (min-height: 660px) {
+  .stage,
+  .jobs {
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+  .card {
+    padding: 8px;
+    font-size: var(--text-overline);
+  }
+  .row,
+  .move,
+  .log li,
+  .picks li {
+    gap: 4px;
+  }
+  .mono,
+  .tile {
+    width: 24px;
+    height: 24px;
+  }
+  .paper {
+    display: none;
+  }
+  /* "Unsubscribed" goes under the sender: both don't fit on one line */
+  .picks.tall li {
+    position: relative;
+    transition: padding 0.4s;
+  }
+  .picks.tall .gone {
+    position: absolute;
+    bottom: 1px;
+    left: 19px;
+  }
+  .job.b .picks.tall li {
+    padding-bottom: 12px;
+  }
+  .card .more {
+    margin-left: 21px;
+  }
+  .card .press-button {
+    height: auto;
+    min-height: 32px;
+    padding-inline: 4px;
+    font-size: var(--text-overline);
+    text-align: center;
+    white-space: normal;
+  }
+}
