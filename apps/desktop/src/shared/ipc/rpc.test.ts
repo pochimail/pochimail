@@ -1,6 +1,7 @@
 import { Offline, StorageError } from "@pochimail/kernel/errors";
 import { createLogger, type LogRecord } from "@pochimail/logger/logger";
 import { afterEach, expect, it, vi } from "vitest";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createRpcClient } from "./client.ts";
 import { describeRpcContract } from "./rpc.contract.ts";
 import { serveRpc } from "./server.ts";
@@ -35,7 +36,7 @@ it("waits past the usual limit for a call that waits on Gmail", async () => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "cleanup.undo": () => slow(undone),
       "sync.now": () => slow({ results: [] }),
@@ -81,6 +82,7 @@ it("logs a failed call by name and code, never by what the error says", async ()
   port2.start();
   serveRpc(
     fromDomPort(port2),
+    createLogger({ sink: { write: (record) => records.push(record) } }),
     {
       procedures: {
         "sync.now": fail("sync.now"),
@@ -90,7 +92,6 @@ it("logs a failed call by name and code, never by what the error says", async ()
       },
       subscriptions: {},
     },
-    createLogger({ sink: { write: (record) => records.push(record) } }),
   );
   const client = createRpcClient(fromDomPort(port1));
   await client.call("sync.now", {}).catch(() => {});
@@ -232,6 +233,7 @@ it("logs bad events once for each subscription", async () => {
   port2.start();
   serveRpc(
     fromDomPort(port2),
+    createLogger({ sink: { write: (record) => records.push(record) } }),
     {
       procedures: {},
       subscriptions: {
@@ -242,11 +244,57 @@ it("logs bad events once for each subscription", async () => {
         },
       },
     },
-    createLogger({ sink: { write: (record) => records.push(record) } }),
   );
   createRpcClient(fromDomPort(port1)).subscribe("app.events", undefined, () => {});
   await vi.waitFor(() => expect(records).not.toHaveLength(0));
   expect(records.map((record) => record.message)).toEqual(["ipc app.events failed BAD_OUTPUT"]);
+  port1.close();
+  port2.close();
+});
+
+// Guards: a name sent by the renderer reaching the log.
+it("logs an unknown procedure without its name", async () => {
+  const records: LogRecord[] = [];
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(
+    fromDomPort(port2),
+    createLogger({ sink: { write: (record) => records.push(record) } }),
+    { procedures: {}, subscriptions: {} },
+  );
+  port1.postMessage({ kind: "call", id: 1, procedure: "alice.invoice", input: {} });
+  await vi.waitFor(() => expect(records).not.toHaveLength(0));
+  expect(records).toEqual([
+    { level: "error", message: "ipc unknown procedure failed UNKNOWN_PROCEDURE", fields: {} },
+  ]);
+  port1.close();
+  port2.close();
+});
+
+// Guards: a subscription dropped for a slow screen leaving no trace.
+it("logs a subscription that overflows", async () => {
+  const records: LogRecord[] = [];
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(
+    fromDomPort(port2),
+    createLogger({ sink: { write: (record) => records.push(record) } }),
+    {
+      procedures: {},
+      subscriptions: {
+        "app.events": (_input, emit) => {
+          for (let i = 0; i < 7000; i++)
+            emit({ type: "ActionApplied", actionId: `a${i}` } as never);
+          return undefined;
+        },
+      },
+    },
+  );
+  createRpcClient(fromDomPort(port1)).subscribe("app.events", undefined, () => {});
+  await vi.waitFor(() => expect(records).not.toHaveLength(0));
+  expect(records.map((record) => record.message)).toEqual(["ipc app.events failed OVERFLOW"]);
   port1.close();
   port2.close();
 });

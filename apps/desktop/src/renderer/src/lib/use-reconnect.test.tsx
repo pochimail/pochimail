@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { Toaster, toast } from "@pochimail/ui/components/sonner";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -8,6 +9,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { useReconnect } from "./needs-reauth.tsx";
 import { WorkerClientProvider } from "./worker-context.tsx";
 
@@ -31,7 +33,7 @@ const setup = (answer: () => Promise<Outcome> | Outcome) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: { "accounts.reconnect": answer },
     subscriptions: {},
   });

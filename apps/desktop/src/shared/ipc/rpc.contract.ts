@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createRpcClient } from "./client.ts";
 import type { RpcError } from "./protocol.ts";
 import { type Handlers, serveRpc } from "./server.ts";
@@ -6,7 +7,6 @@ import type { Transport } from "./transport.ts";
 
 export type Link = { client: Transport; server: Transport; close: () => void };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const slowConsumer = (transport: Transport, delayMs: number): Transport => {
   let queue: Promise<void> = Promise.resolve();
   return {
@@ -31,7 +31,7 @@ export const describeRpcContract = (name: string, connect: () => Link): void => 
   describe(`rpc contract: ${name}`, () => {
     const setup = (handlers: Handlers, options: { slowMs?: number; timeoutMs?: number } = {}) => {
       const link = connect();
-      serveRpc(link.server, handlers);
+      serveRpc(link.server, silentLogger, handlers);
       const client = createRpcClient(
         options.slowMs === undefined ? link.client : slowConsumer(link.client, options.slowMs),
         options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs },
@@ -348,7 +348,7 @@ export const describeRpcContract = (name: string, connect: () => Link): void => 
     it("fails the subscription with OVERFLOW when the renderer stops acking", async () => {
       const link = connect();
       let emit: (event: { type: "ActionApplied"; actionId: string }) => void = () => {};
-      serveRpc(link.server, {
+      serveRpc(link.server, silentLogger, {
         procedures: {},
         subscriptions: {
           "app.events": (_input, push) => {

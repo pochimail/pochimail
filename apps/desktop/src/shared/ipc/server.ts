@@ -50,8 +50,8 @@ type FailureLog = Pick<Logger, "warn" | "error">;
 
 export const serveRpc = (
   transport: Transport,
+  logger: FailureLog,
   handlers: Handlers,
-  logger?: FailureLog,
 ): (() => void) => {
   const active = new Map<number, () => void>();
   const batcher = createEventBatcher<unknown>((events) =>
@@ -72,7 +72,7 @@ export const serveRpc = (
     const domainCode = cause instanceof DomainError ? cause.code : undefined;
     const level = domainCode && EXPECTED_REFUSALS.has(domainCode) ? "warn" : "error";
     const thrown = cause === undefined ? "" : ` (${safeErrorName(cause)})`;
-    logger?.[level](`ipc ${name} failed ${code}${thrown}`, domainCode && { code: domainCode });
+    logger[level](`ipc ${name} failed ${code}${thrown}`, domainCode && { code: domainCode });
   };
   const failSubscription = (sub: number, code: RpcErrorCode, message: string): void => {
     active.get(sub)?.();

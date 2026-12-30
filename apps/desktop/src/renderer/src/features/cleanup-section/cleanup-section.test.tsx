@@ -10,6 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 Element.prototype.setPointerCapture ??= () => undefined;
 Element.prototype.releasePointerCapture ??= () => undefined;
@@ -60,9 +61,9 @@ const totalsOf = (rows: Row[]) => ({
   unsubscribable: rows.filter((r) => r.canUnsubscribe && !r.kept).length,
 });
 
-type Procedures = Parameters<typeof serveRpc>[1]["procedures"];
+type Procedures = Parameters<typeof serveRpc>[2]["procedures"];
 
-type Subscriptions = Parameters<typeof serveRpc>[1]["subscriptions"];
+type Subscriptions = Parameters<typeof serveRpc>[2]["subscriptions"];
 
 const setup = (
   path: string,
@@ -76,7 +77,7 @@ const setup = (
   const messaged: InputOf<"review.senderMessages">[] = [];
   const listed: InputOf<"review.senders">[] = [];
   const listeners: ((event: EventOf<"app.events">) => void)[] = [];
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () => [
         { id: "a1", provider: "google" as const, displayName: "owner@example.test" },

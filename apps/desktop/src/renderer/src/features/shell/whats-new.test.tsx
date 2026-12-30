@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,6 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 Element.prototype.setPointerCapture ??= () => undefined;
 
@@ -49,7 +51,7 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       for (const emit of state.emitters.get(event.accountId) ?? []) emit(event);
     },
   };
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => state.accounts,

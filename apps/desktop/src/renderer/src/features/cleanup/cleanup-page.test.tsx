@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +11,7 @@ import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -69,7 +71,7 @@ function setup(
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () => ACCOUNTS.slice(0, accounts),
       "app.state": () => ({

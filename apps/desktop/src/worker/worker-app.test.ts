@@ -21,6 +21,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createWorkerApp, type WorkerAdapters } from "./app.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createFixtureAdapters } from "./fixture-adapters.ts";
@@ -47,7 +48,7 @@ const connect = async (options: { classifier?: Classifier; adapters?: WorkerAdap
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), app.handlers);
+  serveRpc(fromDomPort(port2), silentLogger, app.handlers);
   const client = createRpcClient(fromDomPort(port1));
   const appEvents: EventOf<"app.events">[] = [];
   client.subscribe("app.events", undefined, (event) => appEvents.push(event));

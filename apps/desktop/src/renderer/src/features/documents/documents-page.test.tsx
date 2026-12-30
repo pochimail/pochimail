@@ -10,6 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -93,7 +94,7 @@ const setup = (options: Setup = {}) => {
   const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
   let failed = false;
   let listed = 0;
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () =>
         options.accounts === false

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { acceptPorts } from "#worker/ports.ts";
 import { linkWorkerOnEveryLoad } from "./worker-link.ts";
 
@@ -29,7 +30,7 @@ describe("worker connection across page loads", () => {
     acceptPorts(parent as never, (port: MessagePort) => {
       workerPorts.push(port);
       port.start();
-      return serveRpc(fromDomPort(port), {
+      return serveRpc(fromDomPort(port), silentLogger, {
         procedures: {
           "app.state": () => ({
             status: "ready" as const,

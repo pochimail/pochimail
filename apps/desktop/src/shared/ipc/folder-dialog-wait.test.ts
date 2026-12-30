@@ -1,5 +1,7 @@
 // Guards: the folder dialog's choice reported as lost after the ordinary wait while the person is still choosing, then stored anyway.
+
 import { expect, it } from "vitest";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createRpcClient } from "./client.ts";
 import { serveRpc } from "./server.ts";
 import { fromDomPort } from "./transport.ts";
@@ -12,7 +14,7 @@ it("waits for the person in the folder dialog longer than an ordinary call", asy
   port1.start();
   port2.start();
   const later = () => new Promise((resolve) => setTimeout(resolve, PERSON_CHOOSING_MS));
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "documents.chooseFolder": async () => {
         await later();

@@ -276,7 +276,7 @@ acceptPorts(process.parentPort, (port) => {
   let closed = false;
   void handlers.then((ready) => {
     if (closed) return;
-    dispose = serveRpc(fromUtilityPort(port), ready, logger);
+    dispose = serveRpc(fromUtilityPort(port), logger, ready);
     port.start();
   });
   return () => {
