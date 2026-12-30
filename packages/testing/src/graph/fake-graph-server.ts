@@ -2,7 +2,7 @@ import type { Fetch, FetchResponse } from "@pochimail/net/egress/http-client";
 import { reply } from "../fake-gmail-reply.ts";
 import { type FakeGraphAttachment, fakeAttachments, select } from "./fake-graph-attachments.ts";
 import { createFakeGraphBatch } from "./fake-graph-batch.ts";
-import { listPage } from "./fake-graph-list-page.ts";
+import { flagPage, listPage } from "./fake-graph-list-page.ts";
 
 export interface FakeGraphMessage {
   readonly id: string;
@@ -142,17 +142,6 @@ export function createFakeGraphServer(
     });
   };
 
-  const flags = (url: URL): FetchResponse => {
-    const filtered = url.searchParams.has("$filter");
-    if (filtered && options.refuseFlagFilter)
-      return reply(400, { error: { code: "ErrorInvalidProperty" } });
-    const listed = [...messages.values()].filter((s) => !filtered || s.flagged === true);
-    return listPage(
-      url,
-      listed.map((s) => ({ id: s.message.id, flag: render(s).flag })),
-    );
-  };
-
   // Only the queries the adapter sends: one quoted `subject:word`, optionally up to a day.
   const search = (url: URL): FetchResponse => {
     const [, term = "", before] =
@@ -190,7 +179,10 @@ export function createFakeGraphServer(
     if (path === "")
       return reply(200, { mail: "Owner@Example.com", userPrincipalName: "owner@example.com" });
     if (path === "/mailFolders") return listFolders(null, url);
-    if (path === "/messages") return url.searchParams.has("$search") ? search(url) : flags(url);
+    if (path === "/messages")
+      return url.searchParams.has("$search")
+        ? search(url)
+        : flagPage(url, [...messages.values()].map(render), options.refuseFlagFilter);
     const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages\/delta)?$/.exec(path);
     if (one !== null) {
       const key = decodeURIComponent(one[1] ?? "");

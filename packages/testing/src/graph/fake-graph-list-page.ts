@@ -12,3 +12,23 @@ export function listPage(url: URL, items: readonly { readonly id: string }[]): F
     ...(end < items.length ? { "@odata.nextLink": next.toString() } : {}),
   });
 }
+
+interface Flagged {
+  readonly id: string;
+  readonly flag: { readonly flagStatus: string };
+}
+
+/** The flag listing, with the server's `$filter` or without it. */
+export function flagPage(
+  url: URL,
+  messages: readonly Flagged[],
+  refuseFilter = false,
+): FetchResponse {
+  const filtered = url.searchParams.has("$filter");
+  if (filtered && refuseFilter) return reply(400, { error: { code: "ErrorInvalidProperty" } });
+  const listed = messages.filter((m) => !filtered || m.flag.flagStatus === "flagged");
+  return listPage(
+    url,
+    listed.map(({ id, flag }) => ({ id, flag })),
+  );
+}
