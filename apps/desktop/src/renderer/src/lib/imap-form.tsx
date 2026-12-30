@@ -6,6 +6,7 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 const TLS_PORT = "993";
 
@@ -51,6 +52,7 @@ export function ImapForm({
   const outcome = connect.data?.outcome;
   const reason = outcome?.status === "failed" ? outcome.reason : undefined;
   const wrongPassword = reason === "wrong-password";
+  const service = choice === "other" ? undefined : MAIL_SERVICES[choice];
   const refused = reason === "wrong-password" ? undefined : reason;
   const failure = connect.isError ? "unknown" : refused;
 
@@ -85,7 +87,7 @@ export function ImapForm({
         type="password"
         required
         value={password}
-        error={wrongPassword ? t("connect.imap.wrongPassword") : undefined}
+        error={wrongPassword ? t(service?.refused ?? "connect.imap.wrongPassword") : undefined}
         hint={manual ? t("connect.imap.password.hint") : undefined}
         onChange={(event) => setPassword(event.target.value)}
       />

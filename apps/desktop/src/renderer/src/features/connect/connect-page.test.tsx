@@ -151,7 +151,7 @@ describe("Connect screen", () => {
       "Gmail",
       "OutlookLater",
       "iCloud",
-      "Yahoo",
+      "Yahoo Mail",
       "Fastmail",
       "GMX",
       "Another provider",
@@ -193,6 +193,16 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.logins).toHaveLength(1));
     expect(h.logins[0]?.provider).toBe("icloud");
     expect(h.logins[0]?.server).toBeUndefined();
+  });
+
+  // Guards: a refused Yahoo password leaving people to retype their usual one.
+  it("points a refused Yahoo Mail password to an app password", async () => {
+    harness([]);
+    await pick("Yahoo Mail");
+    await userEvent.type(screen.getByLabelText("Email address"), "me@example.com");
+    await userEvent.type(screen.getByLabelText("App password"), "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Use an app password");
   });
 
   // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.

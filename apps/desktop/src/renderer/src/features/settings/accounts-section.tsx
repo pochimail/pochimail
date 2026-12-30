@@ -42,12 +42,16 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
   const provider = t(PROVIDER_LABELS[account.provider]);
   // Every sign-in asks for the right to change mail.
   const permission = PERMISSIONS[account.provider];
+  const { service } = account;
+  const canChange = service
+    ? t("accounts.service.canChange", { service })
+    : permission && t(permission);
   const Row = signedOut ? SignedOutRow : AccountRow;
   return (
     <Row>
       {signedOut ? <SignedOutGlyph /> : <AccountGlyph provider={account.provider} />}
       <AccountText address={account.displayName}>
-        {signedOut ? t("accounts.needsReauth") : permission && t(permission)}
+        {signedOut ? t("accounts.needsReauth") : canChange}
       </AccountText>
       <AccountActions>
         {signedOut && (

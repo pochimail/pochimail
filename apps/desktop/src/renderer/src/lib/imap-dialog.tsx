@@ -6,15 +6,19 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import type { ReactNode } from "react";
 import { type ImapChoice, ImapForm } from "#renderer/lib/imap-form.tsx";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 type NamedProvider = Exclude<ImapChoice, "other">;
 
-export const IMAP_NAMES: Record<NamedProvider, string> = {
+const PICKER_NAMES: Record<NamedProvider, string> = {
   icloud: "iCloud",
   yahoo: "Yahoo",
   fastmail: "Fastmail",
   gmx: "GMX",
 };
+
+export const imapName = (choice: NamedProvider): string =>
+  MAIL_SERVICES[choice]?.name ?? PICKER_NAMES[choice];
 
 const STEPS: Record<NamedProvider, readonly MessageKey[]> = {
   icloud: ["connect.imap.steps.icloud", "connect.imap.steps.paste"],
@@ -65,7 +69,7 @@ export function ImapSignIn({
   const title =
     choice === "other"
       ? t("connect.imap.title.other")
-      : t("connect.imap.title", { provider: IMAP_NAMES[choice] });
+      : t("connect.imap.title", { provider: imapName(choice) });
   return (
     <>
       <AccountDialogHead title={title} />

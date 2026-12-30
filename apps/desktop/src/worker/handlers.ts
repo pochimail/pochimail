@@ -20,6 +20,8 @@ interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
   readonly now: () => Date;
   readonly listAccounts: ListAccounts;
+  /** The name of an account's IMAP provider, when the app knows it. */
+  readonly serviceOf: (account: Account) => string | undefined;
   readonly getOverview: GetOverview;
   readonly types: CountTypes;
   readonly unclassified: CountUnclassified;
@@ -38,8 +40,8 @@ const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["
   imap: "imap",
 };
 
-const nameOf = ({ provider, address }: Account): string => {
-  if (provider === "imap") return address;
+const nameOf = ({ provider, address }: Account, service: string | undefined): string => {
+  if (provider === "imap") return service ?? address;
   return provider === "graph" ? "Outlook" : "Gmail";
 };
 
@@ -95,7 +97,11 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
     const account = accounts.find((item) => item.id === accountId);
     if (account === undefined) return;
-    emitAppEvent({ type: "NeedsReauth", accountId, provider: nameOf(account) });
+    emitAppEvent({
+      type: "NeedsReauth",
+      accountId,
+      provider: nameOf(account, deps.serviceOf(account)),
+    });
   });
   return {
     emitAppEvent,
@@ -109,11 +115,15 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         };
       },
       "accounts.list": async () =>
-        unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => ({
-          id: account.id,
-          provider: PROVIDERS[account.provider],
-          displayName: account.address,
-        })),
+        unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => {
+          const service = deps.serviceOf(account);
+          return {
+            id: account.id,
+            provider: PROVIDERS[account.provider],
+            displayName: account.address,
+            ...(service === undefined ? {} : { service }),
+          };
+        }),
       "overview.get": async (input) => {
         const overview = unwrapOrThrow(
           await deps.getOverview.execute(

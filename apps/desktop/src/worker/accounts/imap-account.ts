@@ -14,6 +14,13 @@ import { err, ok, unwrap } from "@pochimail/kernel/result";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { z } from "zod";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
+
+export const serviceOf = ({ provider, address }: Account): string | undefined => {
+  if (provider !== "imap") return undefined;
+  const preset = resolvePreset(address);
+  return preset === null ? undefined : MAIL_SERVICES[preset.provider]?.name;
+};
 
 /** What the secret store holds for an IMAP account: nothing else remembers the server. */
 const secretSchema = z.object({

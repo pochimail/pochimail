@@ -25,6 +25,7 @@ import type { EventOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { SettingsStore } from "#shared/settings.ts";
+import { serviceOf } from "./accounts/imap-account.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
@@ -139,6 +140,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
   const listAccounts = new ListAccounts({ uow });
   const base = createHandlers({
+    serviceOf,
     workspaceId,
     now: () => clock.now(),
     listAccounts,

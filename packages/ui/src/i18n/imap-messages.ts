@@ -43,6 +43,10 @@ export const imapMessages = {
       text: "The server didn’t accept this address and password.",
       params: [],
     },
+    "connect.imap.wrongPassword.app": {
+      text: "The server didn’t accept this. Use an app password, not your usual password.",
+      params: [],
+    },
     "connect.imap.unreachable": {
       text: "I couldn’t connect securely to the server. Check the server and port.",
       params: [],
@@ -92,6 +96,10 @@ export const imapMessages = {
       text: "Le serveur n’a pas accepté cette adresse et ce mot de passe.",
       params: [],
     },
+    "connect.imap.wrongPassword.app": {
+      text: "Le serveur a refusé. Utilisez un mot de passe d’application, pas votre mot de passe habituel.",
+      params: [],
+    },
     "connect.imap.unreachable": {
       text: "Je n’ai pas pu établir de connexion sécurisée avec le serveur. Vérifiez le serveur et le port.",
       params: [],
@@ -139,6 +147,10 @@ export const imapMessages = {
     "connect.imap.back": { text: "戻る", params: [] },
     "connect.imap.wrongPassword": {
       text: "サーバーがこのアドレスとパスワードを受け付けませんでした。",
+      params: [],
+    },
+    "connect.imap.wrongPassword.app": {
+      text: "サーバーが受け付けませんでした。通常のパスワードではなく、アプリ用パスワードを使ってください。",
       params: [],
     },
     "connect.imap.unreachable": {
