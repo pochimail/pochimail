@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for every change, by people or any coding agent. Some packages add their own `AGENTS.md`; the nearest one to the file you edit applies on top of this one. Reasons: [docs/adr/](docs/adr/); map: [ARCHITECTURE.md](ARCHITECTURE.md). An accepted ADR wins over any rule.
+Rules for every change, by people or any coding agent. Some packages add their own `AGENTS.md`; the nearest one to the file you edit applies on top of this one. Reasons live in [docs/adr/](docs/adr/); the map is [ARCHITECTURE.md](ARCHITECTURE.md). An accepted ADR wins over any rule.
 
 Decide with [product](docs/product.md), [design](docs/design.md) and [security](docs/security.md). Check your change with the [verify skill](.claude/skills/verify/SKILL.md).
 
@@ -22,7 +22,7 @@ Decide with [product](docs/product.md), [design](docs/design.md) and [security](
 12. Verify versions and APIs in official docs; pin exact versions.
 
 ## Packages
-Every package is `packages/<name>` and is one of three kinds (ARCHITECTURE.md):
+Every `packages/<name>` is one of three kinds (ARCHITECTURE.md):
 - **Domain** (accounts, mailbox, classification, cleanup, actions, documents): imports only `kernel` and `zod`. Never another domain, an adapter, `pipeline` or `ui`; another domain's data arrives as ids or events. Folders: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (in-memory adapters and contract suites, exported as `./testing`, used only by tests). One use case per intention: a class with injected ports and one `execute`.
 - **Adapter** (db, net, gmail, graph, imap, ai): implements domain ports and passes their contract suites. Never imports another adapter, except `gmail`, `graph` and `imap` → `net`. No business rules. All network goes through `net`.
 - **Shared** (kernel, workflows, pipeline, logger, ui, testing): see each README. Domains meet only in `workflows`.
@@ -37,10 +37,10 @@ A package passes its own tests alone: `pnpm --filter @pochimail/<name> test`.
 16a. Released data stays readable: a change must still load the database, settings and queued payloads of every release ([packages/db](packages/db/README.md#released-schemas)).
 
 ## Docs
-17. Only the documents listed in `packages/ci/src/quality-rules.ts` may exist, within budget. A feature change updates docs and `apps/website` in its PR, or says why not. Decisions go in an ADR of at most 400 words.
+17. Only the documents allowed in `packages/ci/src/quality-rules.ts` may exist, within their word budget. Feature PRs update docs and `apps/website`, or say why. Decisions go in an ADR of at most 400 words.
 
 ## Review
-18. Reject a PR if: a file, export, prop or dependency has no reason in the issue; an acceptance criterion is unverified; a pattern is duplicated; a screen differs from its reference; a baseline grew. Reply: verdict, then at most 10 numbered findings with file and line.
+18. Reject a PR if: a file, export, prop or dependency has no reason in the issue; an acceptance criterion is unverified; a pattern is duplicated; a screen differs from its reference; a baseline grew. Reply with a verdict and at most 10 numbered findings with file and line.
 
 ## Gates
 19. `pnpm check` must pass. Baselines only shrink. Never weaken a rule to pass.
