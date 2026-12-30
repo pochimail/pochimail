@@ -40,7 +40,26 @@ const sheetContentClass =
 
 type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   container?: React.ComponentProps<typeof SheetPrimitive.Portal>["container"];
+  /** False when the children place a `SheetCloseButton` in their own header, to keep the Tab order. */
+  withClose?: boolean;
 };
+
+function SheetCloseButton({ className }: { readonly className?: string }) {
+  const t = useT();
+  return (
+    <SheetPrimitive.Close asChild>
+      <Button
+        data-slot="sheet-close-button"
+        variant="ghost"
+        size="icon"
+        className={className}
+        aria-label={t("action.close")}
+      >
+        <Icon name="x" />
+      </Button>
+    </SheetPrimitive.Close>
+  );
+}
 
 function SheetContent({
   className,
@@ -48,9 +67,10 @@ function SheetContent({
   container,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onInteractOutside,
+  withClose = true,
   ...props
 }: SheetContentProps) {
-  const t = useT();
   const layer = usePageLayer();
   const target = container ?? layer;
   const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
@@ -63,19 +83,15 @@ function SheetContent({
         className={cn(sheetContentClass, onTop, className)}
         {...props}
         {...focus}
+        onInteractOutside={(event) => {
+          // Using a toast's Undo is not a click away from the sheet.
+          if (event.target instanceof Element && event.target.closest("[data-sonner-toast]"))
+            event.preventDefault();
+          onInteractOutside?.(event);
+        }}
       >
         {children}
-        <SheetPrimitive.Close asChild>
-          <Button
-            data-slot="sheet-close-button"
-            variant="ghost"
-            size="icon"
-            className="absolute top-6.5 right-7"
-            aria-label={t("action.close")}
-          >
-            <Icon name="x" />
-          </Button>
-        </SheetPrimitive.Close>
+        {withClose && <SheetCloseButton className="absolute top-6.5 right-7" />}
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );
@@ -117,6 +133,7 @@ function SheetDescription({
 export {
   Sheet,
   SheetClose,
+  SheetCloseButton,
   SheetContent,
   type SheetContentProps,
   SheetDescription,

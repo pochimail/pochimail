@@ -56,8 +56,19 @@
     ${move("sw-trash", "trash", "Move 28 promotions you never open to the Trash", "11 senders, never opened, frees 9 MB", "28", "Review 11 senders")}
     ${call("Newsletters", 14)}${call("Promotions", 11)}${call("Alert emails", 6)}</div>`;
 
+  const sender = (name, line, on) => `<div class="row" style="gap:12px;padding:10px 0;border-top:1px solid var(--border)"><input type="checkbox" ${on ? "checked" : ""} aria-label="${name}"><div class="grow" style="min-width:0"><div class="ui ell">${name}</div><div class="cap ell">${line}</div></div><span class="btn sm ghost">${on ? "Unsubscribe" : "Choose"}</span>${ICON.chev}</div>`;
+  const panel = (foot) => `${full()}<div class="scrim"></div><div class="sheet"><div class="row" style="justify-content:space-between"><h2 style="font:450 24px/1.2 var(--font-display)">Newsletters</h2><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
+    <h3 style="margin-top:18px">Never opened</h3>${sender("sunday.example", "25 emails, never opened", true)}${sender("weekend.example", "24 emails, never opened", true)}
+    <h3 style="margin-top:18px">Opened or unclear</h3>${sender("weekly.example", "26 emails, opened 10 times", false)}
+    <div style="margin:auto -28px -26px;padding:16px 28px;border-top:1px solid var(--border)">${foot}</div></div>`;
+  const acts = (a, b) => `<div class="row" style="justify-content:flex-end;gap:8px">${a}${b}</div>`;
+  const ready = acts(`<span class="btn ghost">Cancel</span>`, `<span class="btn primary">Unsubscribe and archive 49 emails…</span>`);
+  const asks = `<p class="ui" style="margin:0 0 12px"><strong>Unsubscribe and archive 49 emails from 2 senders</strong><br>I unsubscribe you from 2 senders. This part can’t be undone.</p>${acts(`<span class="btn">Cancel</span>`, `<span class="btn danger">Unsubscribe and archive 49 emails</span>`)}`;
+
   const o = { counts: { cleanup: "60,040", documents: 18240 }, accounts: "All accounts · 3" };
   screen("cleanup", "Full mailbox at a glance: three moves", "populated", () => shell("cleanup", full(), { ...o, tall: true }), { note: "One bar is the whole mailbox; every pattern in it is named beside its count. Moves are grouped by what happens, not by kind, so a 3,412-sender mailbox reads as five lines and the first button is the obvious next step." });
+  screen("cleanup", "A move, in the panel", "populated", () => shell("cleanup", panel(ready), o), { note: "A move or a row that names one opens this sheet over the page it is on. A sender opens one level down, with a way back." });
+  screen("cleanup", "A move: unsubscribe asks first", "confirm", () => shell("cleanup", panel(asks), o), { note: "The question is in the footer, in the words of the dialog used elsewhere." });
   screen("cleanup", "While Pochi reads", "scanning", () => shell("cleanup", reading(), { ...o, counts: { cleanup: "…", documents: 6920 }, status: "unknown", read: "41,200", left: "Around 40 min for this size" }), { note: "The bar fills from the left as emails are read; the skeleton part is what is still unread, and it says so. Moves appear as soon as they are certain." });
   screen("cleanup", "Every move done", "empty", () => shell("cleanup", done(), { ...o, counts: { cleanup: 0, documents: 18240 } }), { note: "Done reads as an achievement. The bar shows only what stays and your call, with the next optional step." });
   screen("cleanup", "A move waits on a signed-out account", "error", () => shell("cleanup", error(), { ...o, status: "error" }), { note: "Dashed = waiting on you. The other moves stay ready; the stuck one says why and offers the one fix." });

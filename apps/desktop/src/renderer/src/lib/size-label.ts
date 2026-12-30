@@ -11,7 +11,7 @@ const toMb = (bytes: number): number => Math.round((bytes / MB) * 10) / 10;
 export const sizeLabel = (bytes: number, t: T): string => {
   const gb = toGb(bytes);
   if (gb >= 1) return t("overview.size.gb", { size: gb });
-  if (bytes > 0 && bytes < UNDER_MB_BYTES)
-    return t("overview.size.kb", { size: Math.max(1, Math.round(bytes / KB)) });
+  if (bytes < UNDER_MB_BYTES)
+    return t("overview.size.kb", { size: bytes > 0 ? Math.max(1, Math.round(bytes / KB)) : 0 });
   return t("overview.size.mb", { size: toMb(bytes) });
 };

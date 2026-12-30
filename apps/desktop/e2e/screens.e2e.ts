@@ -65,15 +65,16 @@ for (const colorScheme of COLOR_SCHEMES) {
           .getByRole("link", { name: title })
           .click();
         if (name === "notifications")
-          await page.getByRole("main").locator('a[href^="/type/notification"]').first().click();
+          await page.getByRole("main").locator('a[href*="move=notification"]').first().click();
         await expect(
           name === "notifications"
-            ? page.getByRole("link", { name: copy("section.allMoves") })
+            ? page.getByRole("dialog", { name: copy("type.notification") })
             : page.getByRole("heading", { level: 1, name: title }),
         ).toBeVisible();
         if (name === "documents") await settledDocuments(page);
         if (name === "notifications") await settledSection(page);
         await expect.soft(page).toHaveScreenshot(`${name}-${colorScheme}.png`, { mask: [line] });
+        if (name === "notifications") await page.keyboard.press("Escape");
       }
       await page.getByRole("button", { name: copy("switcher.add") }).click();
       await expect(page.getByRole("dialog", { name: copy("connect.title") })).toBeVisible();

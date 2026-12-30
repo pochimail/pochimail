@@ -1,31 +1,10 @@
 export const sectionMessages = {
   en: {
-    "section.note": {
-      text: "{emails, plural, one {# email} other {# emails}} from {senders, plural, one {# sender} other {# senders}}",
-      params: ["emails", "senders"],
-    },
     "section.next": { text: "Next: {name}", params: ["name"] },
-    "section.allMoves": { text: "All moves", params: [] },
     "section.loading": { text: "Loading", params: [] },
     "section.decision.none": { text: "Choose", params: [] },
     "section.row.act": { text: "Act for {name}: {act}", params: ["name", "act"] },
     "section.pochi.working": { text: "Moving your email", params: [] },
-    "section.pochi.notification": {
-      text: "{senders, plural, one {# sender} other {# senders}} you never open, {emails, plural, one {# email} other {# emails}}",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.newsletter": {
-      text: "{senders, plural, one {# sender} other {# senders}} you never open, {emails, plural, one {# email} other {# emails}}",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.promotion": {
-      text: "{senders, plural, one {# sender} other {# senders}} you never open, {emails, plural, one {# email} other {# emails}}",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.none": {
-      text: "{count, plural, =0 {Nothing needs you.} one {Choose what happens to this sender.} other {Choose what happens to these # senders.}}",
-      params: ["count"],
-    },
     "section.group.sure": { text: "Never opened", params: [] },
     "section.group.call": { text: "Opened or unclear", params: [] },
     "section.group.kept": { text: "Kept", params: [] },
@@ -53,32 +32,11 @@ export const sectionMessages = {
     "section.pochi.preparing": { text: "Sorting senders", params: [] },
   },
   fr: {
-    "section.note": {
-      text: "{emails, plural, one {# e-mail} other {# e-mails}} de {senders, plural, one {# expéditeur} other {# expéditeurs}}",
-      params: ["emails", "senders"],
-    },
     "section.next": { text: "Ensuite : {name}", params: ["name"] },
-    "section.allMoves": { text: "Toutes les actions", params: [] },
     "section.loading": { text: "Chargement", params: [] },
     "section.decision.none": { text: "À choisir", params: [] },
     "section.row.act": { text: "Action pour {name} : {act}", params: ["name", "act"] },
     "section.pochi.working": { text: "Déplacement de vos e-mails", params: [] },
-    "section.pochi.notification": {
-      text: "{senders, plural, one {# expéditeur que vous ne lisez jamais} other {# expéditeurs que vous ne lisez jamais}}, {emails, plural, one {# e-mail} other {# e-mails}}",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.newsletter": {
-      text: "{senders, plural, one {# expéditeur que vous ne lisez jamais} other {# expéditeurs que vous ne lisez jamais}}, {emails, plural, one {# e-mail} other {# e-mails}}",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.promotion": {
-      text: "{senders, plural, one {# expéditeur que vous ne lisez jamais} other {# expéditeurs que vous ne lisez jamais}}, {emails, plural, one {# e-mail} other {# e-mails}}",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.none": {
-      text: "{count, plural, =0 {Rien à faire de votre côté.} one {Que faire de cet expéditeur ?} other {Que faire de ces # expéditeurs ?}}",
-      params: ["count"],
-    },
     "section.group.sure": { text: "Jamais ouverts", params: [] },
     "section.group.call": { text: "Ouverts ou incertains", params: [] },
     "section.group.kept": { text: "Conservés", params: [] },
@@ -106,32 +64,11 @@ export const sectionMessages = {
     "section.pochi.preparing": { text: "Tri des expéditeurs", params: [] },
   },
   ja: {
-    "section.note": {
-      text: "{senders, number}件の送信元から{emails, number}件のメール",
-      params: ["emails", "senders"],
-    },
     "section.next": { text: "次：{name}", params: ["name"] },
-    "section.allMoves": { text: "すべての操作", params: [] },
     "section.loading": { text: "読み込み中", params: [] },
     "section.decision.none": { text: "選択", params: [] },
     "section.row.act": { text: "{name}の操作：{act}", params: ["name", "act"] },
     "section.pochi.working": { text: "メールを移動しています", params: [] },
-    "section.pochi.notification": {
-      text: "一度も開いていない送信元{senders, number}件、メール{emails, number}件",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.newsletter": {
-      text: "一度も開いていない送信元{senders, number}件、メール{emails, number}件",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.promotion": {
-      text: "一度も開いていない送信元{senders, number}件、メール{emails, number}件",
-      params: ["senders", "emails"],
-    },
-    "section.pochi.none": {
-      text: "{count, plural, =0 {対応は不要です。} other {#件の送信元の扱いを選んでください。}}",
-      params: ["count"],
-    },
     "section.group.sure": { text: "未開封", params: [] },
     "section.group.call": { text: "開封あり・判定不明", params: [] },
     "section.group.kept": { text: "残すもの", params: [] },

@@ -34,7 +34,7 @@ async function connected(options: {
       "done",
       { timeout: 240_000 },
     );
-  await running.open("/type/newsletter");
+  await running.open("/cleanup?move=newsletter");
   return running;
 }
 

@@ -1,10 +1,4 @@
-import { Button } from "@pochimail/ui/components/button";
-import { Icon } from "@pochimail/ui/components/icon";
-import {
-  MastheadAside,
-  MastheadDescription,
-  MastheadTitle,
-} from "@pochimail/ui/components/masthead";
+import { MastheadDescription, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
@@ -19,12 +13,10 @@ function Page({
   title = "Clean up",
   note,
   words,
-  back = false,
 }: {
   readonly title?: string;
   readonly note?: string;
   readonly words?: (t: ReturnType<typeof useT>) => PochiWords;
-  readonly back?: boolean;
 }) {
   const t = useT();
   return (
@@ -32,14 +24,6 @@ function Page({
       <CleanupMasthead words={words?.(t)}>
         <MastheadTitle>{title}</MastheadTitle>
         {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
-        {back && (
-          <MastheadAside>
-            <Button variant="secondary" size="sm">
-              <Icon name="back" />
-              {t("section.allMoves")}
-            </Button>
-          </MastheadAside>
-        )}
       </CleanupMasthead>
     </div>
   );
@@ -104,10 +88,10 @@ export const Done = {
   ),
 };
 export const OpenedMove = {
-  render: () => <Page title="Archive 31,260 alert emails" note="640 senders" back />,
+  render: () => <Page title="Archive 31,260 alert emails" note="640 senders" />,
 };
 export const OpenedMoveLongName = {
-  render: () => <Page title={`Archive 4,210 emails from ${LONG}`} note="1 sender" back />,
+  render: () => <Page title={`Archive 4,210 emails from ${LONG}`} note="1 sender" />,
 };
 export const Narrow = {
   ...Ready,

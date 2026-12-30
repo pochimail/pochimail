@@ -43,6 +43,8 @@ function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
       className={cn("toaster group dark", className)}
       toastOptions={{
         closeButtonAriaLabel: t("action.close"),
+        // A modal sheet turns the pointer off outside itself; a toast's Undo stays clickable.
+        style: { pointerEvents: "auto" },
         classNames: {
           toast: "inset-x-0 mx-auto w-fit! max-w-full",
           content: "min-w-0",

@@ -220,7 +220,7 @@ describe("what is new after a check", () => {
     });
     const fresh = await screen.findByRole("link", { name: /new since your last check/ });
     expect(readAloud(fresh)).toBe("6new since your last check");
-    expect(fresh.getAttribute("href")).toBe("/type/newsletter");
+    expect(fresh.getAttribute("href")).toBe("/overview?move=newsletter");
 
     const nav = await sidebar();
     await userEvent.click(nav.getByRole("link", { name: "Activity" }));

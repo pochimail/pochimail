@@ -75,7 +75,6 @@ describe("screen titles", () => {
   it.each([
     ["/overview", "Overview"],
     ["/cleanup", "Clean up"],
-    ["/type/notification", "Alert emails"],
     ["/documents", "Documents"],
     ["/connections", "Connections"],
     ["/activity", "Activity"],
@@ -92,10 +91,9 @@ describe("screen titles", () => {
   it.each([
     ["/type/notification", "Alert emails"],
     ["/type/newsletter", "Newsletters"],
-  ])("titles %s with the translated sidebar label", async (path, title) => {
+  ])("titles the panel of %s with the translated kind", async (path, title) => {
     await open(path);
-    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 1, name: /^newsletter$/u })).toBeNull();
+    expect(await screen.findByRole("dialog", { name: title })).toBeTruthy();
   });
 
   it.each([

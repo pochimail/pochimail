@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
 import type { Cleanup } from "#renderer/lib/moves.ts";
-import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { carryAccount, withMove, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import {
@@ -65,12 +65,7 @@ export function ReadyMoves({ cleanup }: { readonly cleanup: Cleanup }) {
     >
       {cleanup.moves.map((move, index) => (
         <FoundMove key={move.type} move={move}>
-          <Link
-            to="/type/$typeId"
-            params={{ typeId: move.type }}
-            search={carryAccount}
-            className={moveActionClass(index === 0)}
-          >
+          <Link to="." search={withMove(move.type)} className={moveActionClass(index === 0)}>
             {t("cleanup.move.review", { count: move.senders })}
             <Icon name="chev" className="size-4" />
           </Link>
@@ -97,9 +92,8 @@ export function ReadyMoves({ cleanup }: { readonly cleanup: Cleanup }) {
             {t("cleanup.move.emails", { count: call.emails })}
           </MoveFigure>
           <Link
-            to="/type/$typeId"
-            params={{ typeId: call.type }}
-            search={carryAccount}
+            to="."
+            search={withMove(call.type)}
             hash={YOUR_CALL}
             className={moveActionClass(false)}
           >

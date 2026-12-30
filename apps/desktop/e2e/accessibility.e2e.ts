@@ -13,8 +13,8 @@ async function audit(page: Page, where: string, within?: string): Promise<void> 
   await expectKeyboardFocus(page, where);
 }
 
-async function auditPopups(page: Page, where: string): Promise<void> {
-  const triggers = page.locator("[aria-haspopup]:visible:enabled");
+async function auditPopups(page: Page, where: string, within = "body"): Promise<void> {
+  const triggers = page.locator(within).locator("[aria-haspopup]:visible:enabled");
   for (let index = 0; index < (await triggers.count()); index += 1) {
     const trigger = triggers.nth(index);
     const name = `${where}, popup ${index}`;
@@ -30,7 +30,7 @@ async function auditPopups(page: Page, where: string): Promise<void> {
 const APP_SCREENS = [
   ["overview", "overview.title"],
   ["cleanup", "nav.cleanUp"],
-  ["type/newsletter", "section.allMoves"],
+  ["cleanup?move=newsletter", "type.newsletter"],
   ["documents", "documents.title"],
   ["connections", "connections.title"],
   ["connections?tab=orders", "connections.title"],
@@ -86,7 +86,7 @@ async function auditDialogsAndPanels(page: Page, open: (route: string) => Promis
     await open(`/${route}`);
     await auditDialog(page, `${route}, dialog`, opener(page));
   }
-  await open("/type/newsletter");
+  await open("/cleanup?move=newsletter");
   await settledSection(page);
   await page.locator("li[data-row]").first().getByRole("button").nth(1).click();
   await audit(page, "sender panel");
@@ -128,14 +128,15 @@ for (const colorScheme of COLOR_SCHEMES) {
       for (const [route, ready] of APP_SCREENS) {
         await open(`/${route}`);
         await expect(
-          route === "type/newsletter"
-            ? page.getByRole("link", { name: copy(ready) })
+          route === "cleanup?move=newsletter"
+            ? page.getByRole("dialog", { name: copy(ready) })
             : page.getByRole("heading", { level: 1, name: copy(ready) }),
         ).toBeVisible();
         if (route === "documents") await settledDocuments(page);
-        if (route === "type/newsletter") await settledSection(page);
+        if (route === "cleanup?move=newsletter") await settledSection(page);
         await audit(page, route);
-        await auditPopups(page, route);
+        // Behind a panel the page is inert, so only the panel's popups can be opened.
+        await auditPopups(page, route, route.includes("move=") ? '[role="dialog"]' : undefined);
       }
       await page.getByRole("button", { name: copy("switcher.add") }).click();
       await expect(page.getByRole("dialog", { name: copy("connect.title") })).toBeVisible();
