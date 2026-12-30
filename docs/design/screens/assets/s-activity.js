@@ -19,7 +19,7 @@ const ACT_PAGE = {};
   const first = () => row("archive", "Status Monitor, Build Alerts +3", "41", undoBtn(), "Automatic");
   const body = (followed = "") => `${tiles()}${followed}${today(first())}${earlier()}<div style="padding-top:12px"><span class="btn sm ghost">Show more</span></div>`;
   ACT_PAGE.body = body;
-  const kept = (d, why) => `<div class="wr"><span class="mono">${d.slice(0, 2).toUpperCase()}</span><div class="ell"><b class="ell" style="display:block">${d}</b><span class="cap">${why}</span></div><span></span><span class="btn sm">Stop</span></div>`;
+  const kept = (d, why) => `<div class="wr"><span class="mono">${d.slice(0, 2).toUpperCase()}</span><div class="ell"><b class="ell" style="display:block">${d}</b><span class="cap">${why}</span></div><span></span><span class="btn sm">Stop…</span></div>`;
   const followed = () => `<div style="margin-top:22px"><h2>Archived as they arrive</h2>${kept("sunday.example", "Kept writing after you unsubscribed")}${kept("offers.example", "No way to unsubscribe")}</div>`;
   const head = mast({ u: "activity", title: "Activity" });
   const page = (inner = body()) => `${head}<div class="pad" style="padding-top:8px">${inner}</div>`;

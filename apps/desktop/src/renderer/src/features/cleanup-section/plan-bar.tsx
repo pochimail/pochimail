@@ -1,10 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
+import { DialogDescription } from "@pochimail/ui/components/dialog";
 import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { useToastLift } from "@pochimail/ui/components/sonner";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import type { PlanSummary } from "./section-plan.ts";
@@ -155,6 +157,8 @@ export function PlanBar({
   const lift = useToastLift();
   const total = emailsOf(summary);
   const act = actOf(summary);
+  const [confirming, setConfirming] = useState(false);
+  const final = summary.unsubscribe.senders > 0;
   if (summary.senders === 0 && !busy) return null;
   return (
     <section
@@ -189,14 +193,35 @@ export function PlanBar({
               <Button
                 disabled={!ready}
                 onClick={(event) => {
-                  if (event.detail < 2) onConfirm();
+                  if (event.detail >= 2) return;
+                  if (final) setConfirming(true);
+                  else onConfirm();
                 }}
               >
                 {actText(act, t)}
+                {final && "…"}
               </Button>
             </div>
           </div>
         </>
+      )}
+      {confirming && final && (
+        <ConfirmDialog
+          title={actTitle(act, t)}
+          cancel={t("review.confirm.cancel")}
+          confirm={actText(act, t)}
+          busy={!ready}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            onConfirm();
+          }}
+        >
+          <DialogDescription>
+            {t("section.confirm.unsubscribe", { count: summary.unsubscribe.senders })}
+            {total > 0 && <span className="block">{t("section.confirm.moved")}</span>}
+          </DialogDescription>
+        </ConfirmDialog>
       )}
     </section>
   );

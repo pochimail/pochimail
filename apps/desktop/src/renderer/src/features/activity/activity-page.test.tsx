@@ -365,6 +365,10 @@ describe("activity screen", () => {
       within(list).getByRole("button", { name: "Stop archiving b.example and keep it" }),
     );
 
+    expect(state.stopped).toBeUndefined();
+    const dialog = await screen.findByRole("dialog", { name: "Stop archiving b.example?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Stop archiving" }));
+
     await waitFor(() => expect(within(list).queryByText("b.example")).toBeNull());
     expect(state.stopped).toEqual(["b.example"]);
     expect(document.activeElement?.textContent).toBe("Archived as they arrive");

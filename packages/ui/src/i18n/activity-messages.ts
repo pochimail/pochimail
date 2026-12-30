@@ -75,11 +75,17 @@ export const activityMessages = {
     "activity.senders.stillWrites": { text: "Kept writing after you unsubscribed", params: [] },
     "activity.senders.noUnsubscribe": { text: "No way to unsubscribe", params: [] },
     "activity.senders.failed": { text: "Unsubscribing didn’t work", params: [] },
-    "activity.senders.stop": { text: "Stop", params: [] },
+    "activity.senders.stop": { text: "Stop…", params: [] },
     "activity.senders.stopLabel": {
       text: "Stop archiving {sender} and keep it",
       params: ["sender"],
     },
+    "activity.senders.stop.title": { text: "Stop archiving {sender}?", params: ["sender"] },
+    "activity.senders.stop.body": {
+      text: "Its new emails will stay in your inbox, and I keep this sender.",
+      params: [],
+    },
+    "activity.senders.stop.confirm": { text: "Stop archiving", params: [] },
     "activity.senders.stopped": {
       text: "{sender} is kept. Its new emails stay in your inbox.",
       params: ["sender"],
@@ -168,11 +174,17 @@ export const activityMessages = {
     },
     "activity.senders.noUnsubscribe": { text: "Aucun désabonnement proposé", params: [] },
     "activity.senders.failed": { text: "Le désabonnement a échoué", params: [] },
-    "activity.senders.stop": { text: "Arrêter", params: [] },
+    "activity.senders.stop": { text: "Arrêter…", params: [] },
     "activity.senders.stopLabel": {
       text: "Ne plus archiver {sender} et le conserver",
       params: ["sender"],
     },
+    "activity.senders.stop.title": { text: "Ne plus archiver {sender} ?", params: ["sender"] },
+    "activity.senders.stop.body": {
+      text: "Ses nouveaux e-mails resteront dans votre boîte de réception et je conserve cet expéditeur.",
+      params: [],
+    },
+    "activity.senders.stop.confirm": { text: "Arrêter l’archivage", params: [] },
     "activity.senders.stopped": {
       text: "{sender} est conservé. Ses nouveaux e-mails restent dans votre boîte de réception.",
       params: ["sender"],
@@ -255,11 +267,20 @@ export const activityMessages = {
     "activity.senders.stillWrites": { text: "配信停止後も届いています", params: [] },
     "activity.senders.noUnsubscribe": { text: "配信停止の方法がありません", params: [] },
     "activity.senders.failed": { text: "配信停止できませんでした", params: [] },
-    "activity.senders.stop": { text: "停止", params: [] },
+    "activity.senders.stop": { text: "停止…", params: [] },
     "activity.senders.stopLabel": {
       text: "{sender} のアーカイブを停止して残す",
       params: ["sender"],
     },
+    "activity.senders.stop.title": {
+      text: "{sender}のアーカイブを停止しますか？",
+      params: ["sender"],
+    },
+    "activity.senders.stop.body": {
+      text: "新しいメールは受信トレイに残り、この送信元は「残す」になります。",
+      params: [],
+    },
+    "activity.senders.stop.confirm": { text: "アーカイブを停止", params: [] },
     "activity.senders.stopped": {
       text: "{sender} を残しました。新しいメールは受信トレイに残ります。",
       params: ["sender"],

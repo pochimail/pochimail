@@ -128,6 +128,7 @@ export const fr = {
   "action.close": entry("Fermer", []),
   "action.undo": entry("Annuler", []),
   "action.backToOverview": entry("Retour à la vue d’ensemble", []),
+  "action.final": entry("Cette action est définitive.", []),
   "list.separator": entry(", ", []),
   "state.signInCancelled.title": entry("Connexion annulée", []),
   "state.signInCancelled.body": entry("Rien n’a été connecté.", []),

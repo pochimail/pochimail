@@ -126,6 +126,7 @@ export const ja = {
   "action.close": entry("閉じる", []),
   "action.undo": entry("元に戻す", []),
   "action.backToOverview": entry("概要に戻る", []),
+  "action.final": entry("この操作は元に戻せません。", []),
   "list.separator": entry("、", []),
   "state.signInCancelled.title": entry("ログインがキャンセルされました", []),
   "state.signInCancelled.body": entry("何も接続されていません。", []),

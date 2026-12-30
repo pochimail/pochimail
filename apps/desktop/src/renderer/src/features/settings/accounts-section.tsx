@@ -64,7 +64,7 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
           </Button>
         )}
         <Button
-          variant={signedOut ? "ghost" : "secondary"}
+          variant="ghost"
           size="sm"
           aria-label={`${t("accounts.remove")}: ${account.displayName}`}
           onClick={() => setConfirming(true)}

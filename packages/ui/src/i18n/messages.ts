@@ -44,6 +44,7 @@ export const messages = {
   "action.close": entry("Close", []),
   "action.undo": entry("Undo", []),
   "action.backToOverview": entry("Back to overview", []),
+  "action.final": entry("This can’t be undone.", []),
   ...sizeMessages.en,
   ...errorMessages.en,
   ...scanMessages.en,

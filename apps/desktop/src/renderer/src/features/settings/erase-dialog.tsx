@@ -1,15 +1,8 @@
-import { Button } from "@pochimail/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@pochimail/ui/components/dialog";
+import { DialogDescription } from "@pochimail/ui/components/dialog";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
@@ -72,32 +65,22 @@ export function EraseDialog({
     }
   };
 
-  const closable = !busy && (!byHand || failed);
   return (
-    <Dialog open onOpenChange={(open) => (open || !closable ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("erase.title", { device })}</DialogTitle>
-          <DialogDescription className="break-words">
-            {byHand
-              ? t("erase.unrevoked", {
-                  addresses: new Intl.ListFormat(locale).format(unrevoked),
-                })
-              : t(unreadable ? "erase.unreadable.body" : body, { device })}
-          </DialogDescription>
-        </DialogHeader>
-        {failed ? <p role="alert">{t("erase.failed")}</p> : null}
-        <DialogFooter>
-          {byHand && !failed ? null : (
-            <Button variant="secondary" disabled={busy} onClick={onClose}>
-              {t("erase.cancel")}
-            </Button>
-          )}
-          <Button variant="destructive" disabled={busy} onClick={() => void erase()}>
-            {t(byHand ? "erase.finish" : "erase.confirm")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      title={t("erase.title", { device })}
+      cancel={t("erase.cancel")}
+      confirm={t(byHand ? "erase.finish" : "erase.confirm")}
+      busy={busy}
+      onCancel={byHand && !failed ? undefined : onClose}
+      onConfirm={() => void erase()}
+    >
+      <DialogDescription className="break-words">
+        {byHand
+          ? t("erase.unrevoked", { addresses: new Intl.ListFormat(locale).format(unrevoked) })
+          : t(unreadable ? "erase.unreadable.body" : body, { device })}
+        <span className="block">{t("action.final")}</span>
+      </DialogDescription>
+      {failed ? <p role="alert">{t("erase.failed")}</p> : null}
+    </ConfirmDialog>
   );
 }

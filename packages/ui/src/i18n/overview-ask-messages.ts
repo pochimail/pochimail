@@ -73,7 +73,7 @@ export const overviewAskMessages = {
       params: [],
     },
     "overview.stillWrites.stop": {
-      text: "Stop archiving",
+      text: "Stop archiving…",
       params: [],
     },
   },
@@ -151,7 +151,7 @@ export const overviewAskMessages = {
       params: [],
     },
     "overview.stillWrites.stop": {
-      text: "Ne plus archiver",
+      text: "Ne plus archiver…",
       params: [],
     },
   },
@@ -229,7 +229,7 @@ export const overviewAskMessages = {
       params: [],
     },
     "overview.stillWrites.stop": {
-      text: "アーカイブを停止",
+      text: "アーカイブを停止…",
       params: [],
     },
   },

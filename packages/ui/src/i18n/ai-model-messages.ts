@@ -19,7 +19,7 @@ export const aiModelMessages = {
     "ai.details": { text: "Details", params: [] },
     "ai.download": { text: "Download", params: [] },
     "ai.downloadAgain": { text: "Download again", params: [] },
-    "ai.delete": { text: "Delete", params: [] },
+    "ai.delete": { text: "Delete…", params: [] },
     "ai.delete.title": { text: "Delete {name}?", params: ["name"] },
     "ai.delete.body.inUse": {
       text: "This frees {size}. Pochimail goes back to simple rules until you download it again.",
@@ -62,7 +62,7 @@ export const aiModelMessages = {
     "ai.details": { text: "Détails", params: [] },
     "ai.download": { text: "Télécharger", params: [] },
     "ai.downloadAgain": { text: "Retélécharger", params: [] },
-    "ai.delete": { text: "Supprimer", params: [] },
+    "ai.delete": { text: "Supprimer…", params: [] },
     "ai.delete.title": { text: "Supprimer {name} ?", params: ["name"] },
     "ai.delete.body.inUse": {
       text: "{size} seront libérés. Pochimail reviendra aux règles simples tant que vous ne l’aurez pas retéléchargé.",
@@ -108,7 +108,7 @@ export const aiModelMessages = {
     "ai.details": { text: "詳細", params: [] },
     "ai.download": { text: "ダウンロード", params: [] },
     "ai.downloadAgain": { text: "再ダウンロード", params: [] },
-    "ai.delete": { text: "削除", params: [] },
+    "ai.delete": { text: "削除…", params: [] },
     "ai.delete.title": { text: "{name}を削除しますか？", params: ["name"] },
     "ai.delete.body.inUse": {
       text: "{size}の空き容量が増えます。再ダウンロードするまで、Pochimailは簡単なルールで動作します。",

@@ -191,6 +191,12 @@ const readyButton = async (name: string) => {
   return button;
 };
 
+const confirmUnsubscribe = async (user: ReturnType<typeof userEvent.setup>, opener: Element) => {
+  await user.click(opener);
+  const dialog = await screen.findByRole("dialog");
+  await user.click(within(dialog).getByRole("button", { name: /^Unsubscribe and archive/u }));
+};
+
 const confirmSeenWorking = async (user: ReturnType<typeof userEvent.setup>) => {
   let end = () => {};
   const running = new Promise<void>((resolve) => {
@@ -970,9 +976,14 @@ describe("a cleanup section", () => {
     expect(
       within(bar).getByText("I unsubscribe you from 2 senders. This part can’t be undone."),
     ).toBeTruthy();
-    await user.click(
-      within(bar).getByRole("button", { name: "Unsubscribe and archive 20 emails" }),
-    );
+    const opener = within(bar).getByRole("button", { name: "Unsubscribe and archive 20 emails…" });
+    await user.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("This part can’t be undone.");
+    expect(applied).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(applied).toEqual([]);
+    await confirmUnsubscribe(user, opener);
     expect(await screen.findByText(/Done: 2 emails moved, 2 senders unsubscribed/u)).toBeTruthy();
     expect(applied.map((each) => [each.kind, each.messageIds.length])).toEqual([
       ["unsubscribe", 2],
@@ -993,22 +1004,22 @@ describe("a cleanup section", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
   });
 
-  // Guards: an unsubscribe, which cannot be undone, run without its warning beside the button, by Enter on arrival, or twice by a double click.
-  it("runs an unsubscribe only on a click next to its warning, and once", async () => {
+  // Guards: an unsubscribe, which cannot be undone, run by Enter on arrival or without being confirmed.
+  it("runs an unsubscribe only once confirmed, and once", async () => {
     const user = userEvent.setup();
     const { applied } = setup("/type/newsletter");
-    const bar = await screen.findByRole("region", { name: "Your plan" });
-    const button = await within(bar).findByRole("button", {
-      name: "Unsubscribe and archive 20 emails",
-    });
-    expect(button.parentElement?.parentElement?.textContent).toContain(
-      "I unsubscribe you from 2 senders. This part can’t be undone.",
-    );
+    const button = await readyButton("Unsubscribe and archive 20 emails…");
     expect(document.activeElement).not.toBe(button);
     await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.click(button);
+    await screen.findByRole("dialog");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(applied).toEqual([]);
 
-    await user.dblClick(button);
+    await confirmUnsubscribe(user, button);
     expect(await screen.findByText(/Done: 2 emails moved, 2 senders unsubscribed/u)).toBeTruthy();
     expect(applied.filter((each) => each.kind === "unsubscribe")).toHaveLength(1);
   });
@@ -1407,7 +1418,7 @@ describe("a cleanup section", () => {
         emailsRemaining: 0,
       }),
     });
-    await user.click(await readyButton("Unsubscribe and archive 20 emails"));
+    await confirmUnsubscribe(user, await readyButton("Unsubscribe and archive 20 emails…"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(
       await screen.findByText(
@@ -1460,7 +1471,7 @@ describe("a cleanup section", () => {
         emailsRemaining: 0,
       }),
     });
-    await user.click(await readyButton("Unsubscribe and archive 20 emails"));
+    await confirmUnsubscribe(user, await readyButton("Unsubscribe and archive 20 emails…"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(await screen.findByText(/^I couldn’t undo all of it/u)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();

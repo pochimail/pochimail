@@ -6,6 +6,7 @@ export const sectionConfirmMessages = {
     "section.impact.stay": { text: "stay", params: [] },
     "section.impact.undo": { text: "Undo for {days}", params: ["days"] },
     "section.impact.undo.days": { text: "30 days", params: [] },
+    "section.confirm.moved": { text: "You can undo the moved emails for 30 days.", params: [] },
     "section.act.archive": {
       text: "Archive {count, plural, one {# email} other {# emails}}",
       params: ["count"],
@@ -58,6 +59,10 @@ export const sectionConfirmMessages = {
     "section.impact.stay": { text: "restent", params: [] },
     "section.impact.undo": { text: "Annulation possible pendant {days}", params: ["days"] },
     "section.impact.undo.days": { text: "30 jours", params: [] },
+    "section.confirm.moved": {
+      text: "Vous pouvez annuler le déplacement des e-mails pendant 30 jours.",
+      params: [],
+    },
     "section.act.archive": {
       text: "Archiver {count, plural, one {# e-mail} other {# e-mails}}",
       params: ["count"],
@@ -110,6 +115,7 @@ export const sectionConfirmMessages = {
     "section.impact.stay": { text: "そのまま", params: [] },
     "section.impact.undo": { text: "{days}は元に戻せます", params: ["days"] },
     "section.impact.undo.days": { text: "30日間", params: [] },
+    "section.confirm.moved": { text: "移動したメールは30日間元に戻せます。", params: [] },
     "section.act.archive": {
       text: "{count, number}件のメールをアーカイブ",
       params: ["count"],

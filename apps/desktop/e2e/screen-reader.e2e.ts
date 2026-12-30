@@ -128,10 +128,14 @@ test("Overview announces what a press did and keeps the keyboard with it", async
   const { page, open, close, problems } = await launchApp();
   try {
     await open("/overview");
-    const press = page.getByRole("button", { name: /^Unsubscribe and archive \d+$/u });
+    const press = page.getByRole("button", { name: /^Unsubscribe and archive \d+…$/u });
     await expect(press).toBeEnabled();
     await listenForAnnouncements(page);
     await press.press("Enter");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Unsubscribe and archive \d+$/u })
+      .press("Enter");
     await heard(page, /Unsubscribed from .+\. \d+ emails archived\./u);
     const sentence = page.locator('[data-slot="masthead-say"]');
     await expect(sentence).toBeFocused();
