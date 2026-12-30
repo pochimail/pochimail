@@ -1,6 +1,14 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
-import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
+import {
+  RecommendationAction,
+  RecommendationContent,
+  RecommendationDescription,
+  RecommendationIcon,
+  RecommendationMeta,
+  RecommendationRow,
+  RecommendationTitle,
+} from "@pochimail/ui/components/recommendation-row";
 import { StatusStrip } from "@pochimail/ui/components/status-strip";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { deviceLabel } from "@pochimail/ui/i18n/locale.ts";
@@ -24,13 +32,21 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
         <Button size="sm">{t("scan.line.checkNow", {}, options)}</Button>
       </StatusStrip>
       <ul className="m-0 min-w-0 p-0">
-        <RecommendationRow
-          icon={<Icon name="trash" />}
-          sentence={t("cleanup.move.trash", { count: 92 }, options)}
-          reason={t("overview.promise.device", { device }, options)}
-          size="3.1 GB"
-          reviewLabel={t("overview.see.promotions", {}, options)}
-        />
+        <RecommendationRow>
+          <RecommendationIcon>
+            <Icon name="trash" />
+          </RecommendationIcon>
+          <RecommendationContent>
+            <RecommendationTitle>
+              {t("cleanup.move.trash", { count: 92 }, options)}
+            </RecommendationTitle>
+            <RecommendationDescription>
+              {t("overview.promise.device", { device }, options)}
+            </RecommendationDescription>
+          </RecommendationContent>
+          <RecommendationMeta>3.1 GB</RecommendationMeta>
+          <RecommendationAction>{t("overview.see.promotions", {}, options)}</RecommendationAction>
+        </RecommendationRow>
       </ul>
       <p className="m-0 min-w-0 text-ui break-words text-foreground-tertiary">
         {t("scan.line.checked", { when: t("scan.justNow", {}, options) }, options)}

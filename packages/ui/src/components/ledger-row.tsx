@@ -1,84 +1,49 @@
 import { cn } from "@pochimail/ui/lib/utils";
-import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
-const ledgerBarVariants = cva("h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-muted", {
-  variants: {
-    tone: {
-      neutral: "[&>span]:bg-foreground-tertiary",
-      personal: "[&>span]:bg-type-personal",
-      transactional: "[&>span]:bg-type-transactional",
-      notification: "[&>span]:bg-type-notification",
-      newsletter: "[&>span]:bg-type-newsletter",
-      promotion: "[&>span]:bg-type-promotion",
-    },
-  },
-  defaultVariants: { tone: "neutral" },
-});
+type LedgerRowProps = React.ComponentProps<"li">;
 
-type LedgerRowProps = Omit<React.ComponentProps<"li">, "children"> &
-  VariantProps<typeof ledgerBarVariants> & {
-    label: React.ReactNode;
-    count: number;
-    size?: string;
-    share?: number | undefined;
-    trend?: React.ReactNode;
-    locale?: string;
-  };
-
-function LedgerRow({
-  className,
-  label,
-  count,
-  size,
-  share,
-  tone,
-  trend,
-  locale,
-  ...props
-}: LedgerRowProps) {
-  const pct = share === undefined ? undefined : Math.round(Math.min(1, Math.max(0, share)) * 100);
-
+function LedgerRow({ className, children, ...props }: LedgerRowProps) {
   return (
-    <li data-slot="ledger-row" className={cn("@container list-none", className)} {...props}>
-      <div className="flex min-h-8 items-baseline gap-3 py-1.5 text-body">
-        <span data-slot="ledger-label" className="min-w-0 break-words font-medium">
-          {label}
-        </span>
-        <span
-          aria-hidden="true"
-          data-slot="ledger-leader"
-          className="min-w-4 flex-1 translate-y-[-3px] self-end border-b border-dotted border-foreground-tertiary"
-        />
-        <span data-slot="ledger-count" className="shrink-0 tabular-nums">
-          {count.toLocaleString(locale)}
-        </span>
-        {size ? (
-          <span
-            data-slot="ledger-size"
-            className="shrink-0 text-ui text-muted-foreground tabular-nums"
-          >
-            {size}
-          </span>
-        ) : null}
-        {trend === undefined ? null : (
-          <span data-slot="ledger-trend" className="shrink-0 self-center">
-            {trend}
-          </span>
-        )}
-        {pct === undefined ? null : (
-          <span
-            aria-hidden="true"
-            data-slot="ledger-bar"
-            data-share={pct}
-            className={cn(ledgerBarVariants({ tone }), "hidden self-center @tablet:block")}
-          >
-            <span className="block h-full rounded-full" style={{ width: `${pct}%` }} />
-          </span>
-        )}
-      </div>
+    <li data-slot="ledger-row" className={cn("list-none", className)} {...props}>
+      <div className="flex min-h-8 items-baseline gap-3 py-1.5 text-body">{children}</div>
     </li>
   );
 }
 
-export { LedgerRow, type LedgerRowProps, ledgerBarVariants };
+type LedgerLabelProps = React.ComponentProps<"span">;
+
+/** The row's name, with the dotted leader to what follows it. */
+function LedgerLabel({ className, ...props }: LedgerLabelProps) {
+  return (
+    <>
+      <span
+        data-slot="ledger-label"
+        className={cn("min-w-0 break-words font-medium", className)}
+        {...props}
+      />
+      <span
+        aria-hidden="true"
+        data-slot="ledger-leader"
+        className="min-w-4 flex-1 translate-y-[-3px] self-end border-b border-dotted border-foreground-tertiary"
+      />
+    </>
+  );
+}
+
+type LedgerCountProps = React.ComponentProps<"span">;
+
+function LedgerCount({ className, ...props }: LedgerCountProps) {
+  return (
+    <span data-slot="ledger-count" className={cn("shrink-0 tabular-nums", className)} {...props} />
+  );
+}
+
+export {
+  LedgerCount,
+  type LedgerCountProps,
+  LedgerLabel,
+  type LedgerLabelProps,
+  LedgerRow,
+  type LedgerRowProps,
+};
