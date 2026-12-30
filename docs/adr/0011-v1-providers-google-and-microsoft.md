@@ -23,3 +23,6 @@ Each provider adds an adapter, a sign-in flow, recorded fixtures, network hosts 
 
 ## Amendment 2026-12-12
 Outlook and IMAP move from v1.1 to v1.2, with the download page ([#442](https://github.com/pochimail/pochimail/issues/442)). v1.1 is now Footprint ([#426](https://github.com/pochimail/pochimail/issues/426)).
+
+## Amendment 2026-12-30
+IMAP (Yahoo Mail, iCloud Mail and others) ships in 1.1.0. This amends [0004](0004-incremental-sync-and-imap.md), [0007](0007-oauth-credentials-scopes.md) and [0008](0008-notifications-and-privacy.md): the person's IMAP server joins the allow-list, its password, server and port are kept like a token (never in the database, which holds the account's address), ids are hashes, and removing the account cannot revoke it. Outlook stays later.

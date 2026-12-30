@@ -11,7 +11,7 @@ ADR | Decision | Status
 0005 | Local storage | Accepted; amended 0014, 0010
 0006 | Local AI | Accepted; amended 0014, 0018, 0019
 0007 | OAuth | Accepted; amended 0011, 0012, 0021
-0008 | Notifications | Accepted
+0008 | Notifications | Accepted; amended 0011
 0009 | Metadata only | Superseded by 0014
 0010 | Saved attachments | Accepted
 0011 | Providers | Accepted

@@ -1,7 +1,7 @@
 # Architecture
 
 ## Overview
-Pochimail is an Electron app. It connects to Gmail with OAuth, syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
+Pochimail is an Electron app. It connects to Gmail or IMAP, syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
 
 ## Layout
 - `apps/`: products (`desktop`, `cli`, `website`). Apps compose packages; nothing imports an app.
@@ -38,8 +38,8 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 | model host | local inference |
 
 ## A scan
-1. **accounts**: OAuth PKCE sign-in; tokens in the keychain.
-2. **mailbox**: Gmail history or Graph delta → message records → `messages synced`.
+1. **accounts**: OAuth PKCE or IMAP password, stored encrypted.
+2. **mailbox**: Gmail history, IMAP, Graph delta → message records → `messages synced`.
 3. **classification**: type, signals, topics → `messages classified`.
 4. **cleanup**: recommendations; protected email never pre-selected → `recommendations ready`.
 5. **actions**: the user approves; log as pending, apply through the provider, mark applied with its inverse.

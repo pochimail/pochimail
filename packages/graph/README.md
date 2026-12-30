@@ -2,7 +2,7 @@
 
 ## Why this package exists
 Adapter package.
-Outlook and Microsoft 365 through Microsoft Graph, shipping in v1.2 (v1 is Gmail only), behind the accounts, mailbox, actions and documents ports.
+Outlook and Microsoft 365 through Microsoft Graph, not released yet, behind the accounts, mailbox, actions and documents ports.
 
 ## Owns
 - Today: delta sync of every folder except junk, Deleted Items, drafts and the outbox (one delta link per folder), live reads by id (body, sender name and domain) and the mailbox address. Sign-in (OAuth PKCE) lives in `net`.
