@@ -44,7 +44,7 @@ type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   withClose?: boolean;
 };
 
-function SheetCloseButton({ className }: { readonly className?: string }) {
+function SheetCloseButton(props: React.ComponentProps<typeof Button>) {
   const t = useT();
   return (
     <SheetPrimitive.Close asChild>
@@ -52,8 +52,8 @@ function SheetCloseButton({ className }: { readonly className?: string }) {
         data-slot="sheet-close-button"
         variant="ghost"
         size="icon"
-        className={className}
         aria-label={t("action.close")}
+        {...props}
       >
         <Icon name="x" />
       </Button>

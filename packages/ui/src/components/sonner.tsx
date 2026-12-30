@@ -30,8 +30,34 @@ function useToastLift(): React.RefCallback<HTMLElement> {
   }, []);
 }
 
+const inToaster = (node: EventTarget | null): boolean =>
+  node instanceof Element && node.closest("[data-sonner-toaster]") !== null;
+
+/**
+ * A modal sheet or dialog pulls focus back inside itself from a listener on `document`.
+ * Stopping the event one level below lets the keyboard (Alt+T, then Tab) reach a toast's Undo.
+ */
+function useReachableToasts() {
+  React.useEffect(() => {
+    const { body } = document;
+    const onFocusIn = (event: FocusEvent) => {
+      if (inToaster(event.target)) event.stopPropagation();
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (inToaster(event.relatedTarget)) event.stopPropagation();
+    };
+    body.addEventListener("focusin", onFocusIn);
+    body.addEventListener("focusout", onFocusOut);
+    return () => {
+      body.removeEventListener("focusin", onFocusIn);
+      body.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+}
+
 function Toaster({ theme = "dark", className, ...props }: ToasterProps) {
   const t = useT();
+  useReachableToasts();
   return (
     <Sonner
       data-slot="toaster"

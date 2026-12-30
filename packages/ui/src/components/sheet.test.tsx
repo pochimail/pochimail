@@ -14,10 +14,11 @@ import {
   SidebarLayout,
   SidebarProvider,
 } from "@pochimail/ui/components/sidebar";
-import { render, screen } from "@testing-library/react";
+import { Toaster, toast, undoToast } from "@pochimail/ui/components/sonner";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 function Harness() {
   return (
@@ -140,4 +141,41 @@ it("mounts inside a given container (guards a sheet that cannot be framed in sto
   );
   expect(frame.contains(screen.getByRole("dialog", { name: "Framed" }))).toBe(true);
   frame.remove();
+});
+
+afterEach(() => {
+  toast.dismiss();
+  cleanup();
+});
+
+async function openWithUndoToast() {
+  const onUndo = vi.fn();
+  render(
+    <>
+      <Harness />
+      <Toaster />
+    </>,
+  );
+  await open();
+  act(() => {
+    undoToast("Moved", onUndo);
+  });
+  return { onUndo, undo: await screen.findByRole("button", { name: "Undo" }) };
+}
+
+it("lets a pointer use a toast's Undo and stays open (guards an Undo that is dead, or that closes the sheet)", async () => {
+  const { onUndo, undo } = await openWithUndoToast();
+  await userEvent.click(undo);
+  expect(onUndo).toHaveBeenCalledOnce();
+  expect(screen.getByRole("dialog", { name: "Title" })).toBeTruthy();
+});
+
+it("lets the keyboard reach a toast's Undo and stays open (guards a focus trap that keeps Undo out of reach)", async () => {
+  const { onUndo, undo } = await openWithUndoToast();
+  await userEvent.keyboard("{Alt>}t{/Alt}");
+  for (let press = 0; press < 4 && document.activeElement !== undo; press++) await userEvent.tab();
+  expect(document.activeElement).toBe(undo);
+  await userEvent.keyboard("{Enter}");
+  expect(onUndo).toHaveBeenCalledOnce();
+  expect(screen.getByRole("dialog", { name: "Title" })).toBeTruthy();
 });

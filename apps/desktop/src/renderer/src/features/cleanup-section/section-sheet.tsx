@@ -1,5 +1,6 @@
 import { Sheet, SheetContent } from "@pochimail/ui/components/sheet";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useIsMutating } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
@@ -10,6 +11,7 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 import { MoveList } from "./move-list.tsx";
 import { PanelHead } from "./panel-head.tsx";
+import { PLAN_KEY } from "./use-section-actions.ts";
 
 function Section({
   type,
@@ -56,8 +58,12 @@ export function SectionSheet() {
   const navigate = useNavigate();
   const { move } = useSearch({ strict: false });
   const { accountIds, loaded } = useSelectedAccounts();
+  const held = useIsMutating({ mutationKey: PLAN_KEY }) > 0;
   if (move === undefined) return null;
-  const close = () => void navigate({ to: ".", search: withMove(undefined) });
+  // Closing now would drop the progress, the result and its Undo.
+  const close = () => {
+    if (!held) void navigate({ to: ".", search: withMove(undefined) });
+  };
   const body = () => {
     if (loaded && accountIds.length === 0)
       return (

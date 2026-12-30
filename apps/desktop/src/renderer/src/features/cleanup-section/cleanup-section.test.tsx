@@ -1454,6 +1454,30 @@ describe("a cleanup section", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
   });
 
+  // Guards: a panel closed mid-move, taking the progress, the result and its Undo with it.
+  it("stays open while a move is applying, then shows its result and Undo", async () => {
+    const user = userEvent.setup();
+    let end = () => {};
+    const running = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    setup("/type/promotion", {
+      "cleanup.apply": async () => {
+        await running;
+        return { batchId: "b1", applied: 2, queued: 0, refused: 0, failed: 0 };
+      },
+    });
+    await user.click(await readyButton("Move 20 emails to the Trash"));
+    await screen.findByText(/Moving your email/u);
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Close" })).toHaveProperty("disabled", true);
+    end();
+    expect(await screen.findByText(/^Done:/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   // Guards: focus falling to the page body after a confirmed move or its Undo, so a keyboard user starts over.
   it("moves the focus to the result line after a move and after its Undo", async () => {
     const user = userEvent.setup();
