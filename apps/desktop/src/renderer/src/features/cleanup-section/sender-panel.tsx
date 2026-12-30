@@ -2,7 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Sheet, SheetContent, SheetTitle } from "@pochimail/ui/components/sheet";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
@@ -45,7 +45,6 @@ function SenderPanel({
   onDecide,
   onClose,
   onLeft,
-  t,
 }: {
   readonly row: SectionRow;
   readonly name: string;
@@ -55,8 +54,8 @@ function SenderPanel({
   readonly onDecide: (decision: Decision | null) => void;
   readonly onClose: () => void;
   readonly onLeft: (row: SectionRow) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const [accepted, setAccepted] = useState(false);
   const { unkeep } = useSenderActions(type, onLeft);
   const busy = useMoving();
@@ -95,7 +94,7 @@ function SenderPanel({
           <Icon name="x" />
         </Button>
       </header>
-      <WeeklyChart row={row} type={type} t={t} />
+      <WeeklyChart row={row} type={type} />
       {confirmed ? (
         <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
           <legend className="sr-only">{t("section.panel.decide")}</legend>
@@ -136,7 +135,7 @@ function SenderPanel({
           <Icon name="ext" className="size-4" />
         </Button>
       )}
-      <SenderMore row={row} type={type} onLeft={onLeft} t={t} />
+      <SenderMore row={row} type={type} onLeft={onLeft} />
     </section>
   );
 }
@@ -150,7 +149,6 @@ export function OpenedSender({
   onClose,
   onLeft,
   inSheet,
-  t,
 }: {
   readonly row: SectionRow | null;
   readonly accounts: readonly { id: string; provider: string; displayName: string }[];
@@ -160,8 +158,8 @@ export function OpenedSender({
   readonly onClose: () => void;
   readonly onLeft: (row: SectionRow) => void;
   readonly inSheet: boolean;
-  readonly t: T;
 }) {
+  const _t = useT();
   const { nameOf } = useRowNames(row === null ? [] : [row]);
   if (row === null) return null;
   const account = accounts.find((each) => each.id === row.accountId);
@@ -177,7 +175,6 @@ export function OpenedSender({
       onDecide={(decision) => onDecide(row, decision)}
       onClose={onClose}
       onLeft={onLeft}
-      t={t}
     />
   );
   if (!inSheet) return panel;

@@ -6,7 +6,7 @@ import {
 } from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
@@ -28,7 +28,8 @@ export const nothingState = (
   return totals === undefined ? "loading" : "empty";
 };
 
-export function AllMoves({ t }: { readonly t: T }) {
+export function AllMoves() {
+  const t = useT();
   return (
     <Button asChild variant="secondary" size="sm">
       <Link to="/cleanup" search={carryAccount}>
@@ -44,14 +45,13 @@ export function SectionNothing({
   state,
   reading,
   onRetry,
-  t,
 }: {
   title: string;
   state: Nothing;
   reading: Reading | null;
   onRetry: () => void;
-  t: T;
 }) {
+  const t = useT();
   const navigate = useNavigate();
   const toOverview = () => void navigate({ to: "/overview" });
   const loading = holdsMoves(reading)
@@ -62,7 +62,7 @@ export function SectionNothing({
       <CleanupMasthead
         title={title}
         words={state === "loading" ? loading : undefined}
-        aside={<AllMoves t={t} />}
+        aside={<AllMoves />}
       />
       <PageBody page="cleanup">
         {state === "loading" && (

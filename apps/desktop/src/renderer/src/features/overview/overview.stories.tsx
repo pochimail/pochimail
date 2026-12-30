@@ -32,10 +32,10 @@ const today = (line: Today["line"], lead?: PlanItem): Today => ({ line, lead, it
 const noop = () => {};
 
 function Page({ view }: { readonly view: MastheadView | undefined }) {
-  const t = useT();
+  const _t = useT();
   return (
     <div className="bg-card">
-      <OverviewMasthead view={view} question={undefined} followed={undefined} onAct={noop} t={t} />
+      <OverviewMasthead view={view} question={undefined} followed={undefined} onAct={noop} />
     </div>
   );
 }

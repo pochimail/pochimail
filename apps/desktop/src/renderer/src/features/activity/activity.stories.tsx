@@ -127,10 +127,10 @@ function Page({
 }
 
 function Empty() {
-  const t = useT();
+  const _t = useT();
   return (
     <Page>
-      <ActivityEmpty onPlan={() => undefined} t={t} />
+      <ActivityEmpty onPlan={() => undefined} />
     </Page>
   );
 }

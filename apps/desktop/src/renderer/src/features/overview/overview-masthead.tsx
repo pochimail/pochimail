@@ -6,7 +6,7 @@ import {
   MastheadTitle,
 } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { Followed } from "#renderer/lib/use-followed-senders.ts";
 import { type MastheadAction, type MastheadView, mastheadCopy, pochiOf } from "./masthead-view.ts";
 import {
@@ -22,14 +22,13 @@ export function OverviewMasthead({
   question,
   followed,
   onAct,
-  t,
 }: {
   readonly view: MastheadView | undefined;
   readonly question: ReturnType<typeof useSenderQuestion> | undefined;
   readonly followed: Followed | undefined;
   readonly onAct: (action: MastheadAction) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const calm = view?.kind === "today" && pochiOf(view) !== "thinking";
   const late =
     calm && question?.state?.answer === undefined
@@ -44,17 +43,16 @@ export function OverviewMasthead({
   return (
     <Masthead u="overview">
       <MastheadTitle>{t("overview.title")}</MastheadTitle>
-      <SenderResult result={question?.result} t={t} />
+      <SenderResult result={question?.result} />
       {followed !== undefined && late !== undefined && (
         <StillWrites
           sender={late}
           busy={followed.busy}
           onStop={() => followed.stop(late)}
           focus={focus}
-          t={t}
         />
       )}
-      {asking !== undefined && <SenderQuestion state={asking} focus={focus} t={t} />}
+      {asking !== undefined && <SenderQuestion state={asking} focus={focus} />}
       {view !== undefined && copy !== undefined && (
         <>
           <MastheadSay

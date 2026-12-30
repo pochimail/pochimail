@@ -124,7 +124,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
           void data.totals.refetch();
         }}
         reading={read.reading}
-        t={t}
       />
     );
   const { plan } = shaped;
@@ -145,7 +144,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
 
   return (
     <>
-      <CleanupMasthead {...headOf(type, totals, t)} aside={<AllMoves t={t} />} />
+      <CleanupMasthead {...headOf(type, totals, t)} aside={<AllMoves />} />
       <PageBody page="cleanup">
         <SectionStatus
           type={type}
@@ -155,7 +154,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
           outcome={outcome}
           undo={actions.undo.data}
           onUndo={actions.undo.mutate}
-          t={t}
         />
         <fieldset disabled={locked} className="contents">
           <div
@@ -190,7 +188,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               onPickSure={shaped.pickSure}
               unfolded={unfolded}
               onUnfold={setUnfolded}
-              t={t}
             />
             <OpenedSender
               row={openedNow}
@@ -204,10 +201,9 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
                 shaped.forget(rowKey(row));
                 setOpened(null);
               }}
-              t={t}
             />
           </div>
-          {outside.failed && <PlanFailed onRetry={outside.retry} t={t} />}
+          {outside.failed && <PlanFailed onRetry={outside.retry} />}
           {!outside.failed && summary !== null && (
             <PlanBar
               summary={summary}
@@ -216,7 +212,6 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               stale={data.totals.isFetching}
               moved={actions.moved}
               onConfirm={() => confirm(summary)}
-              t={t}
             />
           )}
         </fieldset>

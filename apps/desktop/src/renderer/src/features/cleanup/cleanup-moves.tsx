@@ -1,6 +1,6 @@
 import { Icon } from "@pochimail/ui/components/icon";
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
-import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
@@ -48,14 +48,15 @@ function Moves({
 function FoundMove({
   move,
   tag,
-  t,
+
   children,
 }: {
   readonly move: Cleanup["moves"][number];
   readonly tag?: ReactNode;
-  readonly t: T;
+
   readonly children: ReactNode;
 }) {
+  const t = useT();
   const locale = useLocale();
   const copy = moveCopy(move, t);
   return (
@@ -79,7 +80,8 @@ function FoundMove({
   );
 }
 
-export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
+export function ReadyMoves({ cleanup }: { readonly cleanup: Cleanup }) {
+  const t = useT();
   const locale = useLocale();
   const number = (value: number) => value.toLocaleString(locale);
   return (
@@ -94,7 +96,6 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
           key={move.type}
           move={move}
           {...(index === 0 && { tag: <StampTag>{t("overview.plan.pick")}</StampTag> })}
-          t={t}
         >
           <Link
             to="/type/$typeId"
@@ -107,7 +108,7 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
           </Link>
         </FoundMove>
       ))}
-      <SignedOutMoves t={t} />
+      <SignedOutMoves />
       {cleanup.unsaved > 0 && (
         <MoveRow icon="clip">
           <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
@@ -147,11 +148,12 @@ export function ReadyMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly
 export const moveSkeletons = (found: number) =>
   CLEANUP_TYPES.slice(found).map((type) => <MoveSkeleton key={type} />);
 
-export function WaitingMoves({ cleanup, t }: { readonly cleanup: Cleanup; readonly t: T }) {
+export function WaitingMoves({ cleanup }: { readonly cleanup: Cleanup }) {
+  const t = useT();
   return (
     <Moves title={t("cleanup.moves.shaping")}>
       {cleanup.moves.map((move) => (
-        <FoundMove key={move.type} move={move} t={t}>
+        <FoundMove key={move.type} move={move}>
           <button type="button" disabled className={moveActionClass(false)}>
             {t("cleanup.move.wait")}
           </button>

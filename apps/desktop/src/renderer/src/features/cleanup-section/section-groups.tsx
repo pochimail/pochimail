@@ -1,6 +1,6 @@
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
 import { Button } from "@pochimail/ui/components/button";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import type { SectionTotals } from "./section-plan.ts";
@@ -15,7 +15,6 @@ export function SectionGroups({
   onPickSure,
   unfolded,
   onUnfold,
-  t,
 }: {
   readonly groups: SectionGroupPages;
   readonly totals: SectionTotals;
@@ -24,8 +23,8 @@ export function SectionGroups({
   readonly onPickSure: (sure: boolean) => void;
   readonly unfolded: Unfolded;
   readonly onUnfold: (next: Unfolded) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const fold = (confidence: SenderConfidence) => (
     <Button
       variant="ghost"
@@ -65,7 +64,7 @@ export function SectionGroups({
             </SectionHeader>
             {unfolded.has(confidence) && (
               <>
-                <SenderRows rows={rows} controls={controls} t={t} />
+                <SenderRows rows={rows} controls={controls} />
                 <LoadMore pages={pages} variant="secondary">
                   {t("review.list.more")}
                 </LoadMore>

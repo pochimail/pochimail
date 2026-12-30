@@ -92,7 +92,7 @@ function Page({
       </DocumentsMasthead>
       <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
         {sheet !== "library" ? (
-          <DocumentsStates sheet={sheet} unread={found?.unread ?? 0} t={t} />
+          <DocumentsStates sheet={sheet} unread={found?.unread ?? 0} />
         ) : (
           found !== undefined && (
             <Library
@@ -105,7 +105,6 @@ function Page({
               onShow={noop}
               onSave={noop}
               onChangeFolder={noop}
-              t={t}
             />
           )
         )}

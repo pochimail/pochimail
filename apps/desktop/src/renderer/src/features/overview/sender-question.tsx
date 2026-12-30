@@ -2,7 +2,7 @@ import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { Button } from "@pochimail/ui/components/button";
 import { MastheadActs, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys, queryRoots } from "#renderer/lib/query/keys.ts";
@@ -152,13 +152,8 @@ const spoken = (result: Result, t: T): string => {
   }
 };
 
-export function SenderResult({
-  result,
-  t,
-}: {
-  readonly result: Result | undefined;
-  readonly t: T;
-}) {
+export function SenderResult({ result }: { readonly result: Result | undefined }) {
+  const t = useT();
   return (
     <p role="status" className="sr-only">
       {result && spoken(result, t)}
@@ -183,12 +178,11 @@ export const focusAfter = (settled: boolean) =>
 export function SenderQuestion({
   state,
   focus,
-  t,
 }: {
   readonly state: SenderQuestionState;
   readonly focus: ReturnType<typeof focusAfter>;
-  readonly t: T;
 }) {
+  const t = useT();
   const { question, answer, busy } = state;
   const { domain: sender, emails: count, canUnsubscribe } = question;
   const offline = state.offline ? t("overview.ask.offline") : undefined;

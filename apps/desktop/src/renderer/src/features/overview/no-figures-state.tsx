@@ -5,7 +5,7 @@ import {
   EmptyStateDescription,
   EmptyStateTitle,
 } from "@pochimail/ui/components/empty-state";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
@@ -13,13 +13,13 @@ import type { OverviewView } from "./overview-state.ts";
 
 export function NoFiguresState({
   view,
-  t,
+
   onRetry,
   onConnect,
   stopped,
 }: {
   view: OverviewView;
-  t: T;
+
   onRetry: () => void;
   onConnect: () => void;
   stopped: {
@@ -28,6 +28,7 @@ export function NoFiguresState({
     readonly act: () => void;
   };
 }) {
+  const t = useT();
   if (view === "loading" || view === "content") return null;
   if (view === "syncing")
     return (

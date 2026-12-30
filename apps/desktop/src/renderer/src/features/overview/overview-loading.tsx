@@ -1,9 +1,10 @@
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 
 const ROWS = ["first", "second", "third"] as const;
 
-export function OverviewLoading({ t }: { readonly t: T }) {
+export function OverviewLoading() {
+  const t = useT();
   return (
     <div role="status" aria-label={t("overview.loading")} className="flex flex-col gap-6.5">
       <Skeleton className="h-19 rounded-none" />

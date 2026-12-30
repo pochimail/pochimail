@@ -2,7 +2,7 @@ import { parseDocumentId } from "@pochimail/documents/model/saved-document";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useId } from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
@@ -40,7 +40,6 @@ function Row({
   saving,
   blocked,
   onSave,
-  t,
 }: {
   readonly file: DocumentRow;
   readonly sender: string;
@@ -48,8 +47,8 @@ function Row({
   readonly saving: boolean;
   readonly blocked: boolean;
   readonly onSave: () => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const locale = useLocale();
   const dateId = useId();
   const statusId = useId();
@@ -105,16 +104,15 @@ export function DocumentRows({
   savingId,
   blocked,
   onSave,
-  t,
 }: {
   readonly files: readonly DocumentRow[];
   readonly savingId: string | undefined;
   readonly blocked: boolean;
   readonly onSave: (file: DocumentRow) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const locale = useLocale();
-  const openingOf = useOpenDocument(t);
+  const openingOf = useOpenDocument();
   const names = useSenderNames(
     files.flatMap((file) => {
       const messageId = parseDocumentId(file.id)?.messageId;
@@ -141,7 +139,6 @@ export function DocumentRows({
             saving={savingId === file.id}
             blocked={blocked}
             onSave={() => onSave(file)}
-            t={t}
           />
         ))}
       </ul>

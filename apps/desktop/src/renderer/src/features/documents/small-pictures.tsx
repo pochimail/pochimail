@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { useDocuments } from "./use-documents.ts";
 
@@ -8,14 +8,13 @@ export function SmallPictures({
   offered,
   d,
   onHide,
-  t,
 }: {
   readonly types: OutputOf<"documents.otherTypes">;
   readonly offered: boolean;
   readonly d: Pick<ReturnType<typeof useDocuments>, "hide" | "show">;
   readonly onHide: () => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const { lastHide } = types;
   const small = offered ? types.counts["small-picture"] : 0;
   const failed = d.hide.isError || d.show.isError;

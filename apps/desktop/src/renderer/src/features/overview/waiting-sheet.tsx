@@ -8,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@pochimail/ui/components/sheet";
-import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useId } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
@@ -28,14 +28,13 @@ export function SenderRow({
   account,
   showAccount,
   now,
-  t,
 }: {
   readonly row: WaitingSender;
   readonly account: Account | undefined;
   readonly showAccount: boolean;
   readonly now: number;
-  readonly t: T;
 }) {
+  const t = useT();
   const age = ageOf(row.firstAt, now);
   const name = row.domain ?? t("waiting.noDomain");
   const domain = row.domain;
@@ -91,14 +90,13 @@ function SenderGroups({
   accounts,
   showAccount,
   now,
-  t,
 }: {
   readonly rows: readonly WaitingSender[];
   readonly accounts: readonly Account[];
   readonly showAccount: boolean;
   readonly now: number;
-  readonly t: T;
 }) {
+  const t = useT();
   return GROUPS.map((group) => {
     const inGroup = rows.filter((row) => ageOf(row.firstAt, now).group === group);
     if (inGroup.length === 0) return null;
@@ -118,7 +116,6 @@ function SenderGroups({
               account={accounts.find((account) => account.id === row.accountId)}
               showAccount={showAccount}
               now={now}
-              t={t}
             />
           ))}
         </ul>
@@ -164,7 +161,6 @@ export function WaitingSheet({
                   accounts={accounts}
                   showAccount={accountIds.length > 1}
                   now={Date.parse(asOf)}
-                  t={t}
                 />
                 <LoadMore pages={pages} variant="secondary">
                   {t("review.list.more")}
@@ -174,7 +170,6 @@ export function WaitingSheet({
           }
           failed={pages.isError}
           retry={() => void pages.refetch()}
-          t={t}
         />
       </SheetContent>
     </Sheet>

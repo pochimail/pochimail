@@ -122,7 +122,7 @@ function Page({
             )}
           </SettingsSection>
           <SettingsSection id="settings-documents" title={t("documents.title")}>
-            <FolderRow folder={folder} failed={false} busy={false} onChoose={noop} t={t} />
+            <FolderRow folder={folder} failed={false} busy={false} onChoose={noop} />
           </SettingsSection>
         </div>
       </SettingsColumns>

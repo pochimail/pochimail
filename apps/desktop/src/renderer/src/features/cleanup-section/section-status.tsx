@@ -1,5 +1,5 @@
 import { Button } from "@pochimail/ui/components/button";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
@@ -36,13 +36,12 @@ function DoneSentence({
   outcome,
   undo,
   onUndo,
-  t,
 }: {
   readonly outcome: PlanOutcome;
   readonly undo: UndoCounts | undefined;
   readonly onUndo: () => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const restored =
     undo !== undefined &&
     undo.failed === 0 &&
@@ -91,7 +90,8 @@ const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
       })
     : t("section.pochi.none", { count: totals.call.senders });
 
-function NextSection({ type, t }: { readonly type: CleanupType; readonly t: T }) {
+function NextSection({ type }: { readonly type: CleanupType }) {
+  const t = useT();
   const moves = useCleanupMoves();
   const next =
     moves.status === "ready"
@@ -115,7 +115,6 @@ export function SectionStatus({
   outcome,
   undo,
   onUndo,
-  t,
 }: {
   readonly type: CleanupType;
   readonly totals: SectionTotals;
@@ -124,8 +123,8 @@ export function SectionStatus({
   readonly outcome: PlanOutcome | null;
   readonly undo: UndoCounts | undefined;
   readonly onUndo: (batchIds: readonly string[]) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   if (busy || senders.preparing)
     return (
       <StatusLine action={null} aria-busy="true">
@@ -133,11 +132,11 @@ export function SectionStatus({
       </StatusLine>
     );
   return (
-    <StatusLine action={outcome === null ? null : <NextSection type={type} t={t} />}>
+    <StatusLine action={outcome === null ? null : <NextSection type={type} />}>
       {outcome === null ? (
         pickSentence(type, totals, t)
       ) : (
-        <DoneSentence outcome={outcome} undo={undo} onUndo={() => onUndo(outcome.batchIds)} t={t} />
+        <DoneSentence outcome={outcome} undo={undo} onUndo={() => onUndo(outcome.batchIds)} />
       )}
     </StatusLine>
   );

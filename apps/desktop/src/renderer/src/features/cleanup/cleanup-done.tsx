@@ -1,6 +1,6 @@
 import { buttonVariants } from "@pochimail/ui/components/button";
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
@@ -12,12 +12,11 @@ export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanu
 export function CleanupDone({
   cleanup,
   moved,
-  t,
 }: {
   readonly cleanup: Cleanup;
   readonly moved: boolean;
-  readonly t: T;
 }) {
+  const t = useT();
   const [call] = cleanup.yourCalls;
   const stays = cleanup.emails > 0 || call !== undefined || moved;
   return (
@@ -28,7 +27,7 @@ export function CleanupDone({
       {stays && (
         <section aria-labelledby="stays-title" className="flex flex-col gap-4">
           <SectionTitle id="stays-title">{t("cleanup.done.stays")}</SectionTitle>
-          {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} t={t} />}
+          {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} />}
           <div className="flex flex-wrap gap-2">
             {call && (
               <Link

@@ -2,7 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { useToastLift } from "@pochimail/ui/components/sonner";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
-import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
@@ -33,7 +33,8 @@ function actTitle(act: PlanAct, t: T): string {
   }
 }
 
-function useSegments(summary: PlanSummary, t: T): SpaceSegment[] {
+function useSegments(summary: PlanSummary): SpaceSegment[] {
+  const t = useT();
   const locale = useLocale();
   const { archive, trash, unsubscribe, stays } = summary;
   const { nameOf } = useRowNames(stays.one === null ? [] : [stays.one.row]);
@@ -67,8 +68,9 @@ function useSegments(summary: PlanSummary, t: T): SpaceSegment[] {
   ];
 }
 
-function Impact({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) {
-  const segments = useSegments(summary, t);
+function Impact({ summary }: { readonly summary: PlanSummary }) {
+  const t = useT();
+  const segments = useSegments(summary);
   if (segments.length === 0) return null;
   return (
     <SpaceBar total={segments.reduce((sum, segment) => sum + segment.value, 0)} segments={segments}>
@@ -86,7 +88,8 @@ function FootLine({ icon, children }: { icon: IconName; children: ReactNode }) {
   );
 }
 
-function UndoLine({ t }: { readonly t: T }) {
+function UndoLine() {
+  const t = useT();
   const days = t("section.impact.undo.days");
   const [before = "", after = ""] = t("section.impact.undo", { days }).split(days);
   return (
@@ -98,10 +101,11 @@ function UndoLine({ t }: { readonly t: T }) {
   );
 }
 
-function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) {
+function Foot({ summary }: { readonly summary: PlanSummary }) {
+  const t = useT();
   return (
     <ul className="m-0 flex min-w-0 flex-[1_1_18rem] list-none flex-wrap gap-x-5.5 gap-y-2 p-0 text-caption text-muted-foreground">
-      {emailsOf(summary) > 0 && <UndoLine t={t} />}
+      {emailsOf(summary) > 0 && <UndoLine />}
       {summary.unsubscribe.senders > 0 && (
         <FootLine icon="unsub">
           <strong className="font-semibold text-foreground">
@@ -113,7 +117,8 @@ function Foot({ summary, t }: { readonly summary: PlanSummary; readonly t: T }) 
   );
 }
 
-export function PlanFailed({ onRetry, t }: { readonly onRetry: () => void; readonly t: T }) {
+export function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useT();
   const lift = useToastLift();
   return (
     <section
@@ -138,7 +143,6 @@ export function PlanBar({
   stale,
   moved,
   onConfirm,
-  t,
 }: {
   readonly summary: PlanSummary;
   readonly busy: boolean;
@@ -146,8 +150,8 @@ export function PlanBar({
   readonly stale: boolean;
   readonly moved: number;
   readonly onConfirm: () => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const lift = useToastLift();
   const total = emailsOf(summary);
   const act = actOf(summary);
@@ -173,9 +177,9 @@ export function PlanBar({
         />
       ) : (
         <>
-          <Impact summary={summary} t={t} />
+          <Impact summary={summary} />
           <div className="mt-1 flex flex-wrap items-center gap-x-5.5 gap-y-3 border-t pt-3">
-            <Foot summary={summary} t={t} />
+            <Foot summary={summary} />
             <div className="ml-auto flex flex-wrap gap-2">
               <Button asChild variant="ghost">
                 <Link to="/cleanup" search={carryAccount}>

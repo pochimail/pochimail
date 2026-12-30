@@ -1,10 +1,11 @@
 import { Icon } from "@pochimail/ui/components/icon";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { MoveDetail, MoveRow, MoveTitle, moveActionClass, waitingMoveClass } from "./move-row.tsx";
 
-export function SignedOutMoves({ t }: { readonly t: T }) {
+export function SignedOutMoves() {
+  const t = useT();
   const { list, accountIds } = useSelectedAccounts();
   const signedOut = useSignedOut(accountIds);
   const reconnect = useReconnect();

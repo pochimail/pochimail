@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { PickButton } from "@pochimail/ui/components/pick-button";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
@@ -47,17 +47,15 @@ function SenderRow({
   row,
   name,
   controls,
-  t,
-  locale,
   account,
 }: {
   readonly row: SectionRow;
   readonly name: string | undefined;
   readonly controls: RowControls | undefined;
-  readonly t: T;
-  readonly locale: string;
   readonly account: string | undefined;
 }) {
+  const t = useT();
+  const locale = useAppLocale();
   const key = rowKey(row);
   const decision = controls?.decisionOf(row) ?? null;
   const focused = controls?.focused === key;
@@ -118,7 +116,6 @@ function SenderRow({
             open={controls.actOpen === key}
             onOpenChange={(open) => controls.onActOpen(open ? key : null)}
             onChoose={(chosen) => controls.onChoose(row, chosen)}
-            t={t}
           />
         )}
         {controls && <Icon name="chev" className="size-4 text-muted-foreground" />}
@@ -141,13 +138,11 @@ function SenderRow({
 export function SenderRows({
   rows,
   controls,
-  t,
 }: {
   readonly rows: readonly SectionRow[];
   readonly controls?: RowControls | undefined;
-  readonly t: T;
 }) {
-  const locale = useAppLocale();
+  const t = useT();
   const { nameOf, settled } = useRowNames(rows);
   const { list, accountIds } = useSelectedAccounts();
   const accountOf = (row: SectionRow) =>
@@ -160,8 +155,6 @@ export function SenderRows({
           row={row}
           name={nameOf(row) ?? (settled ? t("review.row.unknownSender") : undefined)}
           controls={controls}
-          t={t}
-          locale={locale}
           account={accountOf(row)}
         />
       ))}

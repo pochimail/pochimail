@@ -1,16 +1,15 @@
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
-import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 
 export function MailBar({
   cleanup,
   toGo,
-  t,
 }: {
   readonly cleanup: Cleanup;
   readonly toGo: number | null;
-  readonly t: T;
 }) {
+  const t = useT();
   const locale = useLocale();
   const rest = toGo ?? Math.max(cleanup.emails, 1);
   const unread: SpaceSegment[] =
