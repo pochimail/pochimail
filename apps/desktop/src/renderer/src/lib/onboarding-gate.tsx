@@ -5,25 +5,20 @@ import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
 
 export function GateMasthead({
-  back,
   title,
   step,
   pose,
   says,
-  size = "gate",
   children,
 }: {
-  readonly back?: ReactNode;
   readonly title: string;
   readonly step: ReactNode;
   readonly pose: Exclude<PochiState, "lookToward">;
   readonly says: ReactNode;
-  readonly size?: "gate" | "gateShort";
   readonly children?: ReactNode;
 }) {
   return (
-    <Masthead u="setup" size={size}>
-      {back}
+    <Masthead universe="setup" size="gateShort">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 [@media(max-height:620px)]:max-w-[calc(100cqw-16rem)]">
         <MastheadTitle>{title}</MastheadTitle>
         {step}

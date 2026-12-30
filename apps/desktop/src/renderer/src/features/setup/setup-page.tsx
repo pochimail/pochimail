@@ -22,7 +22,6 @@ export function SetupPage() {
         step={<GateSteps current={2} />}
         pose={start.isPending ? "thinking" : restPose}
         says={t("setup.useMeanwhile")}
-        size="gateShort"
       >
         <GateActs>
           <Button size="lg" className="min-w-56" disabled={start.isPending} onClick={start.run}>

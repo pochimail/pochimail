@@ -55,7 +55,7 @@ function Page({
   const t = useT();
   return (
     <main className="@container flex w-full flex-col bg-card">
-      <Masthead u="settings">
+      <Masthead universe="settings">
         <MastheadTitle>{t("settings.title")}</MastheadTitle>
       </Masthead>
       <SettingsColumns className="px-5 pt-6 pb-16 @tablet:px-10">

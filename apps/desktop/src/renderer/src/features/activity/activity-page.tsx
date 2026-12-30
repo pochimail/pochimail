@@ -93,7 +93,7 @@ export function ActivityPage() {
 
   return (
     <main className="@container flex w-full flex-col">
-      <Masthead u="activity">
+      <Masthead universe="activity">
         <MastheadTitle>{t("activity.title")}</MastheadTitle>
       </Masthead>
       <PageBody page="activity">

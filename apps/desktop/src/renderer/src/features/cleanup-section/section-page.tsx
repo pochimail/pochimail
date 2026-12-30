@@ -1,3 +1,4 @@
+import { MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
@@ -16,7 +17,9 @@ export function SectionPage() {
     <main className="@container flex w-full flex-col">
       {!isCleanupType(typeId) || (loaded && accountIds.length === 0) ? (
         <>
-          <CleanupMasthead title={t("nav.cleanUp")} />
+          <CleanupMasthead>
+            <MastheadTitle>{t("nav.cleanUp")}</MastheadTitle>
+          </CleanupMasthead>
           <PageBody page="cleanup">
             <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />
           </PageBody>

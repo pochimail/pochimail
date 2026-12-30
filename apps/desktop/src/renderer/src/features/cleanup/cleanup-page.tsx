@@ -4,6 +4,7 @@ import {
   EmptyStateActions,
   EmptyStateTitle,
 } from "@pochimail/ui/components/empty-state";
+import { MastheadDescription, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
@@ -111,7 +112,10 @@ export function CleanupPage() {
   return (
     <Still when={held?.state === "paused"}>
       <main className="@container flex w-full flex-col">
-        <CleanupMasthead title={t("nav.cleanUp")} note={note} words={words} />
+        <CleanupMasthead words={words}>
+          <MastheadTitle>{t("nav.cleanUp")}</MastheadTitle>
+          {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
+        </CleanupMasthead>
         <PageBody page="cleanup">
           {moves.status === "noAccount" && (
             <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />
