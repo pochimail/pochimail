@@ -20,7 +20,7 @@
     "typecheck": "tsc",
     "lint": "biome check .",
     "knip": "knip",
-    "test": "vitest run --no-file-parallelism"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@pochimail/documents": "workspace:*",
