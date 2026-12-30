@@ -150,8 +150,8 @@ describe("Connect screen", () => {
     expect(items.map((item) => item.textContent)).toEqual([
       "Gmail",
       "OutlookLater",
-      "iCloud",
-      "Yahoo",
+      "iCloud Mail",
+      "Yahoo Mail",
       "Fastmail",
       "GMX",
       "Another provider",
@@ -183,16 +183,29 @@ describe("Connect screen", () => {
   // Guards: a named provider asking for its server, or signing in to another one.
   it("presets the server of a provider picked by name and says where its password is", async () => {
     const h = harness([]);
-    await pick("iCloud");
-    const dialog = await screen.findByRole("dialog", { name: "Connect iCloud" });
+    await pick("iCloud Mail");
+    const dialog = await screen.findByRole("dialog", { name: "Connect iCloud Mail" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(within(dialog).queryByLabelText("IMAP server")).toBeNull();
     await userEvent.type(within(dialog).getByLabelText("Email address"), "me@example.com");
-    await userEvent.type(within(dialog).getByLabelText("App password"), "app-password");
+    await userEvent.type(within(dialog).getByLabelText("App-specific password"), "app-password");
     await userEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(h.logins).toHaveLength(1));
     expect(h.logins[0]?.provider).toBe("icloud");
     expect(h.logins[0]?.server).toBeUndefined();
+  });
+
+  // Guards: a refused Yahoo or iCloud password leaving people to retype their usual one.
+  it.each([
+    ["Yahoo Mail", "App password", "Use an app password"],
+    ["iCloud Mail", "App-specific password", "Use an app-specific password"],
+  ])("points a refused %s password to the right one", async (name, label, says) => {
+    harness([]);
+    await pick(name);
+    await userEvent.type(screen.getByLabelText("Email address"), "me@example.com");
+    await userEvent.type(screen.getByLabelText(label), "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(says);
   });
 
   // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.

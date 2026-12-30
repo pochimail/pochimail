@@ -10,8 +10,8 @@ import type { Connected } from "#renderer/lib/use-connect-account.ts";
 type NamedProvider = Exclude<ImapChoice, "other">;
 
 export const IMAP_NAMES: Record<NamedProvider, string> = {
-  icloud: "iCloud",
-  yahoo: "Yahoo",
+  icloud: "iCloud Mail",
+  yahoo: "Yahoo Mail",
   fastmail: "Fastmail",
   gmx: "GMX",
 };

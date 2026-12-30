@@ -19,6 +19,23 @@ type Provider = InputOf<"accounts.connectImap">["provider"];
 /** A provider picked by name, or any other one, whose server is typed. */
 export type ImapChoice = NonNullable<Provider> | "other";
 
+/** What the password field is called, and what a refusal says about it. */
+interface PasswordWords {
+  readonly label: MessageKey;
+  readonly refused: MessageKey;
+}
+
+const PASSWORD: Record<ImapChoice, PasswordWords> = {
+  icloud: {
+    label: "connect.imap.appPassword.icloud",
+    refused: "connect.imap.wrongPassword.icloud",
+  },
+  yahoo: { label: "connect.imap.appPassword", refused: "connect.imap.wrongPassword.app" },
+  fastmail: { label: "connect.imap.appPassword", refused: "connect.imap.wrongPassword.app" },
+  gmx: { label: "connect.imap.password", refused: "connect.imap.wrongPassword" },
+  other: { label: "connect.imap.password", refused: "connect.imap.wrongPassword" },
+};
+
 /** Address and password; the server is asked only of a provider that was not picked by name. */
 export function ImapForm({
   choice,
@@ -38,7 +55,6 @@ export function ImapForm({
   const [port, setPort] = useState(TLS_PORT);
   const { connect, cancel } = useConnectImap(onConnected);
   const manual = choice === "other";
-  const appPassword = choice !== "other" && choice !== "gmx";
   const form = useRef<HTMLFormElement>(null);
   // After the dialog has noted what to return to; a known address leaves only the password.
   useEffect(() => {
@@ -81,11 +97,11 @@ export function ImapForm({
         onChange={(event) => setAddress(event.target.value.trim())}
       />
       <TextField
-        label={t(appPassword ? "connect.imap.appPassword" : "connect.imap.password")}
+        label={t(PASSWORD[choice].label)}
         type="password"
         required
         value={password}
-        error={wrongPassword ? t("connect.imap.wrongPassword") : undefined}
+        error={wrongPassword ? t(PASSWORD[choice].refused) : undefined}
         hint={manual ? t("connect.imap.password.hint") : undefined}
         onChange={(event) => setPassword(event.target.value)}
       />
