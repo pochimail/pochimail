@@ -1,3 +1,5 @@
+import { Offline, StorageError } from "@pochimail/kernel/errors";
+import { createLogger, type LogRecord } from "@pochimail/logger/logger";
 import { afterEach, expect, it, vi } from "vitest";
 import { createRpcClient } from "./client.ts";
 import { describeRpcContract } from "./rpc.contract.ts";
@@ -58,6 +60,57 @@ it("gives up on a call that waits on Gmail after ten minutes", async () => {
   expect(code).toBeUndefined();
   await vi.advanceTimersByTimeAsync(1);
   expect(code).toBe("TIMEOUT");
+  port1.close();
+  port2.close();
+});
+
+// Guards: a failed call leaving no trace, or its trace carrying what the error said about mail.
+it("logs a failed call by name and code, never by what the error says", async () => {
+  const records: LogRecord[] = [];
+  const secret = "Invoice from alice@example.com";
+  const thrown: Record<string, Error> = {
+    "sync.now": new StorageError(secret),
+    "cleanup.undo": Object.assign(new Error(secret), { name: secret }),
+    "app.state": new Offline(),
+  };
+  const fail = (procedure: string) => () => {
+    throw thrown[procedure];
+  };
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(
+    fromDomPort(port2),
+    {
+      procedures: {
+        "sync.now": fail("sync.now"),
+        "cleanup.undo": fail("cleanup.undo"),
+        "app.state": fail("app.state"),
+        "accounts.list": () => secret as never,
+      },
+      subscriptions: {},
+    },
+    createLogger({ sink: { write: (record) => records.push(record) } }),
+  );
+  const client = createRpcClient(fromDomPort(port1));
+  await client.call("sync.now", {}).catch(() => {});
+  await client.call("cleanup.undo", { batchId: "b1" }).catch(() => {});
+  await client.call("app.state").catch(() => {});
+  await client.call("accounts.list").catch(() => {});
+  expect(records).toEqual([
+    {
+      level: "error",
+      message: "ipc sync.now failed HANDLER_FAILED (StorageError)",
+      fields: { code: "storage.failed" },
+    },
+    { level: "error", message: "ipc cleanup.undo failed HANDLER_FAILED (unknown)", fields: {} },
+    {
+      level: "warn",
+      message: "ipc app.state failed HANDLER_FAILED (Offline)",
+      fields: { code: "provider.offline" },
+    },
+    { level: "error", message: "ipc accounts.list failed BAD_OUTPUT", fields: {} },
+  ]);
   port1.close();
   port2.close();
 });
@@ -169,4 +222,31 @@ it("returns a result that arrives while a check is in flight", async () => {
   expect(move).toEqual({ code: undefined, output });
   expect(sent("cleanup.apply")).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+// Guards: a stream of bad events during a scan flooding the log.
+it("logs bad events once for each subscription", async () => {
+  const records: LogRecord[] = [];
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(
+    fromDomPort(port2),
+    {
+      procedures: {},
+      subscriptions: {
+        "app.events": (_input, emit) => {
+          emit({} as never);
+          emit({} as never);
+          return undefined;
+        },
+      },
+    },
+    createLogger({ sink: { write: (record) => records.push(record) } }),
+  );
+  createRpcClient(fromDomPort(port1)).subscribe("app.events", undefined, () => {});
+  await vi.waitFor(() => expect(records).not.toHaveLength(0));
+  expect(records.map((record) => record.message)).toEqual(["ipc app.events failed BAD_OUTPUT"]);
+  port1.close();
+  port2.close();
 });

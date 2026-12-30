@@ -1,3 +1,5 @@
+import type { Transport } from "#shared/ipc/transport.ts";
+
 type Port = { close: () => void };
 type Parent<P extends Port> = {
   on: (event: "message", listener: (event: { data?: unknown; ports: P[] }) => void) => void;
@@ -17,3 +19,16 @@ export const acceptPorts = <P extends Port>(
     current = { port, dispose: serve(port) };
   });
 };
+
+type UtilityPort = Port & {
+  postMessage: (message: unknown) => void;
+  on(event: "message", listener: (event: { data: unknown }) => void): void;
+  on(event: "close", listener: () => void): void;
+};
+
+export const fromUtilityPort = (port: UtilityPort): Transport => ({
+  post: (message) => port.postMessage(message),
+  onMessage: (handler) => port.on("message", (event) => handler(event.data)),
+  onClose: (handler) => port.on("close", handler),
+  close: () => port.close(),
+});
