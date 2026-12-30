@@ -1,6 +1,6 @@
 // Guards: a timer left waiting at the end of a test file firing after the environment is gone (sonner's "window is not defined").
 import { describe, expect, it } from "vitest";
-import { trackTimers } from "./test-timer-teardown.ts";
+import { trackTimers } from "./timer-teardown.ts";
 
 describe("trackTimers", () => {
   it("clears timers still waiting, and forgets the ones that fired", async () => {

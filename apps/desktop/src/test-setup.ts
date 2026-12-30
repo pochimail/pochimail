@@ -1,5 +1,5 @@
+import { trackTimers } from "@pochimail/ui/test-support/timer-teardown";
 import { afterAll } from "vitest";
-import { trackTimers } from "./test-timer-teardown.ts";
 
 class InertResizeObserver {
   observe() {}
