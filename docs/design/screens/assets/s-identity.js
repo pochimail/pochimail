@@ -25,7 +25,7 @@
     <div class="detail" style="flex:1;min-width:240px"><div class="ui">A panel: flat paper</div><div class="cap">Hairline and a short contact shadow; static things never get an edge.</div></div></div>`,
     "This is the UI half of the 3D feel: anything with an edge presses, nothing else does.");
 
-  const ICONS = ["overview", "archive", "clip", "activity", "settings", "alert", "news", "promo", "doc", "folder", "trash", "unsub", "undo", "cal", "shield", "people", "refresh", "key", "device", "stamp"];
+  const ICONS = ["overview", "archive", "clip", "activity", "settings", "alert", "news", "promo", "doc", "folder", "trash", "unsub", "undo", "cal", "shield", "people", "refresh", "key", "device"];
   board("identity", "Icon family: line icons and object icons", () => `<div class="bd-h">Line icons (UI, 16–20 px)</div><div class="icons">${ICONS.map((k) => `<span>${ICON[k].replace(/width="\d+" height="\d+"/, 'width="24" height="24"')}${k}</span>`).join("")}</div>
     <div class="bd-h">Object icons (empty states, dialogs, the website, 48–120 px)</div><div class="objs">${Object.keys(OBJICON).map((k) => `<span>${objIcon(k, ["pigeonholes", "sack"].includes(k) ? "cleanup" : ["folder", "cabinet"].includes(k) ? "documents" : ["ledger", "stamp"].includes(k) ? "activity" : k === "mailbox" ? "setup" : k === "scale" ? "settings" : "overview")}${k}</span>`).join("")}</div>`,
     "Line icons: 24 grid, 1.8 stroke, round joins, at most one tinted plane at 16% (the fold, or the side away from the light). Object icons are the scene objects themselves at small size, never a second drawing style: monochrome per universe, drawn in paper.");

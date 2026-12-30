@@ -149,7 +149,7 @@ export const overviewAskMessages = {
   },
   ja: {
     "overview.ask.fact": {
-      text: "{sender}：{count, number}通、すべて未読",
+      text: "{sender}：{count, number}通、未開封",
       params: ["sender", "count"],
     },
     "overview.ask.unsubscribe.title": {
