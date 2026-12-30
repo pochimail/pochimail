@@ -1,13 +1,16 @@
 import {
-  AccountSwitcher,
   AccountSwitcherContent,
-  AccountSwitcherGroup,
   AccountSwitcherItem,
   AccountSwitcherLabel,
   AccountSwitcherTrigger,
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@pochimail/ui/components/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+} from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import {
   Sidebar,
@@ -60,14 +63,14 @@ function Frame({
               <SidebarBrand>
                 <span className="@min-phone:@max-desktop:sr-only">Pochimail</span>
               </SidebarBrand>
-              <AccountSwitcher>
+              <DropdownMenu>
                 <AccountSwitcherTrigger aria-label={`Account: ${current}`}>
                   <Icon name="people" />
                   <AccountSwitcherLabel>{current}</AccountSwitcherLabel>
                   <Icon name="down" className="@min-phone:@max-desktop:hidden" />
                 </AccountSwitcherTrigger>
                 <AccountSwitcherContent>
-                  <AccountSwitcherGroup
+                  <DropdownMenuRadioGroup
                     value={account ?? ALL_ACCOUNTS}
                     onValueChange={(next) => setAccount(next === ALL_ACCOUNTS ? null : next)}
                   >
@@ -77,14 +80,14 @@ function Frame({
                         {a.label}
                       </AccountSwitcherItem>
                     ))}
-                  </AccountSwitcherGroup>
+                  </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
                     <Icon name="plus" />
                     Add an account…
                   </DropdownMenuItem>
                 </AccountSwitcherContent>
-              </AccountSwitcher>
+              </DropdownMenu>
             </SidebarHeader>
             <SidebarContent aria-label="Main navigation">
               <SidebarGroup>

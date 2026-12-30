@@ -1,9 +1,4 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuTrigger,
-} from "@pochimail/ui/components/dropdown-menu";
+import { DropdownMenuContent, DropdownMenuTrigger } from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import { cn } from "@pochimail/ui/lib/utils";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
@@ -13,10 +8,6 @@ const ALL_ACCOUNTS = "__all__";
 
 const ACCOUNT_SWITCHER_TRIGGER =
   "flex min-h-9 min-w-0 items-center gap-2 rounded-md border border-border bg-card px-3 text-start text-ui font-medium shadow-(--lift) outline-hidden hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 @max-desktop:justify-center @max-desktop:px-0 @min-phone:@max-desktop:w-full [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
-
-function AccountSwitcher({ ...props }: React.ComponentProps<typeof DropdownMenu>) {
-  return <DropdownMenu {...props} />;
-}
 
 function AccountSwitcherTrigger({
   className,
@@ -58,10 +49,6 @@ function AccountSwitcherContent({
   );
 }
 
-function AccountSwitcherGroup({ ...props }: React.ComponentProps<typeof DropdownMenuRadioGroup>) {
-  return <DropdownMenuRadioGroup data-slot="account-switcher-group" {...props} />;
-}
-
 function AccountSwitcherItem({
   className,
   children,
@@ -85,9 +72,7 @@ function AccountSwitcherItem({
 }
 
 export {
-  AccountSwitcher,
   AccountSwitcherContent,
-  AccountSwitcherGroup,
   AccountSwitcherItem,
   AccountSwitcherLabel,
   AccountSwitcherTrigger,
