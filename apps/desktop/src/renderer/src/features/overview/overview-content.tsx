@@ -21,6 +21,7 @@ import { PlanList } from "./plan-list.tsx";
 import type { AttentionFilter, PlanItem, Today } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
+import type { OpenedSender } from "./waiting-pages.ts";
 import { WaitingPreview } from "./waiting-preview.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
@@ -101,6 +102,7 @@ export function OverviewContent({
   alongside,
   onOpen,
   onOpenSheet,
+  onOpenPerson,
 }: {
   readonly today: Today;
   readonly data: OverviewData;
@@ -112,6 +114,7 @@ export function OverviewContent({
   readonly alongside: Alongside | undefined;
   readonly onOpen: (item: PlanItem) => void;
   readonly onOpenSheet: (filter: AttentionFilter) => void;
+  readonly onOpenPerson: (person: OpenedSender) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -172,7 +175,11 @@ export function OverviewContent({
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
-            <WaitingPreview count={data.waiting} onSeeAll={() => onOpenSheet("waiting")} />
+            <WaitingPreview
+              count={data.waiting}
+              onSeeAll={() => onOpenSheet("waiting")}
+              onOpen={onOpenPerson}
+            />
             {alongside !== undefined && <AlongsideAccounts />}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:mail]">

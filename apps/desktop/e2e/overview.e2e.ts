@@ -69,6 +69,15 @@ test("Waiting on you opens a sheet of who waits, oldest first, that fits a 1024x
       true,
     );
     expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    const row = sheet.getByRole("listitem").first().getByRole("button");
+    await row.focus();
+    await page.keyboard.press("Enter");
+    const back = page
+      .getByRole("dialog")
+      .getByRole("button", { name: copy("waiting.title.waiting") });
+    await expect(back).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(row).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     expect(problems).toEqual([]);

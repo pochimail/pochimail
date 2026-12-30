@@ -171,6 +171,11 @@ export function DocumentsPage() {
             list={list}
             savingId={documents.save.isPending ? documents.save.variables?.fileId : undefined}
             blocked={busy || found.unreachable !== null}
+            problemOf={(file) =>
+              documents.save.variables?.fileId === file.id && documents.lastSave && !file.saved
+                ? saysText(t, pochi.says)
+                : undefined
+            }
             onShow={show}
             onSave={(file) =>
               documents.save.mutate({ accountIds: [file.accountId], fileId: file.id })

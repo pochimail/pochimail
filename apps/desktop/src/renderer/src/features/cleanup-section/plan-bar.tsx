@@ -3,6 +3,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { useToastLift } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import { InlineConfirm } from "./protected-confirm.tsx";
 import type { PlanSummary } from "./section-plan.ts";
@@ -46,9 +47,6 @@ function UndoLine() {
   );
 }
 
-const FOOT =
-  "sticky -bottom-6.5 z-10 -mx-7 mt-auto -mb-6.5 flex flex-col gap-3 border-t bg-card px-7 py-4";
-
 // Module level, so it takes focus once, when the question appears.
 const takeFocus = (button: HTMLButtonElement | null) => button?.focus();
 
@@ -56,7 +54,7 @@ export function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
   const t = useT();
   const lift = useToastLift();
   return (
-    <section ref={lift} aria-label={t("section.plan.label")} className={FOOT}>
+    <section ref={lift} aria-label={t("section.plan.label")} className={PANEL_FOOT}>
       <p role="alert" className="m-0 text-body">
         {t("section.plan.failed")}
       </p>
@@ -90,7 +88,7 @@ export function PlanBar({
   const final = summary.unsubscribe.senders > 0;
   if (summary.senders === 0 && !busy) return null;
   return (
-    <section ref={lift} aria-label={t("section.plan.label")} className={FOOT}>
+    <section ref={lift} aria-label={t("section.plan.label")} className={PANEL_FOOT}>
       {busy && (
         <>
           <h3 className="m-0 text-section font-semibold text-balance" aria-live="polite">

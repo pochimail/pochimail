@@ -11,6 +11,7 @@ export const sectionQuery = (client: RpcClient, type: CleanupType, accountIds: r
   });
 
 export const MOVE_KEY = ["mail.move"] as const;
+export const PLAN_KEY = [...MOVE_KEY, "plan"] as const;
 
 export const useMoving = (): boolean => useIsMutating({ mutationKey: MOVE_KEY }) > 0;
 

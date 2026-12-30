@@ -66,6 +66,12 @@ export function monthOfYear(locale: string, month: string): string {
   }).format(new Date(`${month}-01T00:00:00Z`));
 }
 
+export function fullDayOf(locale: string, at: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
+    new Date(at),
+  );
+}
+
 export function dayOf(locale: string, at: string): string {
   return new Intl.DateTimeFormat(locale, {
     month: "short",

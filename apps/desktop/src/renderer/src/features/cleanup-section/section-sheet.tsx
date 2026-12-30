@@ -6,12 +6,12 @@ import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { withMove } from "#renderer/lib/nav-search.ts";
+import { PanelHead } from "#renderer/lib/panel-head.tsx";
+import { PLAN_KEY } from "#renderer/lib/query/review-queries.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 import { MoveList } from "./move-list.tsx";
-import { PanelHead } from "./panel-head.tsx";
-import { PLAN_KEY } from "./use-section-actions.ts";
 
 function Section({
   type,
