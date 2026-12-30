@@ -16,7 +16,9 @@ import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import gmailLogo from "./gmail.svg";
+import icloudLogo from "./icloud-mail.png";
 import outlookLogo from "./outlook.svg";
+import yahooLogo from "./yahoo-mail.png";
 
 const ProviderLogo = ({ src, className }: { src: string; className?: string }) => (
   <img src={src} alt="" width={20} height={20} className={cn("size-5 shrink-0", className)} />
@@ -26,14 +28,15 @@ const BRAND = { gmail: "Gmail", outlook: "Outlook" } as const;
 const half = "h-12 focus-visible:relative focus-visible:z-10";
 const option = "h-9 gap-3 rounded-lg px-3";
 const LOGOS: Record<Provider, string> = { google: gmailLogo, microsoft: outlookLogo };
-const CHOICES = ["icloud", "yahoo", "fastmail", "gmx", "other"] as const;
+const IMAP_LOGOS = { icloud: icloudLogo, yahoo: yahooLogo } as const;
+const CHOICES = ["icloud", "yahoo", "other"] as const;
 
-/** A logo's place, left empty for a provider whose logo the app may not show. */
+/** A logo's place, left empty for a provider that has none. */
 const Mark = ({ children }: { children?: ReactNode }) => (
   <span className="grid size-6 shrink-0 place-items-center">{children}</span>
 );
 
-/** The Gmail button, and every other provider in one list behind its arrow. */
+/** The Gmail button, and every supported provider in one list behind its arrow. */
 export const ConnectChoices = ({
   retry,
   onStart,
@@ -86,20 +89,14 @@ export const ConnectChoices = ({
             </Mark>
             {BRAND.gmail}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={!outlook}
-            onSelect={() => onStart("microsoft")}
-            className={cn(
-              option,
-              "data-[disabled]:text-muted-foreground data-[disabled]:opacity-100 forced-colors:data-[disabled]:text-[GrayText]",
-            )}
-          >
-            <Mark>
-              <ProviderLogo src={outlookLogo} className={cn(!outlook && "opacity-50 grayscale")} />
-            </Mark>
-            <span className="flex-1">{BRAND.outlook}</span>
-            {outlook ? null : t("connect.later")}
-          </DropdownMenuItem>
+          {outlook && (
+            <DropdownMenuItem className={option} onSelect={() => onStart("microsoft")}>
+              <Mark>
+                <ProviderLogo src={outlookLogo} />
+              </Mark>
+              {BRAND.outlook}
+            </DropdownMenuItem>
+          )}
           {CHOICES.map((choice) => (
             <DropdownMenuItem
               key={choice}
@@ -108,7 +105,7 @@ export const ConnectChoices = ({
                 picked.current = choice;
               }}
             >
-              <Mark />
+              <Mark>{choice === "other" ? null : <ProviderLogo src={IMAP_LOGOS[choice]} />}</Mark>
               {choice === "other" ? t("connect.other") : imapName(choice)}
             </DropdownMenuItem>
           ))}

@@ -140,23 +140,19 @@ describe("Connect screen", () => {
     expect(screen.queryByText("Outlook")).toBeNull();
   });
 
-  // Guards: a list that the keyboard cannot reach or leave, that drops a provider or lets Outlook be chosen.
-  it("opens one list by keyboard, Gmail first and Outlook off, and Escape closes it", async () => {
+  // Guards: a list that the keyboard cannot reach or leave, that offers a provider the build cannot sign in to, or loses its marks.
+  it("opens one list of supported providers by keyboard, Gmail first, and Escape closes it", async () => {
     const h = harness([]);
     const arrow = await screen.findByRole("button", { name: "Choose provider" });
     arrow.focus();
     await userEvent.keyboard("{Enter}");
     const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Gmail",
-      "OutlookLater",
-      "iCloud Mail",
-      "Yahoo Mail",
-      "Fastmail",
-      "GMX",
-      "Another provider",
+    expect(items.map((item) => [item.textContent, item.querySelector("img") !== null])).toEqual([
+      ["Gmail", true],
+      ["iCloud Mail", true],
+      ["Yahoo Mail", true],
+      ["Another provider", false],
     ]);
-    expect(items[1]?.getAttribute("aria-disabled")).toBe("true");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).toBe(arrow);
