@@ -1,3 +1,5 @@
+import icloudLogo from "@pochimail/ui/assets/providers/icloud-mail.png";
+import yahooLogo from "@pochimail/ui/assets/providers/yahoo-mail.png";
 import { Button } from "@pochimail/ui/components/button";
 import {
   DropdownMenu,
@@ -16,9 +18,7 @@ import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import gmailLogo from "./gmail.svg";
-import icloudLogo from "./icloud-mail.png";
 import outlookLogo from "./outlook.svg";
-import yahooLogo from "./yahoo-mail.png";
 
 const ProviderLogo = ({ src, className }: { src: string; className?: string }) => (
   <img src={src} alt="" width={20} height={20} className={cn("size-5 shrink-0", className)} />

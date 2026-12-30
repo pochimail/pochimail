@@ -9,7 +9,7 @@
   const split = `<span class="row" style="gap:1px"><span class="btn primary lg">${G}Connect Gmail</span><span class="btn primary lg">${ICON.down}</span></span>`;
   const connect = (o = {}) => bare(`${mast({ u: "setup", sub: steps(1), title: o.h ?? "Connect your email", pose: o.pose ?? "idle", state: o.state, say: o.say ?? "Your email stays on this computer. I change nothing until you say yes.", sayCls: "say-sm", size: o.narrow ?? UI.narrow ? 84 : 128, acts: o.acts ?? `<span class="col" style="gap:4px;align-items:center">${split}</span>`, narrow: o.narrow })}<div class="stagewrap"><div class="col" style="width:min(860px,100%)">${preview()}</div></div>`, { narrow: o.narrow });
   const mark = (logo = "") => `<span style="display:grid;place-items:center;width:24px;height:24px">${logo}</span>`;
-  const appMark = (file) => `<img src="../../../apps/desktop/src/renderer/src/lib/${file}" alt="" width="20" height="20">`;
+  const appMark = (file) => `<img src="../../../packages/ui/src/assets/providers/${file}" alt="" width="20" height="20">`;
   const row = (m, label, extra = "", style = "") => `<div class="mi" style="${style}">${m}<span class="grow">${label}</span>${extra}</div>`;
   const providers = () => `<div class="menu" style="top:322px;left:178px;width:248px">${row(mark(G), "Gmail", "", "background:var(--muted)")}${row(mark(appMark("icloud-mail.png")), "iCloud Mail")}${row(mark(appMark("yahoo-mail.png")), "Yahoo Mail")}${row(mark(), "Another provider")}</div>`;
   const art = (inner) => `<svg viewBox="0 0 200 196" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden" aria-hidden="true">${DEFS}<rect x="-600" y="176" width="1400" height="40" fill="var(--u-far)"/>${inner}</svg>`;
