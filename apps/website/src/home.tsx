@@ -1,6 +1,5 @@
 import type { PageContext } from "./context.ts";
 import { Download } from "./download.tsx";
-import { Features } from "./features.tsx";
 import { t } from "./i18n.ts";
 import { Jobs } from "./jobs.tsx";
 import { Providers } from "./providers.tsx";
@@ -25,7 +24,6 @@ export function Home({ ctx }: { readonly ctx: PageContext }) {
         <Tour />
       </Wall>
       <Jobs locale={locale} />
-      <Features locale={locale} />
     </Shell>
   );
 }

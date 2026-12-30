@@ -1,5 +1,7 @@
 import { Deckle } from "@pochimail/ui/components/masthead";
+import { Parcel, Tag, Thread } from "@pochimail/ui/illustrations/linked-objects";
 import {
+  Box,
   Envelope,
   Folder,
   Ledger,
@@ -12,6 +14,7 @@ import {
 import {
   Cabinet,
   Door,
+  Key,
   Mailbox,
   Pigeonholes,
   Plant,
@@ -21,7 +24,7 @@ import {
 import { Pochi } from "@pochimail/ui/illustrations/pochi";
 import { type ReactNode, useId } from "react";
 
-const ROOMS = ["overview", "cleanup", "setup", "documents", "activity"] as const;
+const ROOMS = ["overview", "cleanup", "setup", "documents", "activity", "linked"] as const;
 
 /* The wall and floor run through the colours of the app's rooms, left to right. */
 export function Paint({ tone }: { readonly tone: "wall" | "far" }) {
@@ -31,7 +34,7 @@ export function Paint({ tone }: { readonly tone: "wall" | "far" }) {
       <defs>
         <linearGradient id={id}>
           {ROOMS.map((u, i) => (
-            <stop key={u} data-u={u} offset={0.08 + i * 0.21} />
+            <stop key={u} data-u={u} offset={0.07 + i * 0.172} />
           ))}
         </linearGradient>
       </defs>
@@ -133,12 +136,26 @@ const DRAWINGS = {
       </g>
     </Stage>
   ),
+  connections: (
+    <Stage u="linked" {...BOX}>
+      <WindowLight x={24} y={0} w={60} h={170} skew={34} />
+      <Box x={118} y={24} w={112} h={12} d={6} base="var(--kraft)" />
+      <Thread d="M136,36 v16 M175,36 v36 M214,36 v12" />
+      <Key x={136} y={60} r={90} />
+      <Tag x={164} y={82} r={-5} />
+      <Key x={214} y={56} r={90} />
+      <Parcel x={166} y={170} />
+      <g data-part="mail">
+        <Envelope x={106} y={146} w={46} h={30} r={-5} />
+      </g>
+    </Stage>
+  ),
 } as const;
 
 export type Job = keyof typeof DRAWINGS;
 export const JOBS = Object.keys(DRAWINGS) as readonly Job[];
 
-/* The five drawings in a row, with Pochi walking between them. */
+/* The drawings in a row, with Pochi walking between them. */
 export function Tour() {
   return (
     <div className="stage" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
+import { connectionsMessages } from "@pochimail/ui/i18n/connections-messages.ts";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import type { ReactNode } from "react";
 import { t } from "./i18n.ts";
@@ -8,9 +9,9 @@ import { JOBS, type Job } from "./scenes.tsx";
 type CardProps = { readonly locale: UserLocale };
 
 const WAITING = [
-  { domain: "lumen.example", emails: "1", days: "9" },
-  { domain: "cedar.example", emails: "2", days: "2" },
-  { domain: "example.com", emails: "1", days: "1" },
+  { domain: "lumen.example", mono: "LU", emails: "1", days: "9" },
+  { domain: "cedar.example", mono: "CE", emails: "2", days: "2" },
+  { domain: "example.com", mono: "EX", emails: "1", days: "1" },
 ] as const;
 
 const ARCHIVE = [
@@ -20,6 +21,12 @@ const ARCHIVE = [
 ] as const;
 
 const NEWSLETTERS = ["weekly.example", "offers.example", "news.example"] as const;
+
+const CONNECTIONS = [
+  { domain: "forum.example", kind: "accounts" },
+  { domain: "stream.example", kind: "subscriptions" },
+  { domain: "shop.example", kind: "orders" },
+] as const;
 
 const Tick = () => (
   <i className="tick">
@@ -69,6 +76,7 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
     <ul className="rows">
       {WAITING.map((row, i) => (
         <li key={row.domain} className={i === 0 ? "row late" : "row"}>
+          <b className="mono">{row.mono}</b>
           <span>
             <strong>{row.domain}</strong>
             <small>
@@ -177,6 +185,18 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
       <p className="path">{t(locale, "card.undoNote")}</p>
       <Cursor />
     </>
+  ),
+  connections: ({ locale }) => (
+    <ul className="rows">
+      {CONNECTIONS.map((row, i) => (
+        <li key={row.domain} className={i === 0 ? "row late" : "row"}>
+          <span>
+            <strong>{row.domain}</strong>
+          </span>
+          <em>{connectionsMessages[locale][`connections.kind.${row.kind}`].text}</em>
+        </li>
+      ))}
+    </ul>
   ),
 };
 

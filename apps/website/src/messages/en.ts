@@ -17,26 +17,13 @@ export const en = {
   "home.lead": "Free and open source, with no server and no cloud AI.",
   "home.providers": "Supported mailboxes",
   "home.providers.other": "Other IMAP mailboxes",
-  "home.features": "Also in Pochimail",
-  "home.feature.connections": "See where you have accounts",
-  "home.feature.connections.detail": "Accounts, subscriptions and orders, found in your email.",
-  "home.feature.arrivals": "Archive new emails as they arrive",
-  "home.feature.arrivals.detail": "Only from senders you accept. You can stop at any time.",
-  "home.feature.accounts": "Several accounts, together",
-  "home.feature.accounts.detail": "See them all at once, or one at a time.",
-  "home.feature.local": "Sorted on your computer",
-  "home.feature.local.detail": "The AI models are downloaded once, then run on your machine.",
-  "home.feature.notify": "A note when a check is done",
-  "home.feature.notify.detail": "The notification shows a count, never a name or a subject.",
-  "home.feature.settings": "Set it your way",
-  "home.feature.settings.detail":
-    "Light, dark or system. English, French or Japanese. Erase everything in one step.",
   "home.jobs": "What Pochimail does",
   "home.job.waiting": "See who is waiting on you",
   "home.job.cleanup": "Clean up what you approve",
   "home.job.unsubscribe": "Unsubscribe from newsletters",
-  "home.job.documents": "Save Gmail documents to your folders",
+  "home.job.documents": "Save documents to your folders",
   "home.job.undo": "Undo a cleanup",
+  "home.job.connections": "See where you have accounts",
   "home.scene.waiting":
     "A letter drops through the door. In this example, lumen.example has been waiting for your answer for 9 days.",
   "home.scene.cleanup":
@@ -47,6 +34,8 @@ export const en = {
     "A document goes into a filing cabinet. In this example, two invoices are saved to your Documents folder.",
   "home.scene.undo":
     "A stamp marks the ledger. In this example, 1,960 emails moved to the Trash come back. You have 30 days.",
+  "home.scene.connections":
+    "Keys and tags hang above a parcel. In this example, forum.example is listed under accounts, stream.example under subscriptions and shop.example under orders.",
   "card.day": "{n} day",
   "card.days": "{n} days",
   "card.email": "{n} email",

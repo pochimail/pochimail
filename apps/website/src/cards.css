@@ -1,4 +1,4 @@
-/* The five cards, drawn like the app's screens. */
+/* The six cards, drawn like the app's screens. */
 .card {
   position: relative;
   display: flex;
@@ -47,7 +47,7 @@
 .row:last-child {
   border-bottom: 0;
 }
-.row > span:not(.press-button) {
+.row > span:nth-child(2) {
   min-width: 0;
   flex: 1;
 }
@@ -70,6 +70,7 @@
   opacity: 0;
   transition: none;
 }
+.mono,
 .tile {
   display: grid;
   width: 28px;

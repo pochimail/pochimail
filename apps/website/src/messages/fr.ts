@@ -19,29 +19,13 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "home.lead": "Gratuit et libre, sans serveur ni IA dans le cloud.",
   "home.providers": "Messageries prises en charge",
   "home.providers.other": "Autres boîtes IMAP",
-  "home.features": "Aussi dans Pochimail",
-  "home.feature.connections": "Voyez où vous avez des comptes",
-  "home.feature.connections.detail":
-    "Comptes, abonnements et commandes, retrouvés dans vos e-mails.",
-  "home.feature.arrivals": "Archivez les nouveaux e-mails à l’arrivée",
-  "home.feature.arrivals.detail":
-    "Seulement pour les expéditeurs que vous acceptez. Vous pouvez arrêter quand vous voulez.",
-  "home.feature.accounts": "Plusieurs comptes, réunis",
-  "home.feature.accounts.detail": "Voyez-les tous ensemble, ou un à la fois.",
-  "home.feature.local": "Trié sur votre ordinateur",
-  "home.feature.local.detail":
-    "Les modèles d’IA se téléchargent une fois, puis tournent sur votre machine.",
-  "home.feature.notify": "Un mot quand la vérification est finie",
-  "home.feature.notify.detail": "La notification donne un nombre, jamais un nom ni un objet.",
-  "home.feature.settings": "Réglé à votre façon",
-  "home.feature.settings.detail":
-    "Clair, sombre ou système. Français, anglais ou japonais. Tout effacer en une fois.",
   "home.jobs": "Ce que fait Pochimail",
   "home.job.waiting": "Voyez qui attend une réponse",
   "home.job.cleanup": "Nettoyez ce que vous approuvez",
   "home.job.unsubscribe": "Désabonnez-vous des newsletters",
-  "home.job.documents": "Classez vos documents Gmail",
+  "home.job.documents": "Classez vos documents",
   "home.job.undo": "Annulez un nettoyage",
+  "home.job.connections": "Voyez où vous avez des comptes",
   "home.scene.waiting":
     "Une lettre tombe par la fente de la porte. Dans cet exemple, lumen.example attend votre réponse depuis 9 jours.",
   "home.scene.cleanup":
@@ -52,6 +36,8 @@ export const fr: Readonly<Record<SiteKey, string>> = {
     "Un document entre dans un classeur. Dans cet exemple, deux factures sont enregistrées dans votre dossier Documents.",
   "home.scene.undo":
     "Un tampon marque le registre. Dans cet exemple, 1 960 e-mails mis à la corbeille reviennent. Vous avez 30 jours.",
+  "home.scene.connections":
+    "Des clés et des étiquettes pendent au-dessus d’un colis. Dans cet exemple, forum.example figure dans les comptes, stream.example dans les abonnements et shop.example dans les commandes.",
   "card.day": "{n} jour",
   "card.days": "{n} jours",
   "card.email": "{n} e-mail",

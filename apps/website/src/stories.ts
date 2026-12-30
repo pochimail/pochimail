@@ -47,21 +47,24 @@ export function createStories(
     after(at + 1.5, () => cursor.classList.remove("show"));
   };
 
+  /* a letter drops into the drawing, then the card's late row comes in */
+  const deliver = (i: number) => {
+    const late = one(".late", job(i));
+    art(i).classList.add("r");
+    late.classList.add("gap");
+    after(0.15, () => {
+      art(i).classList.remove("r");
+      art(i).classList.add("a");
+    });
+    after(1.25, () => {
+      late.classList.remove("gap");
+      cheer(1);
+    });
+  };
+
   /* one per job, in the order of the page */
   const stories: (() => void)[] = [
-    () => {
-      const late = one(".late", job(0));
-      art(0).classList.add("r");
-      late.classList.add("gap");
-      after(0.15, () => {
-        art(0).classList.remove("r");
-        art(0).classList.add("a");
-      });
-      after(1.25, () => {
-        late.classList.remove("gap");
-        cheer(1);
-      });
-    },
+    () => deliver(0),
     () =>
       approve(1, ".go", 0.25, () => {
         art(1).classList.add("a");
@@ -92,6 +95,7 @@ export function createStories(
           art(4).classList.add("b");
         });
       }),
+    () => deliver(5),
   ];
 
   return {

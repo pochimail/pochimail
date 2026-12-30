@@ -19,26 +19,13 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   "home.lead": "無料のオープンソース。サーバーもクラウドAIも使いません。",
   "home.providers": "対応メールサービス",
   "home.providers.other": "その他のIMAPメール",
-  "home.features": "そのほかの機能",
-  "home.feature.connections": "アカウントのある場所がわかる",
-  "home.feature.connections.detail": "メールから、アカウント、定期購入、注文を見つけます。",
-  "home.feature.arrivals": "新着メールを自動でアーカイブ",
-  "home.feature.arrivals.detail": "あなたが承認した差出人だけです。いつでも停止できます。",
-  "home.feature.accounts": "複数のアカウントをまとめて",
-  "home.feature.accounts.detail": "すべてまとめて、または1つずつ確認できます。",
-  "home.feature.local": "分類はパソコンの中で",
-  "home.feature.local.detail": "AIモデルは一度ダウンロードすれば、お使いのパソコンで動きます。",
-  "home.feature.notify": "確認が終わったらお知らせ",
-  "home.feature.notify.detail": "通知に出るのは件数だけで、名前や件名は出ません。",
-  "home.feature.settings": "好みに合わせて設定",
-  "home.feature.settings.detail":
-    "ライト、ダーク、システム。日本語、英語、フランス語。すべてのデータを一度に消去できます。",
   "home.jobs": "Pochimailでできること",
   "home.job.waiting": "返事を待つ相手がわかる",
   "home.job.cleanup": "承認した分だけ片づける",
   "home.job.unsubscribe": "メルマガの配信を停止する",
-  "home.job.documents": "Gmailの書類を自分のフォルダに保存する",
+  "home.job.documents": "書類を自分のフォルダに保存する",
   "home.job.undo": "片づけを元に戻せる",
+  "home.job.connections": "アカウントのある場所がわかる",
   "home.scene.waiting":
     "ドアの郵便受けに手紙が届きます。この例では、lumen.exampleが9日間、あなたの返事を待っています。",
   "home.scene.cleanup":
@@ -49,6 +36,8 @@ export const ja: Readonly<Record<SiteKey, string>> = {
     "書類がキャビネットに入ります。この例では、2件の請求書を「書類」フォルダに保存します。",
   "home.scene.undo":
     "台帳にスタンプが押されます。この例では、ゴミ箱に移した1,960件のメールが戻ります。期限は30日です。",
+  "home.scene.connections":
+    "荷物の上に鍵と札が下がっています。この例では、forum.exampleはアカウント、stream.exampleはサブスク、shop.exampleは注文に分類されています。",
   "card.day": "{n}日",
   "card.days": "{n}日",
   "card.email": "メール{n}件",
