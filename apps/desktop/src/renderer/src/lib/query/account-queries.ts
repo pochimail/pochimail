@@ -14,6 +14,12 @@ export const accountsQuery = (client: RpcClient) =>
     queryFn: () => client.call("accounts.list"),
   });
 
+export const syncStatusQuery = (client: RpcClient, accountIds: readonly string[]) =>
+  queryOptions({
+    queryKey: queryKeys.syncStatus(accountIds),
+    queryFn: () => client.call("sync.status", { accountIds: [...accountIds] }),
+  });
+
 export const providersQuery = (client: RpcClient) =>
   queryOptions({
     queryKey: queryKeys.providers(),

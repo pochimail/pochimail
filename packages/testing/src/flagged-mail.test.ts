@@ -75,4 +75,13 @@ describe("starred and flagged mail", () => {
     expect((await sync(h.provider, first.cursor)).flagged.get(msg(2))).toBe(true);
     expect(await flaggedIds(h.provider)).toEqual([msg(1), msg(2)]);
   });
+
+  // Guards: an Outlook mailbox that refuses the undocumented flag filter left unread for good.
+  it("Outlook lists every message when the flag filter is refused", async () => {
+    const h = createGraphHarness({ refuseFlagFilter: true });
+    for (let n = 1; n <= 250; n += 1) h.server.add(makeIncomingMessage(n), "inbox");
+    h.server.star("msg-1");
+    h.server.star("msg-220");
+    expect(await flaggedIds(h.provider)).toEqual([msg(1), msg(220)]);
+  });
 });

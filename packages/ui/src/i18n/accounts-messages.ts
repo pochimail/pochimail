@@ -6,6 +6,10 @@ export const accountsMessages = {
     "accounts.outlook.canChange": { text: "Outlook · can change", params: [] },
     "accounts.needsReauth": { text: "Signed out", params: [] },
     "accounts.reconnect": { text: "Reconnect", params: [] },
+    "accounts.flagsUnread": {
+      text: "Starred and flagged mail couldn’t be checked. Older mail is kept.",
+      params: [],
+    },
     "accounts.remove": { text: "Remove…", params: [] },
     "accounts.remove.title": { text: "Remove {address}?", params: ["address"] },
     "accounts.remove.body": {
@@ -61,6 +65,10 @@ export const accountsMessages = {
     "accounts.outlook.canChange": { text: "Outlook · peut modifier", params: [] },
     "accounts.needsReauth": { text: "Déconnecté", params: [] },
     "accounts.reconnect": { text: "Se reconnecter", params: [] },
+    "accounts.flagsUnread": {
+      text: "Messages suivis non vérifiés. Les anciens e-mails sont conservés.",
+      params: [],
+    },
     "accounts.remove": { text: "Retirer…", params: [] },
     "accounts.remove.title": { text: "Retirer {address} ?", params: ["address"] },
     "accounts.remove.body": {
@@ -119,6 +127,10 @@ export const accountsMessages = {
     "accounts.outlook.canChange": { text: "Outlook・変更可", params: [] },
     "accounts.needsReauth": { text: "ログアウト中", params: [] },
     "accounts.reconnect": { text: "再接続", params: [] },
+    "accounts.flagsUnread": {
+      text: "スターやフラグを確認できません。以前のメールは保護されます。",
+      params: [],
+    },
     "accounts.remove": { text: "削除…", params: [] },
     "accounts.remove.title": { text: "{address}を削除しますか？", params: ["address"] },
     "accounts.remove.body": {

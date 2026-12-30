@@ -11,7 +11,14 @@ import type {
   SyncCursor,
 } from "@pochimail/mailbox/ports/mail-reader";
 import { z } from "zod";
-import { deltaSchema, GRAPH_BASE, type GraphMessage, messageSchema, searchSchema } from "./api.ts";
+import {
+  deltaSchema,
+  flagPageSchema,
+  GRAPH_BASE,
+  type GraphMessage,
+  messageSchema,
+  searchSchema,
+} from "./api.ts";
 import type { GraphAttachments } from "./attachments.ts";
 import { BadRequest, type GraphClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GraphPosition, linkSchema } from "./cursor.ts";
@@ -65,7 +72,9 @@ function nextSearch(
 }
 
 // Only the user's own flag: `importance` is set by the sender.
-const FLAGGED_URL = `${GRAPH_BASE}/messages?$filter=${encodeURIComponent("flag/flagStatus eq 'flagged'")}&$select=id&$top=100`;
+const FLAGGED_URL = `${GRAPH_BASE}/messages?$filter=${encodeURIComponent("flag/flagStatus eq 'flagged'")}&$select=id,flag&$top=100`;
+// Graph does not document that filter: a mailbox that refuses it is listed whole instead.
+const EVERY_FLAG_URL = `${GRAPH_BASE}/messages?$select=id,flag&$top=100`;
 
 function searchUrl(term: string, before: string | null): string {
   const query = before === null ? `subject:${term}` : `subject:${term} AND received<=${before}`;
@@ -141,11 +150,17 @@ export class GraphSync {
   ): AsyncResult<FlaggedIds, MailProviderError> {
     const url = linkSchema.safeParse(page).data ?? FLAGGED_URL;
     const reply = await this.client.get({ url, signal });
-    if (!reply.ok) return reply;
-    const parsed = searchSchema.safeParse(reply.value.json);
+    if (!reply.ok) {
+      if (url === FLAGGED_URL && reply.error instanceof BadRequest)
+        return this.flagged(EVERY_FLAG_URL, signal);
+      return reply;
+    }
+    const parsed = flagPageSchema.safeParse(reply.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Graph flagged list"));
     return ok({
-      ids: parsed.data.value.map((m) => messageIdSchema.parse(m.id)),
+      ids: parsed.data.value
+        .filter((m) => m.flag?.flagStatus === "flagged")
+        .map((m) => messageIdSchema.parse(m.id)),
       next: linkSchema.safeParse(parsed.data["@odata.nextLink"]).data ?? null,
     });
   }

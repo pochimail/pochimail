@@ -22,6 +22,7 @@ export function createGraphHarness(
     folderPageSize?: number;
     attachmentPageSize?: number;
     refuseDatedSearch?: boolean;
+    refuseFlagFilter?: boolean;
     tokens?: OAuthTokenSource;
     onSkipped?: (count: number) => void;
   } = {},
@@ -31,6 +32,7 @@ export function createGraphHarness(
     folderPageSize,
     attachmentPageSize,
     refuseDatedSearch,
+    refuseFlagFilter,
     tokens = fixedTokens(),
     onSkipped,
   } = options;
@@ -38,6 +40,7 @@ export function createGraphHarness(
     ...(folderPageSize === undefined ? {} : { folderPageSize }),
     ...(attachmentPageSize === undefined ? {} : { attachmentPageSize }),
     ...(refuseDatedSearch === undefined ? {} : { refuseDatedSearch }),
+    ...(refuseFlagFilter === undefined ? {} : { refuseFlagFilter }),
   });
   const clock = createFakeClock();
   const http = createRateLimitedClient({

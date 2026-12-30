@@ -23,6 +23,13 @@ export const searchSchema = z.object({
   "@odata.nextLink": z.string().optional(),
 });
 
+const flagSchema = z.object({ flagStatus: z.string() }).nullish();
+
+export const flagPageSchema = z.object({
+  value: z.array(z.object({ id: z.string(), flag: flagSchema })),
+  "@odata.nextLink": z.string().optional(),
+});
+
 export const deltaSchema = z.object({
   value: z.array(z.object({ id: z.string(), "@removed": z.object({}).optional() })),
   "@odata.nextLink": z.string().optional(),
@@ -38,7 +45,7 @@ export const messageSchema = z.object({
   conversationId: z.string(),
   receivedDateTime: z.string(),
   isRead: z.boolean(),
-  flag: z.object({ flagStatus: z.string() }).nullish(),
+  flag: flagSchema,
   hasAttachments: z.boolean().optional(),
   subject: z.string().nullish(),
   from: recipientSchema.nullish(),

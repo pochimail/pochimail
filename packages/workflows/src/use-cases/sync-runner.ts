@@ -30,6 +30,8 @@ interface SyncStatus {
   readonly accountId: AccountId;
   readonly running: boolean;
   readonly last: { readonly result: SyncResult; readonly at: string } | null;
+  /** Old mail stays protected because reading its flags failed in a way waiting will not fix. */
+  readonly flagsUnread: boolean;
 }
 
 type SyncListener = (change: {
@@ -37,6 +39,14 @@ type SyncListener = (change: {
   readonly running: boolean;
   readonly result?: SyncResult;
 }) => void;
+
+// These pass by themselves, or already have their own words on screen.
+const PASSING: readonly ErrorCode[] = [
+  "operation.cancelled",
+  "provider.offline",
+  "provider.rate_limited",
+  "provider.auth_expired",
+];
 
 interface SyncRunnerDeps {
   readonly uow: WorkflowUnitOfWork;
@@ -57,6 +67,7 @@ export class SyncRunner {
   private readonly past = new Map<AccountId, Promise<unknown>>();
   private readonly resumeAt = new Map<AccountId, string>();
   private readonly needsReauth = new Set<AccountId>();
+  private readonly flagsUnread = new Set<AccountId>();
   private readonly last = new Map<AccountId, SyncStatus["last"]>();
   private readonly listeners = new Set<SyncListener>();
   private readonly manual = createCancelSource();
@@ -99,6 +110,7 @@ export class SyncRunner {
       accountId,
       running: this.inFlight.has(accountId),
       last: this.last.get(accountId) ?? null,
+      flagsUnread: this.flagsUnread.has(accountId),
     }));
   }
 
@@ -184,20 +196,39 @@ export class SyncRunner {
   private lookBack(account: Account): void {
     if (this.past.has(account.id)) return;
     const request = { workspaceId: this.deps.workspaceId, accountId: account.id };
+    // Flags first: until they are read, old mail cannot be cleaned up at all.
     const read = async () => {
-      // Flags first: until they are read, old mail cannot be cleaned up at all.
-      for (const reader of [this.deps.flaggedFor(account), this.deps.pastFor(account)]) {
-        const done = await reader.execute(request, this.manual.signal);
-        if (!done.ok) this.reportPast(done.error.code);
-      }
+      const flags = () => this.deps.flaggedFor(account).execute(request, this.manual.signal);
+      this.noteFlags(account.id, await this.attempt(flags));
+      await this.attempt(() => this.deps.pastFor(account).execute(request, this.manual.signal));
     };
-    // A crash leaves the cursor where it was; the next sync asks for the same page.
-    const page = read()
-      .catch((cause: unknown) =>
-        this.reportPast(cause instanceof DomainError ? cause.code : "provider.failed"),
-      )
-      .finally(() => this.past.delete(account.id));
-    this.past.set(account.id, page);
+    const reading = read().finally(() => this.past.delete(account.id));
+    this.past.set(account.id, reading);
+  }
+
+  // A crash leaves the cursor where it was; the next sync asks for the same page.
+  private async attempt(
+    work: () => ReturnType<FindPastAccountEvents["execute"]>,
+  ): Promise<ErrorCode | undefined> {
+    let code: ErrorCode;
+    try {
+      const done = await work();
+      if (done.ok) return undefined;
+      code = done.error.code;
+    } catch (cause) {
+      code = cause instanceof DomainError ? cause.code : "provider.failed";
+    }
+    this.reportPast(code);
+    return code;
+  }
+
+  private noteFlags(accountId: AccountId, failure: ErrorCode | undefined): void {
+    if (failure !== undefined && PASSING.includes(failure)) return;
+    const unread = failure !== undefined;
+    if (this.flagsUnread.has(accountId) === unread) return;
+    if (unread) this.flagsUnread.add(accountId);
+    else this.flagsUnread.delete(accountId);
+    this.notify({ accountId, running: this.inFlight.has(accountId) });
   }
 
   private reportPast(code: ErrorCode): void {
