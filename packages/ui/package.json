@@ -13,7 +13,8 @@
     "./illustrations/tones": "./src/illustrations/tones.ts",
     "./illustrations/*": "./src/illustrations/*.tsx",
     "./i18n/*": "./src/i18n/*",
-    "./assets/*": "./src/assets/*"
+    "./assets/*": "./src/assets/*",
+    "./test-support/*": "./src/test-support/*.ts"
   },
   "scripts": {
     "ui:add": "pnpm dlx shadcn@4.23.0 add",

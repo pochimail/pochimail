@@ -150,7 +150,7 @@ describe("what is new after a check", () => {
     expect(state.asked.at(-1)).toEqual([{ accountId: "a1", since: 1_000 }]);
 
     await userEvent.click(await screen.findByRole("button", { name: "See what’s new" }));
-    expect(screen.getByText("Check done: 7 new emails")).toBeTruthy();
+    expect(await screen.findByText("Check done: 7 new emails")).toBeTruthy();
     const glance = within(await screen.findByRole("list", { name: "At a glance" }));
     expect(readAloud(glance.getByRole("link", { name: /new since your last check/ }))).toBe(
       "7new since your last check",
