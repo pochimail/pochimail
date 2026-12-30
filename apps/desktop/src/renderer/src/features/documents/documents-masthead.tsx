@@ -1,6 +1,8 @@
 import {
   Masthead,
   MastheadActs,
+  MastheadDescription,
+  MastheadHeader,
   MastheadSay,
   MastheadTitle,
 } from "@pochimail/ui/components/masthead";
@@ -22,8 +24,11 @@ export function DocumentsMasthead({
   readonly children?: ReactNode;
 }) {
   return (
-    <Masthead u="documents">
-      <MastheadTitle sub={note}>{title}</MastheadTitle>
+    <Masthead universe="documents">
+      <MastheadHeader>
+        <MastheadTitle>{title}</MastheadTitle>
+        {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
+      </MastheadHeader>
       <div role="status" aria-live="polite">
         <MastheadSay size="sm" pochi={<PochiPresence state={pose} size="sm" />}>
           {says}

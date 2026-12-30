@@ -5,6 +5,7 @@ import {
   EmptyStateTitle,
 } from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
+import { MastheadAside, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -59,11 +60,12 @@ export function SectionNothing({
     : { pose: "thinking" as const, title: t("section.loading") };
   return (
     <>
-      <CleanupMasthead
-        title={title}
-        words={state === "loading" ? loading : undefined}
-        aside={<AllMoves t={t} />}
-      />
+      <CleanupMasthead words={state === "loading" ? loading : undefined}>
+        <MastheadTitle>{title}</MastheadTitle>
+        <MastheadAside>
+          <AllMoves t={t} />
+        </MastheadAside>
+      </CleanupMasthead>
       <PageBody page="cleanup">
         {state === "loading" && (
           <div aria-hidden className="flex flex-col gap-2">

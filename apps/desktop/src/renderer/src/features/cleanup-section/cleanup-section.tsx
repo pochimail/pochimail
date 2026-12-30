@@ -1,3 +1,8 @@
+import {
+  MastheadAside,
+  MastheadDescription,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useLocation } from "@tanstack/react-router";
@@ -143,9 +148,17 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
     );
   };
 
+  const head = headOf(type, totals, t);
+
   return (
     <>
-      <CleanupMasthead {...headOf(type, totals, t)} aside={<AllMoves t={t} />} />
+      <CleanupMasthead>
+        <MastheadTitle>{head.title}</MastheadTitle>
+        <MastheadDescription>{head.note}</MastheadDescription>
+        <MastheadAside>
+          <AllMoves t={t} />
+        </MastheadAside>
+      </CleanupMasthead>
       <PageBody page="cleanup">
         <SectionStatus
           type={type}

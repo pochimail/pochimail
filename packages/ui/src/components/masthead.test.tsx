@@ -1,9 +1,16 @@
-import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
+import {
+  Masthead,
+  MastheadAside,
+  MastheadDescription,
+  MastheadHeader,
+  MastheadSay,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 const page = (
-  <Masthead u="cleanup">
+  <Masthead universe="cleanup">
     <MastheadTitle>Clean up</MastheadTitle>
     <MastheadSay pochi={<span data-testid="pochi" />}>Three moves are ready.</MastheadSay>
   </Masthead>
@@ -31,7 +38,7 @@ describe("masthead", () => {
   // Guards: the front gate drawn at page size, or a page masthead drawn at the front gate's size.
   it("draws the front gate larger than a page", () => {
     render(
-      <Masthead u="setup" size="gate">
+      <Masthead universe="setup" size="gate">
         <MastheadTitle>Hi</MastheadTitle>
       </Masthead>,
     );
@@ -43,10 +50,14 @@ describe("masthead", () => {
   // Guards: the subtitle or the side action read as part of the page title, or a 26 px sentence where the 20 px one is asked for.
   it("keeps the subtitle and side action out of the heading and draws the small sentence", () => {
     render(
-      <Masthead u="cleanup">
-        <MastheadTitle sub="2 senders" aside={<button type="button">All moves</button>}>
-          Archive alerts
-        </MastheadTitle>
+      <Masthead universe="cleanup">
+        <MastheadHeader>
+          <MastheadTitle>Archive alerts</MastheadTitle>
+          <MastheadDescription>2 senders</MastheadDescription>
+          <MastheadAside>
+            <button type="button">All moves</button>
+          </MastheadAside>
+        </MastheadHeader>
         <MastheadSay size="sm" pochi={<span />} lead="One act on many senders.">
           Three moves are ready.
         </MastheadSay>

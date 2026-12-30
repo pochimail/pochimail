@@ -59,8 +59,8 @@ const LOOKS = { ...SIZES, gateShort: SHORT_GATE };
 
 type MastheadSize = keyof typeof LOOKS;
 
-function Scene({ u, size }: { u: Universe; size: MastheadSize }) {
-  const Drawing = SCENES[u];
+function Scene({ universe, size }: { universe: Universe; size: MastheadSize }) {
+  const Drawing = SCENES[universe];
   const look = LOOKS[size];
   return (
     <div aria-hidden className="forced-colors:hidden">
@@ -76,13 +76,16 @@ function Scene({ u, size }: { u: Universe; size: MastheadSize }) {
   );
 }
 
-type MastheadProps = React.ComponentProps<"header"> & { u: Universe; size?: MastheadSize };
+type MastheadProps = React.ComponentProps<"header"> & {
+  universe: Universe;
+  size?: MastheadSize;
+};
 
-function Masthead({ u, size = "page", className, children, ...props }: MastheadProps) {
+function Masthead({ universe, size = "page", className, children, ...props }: MastheadProps) {
   return (
     <header
       data-slot="masthead"
-      data-u={u}
+      data-u={universe}
       data-size={size}
       className={cn(
         "group/masthead @container/masthead relative isolate overflow-hidden bg-(--u-wall) text-foreground forced-colors:bg-[Canvas]",
@@ -90,7 +93,7 @@ function Masthead({ u, size = "page", className, children, ...props }: MastheadP
       )}
       {...props}
     >
-      <Scene u={u} size={size} />
+      <Scene universe={universe} size={size} />
       <div className="mx-auto w-full max-w-page">
         <div
           className={cn(
@@ -105,25 +108,42 @@ function Masthead({ u, size = "page", className, children, ...props }: MastheadP
   );
 }
 
-type MastheadTitleProps = React.ComponentProps<"h1"> & {
-  sub?: React.ReactNode;
-  aside?: React.ReactNode;
-};
+type MastheadHeaderProps = React.ComponentProps<"div">;
 
-function MastheadTitle({ sub, aside, className, ...props }: MastheadTitleProps) {
+/** The title's line, with what sits beside it. */
+function MastheadHeader({ className, ...props }: MastheadHeaderProps) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-      <h1
-        data-slot="masthead-title"
-        className={cn("m-0 min-w-0 text-title leading-heading text-balance break-words", className)}
-        {...props}
-      />
-      {sub !== undefined && (
-        <span className="min-w-0 text-ui break-words text-muted-foreground">{sub}</span>
-      )}
-      {aside !== undefined && <div className="ms-auto">{aside}</div>}
-    </div>
+    <div className={cn("flex flex-wrap items-baseline gap-x-3.5 gap-y-1", className)} {...props} />
   );
+}
+
+type MastheadTitleProps = React.ComponentProps<"h1">;
+
+function MastheadTitle({ className, ...props }: MastheadTitleProps) {
+  return (
+    <h1
+      data-slot="masthead-title"
+      className={cn("m-0 min-w-0 text-title leading-heading text-balance break-words", className)}
+      {...props}
+    />
+  );
+}
+
+type MastheadDescriptionProps = React.ComponentProps<"span">;
+
+function MastheadDescription({ className, ...props }: MastheadDescriptionProps) {
+  return (
+    <span
+      className={cn("min-w-0 text-ui break-words text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}
+
+type MastheadAsideProps = React.ComponentProps<"div">;
+
+function MastheadAside({ className, ...props }: MastheadAsideProps) {
+  return <div className={cn("ms-auto", className)} {...props} />;
 }
 
 type MastheadSayProps = React.ComponentProps<"div"> & {
@@ -179,6 +199,12 @@ export {
   Deckle,
   Masthead,
   MastheadActs,
+  MastheadAside,
+  type MastheadAsideProps,
+  MastheadDescription,
+  type MastheadDescriptionProps,
+  MastheadHeader,
+  type MastheadHeaderProps,
   type MastheadProps,
   MastheadSay,
   type MastheadSayProps,
