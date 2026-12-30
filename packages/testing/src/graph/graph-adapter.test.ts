@@ -259,4 +259,43 @@ describe("Graph adapter", () => {
     expect(new Set(subjects).size).toBe(46);
     expect(subjects).not.toContain("Lunch");
   });
+
+  const searchAll = async (h: ReturnType<typeof createGraphHarness>, terms: string[]) => {
+    const subjects = new Set<string>();
+    let page: string | null = null;
+    do {
+      const found: SubjectMatches = unwrap(await h.provider.searchSubjects(terms, page, live()));
+      for (const m of found.messages) subjects.add(m.subject);
+      page = found.next;
+    } while (page !== null);
+    return subjects;
+  };
+
+  const HOUR_MS = 3_600_000;
+  const deliverOrders = (h: ReturnType<typeof createGraphHarness>, count: number) => {
+    for (let n = 1; n <= count; n++)
+      h.deliver(
+        makeIncomingMessage(n, {
+          subject: `Order ${n}`,
+          receivedAt: new Date(Date.UTC(2024, 0, 1) + n * HOUR_MS).toISOString(),
+        }),
+      );
+  };
+
+  // Guards: account mail older than Graph's 1,000 newest matches of a word never found.
+  it("goes further back once a word hits the result cap", async () => {
+    const h = createGraphHarness();
+    deliverOrders(h, 1100);
+    expect((await searchAll(h, ["order"])).size).toBe(1100);
+  });
+
+  // Guards: a refused dated query leaving the words after it never searched.
+  it("moves to the next word when the server refuses the dated query", async () => {
+    const h = createGraphHarness({ refuseDatedSearch: true });
+    deliverOrders(h, 1001);
+    h.deliver(makeIncomingMessage(2000, { subject: "Password reset" }));
+    const subjects = await searchAll(h, ["order", "password"]);
+    expect(subjects.size).toBe(1001);
+    expect(subjects).toContain("Password reset");
+  });
 });

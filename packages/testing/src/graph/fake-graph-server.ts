@@ -43,7 +43,9 @@ const WELL_KNOWN = ["inbox", "archive", "deleteditems", "junkemail", "drafts", "
 export type ExpiredShape = "gone" | "syncStateNotFound";
 
 /** Replies shaped as Microsoft Graph documents them; no mailbox was recorded to make it. */
-export function createFakeGraphServer(options: { folderPageSize?: number } = {}) {
+export function createFakeGraphServer(
+  options: { folderPageSize?: number; refuseDatedSearch?: boolean } = {},
+) {
   const folders: Folder[] = WELL_KNOWN.map((name) => ({ id: `id-${name}`, parent: null }));
   const messages = new Map<string, Stored>();
   const removed: { folder: string; id: string; seq: number }[] = [];
@@ -136,12 +138,18 @@ export function createFakeGraphServer(options: { folderPageSize?: number } = {})
     });
   };
 
-  // Only the query the adapter sends: one quoted `subject:word`.
+  // Only the queries the adapter sends: one quoted `subject:word`, optionally up to a day.
   const search = (url: URL): FetchResponse => {
-    const term = /^"subject:(.*)"$/.exec(url.searchParams.get("$search") ?? "")?.[1] ?? "";
-    const found = [...messages.values()].filter((s) =>
-      s.message.subject.toLowerCase().includes(term),
-    );
+    const [, term = "", before] =
+      /^"subject:(.*?)(?: AND received<=(.*))?"$/.exec(url.searchParams.get("$search") ?? "") ?? [];
+    if (before !== undefined && options.refuseDatedSearch)
+      return reply(400, { error: { code: "BadRequest" } });
+    // Like Graph: newest first, and never more than 1,000.
+    const found = [...messages.values()]
+      .filter((s) => s.message.subject.toLowerCase().includes(term))
+      .filter((s) => before === undefined || s.message.receivedAt.slice(0, 10) <= before)
+      .sort((a, b) => Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt))
+      .slice(0, 1000);
     const start = Number(url.searchParams.get("$skiptoken") ?? 0);
     const end = start + Number(url.searchParams.get("$top") ?? 10);
     const next = new URL(`${ROOT}${url.pathname}${url.search}`);

@@ -71,6 +71,19 @@ describe("IMAP sync", () => {
     expect(server.commands.filter((c) => c.startsWith("UID FETCH"))).toHaveLength(1);
   });
 
+  it("splits a long word list into small searches and merges the matches", async () => {
+    // Guards: a server refusing one long OR, so old mail is never found, or a match read twice.
+    const { server, provider } = await filled();
+    server.add(makeIncomingMessage(11, { subject: "word0 and word24" }));
+    server.add(makeIncomingMessage(12, { subject: "Lunch" }));
+    server.add(makeIncomingMessage(13, { subject: "word15" }));
+    const words = Array.from({ length: 25 }, (_, n) => `word${n}`);
+    const found = unwrap(await provider.searchSubjects(words, null, live()));
+    expect(found.messages.map((m) => m.subject)).toEqual(["word15", "word0 and word24"]);
+    const searches = server.commands.filter((c) => c.startsWith("UID SEARCH"));
+    expect(searches.map((c) => c.match(/SUBJECT/g)?.length)).toEqual([10, 10, 5]);
+  });
+
   it("ends in the same state after a UIDVALIDITY change", async () => {
     // Guards: duplicated or lost mail when a server renumbers a mailbox.
     const { server, provider } = await filled();

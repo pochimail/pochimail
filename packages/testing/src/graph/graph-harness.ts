@@ -20,12 +20,22 @@ export function createGraphHarness(
   options: {
     pageSize?: number;
     folderPageSize?: number;
+    refuseDatedSearch?: boolean;
     tokens?: OAuthTokenSource;
     onSkipped?: (count: number) => void;
   } = {},
 ) {
-  const { pageSize, folderPageSize, tokens = fixedTokens(), onSkipped } = options;
-  const server = createFakeGraphServer(folderPageSize === undefined ? {} : { folderPageSize });
+  const {
+    pageSize,
+    folderPageSize,
+    refuseDatedSearch,
+    tokens = fixedTokens(),
+    onSkipped,
+  } = options;
+  const server = createFakeGraphServer({
+    ...(folderPageSize === undefined ? {} : { folderPageSize }),
+    ...(refuseDatedSearch === undefined ? {} : { refuseDatedSearch }),
+  });
   const clock = createFakeClock();
   const http = createRateLimitedClient({
     inner: createHttpClient({ allowlist: egressPolicy.create(), fetch: server.fetch }),
