@@ -3,11 +3,9 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { MessageId, ThreadId } from "@pochimail/kernel/ids";
 import { emailAddressSchema } from "@pochimail/kernel/schemas";
 import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
-import type {
-  FetchMessageObject,
-  MessageStructureObject,
-} from "@pochimail/net/egress/imap-connection";
+import type { FetchMessageObject } from "@pochimail/net/egress/imap-connection";
 import { offersOneClick } from "@pochimail/net/egress/one-click-unsubscribe";
+import { savedCountOf } from "./structure.ts";
 
 export interface Identity {
   readonly workspaceId: WorkspaceId;
@@ -43,33 +41,6 @@ const addresses = (list: readonly { address?: string | undefined }[] | undefined
   (list ?? [])
     .map((entry) => entry.address?.toLowerCase() ?? "")
     .filter((address) => emailAddressSchema.safeParse(address).success);
-
-const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
-
-const isFile = (part: MessageStructureObject): boolean =>
-  part.disposition?.toLowerCase() === "attachment" ||
-  Boolean(part.dispositionParameters?.filename || part.parameters?.name);
-
-function holdsOnlyTextAndPictures(part: MessageStructureObject): boolean {
-  const type = part.type.toLowerCase();
-  if (type === "multipart/related" || type === "multipart/alternative") {
-    const parts = part.childNodes ?? [];
-    return parts.length > 0 && parts.every(holdsOnlyTextAndPictures);
-  }
-  if (isFile(part)) return false;
-  if (type === "text/plain" || type === "text/html") return true;
-  return PICTURE.test(type) && part.id !== undefined;
-}
-
-/** `undefined` when the structure does not say: the mail then stays Protected. */
-function savedCountOf(root: MessageStructureObject | undefined): number | undefined {
-  if (root === undefined) return undefined;
-  if (holdsOnlyTextAndPictures(root)) return 0;
-  const parts = [root];
-  for (let i = 0; i < parts.length; i++) parts.push(...(parts[i]?.childNodes ?? []));
-  const files = parts.filter((part) => part.childNodes === undefined && isFile(part)).length;
-  return files > 0 ? files : undefined;
-}
 
 export function toIncoming(
   message: FetchMessageObject,

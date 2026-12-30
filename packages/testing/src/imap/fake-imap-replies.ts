@@ -1,5 +1,13 @@
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 
+export interface FakeImapFile {
+  readonly name: string;
+  readonly mimeType: string;
+  readonly bytes: Uint8Array;
+  /** A picture shown in the text, not attached to it. */
+  readonly isInline?: boolean;
+}
+
 export interface FakeImapMessage {
   uid: number;
   modseq: number;
@@ -10,6 +18,8 @@ export interface FakeImapMessage {
   readonly fromName?: string;
   /** The BODYSTRUCTURE to answer instead of one built from `text` and `html`; `null` sends none. */
   readonly structure?: string | null;
+  /** Attached after the text, as parts 2 and up. */
+  readonly files?: FakeImapFile[];
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -36,8 +46,22 @@ const textStructure = (subtype: string, content: string): string =>
 
 const literal = (content: string): string => `{${Buffer.byteLength(content)}}\r\n${content}`;
 
+const base64 = (file: FakeImapFile): string => Buffer.from(file.bytes).toString("base64");
+
+function fileStructure(file: FakeImapFile): string {
+  const [type, subtype] = file.mimeType.toUpperCase().split("/");
+  const id = file.isInline ? `"<${file.name}>"` : "NIL";
+  const disposition = file.isInline ? "INLINE" : "ATTACHMENT";
+  return `("${type}" "${subtype}" ("NAME" "${file.name}") ${id} NIL "BASE64" ${base64(file).length} NIL ("${disposition}" ("FILENAME" "${file.name}")))`;
+}
+
 function section(message: FakeImapMessage, name: string): string {
-  const { source, text, html } = message;
+  const { source, text, html, files } = message;
+  const file = files?.[Number.parseInt(name, 10) - 2];
+  if (file)
+    return name.endsWith("MIME")
+      ? `Content-Type: ${file.mimeType}\r\nContent-Transfer-Encoding: base64\r\n\r\n`
+      : base64(file);
   if (name.startsWith("HEADER.FIELDS")) {
     const unsubscribe = source.hasListUnsubscribe
       ? "List-Unsubscribe: <https://lists.example.com/u>\r\n"
@@ -56,7 +80,9 @@ function section(message: FakeImapMessage, name: string): string {
   return text ?? html ?? "";
 }
 
-function structure({ text, html }: FakeImapMessage): string {
+function structure({ text, html, files }: FakeImapMessage): string {
+  if (files)
+    return `(${textStructure("PLAIN", text ?? "")}${files.map(fileStructure).join("")} "MIXED")`;
   if (text !== undefined && html !== undefined)
     return `(${textStructure("PLAIN", text)}${textStructure("HTML", html)} "ALTERNATIVE")`;
   return html === undefined ? textStructure("PLAIN", text ?? "") : textStructure("HTML", html);

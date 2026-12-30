@@ -66,6 +66,21 @@ export async function findUids(
 }
 
 /**
+ * Opens each folder kept mail can be in and gives the UIDs found there with their ids, until
+ * every id is found. The folder stays open while the caller reads.
+ */
+export async function* locate(connection: ImapConnection, ids: readonly string[]) {
+  const { archive, trash, organized } = await readFolders(connection);
+  const left = new Set(ids as readonly MessageId[]);
+  for (const path of ["INBOX", archive, ...organized, trash]) {
+    if (path === undefined || left.size === 0) continue;
+    const found = await findUids(connection, path, left, true);
+    for (const id of found.keys()) left.delete(id);
+    if (found.size > 0) yield new Map([...found].map(([id, uids]) => [uids[0] as number, id]));
+  }
+}
+
+/**
  * Moves out of the open folder. Without MOVE, `imapflow` copies, flags and expunges, and only
  * UIDPLUS limits that expunge to these messages: a plain EXPUNGE would destroy other mail.
  */
