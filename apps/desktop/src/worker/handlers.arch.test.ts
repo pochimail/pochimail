@@ -47,10 +47,10 @@ describe("worker architecture", () => {
       [...read(file).matchAll(/^import .*from "([^"]+)"/gm)].map((m) => m[1] ?? "");
     for (const file of ["./worker.ts", "../model-host/engine.ts", "../model-host/model-host.ts"])
       expect(
-        staticImports(file).some((p) => p.includes("fixture-")),
+        staticImports(file).some((p) => /fixture-|demo-/.test(p)),
         `${file} must load fixtures on demand`,
       ).toBe(false);
-    expect(read("./worker.ts")).toContain('import("./fixture-adapters.ts")');
+    expect(read("./worker.ts")).toContain('import("./demo-handlers.ts")');
     expect(read("../model-host/engine.ts")).toContain('import("./fixture-engine.ts")');
   });
 });
