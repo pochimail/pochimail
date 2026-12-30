@@ -128,6 +128,7 @@ type Fixtures = {
   overviews: Record<string, Overview>;
   senders?: Record<string, readonly SenderRow[]>;
   mailboxes?: Record<string, Mailbox>;
+  connections?: Record<"accounts" | "subscriptions" | "orders", number>;
   counts?: Record<string, Counts>;
   unclassified?: number;
   week?: Week;
@@ -273,6 +274,12 @@ const setup = (
         );
       },
       "mailbox.unclassified": () => state.unclassified,
+      "connections.list": () => ({
+        counts: initial.connections ?? { accounts: 0, subscriptions: 0, orders: 0 },
+        closed: 0,
+        connections: [],
+        next: null,
+      }),
       "mailbox.topics": () => [],
       "overview.ask": () => state.question,
       "review.senderNames": ({ messageIds }) => ({
@@ -793,6 +800,36 @@ describe("a check that failed", () => {
     await failAll(state);
     expect(await voice().findByText("I couldn’t check your mail.")).toBeTruthy();
     expect(voice().getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+describe("Connections", () => {
+  const block = () => screen.findByRole("region", { name: "Connections" });
+
+  // Guards: the block showing another figure than the Connections tabs, or a row that opens the wrong tab.
+  it("counts each kind and opens its tab", async () => {
+    const user = userEvent.setup();
+    const connections = { accounts: 1200, subscriptions: 3, orders: 8 };
+    const { router } = setup({ overviews: { all: sorted }, connections });
+    const region = within(await block());
+    await region.findByRole("link", { name: "Accounts" });
+    expect(region.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Accounts1,200",
+      "Subscriptions3",
+      "Orders8",
+    ]);
+
+    await user.click(region.getByRole("link", { name: "Orders" }));
+
+    await waitFor(() => expect(router.state.location.href).toBe("/connections?tab=orders"));
+  });
+
+  // Guards: three zeros shown for a mailbox with nothing found.
+  it("says nothing was found instead of listing zeros", async () => {
+    setup({ overviews: { all: sorted } });
+    const region = within(await block());
+    expect(await region.findByRole("heading", { name: "No connections yet" })).toBeTruthy();
+    expect(region.queryByRole("link")).toBeNull();
   });
 });
 

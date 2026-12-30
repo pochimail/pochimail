@@ -190,7 +190,7 @@ function NightScene(props: SceneProps) {
   );
 }
 
-type TileUniverse = Extract<Universe, "overview" | "cleanup" | "documents">;
+type TileUniverse = Extract<Universe, "overview" | "cleanup" | "documents" | "linked">;
 
 function Tile({
   u,
@@ -233,6 +233,15 @@ const TILE_SCENES: Record<TileUniverse, (props: SceneProps) => React.ReactNode> 
       <Cabinet x={112} y={184} w={66} h={138} />
       <Folder x={22} y={186} w={72} h={54} />
       <Folder x={64} y={192} w={52} h={36} base="var(--u-accent)" />
+    </Tile>
+  ),
+  linked: (props) => (
+    <Tile u="linked" {...props}>
+      <Box x={34} y={60} w={132} h={14} d={8} base="var(--kraft)" />
+      <Thread d="M64,74 v18 M136,74 v26" />
+      <Key x={64} y={92} s={1.15} r={90} />
+      <Tag x={125} y={110} r={6} />
+      <Parcel x={58} y={188} w={66} />
     </Tile>
   ),
 };
