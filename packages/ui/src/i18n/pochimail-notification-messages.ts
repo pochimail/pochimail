@@ -3,7 +3,7 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "Notifications", params: [] },
     "settings.notifications.label": { text: "Show notifications", params: [] },
     "settings.notifications.hint": {
-      text: "Pochi tells you when a check finishes or your digest is ready. Only counts, never names or subjects.",
+      text: "Pochi tells you when a check finishes, and a click opens Overview. Only counts, never names or subjects.",
       params: [],
     },
     "settings.saveFailed": { text: "I couldn’t save that setting. Please try again.", params: [] },
@@ -12,9 +12,9 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, one {# email checked} other {# emails checked}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "Your digest is ready", params: [] },
+    "notify.digest-ready.title": { text: "New emails", params: [] },
     "notify.digest-ready.body": {
-      text: "{count, plural, one {# thing to look at} other {# things to look at}}",
+      text: "{count, plural, one {# new email} other {# new emails}}. Click to open Overview.",
       params: ["count"],
     },
     "notify.review-waiting.title": { text: "Waiting for your review", params: [] },
@@ -27,7 +27,7 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "Notifications", params: [] },
     "settings.notifications.label": { text: "Afficher les notifications", params: [] },
     "settings.notifications.hint": {
-      text: "Pochi vous prévient à la fin d’une analyse ou quand votre résumé est prêt. Uniquement des nombres, jamais de noms ni d’objets.",
+      text: "Pochi vous prévient à la fin d’une analyse ; un clic ouvre la vue d’ensemble. Uniquement des nombres, jamais de noms ni d’objets.",
       params: [],
     },
     "settings.saveFailed": {
@@ -39,9 +39,9 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, one {# e-mail analysé} other {# e-mails analysés}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "Votre résumé est prêt", params: [] },
+    "notify.digest-ready.title": { text: "Nouveaux e-mails", params: [] },
     "notify.digest-ready.body": {
-      text: "{count, plural, one {# élément à voir} other {# éléments à voir}}",
+      text: "{count, plural, one {# nouvel e-mail} other {# nouveaux e-mails}}. Cliquez pour ouvrir la vue d’ensemble.",
       params: ["count"],
     },
     "notify.review-waiting.title": { text: "En attente de votre avis", params: [] },
@@ -54,7 +54,7 @@ export const pochimailNotificationMessages = {
     "settings.notifications": { text: "通知", params: [] },
     "settings.notifications.label": { text: "通知を表示", params: [] },
     "settings.notifications.hint": {
-      text: "確認の完了やまとめの準備ができたときに、Pochiがお知らせします。表示するのは件数だけで、名前や件名は含みません。",
+      text: "確認が完了するとPochiがお知らせします。クリックすると概要が開きます。表示するのは件数だけで、名前や件名は含みません。",
       params: [],
     },
     "settings.saveFailed": {
@@ -66,9 +66,9 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, other {#件のメールを確認しました}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "まとめの準備ができました", params: [] },
+    "notify.digest-ready.title": { text: "新しいメール", params: [] },
     "notify.digest-ready.body": {
-      text: "{count, plural, other {確認するものが#件あります}}",
+      text: "{count, plural, other {新しいメールが#件あります}}。クリックすると概要が開きます。",
       params: ["count"],
     },
     "notify.review-waiting.title": { text: "確認が必要です", params: [] },
