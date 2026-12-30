@@ -10,7 +10,6 @@ function RecommendationRow({ className, ...props }: RecommendationRowProps) {
       data-slot="recommendation-row"
       className={cn(
         "@container relative grid list-none grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 -mx-2 px-2 py-3.5 hover:bg-accent",
-        "@phone:grid-cols-[34px_minmax(0,1fr)_auto] @phone:has-data-[slot=recommendation-meta]:grid-cols-[34px_minmax(0,1fr)_auto_auto]",
         className,
       )}
       {...props}
@@ -25,7 +24,7 @@ function RecommendationIcon({ className, ...props }: RecommendationIconProps) {
     <span
       aria-hidden="true"
       className={cn(
-        "row-span-2 grid size-8.5 place-items-center rounded-md bg-ink-5 text-foreground @phone:row-span-1 [&_svg]:size-4",
+        "grid size-8.5 place-items-center rounded-md bg-ink-5 text-foreground [&_svg]:size-4",
         className,
       )}
       {...props}
@@ -53,21 +52,6 @@ function RecommendationDescription({ className, ...props }: RecommendationDescri
   );
 }
 
-type RecommendationMetaProps = React.ComponentProps<"span">;
-
-function RecommendationMeta({ className, ...props }: RecommendationMetaProps) {
-  return (
-    <span
-      data-slot="recommendation-meta"
-      className={cn(
-        "col-start-2 row-start-2 text-ui whitespace-nowrap text-muted-foreground tabular-nums @phone:col-start-auto @phone:row-start-auto",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 type RecommendationActionProps = Omit<React.ComponentProps<"button">, "type">;
 
 function RecommendationAction({ className, children, ...props }: RecommendationActionProps) {
@@ -76,7 +60,7 @@ function RecommendationAction({ className, children, ...props }: RecommendationA
       type="button"
       data-slot="recommendation-review"
       className={cn(
-        "col-start-3 row-start-1 flex items-center gap-1 justify-self-end text-ui font-semibold @phone:col-start-auto @phone:row-start-auto",
+        "flex items-center gap-1 justify-self-end text-ui font-semibold",
         ROW_ACTION,
         className,
       )}
@@ -97,8 +81,6 @@ export {
   type RecommendationDescriptionProps,
   RecommendationIcon,
   type RecommendationIconProps,
-  RecommendationMeta,
-  type RecommendationMetaProps,
   RecommendationRow,
   type RecommendationRowProps,
   RecommendationTitle,

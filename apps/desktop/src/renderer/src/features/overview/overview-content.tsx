@@ -126,11 +126,6 @@ export function OverviewContent({
     mailbox.data === undefined || counts.data === undefined
       ? undefined
       : ledgerRows(mailbox.data, counts.data);
-  const pick =
-    today.lead?.kind === "cleanup"
-      ? undefined
-      : today.items.find((item) => item.kind === "cleanup");
-
   return (
     <>
       <GlanceLine aria-label={t("overview.glance.title")}>
@@ -156,7 +151,7 @@ export function OverviewContent({
       ) : (
         <div className="grid items-start gap-x-10 gap-y-6.5 [reading-flow:grid-rows] [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
-            {today.items.length > 0 && <PlanList items={today.items} pick={pick} onOpen={onOpen} />}
+            {today.items.length > 0 && <PlanList items={today.items} onOpen={onOpen} />}
             {quiet && (
               <>
                 <ReadSlot
@@ -184,7 +179,7 @@ export function OverviewContent({
               ready={
                 rows && (
                   <MailboxLedger
-                    figures={ledgerFigures(data, found, rows)}
+                    figures={ledgerFigures(data, found)}
                     rows={rows}
                     fresh={news?.types ?? {}}
                   />

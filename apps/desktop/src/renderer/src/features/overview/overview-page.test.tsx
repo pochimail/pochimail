@@ -407,7 +407,6 @@ describe("one screen", () => {
     expect(rows[1]).toContain("2 senders are people you often reply to");
     expect(rows[2]).toContain("Unsubscribe from 12 newsletters you never open");
     expect(rows[3]).toContain("Archive 120 alert emails");
-    expect(rows[3]).toContain("3 MB");
   });
 
   // Guards: a cleanup step that does not say how many senders to review, or an icon that ignores the move's own act.
@@ -798,8 +797,8 @@ describe("a check that failed", () => {
 });
 
 describe("Your mailbox", () => {
-  // Guards: a type counted from another figure than the type counts (2,431 vs 2,276), or a header that is not its rows' sum.
-  it("counts each type from the type counts, and its emails figure is the rows' sum", async () => {
+  // Guards: a type counted from another figure than the type counts (2,431 vs 2,276).
+  it("counts each type from the type counts", async () => {
     setup({ overviews: { all: { ...sorted, scanned: 1500 } }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
     for (const [name, count] of [
@@ -810,7 +809,6 @@ describe("Your mailbox", () => {
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
-    expect(ledger().getByText("900 emails")).toBeTruthy();
     expect(screen.queryByText("1,500")).toBeNull();
   });
 
@@ -953,8 +951,8 @@ describe("Waiting on you", () => {
     ]);
     const rows = sheet.getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test, 2 emails9 days/u);
-    expect(rows[1]).toMatch(/newer\.exampleann@example\.test, 2 emails2 days/u);
+    expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test9 days/u);
+    expect(rows[1]).toMatch(/newer\.exampleann@example\.test2 days/u);
     expect(rows[2]).toMatch(/today\.example.*3 h/u);
     expect(sheet.queryByRole("button", { name: "Open older.example in Gmail" })).toBeNull();
     const openGmailSearch = vi.fn(async () => undefined);
@@ -1069,16 +1067,6 @@ describe("the v5 Overview", () => {
     expect(await screen.findByRole("heading", { name: "Nothing else in the plan" })).toBeTruthy();
   });
 
-  // Guards: two picks on one screen, or the pick on a step that needs a person.
-  it("stamps one step as Pochi's pick, the first clean-up", async () => {
-    setup({ overviews: { all: sorted } });
-    await screen.findByRole("heading", { name: "Pochi’s plan" });
-    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
-    expect(screen.getByText("Pochi’s pick").closest("li")?.textContent).toContain(
-      "Unsubscribe from 12 newsletters you never open",
-    );
-  });
-
   // Guards: a signed-out account the Overview never mentions, or Reconnect for another account.
   it("says which account signed out and signs that one in again", async () => {
     const user = userEvent.setup();
@@ -1133,7 +1121,7 @@ describe("Pochi's question", () => {
     const state = setup({ overviews: { all: sorted }, question });
     const user = userEvent.setup();
     const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25…" });
-    expect(voice().getByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(voice().getByText("sunday.example: 25 emails, none opened")).toBeDefined();
     expect(state.pressed).toEqual([]);
 
     await user.click(press);
@@ -1151,7 +1139,7 @@ describe("Pochi's question", () => {
 
   it("names the person, not the host, for a sender on a free mail host", async () => {
     setup({ overviews: { all: sorted }, question: { ...question, domain: "gmail.com" } });
-    expect(await screen.findByText("Unsubscribe from bob@gmail.com?")).toBeDefined();
+    expect(await screen.findByText("bob@gmail.com: 25 emails, none opened")).toBeDefined();
   });
 
   it("says when an offline press changed nothing, and keeps the question", async () => {
@@ -1192,18 +1180,18 @@ describe("Pochi's question", () => {
     const user = userEvent.setup();
     const stop = await screen.findByRole("button", { name: "Stop archiving…" });
     expect(voice().getByText("weekly.example still writes")).toBeDefined();
-    expect(screen.queryByText("Unsubscribe from sunday.example?")).toBeNull();
+    expect(screen.queryByText("sunday.example: 25 emails, none opened")).toBeNull();
 
     await user.click(stop);
     expect(state.stoppedSenders).toEqual([]);
     const dialog = await screen.findByRole("dialog", { name: "Stop archiving weekly.example?" });
     await user.click(within(dialog).getByRole("button", { name: "Stop archiving" }));
 
-    expect(await screen.findByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(await screen.findByText("sunday.example: 25 emails, none opened")).toBeDefined();
     expect(
       await screen.findByText("weekly.example is kept. Its new emails stay in your inbox."),
     ).toBeDefined();
     expect(state.stoppedSenders).toEqual(["late"]);
-    expect(document.activeElement?.textContent).toContain("Unsubscribe from sunday.example?");
+    expect(document.activeElement?.textContent).toContain("sunday.example: 25 emails, none opened");
   });
 });

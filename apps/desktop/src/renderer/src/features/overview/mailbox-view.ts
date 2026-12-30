@@ -16,7 +16,6 @@ export type LedgerRow = {
 };
 
 export type LedgerFigures = {
-  readonly emails: number;
   readonly size: number;
   readonly canGoSize: number;
 };
@@ -55,12 +54,7 @@ export const canGoSize = (overview: OverviewData, moves: readonly Move[]): numbe
     moves.reduce((sum, move) => sum + (move.sizeBytes ?? 0), 0),
   );
 
-export const ledgerFigures = (
-  overview: OverviewData,
-  moves: readonly Move[],
-  rows: readonly LedgerRow[],
-): LedgerFigures => ({
-  emails: rows.reduce((sum, row) => sum + row.emails, 0),
+export const ledgerFigures = (overview: OverviewData, moves: readonly Move[]): LedgerFigures => ({
   size: overview.figures.mailboxSize,
   canGoSize: canGoSize(overview, moves),
 });

@@ -1,9 +1,5 @@
 export const cleanupMessages = {
   en: {
-    "cleanup.emails": {
-      text: "{count, plural, one {# email} other {# emails}}",
-      params: ["count"],
-    },
     "cleanup.error": { text: "I couldn’t read your moves.", params: [] },
     "cleanup.pochi.title": {
       text: "{emails, plural, =0 {Nothing to clear right now} one {# email to clear} other {# emails to clear}}",
@@ -24,7 +20,6 @@ export const cleanupMessages = {
     "cleanup.bar.stays": { text: "kept", params: [] },
     "cleanup.bar.stays.note": { text: "you chose Keep, or I protect them", params: [] },
     "cleanup.moves.title": { text: "Moves", params: [] },
-    "cleanup.moves.note": { text: "Undo for 30 days", params: [] },
     "cleanup.move.archive": {
       text: "Archive {count, plural, one {# alert email} other {# alert emails}}",
       params: ["count"],
@@ -45,10 +40,6 @@ export const cleanupMessages = {
       text: "{count, plural, one {# sender} other {# senders}}, never opened",
       params: ["count"],
     },
-    "cleanup.move.unsubscribeThen": {
-      text: "Then archive {count, plural, one {# email} other {# emails}}",
-      params: ["count"],
-    },
     "cleanup.move.emails": {
       text: "{count, plural, one {email} other {emails}}",
       params: ["count"],
@@ -61,7 +52,6 @@ export const cleanupMessages = {
       text: "Save {count, plural, one {# document} other {# documents}}",
       params: ["count"],
     },
-    "cleanup.documents.detail": { text: "Only in your email", params: [] },
     "cleanup.documents.unit": {
       text: "{count, plural, one {document} other {documents}}",
       params: ["count"],
@@ -75,10 +65,6 @@ export const cleanupMessages = {
     "cleanup.call.start": { text: "Review", params: [] },
   },
   fr: {
-    "cleanup.emails": {
-      text: "{count, plural, one {# e-mail} other {# e-mails}}",
-      params: ["count"],
-    },
     "cleanup.error": { text: "Je n’ai pas pu charger les actions proposées.", params: [] },
     "cleanup.pochi.title": {
       text: "{emails, plural, =0 {Rien à nettoyer pour le moment} one {# e-mail à nettoyer} other {# e-mails à nettoyer}}",
@@ -105,7 +91,6 @@ export const cleanupMessages = {
       params: [],
     },
     "cleanup.moves.title": { text: "Actions", params: [] },
-    "cleanup.moves.note": { text: "Annulation possible pendant 30 jours", params: [] },
     "cleanup.move.archive": {
       text: "Archiver {count, plural, one {# e-mail d’alerte} other {# e-mails d’alerte}}",
       params: ["count"],
@@ -126,10 +111,6 @@ export const cleanupMessages = {
       text: "{count, plural, one {# expéditeur que vous ne lisez jamais} other {# expéditeurs que vous ne lisez jamais}}",
       params: ["count"],
     },
-    "cleanup.move.unsubscribeThen": {
-      text: "Puis archiver {count, plural, one {# e-mail} other {# e-mails}}",
-      params: ["count"],
-    },
     "cleanup.move.emails": {
       text: "{count, plural, one {e-mail} other {e-mails}}",
       params: ["count"],
@@ -142,7 +123,6 @@ export const cleanupMessages = {
       text: "Enregistrer {count, plural, one {# document} other {# documents}}",
       params: ["count"],
     },
-    "cleanup.documents.detail": { text: "Présents uniquement dans vos e-mails", params: [] },
     "cleanup.documents.unit": {
       text: "{count, plural, one {document} other {documents}}",
       params: ["count"],
@@ -156,7 +136,6 @@ export const cleanupMessages = {
     "cleanup.call.start": { text: "Vérifier", params: [] },
   },
   ja: {
-    "cleanup.emails": { text: "メール{count, number}件", params: ["count"] },
     "cleanup.error": { text: "操作の候補を読み込めませんでした。", params: [] },
     "cleanup.pochi.title": {
       text: "{emails, plural, =0 {今は整理するものがありません} other {整理できるメールが#件あります}}",
@@ -180,7 +159,6 @@ export const cleanupMessages = {
       params: [],
     },
     "cleanup.moves.title": { text: "操作", params: [] },
-    "cleanup.moves.note": { text: "30日間は元に戻せます", params: [] },
     "cleanup.move.archive": {
       text: "通知メール{count, number}件をアーカイブ",
       params: ["count"],
@@ -198,14 +176,9 @@ export const cleanupMessages = {
       params: ["count"],
     },
     "cleanup.move.rule": { text: "未開封の送信元{count, number}件", params: ["count"] },
-    "cleanup.move.unsubscribeThen": {
-      text: "続けてメール{count, number}件をアーカイブ",
-      params: ["count"],
-    },
     "cleanup.move.emails": { text: "{count, plural, other {件}}", params: ["count"] },
     "cleanup.move.review": { text: "送信元{count, number}件を確認", params: ["count"] },
     "cleanup.documents.title": { text: "書類{count, number}件を保存", params: ["count"] },
-    "cleanup.documents.detail": { text: "メールにしかありません", params: [] },
     "cleanup.documents.unit": { text: "{count, plural, other {件}}", params: ["count"] },
     "cleanup.documents.open": { text: "「書類」で開く", params: [] },
     "cleanup.call.title": { text: "確認するメール{count, number}件", params: ["count"] },

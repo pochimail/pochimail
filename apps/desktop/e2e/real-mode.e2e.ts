@@ -97,12 +97,13 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       await expect(brain).toBeHidden();
       await startChecking(page);
       const mailbox = page.getByRole("region", { name: copy("overview.mailbox.title") });
-      await expect(async () => {
-        counts = (await mailbox.innerText()).replace(/\s+/g, " ");
-        await expect(mailbox.getByRole("paragraph").getByText(`${MAILS} emails`)).toBeVisible({
-          timeout: 1000,
-        });
-      }).toPass();
+      const rowCounts = mailbox.locator('[data-slot="ledger-count"]');
+      await expect
+        .poll(async () =>
+          (await rowCounts.allInnerTexts()).reduce((sum, count) => sum + Number(count), 0),
+        )
+        .toBe(MAILS);
+      counts = (await mailbox.innerText()).replace(/\s+/g, " ");
       await first.open("/cleanup");
       await expect(
         page.getByRole("link", { name: copy("cleanup.move.review", { count: 1 }) }),

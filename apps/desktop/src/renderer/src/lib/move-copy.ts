@@ -21,10 +21,7 @@ export function moveCopy(move: Move, t: T) {
         detail: rule,
       };
     case "unsubscribe":
-      return {
-        title: t("cleanup.move.unsubscribe", { count: move.unsubscribable }),
-        detail: t("cleanup.move.unsubscribeThen", { count: move.emails }),
-      };
+      return { title: t("cleanup.move.unsubscribe", { count: move.unsubscribable }) };
     case "trash":
       return {
         title: t("cleanup.move.trash", { count: move.emails }),

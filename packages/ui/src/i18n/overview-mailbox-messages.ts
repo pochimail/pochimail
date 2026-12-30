@@ -1,10 +1,6 @@
 export const overviewMailboxMessages = {
   en: {
     "overview.mailbox.title": { text: "Your mailbox", params: [] },
-    "overview.mailbox.scope": {
-      text: "{count, plural, one {# email} other {# emails}}",
-      params: ["count"],
-    },
     "overview.mailbox.space.of": { text: "of {size}", params: ["size"] },
     "overview.mailbox.space.stays": { text: "Stays", params: [] },
     "overview.mailbox.space.canGo": { text: "Can go", params: [] },
@@ -23,10 +19,6 @@ export const overviewMailboxMessages = {
   },
   fr: {
     "overview.mailbox.title": { text: "Votre boîte de messagerie", params: [] },
-    "overview.mailbox.scope": {
-      text: "{count, plural, one {# e-mail} other {# e-mails}}",
-      params: ["count"],
-    },
     "overview.mailbox.space.of": { text: "sur {size}", params: ["size"] },
     "overview.mailbox.space.stays": { text: "Reste", params: [] },
     "overview.mailbox.space.canGo": { text: "À libérer", params: [] },
@@ -45,7 +37,6 @@ export const overviewMailboxMessages = {
   },
   ja: {
     "overview.mailbox.title": { text: "メールボックス", params: [] },
-    "overview.mailbox.scope": { text: "メール{count, number}件", params: ["count"] },
     "overview.mailbox.space.of": { text: "全{size}", params: ["size"] },
     "overview.mailbox.space.stays": { text: "残すもの", params: [] },
     "overview.mailbox.space.canGo": { text: "削減可能", params: [] },

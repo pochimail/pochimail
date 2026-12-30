@@ -57,9 +57,6 @@ export function SectionGroups({
           <section key={confidence} className="flex flex-col gap-2">
             <SectionHeader className="justify-start gap-x-3">
               <SectionTitle className="m-0">{t(`section.group.${confidence}`)}</SectionTitle>
-              <span className="text-ui text-muted-foreground">
-                {t("section.group.count", { emails: totals[confidence].emails })}
-              </span>
               {action[confidence] && <div className="ml-auto">{action[confidence]}</div>}
             </SectionHeader>
             {unfolded.has(confidence) && (

@@ -1,6 +1,5 @@
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
-import { Monogram } from "@pochimail/ui/components/monogram";
 import {
   Sheet,
   SheetContent,
@@ -39,7 +38,6 @@ export function SenderRow({
   const name = row.domain ?? t("waiting.noDomain");
   const domain = row.domain;
   const gmail = account?.provider === "google" ? account.displayName : undefined;
-  const countId = useId();
   const ageId = useId();
   const open =
     gmail === undefined || domain === null || !row.senderKey.startsWith("d:")
@@ -53,7 +51,6 @@ export function SenderRow({
         open !== undefined && "hover:bg-accent",
       )}
     >
-      <Monogram issuer={name} />
       <div className="flex min-w-0 flex-1 flex-col text-ui">
         {open === undefined ? (
           title
@@ -61,17 +58,16 @@ export function SenderRow({
           <button
             type="button"
             aria-label={t("waiting.open", { domain: name })}
-            aria-describedby={`${countId} ${ageId}`}
+            aria-describedby={ageId}
             onClick={open}
             className={cn("min-w-0 text-left", ROW_ACTION)}
           >
             {title}
           </button>
         )}
-        <span id={countId} className="truncate text-muted-foreground">
-          {showAccount && account !== undefined && `${account.displayName}${t("list.separator")}`}
-          {t("review.row.emails", { count: row.emails })}
-        </span>
+        {showAccount && account !== undefined && (
+          <span className="truncate text-muted-foreground">{account.displayName}</span>
+        )}
       </div>
       <span id={ageId} className="shrink-0 text-ui text-muted-foreground tabular-nums">
         {t(age.unit === "days" ? "waiting.age.days" : "waiting.age.hours", { count: age.count })}
