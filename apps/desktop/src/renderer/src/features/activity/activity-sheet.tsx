@@ -13,6 +13,7 @@ import { ActivityObject } from "@pochimail/ui/illustrations/activity-objects";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { activityDetailQuery, activityTarget } from "#renderer/lib/query/activity-query.ts";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -199,16 +200,9 @@ function SheetBody({
           );
         })}
       </ul>
-      {detail.hasNextPage ? (
-        <Button
-          variant="ghost"
-          className="self-start"
-          disabled={detail.isFetchingNextPage}
-          onClick={() => void detail.fetchNextPage()}
-        >
-          {t("activity.more")}
-        </Button>
-      ) : null}
+      <LoadMore pages={detail} variant="ghost">
+        {t("activity.more")}
+      </LoadMore>
       {entry.undo === "available" ? (
         <div className="sticky -bottom-6.5 z-10 -mb-6.5 flex bg-card pt-3 pb-6.5">
           <Button

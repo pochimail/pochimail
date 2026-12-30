@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
+import { ProtectedConfirm } from "./protected-confirm.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
@@ -40,30 +41,6 @@ function details(row: SectionRow, t: T, account: string | undefined): string {
   ]
     .filter((part) => part !== "")
     .join(t("list.separator"));
-}
-
-function ProtectedConfirm({
-  row,
-  controls,
-  t,
-}: {
-  readonly row: SectionRow;
-  readonly controls: RowControls;
-  readonly t: T;
-}) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 px-2 pb-3 pl-10">
-      <p className="m-0 min-w-0 flex-1 text-caption">
-        {t("section.protected.confirm", { count: row.emails })}
-      </p>
-      <Button size="sm" variant="secondary" onClick={() => controls.onConfirm(row)}>
-        {t("section.protected.pick")}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={controls.onCancel}>
-        {t("review.confirm.cancel")}
-      </Button>
-    </div>
-  );
 }
 
 function SenderRow({
@@ -146,7 +123,17 @@ function SenderRow({
         )}
         {controls && <Icon name="chev" className="size-4 text-muted-foreground" />}
       </div>
-      {controls?.confirming === key && <ProtectedConfirm row={row} controls={controls} t={t} />}
+      {controls?.confirming === key && (
+        <ProtectedConfirm
+          count={row.emails}
+          onPick={() => controls.onConfirm(row)}
+          className="px-2 pb-3 pl-10"
+        >
+          <Button size="sm" variant="ghost" onClick={controls.onCancel}>
+            {t("review.confirm.cancel")}
+          </Button>
+        </ProtectedConfirm>
+      )}
     </li>
   );
 }

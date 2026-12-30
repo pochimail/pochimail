@@ -40,7 +40,7 @@ function useSenderPages(
   return { pages, rows };
 }
 
-export type SenderPages = ReturnType<typeof useSenderPages>;
+type SenderPages = ReturnType<typeof useSenderPages>;
 export type SectionGroupPages = Readonly<Record<SenderConfidence, SenderPages>>;
 export type Unfolded = ReadonlySet<SenderConfidence>;
 

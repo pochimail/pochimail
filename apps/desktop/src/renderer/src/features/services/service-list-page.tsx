@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { serviceListQuery } from "#renderer/lib/query/overview-queries.ts";
 import { readingWords } from "#renderer/lib/reading-copy.ts";
@@ -263,16 +264,9 @@ export function ServiceListPage({
           </EmptyStateActions>
         </EmptyState>
       )}
-      {pages.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="self-start"
-          disabled={pages.isFetchingNextPage}
-          onClick={() => void pages.fetchNextPage()}
-        >
-          {t("review.list.more")}
-        </Button>
-      )}
+      <LoadMore pages={pages} variant="secondary">
+        {t("review.list.more")}
+      </LoadMore>
     </main>
   );
 }
