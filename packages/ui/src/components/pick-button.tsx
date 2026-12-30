@@ -7,7 +7,10 @@ function PickButton({
   pressed,
   className,
   ...props
-}: Omit<React.ComponentProps<"button">, "children"> & { readonly pressed: boolean }) {
+}: Omit<React.ComponentProps<"button">, "children"> & {
+  readonly pressed: boolean;
+  readonly "aria-label": string;
+}) {
   return (
     <button
       type="button"
