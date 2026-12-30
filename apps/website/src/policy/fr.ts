@@ -81,7 +81,7 @@ export const policyFr: Policy = [
       { p: "Pochimail conserve ce qu’elle a trouvé et ce qu’elle a fait, pas votre courrier :" },
       {
         ul: [
-          "**Conservé :** les identifiants de messages et de fils du fournisseur, la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), le type d’un e-mail de compte quand c’en est un, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
+          "**Conservé :** les identifiants de messages et de fils du fournisseur, la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
           "**Jamais conservé :** objets, extraits, texte des messages, noms et adresses en clair, noms de pièces jointes, liens de désabonnement.",
         ],
       },

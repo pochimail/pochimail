@@ -34,6 +34,7 @@ import { createSenderQuestionProcedures } from "./cleanup/sender-question.ts";
 import { wireCleanup } from "./cleanup/wire-cleanup.ts";
 import { ManageSettings } from "./common/manage-settings.ts";
 import { yieldBetweenPages } from "./common/yield-between-pages.ts";
+import { createConnectionsProcedures } from "./connections/connections-procedures.ts";
 import {
   composeDocumentProcedures,
   type DocumentAdapters,
@@ -48,7 +49,6 @@ import { wireNotifications } from "./notifications/wire-notifications.ts";
 import { createOverviewProcedures } from "./overview/overview-procedures.ts";
 import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
-import { createServicesProcedures } from "./services/services-procedures.ts";
 import { wireSignals } from "./signals/wire-signals.ts";
 import { wireSync } from "./sync/wire-sync.ts";
 
@@ -196,7 +196,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),
-      ...createServicesProcedures({ workspaceId, uow, listAccounts }),
+      ...createConnectionsProcedures({ workspaceId, uow, clock, listAccounts }),
       ...createArrivalsProcedures({ workspaceId, uow }),
       ...createReviewProcedures({
         workspaceId,

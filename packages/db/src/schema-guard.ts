@@ -69,6 +69,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "finished_ms",
     "account_id",
   ],
+  connection_dismissal: ["workspace_id", "account_id", "domain"],
   keep_rule: ["workspace_id", "account_id", "sender_hash", "rule_type", "created_at"],
   message: [
     "workspace_id",

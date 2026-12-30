@@ -50,6 +50,7 @@
     "@pochimail/imap": "workspace:*",
     "@pochimail/kernel": "workspace:*",
     "@pochimail/logger": "workspace:*",
+    "@pochimail/mailbox": "workspace:*",
     "@pochimail/net": "workspace:*",
     "@pochimail/pipeline": "workspace:*",
     "@pochimail/testing": "workspace:*",

@@ -1,4 +1,12 @@
-type Universe = "overview" | "cleanup" | "documents" | "activity" | "setup" | "settings" | "night";
+type Universe =
+  | "overview"
+  | "cleanup"
+  | "documents"
+  | "activity"
+  | "linked"
+  | "setup"
+  | "settings"
+  | "night";
 
 const lit = (base: string) => `color-mix(in oklab, ${base} 76%, var(--paper-lit))`;
 const shade = (base: string) => `color-mix(in oklab, ${base} 80%, var(--shade-ink))`;

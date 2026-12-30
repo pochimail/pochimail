@@ -81,7 +81,7 @@ export const policyEn: Policy = [
       { p: "Pochimail keeps what it found and what it did, not your mail:" },
       {
         ul: [
-          "**Stored:** the provider's message and thread ids, the category and the reason for it, signal types and dates, sizes, the labels Pochimail set, a keyed hash of each sender (not the address), the kind of account email a message is, if it is one, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
+          "**Stored:** the provider's message and thread ids, the category and the reason for it, signal types and dates, sizes, the labels Pochimail set, a keyed hash of each sender (not the address), the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
           "**Never stored:** subjects, snippets, message text, names and addresses in clear text, attachment names, unsubscribe links.",
         ],
       },

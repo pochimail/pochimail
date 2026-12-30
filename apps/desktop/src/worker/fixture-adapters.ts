@@ -8,6 +8,7 @@ import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
+import { createInMemoryConnectionReads } from "@pochimail/mailbox/testing/in-memory-connections";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createFakeDisplayFieldsReader } from "@pochimail/testing/fake-display-fields-reader";
 import { createFixtureMailProvider } from "@pochimail/testing/fixture-mailbox/fixture-mail-provider";
@@ -27,6 +28,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
+import { demoConnectionMail, withDemoConnections } from "./demo-connections.ts";
 import {
   createDemoDocuments,
   DEMO_DOCUMENT_COUNT,
@@ -34,7 +36,6 @@ import {
   demoDisplayFields,
   demoDocumentList,
 } from "./demo-documents.ts";
-import { withDemoIssuers } from "./demo-service-reads.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
 
@@ -198,6 +199,16 @@ export async function createFixtureAdapters(
     }),
   );
   const demoDocs = demoDisplayFields(demoDocuments);
+  const connectionMail = libraryAccount === undefined ? [] : demoConnectionMail(FIXTURE_NOW);
+  const connectionReads = createInMemoryConnectionReads(() =>
+    libraryAccount === undefined
+      ? []
+      : connectionMail.map(({ name: _, ...mail }) => ({
+          ...mail,
+          workspaceId,
+          accountId: libraryAccount,
+        })),
+  );
   const readers = new Map(
     mailbox.accounts.map((account) => [
       account.id,
@@ -212,6 +223,12 @@ export async function createFixtureAdapters(
           accountMail: false,
         })),
         ...demoDocs,
+        ...connectionMail.map(({ messageId, name, domain }) => ({
+          id: messageId,
+          sender: name,
+          domain,
+          accountMail: false,
+        })),
       ]),
     ]),
   );
@@ -222,7 +239,7 @@ export async function createFixtureAdapters(
     timer: options.timer,
     logger: options.logger,
     newJobId: options.newJobId,
-    uow: await withDemoIssuers(store.uow, workspaceId, libraryAccount, demoDocuments),
+    uow: withDemoConnections(store.uow, connectionReads),
     outboxStore: store.outboxStore,
     queue: createInMemoryJobQueue(clock),
     settings,

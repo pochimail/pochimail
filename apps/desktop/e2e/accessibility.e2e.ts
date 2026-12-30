@@ -32,8 +32,8 @@ const APP_SCREENS = [
   ["cleanup", "nav.cleanUp"],
   ["type/newsletter", "section.allMoves"],
   ["documents", "documents.title"],
-  ["services", "services.title"],
-  ["services?level=look", "services.level.look"],
+  ["connections", "connections.title"],
+  ["connections?tab=orders", "connections.title"],
   ["activity", "activity.title"],
   ["settings", "settings.title"],
 ] as const;

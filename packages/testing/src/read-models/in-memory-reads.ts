@@ -12,7 +12,7 @@ import { monthlyCountsOver } from "./monthly-counts.ts";
 import { figuresOver } from "./overview-figures.ts";
 import { recentCountsOver } from "./recent-counts.ts";
 import { sectionReadsOver } from "./section-reads.ts";
-import { senderDomainServices } from "./sender-domain-store.ts";
+import { senderDomainConnections } from "./sender-domain-store.ts";
 import { senderGroupsOver } from "./sender-groups.ts";
 import { signalFactsOver } from "./signal-facts.ts";
 
@@ -32,7 +32,7 @@ export function senderOfMessage(
   });
 }
 
-type BaseReads = Omit<ReadRepositories, "mailboxFacts" | "signalFacts" | "services">;
+type BaseReads = Omit<ReadRepositories, "mailboxFacts" | "signalFacts" | "connections">;
 
 export function inMemoryReads(
   base: BaseReads,
@@ -43,7 +43,7 @@ export function inMemoryReads(
   return {
     ...base,
     signalFacts: signalFactsOver(base),
-    services: senderDomainServices(data),
+    connections: senderDomainConnections(data),
     mailboxFacts: mailboxFactsOver({
       ...base,
       figures: (ws, accountIds) => {

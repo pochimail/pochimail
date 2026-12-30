@@ -1,0 +1,24 @@
+import type { AsyncResult } from "@pochimail/kernel/common";
+import type { StorageError } from "@pochimail/kernel/errors";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
+import { ok } from "@pochimail/kernel/result";
+import type { Proof } from "../policies/connections.ts";
+import type { ConnectionUnitOfWork } from "../ports/connection-unit-of-work.ts";
+
+export const CONNECTION_HISTORY_MAX = 500;
+
+export class GetConnectionHistory {
+  constructor(private readonly deps: { readonly uow: ConnectionUnitOfWork }) {}
+
+  async execute(
+    workspaceId: WorkspaceId,
+    accountIds: readonly AccountId[],
+    domain: string,
+  ): AsyncResult<readonly Proof[], StorageError> {
+    const found = await this.deps.uow.reads.connections.proofs(workspaceId, accountIds, {
+      exceptDomains: [],
+      domain,
+    });
+    return found.ok ? ok(found.value.slice(0, CONNECTION_HISTORY_MAX)) : found;
+  }
+}

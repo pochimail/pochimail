@@ -11,16 +11,25 @@ import { signalRepositoryContract } from "@pochimail/classification/testing/sign
 import { signalsContract } from "@pochimail/classification/testing/signals-contract";
 import { signalsSafetyContract } from "@pochimail/classification/testing/signals-safety-contract";
 import type { KeepRuleRepository } from "@pochimail/cleanup/ports/keep-rule-repository";
-import type { ServiceChoiceRepository } from "@pochimail/cleanup/ports/service-choice-repository";
 import { digestContract } from "@pochimail/cleanup/testing/digest-contract";
 import { digestStateContract } from "@pochimail/cleanup/testing/digest-state-contract";
 import { createInMemoryKeepRuleRepository } from "@pochimail/cleanup/testing/in-memory-keep-rule-repository";
-import { createInMemoryServiceChoices } from "@pochimail/cleanup/testing/in-memory-service-choices";
 import { keepRuleRepositoryContract } from "@pochimail/cleanup/testing/keep-rule-repository-contract";
-import { serviceChoiceRepositoryContract } from "@pochimail/cleanup/testing/service-choice-repository-contract";
 import { suggestionRepositoryContract } from "@pochimail/cleanup/testing/suggestion-repository-contract";
 import { suggestionsContract } from "@pochimail/cleanup/testing/suggestions-contract";
 import type { ProviderError } from "@pochimail/kernel/errors";
+import type { ConnectionDismissalRepository } from "@pochimail/mailbox/ports/connection-dismissal-repository";
+import type { ConnectionMarkRepository } from "@pochimail/mailbox/ports/connection-mark-repository";
+import {
+  connectionDismissalContract,
+  connectionMarkContract,
+} from "@pochimail/mailbox/testing/connection-contracts";
+import {
+  createInMemoryConnectionDismissals,
+  createInMemoryConnectionMarks,
+  type DismissalRows,
+  type MarkRows,
+} from "@pochimail/mailbox/testing/in-memory-connections";
 import { mailboxRepositoryContract } from "@pochimail/mailbox/testing/mailbox-repository-contract";
 import { actionAppliedContract } from "@pochimail/testing/action-applied-contract";
 import { attentionContract } from "@pochimail/testing/attention-contract";
@@ -46,18 +55,28 @@ const sqliteKeepRules = (h: ReturnType<typeof harness>): KeepRuleRepository => (
 });
 keepRuleRepositoryContract(createInMemoryKeepRuleRepository);
 keepRuleRepositoryContract(() => sqliteKeepRules(harness()));
-const sqliteServiceChoices = (h: ReturnType<typeof harness>) => ({
-  list: h.uow.reads.serviceChoices.list,
-  save: (...args: Parameters<ServiceChoiceRepository["save"]>) =>
-    h.uow.run((tx) => tx.repositories.serviceChoices.save(...args)),
-  remove: (...args: Parameters<ServiceChoiceRepository["remove"]>) =>
-    h.uow.run((tx) => tx.repositories.serviceChoices.remove(...args)),
+const sqliteDismissals = (h: ReturnType<typeof harness>) => ({
+  list: h.uow.reads.connectionDismissals.list,
+  add: (...args: Parameters<ConnectionDismissalRepository["add"]>) =>
+    h.uow.run((tx) => tx.repositories.connectionDismissals.add(...args)),
+  remove: (...args: Parameters<ConnectionDismissalRepository["remove"]>) =>
+    h.uow.run((tx) => tx.repositories.connectionDismissals.remove(...args)),
 });
-serviceChoiceRepositoryContract(() => {
-  const rows = new Map();
-  return createInMemoryServiceChoices(() => rows);
+connectionDismissalContract(() => {
+  const rows: DismissalRows = new Map();
+  return createInMemoryConnectionDismissals(() => rows);
 });
-serviceChoiceRepositoryContract(() => sqliteServiceChoices(harness()));
+connectionDismissalContract(() => sqliteDismissals(harness()));
+const sqliteMarks = (h: ReturnType<typeof harness>) => ({
+  list: h.uow.reads.connectionMarks.list,
+  set: (...args: Parameters<ConnectionMarkRepository["set"]>) =>
+    h.uow.run((tx) => tx.repositories.connectionMarks.set(...args)),
+});
+connectionMarkContract(() => {
+  const rows: MarkRows = new Map();
+  return createInMemoryConnectionMarks(() => rows);
+});
+connectionMarkContract(() => sqliteMarks(harness()));
 
 accountRepositoryContract(uowHarness);
 describeActionUseCases("sqlite", () =>

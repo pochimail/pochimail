@@ -312,6 +312,9 @@ importers:
       '@pochimail/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@pochimail/mailbox':
+        specifier: workspace:*
+        version: link:../../packages/mailbox
       '@pochimail/net':
         specifier: workspace:*
         version: link:../../packages/net

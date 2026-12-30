@@ -4,13 +4,13 @@ import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
 import { SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
+import { connectionsMutations, connectionsQueries } from "./connections-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
 import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
 import { overviewQueries } from "./overview-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
-import { servicesMutations, servicesQueries } from "./services-contract.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 const imapProvider = z.enum(["icloud", "fastmail", "yahoo", "gmx"]);
@@ -25,7 +25,7 @@ const queries = {
   ...cleanupQueries,
   ...documentsQueries,
   ...overviewQueries,
-  ...servicesQueries,
+  ...connectionsQueries,
   "accounts.list": {
     input: z.undefined(),
     output: z
@@ -113,7 +113,7 @@ const mutations = {
   ...cleanupMutations,
   ...reviewMutations,
   ...documentsMutations,
-  ...servicesMutations,
+  ...connectionsMutations,
   "accounts.connect": {
     input: z.object({ provider: z.enum(["google", "microsoft"]) }),
     output: z.discriminatedUnion("status", [

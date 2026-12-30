@@ -12,17 +12,23 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { Cancelled, StorageError } from "@pochimail/kernel/errors";
 import type { EventSink } from "@pochimail/kernel/event-sink";
 import type { Result } from "@pochimail/kernel/result";
+import type {
+  ConnectionTransaction,
+  ConnectionUnitOfWork,
+} from "@pochimail/mailbox/ports/connection-unit-of-work";
 import type { MailboxTransaction, MailboxUnitOfWork } from "@pochimail/mailbox/ports/unit-of-work";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
 
 export type WriteRepositories = AccountsTransaction["repositories"] &
   MailboxTransaction["repositories"] &
+  ConnectionTransaction["repositories"] &
   ClassificationTransaction["repositories"] &
   CleanupTransaction["repositories"] &
   ActionsTransaction["repositories"];
 
 export type ReadRepositories = AccountsUnitOfWork["reads"] &
   MailboxUnitOfWork["reads"] &
+  ConnectionUnitOfWork["reads"] &
   ClassificationUnitOfWork["reads"] &
   CleanupUnitOfWork["reads"] &
   ActionsUnitOfWork["reads"];
