@@ -3,7 +3,7 @@ import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
 import { walkToSetup } from "./onboarding.ts";
 
-// Guards: a Remove button that does not reach the worker, leaves the account listed, or removes the wrong one.
+// Guards: a Remove button that does not reach the worker, leaves the account listed, or removes the wrong one; a long title whose lines overlap, or a long toast cut before its instruction.
 test("a user removes an account from Settings, and Welcome returns after the last one", async () => {
   const running = await launchApp({ firstRun: true });
   const { page } = running;
@@ -25,6 +25,11 @@ test("a user removes an account from Settings, and Welcome returns after the las
         name: copy("accounts.remove.title", { address: removed ?? "" }),
       });
       await expect(dialog).toBeVisible();
+      const leading = await dialog.getByRole("heading").evaluate((title) => {
+        const style = getComputedStyle(title);
+        return Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize);
+      });
+      expect(leading).toBeGreaterThanOrEqual(1.1);
       await dialog.getByRole("button", { name: copy("accounts.remove.confirm") }).click();
       await expect(accounts.getByText(removed ?? "")).toBeHidden();
       await expect(accounts.getByText(kept ?? "")).toBeVisible();
@@ -40,6 +45,11 @@ test("a user removes an account from Settings, and Welcome returns after the las
       await expect(
         page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
       ).toBeVisible();
+      const toast = page.getByText(
+        copy("accounts.removed.notRevoked", { address: kept ?? "", provider: "Microsoft" }),
+      );
+      await expect(toast).toBeVisible();
+      expect(await toast.evaluate((text) => text.scrollWidth - text.clientWidth)).toBe(0);
     });
     expect(running.problems).toEqual([]);
   } finally {
