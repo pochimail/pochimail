@@ -8,13 +8,15 @@
 Pochimail is a free, open-source desktop app that tidies your email on your own computer. It runs on macOS, Windows and Linux, and helps you:
 
 - see who is waiting on you
-- see where you have accounts, subscriptions and orders (from version 1.1.0)
+- see where you have accounts, subscriptions and orders
 - clean up what you approve
 - unsubscribe from newsletters
 - save documents from Gmail to your folders
 - undo a cleanup (an unsubscribe can't be undone)
 
-It works with Gmail; Yahoo Mail, iCloud Mail and IMAP from version 1.1.0. It is not a mail client: an email opens in your usual mail app.
+Several accounts, notifications, light or dark, English, French, Japanese.
+
+It works with Gmail, iCloud Mail, Yahoo Mail and IMAP. It is not a mail client: an email opens in your usual mail app.
 
 [Website](https://pochimail.github.io/) · [Download](https://github.com/pochimail/pochimail/releases/latest)
 

@@ -13,17 +13,34 @@ export const fr: Readonly<Record<SiteKey, string>> = {
   "nav.language": "Langue",
   "nav.privacy": "Confidentialité",
   "nav.codeSigning": "Politique de signature du code",
-  "nav.theme": "Passer en clair ou en sombre",
   footer:
     "Ce site n’utilise aucun cookie et ne charge aucun script, aucune police ni aucun traceur tiers. Il est hébergé sur GitHub Pages.",
   "home.title": "Rangez vos e-mails sur votre propre ordinateur",
-  "home.lead":
-    "Gratuit et libre, sans serveur ni IA dans le cloud. Il fonctionne avec Gmail, Yahoo Mail, iCloud Mail et d’autres boîtes IMAP, et montre où vous avez des comptes, des abonnements et des commandes. Les documents s’enregistrent depuis Gmail uniquement.",
+  "home.lead": "Gratuit et libre, sans serveur ni IA dans le cloud.",
+  "home.providers": "Messageries prises en charge",
+  "home.providers.other": "Autres boîtes IMAP",
+  "home.features": "Aussi dans Pochimail",
+  "home.feature.connections": "Voyez où vous avez des comptes",
+  "home.feature.connections.detail":
+    "Comptes, abonnements et commandes, retrouvés dans vos e-mails.",
+  "home.feature.arrivals": "Archivez les nouveaux e-mails à l’arrivée",
+  "home.feature.arrivals.detail":
+    "Seulement pour les expéditeurs que vous acceptez. Vous pouvez arrêter quand vous voulez.",
+  "home.feature.accounts": "Plusieurs comptes, réunis",
+  "home.feature.accounts.detail": "Voyez-les tous ensemble, ou un à la fois.",
+  "home.feature.local": "Trié sur votre ordinateur",
+  "home.feature.local.detail":
+    "Les modèles d’IA se téléchargent une fois, puis tournent sur votre machine.",
+  "home.feature.notify": "Un mot quand la vérification est finie",
+  "home.feature.notify.detail": "La notification donne un nombre, jamais un nom ni un objet.",
+  "home.feature.settings": "Réglé à votre façon",
+  "home.feature.settings.detail":
+    "Clair, sombre ou système. Français, anglais ou japonais. Tout effacer en une fois.",
   "home.jobs": "Ce que fait Pochimail",
   "home.job.waiting": "Voyez qui attend une réponse",
   "home.job.cleanup": "Nettoyez ce que vous approuvez",
   "home.job.unsubscribe": "Désabonnez-vous des newsletters",
-  "home.job.documents": "Classez vos documents",
+  "home.job.documents": "Classez vos documents Gmail",
   "home.job.undo": "Annulez un nettoyage",
   "home.scene.waiting":
     "Une lettre tombe par la fente de la porte. Dans cet exemple, lumen.example attend votre réponse depuis 9 jours.",

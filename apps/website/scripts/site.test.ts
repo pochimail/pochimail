@@ -53,6 +53,7 @@ type Visitor = {
   readonly platform?: string;
   readonly touches?: number;
   readonly store?: Map<string, string> | "blocked";
+  readonly systemDark?: boolean;
 };
 
 /* Runs the script a page runs before painting, as that visitor's browser would. */
@@ -61,13 +62,24 @@ const visit = (file: string, visitor: Visitor = {}) => {
   const store = visitor.store ?? new Map<string, string>();
   const replace = vi.fn();
   const dataset: Record<string, string> = {};
+  let dark = false;
+  let onClick: (event: unknown) => void = () => undefined;
   runInNewContext(script ?? "throw new Error('no inline script')", {
     URLSearchParams,
-    matchMedia: () => ({ matches: false, addEventListener: () => undefined }),
+    matchMedia: () => ({
+      matches: visitor.systemDark ?? false,
+      addEventListener: () => undefined,
+    }),
     document: {
       referrer: visitor.referrer ?? "",
-      documentElement: { dataset, classList: { toggle: () => false, contains: () => false } },
-      addEventListener: () => undefined,
+      documentElement: {
+        dataset,
+        classList: { toggle: (_: string, on: boolean) => (dark = on) },
+      },
+      querySelectorAll: () => [],
+      addEventListener: (type: string, listener: (event: unknown) => void) => {
+        if (type === "click") onClick = listener;
+      },
     },
     navigator: {
       languages: visitor.languages ?? ["en-US"],
@@ -92,7 +104,15 @@ const visit = (file: string, visitor: Visitor = {}) => {
       },
     },
   });
-  return { to: replace.mock.calls[0]?.[0] as string | undefined, os: dataset.os };
+  /* A click on one choice of the theme control. */
+  const pick = (themeChoice: string) =>
+    onClick({ target: { closest: () => ({ dataset: { themeChoice } }) } });
+  return {
+    to: replace.mock.calls[0]?.[0] as string | undefined,
+    os: dataset.os,
+    dark: () => dark,
+    pick,
+  };
 };
 
 const page = (name: string) => join(dist, name);
@@ -298,6 +318,20 @@ describe("website", () => {
       [{ platform: "MacIntel", touches: 5 }, "phone"],
     ] as const)
       expect(visit("index.html", visitor).os, visitor.platform).toBe(os);
+  });
+
+  // Guards: a picked theme being forgotten on the next page, or "system" not following the system.
+  it("follows the system until a theme is picked, then remembers it", () => {
+    const store = new Map<string, string>();
+    expect(visit("index.html", { store, systemDark: true }).dark()).toBe(true);
+    const first = visit("index.html", { store, systemDark: true });
+    first.pick("light");
+    expect(first.dark()).toBe(false);
+    const next = visit("privacy/index.html", { store, systemDark: true });
+    expect(next.dark()).toBe(false);
+    next.pick("system");
+    expect(next.dark()).toBe(true);
+    expect(visit("index.html", { store: "blocked" }).dark()).toBe(false);
   });
 
   // Guards: the theme being retyped in the website instead of coming from packages/ui.

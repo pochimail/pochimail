@@ -2,7 +2,6 @@ import logoDark from "@pochimail/ui/assets/brand/logo-dark.svg";
 import logoLight from "@pochimail/ui/assets/brand/logo-light.svg";
 import touchIcon from "@pochimail/ui/assets/brand/web/apple-touch-icon.png";
 import favicon from "@pochimail/ui/assets/brand/web/favicon.svg";
-import { Icon } from "@pochimail/ui/components/icon";
 import type { ReactNode } from "react";
 import type { PageContext } from "./context.ts";
 import { headScript } from "./head.ts";
@@ -10,6 +9,7 @@ import { t } from "./i18n.ts";
 import { Languages } from "./languages.tsx";
 import { Paint } from "./scenes.tsx";
 import { BASE_PATH, type Page, pagePath, USER_LOCALES } from "./site.ts";
+import { ThemeControl } from "./theme-control.tsx";
 
 const alternatesOf = (page: Page) => ({
   en: pagePath("en", page),
@@ -35,11 +35,8 @@ function Header({ ctx }: { readonly ctx: PageContext }) {
           >
             {t(locale, "nav.privacy")}
           </a>
-          <button type="button" data-theme-toggle aria-label={t(locale, "nav.theme")}>
-            <Icon name="sun" className="hidden dark:block" />
-            <Icon name="moon" className="dark:hidden" />
-          </button>
         </nav>
+        <ThemeControl locale={locale} />
         <Languages ctx={ctx} />
       </div>
     </header>

@@ -1,0 +1,29 @@
+import gmail from "@pochimail/ui/assets/providers/gmail.svg";
+import icloud from "@pochimail/ui/assets/providers/icloud-mail.png";
+import yahoo from "@pochimail/ui/assets/providers/yahoo-mail.png";
+import { Icon } from "@pochimail/ui/components/icon";
+import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { t } from "./i18n.ts";
+
+const NAMED = [
+  ["Gmail", gmail],
+  ["iCloud Mail", icloud],
+  ["Yahoo Mail", yahoo],
+] as const;
+
+export function Providers({ locale }: { readonly locale: UserLocale }) {
+  return (
+    <ul className="providers" aria-label={t(locale, "home.providers")}>
+      {NAMED.map(([name, logo]) => (
+        <li key={name}>
+          <img src={logo} alt="" width="16" height="16" />
+          {name}
+        </li>
+      ))}
+      <li>
+        <Icon name="mail" />
+        {t(locale, "home.providers.other")}
+      </li>
+    </ul>
+  );
+}

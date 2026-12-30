@@ -1,3 +1,4 @@
+import gmailLogo from "@pochimail/ui/assets/providers/gmail.svg";
 import icloudLogo from "@pochimail/ui/assets/providers/icloud-mail.png";
 import yahooLogo from "@pochimail/ui/assets/providers/yahoo-mail.png";
 import { Button } from "@pochimail/ui/components/button";
@@ -17,7 +18,6 @@ import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
 import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import gmailLogo from "./gmail.svg";
 import outlookLogo from "./outlook.svg";
 
 const ProviderLogo = ({ src, className }: { src: string; className?: string }) => (
