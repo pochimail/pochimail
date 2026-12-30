@@ -18,9 +18,9 @@ export function createSqliteAttachmentLibrary(
   const { all, one } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));
   return {
-    kinds: (ws, accountIds) =>
+    kinds: (ws, accountIds, domain) =>
       exclusive(() => {
-        const w = where(ws, { accountIds });
+        const w = where(ws, { accountIds, ...(domain === undefined ? {} : { domain }) });
         return all(
           `SELECT a.document_kind AS kind, count(*) AS n, sum(${IS_SAVED}) AS saved_n
            ${FROM} WHERE ${w.sql} GROUP BY a.document_kind`,

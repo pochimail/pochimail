@@ -12,6 +12,8 @@ export type DismissalRows = Map<string, Dismissal & { readonly workspaceId: stri
 export type ProofSeed = CompanyProof & { readonly workspaceId: WorkspaceId };
 export type MailSeed = Omit<ProofSeed, "kind"> & {
   readonly kind?: AccountEventKind | undefined;
+  readonly opened?: boolean;
+  readonly trashed?: boolean;
 };
 
 export function createInMemoryConnectionReads(rows: () => readonly MailSeed[]): ConnectionReads {
@@ -21,7 +23,7 @@ export function createInMemoryConnectionReads(rows: () => readonly MailSeed[]): 
     proofs: async (ws, accountIds, q) =>
       ok(
         owned(ws, accountIds)
-          .flatMap(({ workspaceId: _, kind, ...row }) =>
+          .flatMap(({ workspaceId: _, kind, opened: __, trashed: ___, ...row }) =>
             kind !== undefined &&
             row.domain !== "" &&
             !q.exceptDomains.includes(row.domain) &&
@@ -34,6 +36,18 @@ export function createInMemoryConnectionReads(rows: () => readonly MailSeed[]): 
               b.receivedAt.localeCompare(a.receivedAt) || a.messageId.localeCompare(b.messageId),
           ),
       ),
+    summary: async (ws, accountIds, domain) => {
+      const mail = owned(ws, accountIds).filter((row) => row.domain === domain && !row.trashed);
+      return ok({
+        emails: mail.length,
+        opened: mail.filter((row) => row.opened).length,
+        lastReceivedAt:
+          mail
+            .map((row) => row.receivedAt)
+            .sort()
+            .at(-1) ?? null,
+      });
+    },
     lastEmails: async (ws, accountIds, domains) => {
       const last = new Map<string, string>();
       for (const { domain, receivedAt } of owned(ws, accountIds))

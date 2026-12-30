@@ -74,5 +74,27 @@ describe("a cleanup section on 100,000 messages", () => {
     expect(totals.ms).toBeLessThan(2_000);
     expect(page.ms).toBeLessThan(2_000);
     expect(sure.ms).toBeLessThan(3_000);
+
+    // One company with 100 senders and 5,000 emails.
+    writer
+      .prepare(
+        "UPDATE sender_domain SET domain = 'big.example' WHERE rowid IN (SELECT rowid FROM sender_domain LIMIT 100)",
+      )
+      .run();
+    const company = await time(async () => {
+      const mailed = await h.uow.reads.connections.summary(WS_A, [ACCOUNT_1], "big.example");
+      const senders = await facts.senderGroups(WS_A, ACCOUNT_1, {
+        ...section,
+        domain: "big.example",
+        sort: "volume",
+        limit: 500,
+        offset: 0,
+      });
+      return { mailed: unwrap(mailed), senders: unwrap(senders) };
+    });
+    process.stderr.write(`[company, ${MESSAGES} messages] ${company.ms.toFixed(0)} ms\n`);
+    expect(company.value.mailed.emails).toBe(5_000);
+    expect(company.value.senders).toHaveLength(100);
+    expect(company.ms).toBeLessThan(2_000);
   });
 });

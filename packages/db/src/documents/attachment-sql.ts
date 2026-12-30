@@ -24,6 +24,10 @@ export function where(ws: string, filter: CatalogFilter): { sql: string; params:
     parts.push("a.message_id || '/' || a.part_id = ?");
     params.push(filter.fileId);
   }
+  if (filter.domain !== undefined) {
+    parts.push("sd.domain = ?");
+    params.push(filter.domain);
+  }
   if (filter.unsaved === true) parts.push(`NOT ${IS_SAVED}`);
   return { sql: parts.join(" AND "), params };
 }

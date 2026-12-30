@@ -41,11 +41,12 @@ const recordKey = (accountId: string, messageId: string, partId: string) =>
 const savedKey = (accountId: string, messageId: string, partId: string) =>
   `${accountId}/${documentId(messageId, partId)}`;
 
-const matches = (filter: CatalogFilter, { record, saved }: Row): boolean =>
+const matches = (filter: CatalogFilter, { record, message, saved }: Row): boolean =>
   record.hiddenAt === null &&
   filter.accountIds.includes(record.accountId) &&
   (filter.documentKinds?.includes(record.documentKind) ?? true) &&
   (filter.fileId === undefined || documentId(record.messageId, record.partId) === filter.fileId) &&
+  (filter.domain === undefined || message.domain === filter.domain) &&
   !(filter.unsaved === true && saved);
 
 const byCatalogOrder = (a: FileCursor, b: FileCursor): number => {
@@ -163,9 +164,12 @@ export function createInMemoryAttachmentCatalog(
       }));
       return ok(found.slice(offset, offset + limit));
     },
-    async kinds(ws, accountIds) {
+    async kinds(ws, accountIds, domain) {
       const counts = new Map<DocumentKind, { count: number; saved: number }>();
-      for (const { record, saved: isSaved } of await match(ws, { accountIds })) {
+      for (const { record, saved: isSaved } of await match(ws, {
+        accountIds,
+        ...(domain === undefined ? {} : { domain }),
+      })) {
         const entry = counts.get(record.documentKind) ?? { count: 0, saved: 0 };
         counts.set(record.documentKind, {
           count: entry.count + 1,
