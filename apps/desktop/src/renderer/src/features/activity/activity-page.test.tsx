@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(cleanup);
 
@@ -50,7 +52,7 @@ const setup = (
   port1.start();
   port2.start();
   const undone: InputOf<"cleanup.undo">[] = [];
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () => [{ id: "a1", provider: "google" as const, displayName: "Account" }],
       "mailbox.types": () => ({

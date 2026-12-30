@@ -22,7 +22,7 @@ import { createDemoFolderWriter, withDemoOsCalls } from "./demo-os-calls.ts";
 import { createMainPowerMonitor } from "./environment/power-adapter.ts";
 import { createWindowActivity } from "./environment/window-activity-adapter.ts";
 import { createModelHostClient } from "./models/model-host-client.ts";
-import { acceptPorts } from "./ports.ts";
+import { acceptPorts, fromUtilityPort } from "./ports.ts";
 import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
 import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { withSignInNotices } from "./sign-in-notices.ts";
@@ -69,12 +69,7 @@ process.parentPort.on("message", (event) => {
   if (type !== "model-port") return;
   const port = event.ports[0];
   if (port === undefined) return;
-  modelHost.attach({
-    post: (message) => port.postMessage(message),
-    onMessage: (handler) => port.on("message", (portEvent) => handler(portEvent.data)),
-    onClose: (handler) => port.on("close", handler),
-    close: () => port.close(),
-  });
+  modelHost.attach(fromUtilityPort(port));
   port.start();
 });
 
@@ -281,15 +276,7 @@ acceptPorts(process.parentPort, (port) => {
   let closed = false;
   void handlers.then((ready) => {
     if (closed) return;
-    dispose = serveRpc(
-      {
-        post: (message) => port.postMessage(message),
-        onMessage: (handler) => port.on("message", (portEvent) => handler(portEvent.data)),
-        onClose: (handler) => port.on("close", handler),
-        close: () => port.close(),
-      },
-      ready,
-    );
+    dispose = serveRpc(fromUtilityPort(port), logger, ready);
     port.start();
   });
   return () => {

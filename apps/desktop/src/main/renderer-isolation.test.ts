@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { serveRpc } from "#shared/ipc/server.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { acceptPorts } from "#worker/ports.ts";
 import { acceptStart } from "#worker/start.ts";
 import { createSecretVault } from "./secret-vault.ts";
@@ -49,6 +50,7 @@ describe("renderer isolation", () => {
           onClose: () => undefined,
           close: () => p.close(),
         },
+        silentLogger,
         { procedures: {}, subscriptions: {} },
       );
       p.start();

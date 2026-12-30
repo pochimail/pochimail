@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(cleanup);
 
@@ -38,7 +40,7 @@ const setup = (
   });
   const syncNow = vi.fn(async () => ({ results: [] }));
   const listeners: ((event: EventOf<"app.events">) => void)[] = [];
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({
         status: "ready" as const,

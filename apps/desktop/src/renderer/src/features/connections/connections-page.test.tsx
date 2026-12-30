@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   toast.dismiss();
@@ -39,7 +41,7 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [

@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { fillSenders, SENDER_FILL } from "./sender-fill.ts";
 
 const fakeWorker = (batches: (number | Error)[]) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "review.indexSenders": () => {
         const next = batches.shift() ?? 0;

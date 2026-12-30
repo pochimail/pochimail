@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Guards: local data erased without the confirmed step, before access is revoked, or without saying how to remove access that could not be revoked.
+
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -9,6 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -30,7 +32,7 @@ const setup = async (
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "storage.state": () => ({ damaged }),

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { monthsEnding } from "@pochimail/cleanup/policies/mailbox-months";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,6 +11,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -190,7 +192,7 @@ const setup = (
       for (const emit of state.emitters.get(event.accountId) ?? []) emit(event);
     },
   };
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "digest.get": () => ({
         ready: true,

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { acceptPorts } from "./ports.ts";
 
 const live = new Set<unknown>();
@@ -32,7 +33,7 @@ describe("worker port switching", () => {
     const channels: MessageChannel[] = [];
     acceptPorts(parent as never, (port: MessagePort) => {
       port.start();
-      return serveRpc(fromDomPort(port), {
+      return serveRpc(fromDomPort(port), silentLogger, {
         procedures: {},
         subscriptions: {
           "app.events": (_input, emit) => {
