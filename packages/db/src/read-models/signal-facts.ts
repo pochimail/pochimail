@@ -20,6 +20,7 @@ const factsRow = z.object({
   opened: z.number(),
   has_list_unsubscribe: z.number(),
   saved_count: z.number().nullable(),
+  flagged: z.number().nullable(),
   suspicious_reason_code: z.string().nullable(),
   suspicious_confidence: z.number().nullable(),
   vip: z.number().nullable(),
@@ -31,7 +32,7 @@ const factsRow = z.object({
 
 const FACTS = `SELECT m.id AS id, m.account_id AS account_id, m.sender_hash AS sender_hash, m.category AS category,
     m.received_at AS received_at, m.opened AS opened, m.has_list_unsubscribe AS has_list_unsubscribe,
-    m.saved_count AS saved_count, m.suspicious_reason_code AS suspicious_reason_code,
+    m.saved_count AS saved_count, m.flagged AS flagged, m.suspicious_reason_code AS suspicious_reason_code,
     m.suspicious_confidence AS suspicious_confidence, ss.vip AS vip, ss.replied_count AS replied_count,
     t.id IS NULL OR json_extract(t.message_ids, '$[#-1]') IS m.id AS last_in_thread,
     d.category AS decided_category, d.confidence AS decided_confidence
@@ -63,6 +64,7 @@ function factsOf(r: FactsRow, owner: string): SignalFacts {
     senderVip: r.vip === 1,
     senderRepliedCount: r.replied_count ?? 0,
     hasListUnsubscribe: r.has_list_unsubscribe === 1,
+    ...(r.flagged === null ? {} : { flagged: r.flagged === 1 }),
     ...(r.saved_count === null ? {} : { attachmentCount: r.saved_count }),
   };
 }

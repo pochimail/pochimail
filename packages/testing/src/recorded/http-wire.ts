@@ -190,6 +190,9 @@ export async function readGmailMailbox(
           hasListUnsubscribe: headers.has("List-Unsubscribe"),
           hasOneClickUnsubscribe: headers.has(ONE_CLICK_POST.name),
           opened: !Array.isArray(raw.labelIds) || !raw.labelIds.includes("UNREAD"),
+          flagged:
+            Array.isArray(raw.labelIds) &&
+            ["STARRED", "IMPORTANT"].some((l) => (raw.labelIds as string[]).includes(l)),
           size: num(raw.sizeEstimate),
           savedCount: parts.length,
           savedSize: parts.reduce((sum, p) => sum + num((p.body as Row).size), 0),
@@ -237,6 +240,7 @@ export async function readGraphMailbox(
             (h) => text(h.name) === ONE_CLICK_POST.name,
           ),
           opened: m.isRead === true,
+          flagged: (m.flag as Row | undefined)?.flagStatus === "flagged",
           size: Number(text(sizeProperty?.value)),
           savedCount: attachments.length,
           savedSize: attachments.reduce((sum, a) => sum + num(a.size), 0),

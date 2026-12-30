@@ -36,5 +36,6 @@ export interface SignalFacts {
   readonly senderVip: boolean;
   readonly senderRepliedCount: number;
   readonly hasListUnsubscribe: boolean;
+  readonly flagged?: boolean;
   readonly attachmentCount?: number;
 }

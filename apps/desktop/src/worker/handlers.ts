@@ -177,6 +177,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         deps.syncs.status(accountIds.map((id) => unwrapOrThrow(AccountId(id)))).map((entry) => ({
           accountId: entry.accountId,
           running: entry.running,
+          flagsUnread: entry.flagsUnread,
           last:
             entry.last === null
               ? null

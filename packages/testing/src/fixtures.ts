@@ -39,6 +39,7 @@ export const makeIncomingMessage = (
   receivedAt: new Date(Date.UTC(2026, 0, 1) + n * 60_000).toISOString(),
   hasListUnsubscribe: false,
   opened: false,
+  flagged: false,
   topicIds: [],
   ...over,
 });

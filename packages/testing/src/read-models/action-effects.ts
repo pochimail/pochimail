@@ -42,6 +42,9 @@ function storeMessage(m: IncomingMessage, existing: Message | undefined): Messag
     topicIds: existing?.topicIds ?? m.topicIds,
     senderHash: fakeSenderHash(m.accountId, m.from),
     ...(existing?.archived === undefined ? {} : { archived: existing.archived }),
+    ...(m.flagged === undefined && existing?.flagged !== undefined
+      ? { flagged: existing.flagged }
+      : {}),
   });
 }
 
@@ -65,7 +68,10 @@ export function upsertMessages(data: Data, messages: readonly IncomingMessage[])
 export function messageWrites(
   data: () => Data,
   fail: () => StorageError | null,
-): Pick<WriteRepositories["messages"], "setCategory" | "setTopics" | "markAccountEvents"> {
+): Pick<
+  WriteRepositories["messages"],
+  "setCategory" | "setTopics" | "markAccountEvents" | "markFlagged" | "settleFlagged"
+> {
   const patch = async (ws: string, id: string, change: Partial<Message>) => {
     const failure = fail();
     if (failure) return err(failure);
@@ -82,6 +88,22 @@ export function messageWrites(
         if (accountEvent === undefined) continue;
         if (data().messages.get(key(ws, id))?.accountId !== accountId) continue;
         const marked = await patch(ws, id, { accountEvent });
+        if (!marked.ok) return marked;
+      }
+      return ok(undefined);
+    },
+    markFlagged: async (ws, accountId, ids) => {
+      for (const id of ids) {
+        if (data().messages.get(key(ws, id))?.accountId !== accountId) continue;
+        const marked = await patch(ws, id, { flagged: true });
+        if (!marked.ok) return marked;
+      }
+      return ok(undefined);
+    },
+    settleFlagged: async (ws, accountId) => {
+      for (const m of [...data().messages.values()]) {
+        if (m.workspaceId !== ws || m.accountId !== accountId || m.flagged !== undefined) continue;
+        const marked = await patch(ws, m.id, { flagged: false });
         if (!marked.ok) return marked;
       }
       return ok(undefined);

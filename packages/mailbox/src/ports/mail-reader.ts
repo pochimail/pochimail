@@ -20,6 +20,12 @@ export interface SubjectMatches {
   readonly next: string | null;
 }
 
+/** One page of the ids of the mail the user or the provider flagged; `next` is null after the last. */
+export interface FlaggedIds {
+  readonly ids: readonly MessageId[];
+  readonly next: string | null;
+}
+
 export interface MailReader<E extends Error = Error> {
   sync(cursor: SyncCursor | null, signal: CancelSignal): AsyncResult<SyncBatch, E>;
   searchSubjects(
@@ -27,6 +33,7 @@ export interface MailReader<E extends Error = Error> {
     page: string | null,
     signal: CancelSignal,
   ): AsyncResult<SubjectMatches, E>;
+  flaggedIds(page: string | null, signal: CancelSignal): AsyncResult<FlaggedIds, E>;
   fetchBody(messageId: MessageId, signal: CancelSignal): AsyncResult<string, E>;
 }
 

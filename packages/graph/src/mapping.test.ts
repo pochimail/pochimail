@@ -29,8 +29,17 @@ describe("Graph message mapping", () => {
       hasListUnsubscribe: true,
       hasOneClickUnsubscribe: false,
       opened: false,
+      flagged: false,
       topicIds: [],
     });
+  });
+
+  // Guards: bulk mail shielding itself from clean-up with the importance its sender set.
+  it("takes the user's flag, never the sender's importance", () => {
+    const urgent = { ...message, importance: "high" };
+    expect(toIncoming(urgent, identity)?.flagged).toBe(false);
+    const own = { ...message, flag: { flagStatus: "flagged" } };
+    expect(toIncoming(own, identity)?.flagged).toBe(true);
   });
 
   // Guards: a broken date or a missing sender stored as a message.

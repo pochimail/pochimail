@@ -1,7 +1,7 @@
 // Guards: a subject left in the database or a log, or old account mail never read, or read twice.
 import { existsSync, readFileSync } from "node:fs";
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
-import { unwrap } from "@pochimail/kernel/result";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { createFakeMailProvider } from "@pochimail/testing/fake-mail-provider";
 import { ACCOUNT_1, makeAccount, makeIncomingMessage, WS_A } from "@pochimail/testing/fixtures";
@@ -116,6 +116,7 @@ describe("account events", () => {
       classifyFor: () =>
         new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
       // A search that never answers.
+      flaggedFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({
         execute: () => {
           asked += 1;
@@ -147,6 +148,7 @@ describe("account events", () => {
       syncFor: () => new RunIncrementalSync({ uow, provider, clock, cursorCodec: scanCursorCodec }),
       classifyFor: () =>
         new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
+      flaggedFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({
         execute: async () => {
           throw new Error(RESET);

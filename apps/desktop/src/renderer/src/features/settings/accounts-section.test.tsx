@@ -26,6 +26,7 @@ const setup = (
   accounts: Account[],
   removal: OutputOf<"accounts.remove"> = { status: "removed", remoteRevoked: true },
   listFails = { times: 0 },
+  unread = new Set<string>(),
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -35,6 +36,7 @@ const setup = (
       accounts.splice(0, accounts.length, ...accounts.filter((a) => a.id !== accountId));
     return removal;
   });
+  const syncNow = vi.fn(async () => ({ results: [] }));
   const listeners: ((event: EventOf<"app.events">) => void)[] = [];
   serveRpc(fromDomPort(port2), {
     procedures: {
@@ -51,6 +53,14 @@ const setup = (
       "accounts.reconnect": async () => ({ status: "reconnected" as const }),
       "mailbox.types": () => noCounts,
       "scan.status": () => [],
+      "sync.status": () =>
+        accounts.map(({ id }) => ({
+          accountId: id,
+          running: false,
+          last: null,
+          flagsUnread: unread.has(id),
+        })),
+      "sync.now": syncNow,
       "settings.get": () => ({
         notifications: true,
       }),
@@ -71,6 +81,7 @@ const setup = (
   render(<App workerClient={client} router={router} />);
   return {
     remove,
+    syncNow,
     emit: async (event: EventOf<"app.events">) => {
       await vi.waitFor(() => expect(listeners.length).toBeGreaterThan(0));
       for (const send of listeners) send(event);
@@ -107,6 +118,21 @@ describe("Settings › Accounts", () => {
     await waitFor(() => expect(section.queryByText("ann@example.test")).toBeNull());
     expect(section.getByText("bob@example.test")).toBeTruthy();
     expect(await screen.findByText("Removed ann@example.test.")).toBeTruthy();
+  });
+
+  it("says when an account's flagged mail cannot be checked, and retries it (guards old mail held back in silence)", async () => {
+    const unread = new Set(["a2"]);
+    const app = setup([ANN, BOB], undefined, undefined, unread);
+    const section = await accountsSection();
+    const note = "Starred and flagged mail couldn’t be checked. Older mail is kept.";
+    expect(await section.findAllByText(note)).toHaveLength(1);
+
+    await userEvent.click(section.getByRole("button", { name: "Try again: bob@example.test" }));
+    await waitFor(() => expect(app.syncNow).toHaveBeenCalledWith({ accountId: "a2" }));
+    unread.clear();
+    await app.emit({ type: "SyncChanged", accountId: "a2", running: false });
+
+    await waitFor(() => expect(section.queryByText(note)).toBeNull());
   });
 
   it("says the provider may still list Pochimail when it could not be told (guards a false 'revoked')", async () => {

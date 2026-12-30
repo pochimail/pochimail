@@ -19,6 +19,7 @@ export interface RuleInput {
   readonly now: Date;
   readonly lastInThread: boolean;
   readonly important: boolean;
+  readonly flagged: boolean | undefined;
   readonly hasListUnsubscribe: boolean;
   readonly attachmentCount: number | undefined;
   readonly settings: SignalSettings;
@@ -101,6 +102,12 @@ export function signalRules(i: RuleInput): Hit[] {
       combine(known(i.important), known(owner !== "yes")),
       0.9,
       "You often reply to this sender or marked them VIP",
+    ),
+    ...hit(
+      "provider-flagged",
+      i.flagged === undefined ? "unsure" : known(i.flagged),
+      1,
+      "You starred or flagged it in your mail, or your provider marked it important",
     ),
     ...hit(
       "has-document",
