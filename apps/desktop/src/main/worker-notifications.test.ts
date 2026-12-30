@@ -58,7 +58,7 @@ describe("showWorkerNotifications", () => {
 
     expect(shown.map(({ title, body }) => [title, body])).toEqual([
       ["Check finished", "120 emails checked"],
-      ["Analyse terminée", "3 nouveaux e-mails. Cliquez pour ouvrir la vue d’ensemble."],
+      ["Nouveaux e-mails", "3 nouveaux e-mails. Cliquez pour ouvrir la vue d’ensemble."],
     ]);
   });
 

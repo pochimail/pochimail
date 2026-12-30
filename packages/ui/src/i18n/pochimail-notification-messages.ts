@@ -12,7 +12,7 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, one {# email checked} other {# emails checked}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "Check finished", params: [] },
+    "notify.digest-ready.title": { text: "New emails", params: [] },
     "notify.digest-ready.body": {
       text: "{count, plural, one {# new email} other {# new emails}}. Click to open Overview.",
       params: ["count"],
@@ -39,7 +39,7 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, one {# e-mail analysé} other {# e-mails analysés}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "Analyse terminée", params: [] },
+    "notify.digest-ready.title": { text: "Nouveaux e-mails", params: [] },
     "notify.digest-ready.body": {
       text: "{count, plural, one {# nouvel e-mail} other {# nouveaux e-mails}}. Cliquez pour ouvrir la vue d’ensemble.",
       params: ["count"],
@@ -66,7 +66,7 @@ export const pochimailNotificationMessages = {
       text: "{count, plural, other {#件のメールを確認しました}}",
       params: ["count"],
     },
-    "notify.digest-ready.title": { text: "確認が完了しました", params: [] },
+    "notify.digest-ready.title": { text: "新しいメール", params: [] },
     "notify.digest-ready.body": {
       text: "{count, plural, other {新しいメールが#件あります}}。クリックすると概要が開きます。",
       params: ["count"],
