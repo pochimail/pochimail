@@ -1,6 +1,10 @@
 import type { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
+import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
+import { neverOpened } from "@pochimail/cleanup/policies/sender-confidence";
+import type { SenderReads } from "@pochimail/cleanup/ports/mailbox-facts";
+import type { AttachmentCatalog } from "@pochimail/documents/ports/attachment-catalog";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { WorkspaceId } from "@pochimail/kernel/ids";
+import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { ConnectionUnitOfWork } from "@pochimail/mailbox/ports/connection-unit-of-work";
 import { DismissConnection } from "@pochimail/mailbox/use-cases/dismiss-connection";
 import { GetConnectionHistory } from "@pochimail/mailbox/use-cases/get-connection-history";
@@ -10,11 +14,14 @@ import { RestoreConnection } from "@pochimail/mailbox/use-cases/restore-connecti
 import { RestoreConnectionMarks } from "@pochimail/mailbox/use-cases/restore-connection-marks";
 import type { Handlers } from "#shared/ipc/server.ts";
 
+const SENDERS_MAX = 500;
+
 export function createConnectionsProcedures(deps: {
   readonly workspaceId: WorkspaceId;
-  readonly uow: ConnectionUnitOfWork;
+  readonly uow: ConnectionUnitOfWork & { readonly reads: { readonly mailboxFacts: SenderReads } };
   readonly clock: Clock;
   readonly listAccounts: ListAccounts;
+  readonly catalog: Pick<AttachmentCatalog, "kinds"> | undefined;
 }): Handlers["procedures"] {
   const list = new ListConnections({ uow: deps.uow });
   const history = new GetConnectionHistory({ uow: deps.uow });
@@ -29,6 +36,29 @@ export function createConnectionsProcedures(deps: {
       listed.value.flatMap(({ id }) => (accountId === undefined || accountId === id ? [id] : [])),
       listed.value.map(({ address }) => address),
     ] as const;
+  };
+  const documentsFrom = async (accountIds: readonly AccountId[], domain: string) => {
+    const kinds = await deps.catalog?.kinds(deps.workspaceId, accountIds, domain);
+    if (kinds === undefined) return 0;
+    if (!kinds.ok) throw kinds.error;
+    return kinds.value.reduce((total, kind) => total + kind.count, 0);
+  };
+  const unopenedFrom = async (accountIds: readonly AccountId[], domain: string) => {
+    let emails = 0;
+    for (const accountId of accountIds) {
+      const senders = await deps.uow.reads.mailboxFacts.senderGroups(deps.workspaceId, accountId, {
+        category: "newsletter",
+        domain,
+        protectingSignals: PROTECTING_SIGNALS,
+        sort: "volume",
+        limit: SENDERS_MAX,
+        offset: 0,
+      });
+      if (!senders.ok) throw senders.error;
+      // A list cut short could hide a sender that was opened.
+      if (senders.value.length < SENDERS_MAX) emails += neverOpened(senders.value);
+    }
+    return emails;
   };
   return {
     "connections.list": async ({ accountId, ...q }) => {
@@ -73,7 +103,12 @@ export function createConnectionsProcedures(deps: {
       const found = await history.execute(deps.workspaceId, accountIds, domain);
       if (!found.ok) throw found.error;
       return {
-        proofs: found.value.map(({ kind, accountId, messageId, receivedAt }) => ({
+        summary: {
+          ...found.value.mail,
+          documents: await documentsFrom(accountIds, domain),
+          unopenedNewsletters: await unopenedFrom(accountIds, domain),
+        },
+        proofs: found.value.proofs.map(({ kind, accountId, messageId, receivedAt }) => ({
           kind,
           accountId,
           messageId,

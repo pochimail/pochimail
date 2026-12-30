@@ -10,6 +10,8 @@ export interface CatalogFilter {
   readonly documentKinds?: readonly DocumentKind[];
   readonly fileId?: string;
   readonly unsaved?: boolean;
+  /** The sending company. */
+  readonly domain?: string;
 }
 
 export interface FileCursor {
@@ -73,6 +75,7 @@ export interface AttachmentCatalog {
   kinds(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
+    domain?: string,
   ): AsyncResult<readonly CatalogKind[], StorageError>;
   unreadCount(ws: WorkspaceId, accountIds: readonly AccountId[]): AsyncResult<number, StorageError>;
   duplicates(

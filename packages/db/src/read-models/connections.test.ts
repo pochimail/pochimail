@@ -14,10 +14,13 @@ connectionReadsContract(async (seed) => {
           accountId: each.accountId,
           from: `security@${each.domain}`,
           receivedAt: each.receivedAt,
+          opened: each.opened ?? false,
         }),
         ...(each.kind === undefined ? {} : { accountEvent: each.kind }),
       },
     ]);
+    if (each.trashed)
+      h.storage.writer.prepare("UPDATE message SET trashed = 1 WHERE id = ?").run(each.messageId);
   }
   return connectionsOver(h.storage.reader);
 });

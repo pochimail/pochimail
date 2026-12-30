@@ -198,7 +198,13 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       ...models.procedures,
       ...createActivityProcedures({ workspaceId, uow }),
       ...createOverviewProcedures({ workspaceId, uow, clock }),
-      ...createConnectionsProcedures({ workspaceId, uow, clock, listAccounts }),
+      ...createConnectionsProcedures({
+        workspaceId,
+        uow,
+        clock,
+        listAccounts,
+        catalog: adapters.documents?.catalog,
+      }),
       ...createArrivalsProcedures({ workspaceId, uow }),
       ...createReviewProcedures({
         workspaceId,
