@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { invalidateAfterCleanup, MOVE_KEY } from "#renderer/lib/query/review-queries.ts";
+import { invalidateAfterCleanup, PLAN_KEY } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
@@ -12,7 +12,6 @@ import { type PlanOutcome, planRunner } from "./plan-runner.ts";
 import { type SectionPlan, stepsOf } from "./section-plan.ts";
 
 /** A move of the whole plan, or its Undo. Its progress and result live in the panel. */
-export const PLAN_KEY = [...MOVE_KEY, "plan"] as const;
 
 export type UndoCounts = Pick<OutputOf<"cleanup.undo">, "failed" | "irreversible" | "notApplied">;
 

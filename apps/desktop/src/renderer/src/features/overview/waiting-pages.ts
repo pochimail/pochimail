@@ -81,10 +81,12 @@ export async function nextWaitingPage(
   return { rows, next: more ? streams : null, asOf };
 }
 
+export const senderId = (row: WaitingSender): string => `${row.accountId}|${row.senderKey}`;
+
 export function mergeSenders(rows: readonly WaitingSender[]): WaitingSender[] {
   const byKey = new Map<string, WaitingSender>();
   for (const row of rows) {
-    const key = `${row.accountId}|${row.senderKey}`;
+    const key = senderId(row);
     const seen = byKey.get(key);
     byKey.set(key, seen === undefined ? row : { ...seen, emails: seen.emails + row.emails });
   }

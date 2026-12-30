@@ -57,7 +57,7 @@ test("Documents opens a row from anywhere on it and holds still under the pointe
           document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
         { x: box.x + box.width / 2, y: box.y + box.height / 2 },
       ),
-    ).toMatch(/^(Show in folder|Open in Gmail): /u);
+    ).toMatch(/^Details: /u);
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();

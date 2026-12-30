@@ -991,10 +991,21 @@ describe("Waiting on you", () => {
     expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test9 days/u);
     expect(rows[1]).toMatch(/newer\.exampleann@example\.test2 days/u);
     expect(rows[2]).toMatch(/today\.example.*3 h/u);
-    expect(sheet.queryByRole("button", { name: "Open older.example in Gmail" })).toBeNull();
     const openGmailSearch = vi.fn(async () => undefined);
     vi.stubGlobal("pochimail", { ...window.pochimail, openGmailSearch });
-    await user.click(sheet.getByRole("button", { name: "Open newer.example in Gmail" }));
+    await user.click(sheet.getByRole("button", { name: "Details: older.example" }));
+    const older = within(screen.getByRole("dialog", { name: "older.example" }));
+    expect(older.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual([
+      "Waited9 days",
+      "Emails2",
+      "Accountann@work.example.test",
+    ]);
+    expect(older.queryByRole("button", { name: "Open in Gmail" })).toBeNull();
+    await user.click(older.getByRole("button", { name: "Waiting on you" }));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Details: older.example");
+    await user.click(sheet.getByRole("button", { name: "Details: newer.example" }));
+    expect(openGmailSearch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Open in Gmail" }));
     expect(openGmailSearch).toHaveBeenCalledWith({
       account: "ann@example.test",
       domain: "newer.example",
@@ -1071,7 +1082,7 @@ describe("the v5 Overview", () => {
   });
 
   // Guards: the preview losing the oldest, listing everyone, or See all opening anything but the sheet.
-  it("previews the three oldest waiting and opens the sheet from See all", async () => {
+  it("previews the three oldest waiting, opening one person or everyone", async () => {
     const user = userEvent.setup();
     setup({
       overviews: { all: sorted },
@@ -1087,6 +1098,12 @@ describe("the v5 Overview", () => {
         .getAllByRole("listitem")
         .map((row) => row.textContent?.match(/s\d\.example/u)?.[0]),
     ).toEqual(["s1.example", "s2.example", "s3.example"]);
+    await user.click(preview().getByRole("button", { name: "Details: s2.example" }));
+    const person = await screen.findByRole("dialog", { name: "s2.example" });
+    await user.click(within(person).getByRole("button", { name: "Waiting on you" }));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Details: s2.example");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(preview().getByRole("button", { name: "See all 7" }));
     expect(await screen.findByRole("dialog", { name: "Waiting on you" })).toBeTruthy();
   });

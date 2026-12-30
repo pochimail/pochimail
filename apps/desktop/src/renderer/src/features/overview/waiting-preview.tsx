@@ -5,7 +5,8 @@ import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useWaitingSenders } from "./use-waiting-senders.ts";
-import { SenderRow } from "./waiting-sheet.tsx";
+import { senderId } from "./waiting-pages.ts";
+import { type OpenedSender, SenderRow } from "./waiting-sheet.tsx";
 
 const SHOWN = 3;
 
@@ -21,9 +22,11 @@ function NobodyWaiting() {
 export function WaitingPreview({
   count,
   onSeeAll,
+  onOpen,
 }: {
   readonly count: number;
   readonly onSeeAll: () => void;
+  readonly onOpen: (opened: OpenedSender) => void;
 }) {
   const t = useT();
   const { list: accounts, accountIds } = useSelectedAccounts();
@@ -50,11 +53,12 @@ export function WaitingPreview({
               <ul className="m-0 flex list-none flex-col divide-y p-0">
                 {rows.slice(0, SHOWN).map((row) => (
                   <SenderRow
-                    key={`${row.accountId}|${row.senderKey}`}
+                    key={senderId(row)}
                     row={row}
                     account={accounts.find((account) => account.id === row.accountId)}
                     showAccount={accountIds.length > 1}
                     now={Date.parse(asOf)}
+                    onOpen={() => onOpen({ row, now: Date.parse(asOf) })}
                   />
                 ))}
               </ul>

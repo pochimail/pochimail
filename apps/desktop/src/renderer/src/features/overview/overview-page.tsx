@@ -22,7 +22,7 @@ import { type AttentionFilter, type PlanItem, planItems } from "./plan-view.ts";
 import { useSenderQuestion } from "./sender-question.tsx";
 import { useContentPending } from "./use-overview-queries.ts";
 import { useToday } from "./use-today.ts";
-import { WaitingSheet } from "./waiting-sheet.tsx";
+import { type OpenedSender, WaitingSheet } from "./waiting-sheet.tsx";
 
 export function OverviewPage() {
   const t = useT();
@@ -53,7 +53,8 @@ export function OverviewPage() {
   const now = useNow();
   const question = useSenderQuestion(account);
   const followed = useFollowedSenders(account);
-  const [sheet, setSheet] = useState<AttentionFilter | null>(null);
+  const [sheet, setSheet] = useState((): AttentionFilter | null => null);
+  const [person, setPerson] = useState((): OpenedSender | null => null);
   const lost = list.find((item) => signedOut.includes(item.id));
   const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
   const masthead =
@@ -85,6 +86,10 @@ export function OverviewPage() {
   const loading = view === "loading" || (view === "content" && (today === undefined || pending));
   const sheetItem =
     overview.data && planItems(overview.data, moves).find((item) => item.id === sheet);
+  const closeSheet = () => {
+    setSheet(null);
+    setPerson(null);
+  };
 
   return (
     <Still when={masthead?.kind === "paused"}>
@@ -110,13 +115,19 @@ export function OverviewPage() {
               alongside={alongside}
               onOpen={open}
               onOpenSheet={setSheet}
+              onOpenPerson={(opened) => {
+                setSheet("waiting");
+                setPerson(opened);
+              }}
             />
           )}
         </PageBody>
         <WaitingSheet
           filter={sheet}
+          person={person}
+          onPerson={setPerson}
           description={sheetItem && rowCopy(sheetItem, t).sentence}
-          onClose={() => setSheet(null)}
+          onClose={closeSheet}
         />
       </main>
     </Still>

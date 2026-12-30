@@ -4,12 +4,12 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
+import { DocumentSheet } from "./document-sheet.tsx";
 import { dayOf, monthOfYear } from "./documents-copy.ts";
-import { byMonth, type DocumentRow } from "./documents-view.ts";
-import { type Opening, useOpenDocument } from "./use-open-document.ts";
+import { byMonth, type DocumentRow, type KindRow } from "./documents-view.ts";
 
 const COLUMNS =
   "grid min-h-12 grid-cols-[minmax(0,1fr)_4.5rem_7rem_7.5rem_1rem] items-center gap-x-3 border-b px-2 py-2";
@@ -36,14 +36,14 @@ export function RowsLoading() {
 function Row({
   file,
   sender,
-  opening,
+  onOpen,
   saving,
   blocked,
   onSave,
 }: {
   readonly file: DocumentRow;
   readonly sender: string;
-  readonly opening: Opening | null;
+  readonly onOpen: () => void;
   readonly saving: boolean;
   readonly blocked: boolean;
   readonly onSave: () => void;
@@ -52,26 +52,19 @@ function Row({
   const locale = useLocale();
   const dateId = useId();
   const statusId = useId();
-  const name = (
-    <span className="block truncate text-body font-medium" title={sender}>
-      {sender}
-    </span>
-  );
   return (
-    <li className={cn(COLUMNS, "relative", opening !== null && "hover:bg-accent")}>
-      {opening === null ? (
-        name
-      ) : (
-        <button
-          type="button"
-          aria-label={t(`documents.row.open.${opening.target}`, { sender })}
-          aria-describedby={`${dateId} ${statusId}`}
-          onClick={opening.open}
-          className={cn("min-w-0 text-left", ROW_ACTION)}
-        >
-          {name}
-        </button>
-      )}
+    <li className={cn(COLUMNS, "relative hover:bg-accent")}>
+      <button
+        type="button"
+        aria-label={t("documents.row.open", { sender })}
+        aria-describedby={`${dateId} ${statusId}`}
+        onClick={onOpen}
+        className={cn("min-w-0 text-left", ROW_ACTION)}
+      >
+        <span className="block truncate text-body font-medium" title={sender}>
+          {sender}
+        </span>
+      </button>
       <time id={dateId} dateTime={file.receivedAt} className="text-ui text-muted-foreground">
         {dayOf(locale, file.receivedAt)}
       </time>
@@ -92,9 +85,7 @@ function Row({
           </Button>
         )}
       </span>
-      {opening !== null && (
-        <Icon name={opening.target === "folder" ? "folder" : "ext"} className="size-4 text-ink-2" />
-      )}
+      <Icon name="chev" className="size-4 text-ink-2" />
     </li>
   );
 }
@@ -104,15 +95,20 @@ export function DocumentRows({
   savingId,
   blocked,
   onSave,
+  destination,
+  problemOf,
 }: {
   readonly files: readonly DocumentRow[];
+  readonly destination: KindRow["destination"];
+  readonly problemOf: (file: DocumentRow) => string | undefined;
   readonly savingId: string | undefined;
   readonly blocked: boolean;
   readonly onSave: (file: DocumentRow) => void;
 }) {
   const t = useT();
   const locale = useLocale();
-  const openingOf = useOpenDocument();
+  const [openedKey, setOpenedKey] = useState((): string | null => null);
+  const opened = files.find((file) => keyOf(file) === openedKey);
   const names = useSenderNames(
     files.flatMap((file) => {
       const messageId = parseDocumentId(file.id)?.messageId;
@@ -124,7 +120,7 @@ export function DocumentRows({
     names.nameOf(file.accountId, parseDocumentId(file.id)?.messageId ?? "") ??
     file.domain ??
     unknown;
-  return byMonth(files).map(({ month, rows }) => (
+  const months = byMonth(files).map(({ month, rows }) => (
     <section key={month} aria-labelledby={`month-${month}`} className="flex min-w-0 flex-col gap-2">
       <SectionTitle id={`month-${month}`} className="m-0 first-letter:uppercase">
         {monthOfYear(locale, month)}
@@ -135,7 +131,7 @@ export function DocumentRows({
             key={keyOf(file)}
             file={file}
             sender={senderOf(file)}
-            opening={openingOf(file)}
+            onOpen={() => setOpenedKey(keyOf(file))}
             saving={savingId === file.id}
             blocked={blocked}
             onSave={() => onSave(file)}
@@ -144,4 +140,23 @@ export function DocumentRows({
       </ul>
     </section>
   ));
+  return (
+    <>
+      {months}
+      {opened !== undefined && (
+        <DocumentSheet
+          file={opened}
+          sender={senderOf(opened)}
+          destination={destination}
+          save={{
+            saving: savingId === opened.id,
+            blocked,
+            problem: problemOf(opened),
+            onSave: () => onSave(opened),
+          }}
+          onClose={() => setOpenedKey(null)}
+        />
+      )}
+    </>
+  );
 }

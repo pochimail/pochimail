@@ -113,6 +113,7 @@ function Page({
               list={LIST}
               savingId={undefined}
               blocked={false}
+              problemOf={() => undefined}
               onShow={noop}
               onSave={noop}
               onChangeFolder={noop}
