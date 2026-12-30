@@ -2,10 +2,12 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { AiUnavailable } from "@pochimail/classification/errors";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { attachmentSourceContract } from "@pochimail/documents/testing/attachment-source-contract";
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import { ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
+import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import { mailProviderContract } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -15,6 +17,26 @@ import { createGraphHarness } from "./graph-harness.ts";
 mailProviderContract(() => {
   const { provider, deliver } = createGraphHarness({ pageSize: 2 });
   return { provider, deliver };
+});
+
+// Guards: a Graph attachment that cannot be listed or saved the way the documents use cases expect.
+attachmentSourceContract(() => {
+  const { provider, server } = createGraphHarness();
+  const known = new Set<string>();
+  return {
+    account: ACCOUNT_1,
+    source: {
+      list: (_account, ids, signal) => provider.listAttachments(ids, signal),
+      download: (_account, messageId, partId, signal) =>
+        provider.downloadAttachment(messageId, partId, signal),
+    },
+    attach: (messageId, file) => {
+      if (!known.has(messageId))
+        server.add({ ...makeIncomingMessage(known.size + 1), id: messageId });
+      known.add(messageId);
+      server.attach(messageId, file);
+    },
+  };
 });
 
 // Guards: a Graph account connecting, syncing or failing differently from what the use cases expect.

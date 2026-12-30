@@ -76,20 +76,19 @@ function answer({ status, body }: HttpResponse): Result<GraphReply, MailProvider
 export class GraphClient {
   constructor(private readonly deps: GraphClientDeps) {}
 
-  /** One reply per message, in the order of the ids. */
-  async messages(
+  /** One reply per message, in the order of the ids; `rest` follows the message's own URL. */
+  async perMessage(
     ids: readonly string[],
-    fields: string,
+    rest: string,
     signal: CancelSignal,
   ): Promise<Result<GraphReply, MailProviderError>[]> {
     const out: Result<GraphReply, MailProviderError>[] = [];
     for (let i = 0; i < ids.length; i += AT_ONCE) {
-      const chunk = ids.slice(i, i + AT_ONCE).map((id) =>
-        this.get({
-          url: `${GRAPH_BASE}/messages/${encodeURIComponent(id)}?$select=${fields}`,
-          signal,
-        }),
-      );
+      const chunk = ids
+        .slice(i, i + AT_ONCE)
+        .map((id) =>
+          this.get({ url: `${GRAPH_BASE}/messages/${encodeURIComponent(id)}${rest}`, signal }),
+        );
       out.push(...(await Promise.all(chunk)));
     }
     return out;

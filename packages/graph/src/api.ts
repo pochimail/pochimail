@@ -48,6 +48,23 @@ export type GraphMessage = z.infer<typeof messageSchema>;
 
 export const senderSchema = messageSchema.pick({ id: true, from: true });
 
+const attachmentSchema = z.object({
+  "@odata.type": z.string(),
+  id: z.string(),
+  name: z.string().nullish(),
+  contentType: z.string().nullish(),
+  size: z.number().int().nonnegative(),
+  isInline: z.boolean().default(false),
+});
+export type GraphAttachment = z.infer<typeof attachmentSchema>;
+
+export const attachmentListSchema = z.object({
+  value: z.array(attachmentSchema),
+  "@odata.nextLink": z.string().optional(),
+});
+
+export const attachmentContentSchema = z.object({ contentBytes: z.string() });
+
 export const bodySchema = z.object({ body: z.object({ content: z.string() }) });
 
 export const errorSchema = z.object({ error: z.object({ code: z.string() }) });

@@ -10,7 +10,12 @@ export interface Identity {
   readonly accountId: AccountId;
 }
 
-export function toIncoming(message: GraphMessage, identity: Identity): IncomingMessage | null {
+/** `files` is how many attached files the message has. */
+export function toIncoming(
+  message: GraphMessage,
+  identity: Identity,
+  files = 0,
+): IncomingMessage | null {
   const id = MessageId(message.id);
   const threadId = ThreadId(message.conversationId);
   const from = message.from?.emailAddress?.address?.toLowerCase();
@@ -40,8 +45,7 @@ export function toIncoming(message: GraphMessage, identity: Identity): IncomingM
         listUnsubscribePost: header("list-unsubscribe-post"),
       }),
     opened: message.isRead,
-    // Inline pictures are not attachments to Graph; how many files there are is not read yet.
-    ...(message.hasAttachments === false ? { savedCount: 0 } : {}),
+    ...(message.hasAttachments === undefined ? {} : { savedCount: files }),
     topicIds: [],
   });
   return parsed.success ? parsed.data : null;
