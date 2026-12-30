@@ -1,9 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Monogram } from "@pochimail/ui/components/monogram";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
-import { useFollowedSenders } from "#renderer/lib/use-followed-senders.ts";
+import { StopSenderDialog } from "#renderer/lib/stop-sender-dialog.tsx";
+import { type FollowedSender, useFollowedSenders } from "#renderer/lib/use-followed-senders.ts";
 
 const REASONS = {
   stillWrites: "activity.senders.stillWrites",
@@ -15,6 +16,7 @@ export function FollowedSenders({ account }: { readonly account: string | undefi
   const t = useT();
   const { senders, busy, stop } = useFollowedSenders(account);
   const heading = useRef(null as HTMLHeadingElement | null);
+  const [confirming, setConfirming] = useState((): FollowedSender | undefined => undefined);
   if (senders.length === 0) return null;
   return (
     <section aria-labelledby="followed-title" className="flex flex-col gap-2">
@@ -42,13 +44,23 @@ export function FollowedSenders({ account }: { readonly account: string | undefi
               size="sm"
               disabled={busy}
               aria-label={t("activity.senders.stopLabel", { sender: sender.domain })}
-              onClick={() => stop(sender, { onSuccess: () => heading.current?.focus() })}
+              onClick={() => setConfirming(sender)}
             >
               {t("activity.senders.stop")}
             </Button>
           </li>
         ))}
       </ul>
+      {confirming !== undefined && (
+        <StopSenderDialog
+          sender={confirming.domain}
+          onCancel={() => setConfirming(undefined)}
+          onConfirm={() => {
+            setConfirming(undefined);
+            stop(confirming, { onSuccess: () => heading.current?.focus() });
+          }}
+        />
+      )}
     </section>
   );
 }

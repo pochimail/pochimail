@@ -1,9 +1,12 @@
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { Button } from "@pochimail/ui/components/button";
+import { DialogDescription } from "@pochimail/ui/components/dialog";
 import { MastheadActs, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys, queryRoots } from "#renderer/lib/query/keys.ts";
 import { scopeInput } from "#renderer/lib/query/overview-queries.ts";
@@ -187,6 +190,8 @@ export function SenderQuestion({
   const { domain: sender, emails: count, canUnsubscribe } = question;
   const offline = state.offline ? t("overview.ask.offline") : undefined;
   const problem = state.failed ? t("overview.ask.error") : offline;
+  // Held by sender: the dialog never carries over to the next question.
+  const [confirming, setConfirming] = useState<string>();
 
   if (answer !== undefined) {
     const { batchId, emails, status } = answer;
@@ -226,15 +231,32 @@ export function SenderQuestion({
           : t("overview.ask.archive.title", { sender })}
       </MastheadSay>
       <MastheadActs>
-        <Button disabled={busy} onClick={state.press}>
+        <Button
+          disabled={busy}
+          onClick={canUnsubscribe ? () => setConfirming(question.senderHash) : state.press}
+        >
           {canUnsubscribe
-            ? t("overview.ask.unsubscribe.action", { count })
+            ? `${t("overview.ask.unsubscribe.action", { count })}…`
             : t("overview.ask.archive.action", { count })}
         </Button>
         <Button variant="ghost" disabled={busy} onClick={state.keep}>
           {t("overview.ask.keep")}
         </Button>
       </MastheadActs>
+      {canUnsubscribe && confirming === question.senderHash && (
+        <ConfirmDialog
+          title={t("overview.ask.unsubscribe.title", { sender })}
+          cancel={t("review.confirm.cancel")}
+          confirm={t("overview.ask.unsubscribe.action", { count })}
+          onCancel={() => setConfirming(undefined)}
+          onConfirm={() => {
+            setConfirming(undefined);
+            state.press();
+          }}
+        >
+          <DialogDescription>{t("overview.ask.unsubscribe.detail", { count })}</DialogDescription>
+        </ConfirmDialog>
+      )}
     </>
   );
 }

@@ -81,7 +81,7 @@ const setup = (
 const accountsSection = async () => within(await screen.findByRole("region", { name: "Accounts" }));
 const confirmRemoval = async (address: string) => {
   const section = await accountsSection();
-  await userEvent.click(await section.findByRole("button", { name: `Remove: ${address}` }));
+  await userEvent.click(await section.findByRole("button", { name: `Remove…: ${address}` }));
   return within(await screen.findByRole("dialog", { name: `Remove ${address}?` }));
 };
 
@@ -186,7 +186,7 @@ describe("Settings › Accounts", () => {
     const names = within(row as HTMLElement)
       .getAllByRole("button")
       .map((button) => button.getAttribute("aria-label"));
-    expect(names).toEqual(["Reconnect: bob@example.test", "Remove: bob@example.test"]);
+    expect(names).toEqual(["Reconnect: bob@example.test", "Remove…: bob@example.test"]);
   });
 
   it("a failed account list says so with Try again, which loads the rows (guards a blank Accounts section)", async () => {

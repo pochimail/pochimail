@@ -139,7 +139,11 @@ test("clean up with every move done", async () => {
     while (!(await done.isVisible())) {
       await review.first().click();
       const plan = page.getByRole("region", { name: copy("section.plan.label") });
-      await plan.getByRole("button").last().click();
+      const act = plan.getByRole("button").last();
+      // An unsubscribe asks first: its opener ends in "…".
+      const asks = (await act.textContent())?.endsWith("…") === true;
+      await act.click();
+      if (asks) await page.getByRole("dialog").getByRole("button").last().click();
       await expect(page.getByText(/^Done: /u)).toBeVisible();
       await running.open("/cleanup");
       await expect(review.first().or(done)).toBeVisible();

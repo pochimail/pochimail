@@ -1124,15 +1124,21 @@ describe("Pochi's question", () => {
   };
 
   const said = () => voice().getByRole("status").textContent;
+  const confirmAnswer = async (user: ReturnType<typeof userEvent.setup>) => {
+    const dialog = await screen.findByRole("dialog", { name: "Unsubscribe from sunday.example?" });
+    await user.click(within(dialog).getByRole("button", { name: "Unsubscribe and archive 25" }));
+  };
 
   it("asks, acts only on the press, then says what it did and undoes the archive", async () => {
     const state = setup({ overviews: { all: sorted }, question });
     const user = userEvent.setup();
-    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25" });
+    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25…" });
     expect(voice().getByText("Unsubscribe from sunday.example?")).toBeDefined();
     expect(state.pressed).toEqual([]);
 
     await user.click(press);
+    expect(state.pressed).toEqual([]);
+    await confirmAnswer(user);
 
     await waitFor(() =>
       expect(said()).toBe("Unsubscribed from sunday.example. 25 emails archived."),
@@ -1152,10 +1158,11 @@ describe("Pochi's question", () => {
     setup({ overviews: { all: sorted }, question, offline: true });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Unsubscribe and archive 25" }));
+    await user.click(await screen.findByRole("button", { name: "Unsubscribe and archive 25…" }));
+    await confirmAnswer(user);
 
     await waitFor(() => expect(said()).toBe("You’re offline, so nothing changed."));
-    expect(voice().getByRole("button", { name: "Unsubscribe and archive 25" })).toBeDefined();
+    expect(voice().getByRole("button", { name: "Unsubscribe and archive 25…" })).toBeDefined();
   });
 
   it("offers archiving only without a way to unsubscribe, and Keep moves nothing", async () => {
@@ -1183,11 +1190,14 @@ describe("Pochi's question", () => {
     };
     const state = setup({ overviews: { all: sorted }, question, followed: [late] });
     const user = userEvent.setup();
-    const stop = await screen.findByRole("button", { name: "Stop archiving" });
+    const stop = await screen.findByRole("button", { name: "Stop archiving…" });
     expect(voice().getByText("weekly.example still writes")).toBeDefined();
     expect(screen.queryByText("Unsubscribe from sunday.example?")).toBeNull();
 
     await user.click(stop);
+    expect(state.stoppedSenders).toEqual([]);
+    const dialog = await screen.findByRole("dialog", { name: "Stop archiving weekly.example?" });
+    await user.click(within(dialog).getByRole("button", { name: "Stop archiving" }));
 
     expect(await screen.findByText("Unsubscribe from sunday.example?")).toBeDefined();
     expect(
