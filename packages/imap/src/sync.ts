@@ -14,6 +14,8 @@ export interface ImapSyncOptions {
 
 const DEFAULT_PAGE_SIZE = 500;
 const SEARCH_PAGE_SIZE = 200;
+// Some servers limit the length of a command or how deep an OR nests.
+const TERMS_PER_SEARCH = 10;
 
 /** The UIDs that appeared or changed since `since`, or every UID on a first walk. */
 async function changedUids(
@@ -60,6 +62,23 @@ async function read(
   return messages;
 }
 
+async function matchingUids(
+  connection: ImapConnection,
+  terms: readonly string[],
+): Promise<number[] | false> {
+  const found = new Set<number>();
+  for (let start = 0; start < terms.length; start += TERMS_PER_SEARCH) {
+    const chunk = terms.slice(start, start + TERMS_PER_SEARCH);
+    const uids = await connection.search(
+      { or: chunk.map((subject) => ({ subject })) },
+      { uid: true },
+    );
+    if (!uids) return false;
+    for (const uid of uids) found.add(uid);
+  }
+  return [...found];
+}
+
 /** One page of the INBOX mail whose subject holds a word, newest first; `below` is the last UID read. */
 export async function searchPage(
   connection: ImapConnection,
@@ -70,10 +89,7 @@ export async function searchPage(
 ): Promise<Result<SubjectMatches, MailProviderError>> {
   const inbox = await connection.mailboxOpen("INBOX", { readOnly: true });
   if (inbox.exists === 0) return ok({ messages: [], next: null });
-  const found = await connection.search(
-    { or: terms.map((subject) => ({ subject })) },
-    { uid: true },
-  );
+  const found = await matchingUids(connection, terms);
   if (!found) return err(new ProviderFailed("The mail server refused the search"));
   const limit = below === null ? Number.POSITIVE_INFINITY : Number(below);
   const left = found.filter((uid) => uid < limit).sort((a, b) => a - b);

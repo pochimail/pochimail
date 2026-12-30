@@ -61,12 +61,16 @@ function parsed(body: string): unknown {
   }
 }
 
+/** Graph will never accept this request, so asking again is no use. */
+export class BadRequest extends ProviderFailed {}
+
 function answer({ status, body }: HttpResponse): Result<GraphReply, MailProviderError> {
   if (status >= 200 && status < 300) return ok({ status, json: parsed(body) });
   const code = errorSchema.safeParse(parsed(body)).data?.error.code.toLowerCase();
   if (status === 410 || code === EXPIRED_STATE) return ok({ status: 410, json: null });
   if (status === 401 || status === 404) return ok({ status, json: null });
-  return err(new ProviderFailed(`Graph answered ${status}`));
+  const message = `Graph answered ${status}`;
+  return err(status === 400 ? new BadRequest(message) : new ProviderFailed(message));
 }
 
 export class GraphClient {

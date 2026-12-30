@@ -6,7 +6,7 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { z } from "zod";
 import { deltaSchema, GRAPH_BASE, messageSchema, searchSchema } from "./api.ts";
-import type { GraphClient } from "./client.ts";
+import { BadRequest, type GraphClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GraphPosition, linkSchema } from "./cursor.ts";
 import { syncedFolders } from "./folders.ts";
 import { type Identity, toIncoming } from "./mapping.ts";
@@ -23,10 +23,44 @@ export interface GraphSyncOptions {
 type Step = AsyncResult<SyncBatch, MailProviderError>;
 
 const SEARCH_PAGE_SIZE = 40;
+// Graph returns no more than this for one search, newest first.
+const SEARCH_CAP = 1000;
 const searchPageSchema = z.object({
   term: z.number().int().nonnegative(),
   link: linkSchema.nullable(),
+  before: z.iso.date().nullable().default(null),
+  found: z.number().int().nonnegative().default(0),
 });
+type SearchPosition = z.infer<typeof searchPageSchema>;
+
+const nextTerm = ({ term }: Pick<SearchPosition, "term">): SearchPosition => ({
+  term: term + 1,
+  link: null,
+  before: null,
+  found: 0,
+});
+
+/** On through the results; past the cap, the same word again from the oldest day reached. */
+function nextSearch(
+  at: SearchPosition,
+  link: string | null,
+  returned: number,
+  messages: readonly IncomingMessage[],
+): SearchPosition {
+  const found = at.found + returned;
+  if (link !== null) return { ...at, link, found };
+  const oldest = messages
+    .map((m) => m.receivedAt)
+    .sort()[0]
+    ?.slice(0, 10);
+  if (found < SEARCH_CAP || oldest === undefined || oldest === at.before) return nextTerm(at);
+  return { term: at.term, link: null, before: oldest, found: 0 };
+}
+
+function searchUrl(term: string, before: string | null): string {
+  const query = before === null ? `subject:${term}` : `subject:${term} AND received<=${before}`;
+  return `${GRAPH_BASE}/messages?$search=${encodeURIComponent(`"${query}"`)}&$select=id&$top=${SEARCH_PAGE_SIZE}`;
+}
 
 function parsedJson(text: string | null): unknown {
   try {
@@ -58,22 +92,26 @@ export class GraphSync {
     return this.startRound(stored?.links ?? {}, false, signal);
   }
 
-  /** One word per search: Graph stops a search at 1,000 results. */
+  /** One word per search, so each word gets the whole result cap. */
   async search(
     terms: readonly string[],
     page: string | null,
     signal: CancelSignal,
   ): AsyncResult<SubjectMatches, MailProviderError> {
-    const at = searchPageSchema.safeParse(parsedJson(page)).data ?? { term: 0, link: null };
+    const at = searchPageSchema.safeParse(parsedJson(page)).data ?? nextTerm({ term: -1 });
     const term = terms[at.term];
     if (term === undefined) return ok({ messages: [], next: null });
-    const reply = await this.client.get({
-      url:
-        at.link ??
-        `${GRAPH_BASE}/messages?$search=${encodeURIComponent(`"subject:${term}"`)}&$select=id&$top=${SEARCH_PAGE_SIZE}`,
-      signal,
+    const matches = (messages: IncomingMessage[], next: SearchPosition): SubjectMatches => ({
+      messages,
+      next: next.term < terms.length ? JSON.stringify(next) : null,
     });
-    if (!reply.ok) return reply;
+    const reply = await this.client.get({ url: at.link ?? searchUrl(term, at.before), signal });
+    if (!reply.ok) {
+      // A server that refuses the dated query must not stop the words after this one.
+      if (at.before !== null && reply.error instanceof BadRequest)
+        return ok(matches([], nextTerm(at)));
+      return reply;
+    }
     const parsed = searchSchema.safeParse(reply.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Graph search"));
     const link = linkSchema.safeParse(parsed.data["@odata.nextLink"]).data ?? null;
@@ -82,11 +120,8 @@ export class GraphSync {
       signal,
     );
     if (!messages.ok) return messages;
-    const next = link === null ? { term: at.term + 1, link } : { term: at.term, link };
-    return ok({
-      messages: messages.value,
-      next: next.term < terms.length ? JSON.stringify(next) : null,
-    });
+    const next = nextSearch(at, link, parsed.data.value.length, messages.value);
+    return ok(matches(messages.value, next));
   }
 
   private async startRound(
