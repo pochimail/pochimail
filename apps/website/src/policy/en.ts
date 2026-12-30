@@ -102,7 +102,7 @@ export const policyEn: Policy = [
       { p: "Pochimail keeps what it found and what it did, not your mail:" },
       {
         ul: [
-          "**Stored:** the address of each account you connect, message and thread ids (the provider’s, or for IMAP a hash computed from each message), the category and the reason for it, signal types and dates, sizes, the labels Pochimail set, a keyed hash of each sender (not the address), the domain of each sender (such as example.com) and whether it writes from an account address, the type, size and kind of attachments in Gmail, the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
+          "**Stored:** the address of each account you connect, message and thread ids (the provider’s, or for IMAP a hash computed from each message), the category and the reason for it, signal types and dates, sizes, the labels Pochimail set, a keyed hash of each sender (not the address), the domain of each sender (such as example.com) and whether it writes from an account address, the type, size and kind of attachments, the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
           "**Never stored:** subjects, snippets, message text, names and addresses in clear text, attachment names, unsubscribe links.",
         ],
       },
@@ -110,7 +110,7 @@ export const policyEn: Policy = [
         p: "Pochimail reads email subjects on your computer to recognise account emails: a new account, an address to verify, a password reset, a new sign-in, an order, a plan that started, a closed account. It keeps only that kind, never the subject. For mail that was there before, it asks your mail provider for the messages whose subject holds such words, a few at a time after each sync, until that older mail is covered.",
       },
       {
-        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. If you ask Pochimail to save an attachment from Gmail, it is written to a folder you choose, on your computer.",
+        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. If you ask Pochimail to save an attachment, it is written to a folder you choose, on your computer.",
       },
       {
         p: "The local database is encrypted. Its key is protected by your operating system (see below for Linux without a password manager).",
