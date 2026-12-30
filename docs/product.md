@@ -42,7 +42,7 @@ Pochimail is a free desktop app that tidies your email on your own computer: it 
 8. Offer only what works today.
 
 ## Flow
-Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Services (who wrote to you, by group; move, pin, status), Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
+Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Connections (accounts, subscriptions and orders found in your email), Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
 
 ## Scope
 - **v1**: macOS, Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.

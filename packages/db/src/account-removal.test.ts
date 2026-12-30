@@ -50,25 +50,24 @@ describe("account removal", () => {
 });
 
 describe("account removal: events, jobs, log and schema coverage", () => {
-  it("removes that account's service choices only (guards a removed account's services staying stored)", async () => {
+  it("removes that account's dismissals and old service choices only (guards a removed account's companies staying stored)", async () => {
     const h = harness();
     const other = "acc-2" as AccountId;
-    for (const accountId of [ACCOUNT_1, other])
+    for (const accountId of [ACCOUNT_1, other]) {
       unwrap(
         await h.uow.run((tx) =>
-          tx.repositories.serviceChoices.save(WS_A, {
-            accountId,
-            domain: "bank.example",
-            level: "money",
-            pinned: true,
-            status: "close",
-          }),
+          tx.repositories.connectionDismissals.add(WS_A, { accountId, domain: "bank.example" }),
         ),
       );
+      h.storage.writer
+        .prepare("INSERT INTO service_choice VALUES (?, ?, 'bank.example', 'money', 1, 'close')")
+        .run(WS_A, accountId);
+    }
     await h.uow.run((tx) => tx.repositories.accounts.remove(WS_A, ACCOUNT_1));
-    expect(h.storage.reader.prepare("SELECT account_id FROM service_choice").all()).toEqual([
-      { account_id: other },
-    ]);
+    for (const table of ["connection_dismissal", "service_choice"])
+      expect(h.storage.reader.prepare(`SELECT account_id FROM ${table}`).all()).toEqual([
+        { account_id: other },
+      ]);
   });
 
   it("purges the removed account's pending jobs and outbox rows and keeps the other account's (guards a removed account being synced again)", async () => {
@@ -143,6 +142,7 @@ describe("account removal: events, jobs, log and schema coverage", () => {
       "action_log",
       "attachment",
       "attachment_scan",
+      "connection_dismissal",
       "cursor",
       "derived",
       "digest_state",

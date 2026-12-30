@@ -1,6 +1,5 @@
-import { SERVICE_LEVELS, type ServiceLevel } from "@pochimail/cleanup/policies/service-level";
-import { SERVICE_FILTERS, type ServiceFilter } from "@pochimail/cleanup/use-cases/list-services";
 import { DOCUMENT_KINDS, type DocumentKind } from "@pochimail/documents/model/document-kind";
+import { CONNECTION_KINDS, type ConnectionKind } from "@pochimail/mailbox/policies/connections";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import {
   createMemoryHistory,
@@ -18,11 +17,10 @@ import { ActivityPage } from "./features/activity/activity-page.tsx";
 import { CleanupPage } from "./features/cleanup/cleanup-page.tsx";
 import { SectionPage } from "./features/cleanup-section/section-page.tsx";
 import { ConnectPage } from "./features/connect/connect-page.tsx";
+import { ConnectionsPage } from "./features/connections/connections-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
 import { OnboardingLayout } from "./features/onboarding/onboarding-layout.tsx";
 import { OverviewPage } from "./features/overview/overview-page.tsx";
-import { ServiceListPage } from "./features/services/service-list-page.tsx";
-import { ServicesPage } from "./features/services/services-page.tsx";
 import { AppearanceControls } from "./features/settings/appearance-controls.tsx";
 import { SettingsPage } from "./features/settings/settings-page.tsx";
 import { SetupPage } from "./features/setup/setup-page.tsx";
@@ -155,22 +153,18 @@ const documentsRoute = createRoute({
   component: DocumentsPage,
 });
 
-const servicesRoute = createRoute({
+const connectionsRoute = createRoute({
   getParentRoute: () => gateRoute,
-  path: "/services",
+  path: "/connections",
   validateSearch: (
     search: Record<string, unknown>,
-  ): { level?: ServiceLevel | undefined; status?: ServiceFilter | undefined } => ({
-    level: SERVICE_LEVELS.find((level) => level === search.level),
-    status: SERVICE_FILTERS.find((filter) => filter !== "all" && filter === search.status),
+  ): { tab?: ConnectionKind | undefined; closed?: true | undefined } => ({
+    tab: CONNECTION_KINDS.find((kind) => kind !== "accounts" && kind === search.tab),
+    closed: search.closed === true ? true : undefined,
   }),
-  component: function ServicesRoute() {
-    const { level, status = "all" } = servicesRoute.useSearch();
-    return level === undefined ? (
-      <ServicesPage />
-    ) : (
-      <ServiceListPage key={level} level={level} show={status} />
-    );
+  component: function ConnectionsRoute() {
+    const { tab = "accounts", closed = false } = connectionsRoute.useSearch();
+    return <ConnectionsPage kind={tab} closed={closed} />;
   },
 });
 
@@ -226,7 +220,7 @@ const routeTree = rootRoute.addChildren([
       typeRoute,
       topicRoute,
       documentsRoute,
-      servicesRoute,
+      connectionsRoute,
       activityRoute,
     ]),
     settingsRoute,

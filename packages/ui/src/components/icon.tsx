@@ -150,6 +150,14 @@ const GLYPHS = {
       </>
     ),
   },
+  link: {
+    lines: (
+      <>
+        <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+        <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+      </>
+    ),
+  },
   play: { lines: <path d="M7 5l12 7-12 7z" />, size: 14, filled: true },
   plus: { lines: <path d="M12 5v14M5 12h14" />, size: 16, stroke: 2 },
   promo: {
@@ -170,15 +178,6 @@ const GLYPHS = {
     ),
     size: 16,
     stroke: 2,
-  },
-  services: {
-    lines: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13" />
-      </>
-    ),
-    plane: "M9 12a3 3 0 0 0 6 0z",
   },
   settings: {
     lines: (

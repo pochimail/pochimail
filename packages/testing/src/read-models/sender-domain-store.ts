@@ -1,8 +1,8 @@
-import { createInMemoryServiceReads } from "@pochimail/cleanup/testing/in-memory-service-reads";
 import { ok } from "@pochimail/kernel/result";
 import type { Message } from "@pochimail/mailbox/model/message";
 import { isAccountMail } from "@pochimail/mailbox/policies/account-mail";
 import { registrableDomain } from "@pochimail/mailbox/policies/registrable-domain";
+import { createInMemoryConnectionReads } from "@pochimail/mailbox/testing/in-memory-connections";
 import type { Data } from "../in-memory-store-data.ts";
 import { key } from "../in-memory-store-data.ts";
 import type { ReadRepositories, WriteRepositories } from "../uow-types.ts";
@@ -27,24 +27,23 @@ export const senderDomainReads = (data: () => Data): ReadRepositories["senderDom
     ),
 });
 
-// Attachments live in the documents' own in-memory catalog, so these carry no document kinds.
-export const senderDomainServices = (data: () => Data): ReadRepositories["services"] => ({
-  services: (ws, accountIds, q) =>
-    createInMemoryServiceReads(
-      [...data().messages.values()].flatMap((m) => {
-        const known = data().senderDomains.get(key(m.workspaceId, m.accountId, m.senderHash));
-        if (known === undefined) return [];
-        return [
-          {
-            ...m,
-            domain: known.domain,
-            accountMail: known.accountMail === true,
-            confidence: data().derived.get(key(m.workspaceId, m.id))?.confidence,
-          },
-        ];
-      }),
-    ).services(ws, accountIds, q),
-});
+export const senderDomainConnections = (data: () => Data): ReadRepositories["connections"] =>
+  createInMemoryConnectionReads(() =>
+    [...data().messages.values()].flatMap((m) => {
+      const known = data().senderDomains.get(key(m.workspaceId, m.accountId, m.senderHash));
+      if (known === undefined) return [];
+      return [
+        {
+          workspaceId: m.workspaceId,
+          accountId: m.accountId,
+          messageId: m.id,
+          domain: known.domain,
+          kind: m.accountEvent,
+          receivedAt: m.receivedAt,
+        },
+      ];
+    }),
+  );
 
 export const senderDomainWrites = (
   data: () => Data,

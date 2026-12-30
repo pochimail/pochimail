@@ -30,7 +30,7 @@ import { ScanFooter } from "./scan-footer.tsx";
 import { ScanNotice } from "./scan-notice.tsx";
 import { WhatsNewToast } from "./whats-new-toast.tsx";
 
-type NavTarget = "/overview" | "/services" | "/activity" | "/settings";
+type NavTarget = "/overview" | "/connections" | "/activity" | "/settings";
 
 function NavItem({
   to,
@@ -55,9 +55,6 @@ function NavItem({
   );
 }
 
-const groupOf = (search: object | undefined) =>
-  search !== undefined && "level" in search ? search.level : undefined;
-
 export function AppFrame() {
   const t = useT();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -71,10 +68,8 @@ export function AppFrame() {
 
   useEffect(
     () =>
-      router.subscribe("onRendered", ({ fromLocation, toLocation, pathChanged }) => {
-        // A services group is its own screen on the same path.
-        const groupChanged = groupOf(fromLocation?.search) !== groupOf(toLocation.search);
-        if ((pathChanged || groupChanged) && screen.current !== null) screen.current.scrollTop = 0;
+      router.subscribe("onRendered", ({ pathChanged }) => {
+        if (pathChanged && screen.current !== null) screen.current.scrollTop = 0;
       }),
     [router],
   );
@@ -102,9 +97,9 @@ export function AppFrame() {
                 <CleanupItem pathname={pathname} fresh={fresh} />
                 <DocumentsItem pathname={pathname} />
                 <NavItem
-                  to="/services"
-                  label={t("services.title")}
-                  icon="services"
+                  to="/connections"
+                  label={t("connections.title")}
+                  icon="link"
                   active={pathname}
                 />
                 <NavItem

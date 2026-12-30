@@ -1,6 +1,8 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
+import { Parcel, Tag, Thread } from "./linked-objects";
 import {
+  Box,
   Bundle,
   Envelope,
   Folder,
@@ -142,6 +144,32 @@ function SettingsScene(props: SceneProps) {
   );
 }
 
+const HOOKS = [334, 378, 422, 466, 500];
+
+function LinkedScene(props: SceneProps) {
+  return (
+    <Scene u="linked" light={<WindowLight x={130} y={0} w={120} h={176} skew={76} />} {...props}>
+      <Box x={316} y={44} w={196} h={16} d={8} base="var(--kraft)" />
+      {HOOKS.map((x) => (
+        <circle key={x} cx={x} cy={61} r={4} fill="var(--metal-shade)" />
+      ))}
+      <Thread d="M334,62 v14 M378,62 v24 M422,62 v10 M466,62 v30 M500,62 v16" />
+      <Key x={334} y={82} s={1.15} r={90} />
+      <Tag x={367} y={96} r={-5} />
+      <Key x={422} y={78} s={1.15} r={90} />
+      <Tag x={455} y={102} r={6} />
+      <Key x={500} y={84} r={90} />
+      <Thread d="M334,136 C320,156 310,160 296,164 M422,132 C402,170 346,182 300,170" />
+      <Envelope x={248} y={146} w={62} h={40} r={-5} />
+      <Parcel x={432} y={186} w={66} />
+      <Far>
+        <Plant x={206} y={184} />
+        <Bundle x={122} y={186} n={3} w={56} />
+      </Far>
+    </Scene>
+  );
+}
+
 const STARS = Array.from({ length: 26 }, (_, i) => ({
   x: 13 + ((i * 97) % 520),
   y: 12 + ((i * 53) % 120),
@@ -214,6 +242,7 @@ const SCENES: Record<Universe, (props: SceneProps) => React.ReactNode> = {
   cleanup: CleanupScene,
   documents: DocumentsScene,
   activity: ActivityScene,
+  linked: LinkedScene,
   setup: SetupScene,
   settings: SettingsScene,
   night: NightScene,

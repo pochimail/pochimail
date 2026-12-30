@@ -5,13 +5,13 @@ import type { StoredSignal } from "@pochimail/classification/model/signal";
 import type { Topic } from "@pochimail/classification/model/topic";
 import type { KeepRule } from "@pochimail/cleanup/model/keep-rule";
 import type { Suggestion } from "@pochimail/cleanup/model/suggestion";
-import type { ChoiceRows } from "@pochimail/cleanup/testing/in-memory-service-choices";
 import type { Page, PageRequest } from "@pochimail/kernel/common";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { Message } from "@pochimail/mailbox/model/message";
 import type { SenderStats } from "@pochimail/mailbox/model/sender-stats";
 import type { Thread } from "@pochimail/mailbox/model/thread";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { DismissalRows, MarkRows } from "@pochimail/mailbox/testing/in-memory-connections";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
 
 export interface Data {
@@ -32,7 +32,8 @@ export interface Data {
       accountMail: boolean | null;
     }
   >;
-  serviceChoices: ChoiceRows;
+  connectionDismissals: DismissalRows;
+  connectionMarks: MarkRows;
   actionLog: Map<string, ActionLog>;
   actionLogAccount: Map<string, string>;
   unsentActions: Map<string, true>;
@@ -55,7 +56,8 @@ export const emptyData = (): Data => ({
   suggestions: new Map(),
   keepRules: new Map(),
   senderDomains: new Map(),
-  serviceChoices: new Map(),
+  connectionDismissals: new Map(),
+  connectionMarks: new Map(),
   actionLog: new Map(),
   actionLogAccount: new Map(),
   unsentActions: new Map(),
@@ -105,7 +107,8 @@ export function removeAccount(data: Data, ws: WorkspaceId, id: string): void {
   owned(data.suggestions);
   owned(data.keepRules);
   owned(data.senderDomains);
-  owned(data.serviceChoices);
+  owned(data.connectionDismissals);
+  owned(data.connectionMarks);
   for (const [k, s] of data.signals)
     if (s.workspaceId === ws && doomed.has(s.messageId)) data.signals.delete(k);
   data.outbox = data.outbox.filter((e) => {

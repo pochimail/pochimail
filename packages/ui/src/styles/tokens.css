@@ -179,6 +179,13 @@
   --u-ground: #DBC9D8;
   --u-accent: #9C6E95;
 }
+[data-u="linked"] {
+  --u-wall: #EFEFFA;
+  --u-light: #FAFAFF;
+  --u-far: #E0DFF0;
+  --u-ground: #CDCBE3;
+  --u-accent: #6F6AAC;
+}
 [data-u="setup"] {
   --u-wall: #FAF1EE;
   --u-light: #FFFAF4;
@@ -229,6 +236,13 @@
   --u-far: #1B161B;
   --u-ground: #171017;
   --u-accent: #7A5274;
+}
+.dark [data-u="linked"] {
+  --u-wall: #1F1D2A;
+  --u-light: #2A2838;
+  --u-far: #181622;
+  --u-ground: #12101B;
+  --u-accent: #57538A;
 }
 .dark [data-u="setup"] {
   --u-wall: #221D1B;

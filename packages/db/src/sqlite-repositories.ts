@@ -7,21 +7,22 @@ import { createTopicRepository } from "./classification/topic-repository.ts";
 import { createDigestStateRepository } from "./cleanup/digest-state-repository.ts";
 import { createKeepRuleRepository } from "./cleanup/keep-rule-repository.ts";
 import { createSenderDomainRepository } from "./cleanup/sender-domain-repository.ts";
-import { createServiceChoiceRepository } from "./cleanup/service-choice-repository.ts";
 import { createSuggestionRepository } from "./cleanup/suggestion-repository.ts";
+import { createConnectionDismissalRepository } from "./mailbox/connection-dismissal-repository.ts";
+import { createConnectionMarkRepository } from "./mailbox/connection-mark-repository.ts";
 import { createCursorRepository } from "./mailbox/cursor-repository.ts";
 import { createMessageRepository } from "./mailbox/message-repository.ts";
 import { createSenderRepository } from "./mailbox/sender-repository.ts";
 import { createThreadRepository } from "./mailbox/thread-repository.ts";
 import { createTypeCounts } from "./mailbox/type-counts.ts";
 import { attentionOver } from "./read-models/attention-counts.ts";
+import { connectionsOver } from "./read-models/connections.ts";
 import { handledOver, leftSenderMailOver } from "./read-models/handled.ts";
 import { mailboxFactsOver } from "./read-models/mailbox-facts.ts";
 import { monthlyCountsOver } from "./read-models/monthly-counts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
 import { recentCountsOver } from "./read-models/recent-counts.ts";
 import { senderGroupsOver } from "./read-models/sender-groups.ts";
-import { servicesOver } from "./read-models/services.ts";
 import { signalFactsOver } from "./read-models/signal-facts.ts";
 import type { RepositoryContext } from "./shared/repository-context.ts";
 import type { ReadRepositories, WriteRepositories } from "./unit-of-work-types.ts";
@@ -41,7 +42,8 @@ export function createSqliteCore(db: Database, context: RepositoryContext) {
     digestState: createDigestStateRepository(db),
     keepRules: createKeepRuleRepository(db),
     senderDomains: createSenderDomainRepository(db),
-    serviceChoices: createServiceChoiceRepository(db),
+    connectionDismissals: createConnectionDismissalRepository(db),
+    connectionMarks: createConnectionMarkRepository(db),
   };
 }
 
@@ -102,7 +104,8 @@ export function createSqliteRepositories(
   const signals = { listForMessages: lift(core.signals.listForMessages) };
   const keepRules = { list: core.keepRules.list };
   const senderDomains = { of: core.senderDomains.of, hashesOf: core.senderDomains.hashesOf };
-  const serviceChoices = { list: core.serviceChoices.list };
+  const connectionDismissals = { list: core.connectionDismissals.list };
+  const connectionMarks = { list: core.connectionMarks.list };
   const digestState = {
     get: lift(core.digestState.get),
     getSequence: lift(core.digestState.getSequence),
@@ -122,13 +125,14 @@ export function createSqliteRepositories(
     digestState,
     keepRules,
     senderDomains,
-    serviceChoices,
+    connectionDismissals,
+    connectionMarks,
   };
   const signalFacts = signalFactsOver(db, { accounts, senderHasher: context.senderHasher });
   const reads: ReadRepositories = {
     ...base,
     signalFacts,
-    services: servicesOver(db),
+    connections: connectionsOver(db),
     mailboxFacts: mailboxFactsOver({
       ...base,
       signalFacts,
@@ -165,7 +169,8 @@ export function createSqliteRepositories(
     digestState: { ...digestState, set: lift(core.digestState.set) },
     keepRules: core.keepRules,
     senderDomains: core.senderDomains,
-    serviceChoices: core.serviceChoices,
+    connectionDismissals: core.connectionDismissals,
+    connectionMarks: core.connectionMarks,
   };
   return { reads, writes };
 }

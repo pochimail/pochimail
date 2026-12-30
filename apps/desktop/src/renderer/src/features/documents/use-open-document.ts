@@ -2,8 +2,7 @@ import { parseDocumentId } from "@pochimail/documents/model/saved-document";
 import { toast } from "@pochimail/ui/components/sonner";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
-import { gmailMessageSchema } from "#shared/gmail-message.ts";
+import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import type { DocumentRow } from "./documents-view.ts";
 
 export interface Opening {
@@ -12,7 +11,7 @@ export interface Opening {
 }
 
 export function useOpenDocument(t: T): (file: DocumentRow) => Opening | null {
-  const { list } = useSelectedAccounts();
+  const openEmail = useOpenEmail();
   return (file) => {
     const { path } = file;
     if (path !== null)
@@ -24,19 +23,7 @@ export function useOpenDocument(t: T): (file: DocumentRow) => Opening | null {
             toast.error(t("documents.file.showFailed"));
           }),
       };
-    const account = list.find(({ id }) => id === file.accountId);
-    const message = gmailMessageSchema.safeParse({
-      account: account?.provider === "google" ? account.displayName : undefined,
-      messageId: parseDocumentId(file.id)?.messageId,
-    });
-    if (!message.success) return null;
-    return {
-      target: "email",
-      open: () =>
-        void window.pochimail.openGmailMessage(message.data).catch((error) => {
-          logFailure("gmail.open", error);
-          toast.error(t("section.panel.gmailFailed"));
-        }),
-    };
+    const open = openEmail(file.accountId, parseDocumentId(file.id)?.messageId);
+    return open && { target: "email", open };
   };
 }

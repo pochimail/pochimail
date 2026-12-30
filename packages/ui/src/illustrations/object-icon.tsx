@@ -1,7 +1,8 @@
 import { cn } from "@pochimail/ui/lib/utils";
 import type * as React from "react";
+import { CalendarPage, Parcel, Tag, Thread } from "./linked-objects";
 import { Envelope, Folder, Ledger, Plane, Shadow, Stage, type StageProps, Tray } from "./objects";
-import { Cabinet, Door, Mailbox, Pigeonholes, Sack, Scale, StampTool } from "./objects-room";
+import { Cabinet, Door, Key, Mailbox, Pigeonholes, Sack, Scale, StampTool } from "./objects-room";
 import type { Universe } from "./tones";
 
 type IconDrawing = { u: Universe; viewBox: string; draw: React.ReactNode };
@@ -47,6 +48,20 @@ const OBJECT_ICONS = {
   },
   ledger: { u: "activity", viewBox: "0 0 110 84", draw: <Ledger x={12} y={72} w={86} /> },
   stamp: { u: "activity", viewBox: "0 0 110 84", draw: <StampTool x={30} y={76} /> },
+  key: {
+    u: "linked",
+    viewBox: "0 0 110 84",
+    draw: (
+      <>
+        <Shadow x={56} y={72} w={36} h={5} />
+        <Tag x={66} y={40} r={8} />
+        <Thread d="M32,30 C44,8 72,10 77,29" />
+        <Key x={32} y={42} s={1.2} r={50} />
+      </>
+    ),
+  },
+  calendar: { u: "linked", viewBox: "0 0 110 84", draw: <CalendarPage x={24} y={76} /> },
+  parcel: { u: "linked", viewBox: "0 0 110 84", draw: <Parcel x={20} y={74} h={42} /> },
   mailbox: { u: "setup", viewBox: "0 0 110 90", draw: <Mailbox x={28} y={84} s={0.62} /> },
   plane: { u: "setup", viewBox: "0 0 110 84", draw: <Plane x={26} y={48} s={1.4} r={-14} /> },
   scale: { u: "settings", viewBox: "0 0 110 90", draw: <Scale x={20} y={84} /> },

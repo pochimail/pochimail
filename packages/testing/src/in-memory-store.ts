@@ -47,7 +47,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
       guarded(() => ok(oldestFirst(data().actionLog, ws, match))) as never;
     const found = <T>(map: Map<string, T>, k: string, what: string) =>
       guarded(() => (map.has(k) ? ok(copy(map.get(k) as T)) : err(new NotFound(what))));
-    const base: Omit<ReadRepositories, "signalFacts" | "mailboxFacts" | "services"> = {
+    const base: Omit<ReadRepositories, "signalFacts" | "mailboxFacts" | "connections"> = {
       accounts: {
         get: (ws, id) => found(data().accounts, key(ws, id), "Account"),
         list: (ws) =>

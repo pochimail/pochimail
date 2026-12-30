@@ -10,6 +10,7 @@
     "{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"message_id\":\"m2\",\"part_id\":\"1\",\"kind\":\"pdf\",\"mime_type\":\"application/pdf\",\"size\":400,\"extension\":\"pdf\",\"sha256\":null,\"document_kind\":\"invoice\",\"hidden_at\":null}"
   ],
   "attachment_scan": ["{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"message_id\":\"m2\"}"],
+  "connection_dismissal": [],
   "cursor": [
     "{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"scope\":\"scan\",\"token\":\"[\\\"inbox\\\",\\\"hist-1\\\"]\"}"
   ],

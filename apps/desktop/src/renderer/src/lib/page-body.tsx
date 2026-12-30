@@ -5,7 +5,7 @@ const TOP = {
   overview: "pt-5.5",
   cleanup: "pt-8",
   documents: "pt-4",
-  services: "pt-2",
+  connections: "pt-3.5",
   activity: "pt-8",
   settings: "pt-5",
 } as const;

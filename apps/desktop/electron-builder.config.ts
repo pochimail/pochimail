@@ -23,7 +23,7 @@ const onlyRuntime = (os: string): string[] => [
 ];
 
 // node-llama-cpp installs its Apple silicon package on Intel Macs too.
-const onlyLlama = "!node_modules/@node-llama-cpp/mac-!(\${arch}|\${arch}-*)/**";
+const onlyLlama = "!node_modules/@node-llama-cpp/mac-!(${arch}|${arch}-*)/**";
 
 const entitlements = "build/entitlements.mac.plist";
 

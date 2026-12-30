@@ -7,6 +7,7 @@
   ],
   "attachment": [],
   "attachment_scan": [],
+  "connection_dismissal": [],
   "cursor": [
     "{\"workspace_id\":\"w1\",\"account_id\":\"a1\",\"scope\":\"inbox\",\"token\":\"hist-1\"}"
   ],

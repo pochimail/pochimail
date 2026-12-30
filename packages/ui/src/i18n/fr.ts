@@ -6,6 +6,7 @@ import { cleanupDoneMessages } from "./cleanup-done-messages.ts";
 import { cleanupMessages } from "./cleanup-messages.ts";
 import { cleanupReadingMessages } from "./cleanup-reading-messages.ts";
 import { connectMessages } from "./connect-messages.ts";
+import { connectionsMessages } from "./connections-messages.ts";
 import { documentsListMessages } from "./documents-list-messages.ts";
 import { documentsMessages } from "./documents-messages.ts";
 import { documentsOtherMessages } from "./documents-other-messages.ts";
@@ -25,7 +26,6 @@ import { scanMessages } from "./scan-messages.ts";
 import { sectionConfirmMessages } from "./section-confirm-messages.ts";
 import { sectionMessages } from "./section-messages.ts";
 import { sectionPlanMessages } from "./section-plan-messages.ts";
-import { servicesMessages } from "./services-messages.ts";
 import { settingsMessages } from "./settings-messages.ts";
 import { sizeMessages } from "./size-messages.ts";
 import { storageMessages } from "./storage-messages.ts";
@@ -93,7 +93,7 @@ export const fr = {
   "settings.title": entry("Réglages", []),
   "settings.sections": entry("Sections", []),
   ...settingsMessages.fr,
-  ...servicesMessages.fr,
+  ...connectionsMessages.fr,
   ...pochimailNotificationMessages.fr,
 
   "nav.brand": entry("Pochimail", []),

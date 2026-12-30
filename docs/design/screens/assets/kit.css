@@ -357,3 +357,27 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .years i.c { background: var(--ink-1); }
 .win.narrow .sv { grid-template-columns: 32px minmax(0, 1fr) auto; }
 .win.narrow .sv .why, .win.narrow .sv .years, .win.narrow .yrs { display: none; }
+
+/* Connections: kind tabs, shelves, dated history */
+.cx .tabs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cx .tab3{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border:2px solid var(--border);border-radius:16px;background:var(--u-wall);font-weight:500;cursor:pointer}
+.cx .tab3.on{border-color:var(--foreground)}
+.cx .tab3 .obj{height:60px;width:100%}
+.cx .tab3 .n{font:450 24px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.cx .shelf2{margin-top:20px}
+.cx .win .shelf2 h2{margin-bottom:8px}
+.cx .ledge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 10px 0;border-bottom:6px solid var(--ink-4);border-radius:3px}
+.cx .card{border:1px solid var(--border);border-bottom:0;border-radius:12px 12px 0 0;background:var(--card);box-shadow:var(--lift);padding:12px 14px;min-width:0;cursor:pointer;min-height:70px}
+.cx .card:hover{background:var(--muted)}
+.cx .card b{display:block;font-weight:600;font-size:15px}
+.cx .card .plan{font-size:13px;font-weight:500;margin-top:4px}
+.cx .more{margin-top:14px}
+.sheet.cx h2{font:450 28px/1.15 var(--font-display)}
+.sheet.cx{width:460px;overflow:visible}
+.cx .history{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--border)}
+.cx .history li{display:grid;grid-template-columns:128px minmax(0,1fr) 30px;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--border);font-size:14px}
+.cx .history time{color:var(--muted-foreground)}
+.cx .menu{margin-top:6px;width:220px;border:1px solid var(--border);border-radius:12px;background:var(--popover);box-shadow:var(--float-shadow);padding:6px}
+.cx .menu div{display:flex;align-items:center;height:32px;padding:0 8px;border-radius:8px;font-size:14px}.cx .menu div.on{background:var(--accent)}
+.win.narrow .cx .ledge{grid-template-columns:repeat(2,minmax(0,1fr))}
+.win.narrow .cx .tab3 .obj{height:44px}
