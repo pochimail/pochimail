@@ -99,7 +99,7 @@ export function OverviewContent({
   found,
   alongside,
   onOpen,
-  onSheet,
+  onOpenSheet,
 }: {
   readonly today: Today;
   readonly data: OverviewData;
@@ -110,7 +110,7 @@ export function OverviewContent({
   readonly found: readonly Move[];
   readonly alongside: Alongside | undefined;
   readonly onOpen: (item: PlanItem) => void;
-  readonly onSheet: (filter: AttentionFilter) => void;
+  readonly onOpenSheet: (filter: AttentionFilter) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -143,7 +143,7 @@ export function OverviewContent({
           <NewFigure news={news} />
         )}
         <GlanceItem>
-          <button type="button" onClick={() => onSheet("waiting")}>
+          <button type="button" onClick={() => onOpenSheet("waiting")}>
             <GlanceValue>{data.waiting.toLocaleString(locale)}</GlanceValue>
             <GlanceCaption>{t("overview.glance.waiting", { count: data.waiting })}</GlanceCaption>
           </button>
@@ -176,7 +176,7 @@ export function OverviewContent({
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
-            <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} />
+            <WaitingPreview count={data.waiting} onSeeAll={() => onOpenSheet("waiting")} />
             {alongside !== undefined && <AlongsideAccounts />}
           </div>
           <div className="min-w-0 [grid-area:mail]">

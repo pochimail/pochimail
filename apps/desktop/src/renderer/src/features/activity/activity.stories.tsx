@@ -127,7 +127,6 @@ function Page({
 }
 
 function Empty() {
-  const _t = useT();
   return (
     <Page>
       <ActivityEmpty onPlan={() => undefined} />

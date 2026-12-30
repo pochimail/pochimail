@@ -6,19 +6,19 @@ import type { useDocuments } from "./use-documents.ts";
 export function SmallPictures({
   types,
   offered,
-  d,
+  documents,
   onHide,
 }: {
   readonly types: OutputOf<"documents.otherTypes">;
   readonly offered: boolean;
-  readonly d: Pick<ReturnType<typeof useDocuments>, "hide" | "show">;
+  readonly documents: Pick<ReturnType<typeof useDocuments>, "hide" | "show">;
   readonly onHide: () => void;
 }) {
   const t = useT();
   const { lastHide } = types;
   const small = offered ? types.counts["small-picture"] : 0;
-  const failed = d.hide.isError || d.show.isError;
-  const busy = d.hide.isPending || d.show.isPending;
+  const failed = documents.hide.isError || documents.show.isError;
+  const busy = documents.hide.isPending || documents.show.isPending;
   if (small === 0 && lastHide === null && !failed) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ui">
@@ -34,7 +34,7 @@ export function SmallPictures({
             variant="secondary"
             size="sm"
             disabled={busy}
-            onClick={() => d.show.mutate(lastHide.at)}
+            onClick={() => documents.show.mutate(lastHide.at)}
           >
             {t("documents.other.show")}
           </Button>

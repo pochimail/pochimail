@@ -69,7 +69,11 @@ function SenderLine({
         {picked === undefined ? (
           boxed && <span aria-hidden="true" className="size-5 shrink-0" />
         ) : (
-          <PickButton picked={picked} label={t("section.row.pick", { name })} onPick={onPick} />
+          <PickButton
+            pressed={picked}
+            aria-label={t("section.row.pick", { name })}
+            onClick={onPick}
+          />
         )}
         <span className="min-w-0 flex-1 break-words">{name}</span>
         {undone ? (

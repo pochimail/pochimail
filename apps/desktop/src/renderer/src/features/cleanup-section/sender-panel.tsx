@@ -3,7 +3,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Sheet, SheetContent, SheetTitle } from "@pochimail/ui/components/sheet";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
@@ -15,6 +15,27 @@ import { useSenderActions } from "./use-sender-actions.ts";
 import { WeeklyChart } from "./weekly-chart.tsx";
 
 const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash"];
+
+type FrameProps = {
+  readonly row: SectionRow | null;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+};
+
+const InColumn = ({ children }: FrameProps) => children;
+
+function InSheet({ row, onClose, children }: FrameProps) {
+  const { nameOf } = useRowNames(row === null ? [] : [row]);
+  if (row === null) return null;
+  return (
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent aria-describedby={undefined}>
+        <SheetTitle className="sr-only">{nameOf(row) ?? "…"}</SheetTitle>
+        {children}
+      </SheetContent>
+    </Sheet>
+  );
+}
 
 export function usePanelPlace() {
   const [columns, setColumns] = useState<HTMLElement | null>(null);
@@ -33,7 +54,7 @@ export function usePanelPlace() {
       columns !== null &&
       getComputedStyle(columns).getPropertyValue("--sender-panel").trim() === "sheet",
   );
-  return { columnsRef: setColumns, inSheet };
+  return { columnsRef: setColumns, inSheet, PanelFrame: inSheet ? InSheet : InColumn };
 }
 
 function SenderPanel({
@@ -148,7 +169,6 @@ export function OpenedSender({
   onDecide,
   onClose,
   onLeft,
-  inSheet,
 }: {
   readonly row: SectionRow | null;
   readonly accounts: readonly { id: string; provider: string; displayName: string }[];
@@ -157,18 +177,15 @@ export function OpenedSender({
   readonly onDecide: (row: SectionRow, decision: Decision | null) => void;
   readonly onClose: () => void;
   readonly onLeft: (row: SectionRow) => void;
-  readonly inSheet: boolean;
 }) {
-  const _t = useT();
   const { nameOf } = useRowNames(row === null ? [] : [row]);
   if (row === null) return null;
   const account = accounts.find((each) => each.id === row.accountId);
-  const name = nameOf(row) ?? "…";
-  const panel = (
+  return (
     <SenderPanel
       key={rowKey(row)}
       row={row}
-      name={name}
+      name={nameOf(row) ?? "…"}
       type={type}
       decision={decisionOf(row)}
       gmailAccount={account?.provider === "google" ? account.displayName : undefined}
@@ -176,14 +193,5 @@ export function OpenedSender({
       onClose={onClose}
       onLeft={onLeft}
     />
-  );
-  if (!inSheet) return panel;
-  return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent aria-describedby={undefined}>
-        <SheetTitle className="sr-only">{name}</SheetTitle>
-        {panel}
-      </SheetContent>
-    </Sheet>
   );
 }
