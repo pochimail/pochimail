@@ -1,5 +1,6 @@
 import type { Fetch, FetchResponse } from "@pochimail/net/egress/http-client";
 import { reply } from "../fake-gmail-reply.ts";
+import { type FakeGraphAttachment, fakeAttachments, select } from "./fake-graph-attachments.ts";
 import { createFakeGraphBatch } from "./fake-graph-batch.ts";
 
 export interface FakeGraphMessage {
@@ -29,6 +30,7 @@ interface Stored {
   body: string;
   seq: number;
   categories: readonly string[];
+  files: FakeGraphAttachment[];
 }
 
 interface Folder {
@@ -44,7 +46,11 @@ export type ExpiredShape = "gone" | "syncStateNotFound";
 
 /** Replies shaped as Microsoft Graph documents them; no mailbox was recorded to make it. */
 export function createFakeGraphServer(
-  options: { folderPageSize?: number; refuseDatedSearch?: boolean } = {},
+  options: {
+    folderPageSize?: number;
+    attachmentPageSize?: number;
+    refuseDatedSearch?: boolean;
+  } = {},
 ) {
   const folders: Folder[] = WELL_KNOWN.map((name) => ({ id: `id-${name}`, parent: null }));
   const messages = new Map<string, Stored>();
@@ -68,7 +74,8 @@ export function createFakeGraphServer(
     conversationId: s.message.threadId,
     receivedDateTime: s.message.receivedAt,
     isRead: s.opened,
-    hasAttachments: s.message.hasAttachments ?? false,
+    // Like Graph, inline attachments alone do not count.
+    hasAttachments: s.message.hasAttachments ?? s.files.some((file) => !file.isInline),
     subject: s.message.subject,
     from: recipient(s.message.from, s.senderName),
     toRecipients: s.message.to.map((a) => recipient(a)),
@@ -81,13 +88,6 @@ export function createFakeGraphServer(
         ]
       : [],
   });
-
-  const select = (item: object, fields: string | null) =>
-    fields === null
-      ? item
-      : Object.fromEntries(
-          Object.entries(item).filter(([key]) => key === "id" || fields.split(",").includes(key)),
-        );
 
   const listFolders = (parent: string | null, url: URL): FetchResponse => {
     const all = folders.filter((f) => f.parent === parent);
@@ -189,10 +189,13 @@ export function createFakeGraphServer(
       if (one[2] === undefined) return reply(200, { id: folder.id });
       return delta(folder.id, url, Number(/odata\.maxpagesize=(\d+)/.exec(prefer)?.[1] ?? 10));
     }
-    const message = messages.get(decodeURIComponent(/^\/messages\/([^/]+)$/.exec(path)?.[1] ?? ""));
-    return message === undefined
-      ? notFound()
-      : reply(200, select(render(message), url.searchParams.get("$select")));
+    const [, key = "", listing, part] =
+      /^\/messages\/([^/]+)(\/attachments(?:\/([^/]+))?)?$/.exec(path) ?? [];
+    const message = messages.get(decodeURIComponent(key));
+    if (message === undefined) return notFound();
+    if (listing !== undefined)
+      return fakeAttachments(message.files, part, url, options.attachmentPageSize);
+    return reply(200, select(render(message), url.searchParams.get("$select")));
   };
 
   const fetch: Fetch = async (rawUrl, init) => {
@@ -226,6 +229,7 @@ export function createFakeGraphServer(
         body: "",
         seq: ++seq,
         categories: [],
+        files: [],
       });
     },
     addFolder(id: string, parent: string | null = null) {
@@ -238,6 +242,9 @@ export function createFakeGraphServer(
       );
     },
     move,
+    attach(id: string, file: FakeGraphAttachment) {
+      stored(id).files.push(file);
+    },
     throttle: batch.throttle,
     failItems: batch.failItems,
     batches: batch.batches,

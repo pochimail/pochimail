@@ -5,7 +5,8 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { z } from "zod";
-import { deltaSchema, GRAPH_BASE, messageSchema, searchSchema } from "./api.ts";
+import { deltaSchema, GRAPH_BASE, type GraphMessage, messageSchema, searchSchema } from "./api.ts";
+import type { GraphAttachments } from "./attachments.ts";
 import { BadRequest, type GraphClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GraphPosition, linkSchema } from "./cursor.ts";
 import { syncedFolders } from "./folders.ts";
@@ -79,6 +80,7 @@ export class GraphSync {
 
   constructor(
     private readonly client: GraphClient,
+    private readonly attachments: GraphAttachments,
     private readonly identity: Identity,
     options: GraphSyncOptions = {},
   ) {
@@ -174,14 +176,24 @@ export class GraphSync {
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
-    const replies = await this.client.messages(ids, MESSAGE_FIELDS, signal);
-    const out: IncomingMessage[] = [];
+    const replies = await this.client.perMessage(ids, `?$select=${MESSAGE_FIELDS}`, signal);
+    const read: GraphMessage[] = [];
     let skipped = 0;
     for (const reply of replies) {
       if (!reply.ok) return reply;
       if (reply.value.status === 404) continue;
       const parsed = messageSchema.safeParse(reply.value.json);
-      const message = parsed.success ? toIncoming(parsed.data, this.identity) : null;
+      if (parsed.success) read.push(parsed.data);
+      else skipped += 1;
+    }
+    const counts = await this.attachments.countFiles(
+      read.filter((m) => m.hasAttachments).map((m) => m.id),
+      signal,
+    );
+    if (!counts.ok) return counts;
+    const out: IncomingMessage[] = [];
+    for (const item of read) {
+      const message = toIncoming(item, this.identity, counts.value.get(item.id));
       if (message === null) skipped += 1;
       else out.push(message);
     }

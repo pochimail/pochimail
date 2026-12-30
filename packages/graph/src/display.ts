@@ -40,7 +40,7 @@ export class GraphDisplay {
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<readonly DisplayFields[], MailProviderError> {
-    const replies = await this.client.messages(ids, "id,from", signal);
+    const replies = await this.client.perMessage(ids, "?$select=id,from", signal);
     const out: DisplayFields[] = [];
     for (const reply of replies) {
       if (!reply.ok) return reply;
