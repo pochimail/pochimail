@@ -1,5 +1,6 @@
 // Guards: a newsletter, offer or person's mail counted as an account, or a real account email missed.
 import { describe, expect, it } from "vitest";
+import { COMMON_LOOK_ALIKES, COMMON_PHRASINGS } from "./account-event.phrasings.samples.ts";
 import { LOOK_ALIKES, REAL_SUBJECTS } from "./account-event.samples.ts";
 import { ACCOUNT_SEARCH_TERMS, accountEventKindSchema, accountEventOf } from "./account-event.ts";
 
@@ -7,7 +8,7 @@ const read = (subject: string, from = "no-reply@fernbank.test", hasListUnsubscri
   accountEventOf({ from, subject, hasListUnsubscribe });
 
 const real = accountEventKindSchema.options.flatMap((kind) =>
-  REAL_SUBJECTS[kind].map((subject) => ({ kind, subject })),
+  [...REAL_SUBJECTS[kind], ...COMMON_PHRASINGS[kind]].map((subject) => ({ kind, subject })),
 );
 
 describe("accountEventOf", () => {
@@ -17,7 +18,20 @@ describe("accountEventOf", () => {
   });
 
   it("counts no newsletter, offer or look-alike", () => {
-    expect(LOOK_ALIKES.filter((subject) => read(subject) !== undefined)).toEqual([]);
+    expect(
+      [...LOOK_ALIKES, ...COMMON_LOOK_ALIKES].filter((subject) => read(subject) !== undefined),
+    ).toEqual([]);
+  });
+
+  it("reads a welcome only when it names the sender", () => {
+    for (const subject of [
+      "Welcome to Fernbank",
+      "Bienvenue chez Fernbank",
+      "Fernbankへようこそ",
+    ]) {
+      expect(read(subject)).toBe("account-created");
+      expect(read(subject, "no-reply@quillpad.test")).toBeUndefined();
+    }
   });
 
   it("counts nothing from a mailing list, a person or a marketing address", () => {
