@@ -22,7 +22,12 @@ export function RemoveAccountDialog({
   provider,
   onClose,
 }: {
-  account: { readonly id: string; readonly provider: string; readonly displayName: string };
+  account: {
+    readonly id: string;
+    readonly provider: string;
+    readonly displayName: string;
+    readonly service?: string | undefined;
+  };
   provider: string;
   onClose: () => void;
 }) {
@@ -70,14 +75,16 @@ export function RemoveAccountDialog({
   };
 
   const body = outlook ? "accounts.remove.body.outlook" : "accounts.remove.body";
+  const { service } = account;
+  const imapBody = service
+    ? t("accounts.remove.body.service", { device, service })
+    : t("accounts.remove.body.imap", { device });
   return (
     <Dialog open onOpenChange={(open) => (open || busy ? undefined : onClose())}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("accounts.remove.title", { address: account.displayName })}</DialogTitle>
-          <DialogDescription>
-            {t(imap ? "accounts.remove.body.imap" : body, { device })}
-          </DialogDescription>
+          <DialogDescription>{imap ? imapBody : t(body, { device })}</DialogDescription>
         </DialogHeader>
         {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
         <DialogFooter>

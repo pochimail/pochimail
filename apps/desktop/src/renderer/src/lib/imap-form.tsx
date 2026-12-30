@@ -6,6 +6,7 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 const TLS_PORT = "993";
 
@@ -18,23 +19,6 @@ const PROBLEMS: Record<"unreachable" | "storage-unavailable" | "unknown", Messag
 type Provider = InputOf<"accounts.connectImap">["provider"];
 /** A provider picked by name, or any other one, whose server is typed. */
 export type ImapChoice = NonNullable<Provider> | "other";
-
-/** What the password field is called, and what a refusal says about it. */
-interface PasswordWords {
-  readonly label: MessageKey;
-  readonly refused: MessageKey;
-}
-
-const PASSWORD: Record<ImapChoice, PasswordWords> = {
-  icloud: {
-    label: "connect.imap.appPassword.icloud",
-    refused: "connect.imap.wrongPassword.icloud",
-  },
-  yahoo: { label: "connect.imap.appPassword", refused: "connect.imap.wrongPassword.app" },
-  fastmail: { label: "connect.imap.appPassword", refused: "connect.imap.wrongPassword.app" },
-  gmx: { label: "connect.imap.password", refused: "connect.imap.wrongPassword" },
-  other: { label: "connect.imap.password", refused: "connect.imap.wrongPassword" },
-};
 
 /** Address and password; the server is asked only of a provider that was not picked by name. */
 export function ImapForm({
@@ -55,6 +39,7 @@ export function ImapForm({
   const [port, setPort] = useState(TLS_PORT);
   const { connect, cancel } = useConnectImap(onConnected);
   const manual = choice === "other";
+  const appPassword = choice !== "other" && choice !== "gmx";
   const form = useRef<HTMLFormElement>(null);
   // After the dialog has noted what to return to; a known address leaves only the password.
   useEffect(() => {
@@ -67,6 +52,7 @@ export function ImapForm({
   const outcome = connect.data?.outcome;
   const reason = outcome?.status === "failed" ? outcome.reason : undefined;
   const wrongPassword = reason === "wrong-password";
+  const service = choice === "other" ? undefined : MAIL_SERVICES[choice];
   const refused = reason === "wrong-password" ? undefined : reason;
   const failure = connect.isError ? "unknown" : refused;
 
@@ -97,11 +83,11 @@ export function ImapForm({
         onChange={(event) => setAddress(event.target.value.trim())}
       />
       <TextField
-        label={t(PASSWORD[choice].label)}
+        label={t(appPassword ? "connect.imap.appPassword" : "connect.imap.password")}
         type="password"
         required
         value={password}
-        error={wrongPassword ? t(PASSWORD[choice].refused) : undefined}
+        error={wrongPassword ? t(service?.refused ?? "connect.imap.wrongPassword") : undefined}
         hint={manual ? t("connect.imap.password.hint") : undefined}
         onChange={(event) => setPassword(event.target.value)}
       />

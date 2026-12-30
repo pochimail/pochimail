@@ -27,8 +27,9 @@ afterEach(async () => {
 const messages = [1, 2, 3].map((n) => makeIncomingMessage(n, { hasListUnsubscribe: true }));
 const ids = messages.map((m) => imapId(`<${m.id}>`));
 
-const start = async () => {
+const start = async (user = FAKE_IMAP_USER) => {
   const server = await startFakeImapServer({
+    user,
     folders: { Archive: "\\Archive", Trash: "\\Trash" },
   });
   servers.push(server);
@@ -36,7 +37,7 @@ const start = async () => {
   const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca });
   const login = (password = FAKE_IMAP_PASSWORD) =>
     harness.client.call("accounts.connectImap", {
-      address: FAKE_IMAP_USER,
+      address: user,
       password,
       server: { host: "127.0.0.1", port: server.endpoint.port },
     });
@@ -63,6 +64,14 @@ describe("an IMAP account in the app", () => {
     expect(await login("wrong")).toEqual({ status: "failed", reason: "wrong-password" });
     expect(await client.call("accounts.list")).toEqual([]);
     expect(harness.sql("SELECT * FROM account")).toEqual([]);
+  });
+
+  it("names a Yahoo Mail account in the list", async () => {
+    const { client, connect } = await start("owner@yahoo.com");
+    const accountId = await connect();
+    expect(await client.call("accounts.list")).toEqual([
+      { id: accountId, provider: "imap", displayName: "owner@yahoo.com", service: "Yahoo Mail" },
+    ]);
   });
 
   it("knows which provider an address belongs to", async () => {

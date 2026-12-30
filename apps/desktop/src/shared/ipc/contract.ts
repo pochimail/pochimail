@@ -34,6 +34,8 @@ const queries = {
           id: accountId,
           provider: z.enum(["google", "microsoft", "imap"]),
           displayName: z.string().max(200),
+          /** The name of the IMAP provider, when the app knows it. */
+          service: z.string().max(80).optional(),
         }),
       )
       .max(100),

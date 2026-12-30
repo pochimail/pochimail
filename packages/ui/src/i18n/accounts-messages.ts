@@ -41,6 +41,14 @@ export const accountsMessages = {
       text: "Pochimail deletes what it kept for this account on this {device}. Your email and saved files stay. To end its access, delete the app password in your email account.",
       params: ["device"],
     },
+    "accounts.service.canChange": {
+      text: "{service} · can archive and delete",
+      params: ["service"],
+    },
+    "accounts.remove.body.service": {
+      text: "Pochimail deletes what it kept for this account on this {device}. Your email and saved files stay. To end its access, delete the app password in your {service} account.",
+      params: ["device", "service"],
+    },
     "accounts.removed.imap": {
       text: "Removed {address}. You can now delete its app password.",
       params: ["address"],
@@ -91,6 +99,14 @@ export const accountsMessages = {
       text: "Pochimail supprime de cet {device} ce qu’il a gardé pour ce compte. Vos e-mails et les fichiers enregistrés sont conservés. Pour couper son accès, supprimez le mot de passe d’application dans votre compte de messagerie.",
       params: ["device"],
     },
+    "accounts.service.canChange": {
+      text: "{service} · peut archiver et supprimer",
+      params: ["service"],
+    },
+    "accounts.remove.body.service": {
+      text: "Pochimail supprime ce qu’il a gardé pour ce compte sur ce {device}. Vos e-mails et vos fichiers enregistrés restent. Pour couper son accès, supprimez le mot de passe d’application dans votre compte {service}.",
+      params: ["device", "service"],
+    },
     "accounts.removed.imap": {
       text: "{address} a été retiré. Vous pouvez maintenant supprimer son mot de passe d’application.",
       params: ["address"],
@@ -137,6 +153,14 @@ export const accountsMessages = {
     "accounts.remove.body.imap": {
       text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを止めるには、メールアカウントでアプリパスワードを削除してください。",
       params: ["device"],
+    },
+    "accounts.service.canChange": {
+      text: "{service}・アーカイブと削除が可能",
+      params: ["service"],
+    },
+    "accounts.remove.body.service": {
+      text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを終了するには、{service}のアカウントでアプリ用パスワードを削除してください。",
+      params: ["device", "service"],
     },
     "accounts.removed.imap": {
       text: "{address}を削除しました。アプリパスワードも削除できます。",

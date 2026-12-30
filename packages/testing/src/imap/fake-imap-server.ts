@@ -20,6 +20,8 @@ export const FAKE_IMAP_TOKEN = "access-2";
 type Fault = "drop" | "throttle" | "unavailable" | "refuse" | "lose-reply";
 
 export interface FakeImapOptions {
+  /** The address that signs in; `FAKE_IMAP_USER` unless given. */
+  readonly user?: string;
   readonly condstore?: boolean;
   readonly keywords?: boolean;
   readonly move?: boolean;
@@ -76,7 +78,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const credentialsOk = (mechanism: string, response: string): boolean => {
     const decoded = Buffer.from(response, "base64").toString("utf8");
     return mechanism === "PLAIN"
-      ? decoded.endsWith(`\0${FAKE_IMAP_USER}\0${FAKE_IMAP_PASSWORD}`)
+      ? decoded.endsWith(`\0${options.user ?? FAKE_IMAP_USER}\0${FAKE_IMAP_PASSWORD}`)
       : decoded.includes(`Bearer ${FAKE_IMAP_TOKEN}\x01`);
   };
 

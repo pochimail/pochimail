@@ -10,7 +10,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
-import { IMAP_NAMES } from "#renderer/lib/imap-dialog.tsx";
+import { imapName } from "#renderer/lib/imap-dialog.tsx";
 import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
 import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
@@ -109,7 +109,7 @@ export const ConnectChoices = ({
               }}
             >
               <Mark />
-              {choice === "other" ? t("connect.other") : IMAP_NAMES[choice]}
+              {choice === "other" ? t("connect.other") : imapName(choice)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

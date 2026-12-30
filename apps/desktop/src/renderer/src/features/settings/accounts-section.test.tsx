@@ -129,6 +129,14 @@ describe("Settings › Accounts", () => {
     expect(await screen.findByText(/Microsoft may still list Pochimail/)).toBeTruthy();
   });
 
+  it("calls a Yahoo Mail account by its name, in the row and before removing it (guards a provider shown as plain email)", async () => {
+    setup([{ id: "a3", provider: "imap", displayName: "cy@yahoo.com", service: "Yahoo Mail" }]);
+    const section = await accountsSection();
+    expect(await section.findByText("Yahoo Mail · can archive and delete")).toBeTruthy();
+    const dialog = await confirmRemoval("cy@yahoo.com");
+    expect(dialog.getByText(/in your Yahoo Mail account/)).toBeTruthy();
+  });
+
   it("a failed removal keeps the account and the dialog and says nothing changed (guards a row that vanishes while the data stays)", async () => {
     const app = setup([ANN, BOB], { status: "failed", reason: "storage-unavailable" });
     const section = await accountsSection();
