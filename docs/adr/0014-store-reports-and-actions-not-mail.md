@@ -22,6 +22,8 @@ ADR 0009 kept mail metadata at rest. Pochimail is not a mail client; it needs on
 - Store nothing between sessions: rejected; undo and sync need state.
 
 ## Addendum (2026-11-29, amended 2026-12-30)
-Also kept: the sender's registrable domain and an account-address yes or no (once per sender hash); per attachment its MIME type, size, extension, its kind (invoice, payslip, ID, contract, ticket or other: told from the name at indexing), once downloaded its SHA-256, and the date the person hid it; never the file name; a saved document's path, built from kind, domain, year and a generated name; and, in settings, the folders the person chose for saved documents; per marked company and account, its domain and mark. Names and versions stay live, in memory.
+Also kept: the sender's registrable domain and an account-address yes or no (once per sender hash); per attachment its MIME type, size, extension, its kind (invoice, payslip, ID, contract, ticket or other: told from the name at indexing), once downloaded its SHA-256, and the date the person hid it; never the file name; a saved document's path, built from kind, domain, year and a generated name; and, in settings, the folders the person chose for saved documents; per marked or dismissed company and account, its domain (and mark). Names and versions stay live, in memory.
+
+IMAP storage: [ADR 0011](0011-v1-providers-google-and-microsoft.md).
 
 Subjects (2026-12-30) are read in memory, never stored or sorted on. Kept per message: the kind of account email it proves.

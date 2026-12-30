@@ -1,6 +1,6 @@
 # Design system
 
-Tokens live in `packages/ui/src/styles/` (`tokens.json` is the source, then `tokens.css`, `theme.css`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow.
+Tokens live in `packages/ui/src/styles/` (source: `tokens.json`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow.
 
 ## Direction
 Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi and masthead scenes; data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
@@ -34,6 +34,9 @@ Every component stays clear from 15 to 100,000+ emails, 1 to 60+ senders, 0 to 5
 Data views are plain SVG with a hidden table; new components take children or formatted strings, never a locale ([ADR 0020](adr/0020-data-views-status-line-presence-glyph.md)).
 Text field: muted label above, 44px high, 10px radius, 1px border; focus is a 2px primary ring.
 
+## Buttons
+`primary` main, `secondary` others, `ghost` quiet. Irreversible: opener ends "…"; the `destructive` confirm says so, repeats the verb.
+
 ## Interaction and accessibility
 Real controls (`button`, `a`, `input`, switch, checkbox, radio), keyboard reachable, visible `focus-visible`. One `h1` per screen, headings never skipped. Progress uses `role="status"` with `aria-live="polite"`. Forced colors keep borders and focus. Copy survives French and Japanese expansion; long names get ellipsis and tooltip.
 
@@ -61,7 +64,7 @@ Loading: one still skeleton per view, shaped like the final layout. Never one sk
 When two answers fit, take the calmer, shorter one that reuses more.
 - Delete text the reader can act without; secondary explanation goes in a tooltip. Each fact once per page, one term per concept, no tech jargon.
 - Say Gmail only where the service matters (connect, sign-in, opening it); elsewhere email or mailbox. No "X, not Y".
-- One label per input; buttons name the action. No slogans, eyebrows, all caps or separator characters.
+- One label per input; buttons name the action. No slogans, eyebrows, all caps, separators.
 - Cut words and unactionable data, keep visuals: no screen looks bare.
 - Few borders, never nested. Badges for exceptions, colour for meaning.
 - Related items sit close, controls by what they change, content above the fold, one dominant element and filled button per view.

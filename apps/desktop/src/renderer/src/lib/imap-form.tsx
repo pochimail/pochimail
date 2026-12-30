@@ -83,7 +83,9 @@ export function ImapForm({
         onChange={(event) => setAddress(event.target.value.trim())}
       />
       <TextField
-        label={t(appPassword ? "connect.imap.appPassword" : "connect.imap.password")}
+        label={t(
+          service?.label ?? (appPassword ? "connect.imap.appPassword" : "connect.imap.password"),
+        )}
         type="password"
         required
         value={password}

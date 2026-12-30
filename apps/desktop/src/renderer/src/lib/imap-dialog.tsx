@@ -10,15 +10,11 @@ import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 type NamedProvider = Exclude<ImapChoice, "other">;
 
-const PICKER_NAMES: Record<NamedProvider, string> = {
-  icloud: "iCloud",
-  yahoo: "Yahoo",
-  fastmail: "Fastmail",
-  gmx: "GMX",
+export const imapName = (choice: NamedProvider): string => {
+  if (choice === "fastmail") return "Fastmail";
+  if (choice === "gmx") return "GMX";
+  return MAIL_SERVICES[choice].name;
 };
-
-export const imapName = (choice: NamedProvider): string =>
-  MAIL_SERVICES[choice]?.name ?? PICKER_NAMES[choice];
 
 const STEPS: Record<NamedProvider, readonly MessageKey[]> = {
   icloud: ["connect.imap.steps.icloud", "connect.imap.steps.paste"],

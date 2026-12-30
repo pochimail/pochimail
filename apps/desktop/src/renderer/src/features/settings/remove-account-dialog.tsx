@@ -1,17 +1,10 @@
-import { Button } from "@pochimail/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@pochimail/ui/components/dialog";
+import { DialogDescription } from "@pochimail/ui/components/dialog";
 import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
@@ -80,22 +73,19 @@ export function RemoveAccountDialog({
     ? t("accounts.remove.body.service", { device, service })
     : t("accounts.remove.body.imap", { device });
   return (
-    <Dialog open onOpenChange={(open) => (open || busy ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("accounts.remove.title", { address: account.displayName })}</DialogTitle>
-          <DialogDescription>{imap ? imapBody : t(body, { device })}</DialogDescription>
-        </DialogHeader>
-        {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
-        <DialogFooter>
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            {t("accounts.remove.cancel")}
-          </Button>
-          <Button variant="destructive" disabled={busy} onClick={() => void remove()}>
-            {t("accounts.remove.confirm")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      title={t("accounts.remove.title", { address: account.displayName })}
+      cancel={t("accounts.remove.cancel")}
+      confirm={t("accounts.remove.confirm")}
+      busy={busy}
+      onCancel={onClose}
+      onConfirm={() => void remove()}
+    >
+      <DialogDescription>
+        {imap ? imapBody : t(body, { device })}
+        <span className="block">{t("action.final")}</span>
+      </DialogDescription>
+      {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
+    </ConfirmDialog>
   );
 }

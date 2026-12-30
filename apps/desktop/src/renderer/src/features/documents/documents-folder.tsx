@@ -34,7 +34,7 @@ function FolderGone({
           }
         />
       </span>
-      <Button size="sm" disabled={busy} onClick={() => onChoose(gone.kind)}>
+      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChoose(gone.kind)}>
         {t("documents.default.again")}
       </Button>
     </div>

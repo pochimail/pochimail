@@ -6,7 +6,7 @@ export const accountsMessages = {
     "accounts.outlook.canChange": { text: "Outlook · can change", params: [] },
     "accounts.needsReauth": { text: "Signed out", params: [] },
     "accounts.reconnect": { text: "Reconnect", params: [] },
-    "accounts.remove": { text: "Remove", params: [] },
+    "accounts.remove": { text: "Remove…", params: [] },
     "accounts.remove.title": { text: "Remove {address}?", params: ["address"] },
     "accounts.remove.body": {
       text: "Pochimail revokes its access and deletes what it kept for this account on this {device}. Your email and saved files stay.",
@@ -61,7 +61,7 @@ export const accountsMessages = {
     "accounts.outlook.canChange": { text: "Outlook · peut modifier", params: [] },
     "accounts.needsReauth": { text: "Déconnecté", params: [] },
     "accounts.reconnect": { text: "Se reconnecter", params: [] },
-    "accounts.remove": { text: "Retirer", params: [] },
+    "accounts.remove": { text: "Retirer…", params: [] },
     "accounts.remove.title": { text: "Retirer {address} ?", params: ["address"] },
     "accounts.remove.body": {
       text: "Pochimail révoque son accès et supprime ce qu’il a enregistré pour ce compte sur cet {device}. Vos e-mails et les fichiers enregistrés sont conservés.",
@@ -119,7 +119,7 @@ export const accountsMessages = {
     "accounts.outlook.canChange": { text: "Outlook・変更可", params: [] },
     "accounts.needsReauth": { text: "ログアウト中", params: [] },
     "accounts.reconnect": { text: "再接続", params: [] },
-    "accounts.remove": { text: "削除", params: [] },
+    "accounts.remove": { text: "削除…", params: [] },
     "accounts.remove.title": { text: "{address}を削除しますか？", params: ["address"] },
     "accounts.remove.body": {
       text: "Pochimailはアクセス権を取り消し、このアカウントについてこの{device}に保存したデータを削除します。メールと保存したファイルは残ります。",
@@ -151,7 +151,7 @@ export const accountsMessages = {
     "accounts.provider.imap": { text: "メール", params: [] },
     "accounts.imap.canChange": { text: "メール・アーカイブと削除が可能", params: [] },
     "accounts.remove.body.imap": {
-      text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを止めるには、メールアカウントでアプリパスワードを削除してください。",
+      text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを止めるには、メールアカウントでアプリ用パスワードを削除してください。",
       params: ["device"],
     },
     "accounts.service.canChange": {
@@ -163,7 +163,7 @@ export const accountsMessages = {
       params: ["device", "service"],
     },
     "accounts.removed.imap": {
-      text: "{address}を削除しました。アプリパスワードも削除できます。",
+      text: "{address}を削除しました。アプリ用パスワードも削除できます。",
       params: ["address"],
     },
   },

@@ -106,7 +106,7 @@ describe("Settings › AI model", () => {
         { ...big, inUse: false },
       ]),
     );
-    await screen.findByRole("button", { name: "Delete: Small model" });
+    await screen.findByRole("button", { name: "Delete…: Small model" });
     await userEvent.click(screen.getByText("Advanced"));
     await userEvent.click(screen.getByRole("button", { name: "Back to recommended: Big model" }));
     await waitFor(() => expect(fake.calls).toEqual(["select:null"]));
@@ -118,7 +118,7 @@ describe("Settings › AI model", () => {
     await screen.findAllByText("Big model");
     await userEvent.click(screen.getByRole("button", { name: "Check files" }));
     await waitFor(() => expect(fake.calls).toEqual(["verify"]));
-    await userEvent.click(screen.getByRole("button", { name: "Delete: Big model" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete…: Big model" }));
     expect(screen.getByText(/This frees 5 GB\. Pochimail goes back to simple rules/)).toBeTruthy();
     expect(fake.calls).toEqual(["verify"]);
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));

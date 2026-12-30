@@ -10,6 +10,7 @@ export const policyFr: Policy = [
           "Pochimail est une application de bureau. Tout ce qu’elle fait avec vos e-mails se passe sur votre ordinateur.",
           "Il n’y a aucun serveur Pochimail, aucune télémétrie et aucun rapport de plantage. Rien n’est envoyé au développeur. Si vous vous désabonnez, la demande que vous confirmez est envoyée à l’adresse indiquée dans l’e-mail de cet expéditeur.",
           "Elle ne conserve jamais l’objet, le texte, les noms ni les adresses de vos e-mails.",
+          "Les e-mails de vos comptes, quels qu’ils soient, ne sont jamais vendus, ne servent jamais à la publicité ni à entraîner un modèle d’IA partagé.",
           "Les données Google ne servent jamais à entraîner une IA ou un modèle d’apprentissage automatique, ne sont jamais vendues et ne servent jamais à la publicité.",
         ],
       },
@@ -25,6 +26,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
+          "**Le serveur IMAP de votre fournisseur de messagerie** (par exemple celui de Yahoo ou d’Apple), si vous connectez une boîte de cette façon, pour vous connecter et pour lire et organiser votre courrier (voir « Autres boîtes » ci-dessous).",
           "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte de messagerie. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
           "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte de messagerie.",
           "**L’adresse de désabonnement indiquée dans l’e-mail d’un expéditeur**, seulement après votre confirmation : l’application envoie à cette adresse web une demande de désabonnement en un clic. Celui qui la gère apprend que votre adresse est active.",
@@ -75,13 +77,32 @@ export const policyFr: Policy = [
     ],
   },
   {
+    id: "imap",
+    title: "Autres boîtes : Yahoo Mail, iCloud Mail et IMAP",
+    blocks: [
+      {
+        p: "Les comptes Yahoo Mail, iCloud Mail et autres comptes IMAP nécessitent Pochimail 1.1.0 ou une version ultérieure. Vous les connectez avec votre adresse e-mail et un mot de passe, saisi dans Pochimail. Pour Yahoo Mail et iCloud Mail, il s’agit d’un mot de passe d’application que vous créez sur le site du fournisseur ; pour les autres services, de votre mot de passe, ou d’un mot de passe d’application s’ils en proposent. Un tel mot de passe ouvre en général toute la boîte : Pochimail ne s’en sert que pour ce qui est décrit ici.",
+      },
+      {
+        ul: [
+          "**Serveur :** l’application se connecte depuis votre ordinateur directement au serveur IMAP de votre fournisseur, par une connexion chiffrée (TLS), et n’envoie le mot de passe qu’à ce serveur. Pour les fournisseurs qu’elle connaît, le nom du serveur vient d’une liste intégrée à l’application ; sinon, vous saisissez le serveur et le port. Aucun service de recherche n’est interrogé.",
+          "**Lecture :** votre boîte de réception. Pour afficher des expéditeurs, effectuer une action ou l’annuler, elle consulte aussi vos autres dossiers de courrier, comme les archives et la corbeille.",
+          "**Modifications :** uniquement ce que vous approuvez : déplacer des e-mails vers le dossier d’archives ou la corbeille, créer un dossier d’archives s’il n’y en a pas, et ajouter des libellés si le serveur le permet (sinon, aucun libellé n’est ajouté et aucun dossier n’est créé pour le remplacer). Comme avec Gmail, après que vous avez approuvé le désabonnement d’un expéditeur, elle peut archiver ses e-mails d’elle-même, et vous pouvez l’annuler. Elle ne supprime jamais rien définitivement, ne met jamais d’e-mail à la corbeille d’elle-même et n’envoie jamais d’e-mail depuis votre boîte.",
+        ],
+      },
+      {
+        p: "Vos e-mails sont ensuite traités comme ceux de Gmail : triés sur votre ordinateur, avec les mêmes règles de conservation.",
+      },
+    ],
+  },
+  {
     id: "stored",
     title: "Ce qui est conservé sur votre ordinateur",
     blocks: [
       { p: "Pochimail conserve ce qu’elle a trouvé et ce qu’elle a fait, pas votre courrier :" },
       {
         ul: [
-          "**Conservé :** les identifiants de messages et de fils du fournisseur, la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
+          "**Conservé :** l’adresse de chaque compte que vous connectez, les identifiants de messages et de fils (ceux du fournisseur ou, en IMAP, une empreinte calculée à partir de chaque message), la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), le domaine de chaque expéditeur (par exemple example.com) et le fait qu’il écrive ou non depuis une adresse de compte, le format, la taille et la nature des pièces jointes dans Gmail, le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
           "**Jamais conservé :** objets, extraits, texte des messages, noms et adresses en clair, noms de pièces jointes, liens de désabonnement.",
         ],
       },
@@ -89,19 +110,22 @@ export const policyFr: Policy = [
         p: "Pochimail lit l’objet des e-mails sur votre ordinateur pour reconnaître les e-mails de compte : compte créé, adresse à vérifier, mot de passe réinitialisé, nouvelle connexion, commande, abonnement commencé, compte fermé. Elle ne garde que ce type, jamais l’objet. Pour le courrier déjà présent, elle demande à votre fournisseur de messagerie les messages dont l’objet contient de tels mots, quelques-uns à la fois après chaque synchronisation, jusqu’à avoir couvert cet ancien courrier.",
       },
       {
-        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de Gmail à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
+        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de votre fournisseur de messagerie à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe depuis Gmail, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
       },
       {
-        p: "La base de données locale est chiffrée. Sa clé est conservée dans le stockage sécurisé de votre système d’exploitation.",
+        p: "La base de données locale est chiffrée. Sa clé est protégée par votre système d’exploitation (voir ci-dessous le cas de Linux sans gestionnaire de mots de passe).",
       },
     ],
   },
   {
     id: "tokens",
-    title: "Comment les jetons de connexion sont conservés",
+    title: "Comment les jetons et les mots de passe sont conservés",
     blocks: [
       {
-        p: "Le jeton qui maintient votre compte connecté est conservé sur votre ordinateur, dans le stockage sécurisé de votre système (le Trousseau sur macOS, le magasin d’identifiants de Windows, le trousseau du système sous Linux). Les jetons d’accès de courte durée restent en mémoire. Les jetons ne sont jamais écrits dans les journaux. Sur un système sans stockage sécurisé, Pochimail vous demande comment protéger les données et ne conserve pas de jetons sans votre choix explicite.",
+        p: "Le jeton qui maintient un compte Gmail connecté et, pour les autres boîtes, le mot de passe avec le nom et le port du serveur sont enregistrés sur votre ordinateur dans un fichier, chiffré avec une clé que protège votre système d’exploitation (une clé dans le Trousseau sur macOS, la protection des données de Windows, le trousseau du système sous Linux). Les jetons d’accès Google de courte durée restent en mémoire. Ni les jetons ni les mots de passe ne sont écrits dans les journaux.",
+      },
+      {
+        p: "Sous Linux sans gestionnaire de mots de passe, les jetons et les mots de passe ne sont pas enregistrés : ils restent en mémoire, et vous vous reconnectez ou ressaisissez le mot de passe à chaque ouverture de l’application. La clé de la base de données est alors un fichier privé : toute personne capable de lire vos fichiers peut ouvrir la base.",
       },
     ],
   },
@@ -141,8 +165,9 @@ export const policyFr: Policy = [
     blocks: [
       {
         ul: [
-          "**Dans Pochimail :** utilisez *Retirer le compte*. Cela révoque l’accès chez Google et supprime les jetons et les données locales de ce compte. Les documents enregistrés restent dans le dossier que vous avez choisi.",
+          "**Dans Pochimail :** utilisez *Retirer le compte*. Cela supprime le jeton ou le mot de passe de ce compte ainsi que ses données locales ; pour Gmail, cela révoque aussi l’accès chez Google. Les documents enregistrés restent dans le dossier que vous avez choisi.",
           "**Chez Google :** ouvrez la [page des autorisations de votre compte Google](https://myaccount.google.com/permissions), choisissez Pochimail et retirez son accès.",
+          "**Chez un autre fournisseur :** supprimez le mot de passe d’application que vous avez créé, ou changez votre mot de passe. Pochimail ne peut pas le révoquer à votre place.",
           "**Tout sur cet ordinateur :** retirez chaque compte dans l’application, puis effacez le dossier de données de Pochimail (un désinstalleur peut le laisser) et les dossiers où vous avez enregistré des documents, si vous voulez aussi les supprimer.",
         ],
       },

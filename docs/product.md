@@ -42,12 +42,12 @@ Pochimail is a free desktop app that tidies your email on your own computer: it 
 8. Offer only what works today.
 
 ## Flow
-Welcome → Connect (Google) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Connections (accounts, subscriptions and orders found in your email), Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
+Welcome → Connect (Gmail or IMAP) → Set up (Read my mailbox) → Overview while sorting → Pochi's first line when the scan ends → the everyday loop: notification or menu bar → Overview (Pochi's plan, or Your mailbox) → group → confirm → Undo. Other screens: Documents, Connections (accounts, subscriptions and orders found in your email), Activity and undo (with what Pochi did), Settings. One scan entry point: the status line and ⌘R.
 
 ## Scope
 - **v1**: macOS, Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.
-- **Out of v1**: reading or composing mail, permanent deletion, mobile, any cloud AI, Teams, IMAP providers.
-- **v1.x**: Footprint (v1.1); Outlook and IMAP (v1.2); a command line, then MCP (v1.3); an optional notification relay, rclone export, custom rules.
+- **Out of v1**: reading or composing mail, permanent deletion, mobile, any cloud AI, Teams.
+- **v1.x**: Connections and IMAP mailboxes (v1.1); Outlook (v1.2); a command line, then MCP (v1.3); an optional notification relay, rclone export, custom rules.
 - **v2**: natural-language search, a mobile companion, encrypted device sync through the user's own drive.
 - **Teams** (later): shared workspaces and handover when someone leaves. v1 keeps `workspaceId` on every entity.
 
