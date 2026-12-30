@@ -1,5 +1,9 @@
 export const overviewAskMessages = {
   en: {
+    "overview.ask.fact": {
+      text: "{sender}: {count, plural, one {# email} other {# emails}}, none opened",
+      params: ["sender", "count"],
+    },
     "overview.ask.unsubscribe.title": {
       text: "Unsubscribe from {sender}?",
       params: ["sender"],
@@ -10,14 +14,6 @@ export const overviewAskMessages = {
     },
     "overview.ask.unsubscribe.action": {
       text: "Unsubscribe and archive {count, number}",
-      params: ["count"],
-    },
-    "overview.ask.archive.title": {
-      text: "Archive {sender} from now on?",
-      params: ["sender"],
-    },
-    "overview.ask.archive.detail": {
-      text: "You never opened its {count, plural, one {# email} other {# emails}}, and it has no way to unsubscribe.",
       params: ["count"],
     },
     "overview.ask.archive.action": {
@@ -78,6 +74,10 @@ export const overviewAskMessages = {
     },
   },
   fr: {
+    "overview.ask.fact": {
+      text: "{sender} : {count, plural, one {# e-mail, jamais ouvert} other {# e-mails, aucun ouvert}}",
+      params: ["sender", "count"],
+    },
     "overview.ask.unsubscribe.title": {
       text: "Se désabonner de {sender} ?",
       params: ["sender"],
@@ -88,14 +88,6 @@ export const overviewAskMessages = {
     },
     "overview.ask.unsubscribe.action": {
       text: "Se désabonner et archiver {count, number}",
-      params: ["count"],
-    },
-    "overview.ask.archive.title": {
-      text: "Archiver {sender} désormais ?",
-      params: ["sender"],
-    },
-    "overview.ask.archive.detail": {
-      text: "Vous n’avez jamais ouvert {count, plural, one {son # e-mail} other {ses # e-mails}}, et il ne propose aucun désabonnement.",
       params: ["count"],
     },
     "overview.ask.archive.action": {
@@ -156,6 +148,10 @@ export const overviewAskMessages = {
     },
   },
   ja: {
+    "overview.ask.fact": {
+      text: "{sender}：{count, number}通、未開封",
+      params: ["sender", "count"],
+    },
     "overview.ask.unsubscribe.title": {
       text: "{sender} の配信を停止しますか？",
       params: ["sender"],
@@ -166,14 +162,6 @@ export const overviewAskMessages = {
     },
     "overview.ask.unsubscribe.action": {
       text: "配信停止して{count, number}件をアーカイブ",
-      params: ["count"],
-    },
-    "overview.ask.archive.title": {
-      text: "今後 {sender} をアーカイブしますか？",
-      params: ["sender"],
-    },
-    "overview.ask.archive.detail": {
-      text: "{count, plural, other {#件}}のメールは一度も開かれておらず、配信停止の方法もありません。",
       params: ["count"],
     },
     "overview.ask.archive.action": {

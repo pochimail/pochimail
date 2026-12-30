@@ -4,7 +4,7 @@ import {
   EmptyStateActions,
   EmptyStateTitle,
 } from "@pochimail/ui/components/empty-state";
-import { MastheadDescription, MastheadTitle } from "@pochimail/ui/components/masthead";
+import { MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
@@ -56,11 +56,6 @@ function Ready({
   );
 }
 
-function noteOf(moves: CleanupMoves, reading: Reading | null, t: T): string | undefined {
-  if (moves.status !== "ready" || holdsMoves(reading)) return undefined;
-  return t("cleanup.emails", { count: moves.cleanup.emails });
-}
-
 function doneWords(
   started: { readonly data: boolean | undefined; readonly isError: boolean },
   t: T,
@@ -106,14 +101,12 @@ export function CleanupPage() {
   const { account } = useSearch({ strict: false });
   const client = useWorkerClient();
   const started = useQuery({ ...activityStartedQuery(client, account), enabled: done });
-  const note = noteOf(moves, reading, t);
   const words = wordsOf(moves, reading, { done, started, signedOut: signedOut.length > 0 }, t);
   return (
     <Still when={held?.state === "paused"}>
       <main className="@container flex w-full flex-col">
         <CleanupMasthead words={words}>
           <MastheadTitle>{t("nav.cleanUp")}</MastheadTitle>
-          {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
         </CleanupMasthead>
         <PageBody page="cleanup">
           {moves.status === "noAccount" && (

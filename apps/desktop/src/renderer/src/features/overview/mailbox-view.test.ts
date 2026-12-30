@@ -102,8 +102,7 @@ describe("ledgerFigures", () => {
           sizeBytes: 5000,
         },
       ],
-      ledgerRows(mailbox({}), counts),
     );
-    expect(figures).toEqual({ emails: 672, size: 1000, canGoSize: 1000 });
+    expect(figures).toEqual({ size: 1000, canGoSize: 1000 });
   });
 });

@@ -9,10 +9,6 @@ export const overviewMessages = {
       text: "{count, plural, =0 {No emails} one {# email} other {# emails}}",
       params: ["count"],
     },
-    "overview.clean.never": {
-      text: "Nothing changes until you approve it. Emails that look important are never selected.",
-      params: [],
-    },
     "overview.sorting": {
       text: "Checking your email privately on this {device}",
       params: ["device"],
@@ -36,10 +32,6 @@ export const overviewMessages = {
     "overview.email.count": {
       text: "{count, plural, =0 {Aucun e-mail} one {# e-mail} other {# e-mails}}",
       params: ["count"],
-    },
-    "overview.clean.never": {
-      text: "Rien ne change sans votre accord. Les e-mails qui semblent importants ne sont jamais sélectionnés.",
-      params: [],
     },
     "overview.sorting": {
       text: "J’analyse vos e-mails en privé sur votre {device}",
@@ -67,10 +59,6 @@ export const overviewMessages = {
     "overview.email.count": {
       text: "{count, plural, =0 {メールはありません} other {#件のメール}}",
       params: ["count"],
-    },
-    "overview.clean.never": {
-      text: "承認するまで何も変わりません。重要そうなメールは選択されません。",
-      params: [],
     },
     "overview.sorting": {
       text: "この{device}内だけでメールを確認しています",

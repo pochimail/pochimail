@@ -1,5 +1,4 @@
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
-import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -30,15 +29,9 @@ describe("next up", () => {
     expect(items.filter((li) => li.getAttribute("aria-current") === "step")).toEqual([items[1]]);
   });
 
-  // Guards: the "now" mark or the pick tag losing the words the page gave it.
-  it("keeps the page's words on the now mark and the stamp tag", () => {
-    render(
-      <>
-        <NextUpNow>now</NextUpNow>
-        <StampTag>Pochi’s pick</StampTag>
-      </>,
-    );
+  // Guards: the "now" mark losing the words the page gave it.
+  it("keeps the page's words on the now mark", () => {
+    render(<NextUpNow>now</NextUpNow>);
     expect(screen.getByText("now")).toBeTruthy();
-    expect(screen.getByText("Pochi’s pick").getAttribute("data-slot")).toBe("stamp-tag");
   });
 });

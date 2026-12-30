@@ -67,7 +67,7 @@ export const WithNotes: Story = {
           "to the Archive: out of the inbox, still searchable",
           "unsubscribe, then archive",
           "to the provider’s Trash, after you approve",
-          "you open these sometimes",
+          "opened or unclear",
           "you chose Keep, or Pochi protects them",
         ][index] ?? "",
     })),

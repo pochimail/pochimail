@@ -216,19 +216,8 @@ export function SenderQuestion({
   }
   return (
     <>
-      <MastheadSay
-        pochi={<PochiPresence state="idle" size="sm" />}
-        lead={
-          problem ??
-          (canUnsubscribe
-            ? t("overview.ask.unsubscribe.detail", { count })
-            : t("overview.ask.archive.detail", { count }))
-        }
-        {...focus}
-      >
-        {canUnsubscribe
-          ? t("overview.ask.unsubscribe.title", { sender })
-          : t("overview.ask.archive.title", { sender })}
+      <MastheadSay pochi={<PochiPresence state="idle" size="sm" />} lead={problem} {...focus}>
+        {t("overview.ask.fact", { sender, count })}
       </MastheadSay>
       <MastheadActs>
         <Button

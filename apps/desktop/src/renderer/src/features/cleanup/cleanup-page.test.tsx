@@ -142,12 +142,10 @@ function setup(
 }
 
 describe("Clean up page", () => {
-  // Guards: a move that opens another kind than the one it names, moves out of order, or a second pick
-  it("lists one move per kind, biggest first, the first one Pochi's pick", async () => {
+  // Guards: a move that opens another kind than the one it names, or moves out of order
+  it("lists one move per kind, biggest first", async () => {
     const router = setup();
     const moves = await screen.findByRole("region", { name: "Moves" });
-    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
-    expect(within(moves).getAllByRole("listitem")[0]?.textContent).toContain("Pochi’s pick");
     const links = within(moves).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Review 6 senders",
@@ -172,8 +170,8 @@ describe("Clean up page", () => {
     const row = (count: number) =>
       within(screen.getByText(titleOf(count)).closest("li") as HTMLElement);
     expect(await screen.findByText(titleOf(78))).toBeTruthy();
-    expect(row(78).getByText("Alert emails, sometimes opened")).toBeTruthy();
-    expect(row(31).getByText("Newsletters, sometimes opened")).toBeTruthy();
+    expect(row(78).getByText("Alert emails, opened or unclear")).toBeTruthy();
+    expect(row(31).getByText("Newsletters, opened or unclear")).toBeTruthy();
     expect(screen.queryByText(titleOf(109))).toBeNull();
     await userEvent.click(row(78).getByRole("link", { name: "Review" }));
     expect(router.state.location.pathname).toBe("/type/notification");

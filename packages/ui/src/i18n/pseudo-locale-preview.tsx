@@ -5,7 +5,6 @@ import {
   RecommendationContent,
   RecommendationDescription,
   RecommendationIcon,
-  RecommendationMeta,
   RecommendationRow,
   RecommendationTitle,
 } from "@pochimail/ui/components/recommendation-row";
@@ -44,7 +43,6 @@ export function PseudoLocalePreview({ locale = "pseudo" }: { readonly locale?: L
               {t("overview.promise.device", { device }, options)}
             </RecommendationDescription>
           </RecommendationContent>
-          <RecommendationMeta>3.1 GB</RecommendationMeta>
           <RecommendationAction>{t("overview.see.promotions", {}, options)}</RecommendationAction>
         </RecommendationRow>
       </ul>

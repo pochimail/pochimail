@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
 import { monthLabel } from "#renderer/lib/month-label.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
-import { SectionHeader, SectionNote, SectionTitle } from "#renderer/lib/screen-heading.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import type { LedgerFigures, LedgerRow as Row } from "./mailbox-view.ts";
@@ -57,12 +57,7 @@ export function MailboxLedger({
   const locale = useLocale();
   return (
     <section aria-labelledby="mailbox-title" className="flex min-w-0 flex-col gap-4">
-      <SectionHeader className="gap-y-0">
-        <SectionTitle id="mailbox-title">{t("overview.mailbox.title")}</SectionTitle>
-        <SectionNote className="min-w-0 truncate">
-          {t("overview.mailbox.scope", { count: figures.emails })}
-        </SectionNote>
-      </SectionHeader>
+      <SectionTitle id="mailbox-title">{t("overview.mailbox.title")}</SectionTitle>
       {figures.size > 0 && <SpaceLine figures={figures} />}
       <ul className="m-0 flex flex-col p-0">
         {rows.map((row) => {
