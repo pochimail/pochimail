@@ -7,6 +7,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { ProtectedConfirm } from "./protected-confirm.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { SenderMore } from "./sender-more.tsx";
 import { useRowNames } from "./sender-names.ts";
@@ -112,14 +113,7 @@ function SenderPanel({
           ))}
         </fieldset>
       ) : (
-        <div role="alert" className="flex flex-wrap items-center gap-2">
-          <p className="m-0 min-w-0 flex-1 text-caption">
-            {t("section.protected.confirm", { count: row.emails })}
-          </p>
-          <Button size="sm" variant="secondary" onClick={() => setAccepted(true)}>
-            {t("section.protected.pick")}
-          </Button>
-        </div>
+        <ProtectedConfirm count={row.emails} onPick={() => setAccepted(true)} className="gap-2" />
       )}
       {row.kept && (
         <Button

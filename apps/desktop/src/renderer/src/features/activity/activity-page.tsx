@@ -9,6 +9,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import {
   type ActivityShow,
@@ -147,16 +148,9 @@ export function ActivityPage() {
                 </ul>
               </section>
             ))}
-            {list.hasNextPage && (
-              <Button
-                variant="ghost"
-                className="self-start"
-                disabled={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
-              >
-                {t("activity.more")}
-              </Button>
-            )}
+            <LoadMore pages={list} variant="ghost">
+              {t("activity.more")}
+            </LoadMore>
           </>
         )}
       </PageBody>

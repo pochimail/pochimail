@@ -1,4 +1,3 @@
-import { Button } from "@pochimail/ui/components/button";
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Monogram } from "@pochimail/ui/components/monogram";
@@ -12,6 +11,7 @@ import {
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useId } from "react";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
@@ -166,16 +166,9 @@ export function WaitingSheet({
                   now={Date.parse(asOf)}
                   t={t}
                 />
-                {pages.hasNextPage && (
-                  <Button
-                    variant="secondary"
-                    className="self-start"
-                    disabled={pages.isFetchingNextPage}
-                    onClick={() => void pages.fetchNextPage()}
-                  >
-                    {t("review.list.more")}
-                  </Button>
-                )}
+                <LoadMore pages={pages} variant="secondary">
+                  {t("review.list.more")}
+                </LoadMore>
               </div>
             ))
           }
