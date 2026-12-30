@@ -10,7 +10,12 @@ import { isReleaseBuild } from "./packaging/signing-mode.ts";
 import { buildCsp } from "./src/shared/csp.ts";
 import { adoptRuntimeStyles } from "./src/shared/csp-safe-styles.ts";
 import { e2eSeamDefine } from "./src/shared/e2e-seam.ts";
-import { E2E_OUT_DIR, galleryDefine, galleryEnabled } from "./src/shared/gallery-build.ts";
+import {
+  demoDefine,
+  E2E_OUT_DIR,
+  galleryDefine,
+  galleryEnabled,
+} from "./src/shared/gallery-build.ts";
 
 const injectCsp = (): Plugin => {
   let dev = false;
@@ -42,6 +47,7 @@ export default defineConfig(({ command }) => ({
     define: {
       __POCHIMAIL_RELEASE__: JSON.stringify(isReleaseBuild(process.env)),
       ...e2eSeamDefine(process.env),
+      ...demoDefine(galleryEnabled(command, process.env)),
       ...googleClientDefine(process.env),
     },
     build: {

@@ -2,6 +2,8 @@ import { createCachingClassifier } from "@pochimail/ai/cache";
 import { demoScale } from "#shared/demo.ts";
 import type { ModelHostEngine } from "./serve.ts";
 
+declare const __POCHIMAIL_DEMO__: boolean | undefined;
+
 const UNLOAD_RETRY_MS = 1_000;
 const UNLOAD_TRIES = 60;
 
@@ -17,7 +19,11 @@ export const loadEngine = async (env: {
   POCHIMAIL_MODELS_DIR?: string | undefined;
   POCHIMAIL_E2E_SEAM?: string | undefined;
 }): Promise<ModelHostEngine | undefined> => {
-  const scale = demoScale(env.POCHIMAIL_DEMO);
+  // Release builds replace the flag with false, which drops the fixture engine.
+  const scale =
+    typeof __POCHIMAIL_DEMO__ === "undefined" || __POCHIMAIL_DEMO__
+      ? demoScale(env.POCHIMAIL_DEMO)
+      : undefined;
   if (scale !== undefined) {
     const { createFixtureEngine } = await import("./fixture-engine.ts");
     const engine = createFixtureEngine(scale);
