@@ -25,9 +25,9 @@ Users want a disk cleaner result, safely; "nothing is ever deleted" made that im
 - Only unsure is enforced at the action boundary (`authorize` denies Autopilot). Other protections are not.
 - "Time-sensitive" is a proxy: a recent unopened `transactional` email (deadlines are unread, ADR 0014).
 - Gmail metadata gives a lower-bound attachment count and no size (the "attachments saved" figure is a floor). Known gap: a top-level `multipart/alternative` holding a nested `multipart/mixed` reads as 0 attachments, so the attachment signal does not protect it.
-- Outlook counts files only (attached emails, links: unknown); no size.
 
 ## Consequences
+- "GB you can free" is real again, tied to deletion only.
 - The UI states that Undo ends at the provider's Trash retention.
 
 ## Alternatives considered
