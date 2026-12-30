@@ -26,8 +26,8 @@ describe("fixed vocabularies", () => {
     const m = { ...sampleBuilders.message(r), category: "spam" };
     expect(() => emailTypeOf(m)).toThrow();
   });
-  it("has exactly 6 signal kinds", () => {
-    expect(signalKindSchema.options).toHaveLength(6);
+  it("has exactly 7 signal kinds", () => {
+    expect(signalKindSchema.options).toHaveLength(7);
   });
 });
 

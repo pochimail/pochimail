@@ -46,6 +46,7 @@ export function toIncoming(
         listUnsubscribePost: header("list-unsubscribe-post"),
       }),
     opened: message.isRead,
+    flagged: message.flag?.flagStatus === "flagged",
     ...(savedCount === undefined ? {} : { savedCount }),
     topicIds: [],
   });

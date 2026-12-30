@@ -74,6 +74,7 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     sync: (cursor: SyncCursor | null, signal) => live(signal, () => sync.execute(cursor, signal)),
     applyCommands: (list, signal) => live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
+    flaggedIds: (page, signal) => live(signal, () => sync.flagged(page, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),

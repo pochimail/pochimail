@@ -150,6 +150,9 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                   const before = draft.messages.get(key);
                   draft.messages.set(key, {
                     ...copy(m),
+                    ...(m.flagged === undefined && before?.flagged !== undefined
+                      ? { flagged: before.flagged }
+                      : {}),
                     category: before?.category ?? DEFAULT_LABEL,
                     topicIds: before?.topicIds ?? m.topicIds,
                     senderHash: fakeSenderHash(m.accountId, m.from),
@@ -168,6 +171,20 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                   if (accountEvent !== undefined && before?.accountId === accountId)
                     draft.messages.set(`${ws}/${id}`, { ...before, accountEvent });
                 }
+                return ok(undefined);
+              },
+              markFlagged: async (ws: string, accountId: string, ids: readonly string[]) => {
+                for (const id of ids) {
+                  const before = draft.messages.get(`${ws}/${id}`);
+                  if (before?.accountId === accountId)
+                    draft.messages.set(`${ws}/${id}`, { ...before, flagged: true });
+                }
+                return ok(undefined);
+              },
+              settleFlagged: async (ws: string, accountId: string) => {
+                for (const [key, m] of draft.messages)
+                  if (m.workspaceId === ws && m.accountId === accountId && m.flagged === undefined)
+                    draft.messages.set(key, { ...m, flagged: false });
                 return ok(undefined);
               },
               setCategory: async (ws: string, id: string, category: string) => {

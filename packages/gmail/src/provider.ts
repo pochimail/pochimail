@@ -72,6 +72,7 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
     ): AsyncResult<readonly AppliedCommand[], MailProviderError> =>
       live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
+    flaggedIds: (page, signal) => live(signal, () => sync.flagged(page, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     listAttachments: (ids, signal) => live(signal, () => attachments.list(ids, signal)),

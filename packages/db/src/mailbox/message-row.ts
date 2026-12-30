@@ -5,7 +5,7 @@ import { suspiciousOf } from "../shared/suspicious-reasons.ts";
 import { flag, json, placeholderAddress, text } from "../shared/values.ts";
 
 export const MESSAGE_COLUMNS =
-  "workspace_id, id, account_id, thread_id, sender_hash, received_at, has_list_unsubscribe, has_one_click_unsubscribe, opened, size, saved_count, saved_size, archived, topic_ids, suspicious_reason_code, suspicious_confidence, category, account_event";
+  "workspace_id, id, account_id, thread_id, sender_hash, received_at, has_list_unsubscribe, has_one_click_unsubscribe, opened, size, saved_count, saved_size, archived, topic_ids, suspicious_reason_code, suspicious_confidence, category, account_event, flagged";
 
 export const messageOf = (r: Row, cache: DisplayFieldsCache): Message => {
   const ws = text(r.workspace_id);
@@ -26,6 +26,7 @@ export const messageOf = (r: Row, cache: DisplayFieldsCache): Message => {
     hasListUnsubscribe: flag(r.has_list_unsubscribe),
     hasOneClickUnsubscribe: flag(r.has_one_click_unsubscribe),
     opened: flag(r.opened),
+    ...(r.flagged === null ? {} : { flagged: flag(r.flagged) }),
     ...(r.size === null ? {} : { size: r.size }),
     ...(r.saved_count === null ? {} : { savedCount: r.saved_count }),
     ...(r.saved_size === null ? {} : { savedSize: r.saved_size }),

@@ -2,8 +2,14 @@ import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
+import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type {
+  FlaggedIds,
+  SubjectMatches,
+  SyncBatch,
+  SyncCursor,
+} from "@pochimail/mailbox/ports/mail-reader";
 import { z } from "zod";
 import { deltaSchema, GRAPH_BASE, type GraphMessage, messageSchema, searchSchema } from "./api.ts";
 import type { GraphAttachments } from "./attachments.ts";
@@ -14,7 +20,7 @@ import { type Identity, toIncoming } from "./mapping.ts";
 
 // Graph can only return all headers or none; only the unsubscribe ones are read.
 const MESSAGE_FIELDS =
-  "id,conversationId,subject,receivedDateTime,isRead,hasAttachments,from,toRecipients,internetMessageHeaders";
+  "id,conversationId,subject,receivedDateTime,isRead,flag,hasAttachments,from,toRecipients,internetMessageHeaders";
 
 export interface GraphSyncOptions {
   readonly pageSize?: number;
@@ -57,6 +63,9 @@ function nextSearch(
   if (found < SEARCH_CAP || oldest === undefined || oldest === at.before) return nextTerm(at);
   return { term: at.term, link: null, before: oldest, found: 0 };
 }
+
+// Only the user's own flag: `importance` is set by the sender.
+const FLAGGED_URL = `${GRAPH_BASE}/messages?$filter=${encodeURIComponent("flag/flagStatus eq 'flagged'")}&$select=id&$top=100`;
 
 function searchUrl(term: string, before: string | null): string {
   const query = before === null ? `subject:${term}` : `subject:${term} AND received<=${before}`;
@@ -124,6 +133,21 @@ export class GraphSync {
     if (!messages.ok) return messages;
     const next = nextSearch(at, link, parsed.data.value.length, messages.value);
     return ok(matches(messages.value, next));
+  }
+
+  async flagged(
+    page: string | null,
+    signal: CancelSignal,
+  ): AsyncResult<FlaggedIds, MailProviderError> {
+    const url = linkSchema.safeParse(page).data ?? FLAGGED_URL;
+    const reply = await this.client.get({ url, signal });
+    if (!reply.ok) return reply;
+    const parsed = searchSchema.safeParse(reply.value.json);
+    if (!parsed.success) return err(new ProviderFailed("Unexpected Graph flagged list"));
+    return ok({
+      ids: parsed.data.value.map((m) => messageIdSchema.parse(m.id)),
+      next: linkSchema.safeParse(parsed.data["@odata.nextLink"]).data ?? null,
+    });
   }
 
   private async startRound(

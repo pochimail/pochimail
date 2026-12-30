@@ -46,6 +46,7 @@ export class EvaluateSignals {
         important: f.senderVip || f.senderRepliedCount >= IMPORTANT_REPLY_COUNT,
         hasListUnsubscribe: f.hasListUnsubscribe,
         attachmentCount: f.attachmentCount,
+        flagged: f.flagged,
         settings: this.deps.settings ?? DEFAULT_SIGNAL_SETTINGS,
       }).sort((a, b) => (a.kind < b.kind ? -1 : 1))) {
         out.push({

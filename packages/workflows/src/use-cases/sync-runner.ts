@@ -11,6 +11,7 @@ import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { DomainEventOf } from "../events.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { ClassifyPending } from "./classify-pending.ts";
+import type { FindFlaggedMail } from "./find-flagged-mail.ts";
 import type { FindPastAccountEvents } from "./find-past-account-events.ts";
 import type { RunIncrementalSync } from "./run-incremental-sync.ts";
 import { FIRST_SCAN_DONE } from "./run-scan.ts";
@@ -44,6 +45,7 @@ interface SyncRunnerDeps {
   readonly scans: Pick<ScanRunner, "busy" | "latest" | "start">;
   readonly syncFor: (account: Account) => RunIncrementalSync;
   readonly classifyFor: (account: Account) => ClassifyPending;
+  readonly flaggedFor: (account: Account) => Pick<FindFlaggedMail, "execute">;
   readonly pastFor: (account: Account) => Pick<FindPastAccountEvents, "execute">;
   readonly flush: () => Promise<void>;
   /** Told why old mail was not read: an error code only, since a message may quote mail. */
@@ -183,8 +185,11 @@ export class SyncRunner {
     if (this.past.has(account.id)) return;
     const request = { workspaceId: this.deps.workspaceId, accountId: account.id };
     const read = async () => {
-      const done = await this.deps.pastFor(account).execute(request, this.manual.signal);
-      if (!done.ok) this.reportPast(done.error.code);
+      // Flags first: until they are read, old mail cannot be cleaned up at all.
+      for (const reader of [this.deps.flaggedFor(account), this.deps.pastFor(account)]) {
+        const done = await reader.execute(request, this.manual.signal);
+        if (!done.ok) this.reportPast(done.error.code);
+      }
     };
     // A crash leaves the cursor where it was; the next sync asks for the same page.
     const page = read()

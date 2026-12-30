@@ -71,6 +71,9 @@ function savedCountOf(root: MessageStructureObject | undefined): number | undefi
   return files > 0 ? files : undefined;
 }
 
+export const IMPORTANT_KEYWORD = "$Important";
+const FLAGGED = ["\\Flagged", IMPORTANT_KEYWORD];
+
 export function toIncoming(
   message: FetchMessageObject,
   identity: Identity,
@@ -103,6 +106,7 @@ export function toIncoming(
         listUnsubscribePost: found.get("list-unsubscribe-post"),
       }),
     opened: message.flags?.has("\\Seen") ?? false,
+    flagged: FLAGGED.some((flag) => message.flags?.has(flag)),
     ...(message.size === undefined ? {} : { size: message.size }),
     ...(saved === undefined ? {} : { savedCount: saved }),
     topicIds: [],

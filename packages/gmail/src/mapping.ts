@@ -53,6 +53,9 @@ function holdsOnlyTextAndPictures(part: GmailAttachmentPart): boolean {
   return PICTURE.test(type) && part.headers.some((h) => h.name.toLowerCase() === "content-id");
 }
 
+/** A star, or Gmail's own "important" mark: either protects the mail. */
+export const FLAGGED_LABELS = ["STARRED", "IMPORTANT"] as const;
+
 export function toIncoming(
   message: GmailMetadata,
   identity: Identity,
@@ -85,6 +88,7 @@ export function toIncoming(
         listUnsubscribePost: header(message, "List-Unsubscribe-Post"),
       }),
     opened: !message.labelIds.includes("UNREAD"),
+    flagged: FLAGGED_LABELS.some((label) => message.labelIds.includes(label)),
     ...(message.sizeEstimate === undefined ? {} : { size: message.sizeEstimate }),
     ...(saved === undefined ? {} : { savedCount: saved }),
     topicIds: [],

@@ -8,6 +8,7 @@ export type StoredMessage = ClassifiableMessage & {
   category: string;
   topicIds?: readonly TopicId[];
   attachmentCount?: number;
+  flagged?: boolean;
   suspicious?: SuspiciousFlag;
 };
 
@@ -30,6 +31,7 @@ export function factsOf(
     senderVip: sender?.vip ?? false,
     senderRepliedCount: sender?.repliedCount ?? 0,
     hasListUnsubscribe: m.hasListUnsubscribe,
+    flagged: m.flagged ?? false,
     ...(m.attachmentCount === undefined ? {} : { attachmentCount: m.attachmentCount }),
   };
 }

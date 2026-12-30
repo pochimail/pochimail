@@ -38,6 +38,14 @@ interface MessageWriter {
     accountId: AccountId,
     found: readonly Pick<IncomingMessage, "id" | "accountEvent">[],
   ): AsyncResult<void, StorageError>;
+  /** Marks messages already stored as flagged; unknown ids are left alone. */
+  markFlagged(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    ids: readonly MessageId[],
+  ): AsyncResult<void, StorageError>;
+  /** Every stored message whose flag was never read becomes not flagged. */
+  settleFlagged(ws: WorkspaceId, accountId: AccountId): AsyncResult<void, StorageError>;
   setCategory(
     ws: WorkspaceId,
     id: MessageId,

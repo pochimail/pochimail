@@ -1,0 +1,80 @@
+// Guards: starred mail cleaned up: mail stored before flags were read, or a star added after sorting.
+import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
+import { Offline } from "@pochimail/kernel/errors";
+import { err, unwrap } from "@pochimail/kernel/result";
+import { createFakeClock } from "@pochimail/testing/fake-clock";
+import { createFakeMailProvider } from "@pochimail/testing/fake-mail-provider";
+import { ACCOUNT_1, makeAccount, makeIncomingMessage, WS_A } from "@pochimail/testing/fixtures";
+import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
+import { FindFlaggedMail } from "@pochimail/workflows/use-cases/find-flagged-mail";
+import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
+import { describe, expect, it } from "vitest";
+import { createSqliteUnitOfWork } from "./sqlite-unit-of-work.ts";
+import { freshPath, key, open } from "./test-support/storage.ts";
+
+const request = { workspaceId: WS_A, accountId: ACCOUNT_1 };
+const never = new AbortController().signal;
+const mail = (n: number, flagged?: boolean) => {
+  const { flagged: _, ...rest } = makeIncomingMessage(n);
+  return flagged === undefined ? rest : { ...rest, flagged };
+};
+
+async function setUp() {
+  const storage = open(freshPath(), key(9));
+  const { uow } = createSqliteUnitOfWork(storage);
+  unwrap(await uow.run((tx) => tx.repositories.accounts.save(makeAccount())));
+  const clock = createFakeClock();
+  const provider = createFakeMailProvider({ pageSize: 1 });
+  const sync = () => new RunIncrementalSync({ uow, provider, clock }).execute(request, never);
+  const sort = () =>
+    new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }).execute(
+      never,
+    );
+  const marks = () =>
+    storage.reader
+      .prepare(
+        "SELECT message_id AS id, confidence FROM signal WHERE kind = 'provider-flagged' ORDER BY 1",
+      )
+      .all();
+  return { uow, clock, provider, sync, sort, marks };
+}
+
+describe("flagged mail", () => {
+  it("stays protected as unknown until the account's flags are read, page by page", async () => {
+    const { uow, clock, provider, sort, marks } = await setUp();
+    unwrap(
+      await uow.run((tx) => tx.repositories.messages.upsertMany([1, 2, 3].map((n) => mail(n)))),
+    );
+    unwrap(await sort());
+    expect(marks()).toEqual([1, 2, 3].map((n) => ({ id: `msg-${n}`, confidence: 0.5 })));
+
+    provider.deliver(mail(1, true), mail(2, true), mail(3, false));
+    const flaggedIds = provider.flaggedIds.bind(provider);
+    let calls = 0;
+    provider.flaggedIds = async (page, signal) =>
+      ++calls === 2 ? err(new Offline()) : flaggedIds(page, signal);
+    const find = () =>
+      new FindFlaggedMail({ uow, provider, clock, pause: async () => {} }).execute(request, never);
+
+    expect((await find()).ok).toBe(false);
+    expect(marks()).toHaveLength(3);
+    unwrap(await find());
+    expect(marks()).toEqual([1, 2].map((n) => ({ id: `msg-${n}`, confidence: 1 })));
+    unwrap(await find());
+    expect(calls).toBe(3);
+  });
+
+  it("protects sorted mail as soon as a sync sees its star, and keeps it on a blind rewrite", async () => {
+    const { uow, provider, sync, sort, marks } = await setUp();
+    provider.deliver(mail(1, false));
+    unwrap(await sync());
+    unwrap(await sort());
+    expect(marks()).toEqual([]);
+
+    provider.deliver(mail(1, true));
+    unwrap(await sync());
+    expect(marks()).toEqual([{ id: "msg-1", confidence: 1 }]);
+    unwrap(await uow.run((tx) => tx.repositories.messages.upsertMany([mail(1)])));
+    expect(unwrap(await uow.reads.messages.get(WS_A, mail(1).id)).flagged).toBe(true);
+  });
+});

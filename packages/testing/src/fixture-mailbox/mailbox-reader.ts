@@ -40,6 +40,7 @@ export function readMailbox(
       hasListUnsubscribe: raw.headers.has("list-unsubscribe"),
       hasOneClickUnsubscribe: raw.headers.has("list-unsubscribe-post"),
       opened: header("status").includes("R"),
+      flagged: false,
       size: raw.size + savedSize,
       savedCount: content.attachments.length,
       savedSize,

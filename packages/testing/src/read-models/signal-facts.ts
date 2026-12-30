@@ -58,6 +58,7 @@ async function factsOf(
     senderVip: sender.value.stats?.vip ?? false,
     senderRepliedCount: sender.value.stats?.repliedCount ?? 0,
     hasListUnsubscribe: message.hasListUnsubscribe,
+    ...(message.flagged === undefined ? {} : { flagged: message.flagged }),
     ...(message.savedCount === undefined ? {} : { attachmentCount: message.savedCount }),
   });
 }

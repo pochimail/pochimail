@@ -69,6 +69,8 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       .filter((m) => {
         if (subjects.length > 0)
           return subjects.some((word) => m.source.subject.toLowerCase().includes(word));
+        if (criteria.includes("FLAGGED"))
+          return m.flags.has("\\Flagged") || m.flags.has("$Important");
         if (key === "UID") return inSet(value, m.uid, folder.uidNext - 1);
         return key === "MODSEQ" ? m.modseq >= Number(value) : true;
       })
@@ -222,6 +224,14 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       folders.get(path)?.messages.map((m) => ({ id: m.source.id, flags: [...m.flags].sort() })),
     /** Every message on the server, wherever it is. */
     total: () => [...folders.values()].reduce((sum, folder) => sum + folder.messages.length, 0),
+    star(id: string, flag: "\\Flagged" | "$Important" = "\\Flagged") {
+      modseq += 1;
+      for (const m of inbox.messages)
+        if (m.source.id === id) {
+          m.flags.add(flag);
+          m.modseq = modseq;
+        }
+    },
     markSeen(id: string) {
       modseq += 1;
       for (const m of inbox.messages)

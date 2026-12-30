@@ -38,6 +38,7 @@ export const messageSchema = z.object({
   conversationId: z.string(),
   receivedDateTime: z.string(),
   isRead: z.boolean(),
+  flag: z.object({ flagStatus: z.string() }).nullish(),
   hasAttachments: z.boolean().optional(),
   subject: z.string().nullish(),
   from: recipientSchema.nullish(),
