@@ -107,7 +107,6 @@ const world = async () => {
               openedCount: 0,
               repliedCount: 9,
               lastMessageAt: message.receivedAt,
-              vip: true,
             }),
           );
         return derived.save(

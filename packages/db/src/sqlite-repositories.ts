@@ -158,7 +158,11 @@ export function createSqliteRepositories(
     },
     threads: { ...threads, upsert: lift(core.threads.upsert) },
     derived: { ...derived, save: lift(core.derived.save) },
-    senders: { ...senders, upsert: lift(core.senders.upsert) },
+    senders: {
+      ...senders,
+      upsert: lift(core.senders.upsert),
+      countReplies: lift(core.senders.countReplies),
+    },
     suggestions: { ...suggestions, save: lift(core.suggestions.save) },
     actionLog: {
       ...actionLog,

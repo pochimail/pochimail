@@ -58,6 +58,7 @@ export const wireSync = (deps: {
         provider: adapters.providerFor(account),
         clock,
         cursorCodec: scanCursorCodec,
+        pause: yieldToEventLoop,
       }),
     classifyFor: (account) =>
       new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),

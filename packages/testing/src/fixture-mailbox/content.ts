@@ -179,4 +179,4 @@ export const CORRESPONDENTS: readonly (Sender & { readonly language: Language })
   { name: "Noémie Petit", address: "noemie.petit@example.com", language: "fr" },
 ];
 
-export const VIP_COUNT = 4;
+export const REPLIED_COUNT = 4;

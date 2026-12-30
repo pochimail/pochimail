@@ -1,7 +1,7 @@
 import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
 import { DEFAULT_SIGNAL_SETTINGS } from "@pochimail/classification/model/signal-settings";
 import { BULK_TYPES, OLD_AFTER_DAYS } from "@pochimail/classification/policies/signal-rules";
-import { CORRESPONDENTS, SENDERS, SPOOFED_SENDER, TEMPLATES, VIP_COUNT } from "./content.ts";
+import { CORRESPONDENTS, REPLIED_COUNT, SENDERS, SPOOFED_SENDER, TEMPLATES } from "./content.ts";
 import type { Language } from "./content-types.ts";
 import { DAY, fill, pickLanguage, threadLength } from "./fixture-draws.ts";
 import { type LabelsFile, labelsFileSchema, type MessageLabel } from "./labels.ts";
@@ -172,8 +172,8 @@ function planAll(rng: Rng, total: number): Plan[] {
       let dormant = false;
       if (category === "personal") {
         const pool = important
-          ? CORRESPONDENTS.slice(0, VIP_COUNT)
-          : CORRESPONDENTS.slice(VIP_COUNT);
+          ? CORRESPONDENTS.slice(0, REPLIED_COUNT)
+          : CORRESPONDENTS.slice(REPLIED_COUNT);
         const person = rng.pick(pool);
         peer = person;
         language = person.language;

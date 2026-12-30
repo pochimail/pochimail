@@ -43,7 +43,7 @@ const signalsChecks: readonly Check<SignalsHarness>[] = [
     },
   ),
   check(
-    "important-sender fires for a VIP or often-answered sender and not for a stranger (guards flagging everyone)",
+    "important-sender fires for a sender answered once and not for a stranger (guards flagging everyone)",
     async (h) =>
       expectSignal(
         h,
@@ -51,7 +51,7 @@ const signalsChecks: readonly Check<SignalsHarness>[] = [
         { message: { from: "boss@example.com" } },
         { message: { from: "stranger@example.com" } },
         async () => {
-          await h.setSender("boss@example.com", { vip: true });
+          await h.setSender("boss@example.com", { repliedCount: 1 });
           await h.setSender("stranger@example.com", {});
         },
       ),

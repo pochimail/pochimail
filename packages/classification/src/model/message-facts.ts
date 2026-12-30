@@ -33,7 +33,6 @@ export interface SignalFacts {
   readonly receivedAt: string;
   readonly opened: boolean;
   readonly lastInThread: boolean;
-  readonly senderVip: boolean;
   readonly senderRepliedCount: number;
   readonly hasListUnsubscribe: boolean;
   readonly flagged?: boolean;

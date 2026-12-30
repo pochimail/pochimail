@@ -55,7 +55,6 @@ async function factsOf(
     receivedAt: message.receivedAt,
     opened: message.opened,
     lastInThread: last.value,
-    senderVip: sender.value.stats?.vip ?? false,
     senderRepliedCount: sender.value.stats?.repliedCount ?? 0,
     hasListUnsubscribe: message.hasListUnsubscribe,
     ...(message.flagged === undefined ? {} : { flagged: message.flagged }),

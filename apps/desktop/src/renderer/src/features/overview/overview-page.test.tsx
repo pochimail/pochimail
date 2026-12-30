@@ -411,7 +411,7 @@ describe("one screen", () => {
     const rows = (await planReady()).getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(4);
     expect(rows[0]).toContain("1 sender mentions a deadline");
-    expect(rows[1]).toContain("2 senders are people you often reply to");
+    expect(rows[1]).toContain("2 senders are people you have replied to");
     expect(rows[2]).toContain("Unsubscribe from 12 newsletters you never open");
     expect(rows[3]).toContain("Archive 120 alert emails");
   });
@@ -663,7 +663,7 @@ describe("one screen", () => {
     const sheets: readonly (readonly [() => HTMLElement, string])[] = [
       [() => voice().getByRole("button", { name: "See who" }), "Waiting on you"],
       [() => rowButton("1 sender mentions a deadline"), "Deadlines"],
-      [() => rowButton("2 senders are people you often reply to"), "Important people"],
+      [() => rowButton("2 senders are people you have replied to"), "Important people"],
     ];
     for (const [button, title] of sheets) {
       await user.click(button());

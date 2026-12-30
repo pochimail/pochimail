@@ -118,11 +118,10 @@ describe("suspicious domain flag", () => {
     expect(suspiciousDomainFlag("josé@example.com")).toBeUndefined();
   });
 
-  it("a stored flag is not shown for a VIP or a sender you replied to (guards warning about a friend)", () => {
+  it("a stored flag is not shown for a sender you replied to (guards warning about a friend)", () => {
     const flag = suspiciousDomainFlag("a@examp1e-mail.example.net");
-    expect(suspiciousRules({ flag, senderVip: false, senderRepliedCount: 0 })).toEqual(flag);
-    expect(suspiciousRules({ flag, senderVip: true, senderRepliedCount: 0 })).toBeUndefined();
-    expect(suspiciousRules({ flag, senderVip: false, senderRepliedCount: 1 })).toBeUndefined();
+    expect(suspiciousRules({ flag, senderRepliedCount: 0 })).toEqual(flag);
+    expect(suspiciousRules({ flag, senderRepliedCount: 1 })).toBeUndefined();
   });
 });
 

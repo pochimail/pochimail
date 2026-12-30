@@ -16,6 +16,5 @@ export const senderStatsSchema = z.object({
   openedCount: z.int().nonnegative(),
   repliedCount: z.int().nonnegative(),
   lastMessageAt: timestampSchema,
-  vip: z.boolean(),
 });
 export type SenderStats = z.infer<typeof senderStatsSchema>;

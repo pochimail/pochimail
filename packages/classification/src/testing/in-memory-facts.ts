@@ -14,7 +14,7 @@ export type StoredMessage = ClassifiableMessage & {
 
 export function factsOf(
   m: StoredMessage,
-  sender: { vip: boolean; repliedCount: number } | undefined,
+  sender: { repliedCount: number } | undefined,
   decision: DerivedMessage | undefined,
 ): SignalFacts {
   return {
@@ -28,7 +28,6 @@ export function factsOf(
     receivedAt: m.receivedAt,
     opened: m.opened,
     lastInThread: true,
-    senderVip: sender?.vip ?? false,
     senderRepliedCount: sender?.repliedCount ?? 0,
     hasListUnsubscribe: m.hasListUnsubscribe,
     flagged: m.flagged ?? false,
