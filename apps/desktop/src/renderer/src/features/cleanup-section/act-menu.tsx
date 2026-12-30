@@ -8,7 +8,7 @@ import {
 } from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import { type ActPattern, ActSwatch } from "@pochimail/ui/components/space-bar";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { Decision } from "./section-plan.ts";
 
 const SWATCH: Readonly<Record<Decision, ActPattern>> = {
@@ -29,7 +29,6 @@ export function ActMenu({
   open,
   onOpenChange,
   onChoose,
-  t,
 }: {
   readonly name: string;
   readonly decision: Decision | null;
@@ -37,8 +36,8 @@ export function ActMenu({
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onChoose: (decision: Decision) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const label = t(decision === null ? "section.decision.none" : `section.decision.${decision}`);
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>

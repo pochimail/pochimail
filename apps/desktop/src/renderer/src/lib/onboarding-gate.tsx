@@ -1,6 +1,6 @@
 import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { PochiPresence, type PochiState } from "@pochimail/ui/components/pochi-presence";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -44,7 +44,8 @@ export function GateMasthead({
 
 const STEPS = [1, 2] as const;
 
-export function GateSteps({ current, t }: { readonly current: 1 | 2; readonly t: T }) {
+export function GateSteps({ current }: { readonly current: 1 | 2 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-2">
       <div aria-hidden="true" className="flex items-center gap-2">

@@ -106,7 +106,7 @@ export function ActivityPage() {
             </EmptyStateActions>
           </EmptyState>
         )}
-        {nothingYet && <ActivityEmpty onPlan={() => void navigate({ to: "/overview" })} t={t} />}
+        {nothingYet && <ActivityEmpty onPlan={() => void navigate({ to: "/overview" })} />}
         {firstPage !== undefined && !nothingYet && (
           <>
             {list.isError && (

@@ -37,14 +37,13 @@ function PochiAction({
   unsaved,
   busy,
   on,
-  t,
 }: {
   readonly pochi: Pochi;
   readonly unsaved: number;
   readonly busy: boolean;
   readonly on: Record<Exclude<Action, "none">, () => void>;
-  readonly t: T;
 }) {
+  const t = useT();
   const action = pochi.action;
   if (action === "none") return null;
   return (
@@ -60,7 +59,6 @@ function DocumentsDialogs({
   confirming,
   hiding,
   onClose,
-  t,
 }: {
   readonly d: Pick<
     ReturnType<typeof useDocuments>,
@@ -70,8 +68,8 @@ function DocumentsDialogs({
   readonly confirming: boolean;
   readonly hiding: boolean;
   readonly onClose: () => void;
-  readonly t: T;
 }) {
+  const _t = useT();
   const device = useDeviceLabel();
   const types = d.otherTypes.data;
   if (confirming && found !== undefined)
@@ -85,7 +83,6 @@ function DocumentsDialogs({
         onSave={() => d.save.mutate({}, { onSettled: onClose })}
         onChange={(kind) => d.chooseFolder.mutate(kind)}
         onCancel={onClose}
-        t={t}
       />
     );
   if (hiding)
@@ -95,7 +92,6 @@ function DocumentsDialogs({
         hiding={d.hide.isPending}
         onHide={() => d.hide.mutate(undefined, { onSettled: onClose })}
         onCancel={onClose}
-        t={t}
       />
     );
   return null;
@@ -151,16 +147,14 @@ export function DocumentsPage() {
         says={saysText(t, pochi.says)}
       >
         {pochi.action === "none" ? undefined : (
-          <PochiAction pochi={pochi} unsaved={summary?.unsaved ?? 0} busy={busy} on={on} t={t} />
+          <PochiAction pochi={pochi} unsaved={summary?.unsaved ?? 0} busy={busy} on={on} />
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
         {found !== undefined && (
-          <DocumentsFolders found={found} d={d} busy={busy} loading={sheet === "loading"} t={t} />
+          <DocumentsFolders found={found} d={d} busy={busy} loading={sheet === "loading"} />
         )}
-        {sheet !== "library" && (
-          <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} t={t} />
-        )}
+        {sheet !== "library" && <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} />}
         {sheet === "library" && found !== undefined && shown !== undefined && (
           <Library
             found={found}
@@ -173,7 +167,6 @@ export function DocumentsPage() {
                   offered={shown === "other"}
                   d={d}
                   onHide={() => setHiding(true)}
-                  t={t}
                 />
               )
             }
@@ -182,7 +175,6 @@ export function DocumentsPage() {
             onShow={show}
             onSave={(file) => d.save.mutate({ accountIds: [file.accountId], fileId: file.id })}
             onChangeFolder={(kind) => d.chooseFolder.mutate(kind)}
-            t={t}
           />
         )}
       </PageBody>
@@ -195,7 +187,6 @@ export function DocumentsPage() {
           setConfirming(false);
           setHiding(false);
         }}
-        t={t}
       />
     </main>
   );

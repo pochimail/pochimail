@@ -1,12 +1,13 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { BarChart } from "@pochimail/ui/components/bar-chart";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { SectionRow } from "./section-plan.ts";
 
-export function WeeklyChart({ row, type, t }: { row: SectionRow; type: EmailType; t: T }) {
+export function WeeklyChart({ row, type }: { row: SectionRow; type: EmailType }) {
+  const t = useT();
   const client = useWorkerClient();
   const volume = useQuery({
     queryKey: queryKeys.senderVolume(row.accountId, type, row.senderKey),

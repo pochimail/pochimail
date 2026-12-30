@@ -29,31 +29,30 @@ function Ready({
   reading,
   done,
   moved,
-  t,
 }: {
   readonly cleanup: Cleanup;
   readonly reading: Reading | null;
   readonly done: boolean;
   readonly moved: boolean;
-  readonly t: T;
 }) {
+  const _t = useT();
   if (holdsMoves(reading)) {
     return (
       <>
         {(cleanup.emails > 0 || reading.toGo !== 0) && (
-          <MailBar cleanup={cleanup} toGo={reading.toGo} t={t} />
+          <MailBar cleanup={cleanup} toGo={reading.toGo} />
         )}
-        <WaitingMoves cleanup={cleanup} t={t} />
+        <WaitingMoves cleanup={cleanup} />
       </>
     );
   }
   if (done) {
-    return <CleanupDone cleanup={cleanup} moved={moved} t={t} />;
+    return <CleanupDone cleanup={cleanup} moved={moved} />;
   }
   return (
     <>
-      {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} t={t} />}
-      <ReadyMoves cleanup={cleanup} t={t} />
+      {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} />}
+      <ReadyMoves cleanup={cleanup} />
     </>
   );
 }
@@ -144,7 +143,6 @@ export function CleanupPage() {
               reading={reading}
               done={done}
               moved={started.data === true}
-              t={t}
             />
           )}
         </PageBody>

@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { FolderLine } from "#renderer/lib/folder-control.tsx";
 import type { SaveGroup } from "./documents-view.ts";
 
@@ -22,7 +22,6 @@ export function SaveDialog({
   onSave,
   onChange,
   onCancel,
-  t,
 }: {
   readonly groups: readonly SaveGroup[];
   readonly count: number;
@@ -32,8 +31,8 @@ export function SaveDialog({
   readonly onSave: () => void;
   readonly onChange: (kind: DocumentKind | null) => void;
   readonly onCancel: () => void;
-  readonly t: T;
 }) {
+  const t = useT();
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onCancel())}>
       <DialogContent className="max-w-xl">

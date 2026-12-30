@@ -3,8 +3,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { LedgerCount, LedgerLabel, LedgerRow } from "@pochimail/ui/components/ledger-row";
 import { SpaceBar, type SpaceSegment } from "@pochimail/ui/components/space-bar";
 import { Sparkline } from "@pochimail/ui/components/sparkline";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
@@ -15,7 +14,8 @@ import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import type { LedgerFigures, LedgerRow as Row } from "./mailbox-view.ts";
 
-function SpaceLine({ figures, t }: { readonly figures: LedgerFigures; readonly t: T }) {
+function SpaceLine({ figures }: { readonly figures: LedgerFigures }) {
+  const t = useT();
   const stays = Math.max(0, figures.size - figures.canGoSize);
   const segments: SpaceSegment[] = [
     {
@@ -48,15 +48,13 @@ export function MailboxLedger({
   figures,
   rows,
   fresh,
-  t,
-  locale,
 }: {
   readonly figures: LedgerFigures;
   readonly rows: readonly Row[];
   readonly fresh: Readonly<Partial<Record<EmailType, number>>>;
-  readonly t: T;
-  readonly locale: UserLocale;
 }) {
+  const t = useT();
+  const locale = useLocale();
   return (
     <section aria-labelledby="mailbox-title" className="flex min-w-0 flex-col gap-4">
       <SectionHeader className="gap-y-0">
@@ -65,7 +63,7 @@ export function MailboxLedger({
           {t("overview.mailbox.scope", { count: figures.emails })}
         </SectionNote>
       </SectionHeader>
-      {figures.size > 0 && <SpaceLine figures={figures} t={t} />}
+      {figures.size > 0 && <SpaceLine figures={figures} />}
       <ul className="m-0 flex flex-col p-0">
         {rows.map((row) => {
           const name = t(TYPE_LABELS[row.type]);

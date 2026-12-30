@@ -1,7 +1,7 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { FolderControl, FolderText } from "#renderer/lib/folder-control.tsx";
 import { type Kinds, savedIn } from "./documents-view.ts";
 import type { useDocuments } from "./use-documents.ts";
@@ -10,13 +10,12 @@ function FolderGone({
   found,
   busy,
   onChoose,
-  t,
 }: {
   readonly found: Kinds;
   readonly busy: boolean;
   readonly onChoose: (kind: DocumentKind | null) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const gone = found.unreachable;
   if (gone === null) return null;
   return (
@@ -46,13 +45,12 @@ function DefaultFolder({
   found,
   d,
   busy,
-  t,
 }: {
   readonly found: Kinds;
   readonly d: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
   readonly busy: boolean;
-  readonly t: T;
 }) {
+  const t = useT();
   const gone = found.unreachable;
   if (gone === null)
     return (
@@ -61,7 +59,6 @@ function DefaultFolder({
         failed={d.chooseFolder.isError}
         busy={busy}
         onChoose={() => d.chooseFolder.mutate(null)}
-        t={t}
       />
     );
   return (
@@ -70,7 +67,6 @@ function DefaultFolder({
       failed
       busy={busy}
       onChoose={() => d.chooseFolder.mutate(gone.kind)}
-      t={t}
     >
       {t("documents.default.gone")}
     </FolderControl>
@@ -82,23 +78,17 @@ export function DocumentsFolders({
   d,
   busy,
   loading,
-  t,
 }: {
   readonly found: Kinds;
   readonly d: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
   readonly busy: boolean;
   readonly loading: boolean;
-  readonly t: T;
 }) {
+  const _t = useT();
   return (
     <>
-      {!loading && <DefaultFolder found={found} d={d} busy={busy} t={t} />}
-      <FolderGone
-        found={found}
-        busy={busy}
-        onChoose={(kind) => d.chooseFolder.mutate(kind)}
-        t={t}
-      />
+      {!loading && <DefaultFolder found={found} d={d} busy={busy} />}
+      <FolderGone found={found} busy={busy} onChoose={(kind) => d.chooseFolder.mutate(kind)} />
     </>
   );
 }

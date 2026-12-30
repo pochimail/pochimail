@@ -1,6 +1,6 @@
 import { parseDocumentId } from "@pochimail/documents/model/saved-document";
 import { toast } from "@pochimail/ui/components/sonner";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import type { DocumentRow } from "./documents-view.ts";
@@ -10,7 +10,8 @@ export interface Opening {
   readonly open: () => void;
 }
 
-export function useOpenDocument(t: T): (file: DocumentRow) => Opening | null {
+export function useOpenDocument(): (file: DocumentRow) => Opening | null {
+  const t = useT();
   const openEmail = useOpenEmail();
   return (file) => {
     const { path } = file;

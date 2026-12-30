@@ -1,6 +1,6 @@
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
-import { type T, useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Move } from "#renderer/lib/moves.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
@@ -25,15 +25,9 @@ import { WeekLedger } from "./week-ledger.tsx";
 
 const READING = new Set(["reading", "sorting", "checking", "queued"]);
 
-function NewFigure({
-  news,
-  t,
-  locale,
-}: {
-  readonly news: NewSince;
-  readonly t: T;
-  readonly locale: string;
-}) {
+function NewFigure({ news }: { readonly news: NewSince }) {
+  const t = useT();
+  const locale = useLocale();
   const busiest = busiestType(news);
   const figure = (
     <>
@@ -57,12 +51,11 @@ function NewFigure({
 function CanGoFigure({
   data,
   moves,
-  t,
 }: {
   readonly data: OverviewData;
   readonly moves: readonly Move[];
-  readonly t: T;
 }) {
+  const t = useT();
   // Outlook does not give sizes: mail was read and none of it has one.
   if (data.scanned > 0 && data.figures.mailboxSize === 0) return null;
   return (
@@ -75,15 +68,9 @@ function CanGoFigure({
   );
 }
 
-function DocumentsFigure({
-  moves,
-  t,
-  locale,
-}: {
-  readonly moves: CleanupMoves;
-  readonly t: T;
-  readonly locale: string;
-}) {
+function DocumentsFigure({ moves }: { readonly moves: CleanupMoves }) {
+  const t = useT();
+  const locale = useLocale();
   if (moves.status === "pending")
     return (
       <GlanceItem aria-hidden="true">
@@ -153,7 +140,7 @@ export function OverviewContent({
             <GlanceCaption>{t("overview.glance.sorted", { count: sorted })}</GlanceCaption>
           </GlanceItem>
         ) : (
-          <NewFigure news={news} t={t} locale={locale} />
+          <NewFigure news={news} />
         )}
         <GlanceItem>
           <button type="button" onClick={() => onSheet("waiting")}>
@@ -161,24 +148,21 @@ export function OverviewContent({
             <GlanceCaption>{t("overview.glance.waiting", { count: data.waiting })}</GlanceCaption>
           </button>
         </GlanceItem>
-        <CanGoFigure data={data} moves={found} t={t} />
-        <DocumentsFigure moves={moves} t={t} locale={locale} />
+        <CanGoFigure data={data} moves={found} />
+        <DocumentsFigure moves={moves} />
       </GlanceLine>
       {nothingFoundYet ? (
         <ResultsPreview className="min-h-[max(--spacing(52),calc(100vh---spacing(96)))]" />
       ) : (
         <div className="grid items-start gap-x-10 gap-y-6.5 [reading-flow:grid-rows] [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
-            {today.items.length > 0 && (
-              <PlanList items={today.items} pick={pick} t={t} onOpen={onOpen} />
-            )}
+            {today.items.length > 0 && <PlanList items={today.items} pick={pick} onOpen={onOpen} />}
             {quiet && (
               <>
                 <ReadSlot
-                  ready={week.data && <WeekLedger week={week.data} t={t} locale={locale} />}
+                  ready={week.data && <WeekLedger week={week.data} />}
                   failed={week.isError}
                   retry={() => void week.refetch()}
-                  t={t}
                 />
                 <EmptyState size="panel" object="pigeonholes">
                   <EmptyStateTitle>{t("overview.plan.quiet.title")}</EmptyStateTitle>
@@ -192,8 +176,8 @@ export function OverviewContent({
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
-            <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} t={t} />
-            {alongside !== undefined && <AlongsideAccounts t={t} />}
+            <WaitingPreview count={data.waiting} onSeeAll={() => onSheet("waiting")} />
+            {alongside !== undefined && <AlongsideAccounts />}
           </div>
           <div className="min-w-0 [grid-area:mail]">
             <ReadSlot
@@ -203,8 +187,6 @@ export function OverviewContent({
                     figures={ledgerFigures(data, found, rows)}
                     rows={rows}
                     fresh={news?.types ?? {}}
-                    t={t}
-                    locale={locale}
                   />
                 )
               }
@@ -213,7 +195,6 @@ export function OverviewContent({
                 void mailbox.refetch();
                 void counts.refetch();
               }}
-              t={t}
             />
           </div>
         </div>

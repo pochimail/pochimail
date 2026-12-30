@@ -19,7 +19,7 @@ export function SetupPage() {
     <>
       <GateMasthead
         title={connected ? t("setup.connected") : t("setup.title")}
-        step={<GateSteps current={2} t={t} />}
+        step={<GateSteps current={2} />}
         pose={start.isPending ? "thinking" : restPose}
         says={t("setup.useMeanwhile")}
       >

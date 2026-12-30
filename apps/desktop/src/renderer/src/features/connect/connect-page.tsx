@@ -32,7 +32,7 @@ export function ConnectPage() {
     <>
       <GateMasthead
         title={t(gate.title)}
-        step={<GateSteps current={1} t={t} />}
+        step={<GateSteps current={1} />}
         pose={gate.pose}
         says={
           gate.says === undefined ? (

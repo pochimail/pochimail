@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { MastheadActs, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { FollowedSender } from "#renderer/lib/use-followed-senders.ts";
 import type { focusAfter } from "./sender-question.tsx";
 
@@ -10,14 +10,13 @@ export function StillWrites({
   busy,
   onStop,
   focus,
-  t,
 }: {
   readonly sender: FollowedSender;
   readonly busy: boolean;
   readonly onStop: () => void;
   readonly focus: ReturnType<typeof focusAfter>;
-  readonly t: T;
 }) {
+  const t = useT();
   return (
     <>
       <MastheadSay

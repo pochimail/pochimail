@@ -1,6 +1,5 @@
 import { LedgerCount, LedgerLabel, LedgerRow } from "@pochimail/ui/components/ledger-row";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
@@ -16,15 +15,9 @@ const ROWS = [
   ["unsubscribed", "overview.week.unsubscribed"],
 ] as const;
 
-export function WeekLedger({
-  week,
-  t,
-  locale,
-}: {
-  readonly week: Week;
-  readonly t: T;
-  readonly locale: UserLocale;
-}) {
+export function WeekLedger({ week }: { readonly week: Week }) {
+  const t = useT();
+  const locale = useLocale();
   return (
     <section aria-labelledby="week-title" className="flex min-w-0 flex-col gap-2">
       <SectionTitle id="week-title">{t("overview.week.title")}</SectionTitle>

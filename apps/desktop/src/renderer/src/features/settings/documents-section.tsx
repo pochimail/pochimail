@@ -10,11 +10,10 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 export function FolderRow(props: FolderProps) {
+  const t = useT();
   return (
     <li className={SETTINGS_ROW}>
-      <span className="min-w-48 flex-1 text-body font-medium">
-        {folderLabel(props.folder, props.t)}
-      </span>
+      <span className="min-w-48 flex-1 text-body font-medium">{folderLabel(props.folder, t)}</span>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-ui">
         <FolderTrail {...props} />
       </span>
@@ -42,7 +41,6 @@ export function DocumentsSection() {
           failed={chooseFolder.isError}
           busy={chooseFolder.isPending}
           onChoose={() => chooseFolder.mutate()}
-          t={t}
         />
       )}
       {kinds.isError && (

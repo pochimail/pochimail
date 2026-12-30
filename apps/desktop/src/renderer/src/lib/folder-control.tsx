@@ -1,6 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 
@@ -58,7 +58,6 @@ export type FolderProps = {
   readonly failed: boolean;
   readonly busy: boolean;
   readonly onChoose: () => void;
-  readonly t: T;
 };
 
 export function FolderPath({ folder }: { readonly folder: string }) {
@@ -83,7 +82,8 @@ export function FolderPath({ folder }: { readonly folder: string }) {
   );
 }
 
-export function FolderTrail({ folder, failed, busy, onChoose, t }: FolderProps) {
+export function FolderTrail({ folder, failed, busy, onChoose }: FolderProps) {
+  const t = useT();
   return (
     <>
       {folder !== null && <FolderPath folder={folder} />}
@@ -98,6 +98,7 @@ export function FolderControl({
   children,
   ...props
 }: FolderProps & { readonly children?: ReactNode }) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -105,9 +106,7 @@ export function FolderControl({
         (props.failed || props.folder === null) && "border-dashed border-ink-3",
       )}
     >
-      <span className="text-muted-foreground">
-        {children ?? folderLabel(props.folder, props.t)}
-      </span>
+      <span className="text-muted-foreground">{children ?? folderLabel(props.folder, t)}</span>
       <FolderTrail {...props} />
     </div>
   );

@@ -7,21 +7,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@pochimail/ui/components/dialog";
-import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 
 export function HideDialog({
   count,
   hiding,
   onHide,
   onCancel,
-  t,
 }: {
   readonly count: number;
   readonly hiding: boolean;
   readonly onHide: () => void;
   readonly onCancel: () => void;
-  readonly t: T;
 }) {
+  const t = useT();
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onCancel())}>
       <DialogContent className="max-w-lg">

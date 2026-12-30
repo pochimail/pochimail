@@ -1,7 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
-import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -31,7 +31,8 @@ function Notice({ children }: { readonly children: ReactNode }) {
   );
 }
 
-function ConnectedList({ t }: { readonly t: T }) {
+function ConnectedList() {
+  const t = useT();
   const { accounts, list } = useSelectedAccounts();
   const stateOf = useAccountStates();
   return (
@@ -158,7 +159,7 @@ export function AddAccountDialog({
             onImap={setPicked}
           />
         )}
-        {adding && <ConnectedList t={t} />}
+        {adding && <ConnectedList />}
       </DialogContent>
     </Dialog>
   );

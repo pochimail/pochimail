@@ -2,7 +2,7 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import { KindIcon } from "@pochimail/ui/components/kind-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pochimail/ui/components/tabs";
-import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
 import { FolderText } from "#renderer/lib/folder-control.tsx";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
@@ -21,7 +21,6 @@ export function Library({
   onShow,
   onSave,
   onChangeFolder,
-  t,
 }: {
   readonly found: Kinds;
   readonly shown: DocumentKind;
@@ -32,8 +31,8 @@ export function Library({
   readonly onShow: (kind: DocumentKind) => void;
   readonly onSave: (file: DocumentRow) => void;
   readonly onChangeFolder: (kind: DocumentKind) => void;
-  readonly t: T;
 }) {
+  const t = useT();
   const locale = useLocale();
   const { query, files } = list;
   const destination = found.kinds.find((row) => row.kind === shown)?.destination ?? null;
@@ -99,7 +98,7 @@ export function Library({
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-6" inert={query.isPlaceholderData}>
-          <DocumentRows files={files} savingId={savingId} blocked={blocked} onSave={onSave} t={t} />
+          <DocumentRows files={files} savingId={savingId} blocked={blocked} onSave={onSave} />
         </div>
         <LoadMore pages={query} variant="ghost">
           {t("documents.more")}
