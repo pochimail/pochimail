@@ -1,6 +1,15 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import type * as React from "react";
+import { WorkerClientProvider } from "#renderer/lib/worker-context.tsx";
+import type { RpcClient } from "#shared/ipc/client.ts";
 import { actionText, saysText } from "./documents-copy.ts";
 import { DocumentsMasthead } from "./documents-masthead.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
@@ -53,6 +62,9 @@ const HUGE = kinds([
   row("other", 3085, 154),
 ]);
 const noop = () => {};
+// The library asks for a worker client and a router on render, and uses them only on a press.
+const CLIENT = {} as RpcClient;
+const QUERIES = new QueryClient();
 
 const LIST = {
   files: [],
@@ -119,9 +131,22 @@ export default {
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story: () => React.ReactElement) => (
-      <div className="w-full max-w-300">
-        <Story />
-      </div>
+      <QueryClientProvider client={QUERIES}>
+        <WorkerClientProvider client={CLIENT}>
+          <RouterProvider
+            router={createRouter({
+              history: createMemoryHistory(),
+              routeTree: createRootRoute({
+                component: () => (
+                  <div className="w-full max-w-300">
+                    <Story />
+                  </div>
+                ),
+              }),
+            })}
+          />
+        </WorkerClientProvider>
+      </QueryClientProvider>
     ),
   ],
 };
