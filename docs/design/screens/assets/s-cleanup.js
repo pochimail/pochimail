@@ -3,7 +3,7 @@
     "sw-leave": "to the Archive: out of the inbox, still searchable",
     "sw-unsub": "unsubscribe, then archive",
     "sw-trash": "to the provider’s Trash, after you approve",
-    "sw-call": "you open these sometimes",
+    "sw-call": "opened or unclear",
     "sw-stay": "you chose Keep, or I protect them",
     "sw-keep": "you chose Keep",
   };
@@ -12,7 +12,7 @@
   const move = (sw, icon, title, why, n, act, o = {}) => `<div class="move ${o.dim ? "dim" : ""} ${o.dashed ? "dashed" : ""}"><span class="lead"><span class="glyph">${ICON[icon]}</span>${icon === "clip" || icon === "warn" ? "" : `<i class="sw ${sw}"></i>`}</span>
     <div style="min-width:0"><div class="ui ell" style="font-size:15px">${title}</div>${why ? `<div class="cap ell">${why}</div>` : ""}</div>
     <div class="figcol" style="text-align:right"><div class="fig">${n}</div><div class="cap">emails</div></div><span class="go-cue ${o.primary ? "pick" : ""}">${act}${act === "Wait" ? "" : ICON.chev}</span></div>`;
-  const call = (kind, n) => `<div class="move dashed"><span class="lead"><span class="glyph">${ICON.people}</span><i class="sw sw-call"></i></span><div style="min-width:0"><div class="ui">${fmt(n)} emails to check</div><div class="cap">${kind}, sometimes opened</div></div><div class="figcol" style="text-align:right"><div class="fig">${fmt(n)}</div><div class="cap">emails</div></div><span class="go-cue">Review${ICON.chev}</span></div>`;
+  const call = (kind, n) => `<div class="move dashed"><span class="lead"><span class="glyph">${ICON.people}</span><i class="sw sw-call"></i></span><div style="min-width:0"><div class="ui">${fmt(n)} emails to check</div><div class="cap">${kind}, opened or unclear</div></div><div class="figcol" style="text-align:right"><div class="fig">${fmt(n)}</div><div class="cap">emails</div></div><span class="go-cue">Review${ICON.chev}</span></div>`;
   const calls = `${call("Newsletters", 9100)}${call("Promotions", 6300)}${call("Alert emails", 2800)}`;
   const top = (sub, pose, t, lead, state = "") => mast({ u: "cleanup", title: "Clean up", sub, pose, state, say: t, sayCls: "say-sm", lead, size: 64 });
 

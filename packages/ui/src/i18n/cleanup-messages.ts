@@ -16,7 +16,7 @@ export const cleanupMessages = {
     "cleanup.bar.trash": { text: "Trash", params: [] },
     "cleanup.bar.trash.note": { text: "to the provider’s Trash, after you approve", params: [] },
     "cleanup.bar.call": { text: "your choice", params: [] },
-    "cleanup.bar.call.note": { text: "you open these sometimes", params: [] },
+    "cleanup.bar.call.note": { text: "opened or unclear", params: [] },
     "cleanup.bar.stays": { text: "kept", params: [] },
     "cleanup.bar.stays.note": { text: "you chose Keep, or I protect them", params: [] },
     "cleanup.moves.title": { text: "Moves", params: [] },
@@ -61,7 +61,7 @@ export const cleanupMessages = {
       text: "{count, plural, one {# email} other {# emails}} to check",
       params: ["count"],
     },
-    "cleanup.call.detail": { text: "{type}, sometimes opened", params: ["type"] },
+    "cleanup.call.detail": { text: "{type}, opened or unclear", params: ["type"] },
     "cleanup.call.start": { text: "Review", params: [] },
   },
   fr: {
@@ -84,7 +84,7 @@ export const cleanupMessages = {
       params: [],
     },
     "cleanup.bar.call": { text: "à vous de décider", params: [] },
-    "cleanup.bar.call.note": { text: "vous les ouvrez de temps en temps", params: [] },
+    "cleanup.bar.call.note": { text: "ouverts ou incertains", params: [] },
     "cleanup.bar.stays": { text: "conservés", params: [] },
     "cleanup.bar.stays.note": {
       text: "à votre demande, ou parce que je les protège",
@@ -132,7 +132,7 @@ export const cleanupMessages = {
       text: "{count, plural, one {# e-mail à vérifier} other {# e-mails à vérifier}}",
       params: ["count"],
     },
-    "cleanup.call.detail": { text: "{type}, ouverts de temps en temps", params: ["type"] },
+    "cleanup.call.detail": { text: "{type}, ouverts ou incertains", params: ["type"] },
     "cleanup.call.start": { text: "Vérifier", params: [] },
   },
   ja: {
@@ -152,7 +152,7 @@ export const cleanupMessages = {
     "cleanup.bar.trash": { text: "ゴミ箱", params: [] },
     "cleanup.bar.trash.note": { text: "承認後、プロバイダーのゴミ箱へ移動", params: [] },
     "cleanup.bar.call": { text: "要判断", params: [] },
-    "cleanup.bar.call.note": { text: "ときどき開いているメール", params: [] },
+    "cleanup.bar.call.note": { text: "開封あり・判定不明", params: [] },
     "cleanup.bar.stays": { text: "残すもの", params: [] },
     "cleanup.bar.stays.note": {
       text: "「残す」を選んだもの、または私が保護しているもの",
@@ -182,7 +182,7 @@ export const cleanupMessages = {
     "cleanup.documents.unit": { text: "{count, plural, other {件}}", params: ["count"] },
     "cleanup.documents.open": { text: "「書類」で開く", params: [] },
     "cleanup.call.title": { text: "確認するメール{count, number}件", params: ["count"] },
-    "cleanup.call.detail": { text: "{type}、ときどき開いています", params: ["type"] },
+    "cleanup.call.detail": { text: "{type}、開封あり・判定不明", params: ["type"] },
     "cleanup.call.start": { text: "確認", params: [] },
   },
 } as const;

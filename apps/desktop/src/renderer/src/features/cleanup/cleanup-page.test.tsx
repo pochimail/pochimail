@@ -170,8 +170,8 @@ describe("Clean up page", () => {
     const row = (count: number) =>
       within(screen.getByText(titleOf(count)).closest("li") as HTMLElement);
     expect(await screen.findByText(titleOf(78))).toBeTruthy();
-    expect(row(78).getByText("Alert emails, sometimes opened")).toBeTruthy();
-    expect(row(31).getByText("Newsletters, sometimes opened")).toBeTruthy();
+    expect(row(78).getByText("Alert emails, opened or unclear")).toBeTruthy();
+    expect(row(31).getByText("Newsletters, opened or unclear")).toBeTruthy();
     expect(screen.queryByText(titleOf(109))).toBeNull();
     await userEvent.click(row(78).getByRole("link", { name: "Review" }));
     expect(router.state.location.pathname).toBe("/type/notification");
