@@ -1,4 +1,4 @@
-import { LedgerRow } from "@pochimail/ui/components/ledger-row";
+import { LedgerCount, LedgerLabel, LedgerRow } from "@pochimail/ui/components/ledger-row";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { Link } from "@tanstack/react-router";
@@ -30,7 +30,10 @@ export function WeekLedger({
       <SectionTitle id="week-title">{t("overview.week.title")}</SectionTitle>
       <ul className="m-0 flex flex-col p-0">
         {ROWS.filter(([id]) => id !== "autoArchived" || week[id] > 0).map(([id, label]) => (
-          <LedgerRow key={id} label={t(label)} count={week[id]} locale={locale} />
+          <LedgerRow key={id}>
+            <LedgerLabel>{t(label)}</LedgerLabel>
+            <LedgerCount>{week[id].toLocaleString(locale)}</LedgerCount>
+          </LedgerRow>
         ))}
       </ul>
       <Link

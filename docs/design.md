@@ -24,7 +24,7 @@ Classes (sizes in `styles/theme.css`): `text-display`, `text-title` (h1), `text-
 Resizable, minimum 720×560. One markup, restyled by width.
 - 960px and up: full sidebar.
 - 760–960px: sidebar becomes an icon rail.
-- Below 760px: frame goes edge to edge; the ledger drops its proportional bar.
+- Below 760px: frame goes edge to edge.
 - Below 560px (phone, companion): top bar, bottom tab bar, single column.
 - Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 

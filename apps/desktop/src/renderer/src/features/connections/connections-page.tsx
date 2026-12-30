@@ -13,6 +13,7 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
@@ -128,16 +129,9 @@ export function ConnectionsPage({
                 counts={first?.counts}
                 onOpen={detail.open}
               />
-              {pages.hasNextPage && (
-                <Button
-                  variant="ghost"
-                  className="self-start"
-                  disabled={pages.isFetchingNextPage}
-                  onClick={() => void pages.fetchNextPage()}
-                >
-                  {t("review.list.more")}
-                </Button>
-              )}
+              <LoadMore pages={pages} variant="ghost">
+                {t("review.list.more")}
+              </LoadMore>
               {first !== undefined && first.closed > 0 && (
                 <Button
                   variant="ghost"

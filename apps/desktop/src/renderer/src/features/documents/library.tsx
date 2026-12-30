@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pochimail/ui/componen
 import { type T, useLocale } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
 import { FolderText } from "#renderer/lib/folder-control.tsx";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { DocumentRows, RowsLoading } from "./document-rows.tsx";
 import { destinationText } from "./documents-copy.ts";
 import type { DocumentRow, Kinds } from "./documents-view.ts";
@@ -100,16 +101,9 @@ export function Library({
         <div className="flex min-w-0 flex-col gap-6" inert={query.isPlaceholderData}>
           <DocumentRows files={files} savingId={savingId} blocked={blocked} onSave={onSave} t={t} />
         </div>
-        {query.hasNextPage && (
-          <Button
-            variant="ghost"
-            className="self-start"
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-          >
-            {t("documents.more")}
-          </Button>
-        )}
+        <LoadMore pages={query} variant="ghost">
+          {t("documents.more")}
+        </LoadMore>
       </TabsContent>
     </Tabs>
   );

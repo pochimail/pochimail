@@ -160,6 +160,6 @@ describe("connections page", () => {
     open([], [], true);
     await screen.findByText("No connections yet");
     expect(screen.queryByRole("tab")).toBeNull();
-    expect(screen.getByText("I’m still reading your email.")).toBeTruthy();
+    await screen.findByText("I’m still reading your email.");
   });
 });

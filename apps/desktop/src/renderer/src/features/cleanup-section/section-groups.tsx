@@ -1,29 +1,11 @@
 import type { SenderConfidence } from "@pochimail/cleanup/policies/sender-confidence";
 import { Button } from "@pochimail/ui/components/button";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import type { SectionTotals } from "./section-plan.ts";
 import { type RowControls, SenderRows } from "./sender-list.tsx";
-import {
-  GROUP_ORDER,
-  type SectionGroupPages,
-  type SenderPages,
-  type Unfolded,
-} from "./use-section-groups.ts";
-
-function More({ pages, t }: { pages: SenderPages["pages"]; t: T }) {
-  if (!pages.hasNextPage) return null;
-  return (
-    <Button
-      variant="secondary"
-      className="self-start"
-      disabled={pages.isFetchingNextPage}
-      onClick={() => void pages.fetchNextPage()}
-    >
-      {t("review.list.more")}
-    </Button>
-  );
-}
+import { GROUP_ORDER, type SectionGroupPages, type Unfolded } from "./use-section-groups.ts";
 
 export function SectionGroups({
   groups,
@@ -84,7 +66,9 @@ export function SectionGroups({
             {unfolded.has(confidence) && (
               <>
                 <SenderRows rows={rows} controls={controls} t={t} />
-                <More pages={pages} t={t} />
+                <LoadMore pages={pages} variant="secondary">
+                  {t("review.list.more")}
+                </LoadMore>
               </>
             )}
           </section>
