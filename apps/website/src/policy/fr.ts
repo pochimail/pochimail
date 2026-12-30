@@ -81,7 +81,7 @@ export const policyFr: Policy = [
     title: "Autres boîtes : Yahoo Mail, iCloud Mail et IMAP",
     blocks: [
       {
-        p: "Les comptes Yahoo Mail, iCloud Mail et autres comptes IMAP nécessitent Pochimail 1.1.0 ou une version ultérieure. Vous les connectez avec votre adresse e-mail et un mot de passe, saisi dans Pochimail. Pour Yahoo Mail, iCloud Mail et Fastmail, il s’agit d’un mot de passe d’application que vous créez sur le site du fournisseur ; pour les autres services, de votre mot de passe, ou d’un mot de passe d’application s’ils en proposent. Un tel mot de passe ouvre en général toute la boîte : Pochimail ne s’en sert que pour ce qui est décrit ici.",
+        p: "Les comptes Yahoo Mail, iCloud Mail et autres comptes IMAP nécessitent Pochimail 1.1.0 ou une version ultérieure. Vous les connectez avec votre adresse e-mail et un mot de passe, saisi dans Pochimail. Pour Yahoo Mail et iCloud Mail, il s’agit d’un mot de passe d’application que vous créez sur le site du fournisseur ; pour les autres services, de votre mot de passe, ou d’un mot de passe d’application s’ils en proposent. Un tel mot de passe ouvre en général toute la boîte : Pochimail ne s’en sert que pour ce qui est décrit ici.",
       },
       {
         ul: [

@@ -1,15 +1,9 @@
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import {
-  ConnectionCard,
-  ConnectionCardLine,
-  ConnectionCardMark,
-  ConnectionCardName,
-} from "./connection-card.tsx";
-import { Shelf, ShelfLedge } from "./shelf.tsx";
 
 export type Connection = OutputOf<"connections.list">["connections"][number];
 type Kind = keyof OutputOf<"connections.list">["counts"];
@@ -48,9 +42,9 @@ export function ConnectionList({
   const titleOf = useShelfTitle(kind);
   const { nameOf, settled } = useSenderNames(connections.map(({ proof }) => proof));
   return shelvesOf(connections).map(([shelf, held]) => (
-    <Shelf key={shelf}>
+    <section key={shelf} className="flex min-w-0 flex-col gap-2">
       <SectionTitle className="m-0">{titleOf(shelf)}</SectionTitle>
-      <ShelfLedge>
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2.5 rounded-xs border-b-6 border-ink-4 px-2.5 py-0">
         {held.map((connection) => {
           const { domain, closed, mark, proof } = connection;
           const name = nameOf(proof.accountId, proof.messageId) ?? (settled ? domain : "\u00a0");
@@ -60,22 +54,35 @@ export function ConnectionList({
               ? t("connections.started", { date })
               : t("connections.proof", { event: t(`connections.event.${proof.kind}`), date });
           return (
-            <ConnectionCard key={domain}>
-              <ConnectionCardName
+            <li
+              key={domain}
+              className="relative flex min-h-18 min-w-0 flex-col rounded-t-xl border border-b-0 bg-card px-3.5 py-3 shadow-(--lift) hover:bg-accent"
+            >
+              <button
+                type="button"
+                aria-haspopup="dialog"
                 title={name}
-                {...(closed && { className: "font-medium text-muted-foreground" })}
+                className={cn(
+                  "min-w-0 text-left text-body font-semibold",
+                  ROW_ACTION,
+                  closed && "font-medium text-muted-foreground",
+                )}
                 onClick={() => onOpen(connection, name)}
               >
-                {name}
-              </ConnectionCardName>
-              <ConnectionCardLine title={line}>{line}</ConnectionCardLine>
+                <span className="block truncate">{name}</span>
+              </button>
+              <span title={line} className="text-caption text-muted-foreground">
+                {line}
+              </span>
               {mark !== null && (
-                <ConnectionCardMark>{t(`connections.marked.${mark}`)}</ConnectionCardMark>
+                <span className="mt-1 text-caption font-medium">
+                  {t(`connections.marked.${mark}`)}
+                </span>
               )}
-            </ConnectionCard>
+            </li>
           );
         })}
-      </ShelfLedge>
-    </Shelf>
+      </ul>
+    </section>
   ));
 }

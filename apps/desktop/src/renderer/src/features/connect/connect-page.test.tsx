@@ -140,23 +140,19 @@ describe("Connect screen", () => {
     expect(screen.queryByText("Outlook")).toBeNull();
   });
 
-  // Guards: a list that the keyboard cannot reach or leave, that drops a provider or lets Outlook be chosen.
-  it("opens one list by keyboard, Gmail first and Outlook off, and Escape closes it", async () => {
+  // Guards: a list that the keyboard cannot reach or leave, that offers a provider the build cannot sign in to, or loses its marks.
+  it("opens one list of supported providers by keyboard, Gmail first, and Escape closes it", async () => {
     const h = harness([]);
     const arrow = await screen.findByRole("button", { name: "Choose provider" });
     arrow.focus();
     await userEvent.keyboard("{Enter}");
     const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Gmail",
-      "OutlookLater",
-      "iCloud",
-      "Yahoo Mail",
-      "Fastmail",
-      "GMX",
-      "Another provider",
+    expect(items.map((item) => [item.textContent, item.querySelector("img") !== null])).toEqual([
+      ["Gmail", true],
+      ["iCloud Mail", true],
+      ["Yahoo Mail", true],
+      ["Another provider", false],
     ]);
-    expect(items[1]?.getAttribute("aria-disabled")).toBe("true");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).toBe(arrow);
@@ -183,26 +179,29 @@ describe("Connect screen", () => {
   // Guards: a named provider asking for its server, or signing in to another one.
   it("presets the server of a provider picked by name and says where its password is", async () => {
     const h = harness([]);
-    await pick("iCloud");
-    const dialog = await screen.findByRole("dialog", { name: "Connect iCloud" });
+    await pick("iCloud Mail");
+    const dialog = await screen.findByRole("dialog", { name: "Connect iCloud Mail" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(within(dialog).queryByLabelText("IMAP server")).toBeNull();
     await userEvent.type(within(dialog).getByLabelText("Email address"), "me@example.com");
-    await userEvent.type(within(dialog).getByLabelText("App password"), "app-password");
+    await userEvent.type(within(dialog).getByLabelText("App-specific password"), "app-password");
     await userEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(h.logins).toHaveLength(1));
     expect(h.logins[0]?.provider).toBe("icloud");
     expect(h.logins[0]?.server).toBeUndefined();
   });
 
-  // Guards: a refused Yahoo password leaving people to retype their usual one.
-  it("points a refused Yahoo Mail password to an app password", async () => {
+  // Guards: a refused Yahoo or iCloud password leaving people to retype their usual one.
+  it.each([
+    ["Yahoo Mail", "App password", "Use an app password"],
+    ["iCloud Mail", "App-specific password", "Use an app-specific password"],
+  ])("points a refused %s password to the right one", async (name, label, says) => {
     harness([]);
-    await pick("Yahoo Mail");
+    await pick(name);
     await userEvent.type(screen.getByLabelText("Email address"), "me@example.com");
-    await userEvent.type(screen.getByLabelText("App password"), "wrong");
+    await userEvent.type(screen.getByLabelText(label), "wrong");
     await userEvent.click(screen.getByRole("button", { name: "Connect" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Use an app password");
+    expect((await screen.findByRole("alert")).textContent).toContain(says);
   });
 
   // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.

@@ -1,13 +1,16 @@
 import {
-  AccountSwitcher,
   AccountSwitcherContent,
-  AccountSwitcherGroup,
   AccountSwitcherItem,
   AccountSwitcherLabel,
   AccountSwitcherTrigger,
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@pochimail/ui/components/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+} from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -29,28 +32,28 @@ function Demo({
   const current = accounts.find((a) => a.id === value)?.label ?? copy.all;
   return (
     <div className="w-64">
-      <AccountSwitcher>
+      <DropdownMenu>
         <AccountSwitcherTrigger aria-label={`${copy.menu}: ${current}`}>
           <Icon name="people" />
           <AccountSwitcherLabel>{current}</AccountSwitcherLabel>
           <Icon name="down" />
         </AccountSwitcherTrigger>
         <AccountSwitcherContent>
-          <AccountSwitcherGroup value={value} onValueChange={setValue}>
+          <DropdownMenuRadioGroup value={value} onValueChange={setValue}>
             <AccountSwitcherItem value={ALL_ACCOUNTS}>{copy.all}</AccountSwitcherItem>
             {accounts.map((a) => (
               <AccountSwitcherItem key={a.id} value={a.id}>
                 {a.label}
               </AccountSwitcherItem>
             ))}
-          </AccountSwitcherGroup>
+          </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem>
             <Icon name="plus" />
             {copy.add}
           </DropdownMenuItem>
         </AccountSwitcherContent>
-      </AccountSwitcher>
+      </DropdownMenu>
     </div>
   );
 }

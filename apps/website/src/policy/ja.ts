@@ -81,7 +81,7 @@ export const policyJa: Policy = [
     title: "その他のメールボックス：Yahoo Mail、iCloud Mail、IMAP",
     blocks: [
       {
-        p: "Yahoo Mail、iCloud Mail、その他のIMAPアカウントには、Pochimail 1.1.0以降が必要です。これらは、メールアドレスとパスワードをPochimailに入力して接続します。Yahoo Mail、iCloud Mail、Fastmailでは、プロバイダーのサイトで作成するアプリパスワードを使います。その他のサービスでは通常のパスワード、またはアプリパスワードがあればそれを使います。こうしたパスワードでは通常メールボックス全体にアクセスできますが、Pochimailはここに記載した用途にだけ使います。",
+        p: "Yahoo Mail、iCloud Mail、その他のIMAPアカウントには、Pochimail 1.1.0以降が必要です。これらは、メールアドレスとパスワードをPochimailに入力して接続します。Yahoo MailとiCloud Mailでは、プロバイダーのサイトで作成するアプリパスワードを使います。その他のサービスでは通常のパスワード、またはアプリパスワードがあればそれを使います。こうしたパスワードでは通常メールボックス全体にアクセスできますが、Pochimailはここに記載した用途にだけ使います。",
       },
       {
         ul: [

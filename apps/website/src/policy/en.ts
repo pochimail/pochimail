@@ -81,7 +81,7 @@ export const policyEn: Policy = [
     title: "Other mailboxes: Yahoo Mail, iCloud Mail and IMAP",
     blocks: [
       {
-        p: "Yahoo Mail, iCloud Mail and other IMAP accounts need Pochimail 1.1.0 or later. You connect them with your email address and a password, typed into Pochimail. For Yahoo Mail, iCloud Mail and Fastmail it is an app password that you create on the provider’s site; for other services it is your password, or an app password if they offer one. Such a password usually opens the whole mailbox: Pochimail uses it only for what is described here.",
+        p: "Yahoo Mail, iCloud Mail and other IMAP accounts need Pochimail 1.1.0 or later. You connect them with your email address and a password, typed into Pochimail. For Yahoo Mail and iCloud Mail it is an app password that you create on the provider’s site; for other services it is your password, or an app password if they offer one. Such a password usually opens the whole mailbox: Pochimail uses it only for what is described here.",
       },
       {
         ul: [

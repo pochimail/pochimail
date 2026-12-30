@@ -8,7 +8,6 @@ export const connectMessages = {
     "connect.title": { text: "Add an account", params: [] },
     "connect.gmail": { text: "Connect Gmail", params: [] },
     "connect.choose": { text: "Choose provider", params: [] },
-    "connect.later": { text: "Later", params: [] },
     "connect.failed.title": { text: "Couldn’t connect", params: [] },
     "connect.failed.unchanged": { text: "Nothing was changed.", params: [] },
     "connect.waiting": { text: "Waiting for you to sign in in your browser…", params: [] },
@@ -54,7 +53,6 @@ export const connectMessages = {
     "connect.title": { text: "Ajouter un compte", params: [] },
     "connect.gmail": { text: "Connecter Gmail", params: [] },
     "connect.choose": { text: "Choisir le service de messagerie", params: [] },
-    "connect.later": { text: "Plus tard", params: [] },
     "connect.failed.title": { text: "Connexion impossible", params: [] },
     "connect.failed.unchanged": { text: "Rien n’a été modifié.", params: [] },
     "connect.waiting": {
@@ -112,7 +110,6 @@ export const connectMessages = {
     "connect.title": { text: "アカウントを追加", params: [] },
     "connect.gmail": { text: "Gmailを接続", params: [] },
     "connect.choose": { text: "メールサービスを選択", params: [] },
-    "connect.later": { text: "今後対応", params: [] },
     "connect.failed.title": { text: "接続できませんでした", params: [] },
     "connect.failed.unchanged": { text: "何も変更されていません。", params: [] },
     "connect.waiting": { text: "ブラウザでのログインを待っています…", params: [] },
