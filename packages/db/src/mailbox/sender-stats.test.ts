@@ -48,16 +48,14 @@ describe("sender stats", () => {
     expect(found.messageCount).toBe(2);
   });
 
-  it("keep the VIP flag and replied count that the stats row already had (guards a re-sync wiping user knowledge)", async () => {
+  it("keep the replied count that the stats row already had (guards a re-sync wiping user knowledge)", async () => {
     const h = harness();
     await put(h, [mail(1, { from: sender(1) })]);
     const current = unwrap(await h.uow.reads.senders.get(WS_A, ACCOUNT_1, sender(1)));
-    await h.uow.run(async (tx) =>
-      tx.repositories.senders.upsert({ ...current, vip: true, repliedCount: 4 }),
-    );
+    await h.uow.run(async (tx) => tx.repositories.senders.upsert({ ...current, repliedCount: 4 }));
     await put(h, [mail(2, { from: sender(1) })]);
     const after = unwrap(await h.uow.reads.senders.get(WS_A, ACCOUNT_1, sender(1)));
-    expect([after.messageCount, after.vip, after.repliedCount]).toEqual([2, true, 4]);
+    expect([after.messageCount, after.repliedCount]).toEqual([2, 4]);
   });
 
   // Guards: re-ingesting a migrated message (empty sender hash) creating a phantom stats bucket for "".

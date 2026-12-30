@@ -64,7 +64,6 @@ export const makeSender = (over: Partial<SenderStats> = {}): SenderStats => ({
   openedCount: 1,
   repliedCount: 0,
   lastMessageAt: AT,
-  vip: false,
   ...over,
 });
 

@@ -55,8 +55,8 @@ export function createMessageRepository(db: Database, context: RepositoryContext
          OR account_event IS NOT @account_event OR flagged IS NOT coalesce(@flagged, flagged))`,
   );
   const bumpSender = db.prepare(
-    `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at, vip)
-     VALUES (?, ?, ?, 1, ?, 0, ?, 0)
+    `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at)
+     VALUES (?, ?, ?, 1, ?, 0, ?)
      ON CONFLICT (workspace_id, account_id, sender_hash) DO UPDATE SET
        message_count = message_count + 1,
        opened_count = opened_count + excluded.opened_count,
@@ -86,7 +86,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
       );
       run(
         `DELETE FROM sender_stats WHERE workspace_id = ? AND account_id = ? AND sender_hash = ?
-           AND message_count = 0 AND replied_count = 0 AND vip = 0`,
+           AND message_count = 0 AND replied_count = 0`,
         ws,
         account,
         hash,
@@ -94,8 +94,8 @@ export function createMessageRepository(db: Database, context: RepositoryContext
       return;
     }
     run(
-      `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at, vip)
-       VALUES (?, ?, ?, ?, ?, 0, ?, 0)
+      `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?)
        ON CONFLICT (workspace_id, account_id, sender_hash) DO UPDATE SET
          message_count = excluded.message_count, opened_count = excluded.opened_count,
          last_message_at = excluded.last_message_at`,

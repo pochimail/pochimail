@@ -16,7 +16,7 @@ interface Asked {
   readonly opened?: boolean;
   readonly category?: "newsletter" | "personal" | "transactional";
   readonly signal?: "needs-reply" | "has-document";
-  readonly stats?: { readonly vip: boolean; readonly repliedCount: number };
+  readonly stats?: { readonly repliedCount: number };
   readonly kept?: boolean;
   readonly receivedAt?: string;
 }
@@ -26,8 +26,7 @@ const ASKED: readonly Asked[] = [
   { from: "second" },
   { from: "two", count: 2 },
   { from: "opened", count: 5, opened: true },
-  { from: "replied", count: 5, stats: { vip: false, repliedCount: 1 } },
-  { from: "vip", count: 5, stats: { vip: true, repliedCount: 0 } },
+  { from: "replied", count: 5, stats: { repliedCount: 1 } },
   { from: "kept", count: 5, kept: true },
   { from: "protected", count: 5, signal: "has-document" },
   { from: "personal", count: 5, category: "personal" },
@@ -106,7 +105,7 @@ async function seedAsked(h: H) {
 }
 
 export const askableSenderChecks: readonly Check<H>[] = [
-  // Guards: Pochi asking about a sender that is opened, replied to, VIP, kept, protected, personal, stale, too small or already accepted.
+  // Guards: Pochi asking about a sender that is opened, replied to, kept, protected, personal, stale, too small or already accepted.
   check("askableSender names only a sender that keeps writing and is never opened", async (h) => {
     const hashes = await seedAsked(h);
     const ask = async (except: string[] = [], only?: string) =>

@@ -23,24 +23,20 @@ const checks: readonly Check<KeepRuleRepository>[] = [
   check(
     "keep rules round-trip by sender hash and stay in their workspace (guards a protection rule leaking to another sender or workspace)",
     async (repo) => {
-      unwrap(await repo.save(rule(hash(1), "vip")));
       unwrap(await repo.save(rule(hash(2), "manual")));
       unwrap(await repo.save(rule(hash(1), "manual")));
-      unwrap(await repo.save(rule(hash(1), "vip", WS_B)));
-      expect(unwrap(await repo.list(WS_A, ACCOUNT_1, hash(1))).map((r) => r.ruleType)).toEqual([
-        "manual",
-        "vip",
-      ]);
-      expect(unwrap(await repo.list(WS_B, ACCOUNT_1, hash(1))).map((r) => r.ruleType)).toEqual([
-        "vip",
+      unwrap(await repo.save(rule(hash(1), "manual", WS_B)));
+      expect(unwrap(await repo.list(WS_A, ACCOUNT_1, hash(1)))).toEqual([rule(hash(1), "manual")]);
+      expect(unwrap(await repo.list(WS_B, ACCOUNT_1, hash(1)))).toEqual([
+        rule(hash(1), "manual", WS_B),
       ]);
       expect(unwrap(await repo.list(WS_A, ACCOUNT_1, hash(2)))).toEqual([rule(hash(2), "manual")]);
     },
   ),
   check(
-    "remove drops every rule of one sender and no other (guards Keep that cannot be undone, or undoing another's)",
+    "remove drops the rule of one sender and no other (guards Keep that cannot be undone, or undoing another's)",
     async (repo) => {
-      for (const each of [rule(hash(1), "vip"), rule(hash(1), "manual"), rule(hash(2), "manual")])
+      for (const each of [rule(hash(1), "manual"), rule(hash(2), "manual")])
         unwrap(await repo.save(each));
       unwrap(await repo.save(rule(hash(1), "manual", WS_B)));
       unwrap(await repo.remove(WS_A, ACCOUNT_1, hash(1)));

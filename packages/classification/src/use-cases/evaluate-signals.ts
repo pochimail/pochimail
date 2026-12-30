@@ -5,7 +5,7 @@ import { ok } from "@pochimail/kernel/result";
 import { emailTypeOf } from "../model/email-type.ts";
 import type { StoredSignal } from "../model/signal.ts";
 import { DEFAULT_SIGNAL_SETTINGS, type SignalSettings } from "../model/signal-settings.ts";
-import { IMPORTANT_REPLY_COUNT, signalRules } from "../policies/signal-rules.ts";
+import { signalRules } from "../policies/signal-rules.ts";
 import type { SignalFactsSource } from "../ports/message-source.ts";
 
 interface EvaluateSignalsRequest {
@@ -43,7 +43,7 @@ export class EvaluateSignals {
         confidence: f.decision?.confidence,
         now,
         lastInThread: f.lastInThread,
-        important: f.senderVip || f.senderRepliedCount >= IMPORTANT_REPLY_COUNT,
+        important: f.senderRepliedCount > 0,
         hasListUnsubscribe: f.hasListUnsubscribe,
         attachmentCount: f.attachmentCount,
         flagged: f.flagged,

@@ -29,6 +29,32 @@ const empty = (): Data => ({
   cursors: new Map(),
   counter: 0,
 });
+// The owner's mail answers whoever wrote earlier in the same thread.
+function countReplies(data: Data, ws: string, accountId: string, owner: string): number {
+  const mail = [...data.messages.values()].filter(
+    (m) => m.workspaceId === ws && m.accountId === accountId,
+  );
+  let first = 0;
+  for (const [k, s] of data.senders) {
+    if (s.workspaceId !== ws || s.accountId !== accountId || s.address === owner) continue;
+    const threads = mail.filter(
+      (m) =>
+        m.from === s.address &&
+        mail.some(
+          (mine) =>
+            mine.threadId === m.threadId &&
+            mine.from.toLowerCase() === owner &&
+            mine.receivedAt > m.receivedAt,
+        ),
+    );
+    const n = new Set(threads.map((m) => m.threadId)).size;
+    if (n <= s.repliedCount) continue;
+    if (s.repliedCount === 0) first += 1;
+    data.senders.set(k, { ...s, repliedCount: n });
+  }
+  return first;
+}
+
 const clone = (d: Data): Data => ({
   messages: new Map(d.messages),
   threads: new Map(d.threads),
@@ -209,6 +235,8 @@ export function createInMemoryMailbox(): InMemoryMailbox {
             },
             senders: {
               ...(reads(() => draft).senders as unknown as MailboxUnitOfWork["reads"]["senders"]),
+              countReplies: async (ws: string, accountId: string, owner: string) =>
+                ok(countReplies(draft, ws, accountId, owner.toLowerCase())),
               upsert: async (s: SenderStats) => {
                 draft.senders.set(`${s.workspaceId}/${s.accountId}/${s.address}`, copy(s));
                 return ok(undefined);

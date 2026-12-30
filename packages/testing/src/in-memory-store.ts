@@ -23,6 +23,7 @@ import { cleanupReads, cleanupWrites } from "./read-models/cleanup-stores.ts";
 import { derivedReads } from "./read-models/derived-reads.ts";
 import { inSequenceRange, oldestFirst, sequenced } from "./read-models/in-memory-paging.ts";
 import { inMemoryReads, senderOfMessage } from "./read-models/in-memory-reads.ts";
+import { senderWrites } from "./read-models/sender-writes.ts";
 import type { ReadRepositories, Transaction, UnitOfWork, WriteRepositories } from "./uow-types.ts";
 
 export interface InMemoryUnitOfWork {
@@ -192,10 +193,7 @@ export function createInMemoryUnitOfWork(): InMemoryUnitOfWork {
         ...r.threads,
         upsert: (t) => put(() => data().threads, key(t.workspaceId, t.id), t),
       },
-      senders: {
-        ...r.senders,
-        upsert: (s) => put(() => data().senders, key(s.workspaceId, s.accountId, s.address), s),
-      },
+      senders: senderWrites(data, put, r.senders, fail),
       ...cleanupWrites(data, put, r),
       suggestions: {
         ...r.suggestions,

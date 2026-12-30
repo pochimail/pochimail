@@ -63,7 +63,7 @@ const askableSql = (accounts: number) => `WITH mail AS (
     AND mail.open
   WHERE NOT EXISTS (SELECT 1 FROM sender_stats ss WHERE ss.workspace_id = ?
     AND ss.account_id = a.account_id AND ss.sender_hash = a.sender_hash
-    AND (ss.vip = 1 OR ss.replied_count > 0))
+    AND ss.replied_count > 0)
   ORDER BY a.emails DESC, a.account_id, a.sender_hash, mail.received_at DESC, mail.id LIMIT 1`;
 
 const senderMailRow = z.object({

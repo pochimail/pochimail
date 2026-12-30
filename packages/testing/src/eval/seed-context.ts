@@ -3,12 +3,12 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SenderStats } from "@pochimail/mailbox/model/sender-stats";
 import type { Thread } from "@pochimail/mailbox/model/thread";
-import { CORRESPONDENTS, VIP_COUNT } from "../fixture-mailbox/content.ts";
+import { CORRESPONDENTS, REPLIED_COUNT } from "../fixture-mailbox/content.ts";
 import type { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 
 const live = () => new AbortController().signal;
-const VIP_ADDRESSES: ReadonlySet<string> = new Set(
-  CORRESPONDENTS.slice(0, VIP_COUNT).map((c) => c.address),
+const REPLIED_TO: ReadonlySet<string> = new Set(
+  CORRESPONDENTS.slice(0, REPLIED_COUNT).map((c) => c.address),
 );
 
 export async function seedContext(
@@ -51,9 +51,8 @@ export async function seedContext(
     address,
     messageCount: list.length,
     openedCount: list.filter((m) => m.opened).length,
-    repliedCount: 0,
+    repliedCount: REPLIED_TO.has(address) ? 1 : 0,
     lastMessageAt: newest(list),
-    vip: VIP_ADDRESSES.has(address),
   }));
   unwrap(
     await uow.run(async (tx) => {

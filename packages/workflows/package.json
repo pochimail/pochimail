@@ -17,6 +17,7 @@
     "./use-cases/find-flagged-mail": "./src/use-cases/find-flagged-mail.ts",
     "./use-cases/find-past-account-events": "./src/use-cases/find-past-account-events.ts",
     "./use-cases/reclassify-unsure": "./src/use-cases/reclassify-unsure.ts",
+    "./use-cases/record-replies": "./src/use-cases/record-replies.ts",
     "./use-cases/run-incremental-sync": "./src/use-cases/run-incremental-sync.ts",
     "./use-cases/run-scan": "./src/use-cases/run-scan.ts",
     "./use-cases/scan-runner": "./src/use-cases/scan-runner.ts",
