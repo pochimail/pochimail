@@ -47,7 +47,7 @@
 .row:last-child {
   border-bottom: 0;
 }
-.row > span:nth-child(2) {
+.row > span:not(.press-button) {
   min-width: 0;
   flex: 1;
 }
@@ -70,7 +70,6 @@
   opacity: 0;
   transition: none;
 }
-.mono,
 .tile {
   display: grid;
   width: 28px;

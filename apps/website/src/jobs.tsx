@@ -8,9 +8,9 @@ import { JOBS, type Job } from "./scenes.tsx";
 type CardProps = { readonly locale: UserLocale };
 
 const WAITING = [
-  { domain: "lumen.example", mono: "LU", emails: "1", days: "9" },
-  { domain: "cedar.example", mono: "CE", emails: "2", days: "2" },
-  { domain: "example.com", mono: "EX", emails: "1", days: "1" },
+  { domain: "lumen.example", emails: "1", days: "9" },
+  { domain: "cedar.example", emails: "2", days: "2" },
+  { domain: "example.com", emails: "1", days: "1" },
 ] as const;
 
 const ARCHIVE = [
@@ -69,7 +69,6 @@ const CARDS: Readonly<Record<Job, (props: CardProps) => ReactNode>> = {
     <ul className="rows">
       {WAITING.map((row, i) => (
         <li key={row.domain} className={i === 0 ? "row late" : "row"}>
-          <b className="mono">{row.mono}</b>
           <span>
             <strong>{row.domain}</strong>
             <small>
