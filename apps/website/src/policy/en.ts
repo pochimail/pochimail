@@ -10,6 +10,7 @@ export const policyEn: Policy = [
           "Pochimail is a desktop app. Everything it does with your email happens on your computer.",
           "There is no Pochimail server. There is no telemetry and no crash reporting. Nothing is sent to the developer. If you unsubscribe, the request you confirm goes to the address in that sender's email.",
           "It never stores the subject, the text, the names or the addresses of your emails.",
+          "Email from any account is never sold, never used for advertising and never used to train a shared AI model.",
           "Google data is never used to train an AI or machine-learning model, is never sold, and is never used for advertising.",
         ],
       },
@@ -25,6 +26,7 @@ export const policyEn: Policy = [
       {
         ul: [
           "**Google**, to sign you in and to read and organize your Gmail as you allow (see the next section).",
+          "**Your mail provider’s IMAP server** (for example Yahoo’s or Apple’s), if you connect a mailbox that way, to sign you in and to read and organize your mail (see “Other mailboxes” below).",
           "**GitHub**, in released builds, to check whether a newer version exists. This is a plain request for a small public file. It carries no account or mailbox data. If there is a newer version, the app tells you and opens the download page; it never installs anything by itself.",
           "**Hugging Face**, to download the on-device AI model files once. The download carries no mailbox data.",
           "**The unsubscribe address in a sender's email**, only after you confirm: the app sends a one-click unsubscribe request to that web address. Whoever runs it learns that your address is in use.",
@@ -75,13 +77,32 @@ export const policyEn: Policy = [
     ],
   },
   {
+    id: "imap",
+    title: "Other mailboxes: Yahoo Mail, iCloud Mail and IMAP",
+    blocks: [
+      {
+        p: "You connect these with your email address and a password, typed into Pochimail. For Yahoo Mail, iCloud Mail and Fastmail it is an app password that you create on the provider’s site; for other services it is your password, or an app password if they offer one. Such a password usually opens the whole mailbox: Pochimail uses it only for what is described here.",
+      },
+      {
+        ul: [
+          "**Server:** the app connects from your computer straight to your provider’s IMAP server, over an encrypted (TLS) connection, and sends the password to that server only. For providers it knows, the server name comes from a list built into the app; otherwise you type the server and port. No lookup service is asked.",
+          "**Reading:** your inbox. When it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
+          "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive folder if there is none, and adding labels if the server supports them. As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
+        ],
+      },
+      {
+        p: "Your email is then handled as Gmail is: sorted on your computer, under the same storage rules.",
+      },
+    ],
+  },
+  {
     id: "stored",
     title: "What is stored on your computer",
     blocks: [
       { p: "Pochimail keeps what it found and what it did, not your mail:" },
       {
         ul: [
-          "**Stored:** the provider's message and thread ids, the category and the reason for it, signal types and dates, sizes, the labels Pochimail set, a keyed hash of each sender (not the address), the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
+          "**Stored:** the address of each account you connect, message and thread ids (the provider’s, or for IMAP a hash computed from each message), the category and the reason for it, signal types and dates, sizes, the labels Pochimail set, a keyed hash of each sender (not the address), the domain of each sender (such as example.com) and whether it writes from an account address, the type, size and kind of attachments in Gmail, the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
           "**Never stored:** subjects, snippets, message text, names and addresses in clear text, attachment names, unsubscribe links.",
         ],
       },
@@ -89,19 +110,22 @@ export const policyEn: Policy = [
         p: "Pochimail reads email subjects on your computer to recognise account emails: a new account, an address to verify, a password reset, a new sign-in, an order, a plan that started, a closed account. It keeps only that kind, never the subject. For mail that was there before, it asks your mail provider for the messages whose subject holds such words, a few at a time after each sync, until that older mail is covered.",
       },
       {
-        p: "When a screen needs to show an email's sender or subject, the app fetches it from Gmail at that moment and keeps it in memory only. If you ask Pochimail to save an attachment, it is written to a folder you choose, on your computer.",
+        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. If you ask Pochimail to save an attachment from Gmail, it is written to a folder you choose, on your computer.",
       },
       {
-        p: "The local database is encrypted. Its key is kept in your operating system's secure storage.",
+        p: "The local database is encrypted. Its key is protected by your operating system (see below for Linux without a password manager).",
       },
     ],
   },
   {
     id: "tokens",
-    title: "How sign-in tokens are stored",
+    title: "How sign-in tokens and passwords are stored",
     blocks: [
       {
-        p: "The token that keeps your account connected is stored on your computer in your operating system's secure storage (the Keychain on macOS, the Windows credential store, the system keyring on Linux). Short-lived access tokens stay in memory. Tokens are never written to logs. On a system without secure storage, Pochimail asks you how to protect the data and does not store tokens without your explicit choice.",
+        p: "The token that keeps a Gmail account connected and, for other mailboxes, the password with the server name and port are saved on your computer in a file, encrypted with a key that your operating system protects (a key in the Keychain on macOS, Windows data protection, the system keyring on Linux). Short-lived Google access tokens stay in memory. Tokens and passwords are never written to logs.",
+      },
+      {
+        p: "On Linux without a password manager, tokens and passwords are not saved: they stay in memory, and you sign in or type the password again each time you open the app. The database key is then a private file, so anyone who can read your files can open the database.",
       },
     ],
   },
@@ -141,8 +165,9 @@ export const policyEn: Policy = [
     blocks: [
       {
         ul: [
-          "**In Pochimail:** use *Remove account*. It revokes the access at Google and deletes that account's tokens and local data. Documents you saved stay in the folder you chose.",
+          "**In Pochimail:** use *Remove account*. It deletes that account’s token or password and its local data; for Gmail it also revokes the access at Google. Documents you saved stay in the folder you chose.",
           "**At Google:** open your [Google Account permissions page](https://myaccount.google.com/permissions), choose Pochimail and remove its access.",
+          "**At another mail provider:** delete the app password you created, or change your password. Pochimail cannot revoke it for you.",
           "**Everything on this computer:** remove each account in the app, then delete Pochimail's application data folder (an uninstaller may leave it behind) and the folders where you saved documents, if you want those gone too.",
         ],
       },

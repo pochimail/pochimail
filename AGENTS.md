@@ -1,13 +1,13 @@
 # AGENTS.md
 
-Rules for every change, by people or any coding agent. Some packages add their own `AGENTS.md`; the nearest one to the file you edit applies on top of this one. Reasons live in [docs/adr/](docs/adr/); the map is [ARCHITECTURE.md](ARCHITECTURE.md). An accepted ADR wins over any rule.
+Rules for every change, by people or any coding agent. Some packages add their own `AGENTS.md`; the nearest one to the file you edit applies on top of this one. Reasons: [docs/adr/](docs/adr/); map: [ARCHITECTURE.md](ARCHITECTURE.md). An accepted ADR wins over any rule.
 
 Decide with [product](docs/product.md), [design](docs/design.md) and [security](docs/security.md). Check your change with the [verify skill](.claude/skills/verify/SKILL.md).
 
 ## Work
 1. Work only from a GitHub issue, written as in CONTRIBUTING.md "Writing an issue". Read only what the issue lists, plus the README of each package you touch.
 2. Before code, post a plan of at most 6 lines: files, each new file's single responsibility, reuse, deletions. Wait for approval.
-3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function first and name it in the plan; choose the smallest change that meets the acceptance criteria. A new abstraction, shared helper or piece of state needs two real uses, and a plan with more than 5 new files beyond the package layout (ADR 0003, 0015) is split.
+3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function first and name it in the plan; choose the smallest change that meets the acceptance criteria. A new abstraction, shared helper or state needs two real uses; a plan with more than 5 new files beyond the package layout (ADR 0003, 0015) is split.
 4. Ask before: a new dependency, package, pattern, scope or network host; changing an ADR; deviating from a design; anything irreversible.
 5. One issue, one branch (`<type>/<issue>-<slug>`), one PR with the template. Conventional Commits. PR screenshots go on an `assets/<issue>-<name>` branch that the PR body links to, never in the tree (`pnpm quality` checks it).
 
@@ -37,10 +37,10 @@ A package passes its own tests alone: `pnpm --filter @pochimail/<name> test`.
 16a. Released data stays readable: a change must still load the database, settings and queued payloads of every release ([packages/db](packages/db/README.md#released-schemas)).
 
 ## Docs
-17. Only the documents allowed in `packages/ci/src/quality-rules.ts` may exist, within their word budget. Decisions go in an ADR of at most 400 words.
+17. Only the documents listed in `packages/ci/src/quality-rules.ts` may exist, within budget. A feature change updates docs and `apps/website` in its PR, or says why not. Decisions go in an ADR of at most 400 words.
 
 ## Review
-18. Reject a PR if: a file, export, prop or dependency has no reason in the issue; an acceptance criterion is unverified; a pattern is duplicated; a screen differs from its reference; a baseline grew. Reply with a verdict and at most 10 numbered findings with file and line.
+18. Reject a PR if: a file, export, prop or dependency has no reason in the issue; an acceptance criterion is unverified; a pattern is duplicated; a screen differs from its reference; a baseline grew. Reply: verdict, then at most 10 numbered findings with file and line.
 
 ## Gates
 19. `pnpm check` must pass. Baselines only shrink. Never weaken a rule to pass.

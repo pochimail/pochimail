@@ -8,16 +8,15 @@
 Pochimail is a free, open-source desktop app that tidies your email on your own computer. It runs on macOS, Windows and Linux, and helps you:
 
 - see who is waiting on you
+- see where you have accounts, subscriptions and orders
 - clean up what you approve
 - unsubscribe from newsletters
 - save documents to your folders
 - undo a cleanup (an unsubscribe can't be undone)
 
-It helps anyone whose mailbox got out of hand. It is not a mail client: an email opens in your usual mail app.
+It works with Gmail, Yahoo Mail, iCloud Mail and other IMAP mailboxes. It is not a mail client.
 
 [Website](https://pochimail.github.io/) · [Download](https://github.com/pochimail/pochimail/releases/latest)
-
-Planned, not available yet: a view of who has your address, a command line and MCP.
 
 Its assistant is **Pochi**, a plush envelope (from *pochi-bukuro*, ポチ袋).
 
@@ -28,6 +27,7 @@ Builds are not code-signed: the [release notes](https://github.com/pochimail/poc
 
 ## Privacy
 - **Your email stays on your computer.** There is no Pochimail server.
+- **Straight to your provider.** IMAP passwords go over TLS and are saved encrypted ([privacy policy](https://pochimail.github.io/privacy/)).
 - **Local AI only.** Models run locally.
 - **No telemetry** or crash reporting.
 - **You decide.** Nothing changes without your approval. Autopilot only archives email from senders you accepted a suggestion for, when they have no unsubscribe link or keep writing after you unsubscribe. You can undo it.
