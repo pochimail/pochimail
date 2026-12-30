@@ -1,5 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
+import {
+  MastheadAside,
+  MastheadDescription,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
@@ -24,19 +29,18 @@ function Page({
   const t = useT();
   return (
     <div className="@container bg-card">
-      <CleanupMasthead
-        title={title}
-        note={note}
-        words={words?.(t)}
-        aside={
-          back && (
+      <CleanupMasthead words={words?.(t)}>
+        <MastheadTitle>{title}</MastheadTitle>
+        {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
+        {back && (
+          <MastheadAside>
             <Button variant="secondary" size="sm">
               <Icon name="back" />
               {t("section.allMoves")}
             </Button>
-          )
-        }
-      />
+          </MastheadAside>
+        )}
+      </CleanupMasthead>
     </div>
   );
 }

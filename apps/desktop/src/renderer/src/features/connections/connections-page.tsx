@@ -57,7 +57,7 @@ function useDetail(listed: readonly Connection[] | undefined) {
 function ConnectionsMasthead({ words }: { readonly words: PochiWords | undefined }) {
   const t = useT();
   return (
-    <Masthead u="linked">
+    <Masthead universe="linked">
       <MastheadTitle>{t("connections.title")}</MastheadTitle>
       {words !== undefined && (
         <div role="status" aria-live="polite">

@@ -1,24 +1,18 @@
-import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadHeader, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { ReactNode } from "react";
 import type { PochiWords } from "./reading-copy.ts";
 
 export function CleanupMasthead({
-  title,
-  note,
   words,
-  aside,
+  children,
 }: {
-  readonly title: string;
-  readonly note?: string | undefined;
   readonly words?: PochiWords | undefined;
-  readonly aside?: ReactNode;
+  readonly children: ReactNode;
 }) {
   return (
-    <Masthead u="cleanup">
-      <MastheadTitle sub={note} aside={aside}>
-        {title}
-      </MastheadTitle>
+    <Masthead universe="cleanup">
+      <MastheadHeader>{children}</MastheadHeader>
       {words !== undefined && (
         <div aria-live="polite">
           <MastheadSay

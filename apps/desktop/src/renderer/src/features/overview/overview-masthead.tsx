@@ -42,7 +42,7 @@ export function OverviewMasthead({
     view && asking === undefined && late === undefined ? mastheadCopy(view, t) : undefined;
   const action = copy?.action;
   return (
-    <Masthead u="overview">
+    <Masthead universe="overview">
       <MastheadTitle>{t("overview.title")}</MastheadTitle>
       <SenderResult result={question?.result} t={t} />
       {followed !== undefined && late !== undefined && (

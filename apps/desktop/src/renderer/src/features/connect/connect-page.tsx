@@ -41,7 +41,6 @@ export function ConnectPage() {
             <span role={gate.alert ? "alert" : undefined}>{t(gate.says)}</span>
           )
         }
-        size="gateShort"
       >
         <GateActs>
           <div className="flex min-h-18 items-center">
