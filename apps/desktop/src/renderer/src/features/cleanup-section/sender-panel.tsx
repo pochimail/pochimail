@@ -1,12 +1,12 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
-import { Sheet, SheetContent, SheetTitle } from "@pochimail/ui/components/sheet";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { PanelHead } from "./panel-head.tsx";
 import { ProtectedConfirm } from "./protected-confirm.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { SenderMore } from "./sender-more.tsx";
@@ -16,47 +16,6 @@ import { WeeklyChart } from "./weekly-chart.tsx";
 
 const DECISIONS: readonly Decision[] = ["keep", "archive", "unsubscribe", "trash"];
 
-type FrameProps = {
-  readonly row: SectionRow | null;
-  readonly onClose: () => void;
-  readonly children: ReactNode;
-};
-
-const InColumn = ({ children }: FrameProps) => children;
-
-function InSheet({ row, onClose, children }: FrameProps) {
-  const { nameOf } = useRowNames(row === null ? [] : [row]);
-  if (row === null) return null;
-  return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent aria-describedby={undefined}>
-        <SheetTitle className="sr-only">{nameOf(row) ?? "…"}</SheetTitle>
-        {children}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-export function usePanelPlace() {
-  const [columns, setColumns] = useState<HTMLElement | null>(null);
-  const subscribe = useCallback(
-    (changed: () => void) => {
-      if (columns === null || typeof ResizeObserver === "undefined") return () => {};
-      const observer = new ResizeObserver(changed);
-      observer.observe(columns);
-      return () => observer.disconnect();
-    },
-    [columns],
-  );
-  const inSheet = useSyncExternalStore(
-    subscribe,
-    () =>
-      columns !== null &&
-      getComputedStyle(columns).getPropertyValue("--sender-panel").trim() === "sheet",
-  );
-  return { columnsRef: setColumns, inSheet, PanelFrame: inSheet ? InSheet : InColumn };
-}
-
 function SenderPanel({
   row,
   name,
@@ -64,11 +23,13 @@ function SenderPanel({
   decision,
   gmailAccount,
   onDecide,
+  backTo,
   onClose,
   onLeft,
 }: {
   readonly row: SectionRow;
   readonly name: string;
+  readonly backTo: string;
   readonly type: EmailType;
   readonly decision: Decision | null;
   readonly gmailAccount: string | undefined;
@@ -85,36 +46,19 @@ function SenderPanel({
   const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
   const domain = row.domain;
   return (
-    <section
-      aria-label={name}
-      ref={(panel) => panel?.scrollIntoView({ block: "nearest" })}
-      className="flex min-w-0 scroll-mb-32 flex-col gap-3 self-start rounded-xl border bg-card p-4 shadow-sm in-data-[slot=sheet-content]:self-stretch in-data-[slot=sheet-content]:border-0 in-data-[slot=sheet-content]:p-0 in-data-[slot=sheet-content]:shadow-none @desktop:sticky @desktop:top-4"
-    >
-      <header className="flex items-start gap-2 in-data-[slot=sheet-content]:pr-10">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="m-0 truncate text-section font-semibold">{name}</h2>
-          <p className="m-0 text-caption text-muted-foreground">
-            {[
-              t("review.row.emails", { count: row.emails }),
-              row.opened > 0
-                ? t("section.row.opened", { count: row.opened })
-                : t("section.row.neverOpened"),
-              row.sizeBytes === null ? "" : sizeLabel(row.sizeBytes, t),
-            ]
-              .filter((part) => part !== "")
-              .join(t("list.separator"))}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="in-data-[slot=sheet-content]:hidden"
-          aria-label={t("section.panel.close")}
-          onClick={onClose}
-        >
-          <Icon name="x" />
-        </Button>
-      </header>
+    <section aria-label={name} className="flex min-w-0 flex-col gap-3">
+      <PanelHead title={name} back={{ label: backTo, onBack: onClose }} />
+      <p className="m-0 text-caption text-muted-foreground">
+        {[
+          t("review.row.emails", { count: row.emails }),
+          row.opened > 0
+            ? t("section.row.opened", { count: row.opened })
+            : t("section.row.neverOpened"),
+          row.sizeBytes === null ? "" : sizeLabel(row.sizeBytes, t),
+        ]
+          .filter((part) => part !== "")
+          .join(t("list.separator"))}
+      </p>
       <WeeklyChart row={row} type={type} />
       {confirmed ? (
         <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
@@ -162,6 +106,7 @@ function SenderPanel({
 }
 
 export function OpenedSender({
+  backTo,
   row,
   accounts,
   type,
@@ -170,7 +115,8 @@ export function OpenedSender({
   onClose,
   onLeft,
 }: {
-  readonly row: SectionRow | null;
+  readonly backTo: string;
+  readonly row: SectionRow;
   readonly accounts: readonly { id: string; provider: string; displayName: string }[];
   readonly type: EmailType;
   readonly decisionOf: (row: SectionRow) => Decision | null;
@@ -178,14 +124,14 @@ export function OpenedSender({
   readonly onClose: () => void;
   readonly onLeft: (row: SectionRow) => void;
 }) {
-  const { nameOf } = useRowNames(row === null ? [] : [row]);
-  if (row === null) return null;
+  const { nameOf } = useRowNames([row]);
   const account = accounts.find((each) => each.id === row.accountId);
   return (
     <SenderPanel
       key={rowKey(row)}
       row={row}
       name={nameOf(row) ?? "…"}
+      backTo={backTo}
       type={type}
       decision={decisionOf(row)}
       gmailAccount={account?.provider === "google" ? account.displayName : undefined}

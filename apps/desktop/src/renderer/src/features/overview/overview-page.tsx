@@ -2,6 +2,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAccountStates } from "#renderer/lib/account-states.ts";
+import { withMove } from "#renderer/lib/nav-search.ts";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { justChecked } from "#renderer/lib/scan-line-view.ts";
@@ -68,11 +69,7 @@ export function OverviewPage() {
   const open = (item: PlanItem) =>
     item.kind === "attention"
       ? setSheet(item.id)
-      : void navigate({
-          to: "/type/$typeId",
-          params: { typeId: item.id },
-          search: account === undefined ? {} : { account },
-        });
+      : void navigate({ to: ".", search: withMove(item.id) });
   const act = (action: MastheadAction) => {
     if (action.kind === "open") open(action.target);
     else if (action.kind === "signIn") void reconnect(action.accountId);

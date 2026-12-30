@@ -8,7 +8,7 @@ import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { isCleanupType } from "#renderer/lib/cleanup-types.ts";
 import { monthLabel } from "#renderer/lib/month-label.ts";
-import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { withMove } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
@@ -72,9 +72,8 @@ export function MailboxLedger({
               <LedgerLabel>
                 {isCleanupType(row.type) ? (
                   <Link
-                    to="/type/$typeId"
-                    params={{ typeId: row.type }}
-                    search={carryAccount}
+                    to="."
+                    search={withMove(row.type)}
                     className={cn("font-normal", ROW_ACTION)}
                   >
                     {name}

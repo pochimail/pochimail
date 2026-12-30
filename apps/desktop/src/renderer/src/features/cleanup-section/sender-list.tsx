@@ -4,7 +4,6 @@ import { PickButton } from "@pochimail/ui/components/pick-button";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useEffect, useRef } from "react";
-import { useAppLocale } from "#renderer/lib/locale.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
 import { ProtectedConfirm } from "./protected-confirm.tsx";
@@ -30,14 +29,19 @@ const NamePending = () => (
   <span aria-hidden="true" className="inline-block h-4 w-32 align-middle" />
 );
 
-function details(row: SectionRow, t: T, account: string | undefined): string {
+// Under the "Never opened" heading a row does not say it again.
+const openedWords = (row: SectionRow, t: T): string => {
+  if (row.opened > 0) return t("section.row.opened", { count: row.opened });
+  return row.confidence === "sure" ? "" : t("section.row.neverOpened");
+};
+
+function details(row: SectionRow, t: T): string {
   return [
-    account ?? "",
     row.suspicious ? t("review.row.suspicious") : "",
     row.kept ? t(row.senders > 1 ? "section.row.keptSome" : "review.row.kept") : "",
     row.confidence === "protected" ? t("review.row.protected") : "",
     t("review.row.emails", { count: row.emails }),
-    row.opened > 0 ? t("section.row.opened", { count: row.opened }) : t("section.row.neverOpened"),
+    openedWords(row, t),
   ]
     .filter((part) => part !== "")
     .join(t("list.separator"));
@@ -55,7 +59,6 @@ function SenderRow({
   readonly account: string | undefined;
 }) {
   const t = useT();
-  const locale = useAppLocale();
   const key = rowKey(row);
   const decision = controls?.decisionOf(row) ?? null;
   const focused = controls?.focused === key;
@@ -101,12 +104,10 @@ function SenderRow({
               {name ?? <NamePending />}
             </span>
           )}
-          <span className="flex min-w-0 gap-1 text-caption text-muted-foreground">
-            <span className="min-w-0 truncate">{details(row, t, account)}</span>
-            <span className="shrink-0">
-              {new Date(row.lastAt).toLocaleDateString(locale, { dateStyle: "medium" })}
-            </span>
-          </span>
+          {account !== undefined && (
+            <span className="truncate text-caption text-muted-foreground">{account}</span>
+          )}
+          <span className="text-caption break-words text-muted-foreground">{details(row, t)}</span>
         </div>
         {controls && (
           <ActMenu

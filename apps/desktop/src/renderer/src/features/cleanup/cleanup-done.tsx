@@ -3,7 +3,7 @@ import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-stat
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Cleanup } from "#renderer/lib/moves.ts";
-import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { carryAccount, withMove, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { MailBar } from "./mail-bar.tsx";
 
@@ -31,9 +31,8 @@ export function CleanupDone({
           <div className="flex flex-wrap gap-2">
             {call && (
               <Link
-                to="/type/$typeId"
-                params={{ typeId: call.type }}
-                search={carryAccount}
+                to="."
+                search={withMove(call.type)}
                 hash={YOUR_CALL}
                 className={buttonVariants({ variant: "secondary" })}
               >

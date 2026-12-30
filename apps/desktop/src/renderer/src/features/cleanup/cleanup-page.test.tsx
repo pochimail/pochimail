@@ -160,7 +160,7 @@ describe("Clean up page", () => {
     expect(screen.getByText("Save 10 documents")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("link", { name: "Review 9 senders" }));
-    expect(router.state.location.pathname).toBe("/type/newsletter");
+    expect(router.state.location.href).toBe("/cleanup?move=newsletter");
   });
 
   // Guards: a "Your call" figure summing several kinds while its Start opens only one of them.
@@ -174,7 +174,7 @@ describe("Clean up page", () => {
     expect(row(31).getByText("Newsletters, opened or unclear")).toBeTruthy();
     expect(screen.queryByText(titleOf(109))).toBeNull();
     await userEvent.click(row(78).getByRole("link", { name: "Review" }));
-    expect(router.state.location.pathname).toBe("/type/notification");
+    expect(router.state.location.href).toBe("/cleanup?move=notification#your-call");
   });
 
   // Guards: a move offered before the read ends, or a read with no word of what comes next
@@ -188,9 +188,9 @@ describe("Clean up page", () => {
     cleanup();
 
     setup("/type/newsletter", { jobs: READING, read: [] });
-    expect(await screen.findByText("41,200 emails read")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "All moves" })).toBeTruthy();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    const panel = within(await screen.findByRole("dialog", { name: "Newsletters" }));
+    expect(await panel.findByText("41,200 emails read")).toBeTruthy();
+    expect(panel.queryByRole("checkbox")).toBeNull();
   });
 
   // Guards: a routine check of new mail that hides the moves of a mailbox already read
@@ -241,7 +241,7 @@ describe("Clean up page", () => {
     expect(screen.queryByRole("link", { name: /^Review \d/ })).toBeNull();
     expect(screen.getByRole("status", { name: /^New moves appear/ })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Review your choices" }));
-    expect(router.state.location.pathname).toBe("/type/newsletter");
+    expect(router.state.location.href).toBe("/cleanup?move=newsletter#your-call");
   });
 
   // Guards: "Every move is done" said of a mailbox where no move ever existed, or said before the answer is known

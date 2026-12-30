@@ -3,7 +3,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Move } from "#renderer/lib/moves.ts";
-import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { carryAccount, withMove } from "#renderer/lib/nav-search.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
@@ -41,7 +41,7 @@ function NewFigure({ news }: { readonly news: NewSince }) {
       {busiest === undefined ? (
         figure
       ) : (
-        <Link to="/type/$typeId" params={{ typeId: busiest }} search={carryAccount}>
+        <Link to="." search={withMove(busiest)}>
           {figure}
         </Link>
       )}
@@ -61,7 +61,7 @@ function CanGoFigure({
   if (data.scanned > 0 && data.figures.mailboxSize === 0) return null;
   return (
     <GlanceItem>
-      <Link to="/cleanup" search={carryAccount}>
+      <Link to="." search={withMove("all")}>
         <GlanceValue>{sizeLabel(canGoSize(data, moves), t)}</GlanceValue>
         <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
       </Link>

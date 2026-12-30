@@ -673,11 +673,11 @@ describe("one screen", () => {
       expect(router.state.location.pathname).toBe("/overview");
     }
     for (const [sentence, path] of [
-      ["Archive 120 alert emails", "/type/notification"],
-      ["Unsubscribe from 12 newsletters you never open", "/type/newsletter"],
+      ["Archive 120 alert emails", "/overview?move=notification"],
+      ["Unsubscribe from 12 newsletters you never open", "/overview?move=newsletter"],
     ] as const) {
       await user.click(rowButton(sentence));
-      await waitFor(() => expect(router.state.location.pathname).toBe(path));
+      await waitFor(() => expect(router.state.location.href).toBe(path));
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email|review/iu);
       await router.navigate({ to: "/overview" });
       await screen.findByText(WAITING);
@@ -872,7 +872,7 @@ describe("Your mailbox", () => {
     expect(nav.queryByRole("link", { name: /Personal|Transactional/ })).toBeNull();
     expect(nav.queryByText("Catch up")).toBeNull();
     await user.click(rows.getByRole("link", { name: "Newsletters" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/type/newsletter"));
+    await waitFor(() => expect(router.state.location.href).toBe("/overview?move=newsletter"));
   });
 
   // Guards: a trend's numbers reaching assistive technology only as a picture.
@@ -1050,7 +1050,8 @@ describe("the v5 Overview", () => {
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.queryByText(/87|old promotion/)).toBeNull();
     await user.click(glance().getByRole("link", { name: /can go/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+    expect(await screen.findByRole("dialog", { name: "Moves" })).toBeTruthy();
+    expect(router.state.location.href).toBe("/overview?move=all");
     expect(await screen.findByText(title)).toBeTruthy();
   });
 
@@ -1065,7 +1066,8 @@ describe("the v5 Overview", () => {
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(glance().getByRole("link", { name: /can go/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+    expect(await screen.findByRole("dialog", { name: "Moves" })).toBeTruthy();
+    expect(router.state.location.href).toBe("/overview?move=all");
   });
 
   // Guards: the preview losing the oldest, listing everyone, or See all opening anything but the sheet.

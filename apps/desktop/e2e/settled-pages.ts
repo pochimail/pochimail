@@ -12,6 +12,10 @@ export async function settledDocuments(page: Page): Promise<void> {
 }
 
 export async function settledSection(page: Page): Promise<void> {
-  await page.locator('[data-slot="section-status"]:not([aria-busy="true"])').waitFor();
-  await page.waitForFunction(() => document.querySelector("li[data-row] .animate-pulse") === null);
+  await page.locator("li[data-row]").first().waitFor();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-slot="section-status"][aria-busy="true"]') === null &&
+      document.querySelector("li[data-row] .animate-pulse") === null,
+  );
 }

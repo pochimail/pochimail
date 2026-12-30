@@ -277,6 +277,9 @@ describe("app frame", () => {
   // Guards: an opened section that no sidebar entry marks as the current place.
   it("marks Clean up as the current place on the page and in an opened section", async () => {
     setup("/type/newsletter");
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const nav = await sidebar();
     await waitFor(() => expect(cleanUp(nav).getAttribute("aria-current")).toBe("page"));
     await userEvent.click(cleanUp(nav));
