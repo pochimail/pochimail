@@ -1,7 +1,7 @@
 export const en = {
   "meta.home.title": "Pochimail: tidy your email on your own computer",
   "meta.home.description":
-    "Pochimail is a free, open-source assistant that tidies your email on your own computer: see who is waiting on you, clean up, unsubscribe and save documents. Your email stays with you.",
+    "Pochimail is a free, open-source assistant that tidies your email on your own computer: see who is waiting on you and where you have accounts, clean up, unsubscribe and save documents. Your email stays with you.",
   "meta.privacy.title": "Privacy policy | Pochimail",
   "meta.privacy.description":
     "What Pochimail does with your data: it is processed on your computer. Includes the Google API Services Limited Use statement.",
@@ -15,7 +15,8 @@ export const en = {
   footer:
     "This website sets no cookies and loads no third-party scripts, fonts or trackers. It is hosted on GitHub Pages.",
   "home.title": "Tidy your email on your own computer",
-  "home.lead": "Free and open source, with no server and no cloud AI.",
+  "home.lead":
+    "Free and open source, with no server and no cloud AI. It works with Gmail, Yahoo Mail, iCloud Mail and other IMAP mailboxes, and shows where you have accounts, subscriptions and orders. Documents are saved from Gmail only.",
   "home.jobs": "What Pochimail does",
   "home.job.waiting": "See who is waiting on you",
   "home.job.cleanup": "Clean up what you approve",

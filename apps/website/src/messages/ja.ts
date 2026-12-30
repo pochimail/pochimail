@@ -3,7 +3,7 @@ import type { SiteKey } from "./en.ts";
 export const ja: Readonly<Record<SiteKey, string>> = {
   "meta.home.title": "Pochimail：メールの片づけは、自分のパソコンで",
   "meta.home.description":
-    "Pochimailは、あなたのパソコンの中でメールを片づける無料のオープンソースのアシスタントです。返事を待っている相手の確認、整理、配信停止、書類の保存ができます。メールは手元に残ります。",
+    "Pochimailは、あなたのパソコンの中でメールを片づける無料のオープンソースのアシスタントです。返事を待っている相手やアカウントのあるサービスの確認、整理、配信停止、書類の保存ができます。メールは手元に残ります。",
   "meta.privacy.title": "プライバシーポリシー | Pochimail",
   "meta.privacy.description":
     "Pochimailがデータをどう扱うか：処理はお使いのパソコン上で行います。Google APIサービスの限定的使用に関する声明を含みます。",
@@ -17,7 +17,8 @@ export const ja: Readonly<Record<SiteKey, string>> = {
   footer:
     "このサイトはCookieを使用せず、サードパーティのスクリプト、フォント、トラッカーを読み込みません。GitHub Pagesでホストされています。",
   "home.title": "メールの片づけは、自分のパソコンで",
-  "home.lead": "無料のオープンソース。サーバーもクラウドAIも使いません。",
+  "home.lead":
+    "無料のオープンソース。サーバーもクラウドAIも使いません。Gmail、Yahoo Mail、iCloud Mail、その他のIMAPメールボックスに対応し、アカウント、定期購入、注文のあるサービスがわかります。書類を保存できるのはGmailのみです。",
   "home.jobs": "Pochimailでできること",
   "home.job.waiting": "返事を待つ相手がわかる",
   "home.job.cleanup": "承認した分だけ片づける",
