@@ -3,7 +3,6 @@ import { I18nProvider, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAppLocale } from "./locale.ts";
-import { PageHeading } from "./screen-heading.tsx";
 
 afterEach(() => {
   cleanup();
@@ -11,7 +10,7 @@ afterEach(() => {
 });
 
 function Screen() {
-  return <PageHeading title={useT()("documents.title")} />;
+  return <h1>{useT()("documents.title")}</h1>;
 }
 
 function Root() {

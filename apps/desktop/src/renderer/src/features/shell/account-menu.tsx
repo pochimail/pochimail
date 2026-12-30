@@ -1,13 +1,16 @@
 import {
-  AccountSwitcher,
   AccountSwitcherContent,
-  AccountSwitcherGroup,
   AccountSwitcherItem,
   AccountSwitcherLabel,
   AccountSwitcherTrigger,
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@pochimail/ui/components/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+} from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
@@ -45,7 +48,7 @@ export function AccountMenu() {
     });
   return (
     <>
-      <AccountSwitcher>
+      <DropdownMenu>
         <AccountSwitcherTrigger
           aria-label={`${t("switcher.menu")}: ${currentLabel}`}
           title={currentLabel}
@@ -57,7 +60,7 @@ export function AccountMenu() {
           <Icon name="down" className="@min-phone:@max-desktop:hidden" />
         </AccountSwitcherTrigger>
         <AccountSwitcherContent className="w-80 max-w-[calc(100vw-24px)]">
-          <AccountSwitcherGroup value={selected ?? ALL_ACCOUNTS} onValueChange={selectAccount}>
+          <DropdownMenuRadioGroup value={selected ?? ALL_ACCOUNTS} onValueChange={selectAccount}>
             <AccountSwitcherItem value={ALL_ACCOUNTS}>
               <span aria-hidden="true" className={cn(DOT, "bg-foreground")} />
               <span className="min-w-0 flex-1 font-semibold">{t("switcher.all")}</span>
@@ -90,7 +93,7 @@ export function AccountMenu() {
                 </span>
               </AccountSwitcherItem>
             ))}
-          </AccountSwitcherGroup>
+          </DropdownMenuRadioGroup>
           {accounts.isError && (
             <DropdownMenuItem
               role="alert"
@@ -118,7 +121,7 @@ export function AccountMenu() {
             {t("switcher.manage")}
           </DropdownMenuItem>
         </AccountSwitcherContent>
-      </AccountSwitcher>
+      </DropdownMenu>
       {adding && <AddAccountDialog onClose={() => setAdding(false)} />}
     </>
   );

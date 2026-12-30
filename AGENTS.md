@@ -13,7 +13,7 @@ Decide with [product](docs/product.md), [design](docs/design.md) and [security](
 
 ## Code
 6. Every file, export, prop, parameter and branch has a reason tied to the issue. Delete dead code you find.
-7. One responsibility per file, at most 300 lines. One way to do each thing; a new pattern needs an ADR.
+7. One responsibility per file, at most 300 lines. One way to do each thing; a new pattern needs an ADR. No wrapper without behaviour or meaning.
 8. One source of truth for every value. Never copy a fact; link to it.
 9. No `any`. zod at every boundary. Expected failures return `Result`.
 10. Imports follow ARCHITECTURE.md and are enforced by `.dependency-cruiser.cjs`.

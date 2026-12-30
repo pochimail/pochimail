@@ -1,11 +1,10 @@
 import {
-  AccountSwitcher,
   AccountSwitcherContent,
-  AccountSwitcherGroup,
   AccountSwitcherItem,
   AccountSwitcherTrigger,
   ALL_ACCOUNTS,
 } from "@pochimail/ui/components/account-switcher";
+import { DropdownMenu, DropdownMenuRadioGroup } from "@pochimail/ui/components/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -147,15 +146,15 @@ it("shows the item name as a tooltip only in the rail (guards an icon-only rail 
 it("reports the account id and All accounts from the composed switcher (guards a switcher that cannot go back to all)", async () => {
   const onValueChange = vi.fn();
   render(
-    <AccountSwitcher>
+    <DropdownMenu>
       <AccountSwitcherTrigger>Account</AccountSwitcherTrigger>
       <AccountSwitcherContent>
-        <AccountSwitcherGroup value="a1" onValueChange={onValueChange}>
+        <DropdownMenuRadioGroup value="a1" onValueChange={onValueChange}>
           <AccountSwitcherItem value={ALL_ACCOUNTS}>All accounts</AccountSwitcherItem>
           <AccountSwitcherItem value="a1">one@example.test</AccountSwitcherItem>
-        </AccountSwitcherGroup>
+        </DropdownMenuRadioGroup>
       </AccountSwitcherContent>
-    </AccountSwitcher>,
+    </DropdownMenu>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Account" }));
   await userEvent.click(await screen.findByRole("menuitemradio", { name: "All accounts" }));
