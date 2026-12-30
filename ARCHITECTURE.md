@@ -1,7 +1,7 @@
 # Architecture
 
 ## Overview
-Pochimail is an Electron app. It connects to Gmail (OAuth) or IMAP, syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
+Pochimail is an Electron app. It connects to Gmail or IMAP, syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
 
 ## Layout
 - `apps/`: products (`desktop`, `cli`, `website`). Apps compose packages; nothing imports an app.
@@ -39,7 +39,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 
 ## A scan
 1. **accounts**: OAuth PKCE or IMAP password, stored encrypted.
-2. **mailbox**: Gmail history, IMAP or Graph delta → message records → `messages synced`.
+2. **mailbox**: Gmail history, IMAP, Graph delta → message records → `messages synced`.
 3. **classification**: type, signals, topics → `messages classified`.
 4. **cleanup**: recommendations; protected email never pre-selected → `recommendations ready`.
 5. **actions**: the user approves; log as pending, apply through the provider, mark applied with its inverse.
@@ -53,4 +53,4 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 - Boundaries: `.dependency-cruiser.cjs`
 
 ## Releases
-Direct downloads from GitHub Releases, unsigned in v1 ([docs/release.md](docs/release.md)). The app only notices new versions: it reads `latest.json` from the latest Release and opens the download page. There is no `electron-updater`. Models update separately through a signed manifest with SHA-256 per file ([ADR 0006](docs/adr/0006-local-ai-runtimes-and-models.md)). Repository owner and name live in the root `package.json` `repository` field; a test checks the update notice's URLs against it. Security rules: [docs/security.md](docs/security.md).
+Releases are direct downloads from GitHub Releases, unsigned in v1 ([docs/release.md](docs/release.md)). The app only notices new versions: it reads `latest.json` from the latest Release and opens the download page. There is no `electron-updater`. Models update separately through a signed manifest with SHA-256 per file ([ADR 0006](docs/adr/0006-local-ai-runtimes-and-models.md)). The repository owner and name live in the root `package.json` `repository` field; a test checks the update notice's URLs against it. Security rules: [docs/security.md](docs/security.md).

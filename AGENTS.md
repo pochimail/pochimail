@@ -7,7 +7,7 @@ Decide with [product](docs/product.md), [design](docs/design.md) and [security](
 ## Work
 1. Work only from a GitHub issue, written as in CONTRIBUTING.md "Writing an issue". Read only what the issue lists, plus the README of each package you touch.
 2. Before code, post a plan of at most 6 lines: files, each new file's single responsibility, reuse, deletions. Wait for approval.
-3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function first and name it in the plan; choose the smallest change that meets the acceptance criteria. A new abstraction, shared helper or state needs two real uses; a plan with more than 5 new files beyond the package layout (ADR 0003, 0015) is split.
+3. Build only what the issue asks. Nothing "for later". Reuse an existing component, hook or function first and name it in the plan; choose the smallest change that meets the acceptance criteria. A new abstraction, shared helper or piece of state needs two real uses, and a plan with more than 5 new files beyond the package layout (ADR 0003, 0015) is split.
 4. Ask before: a new dependency, package, pattern, scope or network host; changing an ADR; deviating from a design; anything irreversible.
 5. One issue, one branch (`<type>/<issue>-<slug>`), one PR with the template. Conventional Commits. PR screenshots go on an `assets/<issue>-<name>` branch that the PR body links to, never in the tree (`pnpm quality` checks it).
 

@@ -81,13 +81,13 @@ export const policyEn: Policy = [
     title: "Other mailboxes: Yahoo Mail, iCloud Mail and IMAP",
     blocks: [
       {
-        p: "You connect these with your email address and a password, typed into Pochimail. For Yahoo Mail, iCloud Mail and Fastmail it is an app password that you create on the provider’s site; for other services it is your password, or an app password if they offer one. Such a password usually opens the whole mailbox: Pochimail uses it only for what is described here.",
+        p: "Yahoo Mail, iCloud Mail and other IMAP accounts need Pochimail 1.1.0 or later. You connect them with your email address and a password, typed into Pochimail. For Yahoo Mail, iCloud Mail and Fastmail it is an app password that you create on the provider’s site; for other services it is your password, or an app password if they offer one. Such a password usually opens the whole mailbox: Pochimail uses it only for what is described here.",
       },
       {
         ul: [
           "**Server:** the app connects from your computer straight to your provider’s IMAP server, over an encrypted (TLS) connection, and sends the password to that server only. For providers it knows, the server name comes from a list built into the app; otherwise you type the server and port. No lookup service is asked.",
           "**Reading:** your inbox. When it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
-          "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive folder if there is none, and adding labels if the server supports them. As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
+          "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive folder if there is none, and adding labels if the server supports them (if it does not, no label is added and no folder is created for it). As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
         ],
       },
       {
