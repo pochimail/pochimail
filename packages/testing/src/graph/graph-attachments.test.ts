@@ -28,19 +28,30 @@ async function synced({ provider }: Harness): Promise<readonly IncomingMessage[]
 }
 
 describe("Graph attachments", () => {
-  // Guards: an email with a file treated as empty, or a logo, attached email or cloud link counted as one.
+  // Guards: an email with a file treated as empty, or a logo counted as one.
   it("counts attached files only", async () => {
     const h = createGraphHarness({ attachmentPageSize: 1 });
-    h.deliver(...[1, 2, 3, 4, 5].map((n) => makeIncomingMessage(n)));
+    h.deliver(...[1, 2, 3, 4].map((n) => makeIncomingMessage(n)));
     h.server.attach("msg-2", pdf);
     h.server.attach("msg-3", picture);
     h.server.attach("msg-4", picture);
     h.server.attach("msg-4", pdf);
     h.server.attach("msg-4", { ...pdf, name: "scan.pdf", isInline: true });
-    h.server.attach("msg-5", { name: "Fwd", mimeType: "message/rfc822", kind: "item" });
-    h.server.attach("msg-5", { name: "sheet", mimeType: "text/html", kind: "reference" });
-    expect((await synced(h)).map((m) => m.savedCount)).toEqual([0, 1, 0, 2, 0]);
+    expect((await synced(h)).map((m) => m.savedCount)).toEqual([0, 1, 0, 2]);
   });
+
+  // Guards: mail holding an attached email or a cloud link read as empty, and losing its clean-up protection.
+  it.each(["item", "reference"] as const)(
+    "leaves the count unknown for an %s attachment",
+    async (kind) => {
+      const h = createGraphHarness();
+      h.deliver(makeIncomingMessage(1));
+      h.server.attach("msg-1", { name: "Fwd", mimeType: "message/rfc822", kind });
+      const [message] = await synced(h);
+      expect(message).toBeDefined();
+      expect(message).not.toHaveProperty("savedCount");
+    },
+  );
 
   // Guards: file bytes downloaded during sync, or an attachment list read for mail that has none.
   it("reads only attachment metadata, and only when there is something to count", async () => {

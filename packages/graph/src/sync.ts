@@ -186,15 +186,14 @@ export class GraphSync {
       if (parsed.success) read.push(parsed.data);
       else skipped += 1;
     }
-    const attached = await this.attachments.list(
+    const counts = await this.attachments.countFiles(
       read.filter((m) => m.hasAttachments).map((m) => m.id),
       signal,
     );
-    if (!attached.ok) return attached;
+    if (!counts.ok) return counts;
     const out: IncomingMessage[] = [];
     for (const item of read) {
-      const files = attached.value.filter((a) => a.messageId === item.id && !a.inline);
-      const message = toIncoming(item, this.identity, files.length);
+      const message = toIncoming(item, this.identity, counts.value.get(item.id));
       if (message === null) skipped += 1;
       else out.push(message);
     }

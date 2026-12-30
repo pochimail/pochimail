@@ -19,18 +19,20 @@ const FILE = "#microsoft.graph.fileAttachment";
 
 type ListReply = Awaited<ReturnType<GraphClient["perMessage"]>>[number];
 
+const isInlinePicture = (entry: GraphAttachment): boolean =>
+  // As for Gmail, only a picture shown in the text is not a file.
+  entry.isInline && (entry.contentType ?? "").toLowerCase().startsWith("image/");
+
 /** Null where the entry is not a file. */
 function toInfo(messageId: string, entry: GraphAttachment): AttachmentInfo | null {
   if (entry["@odata.type"] !== FILE || !entry.name) return null;
-  const mimeType = entry.contentType ?? "application/octet-stream";
   return {
     messageId,
     partId: entry.id,
     name: entry.name,
-    mimeType,
+    mimeType: entry.contentType ?? "application/octet-stream",
     sizeBytes: entry.size,
-    // As for Gmail, only a picture shown in the text is not a file.
-    inline: entry.isInline && mimeType.toLowerCase().startsWith("image/"),
+    inline: isInlinePicture(entry),
   };
 }
 
@@ -41,13 +43,44 @@ export class GraphAttachments {
     messageIds: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<readonly AttachmentInfo[], MailProviderError> {
+    const read = await this.read(messageIds, signal);
+    if (!read.ok) return read;
+    return ok(
+      read.value.flatMap(({ messageId, entries }) =>
+        entries.flatMap((entry) => toInfo(messageId, entry) ?? []),
+      ),
+    );
+  }
+
+  /** How many files each message has; none where it holds something that is not one. */
+  async countFiles(
+    messageIds: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<ReadonlyMap<string, number>, MailProviderError> {
+    const read = await this.read(messageIds, signal);
+    if (!read.ok) return read;
+    const counts = new Map<string, number>();
+    for (const { messageId, entries } of read.value) {
+      const attached = entries.filter((entry) => !isInlinePicture(entry));
+      if (attached.every((entry) => toInfo(messageId, entry) !== null))
+        counts.set(messageId, attached.length);
+    }
+    return ok(counts);
+  }
+
+  private async read(
+    messageIds: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<
+    readonly { messageId: string; entries: readonly GraphAttachment[] }[],
+    MailProviderError
+  > {
     const firstPages = await this.client.perMessage(messageIds, LIST_QUERY, signal);
-    const out: AttachmentInfo[] = [];
+    const out: { messageId: string; entries: readonly GraphAttachment[] }[] = [];
     for (const [i, first] of firstPages.entries()) {
       const entries = await this.entries(first, signal);
       if (!entries.ok) return entries;
-      const messageId = messageIds[i] as string;
-      out.push(...entries.value.flatMap((entry) => toInfo(messageId, entry) ?? []));
+      out.push({ messageId: messageIds[i] as string, entries: entries.value });
     }
     return ok(out);
   }
