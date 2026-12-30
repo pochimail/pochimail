@@ -151,7 +151,7 @@ export const accountsMessages = {
     "accounts.provider.imap": { text: "メール", params: [] },
     "accounts.imap.canChange": { text: "メール・アーカイブと削除が可能", params: [] },
     "accounts.remove.body.imap": {
-      text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを止めるには、メールアカウントでアプリパスワードを削除してください。",
+      text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを止めるには、メールアカウントでアプリ用パスワードを削除してください。",
       params: ["device"],
     },
     "accounts.service.canChange": {
@@ -163,7 +163,7 @@ export const accountsMessages = {
       params: ["device", "service"],
     },
     "accounts.removed.imap": {
-      text: "{address}を削除しました。アプリパスワードも削除できます。",
+      text: "{address}を削除しました。アプリ用パスワードも削除できます。",
       params: ["address"],
     },
   },

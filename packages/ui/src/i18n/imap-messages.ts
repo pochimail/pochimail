@@ -9,8 +9,9 @@ export const imapMessages = {
     "connect.imap.title": { text: "Connect {provider}", params: ["provider"] },
     "connect.imap.title.other": { text: "Connect another provider", params: [] },
     "connect.imap.appPassword": { text: "App password", params: [] },
+    "connect.imap.appPassword.icloud": { text: "App-specific password", params: [] },
     "connect.imap.steps.icloud": {
-      text: "On account.apple.com, open Sign-In and Security, then App-Specific Passwords.",
+      text: "On account.apple.com, open Sign-In and Security, then App-Specific Passwords. Two-factor authentication must be on.",
       params: [],
     },
     "connect.imap.steps.yahoo": {
@@ -47,6 +48,10 @@ export const imapMessages = {
       text: "The server didn’t accept this. Use an app password, not your usual password.",
       params: [],
     },
+    "connect.imap.wrongPassword.icloud": {
+      text: "The server didn’t accept this. Use an app-specific password, not your Apple Account password.",
+      params: [],
+    },
     "connect.imap.unreachable": {
       text: "I couldn’t connect securely to the server. Check the server and port.",
       params: [],
@@ -62,8 +67,9 @@ export const imapMessages = {
     "connect.imap.title": { text: "Connecter {provider}", params: ["provider"] },
     "connect.imap.title.other": { text: "Connecter un autre service", params: [] },
     "connect.imap.appPassword": { text: "Mot de passe d’application", params: [] },
+    "connect.imap.appPassword.icloud": { text: "Mot de passe pour application", params: [] },
     "connect.imap.steps.icloud": {
-      text: "Sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour applications.",
+      text: "Sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour applications. L’identification à deux facteurs doit être activée.",
       params: [],
     },
     "connect.imap.steps.yahoo": {
@@ -100,6 +106,10 @@ export const imapMessages = {
       text: "Le serveur a refusé. Utilisez un mot de passe d’application, pas votre mot de passe habituel.",
       params: [],
     },
+    "connect.imap.wrongPassword.icloud": {
+      text: "Le serveur a refusé. Utilisez un mot de passe pour application, pas celui de votre compte Apple.",
+      params: [],
+    },
     "connect.imap.unreachable": {
       text: "Je n’ai pas pu établir de connexion sécurisée avec le serveur. Vérifiez le serveur et le port.",
       params: [],
@@ -109,14 +119,15 @@ export const imapMessages = {
     "connect.imap.address": { text: "メールアドレス", params: [] },
     "connect.imap.password": { text: "パスワード", params: [] },
     "connect.imap.password.hint": {
-      text: "アプリパスワードがある場合は、それを使ってください。",
+      text: "アプリ用パスワードがある場合は、それを使ってください。",
       params: [],
     },
     "connect.imap.title": { text: "{provider}を接続", params: ["provider"] },
     "connect.imap.title.other": { text: "その他のサービスを接続", params: [] },
     "connect.imap.appPassword": { text: "アプリ用パスワード", params: [] },
+    "connect.imap.appPassword.icloud": { text: "アプリ用パスワード", params: [] },
     "connect.imap.steps.icloud": {
-      text: "account.apple.comで「サインインとセキュリティ」の「アプリ用パスワード」を開きます。",
+      text: "account.apple.comで「サインインとセキュリティ」の「アプリ用パスワード」を開きます。2ファクタ認証を有効にしておく必要があります。",
       params: [],
     },
     "connect.imap.steps.yahoo": {
@@ -133,7 +144,7 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.gmxPassword": {
-      text: "通常のパスワードを使います。2段階認証の場合はアプリパスワードを使います。",
+      text: "通常のパスワードを使います。2段階認証の場合はアプリ用パスワードを使います。",
       params: [],
     },
     "connect.imap.offline": {
@@ -151,6 +162,10 @@ export const imapMessages = {
     },
     "connect.imap.wrongPassword.app": {
       text: "サーバーが受け付けませんでした。通常のパスワードではなく、アプリ用パスワードを使ってください。",
+      params: [],
+    },
+    "connect.imap.wrongPassword.icloud": {
+      text: "サーバーが受け付けませんでした。Apple Accountのパスワードではなく、アプリ用パスワードを使ってください。",
       params: [],
     },
     "connect.imap.unreachable": {
