@@ -156,6 +156,50 @@ describe("IMAP archive and trash", () => {
   });
 });
 
+describe("IMAP large changes", () => {
+  // Every other message, so no server or client can shorten the list to a range.
+  const numbers = Array.from({ length: 1100 }, (_, n) => 2 * n + 1);
+
+  async function crowded() {
+    const harness = await createImapHarness();
+    for (let n = 1; n <= 2 * numbers.length; n++) harness.server.add(makeIncomingMessage(n));
+    return { ...harness, provider: await connectImap(harness.deps) };
+  }
+
+  /** The most messages one command of this name listed. */
+  const sent = (commands: readonly string[], name: string) =>
+    commands.filter((c) => c.startsWith(name)).map((c) => c.split(" ")[2]?.split(",").length);
+
+  it.each([
+    ["UID MOVE", command("archive", numbers)],
+    ["UID MOVE", command("trash", numbers)],
+    ["UID STORE", command("apply-label", numbers, "Bills")],
+  ])("names at most 500 messages per %s, undo too", async (name, change) => {
+    // Guards: a server refusing one long command line, so a large cleanup or its undo does nothing.
+    const { server, provider } = await crowded();
+    await undo(provider, await apply(provider, change));
+    expect(sent(server.commands, name)).toEqual([500, 500, 100, 500, 500, 100]);
+    expect(server.folder("INBOX")).toHaveLength(2 * numbers.length);
+  });
+
+  it.each([
+    ["MOVE", command("archive", numbers)],
+    ["STORE", command("apply-label", numbers, "Bills")],
+  ] as const)("records the batches done when a later %s fails", async (name, change) => {
+    // Guards: changed mail missing from the log, so it cannot be undone and the count is wrong.
+    const { server, provider } = await crowded();
+    server.failNext(name, "refuse", 1);
+    const result = await provider.applyCommands([change], live());
+    if (result.ok || !(result.error instanceof PartiallyApplied))
+      throw new Error("expected a partial result");
+    expect(result.error.applied[0]?.command.messageIds).toHaveLength(500);
+    await undo(provider, result.error.applied);
+    const inbox = server.folder("INBOX") ?? [];
+    expect(inbox).toHaveLength(2 * numbers.length);
+    expect(inbox.flatMap((m) => m.flags)).toEqual([]);
+  });
+});
+
 describe("IMAP organizing", () => {
   it("adds and removes a keyword where the server takes them", async () => {
     // Guards: a label that is moved instead of tagged, or an invalid keyword atom.

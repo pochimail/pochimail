@@ -6,7 +6,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { FolderOptInRequired } from "./errors.ts";
-import { findUids, readFolders, refused } from "./folders.ts";
+import { changeInBatches, findUids, readFolders, refused } from "./folders.ts";
 import { readHeaders, UNSUBSCRIBE_HEADERS } from "./mapping.ts";
 import { type Done, gone, move, type Progress, trash, untrash } from "./moves.ts";
 
@@ -52,17 +52,22 @@ async function setKeyword(
     if (path === undefined || left.size === 0) continue;
     const found = await findUids(connection, path, left);
     if (found.size === 0) continue;
-    const uids = [...found.values()].flat();
     const flags = [keywordOf(label)];
-    const stored =
-      command.kind === "apply-label"
-        ? await connection.messageFlagsAdd(uids, flags, { uid: true })
-        : await connection.messageFlagsRemove(uids, flags, { uid: true });
-    if (!stored) return refused(connection);
-    for (const id of found.keys()) {
-      progress.set(id, path);
-      left.delete(id);
-    }
+    const stored = await changeInBatches(
+      found,
+      async (uids) => {
+        const done =
+          command.kind === "apply-label"
+            ? await connection.messageFlagsAdd(uids, flags, { uid: true })
+            : await connection.messageFlagsRemove(uids, flags, { uid: true });
+        return done ? ok(undefined) : refused(connection);
+      },
+      (id) => {
+        progress.set(id, path);
+        left.delete(id);
+      },
+    );
+    if (!stored.ok) return stored;
   }
   return left.size === 0 ? ok(undefined) : gone();
 }
