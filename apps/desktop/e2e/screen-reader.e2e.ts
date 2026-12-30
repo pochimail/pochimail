@@ -69,12 +69,17 @@ test("first launch reads its heading, step, promise and button in order", async 
 test("Overview reads in the order it shows, wide and narrow", async () => {
   const { app, page, open, close, problems } = await launchApp();
   try {
-    const [plan, waiting, mailbox] = (
-      ["overview.plan.title", "overview.wait.title", "overview.mailbox.title"] as const
+    const [plan, waiting, mailbox, connections] = (
+      [
+        "overview.plan.title",
+        "overview.wait.title",
+        "overview.mailbox.title",
+        "connections.title",
+      ] as const
     ).map((key) => copy(key));
     for (const [width, height, order] of [
-      [1280, 800, [plan, waiting, mailbox]],
-      [720, 560, [waiting, plan, mailbox]],
+      [1280, 800, [plan, waiting, mailbox, connections]],
+      [720, 560, [waiting, plan, mailbox, connections]],
     ] as const) {
       await app.evaluate(
         ({ BrowserWindow }, size) => {

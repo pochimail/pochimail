@@ -6,6 +6,7 @@ const TILES = [
   { u: "cleanup", title: "nav.cleanUp" },
   { u: "overview", title: "overview.wait.title" },
   { u: "documents", title: "documents.title" },
+  { u: "linked", title: "connections.title" },
 ] as const;
 
 export function ResultsPreview({ className }: { readonly className?: string }) {
@@ -13,7 +14,7 @@ export function ResultsPreview({ className }: { readonly className?: string }) {
   return (
     <ul
       className={cn(
-        "m-0 grid w-full flex-1 list-none grid-cols-3 gap-3 p-0 @tablet:gap-5",
+        "m-0 grid w-full flex-1 list-none grid-cols-2 gap-3 p-0 @tablet:grid-cols-4 @tablet:gap-5",
         className,
       )}
     >

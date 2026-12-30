@@ -127,7 +127,7 @@ const pick = async (provider: string) => {
 };
 
 describe("Connect screen", () => {
-  it("offers Connect Gmail, with the promise and the three drawings", async () => {
+  it("offers Connect Gmail, with the promise and the four drawings", async () => {
     harness([]);
     await findGmail();
     expect(screen.getByRole("heading", { level: 1, name: "Connect your email" })).toBeTruthy();
@@ -135,7 +135,7 @@ describe("Connect screen", () => {
       screen.getByText("Your email stays on this computer. I change nothing until you say yes."),
     ).toBeTruthy();
     expect(screen.queryByText(/\bMac\b|\bPC\b/)).toBeNull();
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(3);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText("Outlook")).toBeNull();
   });
@@ -360,7 +360,7 @@ describe("Connect screen", () => {
     );
     fireEvent.click(await findGmail());
     expect(await screen.findByText("Sign in on Google’s page.")).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(3);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
     const cancelButton = screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement;
     fireEvent.click(cancelButton);
     await waitFor(() => expect(cancelButton.disabled || !cancelButton.isConnected).toBe(true));

@@ -14,10 +14,11 @@
   const providers = () => `<div class="menu" style="top:322px;left:178px;width:248px">${row(mark(G), "Gmail", "", "background:var(--muted)")}${row(mark(appMark("icloud-mail.png")), "iCloud Mail")}${row(mark(appMark("yahoo-mail.png")), "Yahoo Mail")}${row(mark(), "Another provider")}</div>`;
   const art = (inner) => `<svg viewBox="0 0 200 196" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden" aria-hidden="true">${DEFS}<rect x="-600" y="176" width="1400" height="40" fill="var(--u-far)"/>${inner}</svg>`;
   const tile = (u, title, inner) => `<div data-u="${u}" style="display:flex;flex-direction:column;min-height:208px;overflow:hidden;border-radius:16px;background:var(--u-wall);text-align:left"><b style="padding:14px 16px 0">${title}</b><div style="position:relative;flex:1">${art(inner)}</div></div>`;
-  const preview = () => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;width:100%;margin-top:20px">
+  const preview = () => `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;width:100%;margin-top:20px">
     ${tile("cleanup", "Clean up", OBJ.pigeonholes(70, 182, 4, 4, 28) + OBJ.sack(14, 186, 0.85) + OBJ.bundle(52, 188, 3, 44))}
     ${tile("overview", "Waiting on you", OBJ.door(52, 182, 96, 150) + OBJ.mat(24, 192, 140) + OBJ.envelope(104, 150, 52, 32, { r: 12 }) + OBJ.envelope(38, 158, 54, 34, { r: -8 }) + OBJ.envelope(78, 162, 50, 30, { r: 5, stamp: false }))}
-    ${tile("documents", "Documents", OBJ.cabinet(112, 184, 66, 138) + OBJ.folder(22, 186, 72, 54) + OBJ.folder(64, 192, 52, 36, "var(--u-accent)"))}</div>`;
+    ${tile("documents", "Documents", OBJ.cabinet(112, 184, 66, 138) + OBJ.folder(22, 186, 72, 54) + OBJ.folder(64, 192, 52, 36, "var(--u-accent)"))}
+    ${tile("linked", "Connections", box(34, 60, 132, 14, 8, "var(--kraft)") + `<path d="M64,74 v18 M136,74 v26" fill="none" stroke="var(--string)" stroke-width="2.5"/>` + OBJ.key(64, 92, 1.15, 90) + OBJ.tag(125, 110, 6) + OBJ.parcel(58, 188, 66))}</div>`;
   const ready = () => gate({ step: 2, title: "Connected.", pose: "happy", state: "celebrate", say: "You can use the app while I read." },
     `<span class="btn primary lg" style="width:100%">Read my mailbox</span>${preview()}`);
   const bg = () => OV_PAGE.normal();
