@@ -1,6 +1,13 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
+import { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
+import {
+  FAKE_IMAP_PASSWORD,
+  FAKE_IMAP_USER,
+  startFakeImapServer,
+} from "@pochimail/testing/fake-imap-server";
+import { makeIncomingMessage } from "@pochimail/testing/fixtures";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   closeHarnesses,
@@ -9,7 +16,11 @@ import {
   startRuntimeHarness,
 } from "#test-support/accounts-runtime-harness.ts";
 
-afterEach(closeHarnesses);
+const imapServers: Awaited<ReturnType<typeof startFakeImapServer>>[] = [];
+afterEach(async () => {
+  await closeHarnesses();
+  for (const server of imapServers.splice(0)) server.close();
+});
 
 const ADDRESS = "first@example.test";
 const OTHER = "second@example.test";
@@ -87,7 +98,54 @@ const chooseFolder = async (h: RuntimeHarness, target: string, kind: "invoice" |
 };
 const chooseDefault = (h: RuntimeHarness, target: string) => chooseFolder(h, target);
 
+const filed = { name: "a.pdf", mimeType: "application/pdf", bytes: pdf(1) };
+
+async function savesFrom(h: RuntimeHarness, accountId: string) {
+  await eventually(() =>
+    expect(h.events).toContainEqual(expect.objectContaining({ type: "ScanCompleted", accountId })),
+  );
+  await indexAll(h, accountId);
+  const target = folder();
+  await chooseDefault(h, target);
+  expect(await h.client.call("documents.save", { accountIds: [accountId] })).toMatchObject({
+    status: "done",
+    saved: 1,
+    failed: 0,
+  });
+  expect(filesIn(target)).toEqual([PDF_PATH]);
+  expect(readFileSync(join(target, PDF_PATH))).toEqual(Buffer.from(pdf(1)));
+}
+
 describe("documents over the real worker", () => {
+  // Guards: an IMAP account whose documents are never read or cannot be saved.
+  it("saves a document from an IMAP mailbox", async () => {
+    const server = await startFakeImapServer();
+    imapServers.push(server);
+    const { receivedAt, from } = message("m1", 2, FAKE_IMAP_USER);
+    server.add(makeIncomingMessage(1, { receivedAt, from }), { text: "Hi" });
+    server.attach("msg-1", filed);
+    const h = await startRuntimeHarness({ imapCa: server.endpoint.ca });
+    const outcome = await h.client.call("accounts.connectImap", {
+      address: FAKE_IMAP_USER,
+      password: FAKE_IMAP_PASSWORD,
+      server: { host: "127.0.0.1", port: server.endpoint.port },
+    });
+    if (outcome.status !== "connected") throw new Error(`connect answered ${outcome.status}`);
+    await savesFrom(h, outcome.accountId);
+  });
+
+  // Guards: an Outlook account whose documents are never read or cannot be saved.
+  it("saves a document from an Outlook mailbox", async () => {
+    const outlook = createFakeGraphServer();
+    outlook.add(message("m1", 2, ADDRESS));
+    outlook.attach("m1", filed);
+    const h = await startRuntimeHarness({ outlook });
+    h.oauth.signInAs(ADDRESS);
+    const outcome = await h.client.call("accounts.connect", { provider: "microsoft" });
+    if (outcome.status !== "connected") throw new Error(`connect answered ${outcome.status}`);
+    await savesFrom(h, outcome.accountId);
+  });
+
   // Guards: counts that include the logo and the pixel, name a file, or need the provider.
   it("counts the real documents per kind and no file name, while Gmail cannot be reached", async () => {
     const { h, accountId } = await scannedMailbox();

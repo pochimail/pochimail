@@ -5,12 +5,15 @@ import {
   type MailProviderError,
   PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
+import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
+import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { MailPush, MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
+import { downloadAttachment, listAttachments } from "./attachments.ts";
 import { readBody } from "./body.ts";
 import { applyCommands } from "./commands.ts";
 import { readDisplayFields } from "./display.ts";
@@ -30,7 +33,17 @@ export interface ImapProvider
   extends MailReader<MailProviderError>,
     MailPush<MailProviderError>,
     MailCommands,
-    DisplayFieldsReader<MailProviderError> {}
+    DisplayFieldsReader<MailProviderError> {
+  listAttachments(
+    messageIds: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
+  downloadAttachment(
+    messageId: string,
+    partId: string,
+    signal: CancelSignal,
+  ): AsyncResult<Uint8Array, AttachmentSourceError>;
+}
 
 /** Signs in once to read what the server can do. */
 export async function createImapProvider(
@@ -67,6 +80,12 @@ export async function createImapProvider(
     fetchDisplayFields: (ids, signal) =>
       withConnection(deps, signal, (connection) => readDisplayFields(connection, ids)),
     watch: (onChange, signal) => idleInbox(deps, onChange, signal),
+    listAttachments: (ids, signal) =>
+      withConnection(deps, signal, (connection) => listAttachments(connection, ids)),
+    downloadAttachment: (messageId, partId, signal) =>
+      withConnection(deps, signal, (connection) =>
+        downloadAttachment(connection, messageId, partId),
+      ),
     applyCommands: async (commands, signal) => {
       const settings = {
         keywords: probed.value.organization === "labels",
