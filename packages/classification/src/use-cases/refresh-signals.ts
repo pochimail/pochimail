@@ -75,7 +75,7 @@ export class RefreshSignals {
       if (!ids.ok) return ids;
       const last = ids.value.at(-1);
       if (last === undefined) return ok({ changed });
-      const page = await this.refreshPage(request, ids.value, signal);
+      const page = await this.forMessages(request, ids.value, signal);
       if (!page.ok) return page;
       changed += page.value;
       after = last;
@@ -83,7 +83,8 @@ export class RefreshSignals {
     }
   }
 
-  private refreshPage(
+  /** Writes only what changed for these messages; returns how many did. */
+  forMessages(
     request: RefreshSignalsRequest,
     ids: readonly MessageId[],
     signal: CancelSignal,

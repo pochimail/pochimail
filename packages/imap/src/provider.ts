@@ -17,6 +17,7 @@ import { downloadAttachment, listAttachments } from "./attachments.ts";
 import { readBody } from "./body.ts";
 import { applyCommands } from "./commands.ts";
 import { readDisplayFields } from "./display.ts";
+import { flaggedPage } from "./flagged.ts";
 import { idleInbox } from "./idle.ts";
 import type { Identity } from "./mapping.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
@@ -74,6 +75,10 @@ export async function createImapProvider(
     searchSubjects: (terms, page, signal) =>
       withConnection(deps, signal, (connection) =>
         searchPage(connection, terms, page, deps, deps.sync ?? {}),
+      ),
+    flaggedIds: (page, signal) =>
+      withConnection(deps, signal, (connection) =>
+        flaggedPage(connection, page, deps, deps.sync ?? {}),
       ),
     fetchBody: (id, signal) =>
       withConnection(deps, signal, (connection) => readBody(connection, id)),

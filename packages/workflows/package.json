@@ -14,6 +14,7 @@
     "./ports/notifier": "./src/ports/notifier.ts",
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",
     "./use-cases/classify-pending": "./src/use-cases/classify-pending.ts",
+    "./use-cases/find-flagged-mail": "./src/use-cases/find-flagged-mail.ts",
     "./use-cases/find-past-account-events": "./src/use-cases/find-past-account-events.ts",
     "./use-cases/reclassify-unsure": "./src/use-cases/reclassify-unsure.ts",
     "./use-cases/run-incremental-sync": "./src/use-cases/run-incremental-sync.ts",

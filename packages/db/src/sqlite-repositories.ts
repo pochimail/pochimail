@@ -151,6 +151,8 @@ export function createSqliteRepositories(
       ...messages,
       upsertMany: lift(core.messages.upsertMany),
       markAccountEvents: lift(core.messages.markAccountEvents),
+      markFlagged: lift(core.messages.markFlagged),
+      settleFlagged: lift(core.messages.settleFlagged),
       setCategory: lift(core.messages.setCategory),
       setTopics: lift(core.messages.setTopics),
     },

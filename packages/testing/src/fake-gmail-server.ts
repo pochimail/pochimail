@@ -46,6 +46,7 @@ export interface FakeGmailServer {
   attach(id: string, file: FakeGmailFile): void;
   labelsOf(id: string): readonly string[];
   markRead(id: string): void;
+  star(id: string, label?: "STARRED" | "IMPORTANT"): void;
   failNext(status: number, options?: { times?: number; skip?: number; retryAfter?: string }): void;
   expireHistory(): void;
   acceptOnly(token: string): void;
@@ -136,6 +137,7 @@ export function createFakeGmailServer(): FakeGmailServer {
       const start = Number(query.get("pageToken") ?? 0);
       const listed = [...messages.values()]
         .filter((s) => !s.labels.has("TRASH"))
+        .filter((s) => query.getAll("labelIds").every((l) => s.labels.has(l)))
         .filter((s) => matchesSubject(query.get("q"), s.message.subject))
         .sort(
           (a, b) =>
@@ -260,6 +262,11 @@ export function createFakeGmailServer(): FakeGmailServer {
     markRead(id) {
       const s = messages.get(id);
       if (s) relabel(s, [], ["UNREAD"]);
+    },
+    star(id, label = "STARRED") {
+      const s = messages.get(id);
+      if (s === undefined) throw new Error(`no fake message ${id}`);
+      relabel(s, [label], []);
     },
     failNext(status, options = {}) {
       fault = {

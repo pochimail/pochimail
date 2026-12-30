@@ -2,8 +2,14 @@ import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
+import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type {
+  FlaggedIds,
+  SubjectMatches,
+  SyncBatch,
+  SyncCursor,
+} from "@pochimail/mailbox/ports/mail-reader";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import {
   attachmentMessageSchema,
@@ -18,11 +24,12 @@ import {
 import { nest } from "./attachments.ts";
 import type { GmailClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
-import { type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
+import { FLAGGED_LABELS, type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 const SYNC_BATCH_QUOTA_UNITS = 1_000;
 // Small: a search page runs beside the syncs and shares their quota.
 const SEARCH_PAGE_SIZE = 40;
+const FLAGGED_PAGE_SIZE = 500;
 const METADATA_FIELDS =
   "id,threadId,labelIds,sizeEstimate,internalDate,payload/mimeType,payload/filename,payload/headers,payload/parts/filename";
 const TREE_FIELDS = `id,payload(mimeType,${nest(3)})`;
@@ -78,6 +85,27 @@ export class GmailSync {
     );
     if (!messages.ok) return messages;
     return ok({ messages: messages.value, next: listed.value.nextPageToken ?? null });
+  }
+
+  /** One label per listing, because Gmail matches several `labelIds` together, not either. */
+  async flagged(
+    page: string | null,
+    signal: CancelSignal,
+  ): AsyncResult<FlaggedIds, MailProviderError> {
+    const [label = FLAGGED_LABELS[0], token = ""] = page?.split(":") ?? [];
+    const listed = await this.list(signal, {
+      labelIds: label,
+      maxResults: FLAGGED_PAGE_SIZE,
+      ...(token === "" ? {} : { pageToken: token }),
+    });
+    if (!listed.ok) return listed;
+    const { nextPageToken } = listed.value;
+    const nextLabel = FLAGGED_LABELS[FLAGGED_LABELS.findIndex((l) => l === label) + 1];
+    const after = nextLabel === undefined ? null : `${nextLabel}:`;
+    return ok({
+      ids: listed.value.messages.map((m) => messageIdSchema.parse(m.id)),
+      next: nextPageToken === undefined ? after : `${label}:${nextPageToken}`,
+    });
   }
 
   private async list(signal: CancelSignal, query: Record<string, string | number>) {

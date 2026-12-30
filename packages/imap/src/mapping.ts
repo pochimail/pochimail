@@ -42,6 +42,9 @@ const addresses = (list: readonly { address?: string | undefined }[] | undefined
     .map((entry) => entry.address?.toLowerCase() ?? "")
     .filter((address) => emailAddressSchema.safeParse(address).success);
 
+export const IMPORTANT_KEYWORD = "$Important";
+const FLAGGED = ["\\Flagged", IMPORTANT_KEYWORD];
+
 export function toIncoming(
   message: FetchMessageObject,
   identity: Identity,
@@ -74,6 +77,7 @@ export function toIncoming(
         listUnsubscribePost: found.get("list-unsubscribe-post"),
       }),
     opened: message.flags?.has("\\Seen") ?? false,
+    flagged: FLAGGED.some((flag) => message.flags?.has(flag)),
     ...(message.size === undefined ? {} : { size: message.size }),
     ...(saved === undefined ? {} : { savedCount: saved }),
     topicIds: [],

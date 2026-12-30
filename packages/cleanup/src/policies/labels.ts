@@ -5,4 +5,8 @@ export const ATTENTION_SIGNALS: readonly string[] = [
   "has-document",
 ];
 
-export const PROTECTING_SIGNALS: readonly string[] = [...ATTENTION_SIGNALS, "waiting-on-them"];
+export const PROTECTING_SIGNALS: readonly string[] = [
+  ...ATTENTION_SIGNALS,
+  "waiting-on-them",
+  "provider-flagged",
+];
