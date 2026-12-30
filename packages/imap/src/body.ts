@@ -17,6 +17,23 @@ function textPart(root: MessageStructureObject): MessageStructureObject | undefi
   );
 }
 
+/** One part of a message in the open folder, its transfer encoding undone. */
+export async function downloadPart(
+  connection: ImapConnection,
+  uid: number,
+  part: string,
+  maxBytes?: number,
+): Promise<Buffer | undefined> {
+  const { content } = await connection.download(String(uid), part, {
+    uid: true,
+    ...(maxBytes === undefined ? {} : { maxBytes }),
+  });
+  if (!content) return undefined;
+  const chunks: Buffer[] = [];
+  for await (const chunk of content) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
 export async function readBody(
   connection: ImapConnection,
   id: MessageId,
@@ -27,13 +44,8 @@ export async function readBody(
   const structure = found === false ? undefined : found.bodyStructure;
   const part = structure && textPart(structure);
   if (!part) return err(new ProviderFailed("Message has no text"));
-  const { content } = await connection.download(String(uid), part.part ?? "1", {
-    uid: true,
-    maxBytes: MAX_BODY_BYTES,
-  });
-  if (!content) return err(new ProviderFailed("Message has no text"));
-  const chunks: Buffer[] = [];
-  for await (const chunk of content) chunks.push(chunk as Buffer);
-  const text = Buffer.concat(chunks).toString("utf8");
+  const bytes = await downloadPart(connection, uid, part.part ?? "1", MAX_BODY_BYTES);
+  if (!bytes) return err(new ProviderFailed("Message has no text"));
+  const text = bytes.toString("utf8");
   return ok(part.type === "text/html" ? text.replace(/<[^>]*>/g, "") : text);
 }

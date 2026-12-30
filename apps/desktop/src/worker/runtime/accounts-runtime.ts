@@ -202,11 +202,7 @@ export const createAccountsRuntime = (
     documents: {
       store: documentStore,
       catalog: attachmentCatalog,
-      attachments: createAccountAttachments({
-        workspaceId: LOCAL_WORKSPACE,
-        uow,
-        providerFor: (account) => (account.provider === "gmail" ? gmailFor(account) : undefined),
-      }),
+      attachments: createAccountAttachments({ workspaceId: LOCAL_WORKSPACE, uow, providerFor }),
       writer: createNodeFolderWriter(),
       chooseFolder: start.chooseFolder,
     },

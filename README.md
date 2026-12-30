@@ -11,7 +11,7 @@ Pochimail is a free, open-source desktop app that tidies your email on your own 
 - see where you have accounts, subscriptions and orders (from version 1.1.0)
 - clean up what you approve
 - unsubscribe from newsletters
-- save documents from Gmail to your folders
+- save documents from your email to your folders
 - undo a cleanup (an unsubscribe can't be undone)
 
 It works with Gmail; Yahoo Mail, iCloud Mail and IMAP from version 1.1.0. It is not a mail client: an email opens in your usual mail app.
