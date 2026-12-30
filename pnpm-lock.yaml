@@ -736,6 +736,9 @@ importers:
       '@pochimail/actions':
         specifier: workspace:*
         version: link:../actions
+      '@pochimail/documents':
+        specifier: workspace:*
+        version: link:../documents
       '@pochimail/kernel':
         specifier: workspace:*
         version: link:../kernel

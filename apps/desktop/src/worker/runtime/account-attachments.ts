@@ -11,7 +11,7 @@ export const createAccountAttachments = (deps: {
   readonly uow: AccountsUnitOfWork;
   readonly providerFor: (
     account: Account,
-  ) => Pick<GmailProvider, "listAttachments" | "downloadAttachment"> | undefined;
+  ) => Pick<GmailProvider, "listAttachments" | "downloadAttachment">;
 }): AttachmentSource => {
   const providerOf = async (accountId: AccountId) => {
     const account = await deps.uow.reads.accounts.get(deps.workspaceId, accountId);

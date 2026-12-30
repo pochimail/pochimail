@@ -19,6 +19,7 @@
   "dependencies": {
     "@pochimail/accounts": "workspace:*",
     "@pochimail/actions": "workspace:*",
+    "@pochimail/documents": "workspace:*",
     "@pochimail/kernel": "workspace:*",
     "@pochimail/mailbox": "workspace:*",
     "@pochimail/net": "workspace:*",

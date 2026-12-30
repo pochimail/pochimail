@@ -11,7 +11,7 @@ import {
   transfer,
   words,
 } from "./fake-imap-mailbox.ts";
-import { type FakeImapMessage, fetchReply } from "./fake-imap-replies.ts";
+import { type FakeImapFile, type FakeImapMessage, fetchReply } from "./fake-imap-replies.ts";
 
 export const FAKE_IMAP_USER = "owner@example.com";
 export const FAKE_IMAP_PASSWORD = "app-password";
@@ -218,6 +218,12 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       const flags = new Set(source.opened ? ["\\Seen"] : []);
       append(inbox, { uid: 0, modseq, flags, source, ...body });
       for (const socket of idling.keys()) socket.write(`* ${inbox.messages.length} EXISTS\r\n`);
+    },
+    /** Attaches a file to an INBOX message, by the id it was added with. */
+    attach(id: string, file: FakeImapFile) {
+      inbox.messages = inbox.messages.map((m) =>
+        m.source.id === id ? { ...m, files: [...(m.files ?? []), file] } : m,
+      );
     },
     /** The mail a folder holds, by the id it was added with. */
     folder: (path: string) =>

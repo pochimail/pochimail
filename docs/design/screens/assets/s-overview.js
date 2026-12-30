@@ -7,11 +7,12 @@ const OV_PAGE = {};
   const waiting = (rows, total, more = true) => `<section class="o-wait"><div class="sec-h"><h2>Waiting on you</h2>${more ? `<span class="link cap">See all ${total}</span>` : ""}</div>${rows}</section>`;
   const waitEmpty = () => `<section class="o-wait"><div class="sec-h"><h2>Waiting on you</h2></div>${emptyP({ obj: "tray", u: "overview", title: "Nobody is waiting on you" })}</section>`;
   const BIG = { size: "6.4 GB", stays: 78, keep: "5.0 GB", go: "1.4 GB", rows: [["Alert emails", "14,120", "+12", [5, 6, 7, 6, 8, 9, 8, 10]], ["Newsletters", "11,402", "+14", [9, 9, 8, 10, 11, 10, 12, 11]], ["Promotions", "9,876", "+7", [4, 6, 5, 7, 6, 8, 7, 9]], ["Personal", "7,330", "+3", [3, 3, 4, 3, 4, 4, 3, 4]], ["Transactional", "5,482", "+2", [2, 3, 3, 2, 3, 4, 3, 3]]] };
+  const links = (counts = ["17", "3", "8"]) => `<section class="o-mail" style="min-width:0"><h2>Connections</h2>${["Accounts", "Subscriptions", "Orders"].map((l, i) => `<div class="kv click"><span>${l}</span><span class="dots"></span><span class="num">${counts[i]}</span>${ICON.chev}</div>`).join("")}</section>`;
   const mailbox = (m = BIG) => `<section class="o-mail" style="min-width:0"><div class="sec-h"><h2>Your mailbox</h2></div>
     <div class="space" role="img" aria-label="Stays ${m.keep}, can go ${m.go}"><i style="width:${m.stays}%;background:var(--ink-1)"></i><i class="hatch" style="width:${100 - m.stays}%"></i></div>
     <div class="row cap" style="gap:16px;flex-wrap:wrap"><span><i class="sw" style="background:var(--ink-1)"></i> Stays ${m.keep}</span><span><i class="sw hatch"></i> Can go ${m.go}</span><span>of ${m.size}</span></div>
     <div style="margin-top:12px">${m.rows.map(([l, n, plus, v]) => `<div class="kv click"><span>${l}</span>${plus ? `<span class="plus" style="margin-left:8px;font-size:12px">${plus}</span>` : ""}<span class="dots"></span><span class="num">${n}</span>${v ? spark(v) : ""}</div>`).join("")}</div>
-    ${m.foot ?? ""}</section>`;
+    ${m.foot ?? ""}</section>${links(m.links)}`;
   const page = (m, g, left, rail) => `${mast({ u: "overview", title: "Overview", ...m })}<div class="pad" style="padding-top:18px">${g ? glance(g) : ""}<div class="ov"><div style="min-width:0">${left}</div><div class="rail col" style="gap:26px;min-width:0">${rail}</div></div></div>`;
   const L = (icon, label, n, cls = "") => `<div class="ledger ${cls}">${ICON[icon]}<span class="lbl">${label}</span><span class="dots"></span><span class="num">${n}</span></div>`;
   const Wt = (icon, label) => `<div class="ledger" style="color:var(--muted-foreground)">${ICON[icon]}<span class="lbl">${label}</span><span class="wait-dash"></span><span class="skel" style="width:46px"></span></div>`;

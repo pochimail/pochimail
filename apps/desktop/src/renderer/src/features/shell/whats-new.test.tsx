@@ -83,6 +83,12 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
         },
       }),
       "overview.mailbox": () => ({ months: [], types: [], accounts: [] }),
+      "connections.list": () => ({
+        counts: { accounts: 0, subscriptions: 0, orders: 0 },
+        closed: 0,
+        connections: [],
+        next: null,
+      }),
       "activity.started": () => ({ started: true }),
       "settings.get": () => ({
         notifications: true,

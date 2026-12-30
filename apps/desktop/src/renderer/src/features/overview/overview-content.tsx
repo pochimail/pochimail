@@ -11,6 +11,7 @@ import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "#renderer/lib/whats-new.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { AlongsideAccounts } from "./alongside.tsx";
+import { ConnectionsLedger } from "./connections-ledger.tsx";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { canGoSize, ledgerFigures, ledgerRows } from "./mailbox-view.ts";
@@ -174,7 +175,7 @@ export function OverviewContent({
             <WaitingPreview count={data.waiting} onSeeAll={() => onOpenSheet("waiting")} />
             {alongside !== undefined && <AlongsideAccounts />}
           </div>
-          <div className="min-w-0 [grid-area:mail]">
+          <div className="flex min-w-0 flex-col gap-6.5 [grid-area:mail]">
             <ReadSlot
               ready={
                 rows && (
@@ -191,6 +192,7 @@ export function OverviewContent({
                 void counts.refetch();
               }}
             />
+            <ConnectionsLedger account={account} />
           </div>
         </div>
       )}
