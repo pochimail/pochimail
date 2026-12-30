@@ -59,7 +59,7 @@ export const EveryActDark: Story = { ...EveryAct, decorators: [darkDecorator] };
 export const WithNotes: Story = {
   args: {
     size: "lg",
-    keys: "columns",
+    legend: "columns",
     segments: mailbox.map((each, index) => ({
       ...each,
       note:

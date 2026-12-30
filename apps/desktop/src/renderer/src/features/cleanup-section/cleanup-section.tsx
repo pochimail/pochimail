@@ -100,7 +100,7 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const moving = useMoving();
   const locked = moving || senders.preparing;
   const emails = emailsOf(totals);
-  const { columnsRef, inSheet } = usePanelPlace();
+  const { columnsRef, inSheet, PanelFrame } = usePanelPlace();
   const openedNow = latestOf(loaded, opened);
   const keys = useSectionKeys({
     rows: keyedRows(walkedRows(groups, unfolded), inSheet ? openedNow : null),
@@ -202,19 +202,20 @@ export function CleanupSection({ type }: { readonly type: CleanupType }) {
               unfolded={unfolded}
               onUnfold={setUnfolded}
             />
-            <OpenedSender
-              row={openedNow}
-              accounts={data.accounts}
-              type={type}
-              decisionOf={shaped.decisionOf}
-              onDecide={shaped.decide}
-              inSheet={inSheet}
-              onClose={() => setOpened(null)}
-              onLeft={(row) => {
-                shaped.forget(rowKey(row));
-                setOpened(null);
-              }}
-            />
+            <PanelFrame row={openedNow} onClose={() => setOpened(null)}>
+              <OpenedSender
+                row={openedNow}
+                accounts={data.accounts}
+                type={type}
+                decisionOf={shaped.decisionOf}
+                onDecide={shaped.decide}
+                onClose={() => setOpened(null)}
+                onLeft={(row) => {
+                  shaped.forget(rowKey(row));
+                  setOpened(null);
+                }}
+              />
+            </PanelFrame>
           </div>
           {outside.failed && <PlanFailed onRetry={outside.retry} />}
           {!outside.failed && summary !== null && (

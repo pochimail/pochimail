@@ -35,7 +35,6 @@ function Ready({
   readonly done: boolean;
   readonly moved: boolean;
 }) {
-  const _t = useT();
   if (holdsMoves(reading)) {
     return (
       <>

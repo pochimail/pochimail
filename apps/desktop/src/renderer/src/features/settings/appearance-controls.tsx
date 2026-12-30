@@ -10,7 +10,7 @@ import { Icon, type IconName } from "@pochimail/ui/components/icon";
 import { SegmentedRadioGroup, SegmentedRadioItem } from "@pochimail/ui/components/radio-group";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey, UserLocale } from "@pochimail/ui/i18n/messages.ts";
-import { cn } from "@pochimail/ui/lib/utils";
+import type { ReactNode } from "react";
 import { SETTINGS_LOCALES, THEMES, type Theme } from "#shared/settings.ts";
 import { useAppearance } from "./appearance.tsx";
 
@@ -25,7 +25,31 @@ const LOCALE_LABELS: Record<UserLocale, MessageKey> = {
   ja: "appearance.locale.ja",
 };
 
-export function ThemeSegments({ compact = false }: { compact?: boolean }) {
+function ThemeSegment({
+  value,
+  className,
+  children,
+}: {
+  readonly value: Theme;
+  readonly className?: string;
+  readonly children?: ReactNode;
+}) {
+  const t = useT();
+  const label = t(`appearance.theme.${value}`);
+  return (
+    <SegmentedRadioItem value={value} aria-label={label} title={label} className={className}>
+      {children ?? label}
+    </SegmentedRadioItem>
+  );
+}
+
+export function ThemeSegments({
+  className,
+  children = THEMES.map((value) => <ThemeSegment key={value} value={value} />),
+}: {
+  readonly className?: string;
+  readonly children?: ReactNode;
+}) {
   const { theme, selectTheme } = useAppearance();
   const t = useT();
   return (
@@ -36,55 +60,39 @@ export function ThemeSegments({ compact = false }: { compact?: boolean }) {
         const next = THEMES.find((item) => item === value);
         if (next !== undefined) void selectTheme(next);
       }}
-      className={cn(compact && "p-0.5")}
+      className={className}
     >
-      {THEMES.map((value) => {
-        const label = t(`appearance.theme.${value}`);
-        return (
-          <SegmentedRadioItem
-            key={value}
-            value={value}
-            aria-label={label}
-            title={label}
-            className={cn(compact && "h-7 min-w-8 px-2")}
-          >
-            {compact ? <Icon name={THEME_ICONS[value]} className="size-3.5" /> : label}
-          </SegmentedRadioItem>
-        );
-      })}
+      {children}
     </SegmentedRadioGroup>
   );
 }
 
-export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
+function LanguageName() {
+  const { locale } = useAppearance();
+  const t = useT();
+  return t(LOCALE_LABELS[locale]);
+}
+
+export function LanguageDropdown({
+  className,
+  children = (
+    <>
+      <LanguageName />
+      <Icon name="down" />
+    </>
+  ),
+}: {
+  readonly className?: string;
+  readonly children?: ReactNode;
+}) {
   const { locale, selectLocale } = useAppearance();
   const t = useT();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="secondary"
-          size="sm"
-          className={cn(
-            compact &&
-              "border-0 bg-muted hover:bg-accent @max-phone:w-7.5 @max-phone:px-0 @max-phone:has-[>svg]:px-0",
-          )}
-        >
+        <Button variant="secondary" size="sm" className={className}>
           <span className="sr-only">{t("appearance.language")}</span>
-          {compact ? (
-            <>
-              <Icon name="globe" className="size-4 @phone:hidden" />
-              <span className="max-w-40 truncate @max-phone:hidden">
-                {t(LOCALE_LABELS[locale])}
-              </span>
-              <Icon name="down" className="@max-phone:hidden" />
-            </>
-          ) : (
-            <>
-              {t(LOCALE_LABELS[locale])}
-              <Icon name="down" />
-            </>
-          )}
+          {children}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -109,8 +117,20 @@ export function LanguageDropdown({ compact = false }: { compact?: boolean }) {
 export function AppearanceControls() {
   return (
     <div data-slot="appearance-controls" className="flex items-center gap-2">
-      <ThemeSegments compact />
-      <LanguageDropdown compact />
+      <ThemeSegments className="p-0.5">
+        {THEMES.map((value) => (
+          <ThemeSegment key={value} value={value} className="h-7 min-w-8 px-2">
+            <Icon name={THEME_ICONS[value]} className="size-3.5" />
+          </ThemeSegment>
+        ))}
+      </ThemeSegments>
+      <LanguageDropdown className="border-0 bg-muted hover:bg-accent @max-phone:w-7.5 @max-phone:px-0 @max-phone:has-[>svg]:px-0">
+        <Icon name="globe" className="size-4 @phone:hidden" />
+        <span className="max-w-40 truncate @max-phone:hidden">
+          <LanguageName />
+        </span>
+        <Icon name="down" className="@max-phone:hidden" />
+      </LanguageDropdown>
     </div>
   );
 }

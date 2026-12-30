@@ -36,61 +36,60 @@ function PochiAction({
   pochi,
   unsaved,
   busy,
-  on,
+  handlers,
 }: {
   readonly pochi: Pochi;
   readonly unsaved: number;
   readonly busy: boolean;
-  readonly on: Record<Exclude<Action, "none">, () => void>;
+  readonly handlers: Record<Exclude<Action, "none">, () => void>;
 }) {
   const t = useT();
   const action = pochi.action;
   if (action === "none") return null;
   return (
-    <Button disabled={busy} onClick={on[action]}>
+    <Button disabled={busy} onClick={handlers[action]}>
       {actionText(t, action, unsaved)}
     </Button>
   );
 }
 
+type Dialog = "save" | "hide" | null;
+
 function DocumentsDialogs({
-  d,
+  documents,
   found,
-  confirming,
-  hiding,
+  dialog,
   onClose,
 }: {
-  readonly d: Pick<
+  readonly documents: Pick<
     ReturnType<typeof useDocuments>,
     "otherTypes" | "hide" | "save" | "chooseFolder"
   >;
   readonly found: Kinds | undefined;
-  readonly confirming: boolean;
-  readonly hiding: boolean;
+  readonly dialog: Dialog;
   readonly onClose: () => void;
 }) {
-  const _t = useT();
   const device = useDeviceLabel();
-  const types = d.otherTypes.data;
-  if (confirming && found !== undefined)
+  const types = documents.otherTypes.data;
+  if (dialog === "save" && found !== undefined)
     return (
       <SaveDialog
         groups={saveGroups(found.kinds)}
         count={summaryOf(found).unsaved}
         hidden={types?.hidden ?? 0}
         device={device}
-        saving={d.save.isPending}
-        onSave={() => d.save.mutate({}, { onSettled: onClose })}
-        onChange={(kind) => d.chooseFolder.mutate(kind)}
+        saving={documents.save.isPending}
+        onSave={() => documents.save.mutate({}, { onSettled: onClose })}
+        onChange={(kind) => documents.chooseFolder.mutate(kind)}
         onCancel={onClose}
       />
     );
-  if (hiding)
+  if (dialog === "hide")
     return (
       <HideDialog
         count={types?.counts["small-picture"] ?? 0}
-        hiding={d.hide.isPending}
-        onHide={() => d.hide.mutate(undefined, { onSettled: onClose })}
+        hiding={documents.hide.isPending}
+        onHide={() => documents.hide.mutate(undefined, { onSettled: onClose })}
         onCancel={onClose}
       />
     );
@@ -101,40 +100,40 @@ export function DocumentsPage() {
   const t = useT();
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
-  const d = useDocuments();
-  const [confirming, setConfirming] = useState(false);
-  const [hiding, setHiding] = useState(false);
+  const documents = useDocuments();
+  const [dialog, setDialog] = useState<Dialog>(null);
 
-  const found = d.kinds.data;
+  const found = documents.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
-  const status = loadStatus({ noAccount: d.noAccount, failed: d.kinds.isError });
+  const status = loadStatus({ noAccount: documents.noAccount, failed: documents.kinds.isError });
   const shown = found === undefined ? undefined : shownKind(found.kinds, search.kind);
-  const list = useDocumentFiles(d.accountIds, shown);
-  const sheet = d.otherTypes.isLoading
+  const list = useDocumentFiles(documents.accountIds, shown);
+  const sheet = documents.otherTypes.isLoading
     ? "loading"
-    : sheetOf({ status, found, readFailed: d.reading.failed });
+    : sheetOf({ status, found, readFailed: documents.reading.failed });
   const pochi = pochiSays({
     status,
     found,
-    answer: d.lastSave,
-    folderFailed: d.chooseFolder.isError,
-    reading: d.scanning,
-    readFailed: d.reading.failed,
+    answer: documents.lastSave,
+    folderFailed: documents.chooseFolder.isError,
+    reading: documents.scanning,
+    readFailed: documents.reading.failed,
   });
-  const busy = d.save.isPending || d.chooseFolder.isPending || d.hide.isPending;
-  const on: Record<Exclude<Action, "none">, () => void> = {
-    save: () => setConfirming(true),
-    "choose-folder": () => d.chooseFolder.mutate(null),
-    "choose-again": () => d.chooseFolder.mutate(found?.unreachable?.kind ?? null),
+  const busy =
+    documents.save.isPending || documents.chooseFolder.isPending || documents.hide.isPending;
+  const handlers: Record<Exclude<Action, "none">, () => void> = {
+    save: () => setDialog("save"),
+    "choose-folder": () => documents.chooseFolder.mutate(null),
+    "choose-again": () => documents.chooseFolder.mutate(found?.unreachable?.kind ?? null),
     retry: () => {
-      d.reading.retry();
-      void d.kinds.refetch();
+      documents.reading.retry();
+      void documents.kinds.refetch();
     },
-    "retry-save": d.retrySave,
+    "retry-save": documents.retrySave,
   };
   const show = (kind: DocumentKind) => {
-    d.save.reset();
-    if (!d.chooseFolder.isPending) d.chooseFolder.reset();
+    documents.save.reset();
+    if (!documents.chooseFolder.isPending) documents.chooseFolder.reset();
     void navigate({ to: ".", search: (previous) => ({ ...previous, kind }) });
   };
 
@@ -147,46 +146,53 @@ export function DocumentsPage() {
         says={saysText(t, pochi.says)}
       >
         {pochi.action === "none" ? undefined : (
-          <PochiAction pochi={pochi} unsaved={summary?.unsaved ?? 0} busy={busy} on={on} />
+          <PochiAction
+            pochi={pochi}
+            unsaved={summary?.unsaved ?? 0}
+            busy={busy}
+            handlers={handlers}
+          />
         )}
       </DocumentsMasthead>
       <PageBody page="documents">
         {found !== undefined && (
-          <DocumentsFolders found={found} d={d} busy={busy} loading={sheet === "loading"} />
+          <DocumentsFolders
+            found={found}
+            documents={documents}
+            busy={busy}
+            loading={sheet === "loading"}
+          />
         )}
         {sheet !== "library" && <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} />}
         {sheet === "library" && found !== undefined && shown !== undefined && (
           <Library
-            found={found}
+            kinds={found.kinds}
             shown={shown}
             list={list}
-            other={
-              d.otherTypes.data !== undefined && (
-                <SmallPictures
-                  types={d.otherTypes.data}
-                  offered={shown === "other"}
-                  d={d}
-                  onHide={() => setHiding(true)}
-                />
-              )
-            }
-            savingId={d.save.isPending ? d.save.variables?.fileId : undefined}
+            savingId={documents.save.isPending ? documents.save.variables?.fileId : undefined}
             blocked={busy || found.unreachable !== null}
             onShow={show}
-            onSave={(file) => d.save.mutate({ accountIds: [file.accountId], fileId: file.id })}
-            onChangeFolder={(kind) => d.chooseFolder.mutate(kind)}
-          />
+            onSave={(file) =>
+              documents.save.mutate({ accountIds: [file.accountId], fileId: file.id })
+            }
+            onChangeFolder={(kind) => documents.chooseFolder.mutate(kind)}
+          >
+            {documents.otherTypes.data !== undefined && (
+              <SmallPictures
+                types={documents.otherTypes.data}
+                offered={shown === "other"}
+                documents={documents}
+                onHide={() => setDialog("hide")}
+              />
+            )}
+          </Library>
         )}
       </PageBody>
       <DocumentsDialogs
-        d={d}
+        documents={documents}
         found={found}
-        confirming={confirming}
-        hiding={hiding}
-        onClose={() => {
-          setConfirming(false);
-          setHiding(false);
-        }}
+        dialog={dialog}
+        onClose={() => setDialog(null)}
       />
     </main>
   );

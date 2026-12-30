@@ -18,7 +18,7 @@ type SpaceBarProps = Omit<React.ComponentProps<"figure">, "children"> & {
   segments: SpaceSegment[];
   total: number;
   size?: keyof typeof BAR_SIZE;
-  keys?: "row" | "columns";
+  legend?: "row" | "columns";
   children: React.ReactNode;
 };
 
@@ -120,7 +120,7 @@ function SpaceBar({
   segments,
   total,
   size = "md",
-  keys = "row",
+  legend = "row",
   children,
   className,
   ...props
@@ -157,7 +157,7 @@ function SpaceBar({
         aria-hidden="true"
         className={cn(
           "m-0 list-none p-0 text-caption",
-          keys === "columns"
+          legend === "columns"
             ? "grid grid-cols-[auto_auto_auto_minmax(0,1fr)] gap-x-2 gap-y-1"
             : "flex flex-wrap gap-x-5.5 gap-y-1.5",
         )}
@@ -168,7 +168,7 @@ function SpaceBar({
             title={segment.hint}
             className={cn(
               "min-w-0 items-baseline gap-x-2",
-              keys === "columns" ? "col-span-full grid grid-cols-subgrid" : "flex",
+              legend === "columns" ? "col-span-full grid grid-cols-subgrid" : "flex",
             )}
           >
             <SegmentFill

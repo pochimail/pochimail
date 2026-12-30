@@ -112,7 +112,7 @@ export function OverviewPage() {
               found={moves}
               alongside={alongside}
               onOpen={open}
-              onSheet={setSheet}
+              onOpenSheet={setSheet}
             />
           )}
         </PageBody>

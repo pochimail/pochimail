@@ -12,20 +12,20 @@ import type { DocumentRow, Kinds } from "./documents-view.ts";
 import type { useDocumentFiles } from "./use-document-files.ts";
 
 export function Library({
-  found,
+  kinds,
   shown,
   list,
-  other,
+  children,
   savingId,
   blocked,
   onShow,
   onSave,
   onChangeFolder,
 }: {
-  readonly found: Kinds;
+  readonly kinds: Kinds["kinds"];
   readonly shown: DocumentKind;
   readonly list: ReturnType<typeof useDocumentFiles>;
-  readonly other: ReactNode;
+  readonly children?: ReactNode;
   readonly savingId: string | undefined;
   readonly blocked: boolean;
   readonly onShow: (kind: DocumentKind) => void;
@@ -35,18 +35,18 @@ export function Library({
   const t = useT();
   const locale = useLocale();
   const { query, files } = list;
-  const destination = found.kinds.find((row) => row.kind === shown)?.destination ?? null;
+  const destination = kinds.find((row) => row.kind === shown)?.destination ?? null;
   return (
     <Tabs
       value={shown}
       onValueChange={(value) => {
-        const next = found.kinds.find((row) => row.kind === value)?.kind;
+        const next = kinds.find((row) => row.kind === value)?.kind;
         if (next !== undefined) onShow(next);
       }}
       className="min-w-0 gap-4"
     >
       <TabsList className="grid w-full grid-cols-6 items-stretch gap-2 rounded-none bg-transparent p-0">
-        {found.kinds.map((row) => (
+        {kinds.map((row) => (
           <TabsTrigger
             key={row.kind}
             value={row.kind}
@@ -83,7 +83,7 @@ export function Library({
             {t("documents.change")}
           </Button>
         </p>
-        {other}
+        {children}
         {query.isError && (
           <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
             {t("documents.error.title")}

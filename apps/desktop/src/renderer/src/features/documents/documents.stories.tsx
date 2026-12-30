@@ -96,10 +96,9 @@ function Page({
         ) : (
           found !== undefined && (
             <Library
-              found={found}
+              kinds={found.kinds}
               shown="invoice"
               list={LIST}
-              other={null}
               savingId={undefined}
               blocked={false}
               onShow={noop}

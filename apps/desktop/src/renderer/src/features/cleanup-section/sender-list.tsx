@@ -78,9 +78,9 @@ function SenderRow({
       >
         {controls && (
           <PickButton
-            picked={decision !== null}
-            label={t("section.row.pick", { name: name ?? row.senderKey })}
-            onPick={() => controls.onPick(row)}
+            pressed={decision !== null}
+            aria-label={t("section.row.pick", { name: name ?? row.senderKey })}
+            onClick={() => controls.onPick(row)}
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">

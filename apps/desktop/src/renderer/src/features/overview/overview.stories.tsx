@@ -1,5 +1,4 @@
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
-import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import type { MastheadContext, MastheadView } from "./masthead-view.ts";
@@ -32,7 +31,6 @@ const today = (line: Today["line"], lead?: PlanItem): Today => ({ line, lead, it
 const noop = () => {};
 
 function Page({ view }: { readonly view: MastheadView | undefined }) {
-  const _t = useT();
   return (
     <div className="bg-card">
       <OverviewMasthead view={view} question={undefined} followed={undefined} onAct={noop} />

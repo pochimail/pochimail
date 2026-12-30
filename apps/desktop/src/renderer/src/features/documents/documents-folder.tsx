@@ -43,11 +43,11 @@ function FolderGone({
 
 function DefaultFolder({
   found,
-  d,
+  documents,
   busy,
 }: {
   readonly found: Kinds;
-  readonly d: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
+  readonly documents: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
   readonly busy: boolean;
 }) {
   const t = useT();
@@ -56,9 +56,9 @@ function DefaultFolder({
     return (
       <FolderControl
         folder={found.fallback}
-        failed={d.chooseFolder.isError}
+        failed={documents.chooseFolder.isError}
         busy={busy}
-        onChoose={() => d.chooseFolder.mutate(null)}
+        onChoose={() => documents.chooseFolder.mutate(null)}
       />
     );
   return (
@@ -66,7 +66,7 @@ function DefaultFolder({
       folder={gone.folder}
       failed
       busy={busy}
-      onChoose={() => d.chooseFolder.mutate(gone.kind)}
+      onChoose={() => documents.chooseFolder.mutate(gone.kind)}
     >
       {t("documents.default.gone")}
     </FolderControl>
@@ -75,20 +75,23 @@ function DefaultFolder({
 
 export function DocumentsFolders({
   found,
-  d,
+  documents,
   busy,
   loading,
 }: {
   readonly found: Kinds;
-  readonly d: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
+  readonly documents: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
   readonly busy: boolean;
   readonly loading: boolean;
 }) {
-  const _t = useT();
   return (
     <>
-      {!loading && <DefaultFolder found={found} d={d} busy={busy} />}
-      <FolderGone found={found} busy={busy} onChoose={(kind) => d.chooseFolder.mutate(kind)} />
+      {!loading && <DefaultFolder found={found} documents={documents} busy={busy} />}
+      <FolderGone
+        found={found}
+        busy={busy}
+        onChoose={(kind) => documents.chooseFolder.mutate(kind)}
+      />
     </>
   );
 }
