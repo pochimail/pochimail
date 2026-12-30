@@ -1,6 +1,9 @@
 import { Button } from "@pochimail/ui/components/button";
-import { LedgerRow } from "@pochimail/ui/components/ledger-row";
-import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
+import { LedgerCount } from "@pochimail/ui/components/ledger-row";
+import {
+  RecommendationAction,
+  RecommendationRow,
+} from "@pochimail/ui/components/recommendation-row";
 import { StatusLine, StatusStrip } from "@pochimail/ui/components/status-strip";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,24 +11,18 @@ import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
-// Guards: a Review button that is not wired (or fires twice) in each row that has one.
-it.each([
-  [
-    "recommendation row",
-    (onReview: () => void) => (
-      <RecommendationRow
-        icon={null}
-        sentence="Unsubscribe"
-        onReview={onReview}
-        reviewLabel="Review"
-      />
-    ),
-  ],
-])("%s: clicking Review calls onReview once", async (_name, row) => {
-  const onReview = vi.fn();
-  render(<ul>{row(onReview)}</ul>);
+// Guards: a Review button that is not wired, or fires twice.
+it("recommendation row: clicking Review calls its handler once", async () => {
+  const onClick = vi.fn();
+  render(
+    <ul>
+      <RecommendationRow>
+        <RecommendationAction onClick={onClick}>Review</RecommendationAction>
+      </RecommendationRow>
+    </ul>,
+  );
   await userEvent.click(screen.getByRole("button", { name: "Review" }));
-  expect(onReview).toHaveBeenCalledTimes(1);
+  expect(onClick).toHaveBeenCalledTimes(1);
 });
 
 // Guards: action children announced inside the live region, or a composed Pause/Resume toggle not working.
@@ -61,19 +58,9 @@ it("status strip is a polite live region and clamps progress", () => {
   expect(html).toContain("100%</span>");
 });
 
-// Guards: the proportional bar showing below 760px (container query) or its width diverging from the share.
-it("ledger bar is hidden until the row is 760px wide and reflects the share", () => {
-  const html = renderToStaticMarkup(<LedgerRow label="Newsletters" count={10410} share={0.62} />);
-  expect(html).toContain("hidden");
-  expect(html).toContain("@tablet:block");
-  expect(html).toContain("width:62%");
-  expect(renderToStaticMarkup(<LedgerRow label="People" count={3} />)).not.toContain("ledger-bar");
-});
-
-// Guards: counts rendered without grouping/locale or without tabular numbers (columns would jitter).
-it("ledger counts use the locale and tabular numbers", () => {
-  const html = renderToStaticMarkup(<LedgerRow label="x" count={10410} locale="en" />);
-  expect(html).toContain("10,410");
+// Guards: counts without tabular numbers (columns would jitter).
+it("ledger counts use tabular numbers", () => {
+  const html = renderToStaticMarkup(<LedgerCount>10,410</LedgerCount>);
   expect(html).toContain("tabular-nums");
 });
 

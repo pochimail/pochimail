@@ -1,5 +1,13 @@
 import { Icon, type IconName } from "@pochimail/ui/components/icon";
-import { RecommendationRow } from "@pochimail/ui/components/recommendation-row";
+import {
+  RecommendationAction,
+  RecommendationContent,
+  RecommendationDescription,
+  RecommendationIcon,
+  RecommendationMeta,
+  RecommendationRow,
+  RecommendationTitle,
+} from "@pochimail/ui/components/recommendation-row";
 import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ACT_ICON } from "#renderer/lib/move-copy.ts";
@@ -30,28 +38,30 @@ function PlanRows({ items, pick, t, onOpen }: PlanProps) {
         const copy = rowCopy(item, t);
         const size = sizeOf(item, t);
         return (
-          <RecommendationRow
-            key={item.id}
-            icon={<Icon name={iconOf(item)} />}
-            sentence={
-              item === pick ? (
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {copy.sentence}
-                  <StampTag>{t("overview.plan.pick")}</StampTag>
-                </span>
-              ) : (
-                copy.sentence
-              )
-            }
-            reason={copy.reason}
-            {...(size === undefined ? {} : { size })}
-            reviewLabel={
-              item.kind === "cleanup"
+          <RecommendationRow key={item.id}>
+            <RecommendationIcon>
+              <Icon name={iconOf(item)} />
+            </RecommendationIcon>
+            <RecommendationContent>
+              <RecommendationTitle>
+                {item === pick ? (
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {copy.sentence}
+                    <StampTag>{t("overview.plan.pick")}</StampTag>
+                  </span>
+                ) : (
+                  copy.sentence
+                )}
+              </RecommendationTitle>
+              {copy.reason && <RecommendationDescription>{copy.reason}</RecommendationDescription>}
+            </RecommendationContent>
+            {size !== undefined && <RecommendationMeta>{size}</RecommendationMeta>}
+            <RecommendationAction onClick={() => onOpen(item)}>
+              {item.kind === "cleanup"
                 ? t("cleanup.move.review", { count: item.move.senders })
-                : copy.action
-            }
-            onReview={() => onOpen(item)}
-          />
+                : copy.action}
+            </RecommendationAction>
+          </RecommendationRow>
         );
       })}
     </ul>
