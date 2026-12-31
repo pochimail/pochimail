@@ -28,7 +28,10 @@ const tokens = (): OAuthTokenSource => {
   };
 };
 
-export function createGmailHarness(options: GmailSyncOptions = {}): GmailHarness {
+export function createGmailHarness(
+  options: GmailSyncOptions = {},
+  accountId = ACCOUNT_1,
+): GmailHarness {
   const server = createFakeGmailServer();
   const clock = createFakeClock();
   const http = createRateLimitedClient({
@@ -44,7 +47,7 @@ export function createGmailHarness(options: GmailSyncOptions = {}): GmailHarness
       return ok(undefined);
     },
     workspaceId: WS_A,
-    accountId: ACCOUNT_1,
+    accountId,
     http,
     tokens: tokens(),
     sync: options,

@@ -56,3 +56,10 @@ it("a missing client id is a typed error naming the provider (guards a hard-code
   });
   expect(configured).toEqual({ ok: true, value: "fork-client-id" });
 });
+
+it("both sign-in pages ask which account (guards a second account silently becoming the browser's signed-in one)", () => {
+  for (const id of ["google", "microsoft"] as const) {
+    const asked = oauthProviderConfig(id).authorizationParams.prompt?.split(" ");
+    expect(asked).toContain("select_account");
+  }
+});

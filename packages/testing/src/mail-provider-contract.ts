@@ -1,12 +1,12 @@
 import type { Command } from "@pochimail/actions/model/action";
-import type { MessageId } from "@pochimail/kernel/ids";
+import type { AccountId, MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { expect } from "vitest";
-import { makeIncomingMessage } from "./fixtures.ts";
+import { ACCOUNT_1, ACCOUNT_2, makeIncomingMessage } from "./fixtures.ts";
 
 export interface MailProviderHarness {
   readonly provider: MailProvider;
@@ -83,4 +83,28 @@ export function mailProviderContract(
   make: () => MailProviderHarness | Promise<MailProviderHarness>,
 ): void {
   registerContract("MailProvider contract", mailProviderChecks, make);
+}
+
+/** Delivers one email to a mailbox of its own for this account, and returns what a first sync reads. */
+export type DeliverToAccount = (
+  accountId: AccountId,
+  mail: IncomingMessage,
+) => Promise<readonly IncomingMessage[]>;
+
+const accountChecks: readonly Check<DeliverToAccount>[] = [
+  check(
+    "two accounts receiving the same mail keep separate messages (guards one account overwriting the other's)",
+    async (deliver) => {
+      const [first] = await deliver(ACCOUNT_1, makeIncomingMessage(1));
+      const [second] = await deliver(ACCOUNT_2, makeIncomingMessage(1));
+      expect([first?.accountId, second?.accountId]).toEqual([ACCOUNT_1, ACCOUNT_2]);
+      expect(second?.id).not.toBe(first?.id);
+      expect(second?.threadId).not.toBe(first?.threadId);
+    },
+  ),
+];
+
+/** Messages are stored by their id alone, so an adapter's ids must differ between accounts. */
+export function mailAccountsContract(deliver: DeliverToAccount): void {
+  registerContract("MailProvider accounts contract", accountChecks, () => deliver);
 }

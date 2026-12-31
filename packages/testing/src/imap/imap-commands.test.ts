@@ -5,14 +5,14 @@ import {
   PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
 import { FolderOptInRequired } from "@pochimail/imap/errors";
-import { imapId } from "@pochimail/imap/mapping";
+import { idIn } from "@pochimail/imap/mapping";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
-import { makeIncomingMessage } from "../fixtures.ts";
+import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { connectImap, createImapHarness, live } from "./imap-harness.ts";
 
-const id = (n: number) => imapId(`<msg-${n}>`) as MessageId;
+const id = (n: number) => idIn(ACCOUNT_1, `<msg-${n}>`) as MessageId;
 
 const command = (kind: Command["kind"], numbers: number[], label?: string): Command => ({
   kind,

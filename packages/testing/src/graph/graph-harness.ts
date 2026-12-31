@@ -1,5 +1,6 @@
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import { createGraphProvider, type GraphProvider } from "@pochimail/graph/provider";
+import type { AccountId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import { egressPolicy } from "@pochimail/net/egress/allowlist";
 import { createHttpClient } from "@pochimail/net/egress/http-client";
@@ -25,6 +26,7 @@ export function createGraphHarness(
     refuseFlagFilter?: boolean;
     tokens?: OAuthTokenSource;
     onSkipped?: (count: number) => void;
+    accountId?: AccountId;
   } = {},
 ) {
   const {
@@ -35,6 +37,7 @@ export function createGraphHarness(
     refuseFlagFilter,
     tokens = fixedTokens(),
     onSkipped,
+    accountId = ACCOUNT_1,
   } = options;
   const server = createFakeGraphServer({
     ...(folderPageSize === undefined ? {} : { folderPageSize }),
@@ -53,7 +56,7 @@ export function createGraphHarness(
   const waits: number[] = [];
   const provider: GraphProvider = createGraphProvider({
     workspaceId: WS_A,
-    accountId: ACCOUNT_1,
+    accountId,
     http,
     tokens,
     sleep: async (ms) => {

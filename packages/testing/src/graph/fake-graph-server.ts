@@ -53,6 +53,8 @@ export function createFakeGraphServer(
     attachmentPageSize?: number;
     refuseDatedSearch?: boolean;
     refuseFlagFilter?: boolean;
+    /** Whose mailbox it is. */
+    owner?: string;
   } = {},
 ) {
   const folders: Folder[] = WELL_KNOWN.map((name) => ({ id: `id-${name}`, parent: null }));
@@ -161,7 +163,7 @@ export function createFakeGraphServer(
     const path = url.pathname.slice(PREFIX.length);
     const notFound = () => reply(404, { error: { code: "ErrorItemNotFound" } });
     if (path === "")
-      return reply(200, { mail: "Owner@Example.com", userPrincipalName: "owner@example.com" });
+      return reply(200, { mail: options.owner ?? "Owner@Example.com", userPrincipalName: "" });
     if (path === "/mailFolders") return listFolders(null, url);
     if (path === "/messages")
       return url.searchParams.has("$search")
