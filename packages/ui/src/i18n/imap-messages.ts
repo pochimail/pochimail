@@ -31,6 +31,12 @@ export const imapMessages = {
       text: "Use your password, or an app password with two-factor sign-in.",
       params: [],
     },
+    "connect.imap.useGmail": { text: "For a Gmail address, go back and choose Gmail.", params: [] },
+    "connect.imap.useOutlook": {
+      text: "For an Outlook address, go back and choose Outlook.",
+      params: [],
+    },
+    "connect.imap.noOutlook": { text: "I can’t connect Outlook addresses yet.", params: [] },
     "connect.imap.openPage": { text: "Open {site}", params: ["site"] },
     "connect.imap.openFailed": { text: "I couldn’t open your browser.", params: [] },
     "connect.imap.offline": {
@@ -89,6 +95,18 @@ export const imapMessages = {
     },
     "connect.imap.steps.gmxPassword": {
       text: "Utilisez votre mot de passe, ou un mot de passe d’application avec la double authentification.",
+      params: [],
+    },
+    "connect.imap.useGmail": {
+      text: "Pour une adresse Gmail, revenez en arrière et choisissez Gmail.",
+      params: [],
+    },
+    "connect.imap.useOutlook": {
+      text: "Pour une adresse Outlook, revenez en arrière et choisissez Outlook.",
+      params: [],
+    },
+    "connect.imap.noOutlook": {
+      text: "Je ne peux pas encore connecter les adresses Outlook.",
       params: [],
     },
     "connect.imap.openPage": { text: "Ouvrir {site}", params: ["site"] },
@@ -151,6 +169,15 @@ export const imapMessages = {
       text: "通常のパスワードを使います。2段階認証の場合はアプリ用パスワードを使います。",
       params: [],
     },
+    "connect.imap.useGmail": {
+      text: "Gmailのアドレスは、戻って「Gmail」を選んでください。",
+      params: [],
+    },
+    "connect.imap.useOutlook": {
+      text: "Outlookのアドレスは、戻って「Outlook」を選んでください。",
+      params: [],
+    },
+    "connect.imap.noOutlook": { text: "Outlookのアドレスには、まだ対応していません。", params: [] },
     "connect.imap.openPage": { text: "{site}を開く", params: ["site"] },
     "connect.imap.openFailed": { text: "ブラウザを開けませんでした。", params: [] },
     "connect.imap.offline": {

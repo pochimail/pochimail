@@ -61,3 +61,38 @@ it("takes a known address typed under Another provider as that provider", async 
   await screen.findByRole("alert");
   expect(sent).toEqual([{ address: "owner@icloud.com", password: "made-up", provider: "icloud" }]);
 });
+
+// Guards: a Gmail or Outlook address under "Another provider" left with only "the server refused it".
+it("points a Gmail or Outlook address to its own sign-in", async () => {
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(fromDomPort(port2), silentLogger, {
+    procedures: {
+      "accounts.imapPreset": () => ({ provider: null }),
+      "accounts.providers": () => ({ outlook: true }),
+      "accounts.cancelConnect": () => undefined,
+    },
+    subscriptions: {},
+  });
+  render(
+    <I18nProvider locale="en">
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
+          <Dialog open>
+            <DialogContent aria-describedby={undefined}>
+              <ImapSignIn choice="other" onBack={() => {}} onConnected={async () => {}} />
+            </DialogContent>
+          </Dialog>
+        </WorkerClientProvider>
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  const user = userEvent.setup();
+  const address = await screen.findByLabelText("Email address");
+  await user.type(address, "owner@gmail.com");
+  await screen.findByText("For a Gmail address, go back and choose Gmail.");
+  await user.clear(address);
+  await user.type(address, "owner@hotmail.co.uk");
+  await screen.findByText("For an Outlook address, go back and choose Outlook.");
+});
