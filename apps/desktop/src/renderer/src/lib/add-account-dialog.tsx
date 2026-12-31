@@ -11,7 +11,7 @@ import { accountStateWords, useAccountStates } from "#renderer/lib/account-state
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
 import { AccountDialogHead, ImapSignIn } from "#renderer/lib/imap-dialog.tsx";
 import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
-import { imapPresetQuery } from "#renderer/lib/query/account-queries.ts";
+import { imapServerQuery } from "#renderer/lib/query/account-queries.ts";
 import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -66,16 +66,17 @@ function ConnectedList() {
   );
 }
 
-/** The provider whose form is open; a reconnect starts from the one its address belongs to. */
+/** The provider whose form is open; a reconnect starts from the server the account uses. */
 function useImapChoice(reconnect: string | undefined) {
   const [picked, setPicked] = useState<ImapChoice>();
-  const preset = useQuery({
-    ...imapPresetQuery(useWorkerClient(), reconnect ?? ""),
+  const stored = useQuery({
+    ...imapServerQuery(useWorkerClient(), reconnect ?? ""),
     enabled: reconnect !== undefined,
   });
-  const found = preset.isPending ? undefined : (preset.data?.provider ?? "other");
+  const found = stored.isPending ? undefined : (stored.data?.provider ?? "other");
   return {
     choice: reconnect === undefined ? picked : found,
+    server: stored.data?.server ?? undefined,
     adding: reconnect === undefined && picked === undefined,
     setPicked,
   };
@@ -86,8 +87,8 @@ export function AddAccountDialog({
   reconnect,
 }: {
   readonly onClose: () => void;
-  /** An IMAP account's address: the form opens to take its password again. */
-  readonly reconnect?: string | undefined;
+  /** An IMAP account: the form opens to take its password again. */
+  readonly reconnect?: { readonly id: string; readonly displayName: string } | undefined;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -97,7 +98,7 @@ export function AddAccountDialog({
     onClose();
     await navigate({ to: "/overview", search: { account: outcome.accountId } });
   });
-  const { choice, adding, setPicked } = useImapChoice(reconnect);
+  const { choice, server, adding, setPicked } = useImapChoice(reconnect?.id);
   const outcome = connect.outcome;
   const already = outcome?.status === "already-connected" ? outcome.accountId : undefined;
   const address = list.find((account) => account.id === already)?.displayName;
@@ -121,7 +122,8 @@ export function AddAccountDialog({
         {choice === undefined ? null : (
           <ImapSignIn
             choice={choice}
-            address={reconnect}
+            address={reconnect?.displayName}
+            server={server}
             onBack={reconnect === undefined ? () => setPicked(undefined) : onClose}
             onConnected={async ({ outcome }) => {
               onClose();

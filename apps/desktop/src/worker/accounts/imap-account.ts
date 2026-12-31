@@ -5,7 +5,7 @@ import {
   type ConnectAccount,
 } from "@pochimail/accounts/use-cases/connect-account";
 import type { MailProviderCapabilities } from "@pochimail/actions/ports/mail-commands";
-import { presetFor, resolvePreset } from "@pochimail/imap/presets";
+import { presetFor, providerAt, resolvePreset } from "@pochimail/imap/presets";
 import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
 import type { CancelSignal } from "@pochimail/kernel/common";
 import { AuthExpired, ProviderFailed, StorageError } from "@pochimail/kernel/errors";
@@ -99,14 +99,18 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       },
       signal,
     );
+  const storedSecret = async (account: Account) => {
+    const stored = await deps.secrets.get(accountSecretKey(account));
+    if (!stored.ok) return err(new ProviderFailed("The password could not be read"));
+    return ok(stored.value === null ? undefined : readSecret(stored.value));
+  };
   const open = async (account: Account, signal: CancelSignal) => {
     const known = providers.get(account.id);
     if (known !== undefined) return ok(known);
-    const stored = await deps.secrets.get(accountSecretKey(account));
-    if (!stored.ok) return err(new ProviderFailed("The password could not be read"));
-    const secret = stored.value === null ? undefined : readSecret(stored.value);
-    if (secret === undefined) return err(new AuthExpired());
-    const built = await signIn(account, { ...secret, address: account.address }, signal);
+    const secret = await storedSecret(account);
+    if (!secret.ok) return secret;
+    if (secret.value === undefined) return err(new AuthExpired());
+    const built = await signIn(account, { ...secret.value, address: account.address }, signal);
     if (built.ok) providers.set(account.id, built.value);
     return built;
   };
@@ -145,6 +149,15 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
   return {
     connect,
     preset: (address: string) => ({ provider: resolvePreset(address)?.provider ?? null }),
+    server: async (account: Account): Promise<OutputOf<"accounts.imapServer">> => {
+      const secret = await storedSecret(account);
+      // Nothing to go by but the address.
+      if (!secret.ok || secret.value === undefined)
+        return { provider: resolvePreset(account.address)?.provider ?? null, server: null };
+      const { host, port } = secret.value;
+      const provider = providerAt(host);
+      return { provider, server: provider === null ? { host, port } : null };
+    },
     providerFor: (account: Account): ImapProvider => ({
       capabilities: CAPABILITIES,
       sync: async (cursor, signal) => {

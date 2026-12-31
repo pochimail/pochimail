@@ -1,6 +1,6 @@
 import { Socket } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { presetFor, resolvePreset } from "./presets.ts";
+import { presetFor, providerAt, resolvePreset } from "./presets.ts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -23,6 +23,12 @@ describe("IMAP presets", () => {
     expect(presetFor("icloud", "someone@example.com")?.host).toBe("imap.mail.me.com");
     expect(presetFor("gmx", "someone@gmx.de")?.host).toBe("imap.gmx.net");
     expect(presetFor("gmx", "someone@example.com")?.host).toBe("imap.gmx.com");
+  });
+
+  it("knows whose server it is", () => {
+    expect(providerAt("imap.mail.me.com")).toBe("icloud");
+    expect(providerAt("imap.gmx.net")).toBe("gmx");
+    expect(providerAt("mail.example.com")).toBeNull();
   });
 
   it("leaves an unknown domain to manual entry without going online", () => {

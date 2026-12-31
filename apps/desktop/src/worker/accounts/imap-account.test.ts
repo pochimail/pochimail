@@ -74,6 +74,15 @@ describe("an IMAP account in the app", () => {
     ]);
   });
 
+  it("tells a reconnect the server it uses, never the password", async () => {
+    const { server, client, connect } = await start();
+    const accountId = await connect();
+    expect(await client.call("accounts.imapServer", { accountId })).toEqual({
+      provider: null,
+      server: { host: "127.0.0.1", port: server.endpoint.port },
+    });
+  });
+
   it("knows which provider an address belongs to", async () => {
     const { client } = await start();
     expect(await client.call("accounts.imapPreset", { address: "a@icloud.com" })).toEqual({

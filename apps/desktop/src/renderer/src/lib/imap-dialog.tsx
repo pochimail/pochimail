@@ -7,7 +7,7 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { z } from "zod";
-import { type ImapChoice, ImapForm } from "#renderer/lib/imap-form.tsx";
+import { type ImapChoice, ImapForm, type ImapServer } from "#renderer/lib/imap-form.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { imapPresetQuery, providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
@@ -119,17 +119,22 @@ function PasswordPageButton({ provider }: { readonly provider: "icloud" | "yahoo
 export function ImapSignIn({
   choice,
   address,
+  server,
   onBack,
   onConnected,
 }: {
   readonly choice: ImapChoice;
+  /** The address of an account that signs in again. */
   readonly address?: string | undefined;
+  /** The server that account uses, when it is no known provider's. */
+  readonly server?: ImapServer | undefined;
   readonly onBack: () => void;
   readonly onConnected: (connected: Connected) => Promise<void>;
 }) {
   const t = useT();
   const [typed, setTyped] = useState(address ?? "");
-  const known = useKnownChoice(choice, typed);
+  // An account that signs in again keeps its server, whatever its address suggests.
+  const known = useKnownChoice(choice, address === undefined ? typed : "");
   const title =
     known === "other"
       ? t("connect.imap.title.other")
@@ -151,6 +156,7 @@ export function ImapSignIn({
       <ImapForm
         choice={known}
         address={address}
+        server={server}
         onAddressChange={setTyped}
         onBack={onBack}
         onConnected={onConnected}

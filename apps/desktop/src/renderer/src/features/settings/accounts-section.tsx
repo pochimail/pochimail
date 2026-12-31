@@ -148,7 +148,7 @@ export function AccountsSection() {
         />
       ))}
       {(adding || reconnecting !== undefined) && (
-        <AddAccountDialog onClose={closeDialog} reconnect={reconnecting?.displayName} />
+        <AddAccountDialog onClose={closeDialog} reconnect={reconnecting} />
       )}
       {accounts.isError && (
         <li role="alert" className={SETTINGS_ROW}>

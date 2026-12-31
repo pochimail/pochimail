@@ -27,6 +27,14 @@ export const providersQuery = (client: RpcClient) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+export const imapServerQuery = (client: RpcClient, accountId: string) =>
+  queryOptions({
+    queryKey: queryKeys.imapServer(accountId),
+    queryFn: () => client.call("accounts.imapServer", { accountId }),
+    // Read again each time: a reconnect may have changed it.
+    gcTime: 0,
+  });
+
 export const imapPresetQuery = (client: RpcClient, address: string) =>
   queryOptions({
     queryKey: queryKeys.imapPreset(address),
