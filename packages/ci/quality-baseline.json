@@ -50,7 +50,7 @@
   "provider-name|apps/desktop/src/worker/demo-os-calls.ts": 2,
   "provider-name|apps/desktop/src/worker/handlers.ts": 11,
   "provider-name|apps/desktop/src/worker/runtime/account-attachments.ts": 3,
-  "provider-name|apps/desktop/src/worker/runtime/accounts-runtime.ts": 43,
+  "provider-name|apps/desktop/src/worker/runtime/accounts-runtime.ts": 40,
   "provider-name|apps/desktop/src/worker/runtime/e2e-network.ts": 11,
   "provider-name|apps/desktop/src/worker/runtime/outlook-address.ts": 5,
   "provider-name|apps/desktop/src/worker/runtime/publish-os-scope.ts": 2,

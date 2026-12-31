@@ -9,7 +9,11 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailAccountsContract, mailProviderContract } from "../mail-provider-contract.ts";
+import {
+  mailAccountsContract,
+  mailProviderContract,
+  mailUndoContract,
+} from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
@@ -17,6 +21,12 @@ import { createGraphHarness } from "./graph-harness.ts";
 mailProviderContract(() => {
   const { provider, deliver } = createGraphHarness({ pageSize: 2 });
   return { provider, deliver };
+});
+
+// Guards: Graph's undo dropping mail into the Inbox.
+mailUndoContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  return { provider, deliver, placeOf: (id) => server.folderOf(id) };
 });
 
 // Guards: the Graph adapter giving two accounts the same stored message.

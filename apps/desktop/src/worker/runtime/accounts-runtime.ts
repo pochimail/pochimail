@@ -47,6 +47,7 @@ import { createSqliteSettingsStore } from "#worker/settings/sqlite-settings-stor
 import type { WorkerStart } from "#worker/start.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
 import { fetchOutlookAddress } from "./outlook-address.ts";
+import { perAccount } from "./per-account.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
 
 const LOCAL_WORKSPACE = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));
@@ -118,26 +119,20 @@ export const createAccountsRuntime = (
     random: Math.random,
     sleep: systemSleep,
   });
-  const tokenSources = new Map<string, OAuthTokenSource>();
-  const tokensFor = (account: Account): OAuthTokenSource => {
-    let source = tokenSources.get(account.id);
-    if (source === undefined) {
-      const config = oauthConfigs[account.provider === "graph" ? "graph" : "gmail"];
-      const clientId = clientIdFrom(config, options.env);
-      if (!clientId.ok) throw clientId.error;
-      source = createAccessTokenSource({
-        config,
-        clientId: clientId.value,
-        env: options.env,
-        secretKey: accountSecretKey(account),
-        secrets: start.secrets,
-        fetch: oauthFetch,
-        grantedScopes: account.grantedScopes,
-      });
-      tokenSources.set(account.id, source);
-    }
-    return source;
-  };
+  const tokenSources = perAccount((account): OAuthTokenSource => {
+    const config = oauthConfigs[account.provider === "graph" ? "graph" : "gmail"];
+    const clientId = clientIdFrom(config, options.env);
+    if (!clientId.ok) throw clientId.error;
+    return createAccessTokenSource({
+      config,
+      clientId: clientId.value,
+      env: options.env,
+      secretKey: accountSecretKey(account),
+      secrets: start.secrets,
+      fetch: oauthFetch,
+      grantedScopes: account.grantedScopes,
+    });
+  });
 
   const oneClick = createOneClickUnsubscribe({
     resolve: async (host) => (await lookup(host, { all: true })).map((entry) => entry.address),
@@ -149,7 +144,7 @@ export const createAccountsRuntime = (
     workspaceId: account.workspaceId,
     accountId: account.id,
     http,
-    tokens: tokensFor(account),
+    tokens: tokenSources.of(account),
     unsubscribe: oneClick,
     sync: { onSkipped },
   });
@@ -168,8 +163,9 @@ export const createAccountsRuntime = (
     onSkipped,
   });
   const gmailFor = (account: Account) => createGmailProvider(oauthAdapterDeps(account));
-  const graphFor = (account: Account) => createGraphProvider(oauthAdapterDeps(account));
-  const adapters = { gmail: gmailFor, graph: graphFor, imap: imap.providerFor };
+  // Kept per account: it remembers where the mail it moved came from.
+  const graphs = perAccount((account) => createGraphProvider(oauthAdapterDeps(account)));
+  const adapters = { gmail: gmailFor, graph: graphs.of, imap: imap.providerFor };
   const providerFor = (account: Account) => adapters[account.provider](account);
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
@@ -221,12 +217,13 @@ export const createAccountsRuntime = (
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
     outlookAvailable: clientIdFrom(oauthConfigs.graph, options.env).ok,
     forgetTokens: (accountId) => {
-      tokenSources.delete(accountId);
+      tokenSources.forget(accountId);
+      graphs.forget(accountId);
       imap.forget(accountId);
     },
     imap,
     openBrowser: start.openBrowser,
-    outlookLink: (account, messageId, signal) => graphFor(account).fetchWebLink(messageId, signal),
+    outlookLink: (account, messageId, signal) => graphs.of(account).fetchWebLink(messageId, signal),
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined

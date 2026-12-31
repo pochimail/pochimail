@@ -1,10 +1,9 @@
 import type { Command } from "@pochimail/actions/model/action";
-import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
+import { type MailProviderError, originsOf } from "@pochimail/actions/ports/mail-commands";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { z } from "zod";
 import { changeInBatches, type Found, locate, moveUids, readFolders } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
 import { imapId } from "./mapping.ts";
@@ -15,23 +14,6 @@ export type Done = Promise<Result<void, MailProviderError>>;
 export type Progress = Map<MessageId, string | undefined>;
 
 export const gone = () => err(new ProviderFailed("A message is no longer where it was"));
-
-/**
- * Kept in the label of `untrash`, the only place the inverse can say where mail came from.
- * A folder name is the user's own text, so an origin is `archive` or a folder's hash (ADR 0014).
- */
-const originsSchema = z.record(z.string(), z.array(z.string()));
-
-function parseOrigins(label: string | undefined): Map<string, string> {
-  let value: unknown;
-  try {
-    value = JSON.parse(label ?? "{}");
-  } catch {
-    value = {};
-  }
-  const origins = originsSchema.safeParse(value).data ?? {};
-  return new Map(Object.entries(origins).flatMap(([origin, ids]) => ids.map((id) => [id, origin])));
-}
 
 /** How `trash` names and remembers where each message came from. */
 interface Trail {
@@ -148,7 +130,7 @@ export async function untrash(
   hints: UidHints,
 ): Done {
   const folders = await readFolders(connection);
-  const origins = parseOrigins(command.label);
+  const origins = originsOf(command.label);
   const groups = new Map<string, MessageId[]>();
   for (const id of command.messageIds) {
     const origin = origins.get(id) ?? "INBOX";

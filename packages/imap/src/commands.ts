@@ -1,5 +1,5 @@
-import { type Command, inverseOf } from "@pochimail/actions/model/action";
-import type { AppliedCommand } from "@pochimail/actions/ports/mail-commands";
+import type { Command } from "@pochimail/actions/model/action";
+import { type AppliedCommand, inverseWithOrigins } from "@pochimail/actions/ports/mail-commands";
 import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
@@ -25,15 +25,12 @@ function appliedOf(command: Command, progress: Progress): AppliedCommand {
   const messageIds = command.messageIds.filter((id) => progress.has(id));
   const done =
     messageIds.length === command.messageIds.length ? command : { ...command, messageIds };
-  const inverse = inverseOf(done);
-  const origins: Record<string, MessageId[]> = {};
-  for (const id of messageIds) {
+  // Only `trash` records origins, and the Inbox is where `untrash` goes without one.
+  const inverse = inverseWithOrigins(done, (id) => {
     const from = progress.get(id);
-    if (command.kind === "trash" && from !== undefined && from !== "INBOX")
-      origins[from] = [...(origins[from] ?? []), id];
-  }
-  if (inverse === null || Object.keys(origins).length === 0) return { command: done, inverse };
-  return { command: done, inverse: { ...inverse, label: JSON.stringify(origins) } };
+    return from === "INBOX" ? undefined : from;
+  });
+  return { command: done, inverse };
 }
 
 /** A keyword is an IMAP atom; anything else in a label is written as `=` and its bytes. */

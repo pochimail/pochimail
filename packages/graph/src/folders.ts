@@ -19,7 +19,7 @@ export interface Folders {
   readonly binned: ReadonlySet<string>;
 }
 
-async function wellKnownId(
+export async function wellKnownId(
   client: GraphClient,
   name: string,
   signal: CancelSignal,

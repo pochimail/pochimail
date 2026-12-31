@@ -1,8 +1,10 @@
-import type { Command } from "@pochimail/actions/model/action";
+import { type Command, inverseOf } from "@pochimail/actions/model/action";
 import {
   type AppliedCommand,
   applyEach,
+  inverseWithOrigins,
   type MailProviderError,
+  originsOf,
 } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
@@ -13,18 +15,24 @@ import {
   type OneClickSender,
   unsubscribeEach,
 } from "@pochimail/net/egress/one-click-unsubscribe";
-import { categoriesSchema, GRAPH_BASE, headersSchema } from "./api.ts";
+import { categoriesSchema, GRAPH_BASE, headersSchema, parentSchema } from "./api.ts";
 import type { BatchItem, GraphBatch } from "./batch.ts";
 import type { GraphClient } from "./client.ts";
+import { wellKnownId } from "./folders.ts";
 
 type Done = AsyncResult<void, MailProviderError>;
 
 // Well-known folder names. Deleting is a move: nothing here sends DELETE (ADR 0012).
-type Destination = "inbox" | "archive" | "deleteditems";
+type Destination = "archive" | "deleteditems";
+// Where undo puts mail whose origin was not recorded.
+const INBOX = "inbox";
 
 const messagePath = (id: MessageId): string => `/me/messages/${encodeURIComponent(id)}`;
 
 export class GraphCommands {
+  /** Where moved mail came from, kept in memory for a replay whose reply was lost. */
+  private readonly origins = new Map<MessageId, string>();
+
   constructor(
     private readonly client: GraphClient,
     private readonly batch: GraphBatch,
@@ -35,19 +43,33 @@ export class GraphCommands {
     commands: readonly Command[],
     signal: CancelSignal,
   ): AsyncResult<readonly AppliedCommand[], MailProviderError> {
-    return applyEach(commands, (command, done) => this.run(command, signal, done));
+    return applyEach(
+      commands,
+      (command, done) => this.run(command, signal, done),
+      (done) => this.invert(done),
+    );
+  }
+
+  private invert(done: Command): Command | null {
+    if (done.kind !== "archive" && done.kind !== "trash") return inverseOf(done);
+    return inverseWithOrigins(done, (id) => {
+      const from = this.origins.get(id);
+      return from === INBOX ? undefined : from;
+    });
   }
 
   private async run(command: Command, signal: CancelSignal, done: MessageId[]): Done {
     const ids = command.messageIds;
     switch (command.kind) {
       case "archive":
-        return this.move(ids, "archive", signal, done);
+        return this.file(ids, "archive", signal, done);
       case "trash":
-        return this.move(ids, "deleteditems", signal, done);
+        return this.file(ids, "deleteditems", signal, done);
       case "unarchive":
-      case "untrash":
-        return this.move(ids, "inbox", signal, done);
+      case "untrash": {
+        const origins = originsOf(command.label);
+        return this.move(ids, (id) => origins.get(id) ?? INBOX, signal, done);
+      }
       case "apply-label":
         return this.categorize(command, true, signal, done);
       case "remove-label":
@@ -65,9 +87,57 @@ export class GraphCommands {
     }
   }
 
+  /** Moves mail away, first noting the folder each message is in. */
+  private async file(
+    ids: readonly MessageId[],
+    destination: Destination,
+    signal: CancelSignal,
+    done: MessageId[],
+  ): Done {
+    const read = await this.batch.send(
+      ids.map((id) => ({ method: "GET", url: `${messagePath(id)}?$select=parentFolderId` })),
+      signal,
+    );
+    const movable = await this.noteOrigins(ids, read.replies, destination, signal);
+    if (!movable.ok) return movable;
+    const moved = await this.move(movable.value, () => destination, signal, done);
+    if (!moved.ok) return moved;
+    if (read.error !== null) return err(read.error);
+    // Mail left unread failed above, so anything else held back was already in Trash.
+    return movable.value.length === ids.length
+      ? ok(undefined)
+      : err(new ProviderFailed("A message is already in Trash, from an unknown folder"));
+  }
+
+  /** The messages that may move, each with its origin remembered; Trash is never guessed. */
+  private async noteOrigins(
+    ids: readonly MessageId[],
+    replies: readonly ({ readonly body: unknown } | null)[],
+    destination: Destination,
+    signal: CancelSignal,
+  ): AsyncResult<MessageId[], MailProviderError> {
+    const there = await wellKnownId(this.client, destination, signal);
+    if (!there.ok) return there;
+    const inbox = await wellKnownId(this.client, INBOX, signal);
+    if (!inbox.ok) return inbox;
+    const movable: MessageId[] = [];
+    for (const [index, id] of ids.entries()) {
+      const reply = replies[index];
+      if (!reply) continue;
+      const parsed = parentSchema.safeParse(reply.body);
+      if (!parsed.success) return err(new ProviderFailed("Unexpected Graph message"));
+      const parent = parsed.data.parentFolderId;
+      if (parent !== there.value) this.origins.set(id, parent === inbox.value ? INBOX : parent);
+      // Already there: only a replay still knows where it came from.
+      else if (destination === "deleteditems" && !this.origins.has(id)) continue;
+      movable.push(id);
+    }
+    return ok(movable);
+  }
+
   private move(
     ids: readonly MessageId[],
-    destinationId: Destination,
+    destinationOf: (id: MessageId) => string,
     signal: CancelSignal,
     done: MessageId[],
   ): Done {
@@ -75,7 +145,7 @@ export class GraphCommands {
       (id): BatchItem => ({
         method: "POST",
         url: `${messagePath(id)}/move`,
-        body: { destinationId },
+        body: { destinationId: destinationOf(id) },
       }),
     );
     return this.change(ids, items, signal, done);

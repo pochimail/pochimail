@@ -10,7 +10,11 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createFakeClock } from "../fake-clock.ts";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailAccountsContract, mailProviderContract } from "../mail-provider-contract.ts";
+import {
+  mailAccountsContract,
+  mailProviderContract,
+  mailUndoContract,
+} from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { asDelivered, connectImap, createImapHarness } from "./imap-harness.ts";
 
@@ -34,6 +38,16 @@ async function makeProvider() {
 
 // Guards: the IMAP adapter drifting from the provider contract.
 mailProviderContract(makeProvider);
+
+// Guards: IMAP's undo losing where mail was.
+mailUndoContract(async () => {
+  const harness = await makeProvider();
+  const placeOf = (id: MessageId) =>
+    ["INBOX", "Archive", "Trash"]
+      .filter((path) => harness.server.folder(path)?.some((held) => held.id === id))
+      .join();
+  return { ...harness, placeOf };
+});
 
 // Guards: the IMAP adapter giving two accounts the same stored message.
 mailAccountsContract(async (accountId, mail) => {
