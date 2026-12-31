@@ -110,7 +110,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   wireAccounts({ bus, adapters });
   wireNotifications({ bus, settings, workspaceId, adapters });
   const { classifier, limited, learning } = wireClassifier({ uow, workspaceId, clock, adapters });
-  const cleanup = wireCleanup({ bus, uow, clock, workspaceId, flush, settings, adapters });
+  const cleanup = wireCleanup({ bus, flush, settings, adapters });
   const scans = wireScans({ uow, workspaceId, clock, classifier, limited, flush, adapters });
   let announce: (event: EventOf<"app.events">) => void = () => {};
   const { syncs, stopPolling, connectivity } = wireSync({
