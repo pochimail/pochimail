@@ -37,6 +37,19 @@ export function accountRepositoryContract(make: () => { uow: AccountsUnitOfWork 
       const list = unwrap(await uow.reads.accounts.list(makeAccount().workspaceId));
       expect(list.map((a) => a.address)).toEqual(["new@example.com"]);
     });
+    it("lists accounts in the order they were added (guards a new one appearing above older ones)", async () => {
+      const { uow } = make();
+      const first = makeAccount({ id: "acc-9" as Account["id"] });
+      const later = makeAccount({
+        id: "acc-1" as Account["id"],
+        address: "two@example.com",
+        connectedAt: "2026-02-01T00:00:00.000Z",
+      });
+      await save(uow, later);
+      await save(uow, first);
+      const list = unwrap(await uow.reads.accounts.list(first.workspaceId));
+      expect(list.map((a) => a.id)).toEqual([first.id, later.id]);
+    });
     it("remove deletes the account and leaves the others (guards removing the wrong account)", async () => {
       const { uow } = make();
       const second = makeAccount({ id: "acc-2" as Account["id"], address: "two@example.com" });

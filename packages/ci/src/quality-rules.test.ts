@@ -4,6 +4,7 @@ import {
   docProblems,
   findingsFor,
   judge,
+  lowered,
   MAX_LINES,
   missingReadmeSections,
   README_SECTIONS,
@@ -77,6 +78,30 @@ it("fails above the baseline and asks to tighten it below", () => {
   expect(judge(f, { "raw-color|a.tsx": 2 }).regressions).toHaveLength(1);
   expect(judge(f, { "raw-color|a.tsx": 5 }).improvements).toEqual(["raw-color|a.tsx"]);
   expect(judge([], { "raw-color|a.tsx": 1 }).improvements).toHaveLength(1);
+});
+
+// Guards: a provider check written outside the adapters.
+it("flags a provider name outside adapters, registration and tests", () => {
+  const found = (path: string, text: string) => rules(path, text).includes("provider-name");
+  expect(found("apps/a.ts", `if (account.provider === "gmail") {}`)).toBe(true);
+  expect(found("packages/ui/src/a.ts", "const isOutlook = true;")).toBe(true);
+  expect(found("apps/a.ts", `const kind = "graph";`)).toBe(true);
+  expect(found("apps/a.ts", "const adapters = { graph: build };")).toBe(true);
+  expect(found("apps/desktop/src/icloud-help.ts", "export const help = 1;")).toBe(true);
+  expect(found("apps/a.ts", "drawGraph(graph);")).toBe(false);
+  expect(found("packages/gmail/src/a.ts", `const id = "gmail";`)).toBe(false);
+  expect(found("apps/desktop/src/providers/yahoo/brand.ts", `const id = "yahoo";`)).toBe(false);
+  expect(found("packages/kernel/src/free-mail.ts", `"gmail.com"`)).toBe(false);
+});
+
+// Guards: the baseline update raising a count, which would silence a new finding.
+it("only ever lowers the baseline", () => {
+  const f = [
+    { rule: "provider-name" as const, file: "a.ts", count: 3 },
+    { rule: "provider-name" as const, file: "new.ts", count: 1 },
+  ];
+  const baseline = { "provider-name|a.ts": 2, "provider-name|gone.ts": 4 };
+  expect(lowered(f, baseline)).toEqual({ "provider-name|a.ts": 2 });
 });
 
 // Guards: a package nobody can justify (like the placeholder `package-info.ts` packages).
