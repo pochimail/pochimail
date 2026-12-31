@@ -60,7 +60,7 @@ function RecommendationAction({ className, children, ...props }: RecommendationA
       type="button"
       data-slot="recommendation-review"
       className={cn(
-        "flex items-center gap-1 justify-self-end text-ui font-semibold",
+        "flex items-center gap-1 justify-self-end text-ui font-semibold @max-sm:col-start-2 @max-sm:justify-self-start",
         ROW_ACTION,
         className,
       )}
