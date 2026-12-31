@@ -9,8 +9,3 @@ reason = "picomatch 4.0.7 ReDoS, no fixed version available. Only reachable thro
 id = "GHSA-rwwr-mcmf-whxp"
 ignoreUntil = 2027-01-19
 reason = "plist 3.1.0 binary-parser recursion, fixed in 5.0.1. Only reachable through electron-builder (app-builder-lib, @electron/osx-sign, @electron/universal) at packaging time; not shipped in the app. app-builder-lib 26.18.0 pins plist 3.1.0, and an override to plist 5 breaks @electron/universal, which imports a default export plist 5 no longer has. Re-check when electron-builder moves to plist 5."
-
-[[IgnoredVulns]]
-id = "GHSA-ph72-6qx5-m2gq"
-ignoreUntil = 2027-01-14
-reason = "glob 14.0.9 includeChildMatches:false pattern escaping, fixed only in a major (15.0.5). Build and Storybook tooling only (electron-builder, @electron/asar, vite docgen); not shipped in the app. Re-check when the dependents accept glob 15."
