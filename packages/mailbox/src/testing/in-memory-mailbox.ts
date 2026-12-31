@@ -1,5 +1,6 @@
 import { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { EventEnvelope } from "@pochimail/kernel/event";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { IncomingMessage, Message } from "../model/message.ts";
@@ -96,6 +97,13 @@ export function createInMemoryMailbox(): InMemoryMailbox {
         const end = start + items.length;
         return ok({ items, nextCursor: end < rows.length ? String(end) : null });
       },
+      listSenderKeys: async (ws: string, ids: readonly MessageId[]) =>
+        ok(
+          ids.flatMap((id) => {
+            const m = data().messages.get(`${ws}/${id}`);
+            return m ? [{ id, accountId: m.accountId, senderHash: m.senderHash }] : [];
+          }),
+        ),
       latestSequence: async (ws: string, accountId: string) =>
         ok(
           Math.max(

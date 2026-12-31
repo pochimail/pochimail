@@ -1,4 +1,5 @@
 import { MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 
 export interface ActionSender {
@@ -14,14 +15,12 @@ export async function sendersOf(
   workspaceId: WorkspaceId,
   messageIds: Iterable<string>,
 ): Promise<Map<MessageId, ActionSender>> {
-  const senders = new Map<MessageId, ActionSender>();
-  for (const raw of new Set(messageIds)) {
+  const ids = [...new Set(messageIds)].flatMap((raw) => {
     const id = MessageId(raw);
-    if (!id.ok) continue;
-    const message = await uow.reads.messages.get(workspaceId, id.value);
-    if (!message.ok) continue;
-    const { accountId, senderHash } = message.value;
-    senders.set(id.value, { accountId, senderKey: senderHash });
-  }
-  return senders;
+    return id.ok ? [id.value] : [];
+  });
+  const found = unwrap(await uow.reads.messages.listSenderKeys(workspaceId, ids));
+  return new Map(
+    found.map(({ id, accountId, senderHash }) => [id, { accountId, senderKey: senderHash }]),
+  );
 }

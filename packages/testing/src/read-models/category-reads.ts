@@ -15,8 +15,17 @@ export const categoryReads = (
   guarded: Guarded,
 ): Pick<
   ReadRepositories["messages"],
-  "countByCategory" | "countByTopic" | "countByType" | "listUnclassified"
+  "countByCategory" | "countByTopic" | "countByType" | "listUnclassified" | "listSenderKeys"
 > => ({
+  listSenderKeys: (ws, ids) =>
+    guarded(() =>
+      ok(
+        ids.flatMap((id) => {
+          const m = data().messages.get(key(ws, id));
+          return m ? [{ id, accountId: m.accountId, senderHash: m.senderHash }] : [];
+        }),
+      ),
+    ) as never,
   countByCategory: (ws, accountIds) =>
     guarded(() =>
       ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),

@@ -18,6 +18,11 @@ export interface MessageReader {
     signal?: CancelSignal,
   ): AsyncResult<Page<Message>, StorageError>;
   latestSequence(ws: WorkspaceId, accountId: AccountId): AsyncResult<number, StorageError>;
+  /** Who sent each message and to which account, in one read; unknown ids are left out. */
+  listSenderKeys(
+    ws: WorkspaceId,
+    ids: readonly MessageId[],
+  ): AsyncResult<readonly Pick<Message, "id" | "accountId" | "senderHash">[], StorageError>;
   countByCategory(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],

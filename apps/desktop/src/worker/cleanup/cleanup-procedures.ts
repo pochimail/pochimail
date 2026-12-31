@@ -16,7 +16,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { accountOfEntry } from "#worker/common/account-of-entry.ts";
+import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
 import { senderId, sendersOf } from "#worker/common/action-senders.ts";
 import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
@@ -125,7 +125,7 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
     const firstOfAction = new Map(logs.map((entry) => [entry.actionId, entry] as const));
     for (const entry of [...firstOfAction.values()].reverse()) {
       if (!logs.some((row) => row.actionId === entry.actionId && touches(row, only))) continue;
-      const account = await accountOfEntry(uow, workspaceId, entry);
+      const [account] = await accountsOfEntries(uow, workspaceId, [entry]);
       if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;
       reached.add(entry.actionId);
       for (const status of await undoOne(entry.actionId, account, only))
