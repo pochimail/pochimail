@@ -98,11 +98,11 @@ export const policyFr: Policy = [
     ],
   },
   {
-    id: "outlook Un compte professionnel ou scolaire peut demander l’approbation de Pochimail par un administrateur.",
+    id: "outlook",
     title: "Outlook.com",
     blocks: [
       {
-        p: "Les comptes Outlook.com demandent Pochimail 1.1.0 ou plus récent. Vous vous connectez sur la page de Microsoft, dans votre navigateur : Pochimail ne voit jamais votre mot de passe. Elle demande `Mail.ReadWrite` (lire et organiser vos e-mails), `User.Read` (votre adresse), `openid` et `offline_access` (rester connectée). Elle ne demande pas à envoyer d’e-mails.",
+        p: "Les comptes Outlook.com demandent Pochimail 1.1.0 ou plus récent. Vous vous connectez sur la page de Microsoft, dans votre navigateur : Pochimail ne voit jamais votre mot de passe. Elle demande `Mail.ReadWrite` (lire et organiser vos e-mails), `User.Read` (votre adresse), `openid` et `offline_access` (rester connectée). Elle ne demande pas à envoyer d’e-mails. Un compte professionnel ou scolaire peut demander l’approbation de Pochimail par un administrateur.",
       },
       {
         ul: [
