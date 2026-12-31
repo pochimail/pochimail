@@ -194,7 +194,7 @@ const MEDIA_HOMES = [
   /^packages\/[^/]+\/(?:src\/)?assets\//,
 ];
 export const SKILLS_DIR = ".claude/skills";
-const ASSETS_BRANCH = "PR screenshots go on an assets/<issue>-<name> branch, not in the tree";
+const SCREENSHOTS_BRANCH = "PR screenshots go on the pr-screenshots branch, not in the tree";
 
 export function strayFileProblems(trackedPaths: readonly string[]): string[] {
   const strayDirs = new Set(
@@ -207,7 +207,9 @@ export function strayFileProblems(trackedPaths: readonly string[]): string[] {
     (path) => MEDIA.test(path) && !MEDIA_HOMES.some((home) => home.test(path)),
   );
   return [
-    ...[...strayDirs].map((dir) => `${dir}/ is not an allowed root folder. ${ASSETS_BRANCH}`),
-    ...strayMedia.map((path) => `${path} is outside the allowed media folders. ${ASSETS_BRANCH}`),
+    ...[...strayDirs].map((dir) => `${dir}/ is not an allowed root folder. ${SCREENSHOTS_BRANCH}`),
+    ...strayMedia.map(
+      (path) => `${path} is outside the allowed media folders. ${SCREENSHOTS_BRANCH}`,
+    ),
   ];
 }

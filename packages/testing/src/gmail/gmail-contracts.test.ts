@@ -8,6 +8,7 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
+  mailChangesContract,
   mailProviderContract,
   mailSizeContract,
 } from "../mail-provider-contract.ts";
@@ -24,6 +25,18 @@ mailProviderContract(() => {
 mailSizeContract(() => {
   const { provider, deliver } = createGmailHarness();
   return { provider, deliver };
+});
+
+// Guards: Gmail mail changed elsewhere staying as it was.
+mailChangesContract(() => {
+  const { provider, server, deliver } = createGmailHarness({});
+  const elsewhere = {
+    archive: (id: MessageId) => server.relabel(id, [], ["INBOX"]),
+    trash: (id: MessageId) => server.relabel(id, ["TRASH"], ["INBOX"]),
+    delete: (id: MessageId) => server.purge(id),
+    read: (id: MessageId) => server.markRead(id),
+  };
+  return { provider, deliver, elsewhere };
 });
 
 // Guards: the Gmail adapter giving two accounts the same stored message.

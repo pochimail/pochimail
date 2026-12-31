@@ -11,6 +11,7 @@ import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
+  mailChangesContract,
   mailProviderContract,
   mailSizeContract,
   mailUndoContract,
@@ -34,6 +35,18 @@ mailUndoContract(() => {
 mailSizeContract(() => {
   const { provider, deliver } = createGraphHarness();
   return { provider, deliver };
+});
+
+// Guards: Outlook mail changed elsewhere staying as it was.
+mailChangesContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  const elsewhere = {
+    archive: (id: string) => server.move(id, "archive"),
+    trash: (id: string) => server.move(id, "deleteditems"),
+    delete: (id: string) => server.delete(id),
+    read: (id: string) => server.markRead(id),
+  };
+  return { provider, deliver, elsewhere };
 });
 
 // Guards: the Graph adapter giving two accounts the same stored message.

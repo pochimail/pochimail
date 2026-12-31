@@ -1,6 +1,6 @@
 name: Pages
 
-# The website is published at https://pochimail.github.io/ by a workflow in pochimail/pochimail.github.io. This one checks pull requests and, on main, leaves only redirects to it at /pochimail/.
+# The website is published at https://getpochimail.com/ by a workflow in pochimail/pochimail.github.io. This one checks pull requests and, on main, leaves only redirects to it at /pochimail/.
 # The website uses the app's components, tokens, fonts and mascot from packages/ui, so changes there rebuild it too.
 on:
   pull_request:
@@ -49,7 +49,7 @@ jobs:
       - name: Replace the site with redirects
         if: github.event_name != 'pull_request'
         run: |
-          curl -fsS -o /dev/null https://pochimail.github.io/privacy/
+          curl -fsS -o /dev/null https://getpochimail.com/privacy/
           pnpm --filter @pochimail/website redirects
       - name: Upload the redirects
         if: github.event_name != 'pull_request'

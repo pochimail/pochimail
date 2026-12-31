@@ -117,6 +117,16 @@ describe("an IMAP account in the app", () => {
     });
   });
 
+  // Guards: the app not asking an IMAP server where mail now is.
+  it("follows mail deleted in another mail app at the next sync", async () => {
+    const { server, client, harness, connect } = await start();
+    const accountId = await connect();
+    server.file("msg-1", "Trash");
+    const trashed = () => harness.sql("SELECT id FROM message WHERE trashed = 1");
+    await client.call("sync.now", { accountId });
+    await eventually(() => expect(trashed()).toEqual([{ id: idsIn(accountId)[0] }]));
+  });
+
   it("connects, reads, names senders, then archives, deletes and undoes", async () => {
     const { client, harness, connect, held } = await start();
     const accountId = await connect();

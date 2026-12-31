@@ -87,7 +87,7 @@ export const policyEn: Policy = [
         ul: [
           "**Server:** the app connects from your computer straight to your provider’s IMAP server, over an encrypted (TLS) connection, and sends the password to that server only. For providers it knows, the server name comes from a list built into the app; otherwise you type the server and port. No lookup service is asked.",
           "**App password page:** for Yahoo Mail and iCloud Mail, a button can open the provider’s page in your browser. Nothing about your account is sent with it.",
-          "**Reading:** your inbox and your Sent folder. When it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
+          "**Reading:** your inbox and your Sent folder. To see what you archived or deleted elsewhere, and when it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
           "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive folder if there is none, and adding labels if the server supports them (if it does not, no label is added and no folder is created for it). As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
         ],
       },
