@@ -1,12 +1,12 @@
 import { PartiallyApplied } from "@pochimail/actions/ports/mail-commands";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { SuggestionId } from "@pochimail/cleanup/model/suggestion";
+import { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { Offline, ProviderFailed } from "@pochimail/kernel/errors";
-import { MessageId } from "@pochimail/kernel/ids";
+import { AccountId, MessageId } from "@pochimail/kernel/ids";
 import { createLogger } from "@pochimail/logger/logger";
 import { createFakeTimer, type FakeTimer } from "@pochimail/testing/fake-timer";
 import { generateMailbox } from "@pochimail/testing/fixture-mailbox/generator";
-import { expect, vi } from "vitest";
 import { DEMO_SEED } from "#shared/demo.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
@@ -96,13 +96,25 @@ export const open = (adapters: WorkerAdapters) => {
   };
 };
 
+// The app keeps no suggestions; tests use them to pick the mail they act on.
+export const propose = async ({ uow, clock, workspaceId }: WorkerAdapters) => {
+  const proposer = new ProposeSuggestions({ uow, clock });
+  for (const account of mailbox.accounts) {
+    const id = AccountId(account.id);
+    if (!id.ok) throw id.error;
+    const made = await proposer.execute(
+      { workspaceId, accountId: id.value },
+      new AbortController().signal,
+    );
+    if (!made.ok) throw made.error;
+  }
+};
+
 export const scanned = async (adapters: WorkerAdapters) => {
   const session = open(adapters);
   await session.client.call("scan.start", { accountId: ACCOUNT });
   await session.app.idle();
-  await vi.waitFor(async () =>
-    expect((await pendingSuggestions(adapters)).length).toBeGreaterThan(0),
-  );
+  await propose(adapters);
   return session;
 };
 

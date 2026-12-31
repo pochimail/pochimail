@@ -11,6 +11,7 @@ import {
   makeAdapters,
   open,
   pendingSuggestions,
+  propose,
   scanned,
 } from "#worker/test-support/cleanup-ipc-harness.ts";
 
@@ -204,6 +205,7 @@ describe("activity over the real IPC layer", () => {
     const other = mailbox.accounts[1]?.id ?? "";
     await client.call("scan.start", { accountId: other });
     await app.idle();
+    await propose(adapters);
     const suggestions = await pendingSuggestions(adapters);
     const archiveOf = async (accountId: string) => {
       const found = suggestions.find((s) => s.kind === "archive" && s.accountId === accountId);
