@@ -252,7 +252,7 @@ test("real mode with an IMAP account: connect, read, archive and undo", async ()
     const { page } = running;
     await running.open("/connect");
     await page.getByRole("button", { name: copy("connect.choose") }).click();
-    await page.getByRole("menuitem", { name: copy("connect.other") }).click();
+    await page.getByRole("menuitem", { name: "IMAP" }).click();
     await page.getByLabel(copy("connect.imap.address")).fill("owner@example.com");
     await page.getByLabel(copy("connect.imap.server")).fill("127.0.0.1");
     await page.getByLabel(copy("connect.imap.port")).fill(String(imap.endpoint.port));
