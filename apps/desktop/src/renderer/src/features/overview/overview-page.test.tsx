@@ -1180,7 +1180,7 @@ describe("Pochi's question", () => {
   it("asks, acts only on the press, then says what it did and undoes the archive", async () => {
     const state = setup({ overviews: { all: sorted }, question });
     const user = userEvent.setup();
-    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25…" });
+    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25 emails…" });
     expect(voice().getByText("sunday.example: 25 emails, none opened")).toBeDefined();
     expect(state.pressed).toEqual([]);
 
@@ -1206,11 +1206,15 @@ describe("Pochi's question", () => {
     setup({ overviews: { all: sorted }, question, offline: true });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Unsubscribe and archive 25…" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Unsubscribe and archive 25 emails…" }),
+    );
     await confirmAnswer(user);
 
     await waitFor(() => expect(said()).toBe("You’re offline, so nothing changed."));
-    expect(voice().getByRole("button", { name: "Unsubscribe and archive 25…" })).toBeDefined();
+    expect(
+      voice().getByRole("button", { name: "Unsubscribe and archive 25 emails…" }),
+    ).toBeDefined();
   });
 
   it("offers archiving only without a way to unsubscribe, and Keep moves nothing", async () => {
