@@ -14,6 +14,7 @@ import {
   mailAccountsContract,
   mailChangesContract,
   mailProviderContract,
+  mailScopeContract,
   mailSizeContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
@@ -69,6 +70,14 @@ mailUndoContract(async () => {
 
 // Guards: an account whose mail has no size, so it shows no space figure.
 mailSizeContract(makeProvider);
+
+// Guards: the IMAP adapter leaving a folder unread, or reading a binned one.
+mailScopeContract(async () => {
+  const folders = { Archive: "\\Archive", Projects: undefined, Trash: "\\Trash", Junk: "\\Junk" };
+  const harness = await makeProvider({ folders });
+  const names = { archive: "Archive", own: "Projects", trash: "Trash", junk: "Junk" };
+  return { ...harness, file: (id, place) => harness.server.file(id, names[place]) };
+});
 
 // Guards: the IMAP adapter giving two accounts the same stored message.
 mailAccountsContract(async (accountId, mail) => {

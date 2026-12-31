@@ -49,10 +49,9 @@ async function setKeyword(
   progress: Progress,
   hints: UidHints,
 ): Done {
-  const { archive, sent } = await readFolders(connection);
+  const { kept } = await readFolders(connection);
   const left = new Set(command.messageIds);
-  const paths = ["INBOX", archive, sent];
-  for await (const { path, messages } of locate(connection, paths, command.messageIds, hints)) {
+  for await (const { path, messages } of locate(connection, kept, command.messageIds, hints)) {
     const flags = [keywordOf(label)];
     const stored = await changeInBatches(
       messages,
@@ -88,10 +87,10 @@ async function organize(
   const existing = folders.labelled(label);
   if (kind === "apply-label") {
     const destination = existing ?? (await folders.createLabelled(label));
-    const options = { hints, stays: folders.sent };
+    const options = { hints, stays: [folders.sent] };
     return move(connection, messageIds, ["INBOX"], destination, progress, options);
   }
-  const options = { hints, stays: folders.sent };
+  const options = { hints, stays: [folders.sent] };
   return move(connection, messageIds, [existing], "INBOX", progress, options);
 }
 
@@ -128,10 +127,10 @@ async function unsubscribe(
   hints: UidHints,
 ): Done {
   if (send === undefined) return err(new ProviderFailed("Unsubscribe is not available"));
-  const { archive } = await readFolders(connection);
+  const { kept } = await readFolders(connection);
   const left = new Set(ids);
   const sent = new Map<string, boolean>();
-  for await (const { path, messages } of locate(connection, ["INBOX", archive], ids, hints)) {
+  for await (const { path, messages } of locate(connection, kept, ids, hints)) {
     for (const [id, [uid]] of messages) {
       if (uid === undefined || !(await sendOnce(connection, uid, send, sent))) continue;
       progress.set(id, path);
@@ -154,12 +153,14 @@ async function run(
     case "archive": {
       const folders = await readFolders(connection);
       const archive = folders.archive ?? (await folders.createArchive());
-      const options = { hints: settings.hints, stays: folders.sent };
+      const stays = folders.kept.filter((path) => path !== "INBOX" && path !== archive);
+      const options = { hints: settings.hints, stays };
       return move(connection, ids, ["INBOX"], archive, progress, options);
     }
     case "unarchive": {
-      const { archive, sent } = await readFolders(connection);
-      const options = { hints: settings.hints, stays: sent };
+      const { archive, kept } = await readFolders(connection);
+      const stays = kept.filter((path) => path !== "INBOX" && path !== archive);
+      const options = { hints: settings.hints, stays };
       return move(connection, ids, [archive], "INBOX", progress, options);
     }
     case "trash":

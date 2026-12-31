@@ -10,6 +10,7 @@ import {
   mailAccountsContract,
   mailChangesContract,
   mailProviderContract,
+  mailScopeContract,
   mailSizeContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -37,6 +38,13 @@ mailChangesContract(() => {
     read: (id: MessageId) => server.markRead(id),
   };
   return { provider, deliver, elsewhere };
+});
+
+// Guards: the Gmail adapter leaving filed mail unread, or reading binned mail.
+mailScopeContract(() => {
+  const { provider, server, deliver } = createGmailHarness({});
+  const labels = { archive: [], own: ["Label_1"], trash: ["TRASH"], junk: ["SPAM"] };
+  return { provider, deliver, file: (id, place) => server.relabel(id, labels[place], ["INBOX"]) };
 });
 
 // Guards: the Gmail adapter giving two accounts the same stored message.

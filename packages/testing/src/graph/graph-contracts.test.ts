@@ -13,6 +13,7 @@ import {
   mailAccountsContract,
   mailChangesContract,
   mailProviderContract,
+  mailScopeContract,
   mailSizeContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
@@ -47,6 +48,14 @@ mailChangesContract(() => {
     read: (id: string) => server.markRead(id),
   };
   return { provider, deliver, elsewhere };
+});
+
+// Guards: the Graph adapter leaving a folder unread, or reading a binned one.
+mailScopeContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  server.addFolder("projects");
+  const folders = { archive: "archive", own: "projects", trash: "deleteditems", junk: "junkemail" };
+  return { provider, deliver, file: (id, place) => server.move(id, folders[place]) };
 });
 
 // Guards: the Graph adapter giving two accounts the same stored message.

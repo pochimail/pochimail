@@ -22,6 +22,10 @@ export const refused = (connection: ImapConnection): Result<never, MailProviderE
   err(connection.usable ? new ProviderFailed("The mail server refused the change") : new Offline());
 
 const UNREADABLE = ["\\Noselect", "\\NonExistent"];
+/** Views a server makes of mail held elsewhere. */
+const VIEWS = ["\\All", "\\Flagged"];
+
+export type Folders = Awaited<ReturnType<typeof readFolders>>;
 
 export async function readFolders(connection: ImapConnection) {
   const all = await connection.list();
@@ -35,21 +39,36 @@ export async function readFolders(connection: ImapConnection) {
       root !== undefined && (path === root || path.startsWith(`${root}${delimiter}`));
   };
   const [inTrash, inJunk, inDrafts] = [under("\\Trash"), under("\\Junk"), under("\\Drafts")];
-  const readable = all.filter((folder) => !UNREADABLE.some((flag) => folder.flags.has(flag)));
+  const readable = all.filter(
+    (folder) =>
+      !UNREADABLE.some((flag) => folder.flags.has(flag)) &&
+      !VIEWS.includes(folder.specialUse ?? ""),
+  );
+  /** Every folder that holds messages, and whether what it holds counts as binned or unsent. */
+  const every = readable.map(({ path }) => ({
+    path,
+    binned: inTrash(path) || inJunk(path),
+    draft: inDrafts(path),
+  }));
+  const sent = all.find((folder) => folder.specialUse === "\\Sent")?.path;
+  const archive = all.find((folder) => folder.specialUse === "\\Archive")?.path;
+  const first = ["INBOX", sent, archive];
+  const rank = (path: string) => (first.indexOf(path) + 1 || first.length + 1) - 1;
   return {
-    /** Every folder that holds messages, and whether what it holds counts as binned or unsent. */
-    every: readable.map(({ path }) => ({
-      path,
-      binned: inTrash(path) || inJunk(path),
-      draft: inDrafts(path),
-    })),
-    archive: all.find((folder) => folder.specialUse === "\\Archive")?.path,
-    sent: all.find((folder) => folder.specialUse === "\\Sent")?.path,
+    every,
+    /** The folders whose mail is read: all but Trash, Junk and Drafts, INBOX and Sent first. */
+    kept: every
+      .filter((folder) => !folder.binned && !folder.draft)
+      .map((folder) => folder.path)
+      .sort((a, b) => rank(a) - rank(b)),
+    archive,
+    sent,
     trash: all.find((folder) => folder.specialUse === "\\Trash")?.path,
     organized: organized.map((folder) => folder.path),
     labelled: (label: string) =>
       organized.find((folder) => folder.name === folderName(label))?.path,
     createArchive: async () => (await connection.mailboxCreate("Archive")).path,
+    createTrash: async () => (await connection.mailboxCreate("Trash")).path,
     createLabelled: async (label: string) =>
       (await connection.mailboxCreate([ORGANIZED, folderName(label)])).path,
   };
@@ -144,10 +163,10 @@ export async function* locate(
   }
 }
 
-/** Every folder kept mail can be in. */
-export async function keptFolders(connection: ImapConnection) {
-  const { archive, sent, trash, organized } = await readFolders(connection);
-  return ["INBOX", archive, ...organized, sent, trash];
+/** Every folder stored mail can be read from, Trash last. */
+export async function storedFolders(connection: ImapConnection) {
+  const { kept, trash } = await readFolders(connection);
+  return [...kept, trash];
 }
 
 export const byUid = ({ messages }: Found): Map<number, MessageId> =>

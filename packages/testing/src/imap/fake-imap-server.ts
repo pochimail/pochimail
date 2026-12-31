@@ -126,7 +126,12 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           const [path = ""] = words(rest);
           const folder = folders.get(path);
           if (!folder) return send(`${tag} NO no such folder`);
-          const counts = `MESSAGES ${folder.messages.length} UIDNEXT ${folder.uidNext} UIDVALIDITY ${uidValidity}`;
+          const unseen = folder.messages.filter((m) => !m.flags.has("\\Seen")).length;
+          const counts = [
+            `MESSAGES ${folder.messages.length} UIDNEXT ${folder.uidNext}`,
+            `UIDVALIDITY ${uidValidity} UNSEEN ${unseen}`,
+            ...(condstore ? [`HIGHESTMODSEQ ${modseq}`] : []),
+          ].join(" ");
           return send(`* STATUS "${path}" (${counts})`, `${tag} OK done`);
         }
         case "CREATE": {

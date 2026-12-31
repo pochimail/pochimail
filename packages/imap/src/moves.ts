@@ -74,8 +74,8 @@ function countThere(
 interface MoveOptions {
   readonly hints: UidHints;
   readonly trail?: Trail;
-  /** A folder whose mail stays put and counts as done: Sent is neither filed nor archived. */
-  readonly stays?: string | undefined;
+  /** Folders whose mail stays put and counts as done: Sent is neither filed nor archived. */
+  readonly stays?: readonly (string | undefined)[];
 }
 
 /**
@@ -90,14 +90,14 @@ export async function move(
   progress: Progress,
   options: MoveOptions,
 ): Done {
-  const { hints, trail, stays } = options;
+  const { hints, trail, stays = [] } = options;
   const left = new Set(ids);
   for await (const found of locate(connection, sources, ids, hints)) {
     const done = await moveFrom(connection, found, destination, left, progress, options);
     if (!done.ok) return done;
   }
   // Only mail that no source holds can count as done.
-  for await (const found of locate(connection, [stays, destination], [...left], hints)) {
+  for await (const found of locate(connection, [...stays, destination], [...left], hints)) {
     const there = found.path === destination ? trail : undefined;
     const done = countThere(found, there, left, progress);
     if (!done.ok) return done;
@@ -113,14 +113,13 @@ export async function trash(
   hints: UidHints,
 ): Done {
   const folders = await readFolders(connection);
-  if (folders.trash === undefined) return err(new ProviderFailed("The mail server has no Trash"));
+  const destination = folders.trash ?? (await folders.createTrash());
   const originOf = (path: string) => {
     if (path === "INBOX") return path;
     return path === folders.archive ? "archive" : imapId(path);
   };
-  const sources = ["INBOX", folders.archive, ...folders.organized, folders.sent];
   const trail = { originOf, memory };
-  return move(connection, ids, sources, folders.trash, progress, { hints, trail });
+  return move(connection, ids, folders.kept, destination, progress, { hints, trail });
 }
 
 export async function untrash(
@@ -139,10 +138,7 @@ export async function untrash(
   for (const [origin, ids] of groups) {
     let destination: string | undefined = "INBOX";
     if (origin === "archive") destination = folders.archive ?? (await folders.createArchive());
-    else if (origin !== "INBOX")
-      destination = [...folders.organized, folders.sent].find(
-        (path) => path !== undefined && imapId(path) === origin,
-      );
+    else if (origin !== "INBOX") destination = folders.kept.find((path) => imapId(path) === origin);
     if (destination === undefined)
       return err(new ProviderFailed("The folder a message came from no longer exists"));
     const moved = await move(connection, ids, [folders.trash], destination, progress, { hints });
