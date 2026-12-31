@@ -7,8 +7,17 @@ import type { GraphClient } from "./client.ts";
 import { linkSchema } from "./cursor.ts";
 
 // Gmail's list leaves out spam and trash too; drafts and the outbox hold no received mail.
-const LEFT_OUT = ["junkemail", "deleteditems", "drafts", "outbox"] as const;
+const BINNED = ["junkemail", "deleteditems"] as const;
+const LEFT_OUT = [...BINNED, "drafts", "outbox"] as const;
 const LIST_QUERY = "$top=100&$select=id,childFolderCount";
+
+export interface Folders {
+  /** Every folder to sync, the Inbox first. */
+  readonly synced: readonly string[];
+  readonly inbox: string | null;
+  /** Junk, Deleted Items and what is inside them: mail there counts as trashed. */
+  readonly binned: ReadonlySet<string>;
+}
 
 async function wellKnownId(
   client: GraphClient,
@@ -45,28 +54,45 @@ async function folderList(
 const childrenOf = (id: string): string =>
   `${GRAPH_BASE}/mailFolders/${encodeURIComponent(id)}/childFolders?${LIST_QUERY}`;
 
-/** Every folder to sync, the Inbox first. A left-out folder leaves its children out too. */
-export async function syncedFolders(
-  client: GraphClient,
-  signal: CancelSignal,
-): AsyncResult<readonly string[], MailProviderError> {
+/** The well-known folders that are not synced, and the Inbox. */
+async function wellKnown(client: GraphClient, signal: CancelSignal) {
   const leftOut = new Set<string>();
+  const binned = new Set<string>();
   for (const name of LEFT_OUT) {
     const id = await wellKnownId(client, name, signal);
     if (!id.ok) return id;
-    if (id.value !== null) leftOut.add(id.value);
+    if (id.value === null) continue;
+    leftOut.add(id.value);
+    if ((BINNED as readonly string[]).includes(name)) binned.add(id.value);
   }
   const inbox = await wellKnownId(client, "inbox", signal);
-  if (!inbox.ok) return inbox;
-  const found: string[] = [];
-  const pending = [`${GRAPH_BASE}/mailFolders?${LIST_QUERY}`];
-  for (let url = pending.pop(); url !== undefined; url = pending.pop()) {
-    const list = await folderList(client, url, signal);
+  return inbox.ok ? ok({ leftOut, binned, inbox: inbox.value }) : inbox;
+}
+
+/** A left-out folder leaves its children out of the sync too. */
+export async function mailFolders(
+  client: GraphClient,
+  signal: CancelSignal,
+): AsyncResult<Folders, MailProviderError> {
+  const named = await wellKnown(client, signal);
+  if (!named.ok) return named;
+  const { leftOut, binned, inbox } = named.value;
+  const synced: string[] = [];
+  const pending = [{ url: `${GRAPH_BASE}/mailFolders?${LIST_QUERY}`, inBin: false }];
+  /** Files one folder as binned, synced or skipped, and queues what is inside it. */
+  const visit = (folder: FolderList["folders"][number], parentBinned: boolean) => {
+    const inBin = parentBinned || binned.has(folder.id);
+    if (inBin) binned.add(folder.id);
+    else if (leftOut.has(folder.id)) return;
+    else synced.push(folder.id);
+    if (folder.childFolderCount > 0) pending.push({ url: childrenOf(folder.id), inBin });
+  };
+  for (let at = pending.pop(); at !== undefined; at = pending.pop()) {
+    const list = await folderList(client, at.url, signal);
     if (!list.ok) return list;
-    const kept = list.value.folders.filter((folder) => !leftOut.has(folder.id));
-    found.push(...kept.map((folder) => folder.id));
-    pending.push(...kept.filter((f) => f.childFolderCount > 0).map((f) => childrenOf(f.id)));
-    if (list.value.next !== undefined) pending.push(list.value.next);
+    for (const folder of list.value.folders) visit(folder, at.inBin);
+    if (list.value.next !== undefined) pending.push({ url: list.value.next, inBin: at.inBin });
   }
-  return ok(found.sort((a, b) => Number(b === inbox.value) - Number(a === inbox.value)));
+  synced.sort((a, b) => Number(b === inbox) - Number(a === inbox));
+  return ok({ synced, inbox, binned });
 }

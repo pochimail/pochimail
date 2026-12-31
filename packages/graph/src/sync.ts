@@ -1,6 +1,7 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
@@ -16,18 +17,19 @@ import {
   flagPageSchema,
   GRAPH_BASE,
   type GraphMessage,
+  idPageSchema,
   messageSchema,
-  searchSchema,
 } from "./api.ts";
 import type { GraphAttachments } from "./attachments.ts";
 import { BadRequest, type GraphClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GraphPosition, linkSchema } from "./cursor.ts";
-import { syncedFolders } from "./folders.ts";
+import { type Folders, mailFolders } from "./folders.ts";
+import { goneIds } from "./listings.ts";
 import { type Identity, toIncoming } from "./mapping.ts";
 
 // Graph can only return all headers or none; only the unsubscribe ones are read.
 const MESSAGE_FIELDS =
-  "id,conversationId,subject,receivedDateTime,isRead,flag,hasAttachments,from,toRecipients,internetMessageHeaders";
+  "id,conversationId,parentFolderId,subject,receivedDateTime,isRead,flag,hasAttachments,from,toRecipients,internetMessageHeaders";
 
 export interface GraphSyncOptions {
   readonly pageSize?: number;
@@ -95,6 +97,8 @@ const firstPage = (folder: string): string =>
 export class GraphSync {
   private readonly pageSize: number;
   private readonly onSkipped: ((count: number) => void) | undefined;
+  /** Read at the start of each round, and on first need after a restart. */
+  private known: Folders | null = null;
 
   constructor(
     private readonly client: GraphClient,
@@ -132,7 +136,7 @@ export class GraphSync {
         return ok(matches([], nextTerm(at)));
       return reply;
     }
-    const parsed = searchSchema.safeParse(reply.value.json);
+    const parsed = idPageSchema.safeParse(reply.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Graph search"));
     const link = linkSchema.safeParse(parsed.data["@odata.nextLink"]).data ?? null;
     const messages = await this.messages(
@@ -170,12 +174,28 @@ export class GraphSync {
     restarted: boolean,
     signal: CancelSignal,
   ): Step {
-    const folders = await syncedFolders(this.client, signal);
+    this.known = null;
+    const folders = await this.folders(signal);
     if (!folders.ok) return folders;
+    const { synced } = folders.value;
     const kept = Object.fromEntries(
-      folders.value.flatMap((id) => (links[id] === undefined ? [] : [[id, links[id]]])),
+      synced.flatMap((id) => (links[id] === undefined ? [] : [[id, links[id]]])),
     );
-    return this.page({ links: kept, queue: [...folders.value], next: null }, restarted, signal);
+    const first = await this.page(
+      { links: kept, queue: [...synced], next: null },
+      restarted,
+      signal,
+    );
+    // A folder that is gone took its mail where no delta looks: the places must be read again.
+    const lost = Object.keys(links).some((id) => !synced.includes(id));
+    return first.ok && lost ? ok({ ...first.value, restarted: true }) : first;
+  }
+
+  private async folders(signal: CancelSignal): AsyncResult<Folders, MailProviderError> {
+    if (this.known !== null) return ok(this.known);
+    const read = await mailFolders(this.client, signal);
+    if (read.ok) this.known = read.value;
+    return read;
   }
 
   private async page(position: GraphPosition, restarted: boolean, signal: CancelSignal): Step {
@@ -200,15 +220,27 @@ export class GraphSync {
     const delta = linkSchema.safeParse(parsed.data["@odata.deltaLink"]).data;
     if (next === undefined && delta === undefined)
       return err(new ProviderFailed("Graph delta has no link to continue from"));
-    // A removal is a delete or a move; a move shows up again in the folder it went to.
     const changed = parsed.data.value.filter((m) => m["@removed"] === undefined).map((m) => m.id);
     const messages = await this.messages([...new Set(changed)], signal);
     if (!messages.ok) return messages;
+    // A removal is a delete or a move. A move to a synced folder shows up there; the others do not.
+    const left = parsed.data.value.filter((m) => m["@removed"] !== undefined).map((m) => m.id);
+    const gone = await this.gone([...new Set(left)], signal);
+    if (!gone.ok) return gone;
     const after: GraphPosition =
       next === undefined
         ? { links: { ...others, [folder]: delta as string }, queue: rest, next: null }
         : { links: position.links, queue: position.queue, next };
-    return ok(batch(messages.value, after, restarted));
+    return ok({ ...batch(messages.value, after, restarted), removed: gone.value });
+  }
+
+  private async gone(
+    ids: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<readonly MessageId[], MailProviderError> {
+    if (ids.length === 0) return ok([]);
+    const folders = await this.folders(signal);
+    return folders.ok ? goneIds(this.client, ids, folders.value, signal) : folders;
   }
 
   private async messages(
@@ -230,9 +262,11 @@ export class GraphSync {
       signal,
     );
     if (!counts.ok) return counts;
+    const folders = await this.folders(signal);
+    if (!folders.ok) return folders;
     const out: IncomingMessage[] = [];
     for (const item of read) {
-      const message = toIncoming(item, this.identity, counts.value.get(item.id));
+      const message = toIncoming(item, this.identity, counts.value.get(item.id), folders.value);
       if (message === null) skipped += 1;
       else out.push(message);
     }
