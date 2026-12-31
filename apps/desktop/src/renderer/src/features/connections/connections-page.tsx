@@ -17,6 +17,7 @@ import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
+import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -91,6 +92,7 @@ export function ConnectionsPage({
   const client = useWorkerClient();
   const { accountIds, selected, loaded } = useSelectedAccounts();
   const { reading } = useReading(accountIds);
+  const scan = useScanStatus(accountIds);
   const choices = useConnectionChoices();
   const noAccount = loaded && accountIds.length === 0;
   const text = find.trim();
@@ -98,6 +100,8 @@ export function ConnectionsPage({
     ...connectionsQuery(client, kind, closed, selected ?? undefined, {
       ...(mark === undefined ? {} : { mark }),
       ...(text === "" ? {} : { search: text }),
+      // Counts would be short while mail is still being read.
+      ...(scan.known && !scan.active && !scan.paused ? { counted: true } : {}),
     }),
     enabled: loaded && !noAccount,
     placeholderData: keepPreviousData,

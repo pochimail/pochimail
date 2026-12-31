@@ -18,11 +18,13 @@ import { Facts, PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { connectionHistoryQuery } from "#renderer/lib/query/overview-queries.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
+import { UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { CompanyDocuments } from "./company-documents.tsx";
+import { CompanyNewsletters, useCompanyUnsubscribe } from "./company-unsubscribe.tsx";
 import { LinkRow } from "./link-row.tsx";
 import { StatusMenu } from "./status-menu.tsx";
 
@@ -43,11 +45,6 @@ function CompanyFacts({
     rows.push([t("connections.fact.opened"), summary.opened.toLocaleString(locale)]);
     if (summary.lastReceivedAt !== null)
       rows.push([t("connections.fact.last"), longMonthLabel(summary.lastReceivedAt, locale)]);
-    if (summary.unopenedNewsletters > 0)
-      rows.push([
-        t("connections.fact.unopened"),
-        summary.unopenedNewsletters.toLocaleString(locale),
-      ]);
   }
   rows.push([t("connections.fact.status"), status]);
   return <Facts rows={rows} />;
@@ -75,6 +72,9 @@ export function ConnectionSheet({
   const { list, selected, accountIds } = useSelectedAccounts();
   const [shown, setShown] = useState(SHOWN);
   const [added, setAdded] = useState((): number | undefined => undefined);
+  const [asking, setAsking] = useState((): "asking" | "cancelled" | undefined => undefined);
+  const newsletters = useCompanyUnsubscribe(domain, accountIds);
+  const { offer } = newsletters;
   const history = useQuery(connectionHistoryQuery(client, domain, selected ?? undefined));
   const proofs = history.data?.proofs ?? [];
   const scan = useScanStatus(accountIds);
@@ -102,6 +102,16 @@ export function ConnectionSheet({
               {t("overview.retry")}
             </Button>
           </p>
+        )}
+        {/* Counts would be short while mail is still being read, and so would the move. */}
+        {summary !== undefined && (
+          <CompanyNewsletters
+            state={newsletters}
+            count={summary.unopenedNewsletters}
+            confirming={asking === "asking"}
+            focused={asking === "cancelled"}
+            onAsk={() => setAsking("asking")}
+          />
         )}
         <CompanyFacts
           summary={summary}
@@ -141,20 +151,38 @@ export function ConnectionSheet({
         )}
         <CompanyDocuments domain={domain} accountIds={accountIds} total={summary?.documents} />
         <div className={PANEL_FOOT}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {gmail !== undefined && (
-              <Button
-                variant="secondary"
-                onClick={() => openGmailSearch({ account: gmail, domain }, t)}
-              >
-                {t("connections.gmail.all")}
-                <Icon name="ext" className="size-4" />
+          {asking === "asking" && offer !== undefined ? (
+            <UnsubscribeConfirm
+              title={t("section.act.unsubscribe.title", {
+                count: offer.emails,
+                senders: offer.rows.length,
+              })}
+              action={t("section.act.unsubscribe", { count: offer.emails })}
+              senders={offer.lists.length}
+              moving
+              ready={!newsletters.busy}
+              onCancel={() => setAsking("cancelled")}
+              onConfirm={() => {
+                setAsking(undefined);
+                newsletters.run(offer);
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {gmail !== undefined && (
+                <Button
+                  variant="secondary"
+                  onClick={() => openGmailSearch({ account: gmail, domain }, t)}
+                >
+                  {t("connections.gmail.all")}
+                  <Icon name="ext" className="size-4" />
+                </Button>
+              )}
+              <Button variant="ghost" className="ml-auto" onClick={onDismiss}>
+                {t("connections.notMine")}
               </Button>
-            )}
-            <Button variant="ghost" className="ml-auto" onClick={onDismiss}>
-              {t("connections.notMine")}
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>

@@ -30,6 +30,8 @@ const connection = (domain: string, accountId: string, closed = false): Connecti
   closed,
   shelf: closed ? "closed" : "recent",
   mark: null,
+  newsletters: 0,
+  documents: 0,
   proof: {
     kind: closed ? "account-closed" : "password-reset",
     accountId,
@@ -47,6 +49,7 @@ const summary = {
 };
 
 type Files = OutputOf<"documents.files">["files"];
+type Senders = OutputOf<"review.senders">["items"];
 
 const open = (
   connections: Connections,
@@ -54,6 +57,7 @@ const open = (
   reading = false,
   files: Files = [],
   failures: { next: number } = { next: 0 },
+  senders: Senders = [],
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -104,6 +108,23 @@ const open = (
         const from = files.filter((file) => file.domain === domain);
         const end = offset + limit;
         return { files: from.slice(offset, end), nextOffset: end < from.length ? end : null };
+      },
+      "review.senders": () => ({
+        total: senders.length,
+        items: senders,
+        nextCursor: null,
+        asOf: "2026-12-04T12:00:00.000Z",
+      }),
+      "review.senderMessages": (input) => {
+        sent.push(input as never);
+        return { messageIds: ["old1", "old2"], more: false };
+      },
+      "cleanup.apply": (input) => {
+        sent.push(input as never);
+        // The second sender's list is refused.
+        const refused = input.kind === "unsubscribe" && input.messageIds[0] === "n2";
+        const applied = refused ? 0 : input.messageIds.length;
+        return { batchId: "batch_1", applied, queued: 0, refused: 0, failed: refused ? 1 : 0 };
       },
       "connections.history": () => ({
         proofs: connections.slice(0, 1).map(({ proof }) => proof),
@@ -240,6 +261,48 @@ describe("connections page", () => {
     expect(document.activeElement).toBe(rows()[5]);
   });
 
+  // Guards: a move before the confirm, a number that is not what gets archived, or a list left unsaid as not left.
+  it("unsubscribes and archives a company's newsletters once confirmed, naming a list it could not leave", async () => {
+    const sender = (key: string, messageId: string): Senders[number] => ({
+      accountId: "g",
+      senderKey: key,
+      domain: "bank.example",
+      senders: 1,
+      messageId,
+      emails: 2,
+      firstAt: "2026-01-03T00:00:00.000Z",
+      lastAt: "2026-02-03T00:00:00.000Z",
+      sizeBytes: 100,
+      protectedMail: false,
+      hasProtected: false,
+      suspicious: false,
+      kept: false,
+      canUnsubscribe: true,
+      opened: 0,
+      confidence: "sure",
+      actionableEmails: 2,
+      actionableBytes: 100,
+    });
+    const sent: Sent = [];
+    open([connection("bank.example", "g")], sent, false, [], { next: 0 }, [
+      sender("s:one", "n1"),
+      sender("s:two", "n2"),
+    ]);
+    const dialog = await openDetail("bank.example");
+    const action = { name: "Unsubscribe and archive 4 emails" };
+    fireEvent.click(await within(dialog).findByRole("button", action));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(sent).toEqual([]);
+    const offered = within(dialog).getByRole("button", action);
+    expect(document.activeElement).toBe(offered);
+    fireEvent.click(offered);
+    expect(within(dialog).getByRole("alert").textContent).toContain("This part can’t be undone.");
+    fireEvent.click(within(dialog).getByRole("button", action));
+    await within(dialog).findByText("Not unsubscribed from: bank.example.");
+    expect(sent.filter((call) => "kind" in call && call.kind === "unsubscribe")).toHaveLength(2);
+    expect(within(dialog).getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
   // Guards: a mark or "Not mine" without a way back, or a tab that is not kept in the address.
   it("marks and removes a company from its detail with Undo, and keeps the tab in the address", async () => {
     const sent: Sent = [];
@@ -278,15 +341,10 @@ describe("connections page", () => {
         within(done)
           .getAllByRole("listitem")
           .map((item) => item.textContent)
-          .slice(0, 5),
-      ).toEqual([
-        "Emails52",
-        "Opened0",
-        "Last emailFebruary 2026",
-        "Newsletters never opened24",
-        "StatusSet status",
-      ]),
+          .slice(0, 4),
+      ).toEqual(["Emails52", "Opened0", "Last emailFebruary 2026", "StatusSet status"]),
     );
+    expect(within(done).getByText("24 newsletters, none opened")).toBeTruthy();
     expect(within(done).queryByText("Documents")).toBeNull();
     cleanup();
     open([connection("bank.example", "g")], [], true);

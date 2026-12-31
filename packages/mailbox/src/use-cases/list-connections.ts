@@ -49,6 +49,8 @@ export interface ConnectionPageQuery {
   readonly mark?: "change" | "close";
   /** Part of a company's domain; spaces and punctuation do not count. */
   readonly search?: string;
+  /** Companies with newsletters never opened; they lead the list. */
+  readonly unopened?: ReadonlySet<string>;
   readonly offset: number;
   readonly now: Date;
 }
@@ -105,7 +107,10 @@ export class ListConnections {
       connections: shown
         .map((each) => ({
           ...each,
-          shelf: shelfOf(each, last.value.get(each.domain) ?? "", q.now),
+          shelf:
+            !each.closed && q.unopened?.has(each.domain)
+              ? "unread"
+              : shelfOf(each, last.value.get(each.domain) ?? "", q.now),
         }))
         .toSorted(byShelfThenNewest)
         .slice(q.offset, q.offset + CONNECTION_PAGE_SIZE),

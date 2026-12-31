@@ -23,6 +23,8 @@ export const connectionsQueries = {
       closed: z.boolean(),
       mark: z.enum(["change", "close"]).optional(),
       search: z.string().max(100).optional(),
+      /** Counts what each company sent; left off while mail is still being read. */
+      counted: z.boolean().optional(),
       offset: count,
     }),
     output: z.object({
@@ -35,7 +37,9 @@ export const connectionsQueries = {
           z.object({
             domain,
             closed: z.boolean(),
-            shelf: z.string().regex(/^(quiet|recent|closed|\d{4})$/),
+            shelf: z.string().regex(/^(unread|quiet|recent|closed|\d{4})$/),
+            newsletters: count,
+            documents: count,
             mark,
             proof,
           }),

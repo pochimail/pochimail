@@ -33,6 +33,23 @@ export const connectionsMessages = {
     },
     "connections.shelf.subscriptions.quiet": { text: "No email this year", params: [] },
     "connections.shelf.subscriptions.recent": { text: "Still writing to you", params: [] },
+    "connections.shelf.unread": { text: "Newsletters never opened", params: [] },
+    "connections.row.newsletters": {
+      text: "{count, plural, one {# newsletter} other {# newsletters}}",
+      params: ["count"],
+    },
+    "connections.row.documents": {
+      text: "{count, plural, one {# document} other {# documents}}",
+      params: ["count"],
+    },
+    "connections.newsletters.lead": {
+      text: "{count, plural, one {# newsletter, not opened} other {# newsletters, none opened}}",
+      params: ["count"],
+    },
+    "connections.newsletters.stillOn": {
+      text: "Not unsubscribed from: {names}.",
+      params: ["names"],
+    },
     "connections.shelf.closed": { text: "Closed accounts", params: [] },
     "connections.closed.show": {
       text: "{count, plural, one {Show # closed account} other {Show # closed accounts}}",
@@ -77,7 +94,6 @@ export const connectionsMessages = {
     "connections.fact.opened": { text: "Opened", params: [] },
     "connections.fact.last": { text: "Last email", params: [] },
     "connections.fact.documents": { text: "Documents", params: [] },
-    "connections.fact.unopened": { text: "Newsletters never opened", params: [] },
     "connections.notMine": { text: "Not mine", params: [] },
     "connections.removed": { text: "{name} removed", params: ["name"] },
     "connections.failed": { text: "I couldn’t save that", params: [] },
@@ -125,6 +141,20 @@ export const connectionsMessages = {
     },
     "connections.shelf.subscriptions.quiet": { text: "Aucun e-mail cette année", params: [] },
     "connections.shelf.subscriptions.recent": { text: "Vous écrivent toujours", params: [] },
+    "connections.shelf.unread": { text: "Lettres d’information jamais ouvertes", params: [] },
+    "connections.row.newsletters": {
+      text: "{count, plural, one {# lettre d’information} other {# lettres d’information}}",
+      params: ["count"],
+    },
+    "connections.row.documents": {
+      text: "{count, plural, one {# document} other {# documents}}",
+      params: ["count"],
+    },
+    "connections.newsletters.lead": {
+      text: "{count, plural, one {# lettre d’information, jamais ouverte} other {# lettres d’information, aucune ouverte}}",
+      params: ["count"],
+    },
+    "connections.newsletters.stillOn": { text: "Pas désabonné de : {names}.", params: ["names"] },
     "connections.shelf.closed": { text: "Comptes fermés", params: [] },
     "connections.closed.show": {
       text: "{count, plural, one {Afficher # compte fermé} other {Afficher # comptes fermés}}",
@@ -169,7 +199,6 @@ export const connectionsMessages = {
     "connections.fact.opened": { text: "Ouverts", params: [] },
     "connections.fact.last": { text: "Dernier e-mail", params: [] },
     "connections.fact.documents": { text: "Documents", params: [] },
-    "connections.fact.unopened": { text: "Newsletters jamais ouvertes", params: [] },
     "connections.notMine": { text: "Ce n’est pas moi", params: [] },
     "connections.removed": { text: "{name} retiré", params: ["name"] },
     "connections.failed": { text: "Impossible d’enregistrer ce choix", params: [] },
@@ -217,6 +246,17 @@ export const connectionsMessages = {
     },
     "connections.shelf.subscriptions.quiet": { text: "今年はメールがありません", params: [] },
     "connections.shelf.subscriptions.recent": { text: "今もメールが届いています", params: [] },
+    "connections.shelf.unread": { text: "一度も開いていないメルマガ", params: [] },
+    "connections.row.newsletters": { text: "メルマガ{count, number}件", params: ["count"] },
+    "connections.row.documents": { text: "書類{count, number}件", params: ["count"] },
+    "connections.newsletters.lead": {
+      text: "メルマガ{count, number}件、すべて未開封",
+      params: ["count"],
+    },
+    "connections.newsletters.stillOn": {
+      text: "配信停止できませんでした: {names}",
+      params: ["names"],
+    },
     "connections.shelf.closed": { text: "退会したアカウント", params: [] },
     "connections.closed.show": {
       text: "退会したアカウントを表示（{count, number}件）",
@@ -261,7 +301,6 @@ export const connectionsMessages = {
     "connections.fact.opened": { text: "開封済み", params: [] },
     "connections.fact.last": { text: "最新のメール", params: [] },
     "connections.fact.documents": { text: "書類", params: [] },
-    "connections.fact.unopened": { text: "読んでいないメルマガ", params: [] },
     "connections.notMine": { text: "自分のものではない", params: [] },
     "connections.removed": { text: "{name}を削除しました", params: ["name"] },
     "connections.failed": { text: "保存できませんでした", params: [] },

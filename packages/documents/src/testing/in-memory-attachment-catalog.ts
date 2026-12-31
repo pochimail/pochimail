@@ -178,6 +178,13 @@ export function createInMemoryAttachmentCatalog(
       }
       return ok([...counts].map(([kind, entry]) => ({ kind, ...entry })));
     },
+    async countsByDomain(ws, accountIds) {
+      const counts = new Map<string, number>();
+      for (const { message } of await match(ws, { accountIds }))
+        if (message.domain !== null)
+          counts.set(message.domain, (counts.get(message.domain) ?? 0) + 1);
+      return ok([...counts].map(([domain, count]) => ({ domain, count })));
+    },
     async otherTypes(ws, accountIds, smallBelow) {
       const counts = Object.fromEntries(OTHER_TYPES.map((type) => [type, 0])) as Record<
         OtherType,

@@ -8,7 +8,11 @@ export const queryRoots = {
   syncStatus: ["sync", "status"],
 } as const;
 
-type Narrowed = { readonly mark?: string; readonly search?: string };
+type Narrowed = {
+  readonly mark?: string;
+  readonly search?: string;
+  readonly counted?: boolean;
+};
 
 export const queryKeys = {
   storageStatus: () => ["storage", "status"] as const,
@@ -40,6 +44,8 @@ export const queryKeys = {
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
   senderPages: (type: string, accountIds: readonly string[], confidence: string) =>
     ["review", "senders", type, accountIds, confidence] as const,
+  companySenders: (domain: string, accountIds: readonly string[]) =>
+    ["review", "senders", "company", domain, accountIds] as const,
   waiting: (filter: string, accountIds: readonly string[]) =>
     ["review", "waiting", filter, accountIds] as const,
   section: (type: string, accountIds: readonly string[]) =>

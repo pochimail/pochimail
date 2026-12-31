@@ -1,6 +1,7 @@
 import { Icon } from "@pochimail/ui/components/icon";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
+import type { ReactNode } from "react";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
@@ -23,10 +24,26 @@ function useShelfTitle(kind: Kind) {
   const t = useT();
   return (shelf: string) => {
     if (shelf === "closed") return t("connections.shelf.closed");
+    if (shelf === "unread") return t("connections.shelf.unread");
     if (kind === "orders") return shelf;
     const quiet = shelf === "quiet" ? "quiet" : "recent";
     return t(`connections.shelf.${kind}.${quiet}`);
   };
+}
+
+function Matter({
+  icon,
+  children,
+}: {
+  readonly icon: "unsub" | "clip";
+  readonly children: ReactNode;
+}) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <Icon name={icon} className="size-3.5 shrink-0 text-ink-2" />
+      {children}
+    </span>
+  );
 }
 
 export function ConnectionList({
@@ -49,7 +66,7 @@ export function ConnectionList({
       <SectionTitle className="m-0">{titleOf(shelf)}</SectionTitle>
       <ul className="m-0 flex list-none flex-col divide-y border-y p-0">
         {held.map((connection) => {
-          const { domain, closed, mark, proof } = connection;
+          const { domain, closed, mark, proof, newsletters, documents } = connection;
           const name = nameOf(proof.accountId, proof.messageId) ?? (settled ? domain : "\u00a0");
           return (
             <li
@@ -78,7 +95,18 @@ export function ConnectionList({
                 </span>
               </div>
               <span className="col-start-1 row-start-2 min-w-0 text-caption font-medium @tablet:col-start-2 @tablet:row-start-1">
-                {mark !== null && t(`connections.marked.${mark}`)}
+                {newsletters > 0 ? (
+                  <Matter icon="unsub">
+                    {t("connections.row.newsletters", { count: newsletters })}
+                  </Matter>
+                ) : (
+                  documents > 0 && (
+                    <Matter icon="clip">
+                      {t("connections.row.documents", { count: documents })}
+                    </Matter>
+                  )
+                )}
+                {mark !== null && <span className="block">{t(`connections.marked.${mark}`)}</span>}
               </span>
               <time
                 dateTime={proof.receivedAt}

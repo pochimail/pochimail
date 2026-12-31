@@ -11,7 +11,11 @@ export const connectionsQuery = (
   kind: ConnectionKind,
   closed: boolean,
   accountId?: string,
-  narrowed: { readonly mark?: "change" | "close"; readonly search?: string } = {},
+  narrowed: {
+    readonly mark?: "change" | "close";
+    readonly search?: string;
+    readonly counted?: boolean;
+  } = {},
 ) =>
   infiniteQueryOptions({
     queryKey: queryKeys.connections(kind, closed, accountId, narrowed),
