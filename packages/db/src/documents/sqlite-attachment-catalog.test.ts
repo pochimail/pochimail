@@ -81,8 +81,8 @@ describe("sqlite attachment catalog", () => {
     ]);
   });
 
-  // Guards: filtering or paging that mixes dates or accounts, a lost hash on re-record, and missed duplicates.
-  it("filters, pages, and finds duplicates by hash", async () => {
+  // Guards: filtering or paging that mixes dates or accounts, a lost hash on re-record.
+  it("filters, pages, and keeps hashes", async () => {
     const { catalog } = await seeded();
     unwrap(
       await catalog.record(WS_A, ACCOUNT_1, ["msg-1", "msg-2", "msg-3"] as MessageId[], [
@@ -111,9 +111,6 @@ describe("sqlite attachment catalog", () => {
       await catalog.files(WS_A, { ...filter, documentKinds: ["invoice"] }, page),
     );
     expect(files.map((f) => f.copies)).toEqual([2, 2]);
-    expect(unwrap(await catalog.duplicates(WS_A, [ACCOUNT_1], page))).toEqual([
-      { sha256: "a".repeat(64), count: 2, sizeBytes: 200 },
-    ]);
     const facts = unwrap(await catalog.factsOf(WS_A, ACCOUNT_1, "msg-3", "1"));
     expect(facts?.mimeType).toBe("image/png");
     expect(unwrap(await catalog.factsOf(WS_A, ACCOUNT_1, "nope", "1"))).toBeNull();

@@ -55,7 +55,6 @@ describe("a sender already unsubscribed", () => {
       groups: unwrap(
         await facts.senderGroups(WS_A, ACCOUNT_1, { ...scope, sort: "name", limit: 10, offset: 0 }),
       ),
-      types: unwrap(await facts.typeSummary(WS_A, ACCOUNT_1)),
       asked: unwrap(
         await facts.askableSender(WS_A, [ACCOUNT_1], {
           except: [],
@@ -76,7 +75,6 @@ describe("a sender already unsubscribed", () => {
     const after = await read();
     expect(after.groups.map((g) => g.canUnsubscribe).sort()).toEqual([false, true]);
     expect(after.groups.map((g) => g.count)).toEqual([2, 2]);
-    expect(after.types).toMatchObject([{ emails: 4, canUnsubscribe: 1 }]);
     expect(after.asked?.senderHash).not.toBe(first?.senderHash);
   });
 });

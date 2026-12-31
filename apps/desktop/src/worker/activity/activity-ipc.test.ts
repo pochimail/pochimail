@@ -9,6 +9,7 @@ import {
   mailbox,
   makeAdapters,
   open,
+  pendingSuggestions,
   scanned,
 } from "#worker/test-support/cleanup-ipc-harness.ts";
 
@@ -17,7 +18,7 @@ describe("activity over the real IPC layer", () => {
     // Guards: the pending and final rows listed twice, wrong order, or an entry that never reads undone.
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const history = (await client.call("activity.list", { limit: 200 })).entries;
     const applied = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
@@ -59,7 +60,7 @@ describe("activity over the real IPC layer", () => {
     // Guards: an unsubscribe with an Undo button, or an address in the reply.
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const [latest] = (await client.call("activity.list", { limit: 1 })).entries;
     const refused = actionLogSchema.parse({
       schemaVersion: 1,
@@ -110,7 +111,7 @@ describe("activity over the real IPC layer", () => {
   it("a failed action offers no undo, and a failed undo keeps the action applied with its Undo", async () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const apply = () =>
       client.call("cleanup.apply", {
         accountId: ACCOUNT,
@@ -141,7 +142,7 @@ describe("activity over the real IPC layer", () => {
   it("counts no sender as left when the unsubscribe of a batch failed", async () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const request = {
       accountId: ACCOUNT,
       messageIds: pick.ids.slice(0, 1),
@@ -202,7 +203,7 @@ describe("activity over the real IPC layer", () => {
     const other = mailbox.accounts[1]?.id ?? "";
     await client.call("scan.start", { accountId: other });
     await app.idle();
-    const suggestions = await client.call("cleanup.suggestions", {});
+    const suggestions = await pendingSuggestions(adapters);
     const archiveOf = async (accountId: string) => {
       const found = suggestions.find((s) => s.kind === "archive" && s.accountId === accountId);
       if (found === undefined) throw new Error("the fixture proposes no archive here");
@@ -314,7 +315,7 @@ describe("activity over the real IPC layer", () => {
   it("lists an offline move as waiting, stops offering it, and never sends it once cancelled", async () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     spy.offline = true;
     const applied = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
@@ -340,7 +341,7 @@ describe("activity over the real IPC layer", () => {
   it("details an action by sender and undoes only the chosen sender, once", async () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const suggestions = await client.call("cleanup.suggestions", {});
+    const suggestions = await pendingSuggestions(adapters);
     const ids = [];
     for (const each of suggestions.filter((s) => s.kind === "archive").slice(0, 3))
       ids.push(...(await idsOf(adapters, each.id)));
@@ -390,7 +391,7 @@ describe("activity over the real IPC layer", () => {
   it("counts the emails a stopped undo already restored, and finishes with the rest", async () => {
     const { adapters, spy } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const { batchId } = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "trash",
@@ -419,7 +420,7 @@ describe("activity over the real IPC layer", () => {
   it("activity.started answers for the whole log and for one account", async () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "archive",

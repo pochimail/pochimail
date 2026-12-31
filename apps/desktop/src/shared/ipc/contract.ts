@@ -182,10 +182,6 @@ const mutations = {
     input: z.object({ jobId }),
     output: z.undefined(),
   },
-  "scan.cancel": {
-    input: z.object({ jobId }),
-    output: z.undefined(),
-  },
   ...syncMutations,
   ...modelsMutations,
   "settings.update": {
@@ -229,7 +225,6 @@ const subscriptions = {
         reason: z.enum(["offline", "rate-limited", "auth-expired", "model-unavailable", "unknown"]),
         resumeAt: z.number().int().nonnegative().optional(),
       }),
-      z.object({ type: z.literal("ScanCancelled"), accountId, jobId }),
       syncChangedEvent,
       z.object({ type: z.literal("DigestReady"), itemCount: z.number().int().nonnegative() }),
       z.object({ type: z.literal("Offline") }),

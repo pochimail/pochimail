@@ -15,7 +15,6 @@ import { createInMemoryAttachmentCatalog } from "./testing/in-memory-attachment-
 import { createInMemorySavedDocumentStore } from "./testing/in-memory-saved-document-store.ts";
 import { IndexAttachments } from "./use-cases/index-attachments.ts";
 import { ListDocumentFiles } from "./use-cases/list-document-files.ts";
-import { ListDuplicates } from "./use-cases/list-duplicates.ts";
 import { ResolveDestinations } from "./use-cases/resolve-destinations.ts";
 import { SaveDocuments } from "./use-cases/save-documents.ts";
 
@@ -193,18 +192,15 @@ describe("backfill and listing", () => {
   });
 });
 
-describe("cancelling and duplicates", () => {
-  // Guards: a cancelled backfill reported as success or empty, and a duplicates list that is not passed through.
-  it("stops with Cancelled and lists duplicates from the catalog", async () => {
+describe("cancelling", () => {
+  // Guards: a cancelled backfill reported as success or empty.
+  it("stops with Cancelled", async () => {
     const { source, catalog } = setup();
     source.attach(info("m1", "a.pdf"), bytes(1));
     const stop = new AbortController();
     stop.abort();
     const indexed = await new IndexAttachments({ catalog, source }).execute(ws, a1, stop.signal);
     expect(!indexed.ok && indexed.error.code).toBe("operation.cancelled");
-    expect(
-      unwrap(await new ListDuplicates({ catalog }).execute(ws, [a1], { offset: 0, limit: 5 })),
-    ).toEqual([]);
   });
 });
 

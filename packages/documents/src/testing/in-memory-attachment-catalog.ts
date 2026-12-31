@@ -218,9 +218,6 @@ export function createInMemoryAttachmentCatalog(
       for (const record of hidden) record.hiddenAt = null;
       return ok(hidden.length);
     },
-    async duplicates() {
-      return ok([]);
-    },
     async factsOf(_ws, accountId, messageId, partId) {
       const message = messages.get(messageKey(accountId, messageId));
       const record = records.get(recordKey(accountId, messageId, partId));

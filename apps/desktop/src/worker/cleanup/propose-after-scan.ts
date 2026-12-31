@@ -13,7 +13,7 @@ export function proposeAfterScan(options: {
   readonly clock: Clock;
   readonly workspaceId: WorkspaceId;
   readonly logger: Logger;
-}): ProposeSuggestions {
+}): void {
   const { bus, workspaceId, logger } = options;
   const propose = new ProposeSuggestions({ uow: options.uow, clock: options.clock });
   bus.subscribe("ScanCompleted", async (event) => {
@@ -27,5 +27,4 @@ export function proposeAfterScan(options: {
       logger.error(`suggestions not proposed (${errorName(cause)})`, { code: "storage.failed" });
     }
   });
-  return propose;
 }

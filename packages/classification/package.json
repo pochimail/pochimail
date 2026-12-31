@@ -37,7 +37,6 @@
     "./use-cases/discover-topics": "./src/use-cases/discover-topics.ts",
     "./use-cases/evaluate-signals": "./src/use-cases/evaluate-signals.ts",
     "./use-cases/evaluate-suspicious": "./src/use-cases/evaluate-suspicious.ts",
-    "./use-cases/explain": "./src/use-cases/explain.ts",
     "./use-cases/move-to-type": "./src/use-cases/move-to-type.ts",
     "./use-cases/record-correction": "./src/use-cases/record-correction.ts",
     "./use-cases/refresh-signals": "./src/use-cases/refresh-signals.ts"

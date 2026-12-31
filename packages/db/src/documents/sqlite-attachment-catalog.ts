@@ -23,7 +23,6 @@ const fileRow = z.object({
   copies: z.number(),
   saved: z.number(),
 });
-const duplicateRow = z.object({ sha256: z.string(), n: z.number(), bytes: z.number() });
 const factsRow = z.object({
   domain: z.string().nullable(),
   received_at: z.string(),
@@ -136,21 +135,6 @@ export function createSqliteAttachmentCatalog(storage: Storage): AttachmentCatal
           };
         });
       }),
-    duplicates: (ws, accountIds, { offset, limit }) =>
-      exclusive(() =>
-        all(
-          `SELECT sha256, count(*) AS n, sum(size) AS bytes FROM attachment
-           WHERE workspace_id = ? AND sha256 IS NOT NULL AND account_id IN (SELECT value FROM json_each(?))
-           GROUP BY sha256 HAVING count(*) > 1 ORDER BY bytes DESC, sha256 LIMIT ? OFFSET ?`,
-          ws,
-          JSON.stringify(accountIds),
-          limit,
-          offset,
-        ).map((r) => {
-          const row = duplicateRow.parse(r);
-          return { sha256: row.sha256, count: row.n, sizeBytes: row.bytes };
-        }),
-      ),
     hideSmallPictures: (ws, accountIds, smallBelow, at) =>
       exclusive(
         () =>
