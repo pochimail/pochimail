@@ -62,15 +62,14 @@ it("takes a known address typed under Another provider as that provider", async 
   expect(sent).toEqual([{ address: "owner@icloud.com", password: "made-up", provider: "icloud" }]);
 });
 
-// Guards: a Gmail or Outlook address under "Another provider" left with only "the server refused it".
-it("points a Gmail or Outlook address to its own sign-in", async () => {
+async function typeUnderOther(typed: string, outlook: boolean) {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.imapPreset": () => ({ provider: null }),
-      "accounts.providers": () => ({ outlook: true }),
+      "accounts.providers": () => ({ outlook }),
       "accounts.cancelConnect": () => undefined,
     },
     subscriptions: {},
@@ -90,9 +89,24 @@ it("points a Gmail or Outlook address to its own sign-in", async () => {
   );
   const user = userEvent.setup();
   const address = await screen.findByLabelText("Email address");
-  await user.type(address, "owner@gmail.com");
+  await user.type(address, typed);
+  return { user, address };
+}
+
+it("points a Gmail or Outlook address to its own sign-in", async () => {
+  const { user, address } = await typeUnderOther("owner@gmail.com", true);
   await screen.findByText("For a Gmail address, go back and choose Gmail.");
   await user.clear(address);
   await user.type(address, "owner@hotmail.co.uk");
   await screen.findByText("For an Outlook address, go back and choose Outlook.");
+});
+
+it("says an Outlook address cannot connect yet in a build without Outlook", async () => {
+  await typeUnderOther("owner@outlook.com", false);
+  await screen.findByText("I can’t connect Outlook addresses yet.");
+});
+
+it("points no other address anywhere", async () => {
+  await typeUnderOther("owner@example.com", true);
+  expect(screen.queryByRole("status")).toBeNull();
 });
