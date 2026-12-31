@@ -89,6 +89,23 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
       const other = await uow.reads.messages.get("ws-b" as WorkspaceId, makeIncoming(1).id);
       expect(other.ok).toBe(false);
     });
+    it("reads the sender and account of many messages at once, leaving out unknown ids (guards a move credited to the wrong sender)", async () => {
+      const { uow } = make();
+      const many = Array.from({ length: 450 }, (_, i) => makeIncoming(i + 1));
+      await put(uow, many);
+      const ids = [...many.map((m) => m.id), "gone" as MessageId];
+      const found = unwrap(await uow.reads.messages.listSenderKeys(WS_A, ids));
+      expect(found.map((f) => f.id).sort()).toEqual(many.map((m) => m.id).sort());
+      const one = unwrap(await uow.reads.messages.get(WS_A, makeIncoming(7).id));
+      expect(found.find((f) => f.id === one.id)).toEqual({
+        id: one.id,
+        accountId: ACCOUNT_1,
+        senderHash: one.senderHash,
+      });
+      expect(unwrap(await uow.reads.messages.listSenderKeys("ws-b" as WorkspaceId, ids))).toEqual(
+        [],
+      );
+    });
     it("ofMessage tells whether the owner sent a message and gives the sender's stats, by what ingest stored (guards a lost sender once the address is dropped)", async () => {
       const { uow } = make();
       const owner = "owner@example.com";

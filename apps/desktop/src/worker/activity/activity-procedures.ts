@@ -4,7 +4,8 @@ import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ACTIVITY_PAGE_SIZE, ROW_SENDERS } from "#shared/ipc/cleanup-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { accountOfEntry } from "#worker/common/account-of-entry.ts";
+import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import {
   type ActionEntry,
   countsOf,
@@ -15,11 +16,6 @@ import {
 import { createActivityDetail, senderPreview } from "./activity-detail.ts";
 
 const KINDS: readonly Entry["kind"][] = ["archive", "unarchive", "trash", "untrash", "unsubscribe"];
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
 
 const emailsIn = (rows: readonly ActionLog[]): number =>
   rows.reduce((sum, row) => sum + row.command.messageIds.length, 0);
@@ -110,6 +106,13 @@ function collapse(rows: readonly ActionLog[]): Omit<ActionEntry, "accountId"> | 
 
 type Uow = WorkflowUnitOfWork;
 
+// Appends in place: copying the list for each row grows with the square of a confirmation.
+const pushTo = (lists: Map<string, ActionLog[]>, key: string, row: ActionLog): void => {
+  const list = lists.get(key);
+  if (list === undefined) lists.set(key, [row]);
+  else list.push(row);
+};
+
 async function rowsByAction(uow: Uow, workspaceId: WorkspaceId): Promise<ActionLog[][]> {
   const byAction = new Map<string, ActionLog[]>();
   let next: string | undefined;
@@ -120,8 +123,7 @@ async function rowsByAction(uow: Uow, workspaceId: WorkspaceId): Promise<ActionL
         ...(next === undefined ? {} : { cursor: next }),
       }),
     );
-    for (const row of page.items)
-      byAction.set(row.actionId, [...(byAction.get(row.actionId) ?? []), row]);
+    for (const row of page.items) pushTo(byAction, row.actionId, row);
     next = page.nextCursor ?? undefined;
   } while (next !== undefined);
   return [...byAction.values()];
@@ -153,12 +155,19 @@ async function allActions(
   byAction: readonly ActionLog[][],
   accountIds: readonly string[] | undefined,
 ): Promise<ActionEntry[]> {
-  const actions: ActionEntry[] = [];
-  for (const rows of byAction) {
+  const found = byAction.flatMap((rows) => {
     const entry = collapse(rows);
-    const first = rows[0];
-    if (entry === undefined || first === undefined) continue;
-    const account = await accountOfEntry(uow, workspaceId, first);
+    const [first] = rows;
+    return entry === undefined || first === undefined ? [] : [{ entry, first }];
+  });
+  const accounts = await accountsOfEntries(
+    uow,
+    workspaceId,
+    found.map((each) => each.first),
+  );
+  const actions: ActionEntry[] = [];
+  for (const [n, { entry, first }] of found.entries()) {
+    const account = accounts[n];
     if (accountIds !== undefined && (account === undefined || !accountIds.includes(account.id)))
       continue;
     actions.push({
@@ -205,7 +214,7 @@ export function createActivityProcedures(deps: {
       const end = start + limit;
       const page = entries.slice(start, end);
       const logs = new Map<string, ActionLog[]>();
-      for (const row of rows.flat()) logs.set(keyOf(row), [...(logs.get(keyOf(row)) ?? []), row]);
+      for (const row of rows.flat()) pushTo(logs, keyOf(row), row);
       const listed = [];
       for (const entry of page) {
         const preview = await senderPreview(

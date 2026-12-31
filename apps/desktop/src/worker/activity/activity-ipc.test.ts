@@ -1,7 +1,8 @@
 import { ActionId } from "@pochimail/actions/ids";
 import { actionLogSchema } from "@pochimail/actions/model/action";
-import { unwrap } from "@pochimail/kernel/result";
-import { describe, expect, it } from "vitest";
+import { StorageError } from "@pochimail/kernel/errors";
+import { err, unwrap } from "@pochimail/kernel/result";
+import { describe, expect, it, vi } from "vitest";
 import {
   ACCOUNT,
   archiveSuggestion,
@@ -433,6 +434,46 @@ describe("activity over the real IPC layer", () => {
     });
     expect(await client.call("activity.started", { accountIds: ["no-such-account"] })).toEqual({
       started: false,
+    });
+    close();
+  });
+
+  // Guards: the list reading the mail of every action one message at a time, which froze it on a long history.
+  it("lists and details actions without reading messages one by one", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters);
+    const { batchId } = await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    const single = vi.spyOn(adapters.uow.reads.messages, "get");
+    const listed = await client.call("activity.list", {});
+    const detail = await client.call("activity.detail", { batchId });
+    expect(listed.entries[0]?.senders.total).toBeGreaterThan(0);
+    expect(detail.senders.length).toBe(listed.entries[0]?.senders.total);
+    expect(single).not.toHaveBeenCalled();
+    close();
+  });
+
+  // Guards: a failed sender read showing as a list with senders silently missing.
+  it("rejects the list when senders cannot be read", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters);
+    await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    vi.spyOn(adapters.uow.reads.messages, "listSenderKeys").mockResolvedValue(
+      err(new StorageError()),
+    );
+    await expect(client.call("activity.list", {})).rejects.toMatchObject({
+      code: "HANDLER_FAILED",
     });
     close();
   });
