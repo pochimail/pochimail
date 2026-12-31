@@ -28,7 +28,6 @@ interface Stored {
   folder: string;
   opened: boolean;
   senderName: string;
-  body: string;
   seq: number;
   categories: readonly string[];
   files: FakeGraphAttachment[];
@@ -87,7 +86,6 @@ export function createFakeGraphServer(
     subject: s.message.subject,
     from: recipient(s.message.from, s.senderName),
     toRecipients: s.message.to.map((a) => recipient(a)),
-    body: { contentType: "text", content: s.body },
     categories: s.categories,
     internetMessageHeaders: s.message.hasListUnsubscribe
       ? [
@@ -220,7 +218,6 @@ export function createFakeGraphServer(
         folder: folder.startsWith("id-") ? folder : `id-${folder}`,
         opened: message.opened,
         senderName: "",
-        body: "",
         seq: ++seq,
         categories: [],
         files: [],
@@ -264,9 +261,6 @@ export function createFakeGraphServer(
     },
     setSenderName(id: string, name: string) {
       stored(id).senderName = name;
-    },
-    setBody(id: string, body: string) {
-      stored(id).body = body;
     },
     expireSyncState(shape: ExpiredShape = "gone") {
       expired = { before: ++seq, shape };

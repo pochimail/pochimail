@@ -1,25 +1,12 @@
-import type { Command } from "@pochimail/actions/model/action";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { describe, expectTypeOf, it } from "vitest";
 import type { Transaction, UnitOfWork } from "./uow-types.ts";
 
 // Compile-time tests: `pnpm typecheck` fails if any @ts-expect-error stops being an error.
 
-async function archiveInChunks(provider: MailProvider, commands: readonly Command[]) {
-  const size = provider.capabilities.batchModify?.maxCommands ?? 1;
-  const chunks: Command[][] = [];
-  for (let i = 0; i < commands.length; i += size) chunks.push(commands.slice(i, i + size));
-  const flavour =
-    provider.capabilities.archive === "move-to-archive-folder" ? "folder move" : "label removal";
-  return { chunks, flavour };
-}
-
 describe("port type tests", () => {
-  it("a use case compiles against MailProvider capabilities with no provider kind (guards name-based branching)", () => {
-    expectTypeOf(archiveInChunks).parameter(0).toEqualTypeOf<MailProvider>();
-    // @ts-expect-error capabilities carry no provider name to branch on
-    expectTypeOf<MailProvider["capabilities"]>().toHaveProperty("kind");
-    // @ts-expect-error neither does the provider itself
+  it("a use case cannot ask which provider it has (guards name-based branching)", () => {
+    // @ts-expect-error the provider carries no name to branch on
     expectTypeOf<MailProvider>().toHaveProperty("kind");
   });
 

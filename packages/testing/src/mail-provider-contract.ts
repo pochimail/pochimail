@@ -69,7 +69,6 @@ const mailProviderChecks: readonly Check<MailProviderHarness>[] = [
       const results = [
         await provider.sync(null, c.signal),
         await provider.applyCommands([{ kind: "archive", messageIds: [id(1)] }], c.signal),
-        await provider.fetchBody(id(1), c.signal),
       ];
       for (const r of results) {
         expect(r.ok).toBe(false);

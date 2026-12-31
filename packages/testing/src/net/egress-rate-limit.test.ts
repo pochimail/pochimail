@@ -114,7 +114,6 @@ it("RunIncrementalSync pauses the account at Retry-After and resumes once the pr
   });
   const provider: MailProvider = {
     ...fake,
-    capabilities: fake.capabilities,
     async sync(cursor, signal) {
       const response = await client.request({
         url: "https://gmail.googleapis.com/gmail/v1/users/me/history",

@@ -97,7 +97,6 @@ runSyncContract(async () => {
     classifier,
     makeClassifierUnavailable: () => classifier.faults.failWith(new AiUnavailable(), { times: 1 }),
     deliver,
-    setBody: () => undefined,
     failNextSync: (error) => {
       if (error instanceof RateLimited || error instanceof AuthExpired) failure = error;
       else server.failNext("EXAMINE", "drop");

@@ -4,7 +4,6 @@ import {
   accountSecretKey,
   type ConnectAccount,
 } from "@pochimail/accounts/use-cases/connect-account";
-import type { MailProviderCapabilities } from "@pochimail/actions/ports/mail-commands";
 import { presetFor, providerAt, resolvePreset } from "@pochimail/imap/presets";
 import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
 import type { CancelSignal } from "@pochimail/kernel/common";
@@ -31,15 +30,6 @@ const secretSchema = z.object({
   user: z.string().min(1).optional(),
 });
 type ImapSecret = z.infer<typeof secretSchema>;
-
-const CAPABILITIES: MailProviderCapabilities = {
-  organization: "folders",
-  archive: "move-to-archive-folder",
-  batchModify: null,
-  deltaSync: true,
-  pushWakeups: false,
-  unsubscribeSend: true,
-};
 
 const readSecret = (stored: string): ImapSecret | undefined => {
   try {
@@ -170,7 +160,6 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       return { provider, server: provider === null ? { host, port } : null };
     },
     providerFor: (account: Account): ImapProvider => ({
-      capabilities: CAPABILITIES,
       sync: async (cursor, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.sync(cursor, signal) : opened;
@@ -183,10 +172,6 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.flaggedIds(page, signal) : opened;
       },
-      fetchBody: async (id, signal) => {
-        const opened = await open(account, signal);
-        return opened.ok ? opened.value.fetchBody(id, signal) : opened;
-      },
       fetchDisplayFields: async (ids, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.fetchDisplayFields(ids, signal) : opened;
@@ -194,10 +179,6 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       applyCommands: async (commands, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.applyCommands(commands, signal) : opened;
-      },
-      watch: async (onChange, signal) => {
-        const opened = await open(account, signal);
-        return opened.ok ? opened.value.watch(onChange, signal) : opened;
       },
       listAttachments: async (messageIds, signal) => {
         const opened = await open(account, signal);

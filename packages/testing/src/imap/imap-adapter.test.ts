@@ -190,34 +190,6 @@ describe("IMAP failures", () => {
   });
 });
 
-describe("IMAP capabilities and bodies", () => {
-  it("organizes with folders when the server takes no keywords", async () => {
-    // Guards: offering labels on a server that cannot store them.
-    const keywords = await connectImap((await createImapHarness()).deps);
-    const plain = await connectImap((await createImapHarness({ keywords: false })).deps);
-    expect([keywords.capabilities.organization, plain.capabilities.organization]).toEqual([
-      "labels",
-      "folders",
-    ]);
-  });
-
-  it("reads a body by id, as text, and says when the message is gone", async () => {
-    // Guards: the hashed id not leading back to its message, or raw HTML handed on.
-    const { server, deps } = await createImapHarness();
-    server.add(makeIncomingMessage(1), { text: "plain words", html: "<p>other</p>" });
-    server.add(makeIncomingMessage(2), { html: "<p>only html</p>" });
-    const provider = await connectImap(deps);
-    const [second, first] = (await walk(provider)).messages;
-    if (!first || !second) throw new Error("expected two messages");
-    expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
-    expect(unwrap(await provider.fetchBody(second.id, live()))).toBe("only html");
-    server.renumber();
-    expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
-    const gone = await provider.fetchBody("imap_gone" as never, live());
-    expect(gone.ok).toBe(false);
-  });
-});
-
 const TEXT = `("TEXT" "PLAIN" ("CHARSET" "utf-8") NIL NIL "7BIT" 5 1)`;
 const FILE = `("APPLICATION" "PDF" ("NAME" "a.pdf") NIL NIL "BASE64" 9 NIL ("ATTACHMENT" ("FILENAME" "a.pdf")))`;
 

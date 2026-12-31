@@ -80,7 +80,6 @@ runSyncContract(() => {
         owners.set(m.id, { workspaceId: m.workspaceId, accountId: m.accountId });
       deliver(...messages);
     },
-    setBody: (id, body) => server.setBody(id, body),
     failNextSync: (error: ProviderError) => {
       if (error instanceof RateLimited) {
         server.failNext(429, { retryAfter: String((error.retryAfterMs ?? 1000) / 1000) });

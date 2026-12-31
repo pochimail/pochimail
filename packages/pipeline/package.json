@@ -17,7 +17,6 @@
     "./pipeline-types": "./src/pipeline-types.ts",
     "./power-limiter": "./src/power-limiter.ts",
     "./power-monitor": "./src/power-monitor.ts",
-    "./reconnecting-listener": "./src/reconnecting-listener.ts",
     "./retry": "./src/retry.ts",
     "./scheduler": "./src/scheduler.ts",
     "./timer-scheduler": "./src/timer-scheduler.ts",

@@ -1,7 +1,7 @@
 import { accountRepositoryContract } from "@pochimail/accounts/testing/account-repository-contract";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { describeActionUseCases } from "@pochimail/actions/testing/action-contract";
-import { BASE_CAPABILITIES, createActionHarness } from "@pochimail/actions/testing/action-harness";
+import { createActionHarness } from "@pochimail/actions/testing/action-harness";
 import { AiUnavailable } from "@pochimail/classification/errors";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { derivedContract } from "@pochimail/classification/testing/derived-contract";
@@ -79,9 +79,7 @@ connectionMarkContract(() => {
 connectionMarkContract(() => sqliteMarks(harness()));
 
 accountRepositoryContract(uowHarness);
-describeActionUseCases("sqlite", () =>
-  createActionHarness({ ...BASE_CAPABILITIES, batchModify: null }, harness().uow),
-);
+describeActionUseCases("sqlite", () => createActionHarness(harness().uow));
 mailboxRepositoryContract(uowHarness);
 repositoriesContract(uowHarness);
 unclassifiedContract(uowHarness);
@@ -136,7 +134,6 @@ runSyncContract(() => {
     classifier,
     makeClassifierUnavailable: () => classifier.faults.failWith(new AiUnavailable(), { times: 1 }),
     deliver: provider.deliver,
-    setBody: provider.setBody,
     failNextSync: (error: ProviderError) => provider.faults.failWith(error, { times: 1 }),
     snapshot: h.snapshot,
     committedOutbox: h.committedOutbox,

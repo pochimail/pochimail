@@ -4,7 +4,6 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { downloadPart } from "./body.ts";
 import { byUid, keptFolders, locate } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
 import { filesOf } from "./structure.ts";
@@ -49,4 +48,17 @@ export async function downloadAttachment(
     return bytes ? ok(new Uint8Array(bytes)) : err(new ProviderFailed("Attachment has no content"));
   }
   return err(new ProviderFailed("Attachment no longer exists"));
+}
+
+/** One part of a message in the open folder, its transfer encoding undone. */
+async function downloadPart(
+  connection: ImapConnection,
+  uid: number,
+  part: string,
+): Promise<Buffer | undefined> {
+  const { content } = await connection.download(String(uid), part, { uid: true });
+  if (!content) return undefined;
+  const chunks: Buffer[] = [];
+  for await (const chunk of content) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
 }

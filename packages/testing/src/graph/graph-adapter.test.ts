@@ -163,15 +163,11 @@ describe("Graph adapter", () => {
       makeIncomingMessage(3, { from: "sam@outlook.com" }),
     );
     h.server.setSenderName("msg-1", "Pat Example");
-    h.server.setBody("msg-1", "Hello, invented body");
     expect(unwrap(await h.provider.fetchDisplayFields([1, 2, 3, 9].map(id), live()))).toEqual([
       { id: id(1), sender: "Pat Example", domain: "example.org", accountMail: false },
       { id: id(2), sender: "mail.shop.example", domain: "shop.example", accountMail: false },
       { id: id(3), sender: "sam@outlook.com", domain: "outlook.com", accountMail: false },
     ]);
-    expect(unwrap(await h.provider.fetchBody(id(1), live()))).toBe("Hello, invented body");
-    const gone = await h.provider.fetchBody(id(9), live());
-    expect(!gone.ok && gone.error).toBeInstanceOf(ProviderFailed);
   });
 
   // Guards: the account flag read from the display name instead of the address.

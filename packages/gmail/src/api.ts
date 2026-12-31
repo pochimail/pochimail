@@ -56,20 +56,6 @@ export const labelsSchema = z.object({
 });
 export const createdLabelSchema = z.object({ id: z.string(), name: z.string() });
 
-const partSchema: z.ZodType<GmailPart> = z.lazy(() =>
-  z.object({
-    mimeType: z.string().default(""),
-    body: z.object({ data: z.string().optional() }).default({}),
-    parts: z.array(partSchema).default([]),
-  }),
-);
-export interface GmailPart {
-  mimeType: string;
-  body: { data?: string | undefined };
-  parts: GmailPart[];
-}
-export const fullMessageSchema = z.object({ payload: partSchema });
-
 export const displaySchema = z.object({
   id: z.string(),
   payload: z.object({ headers: z.array(headerSchema).default([]) }).default({ headers: [] }),

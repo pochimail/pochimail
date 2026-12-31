@@ -76,8 +76,6 @@ export const attachmentListSchema = z.object({
 
 export const attachmentContentSchema = z.object({ contentBytes: z.string() });
 
-export const bodySchema = z.object({ body: z.object({ content: z.string() }) });
-
 export const errorSchema = z.object({ error: z.object({ code: z.string() }) });
 
 export const batchSchema = z.object({

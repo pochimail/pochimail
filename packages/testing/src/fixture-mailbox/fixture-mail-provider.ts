@@ -1,16 +1,6 @@
 import { type Command, inverseOf } from "@pochimail/actions/model/action";
-import type {
-  AppliedCommand,
-  MailProviderCapabilities,
-  MailProviderError,
-} from "@pochimail/actions/ports/mail-commands";
-import {
-  Cancelled,
-  Conflict,
-  Offline,
-  type ProviderError,
-  RateLimited,
-} from "@pochimail/kernel/errors";
+import type { AppliedCommand, MailProviderError } from "@pochimail/actions/ports/mail-commands";
+import { Cancelled, Offline, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
@@ -41,21 +31,10 @@ export interface FixtureMailProviderOptions {
   readonly accountId: string;
   readonly workspaceId: string;
   readonly pageSize?: number;
-  readonly capabilities?: Partial<MailProviderCapabilities>;
 }
-
-const CAPABILITIES: MailProviderCapabilities = {
-  organization: "labels",
-  archive: "remove-inbox-label",
-  batchModify: { maxCommands: 50 },
-  deltaSync: true,
-  pushWakeups: false,
-  unsubscribeSend: true,
-};
 
 interface Entry {
   message: IncomingMessage;
-  body: string;
   state: { archived: boolean; labels: Set<string>; handled: boolean; unsubscribed: boolean };
   rev: number;
 }
@@ -72,7 +51,7 @@ export function createFixtureMailProvider(
   let rev = 0;
   let epoch = 0;
 
-  const add = (message: IncomingMessage, body: string) => {
+  const add = (message: IncomingMessage) => {
     const existing = records.get(message.id);
     if (existing) {
       existing.message = structuredClone(message);
@@ -81,7 +60,6 @@ export function createFixtureMailProvider(
     }
     const record: Entry = {
       message: structuredClone(message),
-      body,
       state: { archived: false, labels: new Set(), handled: false, unsubscribed: false },
       rev: ++rev,
     };
@@ -90,7 +68,7 @@ export function createFixtureMailProvider(
   };
 
   if (options.mbox !== undefined)
-    for (const { message, body } of readMailbox(options.mbox, options)) add(message, body);
+    for (const { message } of readMailbox(options.mbox, options)) add(message);
   order = [...order].sort((a, b) => a.message.receivedAt.localeCompare(b.message.receivedAt));
 
   const gate = (signal: { aborted: boolean }) => (signal.aborted ? new Cancelled() : faults.take());
@@ -106,10 +84,9 @@ export function createFixtureMailProvider(
   };
 
   return {
-    capabilities: { ...CAPABILITIES, ...options.capabilities },
     faults,
     deliver: (...messages) => {
-      for (const message of messages) add(message, message.snippet);
+      for (const message of messages) add(message);
       order = [...order].sort((a, b) => a.message.receivedAt.localeCompare(b.message.receivedAt));
     },
     stateOf: (id) => {
@@ -181,13 +158,6 @@ export function createFixtureMailProvider(
         return { command, inverse: inverseOf(command) };
       });
       return ok(applied);
-    },
-
-    async fetchBody(messageId, signal) {
-      const failure = gate(signal);
-      if (failure) return err(failure as MailProviderError);
-      const record = records.get(messageId);
-      return record ? ok(record.body) : err(new Conflict("Message no longer exists"));
     },
   };
 }

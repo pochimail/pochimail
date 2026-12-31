@@ -4,21 +4,6 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { type Command, inverseOf } from "../model/action.ts";
 
-const ORGANIZATION_MODELS = ["labels", "folders"] as const;
-type OrganizationModel = (typeof ORGANIZATION_MODELS)[number];
-
-const ARCHIVE_SEMANTICS = ["remove-inbox-label", "move-to-archive-folder"] as const;
-type ArchiveSemantics = (typeof ARCHIVE_SEMANTICS)[number];
-
-export interface MailProviderCapabilities {
-  readonly organization: OrganizationModel;
-  readonly archive: ArchiveSemantics;
-  readonly batchModify: { readonly maxCommands: number } | null;
-  readonly deltaSync: boolean;
-  readonly pushWakeups: boolean;
-  readonly unsubscribeSend: boolean;
-}
-
 export interface AppliedCommand {
   readonly command: Command;
   readonly inverse: Command | null;
@@ -27,7 +12,6 @@ export interface AppliedCommand {
 export type MailProviderError = ProviderError | Cancelled;
 
 export interface MailCommands {
-  readonly capabilities: MailProviderCapabilities;
   applyCommands(
     commands: readonly Command[],
     signal: CancelSignal,
