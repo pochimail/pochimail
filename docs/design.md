@@ -6,9 +6,9 @@ Tokens live in `packages/ui/src/styles/` (source: `tokens.json`). Reference scre
 Calm, sober, editorial: screens read like a typeset document. Type, rules and space structure the page. Warmth lives only in Pochi and masthead scenes; data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
 - Thickness means pressable, flat means not; dashed means waiting on you; never a blank area, empty says what comes next ([ADR 0024](adr/0024-v5-identity.md)).
 - Ledgers (rows, dotted leaders, tabular numbers), never stat tiles. Containers only where content needs one (list blocks).
-- **Catch what matters**: people waiting on you, deadlines, things to remember. Old conversations never count.
+- **Catch what matters**: people waiting on you, recent unopened notices. Old conversations never count.
 - **Clean up**: a few moves, biggest first ([ADR 0023](adr/0023-cleanup-one-page-by-action.md)). Space freed by deleting is shown apart from email you can archive ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)).
-- Every type and topic is listed, muted when empty ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
+- Every type is listed, muted when empty ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
 
 ## Tokens
 - Use the tokens as-is; never hard-code a color. WCAG 2.2 AA in both themes, each pair gated in `contrast.test.ts`: text 4.5:1 (large 3:1); borders, lines, chart marks, the pick and the focus ring 3:1 against what they touch.
