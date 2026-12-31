@@ -1,10 +1,3 @@
-import { createLogger } from "@pochimail/logger/logger";
+import { createProcessLogger } from "#shared/process-logger.ts";
 
-export const log = createLogger({
-  sink: {
-    write: (record) =>
-      console.warn(
-        JSON.stringify({ level: record.level, message: record.message, ...record.fields }),
-      ),
-  },
-});
+export const log = createProcessLogger();

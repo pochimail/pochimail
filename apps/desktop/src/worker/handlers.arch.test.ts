@@ -14,6 +14,7 @@ describe("worker architecture", () => {
         path.startsWith("@pochimail/classification/use-cases/") ||
         path.startsWith("@pochimail/cleanup/use-cases/") ||
         path === "./common/manage-settings.ts" ||
+        path === "./common/unwrap-or-throw.ts" ||
         path === "@pochimail/accounts/model/account" ||
         path.startsWith("@pochimail/accounts/use-cases/") ||
         path === "@pochimail/workflows/events" ||

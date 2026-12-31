@@ -10,15 +10,11 @@ import {
 } from "#shared/ipc/review-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import type { ReviewProcedureDeps } from "./review-deps.ts";
 import { createReviewIndexProcedure } from "./review-index-procedure.ts";
 
 export type { DisplayReader, ReviewProcedureDeps } from "./review-deps.ts";
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
 
 const splitCursor = (cursor: string | undefined): { index: number; inner: string | undefined } => {
   if (cursor === undefined) return { index: 0, inner: undefined };

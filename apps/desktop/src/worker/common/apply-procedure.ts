@@ -14,6 +14,7 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import { unwrapOrThrow } from "./unwrap-or-throw.ts";
 
 export interface ApplyProcedureDeps {
   readonly workspaceId: WorkspaceId;
@@ -27,11 +28,6 @@ export interface ApplyProcedureDeps {
 type ApplyInput = Omit<InputOf<"cleanup.apply">, "confirmed"> & { readonly confirmed: boolean };
 
 export const PROTECTED_CATEGORIES: readonly EmailType[] = ["personal"];
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
 
 async function idempotencyKey(
   deps: ApplyProcedureDeps,
