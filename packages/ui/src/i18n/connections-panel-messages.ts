@@ -4,10 +4,6 @@ export const connectionsPanelMessages = {
       text: "{count, plural, one {# newsletter, not opened} other {# newsletters, none opened}}",
       params: ["count"],
     },
-    "connections.newsletters.stillOn": {
-      text: "Not unsubscribed from: {names}.",
-      params: ["names"],
-    },
     "connections.open": { text: "Open in Gmail", params: [] },
     "connections.fact.status": { text: "Status", params: [] },
     "connections.history.title": { text: "Account emails", params: [] },
@@ -30,7 +26,6 @@ export const connectionsPanelMessages = {
       text: "{count, plural, one {# lettre d’information, jamais ouverte} other {# lettres d’information, aucune ouverte}}",
       params: ["count"],
     },
-    "connections.newsletters.stillOn": { text: "Pas désabonné de : {names}.", params: ["names"] },
     "connections.open": { text: "Ouvrir dans Gmail", params: [] },
     "connections.fact.status": { text: "Statut", params: [] },
     "connections.history.title": { text: "E-mails de compte", params: [] },
@@ -52,10 +47,6 @@ export const connectionsPanelMessages = {
     "connections.newsletters.lead": {
       text: "メルマガ{count, number}件、すべて未開封",
       params: ["count"],
-    },
-    "connections.newsletters.stillOn": {
-      text: "配信停止できませんでした: {names}",
-      params: ["names"],
     },
     "connections.open": { text: "Gmailで開く", params: [] },
     "connections.fact.status": { text: "ステータス", params: [] },

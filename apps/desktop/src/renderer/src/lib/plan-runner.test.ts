@@ -116,7 +116,10 @@ describe("planRunner", () => {
     });
     await runner.bulk("a1", "unsubscribe", ["out"]);
     expect(of("review.senders").map((input) => input.cursor)).toEqual([undefined, "next"]);
-    expect(of("cleanup.apply")).toMatchObject([{ kind: "unsubscribe", messageIds: ["r1", "r5"] }]);
+    expect(of("cleanup.apply")).toMatchObject([
+      { kind: "unsubscribe", messageIds: ["r1"] },
+      { kind: "unsubscribe", messageIds: ["r5"] },
+    ]);
     expect(runner.tally).toMatchObject({ unsubscribed: 2, moved: 0, batchIds: [] });
     expect(moved).toEqual([]);
   });

@@ -20,6 +20,6 @@ describe("planRunner unsubscribe", () => {
     });
     const runner = planRunner({ call } as unknown as RpcClient, "newsletter", () => {});
     await runner.single(row, "unsubscribe");
-    expect(runner.tally).toMatchObject({ unsubscribed: 0, notUnsubscribed: 1, left: 0 });
+    expect(runner.tally).toMatchObject({ unsubscribed: 0, notUnsubscribed: [row], left: 0 });
   });
 });

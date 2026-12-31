@@ -2,7 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DoneSentence } from "#renderer/lib/done-sentence.tsx";
+import { DoneSentence, useNotUnsubscribed } from "#renderer/lib/done-sentence.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import {
   type PlanOutcome,
@@ -17,7 +17,6 @@ import {
   useMoving,
 } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
-import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useUndoBatches } from "#renderer/lib/use-undo-batches.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { takeFocus } from "./link-row.tsx";
@@ -100,8 +99,7 @@ export function CompanyNewsletters({
 }) {
   const t = useT();
   const { offer, outcome, running, busy } = state;
-  const stillOn = outcome?.stillOn ?? [];
-  const { nameOf } = useSenderNames(stillOn);
+  const stillOn = useNotUnsubscribed(outcome?.stillOn ?? []);
   if (running) {
     return (
       <p role="status" className="m-0 text-body">
@@ -110,25 +108,19 @@ export function CompanyNewsletters({
     );
   }
   if (outcome !== undefined) {
-    const names = [
-      ...new Set(stillOn.map((row) => nameOf(row.accountId, row.messageId) ?? row.domain ?? "")),
-    ];
     return (
       <section aria-live="polite" className="flex flex-col gap-1 text-body">
         {outcome.moved + outcome.unsubscribed + outcome.waiting > 0 && (
           <p className="m-0">
             <DoneSentence
-              outcome={outcome}
+              // Named below, with the senders a failed run never reached.
+              outcome={{ ...outcome, notUnsubscribed: [] }}
               undo={state.undone}
               onUndo={() => state.undo(outcome.batchIds)}
             />
           </p>
         )}
-        {names.length > 0 && (
-          <p className="m-0 font-medium">
-            {t("connections.newsletters.stillOn", { names: names.join(t("list.separator")) })}
-          </p>
-        )}
+        {stillOn !== "" && <p className="m-0 font-medium">{stillOn}</p>}
       </section>
     );
   }
