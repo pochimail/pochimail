@@ -19,8 +19,9 @@ import { flaggedPage } from "./flagged.ts";
 import { UidHints } from "./hints.ts";
 import { Listings } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
+import { bySubject, searchPage } from "./search.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
-import { type ImapSyncOptions, searchPage, syncPage } from "./sync.ts";
+import { type ImapSyncOptions, syncPage } from "./sync.ts";
 
 export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly sync?: ImapSyncOptions;
@@ -64,7 +65,7 @@ export async function createImapProvider(
       ),
     searchSubjects: (terms, page, signal) =>
       withConnection(deps, signal, (connection) =>
-        searchPage(connection, terms, page, deps, deps.sync ?? {}),
+        searchPage(connection, bySubject(terms), page, deps, deps.sync ?? {}),
       ),
     flaggedIds: (page, signal) =>
       withConnection(deps, signal, (connection) =>

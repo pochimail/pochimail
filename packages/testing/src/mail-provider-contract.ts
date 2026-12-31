@@ -175,6 +175,30 @@ export function mailChangesContract(
   registerContract("MailProvider changes contract", changeChecks, make);
 }
 
+export interface MailScopeHarness extends MailProviderHarness {
+  /** Files a delivered message, before anything is read. */
+  file(id: MessageId, place: "archive" | "own" | "trash" | "junk"): void;
+}
+
+const scopeChecks: readonly Check<MailScopeHarness>[] = [
+  check(
+    "every folder but Trash and Junk is read (guards filed mail that is never found)",
+    async ({ provider, deliver, file }) => {
+      await deliver(...[1, 2, 3, 4, 5].map((n) => makeIncomingMessage(n)));
+      file(id(2), "archive");
+      file(id(3), "own");
+      file(id(4), "trash");
+      file(id(5), "junk");
+      const { messages } = await syncAll(provider, null);
+      expect(messages.map((m) => m.id).sort()).toEqual([1, 2, 3].map(id));
+    },
+  ),
+];
+
+export function mailScopeContract(make: () => MailScopeHarness | Promise<MailScopeHarness>): void {
+  registerContract("MailProvider scope contract", scopeChecks, make);
+}
+
 /** Delivers one email to a mailbox of its own for this account, and returns what a first sync reads. */
 export type DeliverToAccount = (
   accountId: AccountId,

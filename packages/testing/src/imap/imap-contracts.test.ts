@@ -14,6 +14,7 @@ import {
   mailAccountsContract,
   mailChangesContract,
   mailProviderContract,
+  mailScopeContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -64,6 +65,14 @@ mailUndoContract(async () => {
       .filter((path) => harness.server.folder(path)?.some((held) => held.id === id))
       .join();
   return { ...harness, placeOf };
+});
+
+// Guards: the IMAP adapter leaving a folder unread, or reading a binned one.
+mailScopeContract(async () => {
+  const folders = { Archive: "\\Archive", Projects: undefined, Trash: "\\Trash", Junk: "\\Junk" };
+  const harness = await makeProvider({ folders });
+  const names = { archive: "Archive", own: "Projects", trash: "Trash", junk: "Junk" };
+  return { ...harness, file: (id, place) => harness.server.file(id, names[place]) };
 });
 
 // Guards: the IMAP adapter giving two accounts the same stored message.
