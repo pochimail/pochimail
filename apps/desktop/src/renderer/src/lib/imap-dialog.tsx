@@ -137,7 +137,7 @@ export function ImapSignIn({
   const known = useKnownChoice(choice, address === undefined ? typed : "");
   const title =
     known === "other"
-      ? t("connect.imap.title.other")
+      ? t("connect.imap.title", { provider: "IMAP" })
       : t("connect.imap.title", { provider: imapName(known) });
   const guide = known !== "other" && (
     <>

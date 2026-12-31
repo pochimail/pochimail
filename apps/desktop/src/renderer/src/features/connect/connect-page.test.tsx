@@ -144,26 +144,26 @@ describe("Connect screen", () => {
   });
 
   // Guards: a list that the keyboard cannot reach or leave, that offers a provider the build cannot sign in to, or loses its marks.
-  it("opens one list of supported providers by keyboard, Gmail first, and Escape closes it", async () => {
-    const h = harness([], 0, false, false, false, ["/connect"], false, true);
-    const arrow = await screen.findByRole("button", { name: "Choose provider" });
-    arrow.focus();
-    await userEvent.keyboard("{Enter}");
-    const items = await screen.findAllByRole("menuitem");
-    expect(
-      items.map((item) => [item.textContent, item.querySelector("img, svg") !== null]),
-    ).toEqual([
-      ["Gmail", true],
-      ["Outlook", true],
-      ["Yahoo", true],
-      ["iCloud", true],
-      ["IMAP", true],
-    ]);
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    expect(document.activeElement).toBe(arrow);
-    expect(h.connects()).toBe(0);
-  });
+  it.each([
+    ["with", true, ["Gmail", "Outlook", "Yahoo", "iCloud", "IMAP"]],
+    ["without", false, ["Gmail", "Yahoo", "iCloud", "IMAP"]],
+  ])(
+    "%s a Microsoft client id, opens the list by keyboard, and Escape closes it",
+    async (_, outlook, names) => {
+      const h = harness([], 0, false, false, false, ["/connect"], false, outlook);
+      const arrow = await screen.findByRole("button", { name: "Choose provider" });
+      arrow.focus();
+      await userEvent.keyboard("{Enter}");
+      const items = await screen.findAllByRole("menuitem");
+      expect(
+        items.map((item) => [item.textContent, item.querySelector("img, svg") !== null]),
+      ).toEqual(names.map((name) => [name, true]));
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      expect(document.activeElement).toBe(arrow);
+      expect(h.connects()).toBe(0);
+    },
+  );
 
   // Guards: a build set up for Outlook that drops the one button, signs in or retries with the wrong provider,
   // or blames Google for a Microsoft failure.
