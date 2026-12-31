@@ -125,6 +125,10 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
+  "accounts.openPasswordPage": {
+    input: z.object({ provider: z.enum(["icloud", "yahoo"]) }),
+    output: z.undefined(),
+  },
   "accounts.connectImap": {
     input: z.object({
       address: z.email().max(320),

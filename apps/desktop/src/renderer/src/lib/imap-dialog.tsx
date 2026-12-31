@@ -1,11 +1,17 @@
 import { Button } from "@pochimail/ui/components/button";
 import { DialogClose, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
+import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import type { ReactNode } from "react";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
+import { z } from "zod";
 import { type ImapChoice, ImapForm } from "#renderer/lib/imap-form.tsx";
+import { logFailure } from "#renderer/lib/log-failure.ts";
+import { imapPresetQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
+import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 type NamedProvider = Exclude<ImapChoice, "other">;
@@ -49,6 +55,44 @@ export function AccountDialogHead({
   );
 }
 
+/** The choice made, or for "Another provider" the one the typed address belongs to. */
+function useKnownChoice(choice: ImapChoice, address: string): ImapChoice {
+  const complete = choice === "other" && z.email().max(320).safeParse(address).success;
+  const preset = useQuery({
+    ...imapPresetQuery(useWorkerClient(), address),
+    enabled: complete,
+    // Keeps the fields still while the next keystroke is looked up.
+    placeholderData: keepPreviousData,
+  });
+  return complete ? (preset.data?.provider ?? "other") : choice;
+}
+
+function PasswordPageButton({ provider }: { readonly provider: "icloud" | "yahoo" }) {
+  const t = useT();
+  const client = useWorkerClient();
+  const open = useMutation({
+    mutationFn: () => client.call("accounts.openPasswordPage", { provider }),
+    onError: (error) => {
+      logFailure("accounts.openPasswordPage", error);
+      toast.error(t("connect.imap.openFailed"));
+    },
+  });
+  const page = MAIL_SERVICES[provider].passwordPage;
+  if (page === undefined) return null;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="self-start"
+      disabled={open.isPending}
+      onClick={() => open.mutate()}
+    >
+      {t("connect.imap.openPage", { site: new URL(page).hostname })}
+      <Icon name="ext" className="size-4" />
+    </Button>
+  );
+}
+
 /** What a dialog holds to sign in to one provider: where to get the password, then the form. */
 export function ImapSignIn({
   choice,
@@ -62,21 +106,35 @@ export function ImapSignIn({
   readonly onConnected: (connected: Connected) => Promise<void>;
 }) {
   const t = useT();
+  const [typed, setTyped] = useState(address ?? "");
+  const known = useKnownChoice(choice, typed);
   const title =
-    choice === "other"
+    known === "other"
       ? t("connect.imap.title.other")
-      : t("connect.imap.title", { provider: imapName(choice) });
+      : t("connect.imap.title", { provider: imapName(known) });
+  const guide = known !== "other" && (
+    <>
+      <ol className="m-0 flex list-decimal flex-col gap-1 rounded-xl bg-muted py-3 pr-4 pl-9 text-ui">
+        {STEPS[known].map((step) => (
+          <li key={step}>{t(step)}</li>
+        ))}
+      </ol>
+      {(known === "icloud" || known === "yahoo") && <PasswordPageButton provider={known} />}
+    </>
+  );
   return (
     <>
       <AccountDialogHead title={title} />
-      {choice !== "other" && (
-        <ol className="m-0 flex list-decimal flex-col gap-1 rounded-xl bg-muted py-3 pr-4 pl-9 text-ui">
-          {STEPS[choice].map((step) => (
-            <li key={step}>{t(step)}</li>
-          ))}
-        </ol>
-      )}
-      <ImapForm choice={choice} address={address} onBack={onBack} onConnected={onConnected} />
+      {choice !== "other" && guide}
+      <ImapForm
+        choice={known}
+        address={address}
+        onAddressChange={setTyped}
+        onBack={onBack}
+        onConnected={onConnected}
+      >
+        {choice === "other" && guide}
+      </ImapForm>
     </>
   );
 }

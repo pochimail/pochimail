@@ -86,6 +86,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Serveur :** l’application se connecte depuis votre ordinateur directement au serveur IMAP de votre fournisseur, par une connexion chiffrée (TLS), et n’envoie le mot de passe qu’à ce serveur. Pour les fournisseurs qu’elle connaît, le nom du serveur vient d’une liste intégrée à l’application ; sinon, vous saisissez le serveur et le port. Aucun service de recherche n’est interrogé.",
+          "**Page du mot de passe d’application :** pour Yahoo Mail et iCloud Mail, un bouton peut ouvrir la page du fournisseur dans votre navigateur. Aucune information sur votre compte n’y est envoyée.",
           "**Lecture :** votre boîte de réception. Pour afficher des expéditeurs, effectuer une action ou l’annuler, elle consulte aussi vos autres dossiers de courrier, comme les archives et la corbeille.",
           "**Modifications :** uniquement ce que vous approuvez : déplacer des e-mails vers le dossier d’archives ou la corbeille, créer un dossier d’archives s’il n’y en a pas, et ajouter des libellés si le serveur le permet (sinon, aucun libellé n’est ajouté et aucun dossier n’est créé pour le remplacer). Comme avec Gmail, après que vous avez approuvé le désabonnement d’un expéditeur, elle peut archiver ses e-mails d’elle-même, et vous pouvez l’annuler. Elle ne supprime jamais rien définitivement, ne met jamais d’e-mail à la corbeille d’elle-même et n’envoie jamais d’e-mail depuis votre boîte.",
         ],

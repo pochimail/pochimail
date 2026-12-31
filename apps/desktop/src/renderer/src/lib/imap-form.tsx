@@ -3,7 +3,7 @@ import { DialogFooter } from "@pochimail/ui/components/dialog";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import { MAIL_SERVICES } from "#shared/mail-services.ts";
@@ -24,13 +24,18 @@ export type ImapChoice = NonNullable<Provider> | "other";
 export function ImapForm({
   choice,
   address: known = "",
+  onAddressChange,
   onConnected,
   onBack,
+  children,
 }: {
   readonly choice: ImapChoice;
   readonly address?: string | undefined;
+  readonly onAddressChange: (address: string) => void;
   readonly onConnected: (connected: Connected) => Promise<void>;
   readonly onBack: () => void;
+  /** Shown under the address, so that nothing moves the field being typed in. */
+  readonly children?: ReactNode;
 }) {
   const t = useT();
   const [address, setAddress] = useState(known);
@@ -80,8 +85,13 @@ export function ImapForm({
         autoComplete="email"
         required
         value={address}
-        onChange={(event) => setAddress(event.target.value.trim())}
+        onChange={(event) => {
+          const typed = event.target.value.trim();
+          setAddress(typed);
+          onAddressChange(typed);
+        }}
       />
+      {children}
       <TextField
         label={t(
           service?.label ?? (appPassword ? "connect.imap.appPassword" : "connect.imap.password"),
