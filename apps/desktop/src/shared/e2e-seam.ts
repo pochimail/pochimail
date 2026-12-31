@@ -4,8 +4,8 @@ declare const __POCHIMAIL_E2E_SEAM__: boolean | undefined;
 
 const seamSchema = z.object({
   oauth: z.object({ authorizeUrl: z.url(), tokenUrl: z.url(), revokeUrl: z.url() }),
-  gmailOrigin: z.url(),
-  imapCa: z.string().optional(),
+  apiOrigin: z.url(),
+  mailCa: z.string().optional(),
   models: z.object({ origin: z.url(), manifest: z.unknown() }).optional(),
 });
 export type E2eSeam = z.infer<typeof seamSchema>;

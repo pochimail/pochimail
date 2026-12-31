@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { offered } from "#providers/registry.ts";
 import { App } from "#renderer/app/app.tsx";
 import type { PasswordInput } from "#renderer/lib/use-connect-account.ts";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -59,11 +60,11 @@ const harness = (
           throw new Error("list failed");
         return Array.from({ length: existing }, (_, n) => ({
           id: `acc-${n}`,
-          provider: "google" as const,
+          provider: "gmail" as const,
           displayName: "a@example.test",
         }));
       },
-      "accounts.providers": () => ({ outlook }),
+      "accounts.providers": () => ({ available: offered(() => outlook) }),
       "accounts.cancelConnect": () => {
         release?.();
       },
@@ -77,7 +78,7 @@ const harness = (
           await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
-      "accounts.imapPreset": ({ address }) => ({
+      "accounts.passwordPreset": ({ address }) => ({
         provider: address.endsWith("@icloud.com") ? ("icloud" as const) : null,
       }),
       "settings.get": () => ({
@@ -183,7 +184,7 @@ describe("Connect screen", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Outlook" }));
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(h.chosen).toEqual(["microsoft", "microsoft"]));
+    await waitFor(() => expect(h.chosen).toEqual(["graph", "graph"]));
     expect(await screen.findByRole("button", { name: "Choose provider" })).toBeTruthy();
   });
 
@@ -198,7 +199,7 @@ describe("Connect screen", () => {
     await userEvent.type(within(dialog).getByLabelText("App-specific password"), "app-password");
     await userEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(h.logins).toHaveLength(1));
-    expect(h.logins[0]?.service).toBe("icloud");
+    expect(h.logins[0]?.provider).toBe("icloud");
     expect(h.logins[0]?.server).toBeUndefined();
   });
 

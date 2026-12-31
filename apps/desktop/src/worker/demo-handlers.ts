@@ -1,6 +1,7 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { offered } from "#providers/registry.ts";
 import {
   DEMO_PACED_PAGE_SIZE,
   type DemoScale,
@@ -31,7 +32,7 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
       ...demo.procedures,
       "storage.state": () => ({ damaged: false }),
       "accounts.list": list,
-      "accounts.providers": () => ({ outlook: true }),
+      "accounts.providers": () => ({ available: offered(() => true) }),
       "accounts.openPasswordPage": () => undefined,
       "accounts.openableEmail": async () => (await list()).map(({ id }) => id),
       "accounts.openEmail": () => ({ opened: true }),

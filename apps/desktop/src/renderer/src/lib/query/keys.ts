@@ -26,8 +26,8 @@ export const queryKeys = {
   openableEmail: (accountIds: readonly string[]) => ["accounts", "openable", accountIds] as const,
   senderMail: (domain: string, accountIds: readonly string[]) =>
     ["mail", "sender", domain, accountIds] as const,
-  imapServer: (accountId: string) => ["accounts", "imap-server", accountId] as const,
-  imapPreset: (address: string) => ["accounts", "imap-preset", address] as const,
+  passwordServer: (accountId: string) => ["accounts", "password-server", accountId] as const,
+  passwordPreset: (address: string) => ["accounts", "password-preset", address] as const,
   typeCounts: (accountIds: readonly string[]) => ["mailbox", "types", accountIds] as const,
   arrivals: (windows: readonly { accountId: string; since: number }[]) =>
     ["mailbox", "arrivals", windows] as const,

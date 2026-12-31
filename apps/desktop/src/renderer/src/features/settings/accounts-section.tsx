@@ -2,10 +2,10 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Switch } from "@pochimail/ui/components/switch";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { registrationOf } from "#providers/registry.ts";
 import {
   AccountActions,
   AccountGlyph,
@@ -27,17 +27,6 @@ import { RemoveAccountDialog } from "./remove-account-dialog.tsx";
 
 type SettingsAccount = OutputOf<"accounts.list">[number];
 
-const PROVIDER_LABELS: Record<SettingsAccount["provider"], MessageKey> = {
-  google: "accounts.provider.google",
-  microsoft: "accounts.provider.microsoft",
-  imap: "accounts.provider.imap",
-};
-
-const PERMISSIONS: Partial<Record<SettingsAccount["provider"], MessageKey>> = {
-  microsoft: "accounts.outlook.canChange",
-  imap: "accounts.imap.canChange",
-};
-
 function AccountItem({
   account,
   signedOut,
@@ -55,14 +44,9 @@ function AccountItem({
   });
   const reconnect = useReconnect();
   const [confirming, setConfirming] = useState(false);
-  const provider = t(PROVIDER_LABELS[account.provider]);
+  const provider = registrationOf(account.provider).accountName ?? t("accounts.provider.email");
   // Every sign-in asks for the right to change mail.
-  const permission = PERMISSIONS[account.provider];
-  const { service } = account;
-  const canChange = service
-    ? t("accounts.service.canChange", { service })
-    : permission && t(permission);
-  const note = flagsUnread ? t("accounts.flagsUnread") : canChange;
+  const note = flagsUnread ? t("accounts.flagsUnread") : t("accounts.canChange", { provider });
   const { answers, answer } = useLabelFolders();
   const folders = answers?.[account.id];
   const foldersId = `settings-folders-${account.id}`;
@@ -121,13 +105,7 @@ function AccountItem({
           />
         </span>
       )}
-      {confirming && (
-        <RemoveAccountDialog
-          account={account}
-          provider={provider}
-          onClose={() => setConfirming(false)}
-        />
-      )}
+      {confirming && <RemoveAccountDialog account={account} onClose={() => setConfirming(false)} />}
     </Row>
   );
 }

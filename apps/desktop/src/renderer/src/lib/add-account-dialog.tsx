@@ -6,13 +6,14 @@ import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { ANY_SERVER } from "#providers/registry.ts";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
-import { AccountDialogHead, ImapSignIn } from "#renderer/lib/imap-dialog.tsx";
-import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
-import { imapServerQuery } from "#renderer/lib/query/account-queries.ts";
-import { type ProblemKey, useConnectAccount } from "#renderer/lib/use-connect-account.ts";
+import { AccountDialogHead, PasswordSignIn } from "#renderer/lib/password-dialog.tsx";
+import type { PasswordChoice } from "#renderer/lib/password-form.tsx";
+import { passwordServerQuery } from "#renderer/lib/query/account-queries.ts";
+import { type ProblemKey, useConnectAccount, vendorOf } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
@@ -67,13 +68,13 @@ function ConnectedList() {
 }
 
 /** The provider whose form is open; a reconnect starts from the server the account uses. */
-function useImapChoice(reconnect: string | undefined) {
-  const [picked, setPicked] = useState<ImapChoice>();
+function usePasswordChoice(reconnect: string | undefined) {
+  const [picked, setPicked] = useState<PasswordChoice>();
   const stored = useQuery({
-    ...imapServerQuery(useWorkerClient(), reconnect ?? ""),
+    ...passwordServerQuery(useWorkerClient(), reconnect ?? ""),
     enabled: reconnect !== undefined,
   });
-  const found = stored.isPending ? undefined : (stored.data?.provider ?? "other");
+  const found = stored.isPending ? undefined : (stored.data?.provider ?? ANY_SERVER.id);
   return {
     choice: reconnect === undefined ? picked : found,
     server: stored.data?.server ?? undefined,
@@ -87,7 +88,7 @@ export function AddAccountDialog({
   reconnect,
 }: {
   readonly onClose: () => void;
-  /** An IMAP account: the form opens to take its password again. */
+  /** An account with a password: the form opens to take its password again. */
   readonly reconnect?: { readonly id: string; readonly displayName: string } | undefined;
 }) {
   const t = useT();
@@ -98,7 +99,7 @@ export function AddAccountDialog({
     onClose();
     await navigate({ to: "/overview", search: { account: outcome.accountId } });
   });
-  const { choice, server, adding, setPicked } = useImapChoice(reconnect?.id);
+  const { choice, server, adding, setPicked } = usePasswordChoice(reconnect?.id);
   const outcome = connect.outcome;
   const [formAlready, setFormAlready] = useState<string>();
   const already = outcome?.status === "already-connected" ? outcome.accountId : formAlready;
@@ -121,7 +122,7 @@ export function AddAccountDialog({
           />
         ) : null}
         {choice === undefined ? null : (
-          <ImapSignIn
+          <PasswordSignIn
             choice={choice}
             address={reconnect?.displayName}
             server={server}
@@ -158,7 +159,9 @@ export function AddAccountDialog({
         )}
         {connect.problem !== undefined && (
           <Notice>
-            <span className="min-w-0 flex-1">{t(problemSays(connect.problem))}</span>
+            <span className="min-w-0 flex-1">
+              {t(problemSays(connect.problem), { vendor: vendorOf(connect.provider) })}
+            </span>
           </Notice>
         )}
         {adding && !connect.waiting && (
@@ -168,7 +171,7 @@ export function AddAccountDialog({
               setFormAlready(undefined);
               connect.start(provider);
             }}
-            onImap={(choice) => {
+            onPassword={(choice) => {
               setFormAlready(undefined);
               setPicked(choice);
             }}

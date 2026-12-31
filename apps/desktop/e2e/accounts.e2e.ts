@@ -66,7 +66,9 @@ test("adding an account that is already connected says so and opens it", async (
     await running.open("/settings");
     await page.getByRole("button", { name: copy("switcher.add") }).click();
     const dialog = page.getByRole("dialog", { name: copy("connect.title") });
-    await dialog.getByRole("button", { name: copy("connect.gmail") }).click();
+    await dialog
+      .getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) })
+      .click();
     await expect(dialog.getByRole("alert")).toBeVisible();
     await dialog.getByRole("button", { name: copy("connect.already.open") }).click();
     await expect(dialog).toBeHidden();

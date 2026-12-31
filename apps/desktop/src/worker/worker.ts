@@ -1,3 +1,5 @@
+import { e2eNetwork, e2eOpenBrowser } from "#providers/e2e-network.ts";
+import { offered } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import { type DemoScale, demoScale } from "#shared/demo.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
@@ -11,7 +13,6 @@ import { createWindowActivity } from "./environment/window-activity-adapter.ts";
 import { createModelHostClient } from "./models/model-host-client.ts";
 import { acceptPorts, fromUtilityPort } from "./ports.ts";
 import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
-import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { withSignInNotices } from "./sign-in-notices.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
 
@@ -63,7 +64,7 @@ const emptyHandlers: Handlers = {
     "models.verify": () => undefined,
     "models.delete": () => undefined,
     "accounts.list": () => [],
-    "accounts.providers": () => ({ outlook: false }),
+    "accounts.providers": () => ({ available: offered(() => false) }),
     "accounts.connect": () => ({ status: "failed" as const, reason: "unknown" as const }),
     "overview.get": () => ({
       scanned: 0,

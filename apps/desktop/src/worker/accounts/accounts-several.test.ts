@@ -82,7 +82,7 @@ const gmail: Start = async () => {
       reconnect: signInAgain(harness, address),
       connect: () => {
         harness.oauth.signInAs(address);
-        return harness.client.call("accounts.connect", { provider: "google" });
+        return harness.client.call("accounts.connect", { provider: "gmail" });
       },
       archived: () => ids.filter((id) => !server.labelsOf(id).includes("INBOX")).length,
     };
@@ -105,7 +105,7 @@ const outlook: Start = async () => {
       reconnect: signInAgain(harness, address),
       connect: () => {
         harness.oauth.signInAs(address);
-        return harness.client.call("accounts.connect", { provider: "microsoft" });
+        return harness.client.call("accounts.connect", { provider: "graph" });
       },
       archived: () => ids.filter((id) => server.folderOf(id) === "archive").length,
     };
@@ -131,7 +131,7 @@ const imap =
       fakes.push({ address, server });
     }
     // Every fake server presents the same certificate.
-    const harness = await startRuntimeHarness({ imapCa: fakes[0]?.server.endpoint.ca ?? "" });
+    const harness = await startRuntimeHarness({ mailCa: fakes[0]?.server.endpoint.ca ?? "" });
     const boxes = fakes.map(({ address, server }) => {
       const connect = () =>
         harness.client.call("accounts.connect", {

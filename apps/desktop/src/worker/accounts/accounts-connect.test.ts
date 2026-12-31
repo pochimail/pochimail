@@ -103,11 +103,11 @@ const setup = async (options: {
       if (options.failScan) throw new Error("scan.start failed");
       return { jobId: "job_1" };
     },
-    outlookAvailable: false,
+    available: [],
     emailApps: { hasMailApp: async () => false, open: async () => false },
     messageLink: async () => ok({ messageId: null }),
     webmailOf: () => undefined,
-    imap: {
+    passwords: {
       preset: () => ({ provider: null }),
       server: async () => ({ provider: null, server: null }),
     },
@@ -142,7 +142,7 @@ const setup = async (options: {
   const list = async () =>
     unwrap(await listed.execute(workspaceId)).map((account) => ({
       id: account.id,
-      provider: "google" as const,
+      provider: "gmail" as const,
       displayName: account.address,
     }));
   serveRpc(fromDomPort(port2), silentLogger, {
@@ -167,7 +167,7 @@ const accountIdOf = (outcome: { status: string; accountId?: string }) => outcome
 describe("accounts.connect", () => {
   it("connects through the real sign-in, answers only the account id and keeps the token in the keychain", async () => {
     const { client, secrets, close } = await setup({ address: "person@example.test" });
-    const outcome = await client.call("accounts.connect", { provider: "google" });
+    const outcome = await client.call("accounts.connect", { provider: "gmail" });
     expect(outcome.status).toBe("connected");
     expect(Object.keys(outcome).sort()).toEqual(["accountId", "status"]);
     expect(JSON.stringify(outcome)).not.toMatch(/refresh-|access-/);
@@ -176,7 +176,7 @@ describe("accounts.connect", () => {
     expect(accounts).toEqual([
       {
         id: outcome.status === "connected" ? outcome.accountId : "",
-        provider: "google",
+        provider: "gmail",
         displayName: "person@example.test",
       },
     ]);
@@ -188,8 +188,8 @@ describe("accounts.connect", () => {
   it("answers already-connected for an address already there, keeps one account and reads it again with the new sign-in", async () => {
     const scans: string[] = [];
     const { client, close } = await setup({ address: "person@example.test", scans });
-    const first = await client.call("accounts.connect", { provider: "google" });
-    const again = await client.call("accounts.connect", { provider: "google" });
+    const first = await client.call("accounts.connect", { provider: "gmail" });
+    const again = await client.call("accounts.connect", { provider: "gmail" });
     expect(first.status).toBe("connected");
     expect(again).toEqual({
       status: "already-connected",
@@ -207,9 +207,7 @@ describe("accounts.connect", () => {
       failScan: true,
       logged,
     });
-    expect((await client.call("accounts.connect", { provider: "google" })).status).toBe(
-      "connected",
-    );
+    expect((await client.call("accounts.connect", { provider: "gmail" })).status).toBe("connected");
     expect(await client.call("accounts.list")).toHaveLength(1);
     expect(logged).toEqual(["scan could not start (Error)"]);
     close();
@@ -218,7 +216,7 @@ describe("accounts.connect", () => {
   it("answers failed, not cancelled, when the provider refuses, and logs only its code", async () => {
     const logged: string[] = [];
     const { client, close } = await setup({ refuse: "interaction_required", logged });
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "provider-failed",
     });
@@ -228,7 +226,7 @@ describe("accounts.connect", () => {
 
   it("answers cancelled when the person refuses consent, and connects nothing", async () => {
     const { client, close } = await setup({ address: "person@example.test", deny: true });
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "cancelled",
     });
     expect(await client.call("accounts.list")).toEqual([]);
@@ -237,7 +235,7 @@ describe("accounts.connect", () => {
 
   it("answers a closed failure reason without the provider's message", async () => {
     const missing = await setup({ address: "person@example.test", env: {} });
-    expect(await missing.client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await missing.client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "not-configured",
     });
@@ -246,7 +244,7 @@ describe("accounts.connect", () => {
 
   it("a consent without an address fails as no-address and revokes the refresh token", async () => {
     const { client, server, close } = await setup({});
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "no-address",
     });
@@ -261,7 +259,7 @@ describe("accounts.connect", () => {
       address: "person@example.test",
       failBrowser: true,
     });
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "provider-failed",
     });
@@ -275,7 +273,7 @@ describe("accounts.connect", () => {
       address: "person@example.test",
       failTokenExchange: true,
     });
-    const outcome = await client.call("accounts.connect", { provider: "google" });
+    const outcome = await client.call("accounts.connect", { provider: "gmail" });
     expect(outcome).toEqual({ status: "failed", reason: "provider-failed" });
     expect(JSON.stringify(outcome)).not.toContain("invalid_grant");
     expect(await client.call("accounts.list")).toEqual([]);
@@ -287,7 +285,7 @@ describe("accounts.connect", () => {
       address: "person@example.test",
       failStorage: true,
     });
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "storage-unavailable",
     });
@@ -296,7 +294,7 @@ describe("accounts.connect", () => {
 
   it("Cancel while waiting answers cancelled and closes the loopback listener", async () => {
     const { client, opened, close } = await setup({ address: "person@example.test", hang: true });
-    const waiting = client.call("accounts.connect", { provider: "google" });
+    const waiting = client.call("accounts.connect", { provider: "gmail" });
     await vi.waitFor(() => expect(opened).toHaveLength(1));
     const redirect = new URL(opened[0] ?? "").searchParams.get("redirect_uri") ?? "";
     await client.call("accounts.cancelConnect");
@@ -311,7 +309,7 @@ describe("accounts.connect", () => {
       address: "person@example.test",
       clearClassifierCache: clear,
     });
-    const connected = await client.call("accounts.connect", { provider: "google" });
+    const connected = await client.call("accounts.connect", { provider: "gmail" });
     if (connected.status !== "connected") throw new Error("connect failed");
 
     expect(await client.call("accounts.remove", { accountId: "acc_missing" })).toMatchObject({

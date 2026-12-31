@@ -10,20 +10,20 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 type Account = OutputOf<"accounts.list">[number];
 
 const TWO: Account[] = [
-  { id: "acc-1", provider: "google", displayName: "me@example.com" },
-  { id: "acc-2", provider: "google", displayName: "me@work.example" },
+  { id: "acc-1", provider: "gmail", displayName: "me@example.com" },
+  { id: "acc-2", provider: "gmail", displayName: "me@work.example" },
 ];
 
 const SIX: Account[] = [
   ...TWO,
-  { id: "acc-3", provider: "google", displayName: "family.receipts.and.subscriptions@example.com" },
+  { id: "acc-3", provider: "gmail", displayName: "family.receipts.and.subscriptions@example.com" },
   {
     id: "acc-4",
-    provider: "google",
+    provider: "gmail",
     displayName: "accounts-payable-department-and-receipts@long-company-name.example",
   },
-  { id: "acc-5", provider: "google", displayName: "old-address-from-school@example.net" },
-  { id: "acc-6", provider: "google", displayName: "shop@example.org" },
+  { id: "acc-5", provider: "gmail", displayName: "old-address-from-school@example.net" },
+  { id: "acc-6", provider: "gmail", displayName: "shop@example.org" },
 ];
 
 type Fake = {
@@ -45,7 +45,7 @@ const fakeWorker = (fake: Fake) => {
       "app.state": () => ({
         status: "ready" as const,
         hasConnectedAccount: true,
-        needsReauth: accounts.length > 4 ? [{ accountId: "acc-5", provider: "google" }] : [],
+        needsReauth: accounts.length > 4 ? [{ accountId: "acc-5", provider: "gmail" }] : [],
       }),
       "accounts.list": () => [...accounts],
       "accounts.connect": () => (fake.connect ?? never)(),

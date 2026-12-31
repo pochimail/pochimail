@@ -97,7 +97,7 @@ it("connecting starts the first scan on the real database, tells the renderer an
 
   // Guards: the key staying readable in the worker's memory after the database is open.
   expect(handedKey.every((byte) => byte === 0)).toBe(true);
-  const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "google" });
+  const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "gmail" });
   expect(outcome?.status).toBe("connected");
   await runtime.idle();
   await vi.waitFor(() => expect(events.some((e) => e.type === "ScanCompleted")).toBe(true));

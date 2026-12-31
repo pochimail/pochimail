@@ -52,7 +52,7 @@ const setup = (jobs: Job[] = [], accountIds = ["a1"], digestAt?: string, path = 
       "accounts.list": () =>
         accountIds.map((id) => ({
           id,
-          provider: "google" as const,
+          provider: "gmail" as const,
           displayName: `${id}@example.test`,
         })),
       "mailbox.types": () => zero,

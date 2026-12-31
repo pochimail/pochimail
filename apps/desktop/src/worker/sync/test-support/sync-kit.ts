@@ -153,7 +153,7 @@ export async function createSyncKit(accounts = 1) {
     async connect(next: string, options: { waitForScan?: boolean } = {}): Promise<string> {
       address = next;
       connecting = Math.min(bound.size, gmails.length - 1);
-      const outcome = (await call("accounts.connect", { provider: "google" })) as {
+      const outcome = (await call("accounts.connect", { provider: "gmail" })) as {
         status: string;
         accountId: string;
       };

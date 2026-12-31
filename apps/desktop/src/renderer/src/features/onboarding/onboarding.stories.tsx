@@ -43,7 +43,7 @@ const fakeWorker = (fake: Fake = {}) => {
       "accounts.list": () =>
         fake.address === undefined
           ? []
-          : [{ id: "acc-1", provider: "google" as const, displayName: fake.address }],
+          : [{ id: "acc-1", provider: "gmail" as const, displayName: fake.address }],
       "accounts.connect": () => (fake.connect ?? never)(),
       "accounts.cancelConnect": () => undefined,
       "models.status": () => fake.models ?? IDLE_MODELS,

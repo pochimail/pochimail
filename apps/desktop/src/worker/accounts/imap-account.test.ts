@@ -37,7 +37,7 @@ const start = async (user = FAKE_IMAP_USER, address = user, keywords = true, mai
   });
   servers.push(server);
   for (const message of messages) server.add(message, { text: "Hi", fromName: "Shop News" });
-  const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca, mailApp });
+  const harness = await startRuntimeHarness({ mailCa: server.endpoint.ca, mailApp });
   const login = (password = FAKE_IMAP_PASSWORD) =>
     harness.client.call("accounts.connect", {
       provider: "imap",
@@ -96,14 +96,14 @@ describe("an IMAP account in the app", () => {
     const { client, connect } = await start("owner@yahoo.com");
     const accountId = await connect();
     expect(await client.call("accounts.list")).toEqual([
-      { id: accountId, provider: "imap", displayName: "owner@yahoo.com", service: "Yahoo Mail" },
+      { id: accountId, provider: "yahoo", displayName: "owner@yahoo.com" },
     ]);
   });
 
   it("tells a reconnect the server it uses, never the password", async () => {
     const { server, client, connect } = await start();
     const accountId = await connect();
-    expect(await client.call("accounts.imapServer", { accountId })).toEqual({
+    expect(await client.call("accounts.passwordServer", { accountId })).toEqual({
       provider: null,
       server: { host: "127.0.0.1", port: server.endpoint.port },
     });
@@ -111,10 +111,10 @@ describe("an IMAP account in the app", () => {
 
   it("knows which provider an address belongs to", async () => {
     const { client } = await start();
-    expect(await client.call("accounts.imapPreset", { address: "a@icloud.com" })).toEqual({
+    expect(await client.call("accounts.passwordPreset", { address: "a@icloud.com" })).toEqual({
       provider: "icloud",
     });
-    expect(await client.call("accounts.imapPreset", { address: "a@example.com" })).toEqual({
+    expect(await client.call("accounts.passwordPreset", { address: "a@example.com" })).toEqual({
       provider: null,
     });
   });

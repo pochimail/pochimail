@@ -2,8 +2,12 @@ import type { ProviderDeclaration } from "#providers/declaration-types.ts";
 
 export const gmail = {
   id: "gmail",
-  kind: "google",
   name: "Gmail",
+  menuName: "Gmail",
+  accountName: "Gmail",
+  vendor: "Google",
+  accessPage: "myaccount.google.com/linkedapps",
+  addresses: /@(gmail|googlemail)\.com$/iu,
   hosts: ["gmail.googleapis.com", "oauth2.googleapis.com"],
   quota: { capacity: 6_000, refillPerMinute: 6_000 },
   oauth: {

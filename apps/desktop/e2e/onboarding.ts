@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { copy } from "./copy.ts";
 
 export async function walkToSetup(page: Page): Promise<void> {
-  await page.getByRole("button", { name: copy("connect.gmail") }).click();
+  await page.getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) }).click();
   await expect(page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
 }
 

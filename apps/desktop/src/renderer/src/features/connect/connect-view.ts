@@ -1,23 +1,23 @@
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import type { Connected, ProblemKey, Provider } from "#renderer/lib/use-connect-account.ts";
+import type { Connected, ProblemKey } from "#renderer/lib/use-connect-account.ts";
 
 type Gate = {
   readonly title: MessageKey;
-  readonly says: MessageKey | undefined;
+  readonly says:
+    | ProblemKey
+    | "connect.waiting.say"
+    | "connect.failed.unchanged"
+    | "state.signInCancelled.body"
+    | undefined;
   readonly pose: "thinking" | "signedOut" | "celebrate" | "idle";
   readonly alert: boolean;
 };
 
-export function gateOf(
-  waiting: boolean,
-  problem: ProblemKey | undefined,
-  answered: boolean,
-  provider: Provider = "google",
-): Gate {
+export function gateOf(waiting: boolean, problem: ProblemKey | undefined, answered: boolean): Gate {
   if (waiting)
     return {
       title: "connect.waiting.title",
-      says: provider === "microsoft" ? "connect.outlook.waiting.say" : "connect.waiting.say",
+      says: "connect.waiting.say",
       pose: "thinking",
       alert: false,
     };

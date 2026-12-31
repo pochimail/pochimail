@@ -16,8 +16,8 @@ import {
   StorageError,
 } from "@pochimail/kernel/errors";
 import { AccountId } from "@pochimail/kernel/ids";
-import type { createImapAccounts } from "#providers/imap/adapter.ts";
-import { declarationOf, PROVIDERS } from "#providers/registry.ts";
+import type { PasswordAccounts } from "#providers/adapters.ts";
+import { ANY_SERVER, declarationOf, isRegistered, serviceNamed } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
@@ -26,9 +26,10 @@ import { createWebPageProcedures, type WebPageProcedureDeps } from "./web-page-p
 interface AccountProcedureDeps extends WebPageProcedureDeps {
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
-  readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "server">;
+  readonly passwords: PasswordAccounts;
   readonly signInOf: (provider: string) => MailSignIn;
-  readonly outlookAvailable: boolean;
+  /** What the Connect list offers in this build. */
+  readonly available: string[];
   readonly startScan: (accountId: string) => Promise<{ readonly jobId: string }>;
   readonly forgetTokens: (accountId: string) => void;
   readonly stopScans: (accountId: string) => Promise<void>;
@@ -38,15 +39,13 @@ interface AccountProcedureDeps extends WebPageProcedureDeps {
 }
 
 type ConnectInput = InputOf<"accounts.connect">;
-const storedProviderOf = (kind: ConnectInput["provider"]): string => {
-  const found = PROVIDERS.find((entry) => entry.kind === kind);
-  if (found === undefined) throw new Error("No registration for this sign-in");
-  return found.id;
-};
+/** A service is stored as the adapter it is reached through. */
+const storedProviderOf = (id: string): string => (isRegistered(id) ? id : ANY_SERVER.id);
 
 const requestOf = (input: ConnectInput): SignInRequest => {
   if (!("password" in input)) return { kind: "browser" };
-  const { address, password, service, server } = input;
+  const { provider, address, password, server } = input;
+  const service = serviceNamed(provider)?.id;
   return { kind: "password", address, password, service, server };
 };
 
@@ -88,8 +87,8 @@ export const createAccountProcedures = (
   Handlers["procedures"],
   | "accounts.providers"
   | "accounts.connect"
-  | "accounts.imapPreset"
-  | "accounts.imapServer"
+  | "accounts.passwordPreset"
+  | "accounts.passwordServer"
   | "accounts.openPasswordPage"
   | "accounts.openableEmail"
   | "accounts.openEmail"
@@ -179,7 +178,7 @@ export const createAccountProcedures = (
     "accounts.cancelConnect": () => {
       waiting?.controller.abort();
     },
-    "accounts.providers": () => ({ outlook: deps.outlookAvailable }),
+    "accounts.providers": () => ({ available: deps.available }),
     "accounts.connect": (input): Promise<ConnectOutcome> =>
       whileWaiting(undefined, async (signal) => {
         const provider = storedProviderOf(input.provider);
@@ -197,11 +196,11 @@ export const createAccountProcedures = (
         await startScanWithoutFailingConnect(accountId);
         return { status, accountId };
       }),
-    "accounts.imapPreset": ({ address }) => deps.imap.preset(address),
-    "accounts.imapServer": async ({ accountId }) => {
+    "accounts.passwordPreset": ({ address }) => deps.passwords.preset(address),
+    "accounts.passwordServer": async ({ accountId }) => {
       const account = (await accounts()).find(({ id }) => id === accountId);
       if (account === undefined) throw new NotFound("Account");
-      return deps.imap.server(account);
+      return deps.passwords.server(account);
     },
     "accounts.remove": async ({ accountId }): Promise<RemoveOutcome> => {
       const id = AccountId(accountId);

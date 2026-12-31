@@ -101,7 +101,9 @@ for (const colorScheme of COLOR_SCHEMES) {
     const { page, open, close, problems } = await launchApp({ firstRun: true, colorScheme });
     try {
       await open("/connect");
-      await expect(page.getByRole("button", { name: copy("connect.gmail") })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) }),
+      ).toBeVisible();
       await audit(page, "connect");
       await auditPopups(page, "connect");
       await walkToSetup(page);

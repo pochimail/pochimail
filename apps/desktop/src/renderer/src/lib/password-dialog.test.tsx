@@ -6,13 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import { offered } from "#providers/registry.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
-import { ImapSignIn } from "./imap-dialog.tsx";
+import { PasswordSignIn } from "./password-dialog.tsx";
 import { WorkerClientProvider } from "./worker-context.tsx";
 
 afterEach(cleanup);
@@ -26,7 +27,7 @@ it("takes a known address typed under Another provider as that provider", async 
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () => [],
-      "accounts.imapPreset": ({ address }) => ({
+      "accounts.passwordPreset": ({ address }) => ({
         provider: address.endsWith("@icloud.com") ? "icloud" : null,
       }),
       "accounts.connect": (input) => {
@@ -43,7 +44,7 @@ it("takes a known address typed under Another provider as that provider", async 
         <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
           <Dialog open>
             <DialogContent aria-describedby={undefined}>
-              <ImapSignIn choice="other" onBack={() => {}} onConnected={async () => {}} />
+              <PasswordSignIn choice="imap" onBack={() => {}} onConnected={async () => {}} />
             </DialogContent>
           </Dialog>
         </WorkerClientProvider>
@@ -60,9 +61,7 @@ it("takes a known address typed under Another provider as that provider", async 
   await user.type(screen.getByLabelText("App-specific password"), "made-up");
   await user.click(screen.getByRole("button", { name: "Connect" }));
   await screen.findByRole("alert");
-  expect(sent).toEqual([
-    { provider: "imap", address: "owner@icloud.com", password: "made-up", service: "icloud" },
-  ]);
+  expect(sent).toEqual([{ provider: "icloud", address: "owner@icloud.com", password: "made-up" }]);
 });
 
 async function typeUnderOther(typed: string, outlook: boolean) {
@@ -71,8 +70,8 @@ async function typeUnderOther(typed: string, outlook: boolean) {
   port2.start();
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
-      "accounts.imapPreset": () => ({ provider: null }),
-      "accounts.providers": () => ({ outlook }),
+      "accounts.passwordPreset": () => ({ provider: null }),
+      "accounts.providers": () => ({ available: offered(() => outlook) }),
       "accounts.cancelConnect": () => undefined,
     },
     subscriptions: {},
@@ -84,7 +83,7 @@ async function typeUnderOther(typed: string, outlook: boolean) {
         <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
           <Dialog open>
             <DialogContent aria-describedby={undefined}>
-              <ImapSignIn choice="other" onBack={() => {}} onConnected={async () => {}} />
+              <PasswordSignIn choice="imap" onBack={() => {}} onConnected={async () => {}} />
             </DialogContent>
           </Dialog>
         </WorkerClientProvider>
@@ -100,10 +99,10 @@ async function typeUnderOther(typed: string, outlook: boolean) {
 // Guards: a Gmail or Outlook address left with only "the server refused it".
 it("points a Gmail or Outlook address to its own sign-in", async () => {
   const { user, address } = await typeUnderOther("owner@gmail.com", true);
-  await screen.findByText("For a Gmail address, go back and choose Gmail.");
+  await screen.findByText("For Gmail addresses, go back and choose Gmail.");
   await user.clear(address);
   await user.type(address, "owner@hotmail.co.uk");
-  await screen.findByText("For an Outlook address, go back and choose Outlook.");
+  await screen.findByText("For Outlook addresses, go back and choose Outlook.");
 });
 
 // Guards: a build without Outlook telling people to choose a menu entry it does not have.

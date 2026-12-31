@@ -1,4 +1,3 @@
-import yahooLogo from "@pochimail/ui/assets/providers/yahoo-mail.png";
 import { Button } from "@pochimail/ui/components/button";
 import {
   DropdownMenu,
@@ -11,54 +10,51 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
-import type { ImapChoice } from "#renderer/lib/imap-form.tsx";
+import { brandOf } from "#providers/brands.ts";
+import { offered, REGISTRATIONS, registrationOf } from "#providers/registry.ts";
+import type { PasswordChoice } from "#renderer/lib/password-form.tsx";
 import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import gmailLogo from "./gmail.svg";
-import outlookLogo from "./outlook.svg";
 
-const ProviderLogo = ({ src, className }: { src: string; className?: string }) => (
-  <img src={src} alt="" width={20} height={20} className={cn("size-5 shrink-0", className)} />
-);
+/** A provider's mark, or an envelope for one without. */
+const ProviderLogo = ({ id }: { id: string }) => {
+  const { logo } = brandOf(id);
+  return logo === undefined ? (
+    <Icon name="mail" />
+  ) : (
+    <img src={logo} alt="" width={20} height={20} className="size-5 shrink-0" />
+  );
+};
 
-/** Product names, the same in every language. */
-const BRAND = {
-  gmail: "Gmail",
-  outlook: "Outlook",
-  yahoo: "Yahoo",
-  icloud: "iCloud",
-  other: "IMAP",
-} as const;
 const half = "h-12 focus-visible:relative focus-visible:z-10";
 const option = "h-9 gap-3 rounded-lg px-3";
-const LOGOS: Record<Provider, string> = { google: gmailLogo, microsoft: outlookLogo };
-const CHOICES = ["yahoo", "icloud", "other"] as const;
+const [first] = REGISTRATIONS;
 
 /** A logo's or a drawing's place in a row. */
 const Mark = ({ children }: { children: ReactNode }) => (
   <span className="grid size-6 shrink-0 place-items-center">{children}</span>
 );
 
-/** The Gmail button, and every supported provider in one list behind its arrow. */
+/** The first provider's button, and every offered one in one list behind its arrow. */
 export const ConnectChoices = ({
   retry,
   onStart,
-  onImap,
+  onPassword,
 }: {
   /** The sign-in that did not finish, which the button then starts again. */
   retry?: Provider | undefined;
   onStart: (provider: Provider) => void;
-  onImap: (choice: ImapChoice) => void;
+  onPassword: (choice: PasswordChoice) => void;
 }) => {
   const t = useT();
   const providers = useQuery(providersQuery(useWorkerClient()));
-  const outlook = providers.data?.outlook === true;
-  const main = retry ?? "google";
+  const listed = (providers.data?.available ?? offered(() => false)).map(registrationOf);
+  const main = retry ?? first?.id ?? "";
   // A dialog opens once the list has closed, so that closing it returns to the arrow.
-  const picked = useRef<ImapChoice>(undefined);
+  const picked = useRef<PasswordChoice>(undefined);
   const openPicked = () => {
-    if (picked.current !== undefined) onImap(picked.current);
+    if (picked.current !== undefined) onPassword(picked.current);
     picked.current = undefined;
   };
   return (
@@ -68,8 +64,10 @@ export const ConnectChoices = ({
         className={cn(half, "min-w-50 gap-2.5 rounded-r-none")}
         onClick={() => onStart(main)}
       >
-        <ProviderLogo src={LOGOS[main]} />
-        {t(retry === undefined ? "connect.gmail" : "connect.retry")}
+        <ProviderLogo id={main} />
+        {retry === undefined
+          ? t("connect.provider", { provider: registrationOf(main).name })
+          : t("connect.retry")}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -87,32 +85,19 @@ export const ConnectChoices = ({
           className="min-w-62 rounded-xl p-1.5"
           onCloseAutoFocus={openPicked}
         >
-          <DropdownMenuItem className={cn(option, "bg-muted")} onSelect={() => onStart("google")}>
-            <Mark>
-              <ProviderLogo src={gmailLogo} />
-            </Mark>
-            {BRAND.gmail}
-          </DropdownMenuItem>
-          {outlook && (
-            <DropdownMenuItem className={option} onSelect={() => onStart("microsoft")}>
-              <Mark>
-                <ProviderLogo src={outlookLogo} />
-              </Mark>
-              {BRAND.outlook}
-            </DropdownMenuItem>
-          )}
-          {CHOICES.map((choice) => (
+          {listed.map((entry) => (
             <DropdownMenuItem
-              key={choice}
-              className={option}
+              key={entry.id}
+              className={cn(option, entry.id === first?.id && "bg-muted")}
               onSelect={() => {
-                picked.current = choice;
+                if (entry.oauth !== undefined) onStart(entry.id);
+                else picked.current = entry.id;
               }}
             >
               <Mark>
-                {choice === "yahoo" ? <ProviderLogo src={yahooLogo} /> : <Icon name="mail" />}
+                <ProviderLogo id={entry.id} />
               </Mark>
-              {BRAND[choice]}
+              {entry.menuName}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -134,7 +119,7 @@ export const WaitingState = ({
   return (
     <div className="flex w-full flex-col items-center gap-4">
       <div className="flex min-h-13 w-full items-center gap-3 rounded-xl bg-card px-4.5 text-body font-medium outline-2 outline-primary">
-        <ProviderLogo src={LOGOS[provider]} />
+        <ProviderLogo id={provider} />
         <span className="min-w-0 flex-1 text-left">{t("connect.waiting")}</span>
         <Button variant="ghost" size="sm" disabled={disabled} onClick={onCancel}>
           {t("connect.cancel")}

@@ -1,6 +1,6 @@
 {
   const sub = (on) => `<div class="subnav">${[["Accounts", "person"], ["Documents", "clip"], ["Appearance", "sun"], ["Privacy", "lock"]].map(([l, ic]) => `<div class="nav ${l === on ? "on" : ""}" style="${l === on ? "background:var(--muted)" : ""}">${ICON[ic]}<span>${l}</span></div>`).join("")}</div>`;
-  const arow = (addr, color = "google", meta) => `<div class="arow"><span class="glyph"><span class="dot" style="background:var(--provider-${color}-blue)"></span></span><div style="min-width:0"><b class="ell" style="display:block">${addr}</b>${meta ? `<div class="cap">${meta}</div>` : ""}</div><span class="btn sm ghost">Remove…</span></div>`;
+  const arow = (addr, color = "google", meta = "Gmail · can change") => `<div class="arow"><span class="glyph"><span class="dot" style="background:var(--provider-${color}-blue)"></span></span><div style="min-width:0"><b class="ell" style="display:block">${addr}</b>${meta ? `<div class="cap">${meta}</div>` : ""}</div><span class="btn sm ghost">Remove…</span></div>`;
   const srow = (t, d, ctl) => `<div class="srow"><div style="min-width:0"><div class="ui">${t}</div>${d ? `<div class="cap">${d}</div>` : ""}</div>${ctl}</div>`;
   const body = (o = {}) => `${mast({ u: "settings", title: "Settings" })}<div class="pad" style="padding-top:8px"><div class="set" style="margin-top:12px">${sub("Accounts")}<div style="min-width:0">
     <div class="sblock"><div class="row" style="justify-content:space-between"><h2>Accounts</h2><span class="btn sm">${ICON.plus} Add an account</span></div>
@@ -11,11 +11,11 @@
   </div></div></div>`;
   const signedOut = `${arow("me@example.com")}<div class="arow" style="border:1.5px dashed var(--ink-3);border-radius:12px;padding:10px 12px;margin:6px 0"><span class="glyph warn">${ICON.warn}</span><div style="min-width:0"><b class="ell" style="display:block">me@work.example</b><div class="cap">Signed out</div></div><span class="btn sm primary">Reconnect</span><span class="btn sm ghost">Remove…</span></div>`;
   const LONG = ["family.receipts.and.subscriptions.for.the.whole.household@example.com", "accounts-payable-department@long-company-name-international.example", "me@example.com", "me@work.example", "old-address-from-school@example.net", "shop@example.org"];
-  const many = LONG.map(arow).join("");
+  const many = LONG.map((addr) => arow(addr)).join("");
   screen("settings", "All settings", "populated", () => shell("settings", body(), { tall: true }), { note: "One page, sections in a side list." });
   const outlook = `${arow("me@example.com")}${arow("me@work.example", "microsoft", "Outlook · can change")}`;
-  screen("settings", "With an Outlook account", "populated", () => shell("settings", body({ accounts: outlook }), { tall: true }), { note: "An Outlook row says its provider and permission." });
-  const imap = `${arow("me@example.com")}${arow("me@example.net", "google", "Yahoo Mail · can archive and delete")}${arow("me@example.org", "google", "Email · can archive and delete")}`;
+  screen("settings", "With an Outlook account", "populated", () => shell("settings", body({ accounts: outlook }), { tall: true }), { note: "Every row says its provider and permission." });
+  const imap = `${arow("me@example.com")}${arow("me@example.net", "google", "Yahoo Mail · can change")}${arow("me@example.org", "google", "Email · can change")}`;
   screen("settings", "With another email account", "populated", () => shell("settings", body({ accounts: imap }), { tall: true }), { note: "Connected by server and password; a provider the app names shows its name. Removing it says to delete the app password." });
   screen("settings", "An account signed out", "error", () => shell("settings", body({ accounts: signedOut }), { status: "error" }), { note: "Dashed = needs you, with the one fix first. The sidebar says the same thing." });
   screen("settings", "Six accounts, long addresses", "extreme", () => shell("settings", body({ accounts: many }), { tall: true, accounts: "All accounts · 6" }), { note: "Addresses cut with an ellipsis and show in full on hover." });

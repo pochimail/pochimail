@@ -90,7 +90,7 @@ export const startRuntimeHarness = async (
     /** Whether this computer has an app that opens an email by its Message-ID. */
     readonly mailApp?: boolean;
     /** The certificate of a fake IMAP server on 127.0.0.1. */
-    readonly imapCa?: string;
+    readonly mailCa?: string;
     /** Statements run on the database before the runtime opens it, as an earlier launch would have. */
     readonly seed?: readonly string[];
   } = {},
@@ -248,7 +248,7 @@ export const startRuntimeHarness = async (
           options.outlook !== undefined && graph.hosts.some((host) => host === new URL(url).host)
             ? outlookFetch(url, init)
             : gmailFetch(url, init),
-        ...(options.imapCa === undefined ? {} : { imapCa: options.imapCa }),
+        ...(options.mailCa === undefined ? {} : { mailCa: options.mailCa }),
       },
     },
   );
@@ -289,7 +289,7 @@ export const startRuntimeHarness = async (
     },
     connect: async (address) => {
       oauth.signInAs(address);
-      const outcome = await client.call("accounts.connect", { provider: "google" });
+      const outcome = await client.call("accounts.connect", { provider: "gmail" });
       if (outcome.status !== "connected" && outcome.status !== "already-connected")
         throw new Error(`connect answered ${outcome.status}`);
       return outcome.accountId;

@@ -16,7 +16,7 @@ async function procedureOver(searchSender: MailProvider["searchSender"]) {
     schemaVersion: 1,
     id: "account-1",
     workspaceId,
-    provider: "google",
+    provider: "gmail",
     address: "a@example.test",
     connectedAt: "2026-01-01T00:00:00.000Z",
   });

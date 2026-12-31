@@ -1,7 +1,7 @@
 import { createHostAllowlist, egressPolicy } from "@pochimail/net/egress/allowlist";
 import { scopesFor } from "@pochimail/net/oauth/providers";
 import { expect, it } from "vitest";
-import { declarationOf, gmail, graph, MAIL_HOSTS, OAUTH_CONFIGS } from "./registry.ts";
+import { declarationOf, gmail, graph, MAIL_HOSTS, OAUTH_CONFIGS, offered } from "./registry.ts";
 
 // Guards: a registration silently widening, or cutting off, where the app may connect.
 it("mail traffic reaches exactly the registered hosts, sign-in included", () => {
@@ -55,4 +55,10 @@ it("every sign-in page asks which account", () => {
 // Guards: an account of a provider nobody registered being served as another.
 it("an unregistered provider has no declaration", () => {
   expect(() => declarationOf("aol")).toThrow("No registration");
+});
+
+// Guards: a service found only by a typed address turning up in the Connect list.
+it("the Connect list offers five names, Outlook only in a build that can sign in to it", () => {
+  expect(offered(() => true)).toEqual(["gmail", "graph", "yahoo", "icloud", "imap"]);
+  expect(offered(() => false)).toEqual(["gmail", "yahoo", "icloud", "imap"]);
 });
