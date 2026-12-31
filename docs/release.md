@@ -1,6 +1,6 @@
 # Releases
 
-Direct download only: GitHub Releases, no app store. **v1 ships unsigned on every OS.** Signing steps run only when an OS's secrets exist: turning signing on means adding secrets, not code.
+Direct download only: GitHub Releases, no app store. **v1 ships unsigned.** Signing steps run only when an OS's secrets exist: turning it on needs secrets, not code.
 
 ## Cut a release
 Open an issue from the [Release checklist](../.github/ISSUE_TEMPLATE/release.md) and tick it as you go.
@@ -20,6 +20,7 @@ Names only, in the protected `release` environment of the repository; only the S
 - **Windows** (Azure Trusted Signing through electron-builder): `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TS_ENDPOINT`, `AZURE_TS_ACCOUNT`, `AZURE_TS_PROFILE`, `AZURE_TS_PUBLISHER`.
 - Linux is never signed.
 - **Gmail** ([ADR 0007](adr/0007-oauth-credentials-scopes.md), Desktop client): repository variable `POCHIMAIL_GOOGLE_CLIENT_ID`, secret `POCHIMAIL_GOOGLE_CLIENT_SECRET`; only tag builds get them and they need both, so dry-run installers have no Gmail client. Google requires that secret but [does not treat it as confidential](https://developers.google.com/identity/protocols/oauth2#installed). Its [API terms](https://developers.google.com/terms) bar credentials in open source: a grey area, as only installers hold them.
+- **Outlook**: variable `POCHIMAIL_MICROSOFT_CLIENT_ID`, same rule.
 
 macOS sees each ad-hoc signed version as a new app, so the data key is kept through `/usr/bin/security` ([ADR 0005](adr/0005-local-storage.md)).
 

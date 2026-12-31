@@ -1,9 +1,16 @@
 import { z } from "zod";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
 import type { Transport } from "./transport.ts";
 
 type BrowserTransport = Pick<Transport, "post" | "onMessage">;
 
 const SIGN_IN_HOSTS = ["accounts.google.com", "login.microsoftonline.com"] as const;
+
+const PASSWORD_PAGES: readonly string[] = Object.values(MAIL_SERVICES).flatMap(
+  (service) => service.passwordPage ?? [],
+);
+
+export const isPasswordPage = (raw: string): boolean => PASSWORD_PAGES.includes(raw);
 
 export const isSignInUrl = (raw: string): boolean => {
   let url: URL;
@@ -42,7 +49,7 @@ export const serveOpenBrowser = (
     const { id, url } = request.data;
     const answer = (opened: boolean): void =>
       transport.post({ id, type: "open-browser", ok: opened });
-    if (!isSignInUrl(url)) {
+    if (!isSignInUrl(url) && !isPasswordPage(url)) {
       answer(false);
       return;
     }

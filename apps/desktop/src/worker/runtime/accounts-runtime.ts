@@ -225,6 +225,7 @@ export const createAccountsRuntime = (
       imap.forget(accountId);
     },
     imap,
+    openBrowser: start.openBrowser,
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined

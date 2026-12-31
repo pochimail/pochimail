@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+
+import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
+import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it } from "vitest";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import type { InputOf } from "#shared/ipc/contract.ts";
+import { serveRpc } from "#shared/ipc/server.ts";
+import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
+import { ImapSignIn } from "./imap-dialog.tsx";
+import { WorkerClientProvider } from "./worker-context.tsx";
+
+afterEach(cleanup);
+
+// Guards: "Another provider" asking an iCloud or Yahoo address for a server, or sending a typed one.
+it("takes a known address typed under Another provider as that provider", async () => {
+  const sent: InputOf<"accounts.connectImap">[] = [];
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(fromDomPort(port2), silentLogger, {
+    procedures: {
+      "accounts.list": () => [],
+      "accounts.imapPreset": ({ address }) => ({
+        provider: address.endsWith("@icloud.com") ? "icloud" : null,
+      }),
+      "accounts.connectImap": (input) => {
+        sent.push(input);
+        return { status: "failed", reason: "unreachable" };
+      },
+      "accounts.cancelConnect": () => undefined,
+    },
+    subscriptions: {},
+  });
+  render(
+    <I18nProvider locale="en">
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
+          <Dialog open>
+            <DialogContent aria-describedby={undefined}>
+              <ImapSignIn choice="other" onBack={() => {}} onConnected={async () => {}} />
+            </DialogContent>
+          </Dialog>
+        </WorkerClientProvider>
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  const user = userEvent.setup();
+  const address = await screen.findByLabelText("Email address");
+  expect(screen.getByLabelText("IMAP server")).toBeDefined();
+  await user.type(address, "owner@icloud.com");
+  await screen.findByRole("heading", { name: "Connect iCloud Mail" });
+  expect(screen.queryByLabelText("IMAP server")).toBeNull();
+  expect(screen.getByRole("button", { name: /Open account\.apple\.com/ })).toBeDefined();
+  await user.type(screen.getByLabelText("App-specific password"), "made-up");
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  await screen.findByRole("alert");
+  expect(sent).toEqual([{ address: "owner@icloud.com", password: "made-up", provider: "icloud" }]);
+});
