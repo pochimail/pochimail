@@ -11,6 +11,8 @@ const CLOSE_GRACE_MS = 250;
 
 const OAUTH_ERROR = /^[a-z_]{1,40}$/;
 const AADSTS = /\bAADSTS\d{4,7}\b/;
+/** Microsoft's refusals that only an administrator can lift: consent is theirs, or the app is deemed risky. */
+const NEEDS_ADMIN = /\bAADSTS(?:90094|900941|900981)\b/;
 
 /** Only these two shapes leave the callback: the rest of the query may name the person. */
 const providerCodeOf = (error: string, description: string): string =>
@@ -153,14 +155,15 @@ export const openLoopbackReceiver = async (): AsyncResult<LoopbackReceiver, Prov
           answered = true;
           const failure = url.searchParams.get("error");
           if (failure !== null) {
-            if (failure === "access_denied") {
+            const description = url.searchParams.get("error_description") ?? "";
+            const needsAdmin = NEEDS_ADMIN.test(description);
+            if (failure === "access_denied" && !needsAdmin) {
               reply(response, 200, "cancelled");
               finish(err(new SignInCancelled()));
             } else {
               reply(response, 400, "failed");
-              const description = url.searchParams.get("error_description") ?? "";
-              const providerCode = providerCodeOf(failure, description);
-              finish(err(new InvalidCallback("provider-error", providerCode)));
+              const reason = needsAdmin ? "admin-approval" : "provider-error";
+              finish(err(new InvalidCallback(reason, providerCodeOf(failure, description))));
             }
             return;
           }

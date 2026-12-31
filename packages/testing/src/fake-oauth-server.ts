@@ -16,7 +16,8 @@ export interface FakeOAuthServer {
   issueRefreshToken(): string;
   revokeRefreshToken(token: string): void;
   signInAs(address: string): void;
-  denyNextConsent(): void;
+  /** `description` is what the provider adds to its refusal. */
+  denyNextConsent(description?: string): void;
   refreshRequests(): number;
   lastCodeChallenge(): string | undefined;
   close(): Promise<void>;
@@ -69,7 +70,7 @@ export const startFakeOAuthServer = async (
   let issued = 0;
   let refreshCount = 0;
   let challenge: string | undefined;
-  let denyConsent = false;
+  let denial: { readonly description?: string | undefined } | undefined;
   let signedInAs = options.address;
   const expiresIn = options.expiresIn ?? 3600;
   const rotateRefreshTokens = options.rotateRefreshTokens ?? false;
@@ -100,9 +101,11 @@ export const startFakeOAuthServer = async (
         challenge = params.code_challenge;
         const redirect = new URL(params.redirect_uri ?? "");
         redirect.searchParams.set("state", params.state ?? "");
-        if (denyConsent) {
-          denyConsent = false;
+        if (denial !== undefined) {
           redirect.searchParams.set("error", "access_denied");
+          if (denial.description !== undefined)
+            redirect.searchParams.set("error_description", denial.description);
+          denial = undefined;
         } else {
           const code = `code_${++issued}`;
           codes.set(code, {
@@ -198,8 +201,8 @@ export const startFakeOAuthServer = async (
     signInAs: (address) => {
       signedInAs = address;
     },
-    denyNextConsent: () => {
-      denyConsent = true;
+    denyNextConsent: (description) => {
+      denial = { description };
     },
     refreshRequests: () => refreshCount,
     lastCodeChallenge: () => challenge,

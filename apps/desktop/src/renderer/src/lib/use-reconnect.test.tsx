@@ -51,6 +51,13 @@ const setup = (answer: () => Promise<Outcome> | Outcome) => {
 const CANCELLED = "Sign-in was cancelled. Nothing was connected.";
 
 describe("a reconnect that did not happen", () => {
+  // Guards: an administrator's refusal reading as a passing failure, so that people only retry.
+  it("says an administrator must approve", async () => {
+    const go = setup(() => ({ status: "failed", reason: "admin-approval" }));
+    await go();
+    expect(await screen.findByText(/admin must approve Pochimail/)).toBeDefined();
+  });
+
   // Guards: a cancelled sign-in that says nothing, or offers no way back.
   it("says it was cancelled and tries again", async () => {
     let calls = 0;
