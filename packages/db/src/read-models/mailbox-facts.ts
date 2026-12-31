@@ -5,7 +5,7 @@ import { EvaluateSignals } from "@pochimail/classification/use-cases/evaluate-si
 import type { MailboxFacts, SenderReads } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
 import type { MessageReader } from "@pochimail/mailbox/ports/message-repository";
-import type { leftSenderMailOver } from "./handled.ts";
+import type { leftSenderMailOver, ownMailOver } from "./handled.ts";
 
 type Reads = {
   readonly signalFacts: SignalFactsSource;
@@ -19,6 +19,7 @@ type Reads = {
   readonly recent: Pick<MailboxFacts, "recentCounts">;
   readonly senderGroups: SenderReads;
   readonly leftSenderMail: ReturnType<typeof leftSenderMailOver>;
+  readonly ownMail: ReturnType<typeof ownMailOver>;
 };
 
 export function mailboxFactsOver(reads: Reads): MailboxFacts {
@@ -33,15 +34,16 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     async query(ws, q) {
       const page = await reads.messages.query(ws, q);
       if (!page.ok) return page;
-      const left = await reads.leftSenderMail(
-        ws,
-        page.value.items.map((m) => m.id),
-      );
+      const ids = page.value.items.map((m) => m.id);
+      const left = await reads.leftSenderMail(ws, ids);
       if (!left.ok) return left;
+      const own = await reads.ownMail(ws, ids);
+      if (!own.ok) return own;
       return ok({
         items: page.value.items.map((m) => ({
           id: m.id,
           senderHash: m.senderHash,
+          own: own.value.has(m.id),
           category: m.category,
           receivedAt: m.receivedAt,
           opened: m.opened,

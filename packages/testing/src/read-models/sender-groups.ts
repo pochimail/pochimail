@@ -10,13 +10,23 @@ import type {
   SenderReads,
 } from "@pochimail/cleanup/ports/mailbox-facts";
 import type { SectionReads } from "@pochimail/cleanup/ports/section-reads";
+import { CLEANABLE_LABELS } from "@pochimail/kernel/cleanable";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
+import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { Message } from "@pochimail/mailbox/model/message";
 import { byText, type Data, key } from "../in-memory-store-data.ts";
 import { handledTest } from "./handled.ts";
+
+export function isOwn(d: Data, ws: string, m: Message): boolean {
+  const account = d.accounts.get(key(ws, m.accountId));
+  return account !== undefined && m.senderHash === fakeSenderHash(m.accountId, account.address);
+}
+
+export const isOwnCleanable = (d: Data, ws: string, m: Message): boolean =>
+  CLEANABLE_LABELS.some((label) => label === m.category) && isOwn(d, ws, m);
 
 export function decided(d: Data, ws: string, accountId: string, category?: string): Message[] {
   const handled = handledTest(d, ws);
@@ -24,6 +34,7 @@ export function decided(d: Data, ws: string, accountId: string, category?: strin
     (m) =>
       m.workspaceId === ws &&
       !handled(m) &&
+      !isOwnCleanable(d, ws, m) &&
       m.accountId === accountId &&
       (category === undefined || m.category === category) &&
       d.derived.has(key(ws, m.id)),

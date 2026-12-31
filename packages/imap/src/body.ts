@@ -3,7 +3,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection, MessageStructureObject } from "@pochimail/net/egress/imap-connection";
-import { findUids } from "./folders.ts";
+import { findUids, readFolders } from "./folders.ts";
 
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -38,7 +38,12 @@ export async function readBody(
   connection: ImapConnection,
   id: MessageId,
 ): Promise<Result<string, MailProviderError>> {
-  const uid = (await findUids(connection, "INBOX", new Set([id]), true)).get(id)?.[0];
+  const { sent } = await readFolders(connection);
+  let uid: number | undefined;
+  for (const path of ["INBOX", sent]) {
+    if (path === undefined || uid !== undefined) continue;
+    uid = (await findUids(connection, path, new Set([id]), true)).get(id)?.[0];
+  }
   if (uid === undefined) return err(new ProviderFailed("Message no longer exists"));
   const found = await connection.fetchOne(String(uid), { bodyStructure: true }, { uid: true });
   const structure = found === false ? undefined : found.bodyStructure;

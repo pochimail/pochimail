@@ -3,10 +3,10 @@
 Status: Accepted (2026-11-19) · 2026-12-12: Outlook v1.2 · Amended by [0021](0021-autonomy-as-accepted-rules.md)
 
 ## Context
-Users want a disk cleaner result, safely; "nothing is ever deleted" made that impossible.
+Users want a safe disk cleaner; "nothing is ever deleted" forbade it.
 
 ## Decision
-- Pochimail can delete email. **Delete always means moving to the provider's Trash**: Gmail `users.messages.trash` (`gmail.modify`), Microsoft Graph (v1.1) move to Deleted Items (`Mail.ReadWrite`). No new scope.
+- **Delete always means moving to the provider's Trash**: Gmail `users.messages.trash` (`gmail.modify`), Microsoft Graph (v1.1) move to Deleted Items (`Mail.ReadWrite`). No new scope.
 - Never permanent deletion, never emptying the Trash, never Gmail's full-access scope.
 - **Every deletion is approved by the user** in a Review list (preview, checkboxes, one confirm). Autopilot never deletes.
 - **Protection comes from detected signals, not category names.** An email is never pre-selected for deletion when any is true; the user may select it manually:
@@ -15,6 +15,7 @@ Users want a disk cleaner result, safely; "nothing is ever deleted" made that im
   - in a recent conversation, or carrying a "Needs a reply" or "Time-sensitive" signal;
   - has an attachment the user has not saved;
   - the sender is marked Keep.
+- Mail you wrote is never offered.
   Signals are computed per email locally ([ADR 0016](0016-fixed-types-and-automatic-topics.md)); when unsure, it is protected.
 - Every deletion is logged with its inverse; **Undo restores from the Trash**.
 - Clean up reports freeable space apart from archivable email, using provider sizes (Gmail `sizeEstimate`).
@@ -27,7 +28,7 @@ Users want a disk cleaner result, safely; "nothing is ever deleted" made that im
 - Gmail metadata gives a lower-bound attachment count and no size (the "attachments saved" figure is a floor). Known gap: a top-level `multipart/alternative` holding a nested `multipart/mixed` reads as 0 attachments, so the attachment signal does not protect it.
 
 ## Consequences
-- "GB you can free" is real again, tied to deletion only.
+- "GB you can free" is real, tied to deletion.
 - The UI states that Undo ends at the provider's Trash retention.
 
 ## Alternatives considered

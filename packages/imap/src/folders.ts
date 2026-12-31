@@ -28,6 +28,7 @@ export async function readFolders(connection: ImapConnection) {
   const folderName = (label: string) => label.replaceAll(delimiter, "-");
   return {
     archive: all.find((folder) => folder.specialUse === "\\Archive")?.path,
+    sent: all.find((folder) => folder.specialUse === "\\Sent")?.path,
     trash: all.find((folder) => folder.specialUse === "\\Trash")?.path,
     organized: organized.map((folder) => folder.path),
     labelled: (label: string) =>
@@ -70,9 +71,9 @@ export async function findUids(
  * every id is found. The folder stays open while the caller reads.
  */
 export async function* locate(connection: ImapConnection, ids: readonly string[]) {
-  const { archive, trash, organized } = await readFolders(connection);
+  const { archive, sent, trash, organized } = await readFolders(connection);
   const left = new Set(ids as readonly MessageId[]);
-  for (const path of ["INBOX", archive, ...organized, trash]) {
+  for (const path of ["INBOX", archive, ...organized, sent, trash]) {
     if (path === undefined || left.size === 0) continue;
     const found = await findUids(connection, path, left, true);
     for (const id of found.keys()) left.delete(id);

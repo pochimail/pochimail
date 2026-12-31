@@ -60,6 +60,12 @@ async function moveFrom(
   );
 }
 
+interface MoveOptions {
+  readonly trail?: Trail;
+  /** A folder whose mail stays put and counts as done: Sent is neither filed nor archived. */
+  readonly stays?: string | undefined;
+}
+
 /**
  * Moving a message that is already at the destination counts, so a replayed command succeeds.
  * With a trail it only counts when its origin is remembered: undo must never guess one.
@@ -70,7 +76,7 @@ export async function move(
   sources: readonly (string | undefined)[],
   destination: string,
   progress: Progress,
-  trail?: Trail,
+  { trail, stays }: MoveOptions = {},
 ): Done {
   const left = new Set(ids);
   for (const source of sources) {
@@ -78,6 +84,11 @@ export async function move(
     const moved = await moveFrom(connection, source, destination, left, progress, trail);
     if (!moved.ok) return moved;
   }
+  if (stays !== undefined && left.size > 0)
+    for (const id of (await findUids(connection, stays, left, true)).keys()) {
+      progress.set(id, undefined);
+      left.delete(id);
+    }
   return left.size === 0
     ? ok(undefined)
     : alreadyMoved(connection, destination, left, progress, trail);
@@ -112,8 +123,8 @@ export async function trash(
     if (path === "INBOX") return path;
     return path === folders.archive ? "archive" : imapId(path);
   };
-  const sources = ["INBOX", folders.archive, ...folders.organized];
-  return move(connection, ids, sources, folders.trash, progress, { originOf, memory });
+  const sources = ["INBOX", folders.archive, ...folders.organized, folders.sent];
+  return move(connection, ids, sources, folders.trash, progress, { trail: { originOf, memory } });
 }
 
 export async function untrash(
@@ -132,7 +143,9 @@ export async function untrash(
     let destination: string | undefined = "INBOX";
     if (origin === "archive") destination = folders.archive ?? (await folders.createArchive());
     else if (origin !== "INBOX")
-      destination = folders.organized.find((path) => imapId(path) === origin);
+      destination = [...folders.organized, folders.sent].find(
+        (path) => path !== undefined && imapId(path) === origin,
+      );
     if (destination === undefined)
       return err(new ProviderFailed("The folder a message came from no longer exists"));
     const moved = await move(connection, ids, [folders.trash], destination, progress);

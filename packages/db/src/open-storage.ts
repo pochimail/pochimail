@@ -18,6 +18,7 @@ const UNREADABLE = /^SQLITE_(NOTADB|CORRUPT)/;
 
 function connect(path: string, key: Uint8Array, readonly: boolean): Database.Database {
   const db = new Database(path, { readonly });
+  const hasher = createSenderHasher(key);
   try {
     db.pragma("cipher='sqlcipher'");
     db.pragma(`key="x'${Buffer.from(key).toString("hex")}'"`);
@@ -28,6 +29,9 @@ function connect(path: string, key: Uint8Array, readonly: boolean): Database.Dat
     db.pragma(`cache_size = -${CACHE_KIB}`);
     db.pragma(`mmap_size = ${MMAP_BYTES}`);
     db.pragma("busy_timeout = 5000");
+    db.function("sender_hash", { deterministic: true }, (account, address) =>
+      hasher.hash(String(account), String(address)),
+    );
     return db;
   } catch (error) {
     db.close();

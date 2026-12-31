@@ -213,10 +213,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     add(
       source: IncomingMessage,
       body: Pick<FakeImapMessage, "text" | "html" | "fromName" | "structure"> = { text: "Hello" },
+      path = "INBOX",
     ) {
       modseq += 1;
       const flags = new Set(source.opened ? ["\\Seen"] : []);
-      append(inbox, { uid: 0, modseq, flags, source, ...body });
+      const folder = folders.get(path);
+      if (!folder) throw new Error(`No folder ${path}`);
+      append(folder, { uid: 0, modseq, flags, source, ...body });
       for (const socket of idling.keys()) socket.write(`* ${inbox.messages.length} EXISTS\r\n`);
     },
     /** Attaches a file to an INBOX message, by the id it was added with. */
