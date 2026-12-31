@@ -46,7 +46,12 @@ function BlockView({
     );
   const { head, rows } = block.table;
   return (
-    <div className="mt-3 overflow-x-auto">
+    <section
+      className="mt-3 overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={head.join(", ")}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls has to take focus to be scrolled by keyboard.
+      tabIndex={0}
+    >
       <table className="w-full border-collapse text-left text-ui">
         <thead>
           <tr>
@@ -69,7 +74,7 @@ function BlockView({
           ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }
 

@@ -54,6 +54,9 @@ type Visitor = {
   readonly touches?: number;
   readonly store?: Map<string, string> | "blocked";
   readonly systemDark?: boolean;
+  readonly userAgentData?: {
+    readonly getHighEntropyValues: (hints: string[]) => Promise<{ architecture?: string }>;
+  };
 };
 
 /* Runs the script a page runs before painting, as that visitor's browser would. */
@@ -86,6 +89,7 @@ const visit = (file: string, visitor: Visitor = {}) => {
       userAgent: visitor.userAgent ?? "",
       platform: visitor.platform ?? "MacIntel",
       maxTouchPoints: visitor.touches ?? 0,
+      userAgentData: visitor.userAgentData,
     },
     location: {
       origin: "https://pochimail.github.io",
@@ -104,14 +108,17 @@ const visit = (file: string, visitor: Visitor = {}) => {
       },
     },
   });
-  /* A click on one choice of the theme control. */
-  const pick = (themeChoice: string) =>
-    onClick({ target: { closest: () => ({ dataset: { themeChoice } }) } });
+  /* A click on the theme control: only the control answers to its own selector. */
+  const cycleTheme = () =>
+    onClick({
+      target: { closest: (selector: string) => (selector === "[data-theme-cycle]" ? {} : null) },
+    });
   return {
     to: replace.mock.calls[0]?.[0] as string | undefined,
     os: dataset.os,
+    arch: () => dataset.arch,
     dark: () => dark,
-    pick,
+    cycleTheme,
   };
 };
 
@@ -320,17 +327,46 @@ describe("website", () => {
       expect(visit("index.html", visitor).os, visitor.platform).toBe(os);
   });
 
-  // Guards: a picked theme being forgotten on the next page, or "system" not following the system.
-  it("follows the system until a theme is picked, then remembers it", () => {
+  // Guards: an Intel Mac being offered the Apple silicon build when its browser says which chip it has, or any other Mac losing that build.
+  it("offers the Intel build only to a Mac whose browser says it is one", async () => {
+    /* Made when asked, so a refusal is never a rejection nobody has caught yet. */
+    const chip = (answer: () => Promise<{ architecture?: string }>) => ({
+      getHighEntropyValues: vi.fn(answer),
+    });
+    const intel = chip(async () => ({ architecture: "x86" }));
+    for (const [name, userAgentData, arch] of [
+      ["x86", intel, "x64"],
+      ["arm", chip(async () => ({ architecture: "arm" })), undefined],
+      ["not said", chip(async () => ({})), undefined],
+      ["refused", chip(() => Promise.reject(new Error("NotAllowedError"))), undefined],
+      ["no userAgentData", undefined, undefined],
+    ] as const) {
+      const mac = visit("index.html", userAgentData ? { userAgentData } : {});
+      await new Promise((settled) => setTimeout(settled));
+      expect(mac.arch(), name).toBe(arch);
+    }
+    expect(intel.getHighEntropyValues).toHaveBeenCalledWith(["architecture"]);
+  });
+
+  // Guards: the theme button skipping or repeating a choice, a picked theme being forgotten on the next page, or "system" not following the system.
+  it("cycles system, light and dark, remembers the choice and follows the system", () => {
     const store = new Map<string, string>();
-    expect(visit("index.html", { store, systemDark: true }).dark()).toBe(true);
+    const chosen = () => store.get("pochimail.theme") ?? "system";
     const first = visit("index.html", { store, systemDark: true });
-    first.pick("light");
-    expect(first.dark()).toBe(false);
+    expect([chosen(), first.dark()]).toEqual(["system", true]);
+    for (const [theme, dark] of [
+      ["light", false],
+      ["dark", true],
+      ["system", true],
+      ["light", false],
+    ] as const) {
+      first.cycleTheme();
+      expect([chosen(), first.dark()]).toEqual([theme, dark]);
+    }
     const next = visit("privacy/index.html", { store, systemDark: true });
     expect(next.dark()).toBe(false);
-    next.pick("system");
-    expect(next.dark()).toBe(true);
+    next.cycleTheme();
+    expect([chosen(), next.dark()]).toEqual(["dark", true]);
     expect(visit("index.html", { store: "blocked" }).dark()).toBe(false);
   });
 

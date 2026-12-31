@@ -23,8 +23,8 @@ const MORE = ["mac", "mac-x64", "windows", "linux"] as const;
 export function Download({ ctx }: { readonly ctx: PageContext }) {
   const { locale, release, repositoryUrl, installers } = ctx;
   const latest = `${repositoryUrl}/releases/latest`;
-  /* Without a readable release its files may not exist, so every link opens the page. */
-  /* The release the checksums were read from, so a file and its hash always match. */
+  /* A file comes from the release its checksum was read from, so the two always match. Without a
+     readable release the files may not exist, so every link opens the page. */
   const hrefOf = (file: string) =>
     release ? `${repositoryUrl}/releases/download/v${release.version}/${file}` : latest;
   const nameOf = (file: string, system: string): string => {
