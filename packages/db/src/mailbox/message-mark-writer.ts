@@ -27,11 +27,11 @@ export function messageMarkWriter(db: Database) {
     for (const id of ids) trash.run(ws, account, id);
   });
   const inbox = db.prepare(
-    `UPDATE message SET out_of_inbox = 0, trashed = 0
+    `UPDATE message SET out_of_inbox = 0, trashed = coalesce(trashed, 0)
      WHERE workspace_id = ? AND account_id = ? AND id IN (SELECT value FROM json_each(?))`,
   );
   const kept = db.prepare(
-    `UPDATE message SET out_of_inbox = 1, trashed = 0
+    `UPDATE message SET out_of_inbox = 1, trashed = coalesce(trashed, 0)
      WHERE workspace_id = ? AND account_id = ? AND id IN (SELECT value FROM json_each(?))
        AND id NOT IN (SELECT value FROM json_each(?))`,
   );

@@ -49,6 +49,14 @@ export const ACTIONABLE_MAIL = `${CONFIDENT} AND NOT ${KEPT_SENDER} AND NOT EXIS
   WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
     AND s.kind IN (SELECT value FROM json_each(@protecting)))`;
 
+/** Still in the provider's inbox, so there is something to archive. */
+export const IN_INBOX = "m.out_of_inbox IS NOT 1";
+
+export const ARCHIVABLE = `sum(${IN_INBOX}) AS inbox_n,
+  sum(CASE WHEN ${IN_INBOX} THEN m.size END) AS inbox_size,
+  sum(${ACTIONABLE_MAIL} AND ${IN_INBOX}) AS inbox_actionable,
+  sum(CASE WHEN ${ACTIONABLE_MAIL} AND ${IN_INBOX} THEN m.size END) AS inbox_actionable_size`;
+
 export const ACTIONABLE = `sum(${ACTIONABLE_MAIL}) AS actionable,
   sum(CASE WHEN ${ACTIONABLE_MAIL} THEN m.size END) AS actionable_size`;
 

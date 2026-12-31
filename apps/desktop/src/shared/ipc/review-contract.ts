@@ -19,6 +19,9 @@ const sectionTotals = z.object({
   emails: count,
   sizeBytes: count.nullable(),
   unsubscribable: count,
+  archivableSenders: count,
+  archivableEmails: count,
+  archivableBytes: count.nullable(),
 });
 
 export const reviewMutations = {
@@ -65,6 +68,8 @@ export const reviewQueries = {
             confidence,
             actionableEmails: count,
             actionableBytes: count.nullable(),
+            archivableEmails: count,
+            archivableBytes: count.nullable(),
           }),
         )
         .max(REVIEW_PAGE_SIZE),
@@ -96,12 +101,14 @@ export const reviewQueries = {
           .max(REVIEW_PAGE_SIZE * 20),
         review: z.enum(REVIEW_FILTERS).optional(),
         actionableOnly: z.literal(true).optional(),
+        inboxOnly: z.literal(true).optional(),
       }),
       z.object({
         accountId,
         type: emailTypeSchema,
         confidence: z.literal("sure"),
         except: z.array(senderKey).max(SECTION_EXCEPT_MAX),
+        inboxOnly: z.literal(true).optional(),
       }),
     ]),
     output: z.object({

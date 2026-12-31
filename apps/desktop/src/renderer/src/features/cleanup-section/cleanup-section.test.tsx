@@ -45,6 +45,8 @@ const row = (key: string, over: Partial<Row> = {}): Row => ({
   confidence: "sure",
   actionableEmails: 10,
   actionableBytes: 1_000_000,
+  archivableEmails: over.actionableEmails ?? over.emails ?? 10,
+  archivableBytes: 1_000_000,
   ...over,
 });
 
@@ -59,6 +61,9 @@ const totalsOf = (rows: Row[]) => ({
   emails: rows.reduce((sum, r) => sum + r.emails, 0),
   sizeBytes: rows.length === 0 ? null : rows.reduce((sum, r) => sum + (r.sizeBytes ?? 0), 0),
   unsubscribable: rows.filter((r) => r.canUnsubscribe && !r.kept).length,
+  archivableSenders: rows.length,
+  archivableEmails: rows.reduce((sum, r) => sum + r.emails, 0),
+  archivableBytes: rows.length === 0 ? null : rows.reduce((sum, r) => sum + (r.sizeBytes ?? 0), 0),
 });
 
 type Procedures = Parameters<typeof serveRpc>[2]["procedures"];
@@ -464,7 +469,15 @@ describe("a cleanup section", () => {
         { id: "a2", provider: "google" as const, displayName: "two@example.test" },
       ],
       "review.section": () => ({
-        sure: { senders: 2, emails: 20, sizeBytes: 2_000_000, unsubscribable: 2 },
+        sure: {
+          senders: 2,
+          emails: 20,
+          sizeBytes: 2_000_000,
+          unsubscribable: 2,
+          archivableSenders: 2,
+          archivableEmails: 20,
+          archivableBytes: 2_000_000,
+        },
         call: totalsOf([]),
         kept: totalsOf([]),
         protected: totalsOf([]),
@@ -1320,8 +1333,24 @@ describe("a cleanup section", () => {
   // Guards: Next after a run sending the person to a kind with nothing to clear.
   it("offers the next move after a run, biggest first", async () => {
     const user = userEvent.setup();
-    const empty = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
-    const some = { senders: 1, emails: 5, sizeBytes: 10, unsubscribable: 1 };
+    const empty = {
+      senders: 0,
+      emails: 0,
+      sizeBytes: null,
+      unsubscribable: 0,
+      archivableSenders: 0,
+      archivableEmails: 0,
+      archivableBytes: null,
+    };
+    const some = {
+      senders: 1,
+      emails: 5,
+      sizeBytes: 10,
+      unsubscribable: 1,
+      archivableSenders: 1,
+      archivableEmails: 5,
+      archivableBytes: 10,
+    };
     setup("/type/promotion", {
       "review.section": ({ type }) =>
         type === "promotion"
@@ -1351,7 +1380,15 @@ describe("a cleanup section", () => {
 
   // Guards: a kind with nothing in it after a finished read, shown as a list, a plan or a read still running.
   it("says there is nothing to clean in a kind left empty after a finished read", async () => {
-    const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+    const none = {
+      senders: 0,
+      emails: 0,
+      sizeBytes: null,
+      unsubscribable: 0,
+      archivableSenders: 0,
+      archivableEmails: 0,
+      archivableBytes: null,
+    };
     setup("/type/newsletter", {
       "review.section": () => ({ sure: none, call: none, kept: none, protected: none }),
     });

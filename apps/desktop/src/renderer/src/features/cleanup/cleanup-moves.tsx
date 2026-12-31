@@ -45,9 +45,11 @@ function FoundMove({
     <MoveRow swatch={move.act} icon={ACT_ICON[move.act]}>
       <MoveTitle>{copy.title}</MoveTitle>
       {copy.detail !== undefined && <MoveDetail>{copy.detail}</MoveDetail>}
-      <MoveFigure value={move.emails.toLocaleString(locale)}>
-        {t("cleanup.move.emails", { count: move.emails })}
-      </MoveFigure>
+      {move.emails > 0 && (
+        <MoveFigure value={move.emails.toLocaleString(locale)}>
+          {t("cleanup.move.emails", { count: move.emails })}
+        </MoveFigure>
+      )}
       {children}
     </MoveRow>
   );

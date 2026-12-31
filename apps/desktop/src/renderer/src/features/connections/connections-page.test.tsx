@@ -75,6 +75,8 @@ const sender = (
   confidence: "sure",
   actionableEmails: 2,
   actionableBytes: 100,
+  archivableEmails: 2,
+  archivableBytes: 100,
   ...over,
 });
 

@@ -121,6 +121,28 @@ describe("Gmail mailbox state", () => {
     expect(places()).toEqual(AFTER);
   });
 
+  it("keeps a trash stored while the one-time read was listing", async () => {
+    const { uow, gmail, read, places } = await setUp();
+    unwrap(await uow.run((tx) => tx.repositories.messages.upsertMany(mail)));
+    const provider = gmail.provider;
+    const listed = provider.mailboxState;
+    let trashedMeanwhile = false;
+    provider.mailboxState = async (...args) => {
+      const state = await listed(...args);
+      if (trashedMeanwhile) return state;
+      trashedMeanwhile = true;
+      const log = makeActionLog(1, {
+        outcome: "applied",
+        command: { kind: "trash", messageIds: [kept as never] },
+        inverse: { kind: "untrash", messageIds: [kept as never] },
+      });
+      unwrap(await uow.run((tx) => tx.repositories.actionLog.append(log)));
+      return state;
+    };
+    unwrap(await read());
+    expect(places()).toContainEqual({ id: kept, out_of_inbox: null, trashed: 1 });
+  });
+
   it("leaves a Pochimail archive or trash undoable", async () => {
     const { uow, gmail, sync, places } = await setUp();
     unwrap(await sync());

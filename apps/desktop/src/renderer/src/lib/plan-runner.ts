@@ -37,6 +37,10 @@ type Tally = {
   stopped: boolean;
 };
 
+/** An archive only has the mail still in the inbox to move. */
+const movable = (kind: "archive" | "trash") =>
+  kind === "archive" ? { inboxOnly: true as const } : {};
+
 export function planRunner(
   client: RpcClient,
   type: CleanupType,
@@ -134,7 +138,13 @@ export function planRunner(
         await unsubscribe(accountId, await sureSenders(accountId, except));
       const kind = decision === "trash" ? "trash" : "archive";
       await drain(accountId, kind, () =>
-        client.call("review.senderMessages", { accountId, type, confidence: "sure", except }),
+        client.call("review.senderMessages", {
+          accountId,
+          type,
+          confidence: "sure",
+          except,
+          ...movable(kind),
+        }),
       );
     },
     async single(row: SectionRow, decision: Decision) {
@@ -150,15 +160,17 @@ export function planRunner(
       }
       if (decision === "unsubscribe") await unsubscribe(row.accountId, [row]);
       const everything = row.confidence === "protected";
+      const kind = decision === "trash" ? "trash" : "archive";
       await drain(
         row.accountId,
-        decision === "trash" ? "trash" : "archive",
+        kind,
         () =>
           client.call("review.senderMessages", {
             accountId: row.accountId,
             type,
             senderKeys: [row.senderKey],
             ...(everything ? {} : { actionableOnly: true as const }),
+            ...movable(kind),
           }),
         everything,
       );

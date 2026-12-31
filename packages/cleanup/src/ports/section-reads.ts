@@ -13,6 +13,12 @@ export interface ConfidenceTotals {
   readonly emails: number;
   readonly size: number | null;
   readonly unsubscribable: number;
+  /** What an archive would move: the mail still in the inbox, and who sent it. */
+  readonly archivable: {
+    readonly senders: number;
+    readonly emails: number;
+    readonly size: number | null;
+  };
 }
 
 export type SectionTotals = Readonly<Record<SenderConfidence, ConfidenceTotals>>;
@@ -62,8 +68,11 @@ export interface SectionReads {
       readonly confidence: SenderConfidence;
       readonly except: readonly string[];
       readonly limit: number;
+      /** For an archive: mail already out of the inbox is left out. */
+      readonly inboxOnly?: boolean;
     },
   ): AsyncResult<readonly MessageId[], StorageError>;
+  /** Only mail still in the inbox: an accepted sender's mail is archived. */
   messageIdsOfAcceptedSender(
     ws: WorkspaceId,
     accountId: AccountId,
