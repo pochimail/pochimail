@@ -5,6 +5,7 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import { ACTIVITY_PAGE_SIZE, ROW_SENDERS } from "#shared/ipc/cleanup-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import {
   type ActionEntry,
   countsOf,
@@ -15,11 +16,6 @@ import {
 import { createActivityDetail, senderPreview } from "./activity-detail.ts";
 
 const KINDS: readonly Entry["kind"][] = ["archive", "unarchive", "trash", "untrash", "unsubscribe"];
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
 
 const emailsIn = (rows: readonly ActionLog[]): number =>
   rows.reduce((sum, row) => sum + row.command.messageIds.length, 0);

@@ -1,6 +1,7 @@
 import { ActionId } from "@pochimail/actions/ids";
 import { actionLogSchema } from "@pochimail/actions/model/action";
-import { unwrap } from "@pochimail/kernel/result";
+import { StorageError } from "@pochimail/kernel/errors";
+import { err, unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it, vi } from "vitest";
 import {
   ACCOUNT,
@@ -454,6 +455,26 @@ describe("activity over the real IPC layer", () => {
     expect(listed.entries[0]?.senders.total).toBeGreaterThan(0);
     expect(detail.senders.length).toBe(listed.entries[0]?.senders.total);
     expect(single).not.toHaveBeenCalled();
+    close();
+  });
+
+  // Guards: a failed sender read showing as a list with senders silently missing.
+  it("rejects the list when senders cannot be read", async () => {
+    const { adapters } = await makeAdapters();
+    const { client, close } = await scanned(adapters);
+    const pick = await archiveSuggestion(adapters);
+    await client.call("cleanup.apply", {
+      accountId: ACCOUNT,
+      kind: "archive",
+      messageIds: pick.ids,
+      confirmed: true,
+    });
+    vi.spyOn(adapters.uow.reads.messages, "listSenderKeys").mockResolvedValue(
+      err(new StorageError()),
+    );
+    await expect(client.call("activity.list", {})).rejects.toMatchObject({
+      code: "HANDLER_FAILED",
+    });
     close();
   });
 });
