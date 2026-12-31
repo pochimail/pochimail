@@ -216,7 +216,8 @@ export async function syncPage(
       : await folderPage(connection, path, stored?.sent, identity, options, hints);
   if (sent && !sent.ok) return sent;
 
-  const left = stored?.folders !== undefined && mailLeft(stored.folders, counts);
+  const left =
+    stored !== undefined && (stored.folders === undefined || mailLeft(stored.folders, counts));
   const here = inbox.value.messages.map((m) => ({ ...m, outOfInbox: false, trashed: false }));
   return ok({
     // Mail sent to oneself is in both folders: the INBOX copy is stored last.
