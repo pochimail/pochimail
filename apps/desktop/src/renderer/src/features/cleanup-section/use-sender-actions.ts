@@ -83,7 +83,8 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
         type,
         senderKeys: [row.senderKey],
       });
-      if (messageIds.length === 0) return { applied: 0, queued: 0, batchIds: [] };
+      if (messageIds.length === 0)
+        return { applied: 0, queued: 0, batchIds: [], folders: undefined };
       const answer = await client.call("cleanup.apply", {
         accountId: row.accountId,
         kind: "label",
@@ -95,10 +96,14 @@ export function useSenderActions(type: EmailType, onLeft: (row: SectionRow) => v
         applied: answer.applied,
         queued: answer.queued,
         batchIds: answer.applied > 0 ? [answer.batchId] : [],
+        folders: answer.folders,
       };
     },
-    onSuccess: ({ applied, queued, batchIds }) => {
-      if (queued > 0) toast(t("section.sender.queued", { count: queued }));
+    onSuccess: ({ applied, queued, batchIds, folders }) => {
+      // Not asked yet: the dialog takes it from here.
+      if (folders === "ask") return;
+      if (folders === "off") toast(t("section.sender.labelOff"));
+      else if (queued > 0) toast(t("section.sender.queued", { count: queued }));
       else if (applied === 0) toast(t("section.sender.none"));
       else undoToast(t("review.done.label", { count: applied }), () => unlabel.mutate(batchIds));
     },

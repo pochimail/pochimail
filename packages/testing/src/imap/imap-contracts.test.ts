@@ -13,6 +13,7 @@ import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
   mailChangesContract,
+  mailLabelContract,
   mailProviderContract,
   mailScopeContract,
   mailSizeContract,
@@ -78,6 +79,20 @@ mailScopeContract(async () => {
   const names = { archive: "Archive", own: "Projects", trash: "Trash", junk: "Junk" };
   return { ...harness, file: (id, place) => harness.server.file(id, names[place]) };
 });
+
+// Guards: IMAP's label undo losing where mail was, with keywords and with folders.
+for (const keywords of [true, false])
+  mailLabelContract(async () => {
+    const folders = { Archive: "\\Archive", Trash: "\\Trash" };
+    const harness = await makeProvider({ folders, keywords, allowFolders: true });
+    const stateOf = (id: string) =>
+      ["INBOX", "Archive", "Pochimail/Travel"].flatMap((path) =>
+        (harness.server.folder(path) ?? [])
+          .filter((held) => held.id === id)
+          .map((held) => [path, held.flags.includes("Travel")]),
+      );
+    return { ...harness, stateOf };
+  });
 
 // Guards: the IMAP adapter giving two accounts the same stored message.
 mailAccountsContract(async (accountId, mail) => {

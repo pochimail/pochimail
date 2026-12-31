@@ -9,6 +9,7 @@ import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
   mailChangesContract,
+  mailLabelContract,
   mailProviderContract,
   mailScopeContract,
   mailSizeContract,
@@ -45,6 +46,12 @@ mailScopeContract(() => {
   const { provider, server, deliver } = createGmailHarness({});
   const labels = { archive: [], own: ["Label_1"], trash: ["TRASH"], junk: ["SPAM"] };
   return { provider, deliver, file: (id, place) => server.relabel(id, labels[place], ["INBOX"]) };
+});
+
+// Guards: Gmail's label undo moving mail.
+mailLabelContract(() => {
+  const { provider, server, deliver } = createGmailHarness({});
+  return { provider, deliver, stateOf: (id) => server.labelsOf(id).toSorted() };
 });
 
 // Guards: the Gmail adapter giving two accounts the same stored message.

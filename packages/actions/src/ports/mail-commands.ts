@@ -17,6 +17,11 @@ export interface MailCommands {
     commands: readonly Command[],
     signal: CancelSignal,
   ): AsyncResult<readonly AppliedCommand[], MailProviderError>;
+  /**
+   * Present where a label may have to be a folder, which other mail apps show: true when it
+   * does, so the user is asked before the first one.
+   */
+  needsLabelFolders?(signal: CancelSignal): AsyncResult<boolean, MailProviderError>;
 }
 
 export class PartiallyApplied extends ProviderError {

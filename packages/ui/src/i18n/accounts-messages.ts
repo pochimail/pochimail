@@ -40,6 +40,8 @@ export const accountsMessages = {
       params: [],
     },
     "accounts.provider.imap": { text: "Email", params: [] },
+    "accounts.labelFolders": { text: "Label with folders", params: [] },
+    "accounts.labelFolders.hint": { text: "Your other mail apps show them too.", params: [] },
     "accounts.imap.canChange": { text: "Email · can archive and delete", params: [] },
     "accounts.remove.body.imap": {
       text: "Pochimail deletes what it kept for this account on this {device}. Your email and saved files stay. To end its access, delete the app password in your email account.",
@@ -99,6 +101,11 @@ export const accountsMessages = {
       params: [],
     },
     "accounts.provider.imap": { text: "E-mail", params: [] },
+    "accounts.labelFolders": { text: "Des dossiers comme libellés", params: [] },
+    "accounts.labelFolders.hint": {
+      text: "Vos autres applications de messagerie les affichent aussi.",
+      params: [],
+    },
     "accounts.imap.canChange": {
       text: "E-mail · peut archiver et supprimer",
       params: [],
@@ -161,6 +168,8 @@ export const accountsMessages = {
       params: [],
     },
     "accounts.provider.imap": { text: "メール", params: [] },
+    "accounts.labelFolders": { text: "フォルダでラベル付け", params: [] },
+    "accounts.labelFolders.hint": { text: "ほかのメールアプリにも表示されます。", params: [] },
     "accounts.imap.canChange": { text: "メール・アーカイブと削除が可能", params: [] },
     "accounts.remove.body.imap": {
       text: "この{device}に保存したこのアカウントのデータを削除します。メールと保存したファイルは残ります。アクセスを止めるには、メールアカウントでアプリ用パスワードを削除してください。",

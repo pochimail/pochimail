@@ -216,6 +216,37 @@ export function mailScopeContract(make: () => MailScopeHarness | Promise<MailSco
   registerContract("MailProvider scope contract", scopeChecks, make);
 }
 
+export interface MailLabelHarness extends MailProviderHarness {
+  /** Where the server holds a message and what it carries, in any form that compares. */
+  stateOf(id: MessageId): unknown;
+}
+
+const labelChecks: readonly Check<MailLabelHarness>[] = [
+  check(
+    "a label, then its inverse, leaves mail as it was, archived mail too (guards an undo that moves mail)",
+    async ({ provider, deliver, stateOf }) => {
+      await deliver(makeIncomingMessage(1), makeIncomingMessage(2));
+      await syncAll(provider, null);
+      unwrap(await provider.applyCommands([{ kind: "archive", messageIds: [id(2)] }], live()));
+      const before = [id(1), id(2)].map(stateOf);
+      const label: Command = { kind: "apply-label", messageIds: [id(1), id(2)], label: "Travel" };
+      const applied = unwrap(await provider.applyCommands([label], live()));
+      expect([id(1), id(2)].map(stateOf)).not.toEqual(before);
+      unwrap(
+        await provider.applyCommands(
+          applied.flatMap((a) => a.inverse ?? []),
+          live(),
+        ),
+      );
+      expect([id(1), id(2)].map(stateOf)).toEqual(before);
+    },
+  ),
+];
+
+export function mailLabelContract(make: () => MailLabelHarness | Promise<MailLabelHarness>): void {
+  registerContract("MailProvider label contract", labelChecks, make);
+}
+
 /** Delivers one email to a mailbox of its own for this account, and returns what a first sync reads. */
 export type DeliverToAccount = (
   accountId: AccountId,
