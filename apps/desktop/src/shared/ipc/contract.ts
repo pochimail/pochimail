@@ -112,12 +112,13 @@ export const CONNECT_FAILURES = [
   "no-address",
   "provider-failed",
   "admin-approval",
+  "wrong-password",
+  "unreachable",
   "storage-unavailable",
   "unknown",
 ] as const;
 
 export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
-const IMAP_FAILURES = ["wrong-password", "unreachable", "storage-unavailable", "unknown"] as const;
 const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
 
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
@@ -128,7 +129,27 @@ const mutations = {
   ...documentsMutations,
   ...connectionsMutations,
   "accounts.connect": {
-    input: z.object({ provider: z.enum(["google", "microsoft"]) }),
+    input: z.discriminatedUnion("provider", [
+      /** Signs in on the provider's own page. */
+      z.object({ provider: z.enum(["google", "microsoft"]) }),
+      z.object({
+        provider: z.literal("imap"),
+        address: z.email().max(320),
+        password: z.string().min(1).max(512),
+        /** The service picked by name; its server is bundled. */
+        service: imapProvider.optional(),
+        /** Typed by hand for any other service. */
+        server: z
+          .object({
+            host: z
+              .string()
+              .max(253)
+              .regex(/^[^\s/:@]+$/),
+            port: z.int().min(1).max(65535),
+          })
+          .optional(),
+      }),
+    ]),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("connected"), accountId }),
       z.object({ status: z.literal("already-connected"), accountId }),
@@ -144,30 +165,6 @@ const mutations = {
   "accounts.openPasswordPage": {
     input: z.object({ provider: z.enum(["icloud", "yahoo"]) }),
     output: z.undefined(),
-  },
-  "accounts.connectImap": {
-    input: z.object({
-      address: z.email().max(320),
-      password: z.string().min(1).max(512),
-      /** The provider picked by name; its server is bundled. */
-      provider: imapProvider.optional(),
-      /** Typed by hand for any other provider. */
-      server: z
-        .object({
-          host: z
-            .string()
-            .max(253)
-            .regex(/^[^\s/:@]+$/),
-          port: z.int().min(1).max(65535),
-        })
-        .optional(),
-    }),
-    output: z.discriminatedUnion("status", [
-      z.object({ status: z.literal("connected"), accountId }),
-      z.object({ status: z.literal("already-connected"), accountId }),
-      z.object({ status: z.literal("cancelled") }),
-      z.object({ status: z.literal("failed"), reason: z.enum(IMAP_FAILURES) }),
-    ]),
   },
   "accounts.reconnect": {
     input: z.object({ accountId }),

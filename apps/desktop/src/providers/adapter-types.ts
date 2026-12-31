@@ -1,4 +1,5 @@
 import type { Account } from "@pochimail/accounts/model/account";
+import type { MailSignIn } from "@pochimail/accounts/ports/mail-sign-in";
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
@@ -6,7 +7,6 @@ import type { AttachmentSourceError } from "@pochimail/documents/ports/attachmen
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
-import type { SignInGrant } from "@pochimail/net/oauth/sign-in";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { DisplayReader } from "#worker/review/review-deps.ts";
 
@@ -25,13 +25,9 @@ export interface AccountAdapter extends MailProvider, DisplayReader {
 
 export interface ProviderAdapter {
   of(account: Account): AccountAdapter;
+  readonly signIn: MailSignIn;
   /** Drops whatever is kept for the account. */
   forget(accountId: string): void;
-  /** Reads the mailbox's address after a sign-in whose answer carries none. */
-  readonly addressOf?: (
-    grant: SignInGrant,
-    signal: CancelSignal,
-  ) => AsyncResult<string, MailProviderError>;
   /** The webmail page showing one message. */
   readonly webLink?: (
     account: Account,

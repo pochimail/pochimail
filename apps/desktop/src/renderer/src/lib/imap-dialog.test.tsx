@@ -19,7 +19,7 @@ afterEach(cleanup);
 
 // Guards: "Another provider" asking an iCloud or Yahoo address for a server, or sending a typed one.
 it("takes a known address typed under Another provider as that provider", async () => {
-  const sent: InputOf<"accounts.connectImap">[] = [];
+  const sent: InputOf<"accounts.connect">[] = [];
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -29,7 +29,7 @@ it("takes a known address typed under Another provider as that provider", async 
       "accounts.imapPreset": ({ address }) => ({
         provider: address.endsWith("@icloud.com") ? "icloud" : null,
       }),
-      "accounts.connectImap": (input) => {
+      "accounts.connect": (input) => {
         sent.push(input);
         return { status: "failed", reason: "unreachable" };
       },
@@ -60,7 +60,9 @@ it("takes a known address typed under Another provider as that provider", async 
   await user.type(screen.getByLabelText("App-specific password"), "made-up");
   await user.click(screen.getByRole("button", { name: "Connect" }));
   await screen.findByRole("alert");
-  expect(sent).toEqual([{ address: "owner@icloud.com", password: "made-up", provider: "icloud" }]);
+  expect(sent).toEqual([
+    { provider: "imap", address: "owner@icloud.com", password: "made-up", service: "icloud" },
+  ]);
 });
 
 async function typeUnderOther(typed: string, outlook: boolean) {

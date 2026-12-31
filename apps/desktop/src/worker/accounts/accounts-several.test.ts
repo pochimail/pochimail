@@ -134,7 +134,8 @@ const imap =
     const harness = await startRuntimeHarness({ imapCa: fakes[0]?.server.endpoint.ca ?? "" });
     const boxes = fakes.map(({ address, server }) => {
       const connect = () =>
-        harness.client.call("accounts.connectImap", {
+        harness.client.call("accounts.connect", {
+          provider: "imap",
           address,
           password: FAKE_IMAP_PASSWORD,
           server: { host: "127.0.0.1", port: server.endpoint.port },

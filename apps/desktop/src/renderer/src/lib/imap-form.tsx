@@ -5,21 +5,28 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { MAIL_SERVICES } from "#providers/registry.ts";
-import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
-import type { InputOf } from "#shared/ipc/contract.ts";
+import {
+  type Connected,
+  type PasswordInput,
+  useConnectImap,
+} from "#renderer/lib/use-connect-account.ts";
 
 const TLS_PORT = "993";
 
-const PROBLEMS: Record<"unreachable" | "storage-unavailable" | "unknown", MessageKey> = {
+const PROBLEMS: Partial<Record<string, MessageKey>> = {
   unreachable: "connect.imap.unreachable",
   "storage-unavailable": "connect.storageUnavailable",
-  unknown: "connect.failed",
 };
 
-type Provider = InputOf<"accounts.connectImap">["provider"];
-export type ImapServer = InputOf<"accounts.connectImap">["server"] & object;
+/** A picked service's server is bundled, so not reaching it means being offline. */
+const problemOf = (failure: string, typedServer: boolean): MessageKey =>
+  failure === "unreachable" && !typedServer
+    ? "connect.imap.offline"
+    : (PROBLEMS[failure] ?? "connect.failed");
+
+export type ImapServer = PasswordInput["server"] & object;
 /** A provider picked by name, or any other one, whose server is typed. */
-export type ImapChoice = NonNullable<Provider> | "other";
+export type ImapChoice = NonNullable<PasswordInput["service"]> | "other";
 
 /** The typed server, starting from the one an account already uses. */
 function useServerFields(server: ImapServer | undefined) {
@@ -67,7 +74,7 @@ export function ImapForm({
   const reason = outcome?.status === "failed" ? outcome.reason : undefined;
   const wrongPassword = reason === "wrong-password";
   const service = choice === "other" ? undefined : MAIL_SERVICES[choice];
-  const refused = reason === "wrong-password" ? undefined : reason;
+  const refused = wrongPassword ? undefined : reason;
   const failure = connect.isError ? "unknown" : refused;
 
   const submit = (event: FormEvent) => {
@@ -75,9 +82,9 @@ export function ImapForm({
     const target =
       choice === "other"
         ? { server: { host: host.trim(), port: Number(port) } }
-        : { provider: choice };
+        : { service: choice };
     connect.mutate(
-      { address, password, ...target },
+      { provider: "imap", address, password, ...target },
       // A refused password is typed again; the rest stays.
       {
         onSuccess: ({ outcome }) => {
@@ -135,7 +142,7 @@ export function ImapForm({
       )}
       {failure !== undefined && (
         <p role="alert" className="m-0 text-ui">
-          {t(failure === "unreachable" && !manual ? "connect.imap.offline" : PROBLEMS[failure])}
+          {t(problemOf(failure, manual))}
         </p>
       )}
       <DialogFooter>

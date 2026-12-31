@@ -156,7 +156,7 @@ module.exports = {
         "A registration's declaration is data every process may read; its adapter wiring runs in the worker only.",
       from: { path: "^apps/desktop/(packaging/|src/(main|preload|renderer|shared)/)" },
       to: {
-        path: "^apps/desktop/src/providers/(adapters|oauth-wiring|per-account|[^/]+/(adapter|address))\\.ts$",
+        path: "^apps/desktop/src/providers/(adapters|oauth-wiring|browser-sign-in|per-account|[^/]+/(adapter|address|sign-in))\\.ts$",
       },
     },
     {

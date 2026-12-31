@@ -55,7 +55,7 @@ export function providerAt(host: string): ImapProviderId | null {
 }
 
 /** The server of a provider picked by name: the address's own when it is one of theirs. */
-export function presetFor(provider: ImapProviderId, address: string): ImapPreset | null {
+export function presetFor(provider: string, address: string): ImapPreset | null {
   const own = resolvePreset(address);
   if (own?.provider === provider) return own;
   const first = PROVIDERS.find(({ id }) => id === provider);

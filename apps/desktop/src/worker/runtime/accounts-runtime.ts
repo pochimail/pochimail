@@ -12,12 +12,10 @@ import { createSqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
-import { ok, unwrap } from "@pochimail/kernel/result";
+import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { createOneClickUnsubscribe } from "@pochimail/net/egress/one-click-unsubscribe";
 import { clientIdFrom } from "@pochimail/net/oauth/providers";
-import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
-import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
@@ -80,10 +78,7 @@ export const createAccountsRuntime = (
     .catch(() => options.logger.error("old queue rows not pruned", { code: "storage.failed" }));
   const { uow: stored, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
   const uow = onlyRegistered(stored);
-  const { oauthConfigs, oauthConfigOf, oauthFetch, httpOf } = createProviderNetwork(
-    options.network,
-    clock,
-  );
+  const { oauthConfigOf, oauthFetch, httpOf } = createProviderNetwork(options.network, clock);
   const oneClick = createOneClickUnsubscribe({
     resolve: async (host) => (await lookup(host, { all: true })).map((entry) => entry.address),
     logger: options.logger,
@@ -98,6 +93,7 @@ export const createAccountsRuntime = (
   const storedSettings = new ManageSettings({ store: settingsStore });
   const adapters = createMailAdapters({
     env: options.env,
+    openBrowser: start.openBrowser,
     secrets: start.secrets,
     fetch: oauthFetch,
     configOf: oauthConfigOf,
@@ -106,7 +102,6 @@ export const createAccountsRuntime = (
     onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
     settings: storedSettings,
     workspaceId: LOCAL_WORKSPACE,
-    connectAccount,
     imapCa: options.network?.imapCa,
   });
   const providerFor = adapters.of;
@@ -146,17 +141,8 @@ export const createAccountsRuntime = (
     },
   });
 
-  const signIn = new OAuthSignIn({
-    env: options.env,
-    openBrowser: start.openBrowser,
-    fetch: oauthFetch,
-  });
-  const revoker = createOAuthRevoker({
-    fetch: oauthFetch,
-    configOf: (provider) => oauthConfigs[provider],
-  });
   const accounts = createAccountProcedures({
-    revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
+    signInOf: adapters.signInOf,
     outlookAvailable: clientIdFrom(oauthConfigOf(graph.id), options.env).ok,
     forgetTokens: adapters.forget,
     imap: adapters.imap,
@@ -171,16 +157,15 @@ export const createAccountsRuntime = (
     logger: options.logger,
     workspaceId: LOCAL_WORKSPACE,
     uow,
-    removeAccount: new RemoveAccount({ uow, secrets: start.secrets, revoker, clock }),
+    removeAccount: new RemoveAccount({
+      uow,
+      secrets: start.secrets,
+      revoker: {
+        revoke: (provider, token, signal) => adapters.signInOf(provider).revoke(token, signal),
+      },
+      clock,
+    }),
     connectAccount,
-    signIn: async (provider, signal) => {
-      const config = oauthConfigOf(provider);
-      const grant = await signIn.execute({ tier: "modify", config }, signal);
-      const addressOf = adapters.addressOf(provider);
-      if (!grant.ok || addressOf === undefined) return grant;
-      const address = await addressOf(grant.value, signal);
-      return address.ok ? ok({ ...grant.value, address: address.value }) : address;
-    },
     startScan: async (accountId) => {
       const parsed = AccountId(accountId);
       if (parsed.ok) app.accountConnected(parsed.value);

@@ -125,7 +125,8 @@ describe("documents over the real worker", () => {
     server.add(makeIncomingMessage(1, { receivedAt, from }), { text: "Hi" });
     server.attach("msg-1", filed);
     const h = await startRuntimeHarness({ imapCa: server.endpoint.ca });
-    const outcome = await h.client.call("accounts.connectImap", {
+    const outcome = await h.client.call("accounts.connect", {
+      provider: "imap",
       address: FAKE_IMAP_USER,
       password: FAKE_IMAP_PASSWORD,
       server: { host: "127.0.0.1", port: server.endpoint.port },
