@@ -57,7 +57,7 @@ const BLOCKED = /^(ELECTRON_RENDERER_URL|ELECTRON_RUN_AS_NODE|NODE_OPTIONS|POCHI
 const environment = (options: AppOptions): Record<string, string> => {
   const env: Record<string, string> = {
     TZ: "UTC",
-    // POCHIMAIL_BACKGROUND=0 shows the window on a Mac.
+    // POCHIMAIL_BACKGROUND=0 shows the window.
     POCHIMAIL_BACKGROUND: process.env.POCHIMAIL_BACKGROUND ?? "1",
   };
   if (options.real === undefined) env.POCHIMAIL_DEMO = "small";
