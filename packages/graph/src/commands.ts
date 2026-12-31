@@ -68,7 +68,10 @@ export class GraphCommands {
       case "unarchive":
       case "untrash": {
         const origins = originsOf(command.label);
-        return this.move(ids, (id) => origins.get(id) ?? INBOX, signal, done);
+        const moved = await this.move(ids, (id) => origins.get(id) ?? INBOX, signal, done);
+        // Mail put back needs no remembered origin.
+        for (const id of done) this.origins.delete(id);
+        return moved;
       }
       case "apply-label":
         return this.categorize(command, true, signal, done);

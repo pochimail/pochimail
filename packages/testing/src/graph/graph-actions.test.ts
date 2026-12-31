@@ -102,6 +102,15 @@ describe("Graph actions", () => {
     expect(h.server.folderOf("m1")).toBe("receipts");
   });
 
+  // Guards: an origin kept after undo being recorded for mail something else deleted later.
+  it("forgets where mail came from once it is put back", async () => {
+    const h = mailbox(1);
+    const [applied] = unwrap(await h.apply({ kind: "trash" }));
+    unwrap(await h.provider.applyCommands([applied?.inverse as Command], live()));
+    h.server.move("m1", "deleteditems");
+    expect((await h.apply({ kind: "trash" })).ok).toBe(false);
+  });
+
   // Guards: a made-up origin for mail something else had already put in Deleted Items.
   it("refuses to record mail already in Deleted Items, and still moves the rest", async () => {
     const h = mailbox(2);
