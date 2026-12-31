@@ -1,5 +1,6 @@
 // Guards: a sign-in that leaks a token to the renderer, stores one outside the keychain, or leaves the person on a wrong state.
 
+import type { TokenRevoker } from "@pochimail/accounts/ports/oauth";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
@@ -9,12 +10,11 @@ import { WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
-import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
-import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createBrowserSignIn } from "#providers/browser-sign-in.ts";
 import { gmail } from "#providers/registry.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -53,13 +53,14 @@ const setup = async (options: {
     tokenUrl: server.tokenUrl,
   };
   const opened: string[] = [];
-  const signIn = new OAuthSignIn({
+  const signInDeps = {
+    configOf: () => ({ ...config, revokeUrl: server.revokeUrl }),
     env: options.env ?? { POCHIMAIL_GOOGLE_CLIENT_ID: "test-client" },
-    fetch: async (url, init) =>
+    fetch: async (url: string, init: Parameters<typeof loopbackFetch>[1]) =>
       options.failTokenExchange && init.method === "POST" && url.includes("/token")
         ? { ok: false, status: 400, body: '{"error":"invalid_grant"}' }
         : loopbackFetch(url, init),
-    openBrowser: async (url) => {
+    openBrowser: async (url: string) => {
       opened.push(url);
       if (options.failBrowser) throw new Error("browser unavailable");
       if (options.hang) return;
@@ -76,7 +77,8 @@ const setup = async (options: {
       const location = consent.headers.get("location");
       if (location !== null) void fetch(location).catch(() => undefined);
     },
-  });
+  };
+  const signIn = createBrowserSignIn(signInDeps, gmail.id);
   const store = createInMemoryUnitOfWork();
   const uow = options.failStorage
     ? {
@@ -91,10 +93,9 @@ const setup = async (options: {
       }
     : store.uow;
   const secrets = createInMemorySecretStore();
-  const revoker = createOAuthRevoker({
-    fetch: loopbackFetch,
-    configOf: () => ({ ...config, revokeUrl: server.revokeUrl }),
-  });
+  const revoker: TokenRevoker = {
+    revoke: (_provider, token, signal) => signIn.revoke(token, signal),
+  };
   const procedures = createAccountProcedures({
     openBrowser: async () => undefined,
     startScan: async (accountId) => {
@@ -107,9 +108,8 @@ const setup = async (options: {
     imap: {
       preset: () => ({ provider: null }),
       server: async () => ({ provider: null, server: null }),
-      connect: async () => ({ status: "cancelled" }),
     },
-    revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
+    signInOf: () => signIn,
     forgetTokens: () => {},
     stopScans: async () => {},
     forgetAccount: async () => {},
@@ -134,7 +134,6 @@ const setup = async (options: {
       clock: { now: () => new Date("2026-11-21T10:00:00.000Z") },
       ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
     }),
-    signIn: (_provider, signal) => signIn.execute({ tier: "modify", config }, signal),
   });
   const { port1, port2 } = new MessageChannel();
   const listed = new ListAccounts({ uow });

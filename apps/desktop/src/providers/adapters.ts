@@ -27,7 +27,7 @@ export const createMailAdapters = (deps: OAuthWiringDeps & ImapAccountsDeps) => 
       oauth.forget(accountId);
       for (const adapter of Object.values(adapters)) adapter.forget(accountId);
     },
-    addressOf: (provider: string) => adapterFor(provider).addressOf,
+    signInOf: (provider: string) => adapterFor(provider).signIn,
     webLink: async (account: Account, messageId: string, signal: CancelSignal) => {
       const { webLink } = adapterFor(account.provider);
       if (webLink === undefined) throw new Error("This provider has no web link");

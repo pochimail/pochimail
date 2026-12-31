@@ -6,9 +6,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
+import type { PasswordInput } from "#renderer/lib/use-connect-account.ts";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
@@ -34,8 +35,16 @@ const harness = (
   port2.start();
   let connects = 0;
   let lists = 0;
-  const logins: InputOf<"accounts.connectImap">[] = [];
+  const logins: PasswordInput[] = [];
   const chosen: string[] = [];
+  const signInWithPassword = (input: PasswordInput) => {
+    logins.push(input);
+    if (input.address === "a@example.test")
+      return { status: "already-connected" as const, accountId: "acc-0" };
+    return logins.length === 1
+      ? { status: "failed" as const, reason: "wrong-password" as const }
+      : { status: "connected" as const, accountId: "acc-1" };
+  };
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({
@@ -58,7 +67,9 @@ const harness = (
       "accounts.cancelConnect": () => {
         release?.();
       },
-      "accounts.connect": async ({ provider }) => {
+      "accounts.connect": async (input) => {
+        if ("password" in input) return signInWithPassword(input);
+        const { provider } = input;
         chosen.push(provider);
         connects += 1;
         if (throwFirst && connects === 1) throw new Error("ipc failed");
@@ -69,14 +80,6 @@ const harness = (
       "accounts.imapPreset": ({ address }) => ({
         provider: address.endsWith("@icloud.com") ? ("icloud" as const) : null,
       }),
-      "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
-        logins.push(input);
-        if (input.address === "a@example.test")
-          return { status: "already-connected" as const, accountId: "acc-0" };
-        return logins.length === 1
-          ? { status: "failed" as const, reason: "wrong-password" as const }
-          : { status: "connected" as const, accountId: "acc-1" };
-      },
       "settings.get": () => ({
         notifications: true,
       }),
@@ -195,7 +198,7 @@ describe("Connect screen", () => {
     await userEvent.type(within(dialog).getByLabelText("App-specific password"), "app-password");
     await userEvent.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(h.logins).toHaveLength(1));
-    expect(h.logins[0]?.provider).toBe("icloud");
+    expect(h.logins[0]?.service).toBe("icloud");
     expect(h.logins[0]?.server).toBeUndefined();
   });
 

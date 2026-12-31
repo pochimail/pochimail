@@ -1,43 +1,22 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
-import {
-  accountSecretKey,
-  type ConnectAccount,
-} from "@pochimail/accounts/use-cases/connect-account";
-import { presetFor, providerAt, resolvePreset } from "@pochimail/imap/presets";
+import { accountSecretKey } from "@pochimail/accounts/use-cases/connect-account";
+import { providerAt, resolvePreset } from "@pochimail/imap/presets";
 import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
 import type { CancelSignal } from "@pochimail/kernel/common";
-import { AuthExpired, ProviderFailed, StorageError } from "@pochimail/kernel/errors";
+import { AuthExpired, ProviderFailed } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
-import { z } from "zod";
+import { createPasswordSignIn, type ImapLogin, readSecret } from "#providers/imap/sign-in.ts";
 import { MAIL_SERVICES } from "#providers/registry.ts";
-import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
 export const serviceOf = ({ provider, address }: Account): string | undefined => {
   if (provider !== "imap") return undefined;
   const preset = resolvePreset(address);
   return preset === null ? undefined : MAIL_SERVICES[preset.provider]?.name;
-};
-
-/** What the secret store holds for an IMAP account: nothing else remembers the server. */
-const secretSchema = z.object({
-  host: z.string().min(1),
-  port: z.int().min(1).max(65535),
-  password: z.string().min(1),
-  /** The name the server took, when it refused the full address. */
-  user: z.string().min(1).optional(),
-});
-type ImapSecret = z.infer<typeof secretSchema>;
-
-const readSecret = (stored: string): ImapSecret | undefined => {
-  try {
-    return secretSchema.safeParse(JSON.parse(stored)).data;
-  } catch {
-    return undefined;
-  }
 };
 
 /** The adapter asks a store for the password, so it is handed one that holds only that. */
@@ -47,17 +26,8 @@ const holding = (password: string): SecretStore => ({
   remove: async () => ok(undefined),
 });
 
-type ConnectOutcome = OutputOf<"accounts.connectImap">;
-type ConnectFailure = Extract<ConnectOutcome, { status: "failed" }>["reason"];
-
-const failed = (reason: ConnectFailure): ConnectOutcome => ({ status: "failed", reason });
-
-const refusalOf = (error: Error): ConnectFailure =>
-  error instanceof AuthExpired ? "wrong-password" : "unreachable";
-
 export interface ImapAccountsDeps {
   readonly workspaceId: WorkspaceId;
-  readonly connectAccount: ConnectAccount;
   readonly secrets: SecretStore;
   readonly unsubscribe: OneClickSender;
   /** Read for whether the user let an account's labels be folders. */
@@ -67,17 +37,13 @@ export interface ImapAccountsDeps {
   readonly imapCa?: string | undefined;
 }
 
-interface ImapLogin extends ImapSecret {
-  readonly address: string;
-}
-
 export function createImapAccounts(deps: ImapAccountsDeps) {
   const providers = new Map<string, ImapProvider>();
   const allowFolders = async (accountId: string) => {
     const read = await deps.settings.get(deps.workspaceId);
     return read.ok && read.value.labelFolders[accountId] === true;
   };
-  const signIn = (
+  const providerOf = (
     owner: Pick<Account, "workspaceId" | "id">,
     { address, host, port, password, user = address }: ImapLogin,
     signal: CancelSignal,
@@ -110,13 +76,12 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
     const secret = await storedSecret(account);
     if (!secret.ok) return secret;
     if (secret.value === undefined) return err(new AuthExpired());
-    const built = await signIn(account, { ...secret.value, address: account.address }, signal);
+    const built = await providerOf(account, { ...secret.value, address: account.address }, signal);
     if (built.ok) providers.set(account.id, built.value);
     return built;
   };
-  /** Signs in once, before anything is saved. */
   const check = (login: ImapLogin, signal: CancelSignal) =>
-    signIn(
+    providerOf(
       // No account exists yet: the ids only satisfy the provider's shape.
       {
         workspaceId: deps.workspaceId,
@@ -125,38 +90,8 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       login,
       signal,
     );
-  const signInNames = async (login: ImapLogin, signal: CancelSignal) => {
-    const full = await check(login, signal);
-    const refused = !full.ok && refusalOf(full.error) === "wrong-password";
-    const service = resolvePreset(login.address)?.provider;
-    if (!refused || service === undefined || MAIL_SERVICES[service]?.shortUserName !== true)
-      return { signedIn: full, user: undefined };
-    const user = login.address.slice(0, login.address.lastIndexOf("@"));
-    return { signedIn: await check({ ...login, user }, signal), user };
-  };
-  const connect = async (
-    { address, password, provider, server }: InputOf<"accounts.connectImap">,
-    signal: CancelSignal,
-  ): Promise<ConnectOutcome> => {
-    const endpoint = server ?? (provider === undefined ? null : presetFor(provider, address));
-    if (endpoint === null) return failed("unreachable");
-    const { host, port } = endpoint;
-    const login = { address: address.trim().toLowerCase(), host, port, password };
-    const { signedIn, user } = await signInNames(login, signal);
-    if (signal.aborted) return { status: "cancelled" };
-    if (!signedIn.ok) return failed(refusalOf(signedIn.error));
-    const credentials = JSON.stringify({ host, port, password, user } satisfies ImapSecret);
-    const connected = await deps.connectAccount.execute(
-      { workspaceId: deps.workspaceId, provider: "imap", address: login.address, credentials },
-      signal,
-    );
-    if (connected.ok)
-      return { status: connected.value.status, accountId: connected.value.account.id };
-    if (signal.aborted) return { status: "cancelled" };
-    return failed(connected.error instanceof StorageError ? "storage-unavailable" : "unknown");
-  };
   return {
-    connect,
+    signIn: createPasswordSignIn(check),
     preset: (address: string) => ({ provider: resolvePreset(address)?.provider ?? null }),
     server: async (account: Account): Promise<OutputOf<"accounts.imapServer">> => {
       const secret = await storedSecret(account);

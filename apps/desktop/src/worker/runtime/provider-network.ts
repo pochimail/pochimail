@@ -50,7 +50,6 @@ export const createProviderNetwork = (
     ),
   );
   return {
-    oauthConfigs,
     oauthConfigOf: (provider: string): OAuthProviderConfig => {
       const config = oauthConfigs[provider];
       if (config === undefined) throw new Error("This provider has no browser sign-in");

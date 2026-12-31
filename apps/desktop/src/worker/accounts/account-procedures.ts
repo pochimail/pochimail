@@ -1,18 +1,21 @@
 import type { Account } from "@pochimail/accounts/model/account";
+import type {
+  MailSignIn,
+  SignedIn,
+  SignInRefusal,
+  SignInRequest,
+} from "@pochimail/accounts/ports/mail-sign-in";
 import type { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
+import type { CancelSignal } from "@pochimail/kernel/common";
 import {
   Cancelled,
   type InvalidStateError,
   NotFound,
-  ProviderFailed,
   StorageError,
 } from "@pochimail/kernel/errors";
 import { AccountId } from "@pochimail/kernel/ids";
-import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
-import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import type { createImapAccounts } from "#providers/imap/adapter.ts";
 import { declarationOf, PROVIDERS } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
@@ -23,18 +26,10 @@ import { createWebPageProcedures, type WebPageProcedureDeps } from "./web-page-p
 interface AccountProcedureDeps extends WebPageProcedureDeps {
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
-  readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "server" | "connect">;
-  readonly signIn: (
-    provider: string,
-    signal: CancelSignal,
-  ) => AsyncResult<SignInGrant, SignInError>;
+  readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "server">;
+  readonly signInOf: (provider: string) => MailSignIn;
   readonly outlookAvailable: boolean;
   readonly startScan: (accountId: string) => Promise<{ readonly jobId: string }>;
-  readonly revoke: (
-    provider: Account["provider"],
-    refreshToken: string,
-    signal: CancelSignal,
-  ) => Promise<unknown>;
   readonly forgetTokens: (accountId: string) => void;
   readonly stopScans: (accountId: string) => Promise<void>;
   readonly forgetAccount: (accountId: string) => Promise<void>;
@@ -49,21 +44,19 @@ const storedProviderOf = (kind: ConnectInput["provider"]): string => {
   return found.id;
 };
 
+const requestOf = (input: ConnectInput): SignInRequest => {
+  if (!("password" in input)) return { kind: "browser" };
+  const { address, password, service, server } = input;
+  return { kind: "password", address, password, service, server };
+};
+
 type ConnectOutcome = OutputOf<"accounts.connect">;
 type SignInFailure = Exclude<ConnectOutcome, { status: "connected" | "already-connected" }>;
 type ReconnectOutcome = OutputOf<"accounts.reconnect">;
 type RemoveOutcome = OutputOf<"accounts.remove">;
-type ImapOutcome = OutputOf<"accounts.connectImap">;
 
-const failureOf = (error: SignInError): SignInFailure => {
-  if (error instanceof SignInCancelled) return { status: "cancelled" };
-  if (error instanceof MissingClientConfig) return { status: "failed", reason: "not-configured" };
-  if (error instanceof InvalidCallback && error.reason === "admin-approval")
-    return { status: "failed", reason: "admin-approval" };
-  if (error instanceof ProviderFailed || error instanceof InvalidCallback)
-    return { status: "failed", reason: "provider-failed" };
-  return { status: "failed", reason: "unknown" };
-};
+const failureOf = ({ reason }: SignInRefusal): SignInFailure =>
+  reason === "cancelled" ? { status: "cancelled" } : { status: "failed", reason };
 
 const failureOfRemove = (error: StorageError | NotFound | Cancelled): RemoveOutcome => {
   if (error instanceof NotFound) return { status: "failed", reason: "not-found" };
@@ -86,13 +79,8 @@ const reconnectFailure = (reason: ReconnectFailure["reason"]): ReconnectFailure 
   reason,
 });
 
-const refusal = (account: Account, grant: SignInGrant): ReconnectFailure | undefined => {
-  if (grant.address === undefined) return reconnectFailure("no-address");
-  const sameMailbox =
-    grant.accountProvider === account.provider &&
-    grant.address.trim().toLowerCase() === account.address;
-  return sameMailbox ? undefined : reconnectFailure("wrong-account");
-};
+const refusal = (account: Account, { address }: SignedIn): ReconnectFailure | undefined =>
+  address.trim().toLowerCase() === account.address ? undefined : reconnectFailure("wrong-account");
 
 export const createAccountProcedures = (
   deps: AccountProcedureDeps,
@@ -104,15 +92,14 @@ export const createAccountProcedures = (
   | "accounts.imapServer"
   | "accounts.openPasswordPage"
   | "accounts.openEmail"
-  | "accounts.connectImap"
   | "accounts.reconnect"
   | "accounts.remove"
   | "accounts.cancelConnect"
   | "scan.start"
 > => {
-  const signInFailed = (error: SignInError): SignInFailure => {
+  const signInFailed = (error: SignInRefusal): SignInFailure => {
     // The logger redacts long unbroken words, so the code is written as words.
-    if (error instanceof InvalidCallback && error.providerCode !== undefined)
+    if (error.providerCode !== undefined)
       deps.logger.error(`sign-in refused by provider (${error.providerCode.replaceAll("_", " ")})`);
     return failureOf(error);
   };
@@ -145,19 +132,23 @@ export const createAccountProcedures = (
       if (waiting === current) waiting = undefined;
     }
   };
-  const revokeGrant = (grant: SignInGrant) =>
-    deps.revoke(grant.accountProvider, grant.refreshToken, new AbortController().signal);
-  const discard = async <T>(grant: SignInGrant, except: string, answer: T): Promise<T> => {
-    const address = grant.address?.trim().toLowerCase();
+  const discard = async <T>(
+    provider: string,
+    signedIn: SignedIn,
+    except: string,
+    answer: T,
+  ): Promise<T> => {
+    const address = signedIn.address.trim().toLowerCase();
     const heldElsewhere = (await accounts()).some(
       (account) =>
-        account.id !== except &&
-        account.provider === grant.accountProvider &&
-        account.address === address,
+        account.id !== except && account.provider === provider && account.address === address,
     );
-    if (!heldElsewhere) await revokeGrant(grant);
+    if (!heldElsewhere)
+      await deps.signInOf(provider).revoke(signedIn.credentials, new AbortController().signal);
     return answer;
   };
+  const save = (provider: string, signedIn: SignedIn, signal: CancelSignal) =>
+    deps.connectAccount.execute({ workspaceId: deps.workspaceId, provider, ...signedIn }, signal);
   const accountToReconnect = async (
     accountId: string,
   ): Promise<Account | ReconnectFailure | { status: "password-needed" }> => {
@@ -188,28 +179,22 @@ export const createAccountProcedures = (
       waiting?.controller.abort();
     },
     "accounts.providers": () => ({ outlook: deps.outlookAvailable }),
-    "accounts.connect": ({ provider }): Promise<ConnectOutcome> =>
+    "accounts.connect": (input): Promise<ConnectOutcome> =>
       whileWaiting(undefined, async (signal) => {
-        const grant = await deps.signIn(storedProviderOf(provider), signal);
-        if (!grant.ok) return signInFailed(grant.error);
-        if (grant.value.address === undefined) {
-          await revokeGrant(grant.value);
-          return { status: "failed", reason: "no-address" };
-        }
-        const connected = await deps.connectAccount.execute(
-          {
-            workspaceId: deps.workspaceId,
-            provider: grant.value.accountProvider,
-            address: grant.value.address,
-            credentials: grant.value.refreshToken,
-            grantedScopes: grant.value.scopes,
-          },
-          signal,
-        );
+        const provider = storedProviderOf(input.provider);
+        const signedIn = await deps.signInOf(provider).signIn(requestOf(input), signal);
+        if (!signedIn.ok) return signInFailed(signedIn.error);
+        const connected = await save(provider, signedIn.value, signal);
         if (!connected.ok) return failureOfConnect(connected.error, signal.aborted);
+        const { status } = connected.value;
         const accountId = connected.value.account.id;
+        // Connecting again is how a new password is taken.
+        if (status === "already-connected" && declarationOf(provider).oauth === undefined) {
+          deps.forgetTokens(accountId);
+          deps.emit({ type: "Reconnected", accountId });
+        }
         await startScanWithoutFailingConnect(accountId);
-        return { status: connected.value.status, accountId };
+        return { status, accountId };
       }),
     "accounts.imapPreset": ({ address }) => deps.imap.preset(address),
     "accounts.imapServer": async ({ accountId }) => {
@@ -217,19 +202,6 @@ export const createAccountProcedures = (
       if (account === undefined) throw new NotFound("Account");
       return deps.imap.server(account);
     },
-    "accounts.connectImap": (input): Promise<ImapOutcome> =>
-      whileWaiting(undefined, async (signal) => {
-        const outcome = await deps.imap.connect(input, signal);
-        if (outcome.status !== "connected" && outcome.status !== "already-connected")
-          return outcome;
-        // Connecting again is how a new app password is taken.
-        if (outcome.status === "already-connected") {
-          deps.forgetTokens(outcome.accountId);
-          deps.emit({ type: "Reconnected", accountId: outcome.accountId });
-        }
-        await startScanWithoutFailingConnect(outcome.accountId);
-        return outcome;
-      }),
     "accounts.remove": async ({ accountId }): Promise<RemoveOutcome> => {
       const id = AccountId(accountId);
       if (!id.ok) return { status: "failed", reason: "not-found" };
@@ -258,20 +230,15 @@ export const createAccountProcedures = (
       whileWaiting<ReconnectOutcome>(accountId, async (signal) => {
         const account = await accountToReconnect(accountId);
         if ("status" in account) return account;
-        const grant = await deps.signIn(account.provider, signal);
-        if (!grant.ok) return signInFailed(grant.error);
-        const { refreshToken, scopes, accountProvider } = grant.value;
-        const refused = refusal(account, grant.value);
-        if (refused !== undefined) return discard(grant.value, account.id, refused);
+        const signedIn = await deps.signInOf(account.provider).signIn({ kind: "browser" }, signal);
+        if (!signedIn.ok) return signInFailed(signedIn.error);
+        const refused = refusal(account, signedIn.value);
+        if (refused !== undefined)
+          return discard(account.provider, signedIn.value, account.id, refused);
         if (removing.has(accountId)) return { status: "cancelled" };
-        const stored = await deps.connectAccount.execute(
-          {
-            workspaceId: deps.workspaceId,
-            provider: accountProvider,
-            address: account.address,
-            credentials: refreshToken,
-            grantedScopes: scopes,
-          },
+        const stored = await save(
+          account.provider,
+          { ...signedIn.value, address: account.address },
           signal,
         );
         if (!stored.ok) return failureOfConnect(stored.error, signal.aborted);

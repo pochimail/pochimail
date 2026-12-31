@@ -2,6 +2,7 @@ import { createGraphProvider } from "@pochimail/graph/provider";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import type { ProviderAdapter } from "#providers/adapter-types.ts";
 import { fetchOutlookAddress } from "#providers/graph/address.ts";
+import { graph } from "#providers/graph/declaration.ts";
 import type { OAuthWiring } from "#providers/oauth-wiring.ts";
 import { perAccount } from "#providers/per-account.ts";
 
@@ -14,7 +15,7 @@ export const createGraphAdapter = (
   return {
     of: providers.of,
     forget: providers.forget,
-    addressOf: (grant, signal) => fetchOutlookAddress(http, grant, signal),
+    signIn: oauth.signInOf(graph.id, (grant, signal) => fetchOutlookAddress(http, grant, signal)),
     webLink: (account, messageId, signal) => providers.of(account).fetchWebLink(messageId, signal),
   };
 };

@@ -5,8 +5,10 @@ import type { RpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 
 type Outcome = OutputOf<"accounts.connect">;
-type ImapOutcome = OutputOf<"accounts.connectImap">;
-export type Provider = InputOf<"accounts.connect">["provider"];
+type ConnectInput = InputOf<"accounts.connect">;
+export type PasswordInput = Extract<ConnectInput, { password: string }>;
+/** A provider that signs in on its own page. */
+export type Provider = Exclude<ConnectInput, PasswordInput>["provider"];
 
 export type ProblemKey =
   | "connect.failed"
@@ -40,7 +42,7 @@ const problemKey = (
 
 type Settled = Extract<Outcome, { status: "connected" | "already-connected" }>;
 
-const settledOf = (outcome: Outcome | ImapOutcome): Settled | undefined => {
+const settledOf = (outcome: Outcome): Settled | undefined => {
   switch (outcome.status) {
     case "connected":
     case "already-connected":
@@ -56,8 +58,8 @@ const settledOf = (outcome: Outcome | ImapOutcome): Settled | undefined => {
 export type Connected = { readonly outcome: Settled; readonly firstAccount: boolean };
 
 /** Runs a sign-in; a connected account refreshes what lists it, then `onConnected` moves on. */
-function useSignIn<Input, Result extends Outcome | ImapOutcome>(
-  call: (client: RpcClient, input: Input) => Promise<Result>,
+function useSignIn<Input>(
+  call: (client: RpcClient, input: Input) => Promise<Outcome>,
   onConnected: (connected: Connected) => Promise<void>,
 ) {
   const client = useWorkerClient();
@@ -86,7 +88,7 @@ function useSignIn<Input, Result extends Outcome | ImapOutcome>(
 export function useConnectImap(onConnected: (connected: Connected) => Promise<void>) {
   const client = useWorkerClient();
   const connect = useSignIn(
-    (worker, input: InputOf<"accounts.connectImap">) => worker.call("accounts.connectImap", input),
+    (worker, input: PasswordInput) => worker.call("accounts.connect", input),
     onConnected,
   );
   const cancel = useMutation({ mutationFn: () => client.call("accounts.cancelConnect") });

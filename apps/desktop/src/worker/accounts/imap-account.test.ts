@@ -39,7 +39,8 @@ const start = async (user = FAKE_IMAP_USER, address = user, keywords = true) => 
   for (const message of messages) server.add(message, { text: "Hi", fromName: "Shop News" });
   const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca });
   const login = (password = FAKE_IMAP_PASSWORD) =>
-    harness.client.call("accounts.connectImap", {
+    harness.client.call("accounts.connect", {
+      provider: "imap",
       address,
       password,
       server: { host: "127.0.0.1", port: server.endpoint.port },
