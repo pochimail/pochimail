@@ -47,7 +47,7 @@ Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker,
 | Token or content in logs | Redaction, tokens only in the keychain or memory |
 | Unlisted host contacted | Allow-list in the session filter and the worker clients, exact hosts, no wildcard |
 | Token theft on the loopback port | PKCE, `state`, random port on `127.0.0.1`, first valid callback only |
-| Phishing app or fork using our client id | Ids from config, never in the repository; Google has not verified the app |
+| Phishing app or fork using our client id | Ids from config, never in the repository; neither Google nor Microsoft has verified the app |
 | Compromised dependency, release or model | Pinned versions, release-age gate, release checksums (signing once enabled), model hashes |
 
 Accepted risks: a same-user process can write the database file, and decrypted memory can reach swap. A compromised renderer can approve actions (a token for `cleanup.apply` would come from the same renderer); delete stays Trash-only and undoable. The smoke hook needs control of the environment.
@@ -59,8 +59,8 @@ Enforced by `session.webRequest` on the default session and by each `packages/ne
 |---|---|
 | `gmail.googleapis.com` | Gmail API |
 | `oauth2.googleapis.com` | Google token exchange and refresh (`/token`), revocation (`/revoke`) |
-| `graph.microsoft.com` | Microsoft Graph mail (v1.2; unreleased) |
-| `login.microsoftonline.com` | Microsoft token calls (v1.2; no public revocation endpoint) |
+| `graph.microsoft.com` | Microsoft Graph mail (Outlook) |
+| `login.microsoftonline.com` | Microsoft token calls (no public revocation endpoint) |
 | IMAP server | TLS |
 | `github.com`, `release-assets.githubusercontent.com` | Update notice only: a plain GET of `latest.json` from the latest GitHub Release, and the host it redirects to. No headers or identifiers; a redirect to any other host is refused |
 | `huggingface.co`, `us.aws.cdn.hf.co`, `us.gcp.cdn.hf.co`, `cdn-lfs-us-1.hf.co`, `cdn-lfs-eu-1.hf.co`, `transfer.xethub.hf.co`, `transfer.xethub-eu.hf.co` | Model downloads: the pinned file URL and the CDN hosts it redirects to |
