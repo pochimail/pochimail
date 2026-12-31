@@ -133,7 +133,7 @@ test("Overview announces what a press did and keeps the keyboard with it", async
   const { page, open, close, problems } = await launchApp();
   try {
     await open("/overview");
-    const press = page.getByRole("button", { name: /^Unsubscribe and archive \d+…$/u });
+    const press = page.getByRole("button", { name: /^Unsubscribe and archive \d+ emails…$/u });
     await expect(press).toBeEnabled();
     await listenForAnnouncements(page);
     await press.press("Enter");
