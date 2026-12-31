@@ -9,11 +9,13 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { StoreMessages } from "@pochimail/mailbox/use-cases/store-messages";
+import { UpsertThreads } from "@pochimail/mailbox/use-cases/upsert-threads";
 import type { JobQueue } from "@pochimail/pipeline/job-queue";
 import { createPipeline } from "@pochimail/pipeline/job-runner";
 import type { CursorStore, Pipeline, Stage } from "@pochimail/pipeline/pipeline-types";
 import type { RetryPolicy } from "@pochimail/pipeline/retry";
 import { flagSuspicious } from "../flag-suspicious.ts";
+import { ownMailAsPersonal } from "../own-mail.ts";
 import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import { readAccountEvent } from "../read-account-event.ts";
@@ -53,12 +55,17 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     name: "sync",
     concurrency: 1,
     process: async (item) => {
-      const ids = await store.execute({
-        workspaceId,
-        accountId,
-        messages: item.messages.map(flagSuspicious),
-      });
-      return ids.ok ? ok({ ids: ids.value }) : err(ids.error as DomainError);
+      const messages = item.messages.map(flagSuspicious);
+      const ids = await store.execute({ workspaceId, accountId, messages });
+      if (!ids.ok) return err(ids.error as DomainError);
+      const stored = new Set(ids.value);
+      const threaded = await uow.run((tx) =>
+        new UpsertThreads().execute(
+          tx,
+          messages.filter((m) => stored.has(m.id)),
+        ),
+      );
+      return threaded.ok ? ok({ ids: ids.value }) : err(threaded.error as DomainError);
     },
   };
   return createPipeline<Fetched>({
@@ -116,7 +123,6 @@ export function createClassifyStages(
   readonly signals: Stage<StoredBatch, number>;
 } {
   const { uow, workspaceId, accountId } = deps;
-  const classify = new ClassifyBatch({ uow, classifier: deps.classifier, clock: deps.clock });
   const detect = new DetectSignals({ uow, clock: deps.clock });
   const never: CancelSignal = {
     aborted: false,
@@ -128,6 +134,11 @@ export function createClassifyStages(
     concurrency: deps.classifyConcurrency ?? 1,
     process: async (item) => {
       if (item.ids.length === 0) return ok(item);
+      const facts = await uow.reads.signalFacts.forMessages(workspaceId, accountId, item.ids);
+      if (!facts.ok) return err(facts.error);
+      const own = new Set(facts.value.filter((f) => f.fromOwner).map((f) => f.messageId));
+      const classifier = ownMailAsPersonal(deps.classifier, own);
+      const classify = new ClassifyBatch({ uow, classifier, clock: deps.clock });
       const done = await classify.execute({ workspaceId, messageIds: item.ids }, never);
       return done.ok ? ok(item) : err(done.error);
     },

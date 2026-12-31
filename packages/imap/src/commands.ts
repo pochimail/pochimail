@@ -46,9 +46,9 @@ async function setKeyword(
   label: string,
   progress: Progress,
 ): Done {
-  const { archive } = await readFolders(connection);
+  const { archive, sent } = await readFolders(connection);
   const left = new Set(command.messageIds);
-  for (const path of ["INBOX", archive]) {
+  for (const path of ["INBOX", archive, sent]) {
     if (path === undefined || left.size === 0) continue;
     const found = await findUids(connection, path, left);
     if (found.size === 0) continue;
@@ -86,9 +86,9 @@ async function organize(
   const existing = folders.labelled(label);
   if (kind === "apply-label") {
     const destination = existing ?? (await folders.createLabelled(label));
-    return move(connection, messageIds, ["INBOX"], destination, progress);
+    return move(connection, messageIds, ["INBOX"], destination, progress, { stays: folders.sent });
   }
-  return move(connection, messageIds, [existing], "INBOX", progress);
+  return move(connection, messageIds, [existing], "INBOX", progress, { stays: folders.sent });
 }
 
 /** One request per sender: `sent` remembers what each unsubscribe target answered. */
@@ -150,11 +150,11 @@ async function run(
     case "archive": {
       const folders = await readFolders(connection);
       const archive = folders.archive ?? (await folders.createArchive());
-      return move(connection, ids, ["INBOX"], archive, progress);
+      return move(connection, ids, ["INBOX"], archive, progress, { stays: folders.sent });
     }
     case "unarchive": {
-      const { archive } = await readFolders(connection);
-      return move(connection, ids, [archive], "INBOX", progress);
+      const { archive, sent } = await readFolders(connection);
+      return move(connection, ids, [archive], "INBOX", progress, { stays: sent });
     }
     case "trash":
       return trash(connection, ids, settings.trashed, progress);

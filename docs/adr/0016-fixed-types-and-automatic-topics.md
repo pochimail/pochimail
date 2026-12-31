@@ -11,6 +11,7 @@ The first design used seven hand-picked categories (People, Records, Purchases &
 - **Topics** (automatic, open-ended): discovered from the user's own mailbox by the local model (e.g. "Job search", "Kindergarten", "Amazon orders"), named in the user's language, stable once created (the user can rename, merge or hide them). Topics organize: the sidebar, Review groupings and provider labels.
 - The UI shows only types and topics that contain email for the current selection.
 - Addendum (2026-11-26, #291), replacing the line above: every type and every topic is listed with its count; an empty one is muted, not hidden.
+- Addendum (2026-12-31): mail you wrote is typed `personal` where the model picks a type clean-up offers.
 
 ## Consequences
 - Safety and actions rest on a small, testable set; organization adapts to each mailbox.
