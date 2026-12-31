@@ -55,13 +55,12 @@ export class Listings {
       if (id === undefined) unread.push(uid);
       else ids.set(uid, id);
     }
+    this.known.set(path, { uidValidity, ids });
     for (let start = 0; start < unread.length; start += BATCH_SIZE) {
       const batch = unread.slice(start, start + BATCH_SIZE);
       for (const message of await connection.fetchAll(batch, ENVELOPE, { uid: true }))
         ids.set(message.uid, messageIdOf(message, this.accountId) as MessageId);
-      this.known.set(path, { uidValidity, ids });
     }
-    this.known.set(path, { uidValidity, ids });
     return [...new Set(ids.values())];
   }
 

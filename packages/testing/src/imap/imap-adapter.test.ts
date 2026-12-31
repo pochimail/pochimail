@@ -59,6 +59,17 @@ describe("IMAP sync", () => {
     expect(fetched.join()).not.toMatch(/TEXT|BODY\.PEEK\[\]/);
   });
 
+  it("asks once where mail is after a cursor that never counted folders", async () => {
+    // Guards: mail moved between an update and the first sync after it, never noticed.
+    const { provider } = await filled();
+    const before = await walk(provider);
+    const token = JSON.parse(before.cursor?.token ?? "");
+    delete token.folders;
+    const after = await walk(provider, { scope: "inbox", token: JSON.stringify(token) });
+    expect(after.restarted).toBe(true);
+    expect((await walk(provider, after.cursor)).restarted).toBe(false);
+  });
+
   it("searches subjects and fetches only the matches", async () => {
     // Guards: old account mail never found, or the whole mailbox fetched to find it.
     const { server, provider } = await filled();
