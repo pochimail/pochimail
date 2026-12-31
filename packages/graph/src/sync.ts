@@ -207,9 +207,7 @@ export class GraphSync {
       signal,
     });
     if (!reply.ok) return reply;
-    const { [folder]: _, ...others } = position.links;
-    if (reply.value.status === 404)
-      return this.page({ links: others, queue: rest, next: null }, restarted, signal);
+    if (reply.value.status === 404) return this.dropFolder(position, restarted, signal);
     if (reply.value.status === 410) {
       if (restarted) return err(new ProviderFailed("Graph sync state keeps expiring"));
       return this.startRound({}, true, signal);
@@ -218,6 +216,7 @@ export class GraphSync {
     if (!parsed.success) return err(new ProviderFailed("Unexpected Graph delta"));
     const next = linkSchema.safeParse(parsed.data["@odata.nextLink"]).data;
     const delta = linkSchema.safeParse(parsed.data["@odata.deltaLink"]).data;
+    const { [folder]: _, ...others } = position.links;
     if (next === undefined && delta === undefined)
       return err(new ProviderFailed("Graph delta has no link to continue from"));
     const changed = parsed.data.value.filter((m) => m["@removed"] === undefined).map((m) => m.id);
@@ -232,6 +231,19 @@ export class GraphSync {
         ? { links: { ...others, [folder]: delta as string }, queue: rest, next: null }
         : { links: position.links, queue: position.queue, next };
     return ok({ ...batch(messages.value, after, restarted), removed: gone.value });
+  }
+
+  private async dropFolder(
+    position: GraphPosition,
+    restarted: boolean,
+    signal: CancelSignal,
+  ): Step {
+    const [folder = "", ...rest] = position.queue;
+    const { [folder]: link, ...others } = position.links;
+    const after = await this.page({ links: others, queue: rest, next: null }, restarted, signal);
+    // Its mail may now be binned. A never-read folder is skipped, or a stuck one restarts every round.
+    const read = link !== undefined || position.next !== null;
+    return after.ok && read ? ok({ ...after.value, restarted: true }) : after;
   }
 
   private async gone(

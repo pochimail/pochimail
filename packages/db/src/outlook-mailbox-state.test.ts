@@ -95,6 +95,27 @@ describe("Outlook mailbox state", () => {
     expect(places()).toContainEqual({ id: "msg-6", out_of_inbox: null, trashed: 1 });
   });
 
+  it("reads the places again when a folder is deleted while a round is under way", async () => {
+    const { graph, sync, read, places } = await setUp();
+    graph.server.addFolder("projects");
+    graph.server.add(makeIncomingMessage(6), "projects");
+    unwrap(await sync());
+    unwrap(await read());
+    const listed = graph.provider.sync;
+    // After the first batch the folders are listed, and this one's delta is not read yet.
+    graph.provider.sync = async (cursor, signal) => {
+      const batch = await listed(cursor, signal);
+      graph.provider.sync = listed;
+      graph.server.move("msg-6", "old-project");
+      graph.server.removeFolder("projects");
+      return batch;
+    };
+    expect(unwrap(await sync())).toMatchObject({ restarted: true });
+    unwrap(await read());
+    expect(places()).toContainEqual({ id: "msg-6", out_of_inbox: null, trashed: 1 });
+    expect(unwrap(await sync())).toMatchObject({ restarted: false });
+  });
+
   it("reads mail stored before once, and writes nothing from a listing that failed", async () => {
     const { graph, read, places, elsewhere, storeAsBefore } = await setUp();
     await storeAsBefore();
