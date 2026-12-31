@@ -35,8 +35,9 @@ function SheetOverlay({
   );
 }
 
+// The bottom scroll padding keeps a focused row clear of a pinned footer (see useToastLift).
 const sheetContentClass =
-  "absolute inset-y-0 right-0 flex w-130 max-w-full min-w-0 flex-col gap-4 overflow-y-auto border-l bg-card px-7 py-6.5 text-foreground shadow-(--float-shadow) outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in";
+  "absolute inset-y-0 right-0 flex w-130 max-w-full min-w-0 scroll-pb-(--toast-lift) flex-col gap-4 overflow-y-auto border-l bg-card px-7 py-6.5 text-foreground shadow-(--float-shadow) outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in";
 
 type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   container?: React.ComponentProps<typeof SheetPrimitive.Portal>["container"];

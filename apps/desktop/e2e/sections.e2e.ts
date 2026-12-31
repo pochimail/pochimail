@@ -117,3 +117,29 @@ test("a move panel and its sender fit the window, and the sidebar fits at 1024x7
     await running.close();
   }
 });
+
+// Guards: a row reached with Tab but left under the panel's pinned footer in a short window.
+test("Tab never leaves a row under the footer of a move panel", async () => {
+  const running = await scanned();
+  const { app, page } = running;
+  try {
+    await openSection(page, "newsletter");
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.setContentSize(1100, 600);
+    });
+    await page.waitForFunction(() => innerHeight === 600);
+    const footer = page.getByRole("region", { name: copy("section.plan.label") });
+    await expect(footer).toBeVisible();
+    const rows = page.locator("li[data-row] button");
+    await rows.first().focus();
+    for (let index = 1; index < (await rows.count()); index += 1) {
+      await page.keyboard.press("Tab");
+      const focused = await page.locator(":focus").boundingBox();
+      const top = (await footer.boundingBox())?.y ?? 0;
+      expect((focused?.y ?? 0) + (focused?.height ?? 0)).toBeLessThanOrEqual(top + 1);
+    }
+    expect(running.problems).toEqual([]);
+  } finally {
+    await running.close();
+  }
+});
