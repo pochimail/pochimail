@@ -23,7 +23,7 @@ Features differed by provider, code far from the adapters branched on provider n
 One list in the app for every provider, replacing the Gmail link: the adapter searches by sender domain on demand, a page at a time. Subjects are shown, never stored or logged; no search box, bodies or remote content. Each row opens as above.
 
 ## Labels without keywords
-On IMAP without keywords, Label uses `Pochimail/` folders after one confirmation per account: other mail apps show them. Refusal leaves Label off, unasked.
+Without keywords, IMAP labels are `Pochimail/` folders, visible elsewhere, confirmed once per account; only Inbox and Archive mail moves. Refusal turns Label off; Settings undoes it.
 
 ## Enforcement
 - `pnpm arch`: only a registration imports a mail adapter.

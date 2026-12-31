@@ -14,6 +14,7 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { ManageSettings } from "./manage-settings.ts";
 import { unwrapOrThrow } from "./unwrap-or-throw.ts";
 
 export interface ApplyProcedureDeps {
@@ -23,6 +24,7 @@ export interface ApplyProcedureDeps {
   readonly uow: WorkflowUnitOfWork;
   readonly providerFor: (account: Account) => MailProvider;
   readonly onQueued: () => void;
+  readonly settings: Pick<ManageSettings, "get">;
 }
 
 type ApplyInput = Omit<InputOf<"cleanup.apply">, "confirmed"> & { readonly confirmed: boolean };
@@ -139,12 +141,34 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       .reduce((sum, entry) => sum + entry.command.messageIds.length, 0);
   };
 
-  return async (
+  /** Why a label cannot be applied yet, on a provider where it would take a folder. */
+  const folderConsent = async (
+    account: Account,
+    kind: ApplyInput["kind"],
+  ): Promise<"ask" | "off" | undefined> => {
+    if (kind !== "label") return undefined;
+    const answer = unwrapOrThrow(await deps.settings.get(workspaceId)).labelFolders[account.id];
+    if (answer !== undefined) return answer ? undefined : "off";
+    const needed = await deps
+      .providerFor(account)
+      .needsLabelFolders?.(new AbortController().signal);
+    // Unreachable: the label is queued like any change, and refused later if it needs a folder.
+    return needed?.ok && needed.value ? "ask" : undefined;
+  };
+
+  const heldBack = async (account: Account, input: ApplyInput) => {
+    const folders = await folderConsent(account, input.kind);
+    if (folders === undefined) return undefined;
+    const batchId = input.batchId ?? `batch_${crypto.randomUUID()}`;
+    return { batchId, applied: 0, queued: 0, refused: 0, failed: 0, folders };
+  };
+
+  const applyTo = async (
+    account: Account,
     input: ApplyInput,
-    accepted?: AcceptedSender,
+    accepted: AcceptedSender | undefined,
   ): Promise<OutputOf<"cleanup.apply">> => {
-    const accountId = unwrapOrThrow(AccountId(input.accountId));
-    const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
+    const accountId = account.id;
     const vetted = await vet(accountId, input, accepted !== undefined);
     const { allowed, categories, refused } = vetted;
     const batchId = input.batchId ?? `batch_${crypto.randomUUID()}`;
@@ -192,5 +216,14 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       refused,
       failed: 0,
     };
+  };
+
+  return async (
+    input: ApplyInput,
+    accepted?: AcceptedSender,
+  ): Promise<OutputOf<"cleanup.apply">> => {
+    const accountId = unwrapOrThrow(AccountId(input.accountId));
+    const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
+    return (await heldBack(account, input)) ?? applyTo(account, input, accepted);
   };
 }

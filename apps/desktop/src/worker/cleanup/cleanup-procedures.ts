@@ -18,7 +18,7 @@ import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
 import { senderId, sendersOf } from "#worker/common/action-senders.ts";
-import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
+import { type ApplyProcedureDeps, createApplyProcedure } from "#worker/common/apply-procedure.ts";
 import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
@@ -32,6 +32,7 @@ export interface CleanupProcedureDeps {
   readonly providerFor: (account: Account) => MailProvider;
   readonly flush: () => Promise<void>;
   readonly onQueued: () => void;
+  readonly settings: ApplyProcedureDeps["settings"];
 }
 
 type Procedures = Handlers["procedures"];

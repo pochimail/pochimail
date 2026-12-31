@@ -30,6 +30,7 @@ const setup = (
   listFails = { times: 0 },
   unread = new Set<string>(),
   entry = "/settings",
+  labelFolders: Record<string, boolean> = {},
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -70,7 +71,11 @@ const setup = (
       "sync.now": syncNow,
       "settings.get": () => ({
         notifications: true,
+        labelFolders: { ...labelFolders },
       }),
+      "settings.update": (patch) => {
+        Object.assign(labelFolders, patch.labelFolders);
+      },
     },
     subscriptions: {
       "app.events": (_input, send) => {
@@ -180,6 +185,20 @@ describe("Settings › Accounts", () => {
     expect(await dialog.findByText(/Nothing was changed/)).toBeTruthy();
     expect(app.remove).toHaveBeenCalledTimes(1);
     expect(section.getByText("ann@example.test")).toBeTruthy();
+  });
+
+  it("lets folders be turned on later, only on an account that was asked (guards a refusal that is final)", async () => {
+    const answers = { a2: false };
+    setup([ANN, BOB], undefined, undefined, undefined, undefined, answers);
+    const section = await accountsSection();
+    const toggle = await section.findByRole("switch", { name: "Label with folders" });
+    expect(section.getAllByRole("switch")).toHaveLength(1);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    await userEvent.click(toggle);
+
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+    expect(answers).toEqual({ a2: true });
   });
 
   it("reconnects with the account's own server, whatever its address (guards a server typed again)", async () => {

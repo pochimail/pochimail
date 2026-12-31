@@ -159,7 +159,10 @@ export const createAccountsRuntime = (
     clock,
     ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
   });
+  const settingsStore = createSqliteSettingsStore(storage.value);
+  const storedSettings = new ManageSettings({ store: settingsStore });
   const imap = createImapAccounts({
+    settings: storedSettings,
     workspaceId: LOCAL_WORKSPACE,
     connectAccount,
     secrets: start.secrets,
@@ -173,7 +176,6 @@ export const createAccountsRuntime = (
   const providerFor = (account: Account) => adapters[account.provider](account);
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
-  const settingsStore = createSqliteSettingsStore(storage.value);
 
   const app = createWorkerApp({
     workspaceId: LOCAL_WORKSPACE,
@@ -261,7 +263,7 @@ export const createAccountsRuntime = (
       }
     },
   });
-  const settings = new ManageSettings({ store: settingsStore });
+  const settings = storedSettings;
   const destinations = new ResolveDestinations({
     organization: {
       folders: async () => {

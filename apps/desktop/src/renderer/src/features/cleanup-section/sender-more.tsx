@@ -9,8 +9,10 @@ import {
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import { useLabelFolders } from "#renderer/lib/use-label-folders.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
+import { LabelFoldersDialog } from "./label-folders-dialog.tsx";
 import type { SectionRow } from "./section-plan.ts";
 import { useSenderActions } from "./use-sender-actions.ts";
 
@@ -28,6 +30,13 @@ export function SenderMore({
   const topics = useTopics(accountIds, accountIds.length > 0).data ?? [];
   const { move, label } = useSenderActions(type, onLeft);
   const busy = useMoving();
+  const { answer } = useLabelFolders();
+  const asked = label.data?.folders === "ask" ? label.variables : undefined;
+  const choose = async (allowed: boolean) => {
+    if (asked === undefined || !(await answer(asked.row.accountId, allowed))) return;
+    label.reset();
+    if (allowed) label.mutate(asked);
+  };
   return (
     <div className="flex flex-wrap gap-1">
       <DropdownMenu>
@@ -62,6 +71,12 @@ export function SenderMore({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+      )}
+      {asked !== undefined && (
+        <LabelFoldersDialog
+          onAnswer={(allowed) => void choose(allowed)}
+          onClose={() => label.reset()}
+        />
       )}
     </div>
   );

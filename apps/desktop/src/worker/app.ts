@@ -163,6 +163,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     uow,
     onQueued: connectivity.offline,
     providerFor: adapters.providerFor,
+    settings,
   };
   const acceptedSenders = wireAcceptedSenders({
     ...applying,
