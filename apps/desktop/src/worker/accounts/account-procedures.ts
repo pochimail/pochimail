@@ -28,7 +28,7 @@ interface AccountProcedureDeps {
   readonly uow: AccountsUnitOfWork;
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
-  readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "connect">;
+  readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "server" | "connect">;
   readonly signIn: (
     provider: OAuthAccount,
     signal: CancelSignal,
@@ -107,6 +107,7 @@ export const createAccountProcedures = (
   | "accounts.providers"
   | "accounts.connect"
   | "accounts.imapPreset"
+  | "accounts.imapServer"
   | "accounts.openPasswordPage"
   | "accounts.connectImap"
   | "accounts.reconnect"
@@ -218,6 +219,11 @@ export const createAccountProcedures = (
         return { status: connected.value.status, accountId };
       }),
     "accounts.imapPreset": ({ address }) => deps.imap.preset(address),
+    "accounts.imapServer": async ({ accountId }) => {
+      const account = (await accounts()).find(({ id }) => id === accountId);
+      if (account === undefined) throw new NotFound("Account");
+      return deps.imap.server(account);
+    },
     "accounts.openPasswordPage": async ({ provider }) => {
       const page = MAIL_SERVICES[provider].passwordPage;
       if (page !== undefined) await deps.openBrowser(page);

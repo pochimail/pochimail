@@ -48,6 +48,15 @@ const queries = {
     input: z.object({ address: z.email().max(320) }),
     output: z.object({ provider: imapProvider.nullable() }),
   },
+  /** How an IMAP account signed in, to take its password again. Never the password. */
+  "accounts.imapServer": {
+    input: z.object({ accountId }),
+    output: z.object({
+      provider: imapProvider.nullable(),
+      /** Only for a server that is no known provider's. */
+      server: z.object({ host: z.string().max(253), port: z.int().min(1).max(65535) }).nullable(),
+    }),
+  },
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z

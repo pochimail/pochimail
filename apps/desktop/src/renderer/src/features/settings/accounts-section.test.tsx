@@ -29,6 +29,7 @@ const setup = (
   removal: OutputOf<"accounts.remove"> = { status: "removed", remoteRevoked: true },
   listFails = { times: 0 },
   unread = new Set<string>(),
+  entry = "/settings",
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -52,6 +53,10 @@ const setup = (
         return [...accounts];
       },
       "accounts.remove": remove,
+      "accounts.imapServer": () => ({
+        provider: null,
+        server: { host: "mail.example.test", port: 1993 },
+      }),
       "accounts.reconnect": async () => ({ status: "reconnected" as const }),
       "mailbox.types": () => noCounts,
       "scan.status": () => [],
@@ -78,7 +83,7 @@ const setup = (
   const client = createRpcClient(fromDomPort(port1));
   const router = createAppRouter(
     { getWorkerClient: () => Promise.resolve(client) },
-    { initialEntries: ["/settings"] },
+    { initialEntries: [entry] },
   );
   render(<App workerClient={client} router={router} />);
   return {
@@ -175,6 +180,14 @@ describe("Settings › Accounts", () => {
     expect(await dialog.findByText(/Nothing was changed/)).toBeTruthy();
     expect(app.remove).toHaveBeenCalledTimes(1);
     expect(section.getByText("ann@example.test")).toBeTruthy();
+  });
+
+  it("reconnects with the account's own server, whatever its address (guards a server typed again)", async () => {
+    const cy: Account = { id: "a3", provider: "imap", displayName: "cy@yahoo.com" };
+    setup([cy], undefined, undefined, undefined, "/settings?reconnect=a3");
+    const dialog = within(await screen.findByRole("dialog", { name: "Connect another provider" }));
+    expect(dialog.getByLabelText<HTMLInputElement>("IMAP server").value).toBe("mail.example.test");
+    expect(dialog.getByLabelText<HTMLInputElement>("Port").value).toBe("1993");
   });
 
   it("removing the last account returns to Welcome (guards a settings screen with no account)", async () => {
