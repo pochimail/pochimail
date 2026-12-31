@@ -49,7 +49,6 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "Connected", params: [] },
-    "connect.other": { text: "Another provider", params: [] },
   },
   fr: {
     ...accountsMessages.fr,
@@ -110,7 +109,6 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "Connectés", params: [] },
-    "connect.other": { text: "Autre service", params: [] },
   },
   ja: {
     ...accountsMessages.ja,
@@ -171,6 +169,5 @@ export const connectMessages = {
       params: [],
     },
     "connect.connected": { text: "接続済み", params: [] },
-    "connect.other": { text: "その他のサービス", params: [] },
   },
 } as const;

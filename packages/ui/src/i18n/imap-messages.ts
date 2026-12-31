@@ -7,7 +7,6 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.title": { text: "Connect {provider}", params: ["provider"] },
-    "connect.imap.title.other": { text: "Connect another provider", params: [] },
     "connect.imap.appPassword": { text: "App password", params: [] },
     "connect.imap.appPassword.icloud": { text: "App-specific password", params: [] },
     "connect.imap.steps.icloud": {
@@ -73,7 +72,6 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.title": { text: "Connecter {provider}", params: ["provider"] },
-    "connect.imap.title.other": { text: "Connecter un autre service", params: [] },
     "connect.imap.appPassword": { text: "Mot de passe d’application", params: [] },
     "connect.imap.appPassword.icloud": { text: "Mot de passe pour application", params: [] },
     "connect.imap.steps.icloud": {
@@ -145,7 +143,6 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.title": { text: "{provider}を接続", params: ["provider"] },
-    "connect.imap.title.other": { text: "その他のサービスを接続", params: [] },
     "connect.imap.appPassword": { text: "アプリ用パスワード", params: [] },
     "connect.imap.appPassword.icloud": { text: "アプリ用パスワード", params: [] },
     "connect.imap.steps.icloud": {

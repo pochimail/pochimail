@@ -6,7 +6,7 @@ The Pochimail code and artwork are licensed under [AGPL-3.0](LICENSE). That lice
 - the logo, wordmark and app icon,
 - the mascot Pochi (the plush envelope character, in every pose and colorway).
 
-The Gmail, Outlook, iCloud Mail and Yahoo logos in the app belong to their owners.
+The Gmail, Outlook and Yahoo logos in the app belong to their owners.
 
 ## What you can do
 - Use, study, modify and fork the code and artwork under the AGPL-3.0.

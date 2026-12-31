@@ -185,7 +185,7 @@ describe("Settings › Accounts", () => {
   it("reconnects with the account's own server, whatever its address (guards a server typed again)", async () => {
     const cy: Account = { id: "a3", provider: "imap", displayName: "cy@yahoo.com" };
     setup([cy], undefined, undefined, undefined, "/settings?reconnect=a3");
-    const dialog = within(await screen.findByRole("dialog", { name: "Connect another provider" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Connect IMAP" }));
     expect(dialog.getByLabelText<HTMLInputElement>("IMAP server").value).toBe("mail.example.test");
     expect(dialog.getByLabelText<HTMLInputElement>("Port").value).toBe("1993");
   });

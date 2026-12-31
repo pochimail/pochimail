@@ -144,23 +144,26 @@ describe("Connect screen", () => {
   });
 
   // Guards: a list that the keyboard cannot reach or leave, that offers a provider the build cannot sign in to, or loses its marks.
-  it("opens one list of supported providers by keyboard, Gmail first, and Escape closes it", async () => {
-    const h = harness([]);
-    const arrow = await screen.findByRole("button", { name: "Choose provider" });
-    arrow.focus();
-    await userEvent.keyboard("{Enter}");
-    const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => [item.textContent, item.querySelector("img") !== null])).toEqual([
-      ["Gmail", true],
-      ["iCloud Mail", true],
-      ["Yahoo Mail", true],
-      ["Another provider", false],
-    ]);
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    expect(document.activeElement).toBe(arrow);
-    expect(h.connects()).toBe(0);
-  });
+  it.each([
+    ["with", true, ["Gmail", "Outlook", "Yahoo", "iCloud", "IMAP"]],
+    ["without", false, ["Gmail", "Yahoo", "iCloud", "IMAP"]],
+  ])(
+    "%s a Microsoft client id, opens the list by keyboard, and Escape closes it",
+    async (_, outlook, names) => {
+      const h = harness([], 0, false, false, false, ["/connect"], false, outlook);
+      const arrow = await screen.findByRole("button", { name: "Choose provider" });
+      arrow.focus();
+      await userEvent.keyboard("{Enter}");
+      const items = await screen.findAllByRole("menuitem");
+      expect(
+        items.map((item) => [item.textContent, item.querySelector("img, svg") !== null]),
+      ).toEqual(names.map((name) => [name, true]));
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      expect(document.activeElement).toBe(arrow);
+      expect(h.connects()).toBe(0);
+    },
+  );
 
   // Guards: a build set up for Outlook that drops the one button, signs in or retries with the wrong provider,
   // or blames Google for a Microsoft failure.
@@ -182,7 +185,7 @@ describe("Connect screen", () => {
   // Guards: a named provider asking for its server, or signing in to another one.
   it("presets the server of a provider picked by name and says where its password is", async () => {
     const h = harness([]);
-    await pick("iCloud Mail");
+    await pick("iCloud");
     const dialog = await screen.findByRole("dialog", { name: "Connect iCloud Mail" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(within(dialog).queryByLabelText("IMAP server")).toBeNull();
@@ -196,8 +199,8 @@ describe("Connect screen", () => {
 
   // Guards: a refused Yahoo or iCloud password leaving people to retype their usual one.
   it.each([
-    ["Yahoo Mail", "App password", "Use an app password"],
-    ["iCloud Mail", "App-specific password", "Use an app-specific password"],
+    ["Yahoo", "App password", "Use an app password"],
+    ["iCloud", "App-specific password", "Use an app-specific password"],
   ])("points a refused %s password to the right one", async (name, label, says) => {
     harness([]);
     await pick(name);
@@ -210,7 +213,7 @@ describe("Connect screen", () => {
   // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.
   it("asks any other provider for its server and keeps the form", async () => {
     const h = harness([]);
-    await pick("Another provider");
+    await pick("IMAP");
     const address = screen.getByLabelText<HTMLInputElement>("Email address");
     const password = screen.getByLabelText<HTMLInputElement>("Password");
     const server = screen.getByLabelText<HTMLInputElement>("IMAP server");

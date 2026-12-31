@@ -31,7 +31,7 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
       ...demo.procedures,
       "storage.state": () => ({ damaged: false }),
       "accounts.list": list,
-      "accounts.providers": () => ({ outlook: false }),
+      "accounts.providers": () => ({ outlook: true }),
       "accounts.openPasswordPage": () => undefined,
       "sync.now": async (input) =>
         (await list()).length > 0
