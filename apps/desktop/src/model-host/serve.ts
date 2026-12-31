@@ -12,6 +12,7 @@ import {
   hostRequestSchema,
 } from "#shared/model-host-protocol.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
+import { processTimer } from "#shared/process-timer.ts";
 import { log } from "./log.ts";
 import type { ModelProvisioner } from "./provisioner.ts";
 
@@ -27,13 +28,6 @@ type Work = Exclude<HostRequest, { method: "cancel" }>;
 
 const PART_SIZE = 16;
 const HEARTBEAT_MS = 30_000;
-
-const systemTimer: Timer = {
-  set: (fn, ms) => {
-    const handle = setTimeout(fn, ms);
-    return () => clearTimeout(handle);
-  },
-};
 
 const inParts = async <T, R, E>(
   items: readonly T[],
@@ -157,7 +151,7 @@ const run = async (
 export const serveModelHost = (
   transport: Transport,
   engine: ModelHostEngine | undefined,
-  timer: Timer = systemTimer,
+  timer: Timer = processTimer,
 ): void => {
   const running = new Map<number, () => void>();
   const respond = (response: HostResponse | { id: number; progress: true }): void => {
