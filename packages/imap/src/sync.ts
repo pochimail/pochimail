@@ -178,7 +178,8 @@ async function round(
   return {
     queue: ["INBOX", ...due].map(imapId),
     counts,
-    left: stored?.folders !== undefined && mailLeft(stored.folders, counts),
+    left:
+      stored !== undefined && (stored.folders === undefined || mailLeft(stored.folders, counts)),
   };
 }
 
