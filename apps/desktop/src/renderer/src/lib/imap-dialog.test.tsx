@@ -3,9 +3,10 @@
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -74,9 +75,10 @@ async function typeUnderOther(typed: string, outlook: boolean) {
     },
     subscriptions: {},
   });
+  const queries = new QueryClient();
   render(
     <I18nProvider locale="en">
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queries}>
         <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
           <Dialog open>
             <DialogContent aria-describedby={undefined}>
@@ -90,9 +92,10 @@ async function typeUnderOther(typed: string, outlook: boolean) {
   const user = userEvent.setup();
   const address = await screen.findByLabelText("Email address");
   await user.type(address, typed);
-  return { user, address };
+  return { user, address, queries };
 }
 
+// Guards: a Gmail or Outlook address left with only "the server refused it".
 it("points a Gmail or Outlook address to its own sign-in", async () => {
   const { user, address } = await typeUnderOther("owner@gmail.com", true);
   await screen.findByText("For a Gmail address, go back and choose Gmail.");
@@ -101,12 +104,15 @@ it("points a Gmail or Outlook address to its own sign-in", async () => {
   await screen.findByText("For an Outlook address, go back and choose Outlook.");
 });
 
+// Guards: a build without Outlook telling people to choose a menu entry it does not have.
 it("says an Outlook address cannot connect yet in a build without Outlook", async () => {
   await typeUnderOther("owner@outlook.com", false);
   await screen.findByText("I can’t connect Outlook addresses yet.");
 });
 
+// Guards: an address of any other provider being sent away from the server fields.
 it("points no other address anywhere", async () => {
-  await typeUnderOther("owner@example.com", true);
+  const { queries } = await typeUnderOther("owner@example.com", true);
+  await waitFor(() => expect(queries.getQueryData(queryKeys.providers())).toBeDefined());
   expect(screen.queryByRole("status")).toBeNull();
 });
