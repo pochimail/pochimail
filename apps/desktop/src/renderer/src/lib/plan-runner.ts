@@ -97,11 +97,18 @@ export function planRunner(
     }
   };
   const unsubscribe = async (accountId: string, rows: readonly SectionRow[]) => {
-    // One sender at a time: the answer counts senders, it does not say which.
-    for (const row of rows) {
-      if (!row.canUnsubscribe || row.kept) continue;
-      const answer = await apply(accountId, "unsubscribe", [row.messageId]);
-      if (answer.applied === 0) tally.notUnsubscribed.push(row);
+    const asked = rows.filter((row) => row.canUnsubscribe && !row.kept);
+    let answered = 0;
+    try {
+      // One sender at a time: the answer counts senders, it does not say which.
+      for (const row of asked) {
+        const answer = await apply(accountId, "unsubscribe", [row.messageId]);
+        if (answer.applied === 0) tally.notUnsubscribed.push(row);
+        answered += 1;
+      }
+    } finally {
+      // A call that threw leaves its sender and those after it still subscribed, as far as we know.
+      tally.notUnsubscribed.push(...asked.slice(answered));
     }
   };
   const sureSenders = async (accountId: string, except: readonly string[]) => {

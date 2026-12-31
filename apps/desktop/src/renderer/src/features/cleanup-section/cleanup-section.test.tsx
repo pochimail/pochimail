@@ -1477,6 +1477,23 @@ describe("a cleanup section", () => {
     expect(await screen.findByText(/Not unsubscribed from: Sender sure1\./u)).toBeTruthy();
   });
 
+  // Guards: a run cut short by an error, leaving the senders it never reached unmentioned.
+  it("ends as failed and names the sender it never reached", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    setup("/type/newsletter", {
+      "cleanup.apply": ({ kind, messageIds = [] }) => {
+        if (kind === "unsubscribe" && asked++ === 1) throw new Error("worker gone");
+        return { batchId: "b1", applied: messageIds.length, queued: 0, refused: 0, failed: 0 };
+      },
+    });
+    await confirmUnsubscribe(user);
+    expect(await screen.findByText("I couldn’t do that. Nothing was lost.")).toBeTruthy();
+    expect(
+      await screen.findByText(/1 sender unsubscribed\. Not unsubscribed from: Sender sure2\./u),
+    ).toBeTruthy();
+  });
+
   // Guards: a panel closed mid-move, taking the progress, the result and its Undo with it.
   it("stays open while a move is applying, then shows its result and Undo", async () => {
     const user = userEvent.setup();

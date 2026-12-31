@@ -9,14 +9,15 @@ const NAMED_MAX = 5;
 /** The sentence naming the senders still subscribed, the first few of a long list. */
 export function useNotUnsubscribed(rows: readonly SectionRow[]): string {
   const t = useT();
-  const { nameOf } = useSenderNames(rows);
+  const shown = rows.slice(0, NAMED_MAX);
+  const { nameOf } = useSenderNames(shown);
   if (rows.length === 0) return "";
-  const names = [
-    ...new Set(rows.map((row) => nameOf(row.accountId, row.messageId) ?? row.domain ?? "")),
-  ];
+  const names = new Set(
+    shown.map((row) => nameOf(row.accountId, row.messageId) ?? row.domain ?? ""),
+  );
   return t("section.done.notUnsubscribed", {
-    names: names.slice(0, NAMED_MAX).join(t("list.separator")),
-    more: Math.max(0, names.length - NAMED_MAX),
+    names: [...names].join(t("list.separator")),
+    more: rows.length - shown.length,
   });
 }
 

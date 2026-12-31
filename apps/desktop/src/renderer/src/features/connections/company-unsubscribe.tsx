@@ -64,7 +64,7 @@ export function useCompanyUnsubscribe(domain: string, accountIds: readonly strin
         release();
       }
       const stillOn = offer.lists.filter((row) => !left.has(rowKey(row)));
-      return { ...runner.tally, failed, stillOn };
+      return { ...runner.tally, notUnsubscribed: [], failed, stillOn };
     },
     onSuccess: ({ failed }) => {
       if (failed) toast.error(t("review.failed"));
@@ -113,8 +113,7 @@ export function CompanyNewsletters({
         {outcome.moved + outcome.unsubscribed + outcome.waiting > 0 && (
           <p className="m-0">
             <DoneSentence
-              // Named below, with the senders a failed run never reached.
-              outcome={{ ...outcome, notUnsubscribed: [] }}
+              outcome={outcome}
               undo={state.undone}
               onUndo={() => state.undo(outcome.batchIds)}
             />
