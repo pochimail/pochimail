@@ -7,7 +7,7 @@ import {
   docProblems,
   findingsFor,
   judge,
-  keyOf,
+  lowered,
   missingReadmeSections,
   SKILLS_DIR,
   type SourceFile,
@@ -44,15 +44,6 @@ const findings = [
   ...findingsFor(tests, ["deep-relative-import"]),
   ...findingsFor([...tests, ...testsAndStories], ["issue-number-in-comment"]),
 ];
-
-if (process.argv.includes("--update-baseline")) {
-  const next: Record<string, number> = {};
-  for (const f of findings.sort((a, b) => keyOf(a).localeCompare(keyOf(b))))
-    next[keyOf(f)] = f.count;
-  writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`Baseline written: ${Object.keys(next).length} entries. It may only ever shrink.`);
-  process.exit(0);
-}
 
 const workspaces = SCAN.flatMap((top) =>
   readdirSync(join(ROOT, top))
@@ -98,7 +89,12 @@ if (process.argv.includes("--docs-only")) {
   process.exit(0);
 }
 
-const baseline: Baseline = JSON.parse(readFileSync(BASELINE, "utf8")) as Baseline;
+let baseline: Baseline = JSON.parse(readFileSync(BASELINE, "utf8")) as Baseline;
+if (process.argv.includes("--update-baseline")) {
+  baseline = lowered(findings, baseline);
+  writeFileSync(BASELINE, `${JSON.stringify(baseline, null, 2)}\n`);
+  console.log(`Baseline lowered: ${Object.keys(baseline).length} entries.`);
+}
 const { regressions, improvements } = judge(findings, baseline);
 
 for (const r of regressions) {
