@@ -64,6 +64,8 @@ type ImapOutcome = OutputOf<"accounts.connectImap">;
 const failureOf = (error: SignInError): SignInFailure => {
   if (error instanceof SignInCancelled) return { status: "cancelled" };
   if (error instanceof MissingClientConfig) return { status: "failed", reason: "not-configured" };
+  if (error instanceof InvalidCallback && error.reason === "admin-approval")
+    return { status: "failed", reason: "admin-approval" };
   if (error instanceof ProviderFailed || error instanceof InvalidCallback)
     return { status: "failed", reason: "provider-failed" };
   return { status: "failed", reason: "unknown" };

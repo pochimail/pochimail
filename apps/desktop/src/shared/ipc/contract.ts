@@ -101,6 +101,7 @@ export const CONNECT_FAILURES = [
   "not-configured",
   "no-address",
   "provider-failed",
+  "admin-approval",
   "storage-unavailable",
   "unknown",
 ] as const;

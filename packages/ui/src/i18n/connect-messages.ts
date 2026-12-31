@@ -40,6 +40,10 @@ export const connectMessages = {
       text: "I couldn’t finish signing in with Microsoft. Check your connection and try again. Nothing was changed.",
       params: [],
     },
+    "connect.outlook.adminApproval": {
+      text: "A work or school admin must approve Pochimail before you can connect this account. Nothing was changed.",
+      params: [],
+    },
     "connect.outlook.noAddress": {
       text: "Microsoft didn’t share your email address, so I couldn’t connect your account. Nothing was changed.",
       params: [],
@@ -97,6 +101,10 @@ export const connectMessages = {
       text: "Je n’ai pas pu terminer la connexion avec Microsoft. Vérifiez votre connexion, puis réessayez. Rien n’a été modifié.",
       params: [],
     },
+    "connect.outlook.adminApproval": {
+      text: "Un administrateur de votre organisation ou établissement doit approuver Pochimail avant de pouvoir connecter ce compte. Rien n’a été modifié.",
+      params: [],
+    },
     "connect.outlook.noAddress": {
       text: "Microsoft n’a pas communiqué votre adresse e-mail, je n’ai donc pas pu connecter votre compte. Rien n’a été modifié.",
       params: [],
@@ -152,6 +160,10 @@ export const connectMessages = {
     },
     "connect.outlook.providerFailed": {
       text: "Microsoftでのログインを完了できませんでした。接続を確認して、もう一度お試しください。何も変更されていません。",
+      params: [],
+    },
+    "connect.outlook.adminApproval": {
+      text: "この職場または学校のアカウントを接続するには、管理者によるPochimailの承認が必要です。何も変更されていません。",
       params: [],
     },
     "connect.outlook.noAddress": {
