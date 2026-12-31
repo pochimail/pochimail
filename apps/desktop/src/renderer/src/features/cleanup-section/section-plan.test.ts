@@ -139,6 +139,13 @@ describe("section plan", () => {
     expect(summary.senders).toBe(4);
   });
 
+  // Guards: a plan bar offering to keep nobody when no sure sender has anything left to archive.
+  it("reaches no sender when every sure one has nothing left to archive or unsubscribe from", () => {
+    const gone = { ...totals.sure, unsubscribable: 0, archivableSenders: 0, archivableEmails: 0 };
+    expect(summarize(EMPTY_PLAN, totals, gone, "newsletter").senders).toBe(0);
+    expect(summarize(EMPTY_PLAN, totals, gone, "promotion").senders).toBe(totals.sure.senders);
+  });
+
   // Guards: "every sure sender" reaching a sure sender the person took out or decided otherwise.
   it("leaves every changed sure sender out of the bulk call and acts on the decided ones alone", () => {
     let plan = decide(EMPTY_PLAN, row("s1"), null, "promotion");

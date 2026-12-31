@@ -105,6 +105,12 @@ export function createInMemoryMailbox(): InMemoryMailbox {
             return m ? [{ id, accountId: m.accountId, senderHash: m.senderHash }] : [];
           }),
         ),
+      listTrashedIds: async (ws: string, accountId: string) =>
+        ok(
+          [...data().messages.values()]
+            .filter((m) => m.workspaceId === ws && m.accountId === accountId && m.trashed === true)
+            .map((m) => m.id),
+        ),
       latestSequence: async (ws: string, accountId: string) =>
         ok(
           Math.max(

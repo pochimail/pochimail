@@ -121,6 +121,14 @@ describe("Gmail mailbox state", () => {
     expect(places()).toEqual(AFTER);
   });
 
+  it("brings back mail restored from the trash before the one-time read", async () => {
+    const { uow, read, places } = await setUp();
+    const binned = mail.map((m) => ({ ...m, trashed: true }));
+    unwrap(await uow.run((tx) => tx.repositories.messages.upsertMany(binned)));
+    unwrap(await read());
+    expect(places()).toEqual(mail.map((m) => ({ id: m.id, out_of_inbox: 0, trashed: 0 })));
+  });
+
   it("keeps a trash stored while the one-time read was listing", async () => {
     const { uow, gmail, read, places } = await setUp();
     unwrap(await uow.run((tx) => tx.repositories.messages.upsertMany(mail)));

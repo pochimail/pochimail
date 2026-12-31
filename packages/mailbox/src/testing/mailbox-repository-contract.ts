@@ -215,11 +215,12 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
       const [inbox, archived, trashed, gone] = ids as [MessageId, MessageId, MessageId, MessageId];
       const unlisted = unwrap(
         await uow.run((tx) =>
-          tx.repositories.messages.applyMailboxState(WS_A, ACCOUNT_1, {
-            inbox: [inbox],
-            kept: [inbox, archived],
-            trash: [trashed],
-          }),
+          tx.repositories.messages.applyMailboxState(
+            WS_A,
+            ACCOUNT_1,
+            { inbox: [inbox], kept: [inbox, archived], trash: [trashed] },
+            [],
+          ),
         ),
       );
       expect(unlisted).toEqual([gone]);
@@ -228,6 +229,16 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
       expect(await read(inbox)).toMatchObject({ outOfInbox: false, trashed: false });
       expect(await read(archived)).toMatchObject({ outOfInbox: true, trashed: false });
       expect((await read(trashed)).trashed).toBe(true);
+      expect((await read(gone)).trashed).toBe(true);
+      const binned = unwrap(await uow.reads.messages.listTrashedIds(WS_A, ACCOUNT_1));
+      expect([...binned].sort()).toEqual([trashed, gone].sort());
+      const restore = { inbox: [trashed], kept: [trashed, gone], trash: [] };
+      unwrap(
+        await uow.run((tx) =>
+          tx.repositories.messages.applyMailboxState(WS_A, ACCOUNT_1, restore, [trashed]),
+        ),
+      );
+      expect((await read(trashed)).trashed).toBe(false);
       expect((await read(gone)).trashed).toBe(true);
     });
 

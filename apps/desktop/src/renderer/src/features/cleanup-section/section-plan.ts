@@ -207,7 +207,12 @@ export function summarize(
   return {
     ...lines,
     stays: staysOf(plan, totals, bulk),
-    senders: bulk.senders + decisionsOf(plan).length,
+    // A sure sender with nothing to archive or unsubscribe from is not one the plan reaches.
+    senders:
+      (decision === "trash"
+        ? bulk.senders
+        : Math.max(bulk.archivableSenders, decision === "unsubscribe" ? bulk.unsubscribable : 0)) +
+      decisionsOf(plan).length,
   };
 }
 

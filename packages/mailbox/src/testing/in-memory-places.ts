@@ -18,12 +18,16 @@ export function placeWrites(messages: () => Map<string, Message>): Writes {
         if (ids.includes(m.id)) messages().set(key, { ...m, trashed: true });
       return ok(undefined);
     },
-    applyMailboxState: async (ws, accountId, places) => {
+    applyMailboxState: async (ws, accountId, places, restorable) => {
       const unlisted: MessageId[] = [];
       for (const [key, m] of ofAccount(ws, accountId)) {
         const inbox = places.inbox.includes(m.id);
         if (inbox || places.kept.includes(m.id))
-          messages().set(key, { ...m, outOfInbox: !inbox, trashed: m.trashed ?? false });
+          messages().set(key, {
+            ...m,
+            outOfInbox: !inbox,
+            trashed: !restorable.includes(m.id) && (m.trashed ?? false),
+          });
         else if (places.trash.includes(m.id)) messages().set(key, { ...m, trashed: true });
         else if (!m.trashed) unlisted.push(m.id);
       }

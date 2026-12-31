@@ -35,6 +35,9 @@ export class ReadMailboxState {
     if (!stored.ok) return stored;
     if (stored.value?.token === DONE) return ok(undefined);
 
+    // Taken before the listings: mail trashed while they are read stays trashed.
+    const binned = await uow.reads.messages.listTrashedIds(workspaceId, accountId);
+    if (!binned.ok) return binned;
     const found: Record<MailboxPlace, MessageId[]> = { inbox: [], trash: [], kept: [] };
     let page: string | null = null;
     do {
@@ -50,7 +53,12 @@ export class ReadMailboxState {
       // The account may have been removed while the provider answered.
       const account = await tx.repositories.accounts.get(workspaceId, accountId);
       if (!account.ok) return account;
-      return tx.repositories.messages.applyMailboxState(workspaceId, accountId, found);
+      return tx.repositories.messages.applyMailboxState(
+        workspaceId,
+        accountId,
+        found,
+        binned.value,
+      );
     }, signal);
     if (!applied.ok) return applied;
     // Unlisted is not yet deleted: mail can move while a listing is read.
