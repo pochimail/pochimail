@@ -44,6 +44,11 @@ const queries = {
     input: z.undefined(),
     output: z.object({ outlook: z.boolean() }),
   },
+  /** The accounts whose emails can be opened here, on the web or in a mail app. */
+  "accounts.openableEmail": {
+    input: z.undefined(),
+    output: z.array(accountId).max(100),
+  },
   "accounts.imapPreset": {
     input: z.object({ address: z.email().max(320) }),
     output: z.object({ provider: imapProvider.nullable() }),
@@ -157,7 +162,7 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
-  /** Shows one message in the provider's web mail. Outlook only: it gives each message a link. */
+  /** Shows one message in web mail or in the mail app. */
   "accounts.openEmail": {
     input: z.object({ accountId, messageId: z.string().min(1).max(200) }),
     output: z.object({ opened: z.boolean() }),

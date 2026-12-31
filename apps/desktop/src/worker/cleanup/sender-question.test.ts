@@ -52,6 +52,7 @@ const world = async (oneClick = true) => {
       token: async () => ok(TOKEN),
       refresh: async () => ok(TOKEN),
     },
+    address: "owner@example.test",
     unsubscribe: createOneClickUnsubscribe({
       post,
       resolve: async () => ["93.184.216.34"],

@@ -12,6 +12,7 @@ import {
   mailLabelContract,
   mailProviderContract,
   mailScopeContract,
+  mailSenderContract,
   mailSizeContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -24,6 +25,12 @@ mailProviderContract(() => {
 });
 
 // Guards: an account whose mail has no size, so it shows no space figure.
+// Guards: a company's mail listed short, or a row that opens nothing.
+mailSenderContract(() => {
+  const { provider, deliver } = createGmailHarness({ pageSize: 2 });
+  return { provider, deliver };
+});
+
 mailSizeContract(() => {
   const { provider, deliver } = createGmailHarness();
   return { provider, deliver };

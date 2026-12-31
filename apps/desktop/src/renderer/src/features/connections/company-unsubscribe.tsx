@@ -3,6 +3,7 @@ import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DoneSentence, useNotUnsubscribed } from "#renderer/lib/done-sentence.tsx";
+import { takeFocus } from "#renderer/lib/link-row.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import {
   type PlanOutcome,
@@ -19,7 +20,6 @@ import {
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useUndoBatches } from "#renderer/lib/use-undo-batches.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { takeFocus } from "./link-row.tsx";
 
 /**
  * What a move would reach: in each account where Clean up is sure of every sender of the company,

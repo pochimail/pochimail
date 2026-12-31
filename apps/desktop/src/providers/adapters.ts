@@ -1,5 +1,4 @@
 import type { Account } from "@pochimail/accounts/model/account";
-import type { CancelSignal } from "@pochimail/kernel/common";
 import type { AccountAdapter, ProviderAdapter } from "#providers/adapter-types.ts";
 import { createGmailAdapter } from "#providers/gmail/adapter.ts";
 import { createGraphAdapter } from "#providers/graph/adapter.ts";
@@ -28,11 +27,7 @@ export const createMailAdapters = (deps: OAuthWiringDeps & ImapAccountsDeps) => 
       for (const adapter of Object.values(adapters)) adapter.forget(accountId);
     },
     signInOf: (provider: string) => adapterFor(provider).signIn,
-    webLink: async (account: Account, messageId: string, signal: CancelSignal) => {
-      const { webLink } = adapterFor(account.provider);
-      if (webLink === undefined) throw new Error("This provider has no web link");
-      return webLink(account, messageId, signal);
-    },
+    webmail: (account: Account) => adapterFor(account.provider).webmail?.(account),
     imap: imapAccounts,
   };
 };

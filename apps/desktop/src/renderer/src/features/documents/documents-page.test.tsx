@@ -61,6 +61,8 @@ const own = (folder: string) => ({ folder, own: true });
 const shared = (folder: string) => ({ folder, own: false });
 
 interface Setup {
+  /** False where nothing on this computer could open an email. */
+  readonly openable?: boolean;
   readonly kinds?: Kinds;
   readonly save?: (calls: number) => OutputOf<"documents.save">;
   readonly folderFails?: boolean;
@@ -93,6 +95,7 @@ const setup = (options: Setup = {}) => {
   const shows: InputOf<"documents.showHidden">[] = [];
   const hides: InputOf<"documents.hideSmallPictures">[] = [];
   let indexCalls = 0;
+  const emails: InputOf<"accounts.openEmail">[] = [];
   const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
   let failed = false;
   let listed = 0;
@@ -157,6 +160,11 @@ const setup = (options: Setup = {}) => {
         indexCalls += 1;
         return options.index?.(indexCalls) ?? { indexed: 0, more: false };
       },
+      "accounts.openableEmail": () => (options.openable === false ? [] : ["a1"]),
+      "accounts.openEmail": (input) => {
+        emails.push(input);
+        return { opened: true };
+      },
       "review.senderNames": ({ messageIds }) => {
         const answer = {
           status: "ok" as const,
@@ -203,7 +211,7 @@ const setup = (options: Setup = {}) => {
     { initialEntries: ["/documents"] },
   );
   render(<App workerClient={client} router={router} />);
-  return { saves, asked, chosen, router, hides, shows, indexCalls: () => indexCalls };
+  return { saves, asked, chosen, router, hides, shows, emails, indexCalls: () => indexCalls };
 };
 
 const page = () => screen.getByRole("main");
@@ -211,7 +219,6 @@ const page = () => screen.getByRole("main");
 const bridge = (over: Record<string, unknown> = {}) => {
   const api = {
     showInFinder: vi.fn(async () => undefined),
-    openGmailMessage: vi.fn(async () => undefined),
     onOpenScreen: () => () => undefined,
     ...over,
   };
@@ -311,12 +318,12 @@ describe("documents screen", () => {
   });
 
   // Guards: a row that leaves the app on a click, a panel without its folder or actions, a failure that stays silent, or focus lost on close.
-  it("opens a row in a panel, where a saved file is shown in its folder or in Gmail", async () => {
+  it("opens a row in a panel, where a saved file is shown in its folder or its email opened", async () => {
     const user = userEvent.setup();
-    const { showInFinder, openGmailMessage } = bridge({
+    const { showInFinder } = bridge({
       showInFinder: vi.fn(async () => Promise.reject(new Error("moved"))),
     });
-    setup();
+    const { emails } = setup();
     const row = await screen.findByRole("button", { name: "Details: Atlas Water" });
     await user.click(row);
     expect(showInFinder).not.toHaveBeenCalled();
@@ -329,8 +336,8 @@ describe("documents screen", () => {
     await user.click(panel.getByRole("button", { name: "Show in folder" }));
     expect(showInFinder).toHaveBeenCalledWith("/finance/atlas.pdf");
     expect(await screen.findByText(/I couldn’t show that file/)).toBeTruthy();
-    await user.click(panel.getByRole("button", { name: "Open in Gmail" }));
-    expect(openGmailMessage).toHaveBeenCalledOnce();
+    await user.click(panel.getByRole("button", { name: "Open email" }));
+    await waitFor(() => expect(emails).toHaveLength(1));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(row);
@@ -367,7 +374,7 @@ describe("documents screen", () => {
     const panel = within(screen.getByRole("dialog", { name: "Atlas Water" }));
     expect(panel.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual(["FileSaved"]);
     expect(panel.queryByRole("button", { name: /^(Save|Show in folder)$/u })).toBeNull();
-    expect(panel.getByRole("button", { name: "Open in Gmail" })).toBeTruthy();
+    expect(await panel.findByRole("button", { name: "Open email" })).toBeTruthy();
   });
 
   // Guards: the panel of an unsaved file saving another one, or staying unsaved after it was saved.
@@ -383,26 +390,26 @@ describe("documents screen", () => {
     expect(saves).toEqual([{ accountIds: ["a1"], fileId: "harbor11/1" }]);
   });
 
-  // Guards: a Gmail link on a mailbox that is not Gmail.
-  it("offers no Gmail link for another provider", async () => {
+  // Guards: a button that could open nothing, on a computer with no mail app and no web page.
+  it("offers no button where the email cannot be opened", async () => {
     const user = userEvent.setup();
     bridge();
-    setup({ provider: "microsoft" });
+    setup({ openable: false });
     await user.click(await screen.findByRole("button", { name: "Details: Atlas Water" }));
     const panel = within(screen.getByRole("dialog", { name: "Atlas Water" }));
     expect(panel.getByRole("button", { name: "Show in folder" })).toBeTruthy();
-    expect(panel.queryByRole("button", { name: "Open in Gmail" })).toBeNull();
+    expect(panel.queryByRole("button", { name: "Open email" })).toBeNull();
   });
 
   // Guards: a row's Save reaching other documents, or also opening the email.
   it("saves only the row's document", async () => {
     const user = userEvent.setup();
-    const { openGmailMessage } = bridge();
-    const { saves } = setup();
+    bridge();
+    const { saves, emails } = setup();
     await user.click(await harborRow());
     expect(saves).toEqual([{ accountIds: ["a1"], fileId: "harbor11/1" }]);
     expect(await screen.findByText("Saved 4 documents.")).toBeTruthy();
-    expect(openGmailMessage).not.toHaveBeenCalled();
+    expect(emails).toEqual([]);
   });
 
   // Guards: Save all writing before the person has seen where each kind goes, or two destinations shown as one.

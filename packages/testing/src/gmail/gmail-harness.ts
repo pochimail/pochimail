@@ -50,6 +50,7 @@ export function createGmailHarness(
     },
     workspaceId: WS_A,
     accountId,
+    address: "owner@example.test",
     http,
     tokens: tokens(),
     sync: options,

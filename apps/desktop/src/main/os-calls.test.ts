@@ -2,8 +2,6 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { gmailMessageUrl } from "#shared/gmail-message.ts";
-import { gmailSearchUrl } from "#shared/gmail-search.ts";
 import { osChannels } from "#shared/os-calls.ts";
 import { type OsCallDeps, registerOsCalls } from "./os-calls.ts";
 
@@ -25,7 +23,7 @@ const setup = (folders: string[] = []) => {
     showItemInFolder: vi.fn(),
     chooseFolder: vi.fn(async () => "/Users/me/Exports"),
     isAppUrl: (url: string) => url.startsWith("file:///app/"),
-    scope: () => ({ folders, gmailAccounts: ["owner@example.test"] }),
+    scope: () => ({ folders }),
     eraseEverything: vi.fn(),
   } satisfies OsCallDeps;
   registerOsCalls(deps);
@@ -53,18 +51,6 @@ describe("main-process OS calls", () => {
       "nope",
       42,
     ])
-      expect(() => open?.(app, bad)).toThrow();
-    expect(deps.openExternal).toHaveBeenCalledTimes(1);
-  });
-
-  // Guards: Open in Gmail launching any other web page, or a link the page assembled itself.
-  it("opens only a Gmail search link built by gmailSearchUrl", async () => {
-    const { handlers, deps, app } = setup();
-    const open = handlers.get(osChannels.openGmailSearch);
-    const url = gmailSearchUrl({ account: "owner@example.test", domain: "news.example" });
-    await open?.(app, url);
-    expect(deps.openExternal).toHaveBeenCalledWith(url);
-    for (const bad of ["https://evil.example/x", `${url}&x`, "mailto:a@b.c", 42])
       expect(() => open?.(app, bad)).toThrow();
     expect(deps.openExternal).toHaveBeenCalledTimes(1);
   });
@@ -127,26 +113,5 @@ describe("main-process OS calls", () => {
     const { handlers, deps, app } = setup([join(saved, "unplugged"), saved]);
     await handlers.get(osChannels.showInFinder)?.(app, join(saved, "a.pdf"));
     expect(deps.showItemInFolder).toHaveBeenCalledOnce();
-  });
-
-  // Guards: Open in Gmail taking a link from the page, another mailbox, or an id that changes the URL.
-  it("opens one message of a connected Gmail account, built from its id", async () => {
-    const { handlers, deps, app } = setup();
-    const open = handlers.get(osChannels.openGmailMessage);
-    const message = { account: "owner@example.test", messageId: "18c2f0a1b2c3d4e5" };
-    await open?.(app, message);
-    expect(deps.openExternal).toHaveBeenCalledWith(
-      "https://mail.google.com/mail/u/owner%40example.test/#all/18c2f0a1b2c3d4e5",
-    );
-    expect(gmailMessageUrl(message)).toBe(deps.openExternal.mock.calls[0]?.at(0));
-    for (const bad of [
-      { ...message, account: "stranger@example.test" },
-      { ...message, messageId: "../#inbox" },
-      { ...message, messageId: "a?b=1" },
-      { ...message, messageId: "" },
-      "https://mail.google.com/",
-    ])
-      expect(() => open?.(app, bad)).toThrow();
-    expect(deps.openExternal).toHaveBeenCalledTimes(1);
   });
 });

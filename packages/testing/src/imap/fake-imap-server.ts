@@ -64,8 +64,10 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const search = (folder: FakeImapFolder, criteria: string): number[] => {
     const [key, value = ""] = criteria.split(" ");
     const subjects = [...criteria.matchAll(/SUBJECT "?([^\s")]+)/g)].map((m) => m[1] ?? "");
+    const sender = /FROM "?([^\s")]+)/.exec(criteria)?.[1];
     return folder.messages
       .filter((m) => {
+        if (sender !== undefined) return m.source.from.toLowerCase().includes(sender);
         if (criteria === "UNSEEN") return !m.flags.has("\\Seen");
         if (subjects.length > 0)
           return subjects.some((word) => m.source.subject.toLowerCase().includes(word));

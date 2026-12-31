@@ -3,7 +3,7 @@ import type { AccountId, MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { MailMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ReadMailboxState } from "@pochimail/workflows/use-cases/read-mailbox-state";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
@@ -269,4 +269,31 @@ const accountChecks: readonly Check<DeliverToAccount>[] = [
 /** Messages are stored by their id alone, so an adapter's ids must differ between accounts. */
 export function mailAccountsContract(deliver: DeliverToAccount): void {
   registerContract("MailProvider accounts contract", accountChecks, () => deliver);
+}
+
+const senderChecks: readonly Check<MailProviderHarness>[] = [
+  check(
+    "lists one domain's mail across pages, each openable by a web page or its Message-ID (guards a company list with mail missing, or rows that open nothing)",
+    async ({ provider, deliver }) => {
+      const shop = [1, 2, 3, 4, 5].map((n) =>
+        makeIncomingMessage(n, { from: "news@shop.example" }),
+      );
+      await deliver(...shop, makeIncomingMessage(6, { from: "someone@else.example" }));
+      const found: IncomingMessage[] = [];
+      let page: string | null = null;
+      do {
+        const got: MailMatches = unwrap(await provider.searchSender("shop.example", page, live()));
+        found.push(...got.messages);
+        page = got.next;
+      } while (page !== null);
+      expect(found.map((m) => m.id).sort()).toEqual([1, 2, 3, 4, 5].map(id));
+      const link = unwrap(await provider.messageLink(id(1), live()));
+      expect("webUrl" in link ? link.webUrl : link.messageId).toMatch(/msg-1\b/);
+    },
+  ),
+];
+export function mailSenderContract(
+  make: () => MailProviderHarness | Promise<MailProviderHarness>,
+): void {
+  registerContract("MailProvider sender contract", senderChecks, make);
 }

@@ -16,6 +16,7 @@ import {
   mailLabelContract,
   mailProviderContract,
   mailScopeContract,
+  mailSenderContract,
   mailSizeContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
@@ -68,6 +69,9 @@ mailUndoContract(async () => {
       .join();
   return { ...harness, placeOf };
 });
+
+// Guards: IMAP listing a company's mail or naming one email differently from the others.
+mailSenderContract(makeProvider);
 
 // Guards: an account whose mail has no size, so it shows no space figure.
 mailSizeContract(makeProvider);

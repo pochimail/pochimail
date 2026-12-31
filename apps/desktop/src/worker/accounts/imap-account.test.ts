@@ -29,7 +29,7 @@ const messages = [1, 2, 3].map((n) => makeIncomingMessage(n, { hasListUnsubscrib
 const idsIn = (accountId: string) =>
   messages.map((m) => idIn(unwrap(AccountId(accountId)), `<${m.id}>`));
 
-const start = async (user = FAKE_IMAP_USER, address = user, keywords = true) => {
+const start = async (user = FAKE_IMAP_USER, address = user, keywords = true, mailApp = false) => {
   const server = await startFakeImapServer({
     user,
     keywords,
@@ -37,7 +37,7 @@ const start = async (user = FAKE_IMAP_USER, address = user, keywords = true) => 
   });
   servers.push(server);
   for (const message of messages) server.add(message, { text: "Hi", fromName: "Shop News" });
-  const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca });
+  const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca, mailApp });
   const login = (password = FAKE_IMAP_PASSWORD) =>
     harness.client.call("accounts.connect", {
       provider: "imap",
@@ -148,6 +148,47 @@ describe("an IMAP account in the app", () => {
     await client.call("settings.update", { labelFolders: { [accountId]: true } });
     expect(await label()).toMatchObject({ applied: 1 });
     expect(server.folder("Pochimail/Travel")).toHaveLength(1);
+  });
+
+  // Guards: an email row that opens nothing, a button where nothing could open it, or a Message-ID that ends up stored.
+  it("opens an email by its Message-ID, else in known webmail, else offers nothing", async () => {
+    const opening = async (address: string, mailApp: boolean) => {
+      const { client, connect, harness } = await start(address, address, true, mailApp);
+      const accountId = await connect();
+      const openable = await client.call("accounts.openableEmail");
+      const messageId = idsIn(accountId)[0] as string;
+      if (openable.length > 0) await client.call("accounts.openEmail", { accountId, messageId });
+      expect(JSON.stringify(harness.sql("SELECT * FROM message"))).not.toContain("<msg-1>");
+      expect(harness.logs.join()).not.toContain("<msg-1>");
+      return { openable: openable.length, emails: harness.emails };
+    };
+    expect(await opening(FAKE_IMAP_USER, false)).toEqual({ openable: 0, emails: [] });
+    expect(await opening(FAKE_IMAP_USER, true)).toEqual({
+      openable: 1,
+      emails: [{ messageId: "<msg-1>" }],
+    });
+    expect(await opening("owner@yahoo.com", false)).toEqual({
+      openable: 1,
+      emails: [{ messageId: "<msg-1>", web: "https://mail.yahoo.com/" }],
+    });
+  });
+
+  // Guards: a company's list with mail of another domain, or its subjects kept.
+  it("lists a company's mail from the server and stores no subject", async () => {
+    const { server, client, connect, harness } = await start();
+    server.add(
+      makeIncomingMessage(4, { subject: "MARKER_LIST_9c1", from: "news@mail.fernbank.test" }),
+    );
+    server.add(makeIncomingMessage(5, { from: "a@notfernbank.test" }));
+    const accountId = await connect();
+    const page = await client.call("mail.fromSender", {
+      accountIds: [accountId],
+      domain: "fernbank.test",
+    });
+    expect(page.emails.map((email) => email.subject)).toEqual(["MARKER_LIST_9c1"]);
+    expect(page.nextCursor).toBeNull();
+    expect(JSON.stringify(harness.sql("SELECT * FROM message"))).not.toContain("MARKER_LIST_9c1");
+    expect(harness.logs.join()).not.toContain("MARKER_LIST_9c1");
   });
 
   it("connects, reads, names senders, then archives, deletes and undoes", async () => {

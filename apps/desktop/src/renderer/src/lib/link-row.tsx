@@ -1,12 +1,12 @@
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import type { OpenEmail } from "#renderer/lib/use-open-email.ts";
+import type { OpenEmail } from "./use-open-email.ts";
 
 /** A ref that moves focus to an element when it appears, or when it is first asked to. */
 export const takeFocus = (element: HTMLElement | null) => element?.focus();
 
-/** A row of a company's panel that opens its email on the web, when there is a web page for it. */
+/** A panel row for one email, which opens it when it can be opened. */
 export function LinkRow({
   title,
   line,
@@ -22,7 +22,7 @@ export function LinkRow({
   const t = useT();
   const text = (
     <span className="flex min-w-0 flex-col">
-      <span className="text-ui font-medium">{title}</span>
+      <span className="line-clamp-2 text-ui font-medium wrap-anywhere">{title}</span>
       <span className="text-caption text-muted-foreground">{line}</span>
     </span>
   );
@@ -39,11 +39,11 @@ export function LinkRow({
           ref={focused ? takeFocus : undefined}
           type="button"
           className={cn("flex w-full items-center justify-between gap-3 text-left", ROW_ACTION)}
-          onClick={email.open}
+          onClick={email}
         >
           {text}
           <Icon name="ext" className="size-4 shrink-0 text-ink-2" />
-          <span className="sr-only">{t(email.label)}</span>
+          <span className="sr-only">{t("email.open")}</span>
         </button>
       )}
     </li>

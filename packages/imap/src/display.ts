@@ -34,3 +34,18 @@ export async function readDisplayFields(
   }
   return ok(fields);
 }
+
+/** The Message-ID header of one message, which a mail app finds it by; nothing is kept. */
+export async function readMessageId(
+  connection: ImapConnection,
+  id: MessageId,
+  hints: UidHints,
+): Promise<Result<string | null, MailProviderError>> {
+  const folders = await storedFolders(connection);
+  for await (const found of locate(connection, folders, [id], hints, true)) {
+    const uids = [...byUid(found).keys()];
+    const [message] = await connection.fetchAll(uids, { uid: true, envelope: true }, { uid: true });
+    return ok(message?.envelope?.messageId?.trim() || null);
+  }
+  return ok(null);
+}

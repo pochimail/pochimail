@@ -139,7 +139,6 @@ export function CleanupSection({
         <OpenedSender
           backTo={title}
           row={openedNow}
-          accounts={data.accounts}
           type={type}
           decisionOf={shaped.decisionOf}
           onDecide={shaped.decide}

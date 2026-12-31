@@ -1,7 +1,7 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
-import type { SubjectMatches } from "@pochimail/mailbox/ports/mail-reader";
+import type { MailMatches } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { readFolders } from "./folders.ts";
 import { type Identity, imapId } from "./mapping.ts";
@@ -30,6 +30,11 @@ export const bySubject =
     return [...found];
   };
 
+export const bySender =
+  (domain: string): Find =>
+  async (connection) =>
+    (await connection.search({ from: domain }, { uid: true })) || false;
+
 /** Where a page token points. A bare number, from an earlier release, is in INBOX. */
 function placeOf(kept: readonly string[], page: string | null) {
   if (page === null) return { at: 0, limit: Number.POSITIVE_INFINITY };
@@ -51,7 +56,7 @@ export async function searchPage(
   page: string | null,
   identity: Identity,
   options: ImapSyncOptions,
-): Promise<Result<SubjectMatches, MailProviderError>> {
+): Promise<Result<MailMatches, MailProviderError>> {
   const { kept } = await readFolders(connection);
   const from = placeOf(kept, page);
   let { limit } = from;

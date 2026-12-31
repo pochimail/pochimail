@@ -65,7 +65,7 @@ Enforced by `session.webRequest` on the default session and by each `packages/ne
 | `github.com`, `release-assets.githubusercontent.com` | Update notice only: a plain GET of `latest.json` from the latest GitHub Release, and the host it redirects to. No headers or identifiers; a redirect to any other host is refused |
 | `huggingface.co`, `us.aws.cdn.hf.co`, `us.gcp.cdn.hf.co`, `cdn-lfs-us-1.hf.co`, `cdn-lfs-eu-1.hf.co`, `transfer.xethub.hf.co`, `transfer.xethub-eu.hf.co` | Model downloads: the pinned file URL and the CDN hosts it redirects to |
 
-Sign-in, mail links and password pages use the browser. Saved files are only revealed. Loopback and IPC are local. Not used: telemetry, crash reporting, a relay, cloud AI, remote images or fonts, link following, MX or autoconfig lookups.
+Sign-in, webmail and password pages use the browser; mail apps get Message-ID links. Saved files are only revealed. Unused: telemetry, crash reporting, a relay, cloud AI, remote images or fonts, link following, MX or autoconfig lookups.
 
 **One exception: one-click unsubscribe.** One dedicated worker path may POST `List-Unsubscribe=One-Click` to the exact `https` URL of a message's `List-Unsubscribe` header, only when the message has `List-Unsubscribe-Post`, and only after the user confirmed ([ADR 0013](adr/0013-unsubscribe-suggested-user-decides.md)). No cookies, redirects, `Referer`, IP literal, `localhost` or non-public address; one DNS lookup, POST to that address. Short timeout, response discarded, every call logged without the URL. The sender learns the address is active; the UI says so. It lives in `packages/net/src/egress/one-click-unsubscribe.ts`. `mailto:` is not sent (no send scope): such senders are reported as not unsubscribed.
 

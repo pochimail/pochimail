@@ -19,6 +19,11 @@ export const serviceOf = ({ provider, address }: Account): string | undefined =>
   return preset === null ? undefined : MAIL_SERVICES[preset.provider]?.name;
 };
 
+const webmailOf = ({ address }: Account) => {
+  const preset = resolvePreset(address);
+  return preset === null ? undefined : MAIL_SERVICES[preset.provider]?.webmail;
+};
+
 /** The adapter asks a store for the password, so it is handed one that holds only that. */
 const holding = (password: string): SecretStore => ({
   get: async () => ok(password),
@@ -92,6 +97,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
     );
   return {
     signIn: createPasswordSignIn(check),
+    webmail: (account: Account) => ({ home: webmailOf(account) }),
     preset: (address: string) => ({ provider: resolvePreset(address)?.provider ?? null }),
     server: async (account: Account): Promise<OutputOf<"accounts.imapServer">> => {
       const secret = await storedSecret(account);
@@ -114,6 +120,14 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       flaggedIds: async (page, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.flaggedIds(page, signal) : opened;
+      },
+      searchSender: async (domain, page, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.searchSender(domain, page, signal) : opened;
+      },
+      messageLink: async (id, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.messageLink(id, signal) : opened;
       },
       needsLabelFolders: async (signal) => {
         const opened = await open(account, signal);

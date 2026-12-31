@@ -7,15 +7,20 @@ interface Listable {
     readonly threadId: string;
     readonly receivedAt: string;
     readonly subject: string;
+    readonly from: string;
   };
   readonly labels: ReadonlySet<string>;
   readonly seq: number;
 }
 
-// Only the query the adapter sends: `{subject:"a" subject:"b"}`.
-const matchesSubject = (q: string | null, subject: string): boolean =>
-  q === null ||
-  [...q.matchAll(/subject:"([^"]*)"/g)].some((m) => subject.toLowerCase().includes(m[1] ?? ""));
+// Only the queries the adapter sends: `{subject:"a" subject:"b"}` and `from:domain`.
+const matches = (q: string | null, { subject, from }: Listable["message"]): boolean => {
+  if (q === null) return true;
+  if (q.startsWith("from:")) return from.toLowerCase().includes(q.slice("from:".length));
+  return [...q.matchAll(/subject:"([^"]*)"/g)].some((m) =>
+    subject.toLowerCase().includes(m[1] ?? ""),
+  );
+};
 
 /** `messages.list`: newest first, spam and trash left out unless asked for. */
 export function listReply(stored: Iterable<Listable>, query: URLSearchParams): FetchResponse {
@@ -28,7 +33,7 @@ export function listReply(stored: Iterable<Listable>, query: URLSearchParams): F
         !(s.labels.has("TRASH") || s.labels.has("SPAM")),
     )
     .filter((s) => query.getAll("labelIds").every((l) => s.labels.has(l)))
-    .filter((s) => matchesSubject(query.get("q"), s.message.subject))
+    .filter((s) => matches(query.get("q"), s.message))
     .sort(
       (a, b) =>
         Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt) || b.seq - a.seq,

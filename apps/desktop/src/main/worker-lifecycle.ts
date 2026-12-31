@@ -3,6 +3,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { MessageChannelMain, WebContents } from "electron";
 import { causeName } from "#shared/cause-name.ts";
+import type { EmailApps } from "#shared/ipc/open-browser.ts";
 import { databaseClosedSchema } from "#shared/worker-shutdown.ts";
 import { type HostProcess, superviseModelHost } from "./model-host-supervisor.ts";
 import type { SecretVault } from "./secret-vault.ts";
@@ -29,6 +30,7 @@ type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   loadKey: () => Promise<Result<Buffer | undefined, DatabaseKeyError>>;
   openExternal: (url: string) => Promise<void>;
   chooseFolder?: () => Promise<string | null>;
+  emailApps?: EmailApps;
   attachToWorker?: (worker: HostProcess, window: W) => () => void;
   logger: Logger;
 };
@@ -84,6 +86,7 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
           createChannel: ports.createChannel,
           openExternal: ports.openExternal,
           ...(ports.chooseFolder === undefined ? {} : { chooseFolder: ports.chooseFolder }),
+          ...(ports.emailApps === undefined ? {} : { emailApps: ports.emailApps }),
           logger,
         }).catch((cause: unknown) => {
           logger.error(`worker start failed (${causeName(cause)})`, {

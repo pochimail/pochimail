@@ -64,7 +64,7 @@ Loading: one still skeleton per view, shaped like the final layout. Never one sk
 When two answers fit, take the calmer, shorter one.
 - A row opens a sheet; only the sidebar changes page ([ADR 0026](adr/0026-rows-open-a-panel.md)).
 - Delete text the reader can act without; secondary explanation goes in a tooltip. Each fact once per page, one term per concept, no tech jargon.
-- Say Gmail only where the service matters (connect, sign-in, opening it); elsewhere email or mailbox. No "X, not Y".
+- Say Gmail only where the service matters (connect, sign-in); elsewhere email or mailbox. No "X, not Y".
 - One label per input; buttons name the action. No slogans, eyebrows, all caps, separators.
 - Cut words and unactionable data, keep visuals: no screen looks bare.
 - Few borders, never nested. Badges for exceptions, colour for meaning.

@@ -31,6 +31,7 @@
     "./testing/*": "./src/testing/*.ts",
     "./use-cases/dismiss-connection": "./src/use-cases/dismiss-connection.ts",
     "./use-cases/get-connection-history": "./src/use-cases/get-connection-history.ts",
+    "./use-cases/list-sender-mail": "./src/use-cases/list-sender-mail.ts",
     "./use-cases/list-connections": "./src/use-cases/list-connections.ts",
     "./use-cases/mark-connection": "./src/use-cases/mark-connection.ts",
     "./use-cases/restore-connection": "./src/use-cases/restore-connection.ts",

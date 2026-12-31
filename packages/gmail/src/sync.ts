@@ -4,7 +4,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { MailMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   attachmentMessageSchema,
   EXTRA_QUOTA_UNITS,
@@ -62,13 +62,21 @@ export class GmailSync {
     return this.historyPage(position, signal);
   }
 
-  async search(
-    terms: readonly string[],
+  search(terms: readonly string[], page: string | null, signal: CancelSignal) {
+    return this.matching(`{${terms.map((term) => `subject:"${term}"`).join(" ")}}`, page, signal);
+  }
+
+  searchSender(domain: string, page: string | null, signal: CancelSignal) {
+    return this.matching(`from:${domain}`, page, signal);
+  }
+
+  private async matching(
+    q: string,
     page: string | null,
     signal: CancelSignal,
-  ): AsyncResult<SubjectMatches, MailProviderError> {
+  ): AsyncResult<MailMatches, MailProviderError> {
     const listed = await listMessages(this.client, signal, {
-      q: `{${terms.map((term) => `subject:"${term}"`).join(" ")}}`,
+      q,
       ...(page === null ? {} : { pageToken: page }),
       maxResults: SEARCH_PAGE_SIZE,
     });

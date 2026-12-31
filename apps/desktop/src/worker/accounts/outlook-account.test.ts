@@ -76,7 +76,7 @@ describe("Outlook in the app", () => {
       harness.client.call("accounts.openEmail", { accountId, messageId });
     expect(await open("m2")).toEqual({ opened: true });
     expect(await open("gone")).toEqual({ opened: false });
-    expect(harness.opened).toEqual(["https://outlook.live.com/owa/?ItemID=m2"]);
+    expect(harness.emails).toEqual([{ web: "https://outlook.live.com/owa/?ItemID=m2" }]);
     await harness.idle();
   });
 

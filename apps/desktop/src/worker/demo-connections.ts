@@ -1,7 +1,9 @@
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
+import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
 import type { AccountEventKind } from "@pochimail/mailbox/policies/account-event";
 import type { ConnectionReads } from "@pochimail/mailbox/ports/connection-reads";
+import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkerAdapters } from "./app.ts";
 
 type Sent = readonly [kind: AccountEventKind | "mail", monthsAgo: number];
@@ -47,6 +49,52 @@ export const demoConnectionMail = (now: number) =>
       receivedAt: monthsBefore(now, monthsAgo),
     })),
   );
+
+const SUBJECTS: Record<Sent[0], string> = {
+  "account-created": "Welcome, your account is ready",
+  "account-closed": "Your account is closed",
+  "new-sign-in": "New sign-in to your account",
+  "password-reset": "Reset your password",
+  "verify-address": "Confirm your address",
+  "plan-started": "Your plan has started",
+  order: "Your order is on its way",
+  mail: "This month’s statement",
+};
+
+/** The invented mail is in no fixture mailbox, so a company's list is answered from here. */
+export function withDemoCompanyMail(
+  provider: MailProvider,
+  owner: Pick<IncomingMessage, "workspaceId" | "accountId">,
+  now: number,
+): MailProvider {
+  const invented = demoConnectionMail(now);
+  return {
+    ...provider,
+    searchSender: async (domain, page, signal) => {
+      const found = await provider.searchSender(domain, page, signal);
+      if (!found.ok || page !== null) return found;
+      const added = invented
+        .filter((mail) => mail.domain === domain)
+        .map(({ messageId, kind, receivedAt }) =>
+          incomingMessageSchema.parse({
+            ...owner,
+            schemaVersion: 1,
+            id: messageId,
+            threadId: messageId,
+            from: `hello@${domain}`,
+            to: [],
+            subject: SUBJECTS[kind ?? "mail"],
+            snippet: "",
+            receivedAt,
+            hasListUnsubscribe: false,
+            opened: false,
+            topicIds: [],
+          }),
+        );
+      return ok({ ...found.value, messages: [...added, ...found.value.messages] });
+    },
+  };
+}
 
 export function withDemoConnections(
   uow: WorkerAdapters["uow"],

@@ -111,7 +111,7 @@ export const policyEn: Policy = [
         p: "Pochimail reads email subjects on your computer to recognise account emails: a new account, an address to verify, a password reset, a new sign-in, an order, a plan that started, a closed account. It keeps only that kind, never the subject. For mail that was there before, it asks your mail provider for the messages whose subject holds such words, a few at a time after each sync, until that older mail is covered.",
       },
       {
-        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. If you ask Pochimail to save an attachment from Gmail, it is written to a folder you choose, on your computer.",
+        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. The same goes for the list of all emails from a company. When you open one email, the app hands a link to your browser or your mail app; that link names the email, and the app neither stores nor logs it. If you ask Pochimail to save an attachment from Gmail, it is written to a folder you choose, on your computer.",
       },
       {
         p: "The local database is encrypted. Its key is protected by your operating system (see below for Linux without a password manager).",

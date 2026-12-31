@@ -56,6 +56,13 @@ export function asDelivered(provider: ImapProvider) {
   const delivered = (id: MessageId) => (byImapId.get(id) ?? id) as MessageId;
   const translated: MailProvider = {
     ...provider,
+    searchSender: async (domain, page, signal) => {
+      const found = await provider.searchSender(domain, page, signal);
+      if (!found.ok) return found;
+      const messages = found.value.messages.map((m) => ({ ...m, id: delivered(m.id) }));
+      return ok({ ...found.value, messages });
+    },
+    messageLink: (id, signal) => provider.messageLink(onServer(id), signal),
     mailboxState: async (page, signal) => {
       const found = await provider.mailboxState(page, signal);
       return found.ok ? ok({ ...found.value, ids: found.value.ids.map(delivered) }) : found;

@@ -4,7 +4,7 @@ import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info"
 import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
-import { err } from "@pochimail/kernel/result";
+import { err, ok } from "@pochimail/kernel/result";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
@@ -33,7 +33,6 @@ export interface GraphProvider
     DisplayFieldsReader<MailProviderError> {
   /** The signed-in mailbox's address: Microsoft's id token does not carry it for these scopes. */
   fetchAddress(signal: CancelSignal): AsyncResult<string, MailProviderError>;
-  fetchWebLink(messageId: string, signal: CancelSignal): AsyncResult<string, MailProviderError>;
   listAttachments(
     messageIds: readonly string[],
     signal: CancelSignal,
@@ -67,7 +66,13 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     missingIds: (ids, signal) => live(signal, () => missingIds(client, ids, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),
-    fetchWebLink: (messageId, signal) => live(signal, () => display.webLink(messageId, signal)),
+    searchSender: (domain, page, signal) =>
+      live(signal, () => sync.searchSender(domain, page, signal)),
+    messageLink: (id, signal) =>
+      live(signal, async () => {
+        const link = await display.webLink(id, signal);
+        return link.ok ? ok({ webUrl: link.value }) : link;
+      }),
     listAttachments: (ids, signal) => live(signal, () => attachments.list(ids, signal)),
     downloadAttachment: (messageId, partId, signal) =>
       live(signal, () => attachments.download(messageId, partId, signal)),

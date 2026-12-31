@@ -7,7 +7,7 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { flaggedPageOf } from "../fake-flagged.ts";
-import { searchBySubject } from "../fake-subject-search.ts";
+import { searchByDomain, searchBySubject } from "../fake-subject-search.ts";
 import { readMailbox } from "./mailbox-reader.ts";
 
 export interface FixtureMessageState {
@@ -139,6 +139,23 @@ export function createFixtureMailProvider(
       return ok(searchBySubject(messages, terms, page, pageSize));
     },
 
+    async searchSender(domain, page, signal) {
+      const failure = gate(signal);
+      if (failure) return err(failure as MailProviderError);
+      return ok(
+        searchByDomain(
+          order.map((r) => r.message),
+          domain,
+          page,
+          pageSize,
+        ),
+      );
+    },
+    async messageLink(id, signal) {
+      const failure = gate(signal);
+      if (failure) return err(failure as MailProviderError);
+      return ok({ messageId: `<${id}@fake.example>` });
+    },
     async flaggedIds(page, signal) {
       const failure = gate(signal);
       if (failure) return err(failure as MailProviderError);

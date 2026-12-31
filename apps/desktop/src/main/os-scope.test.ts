@@ -4,10 +4,10 @@ import { createOsScope } from "./os-scope.ts";
 
 it("keeps the last valid scope and starts with nothing allowed", () => {
   const scope = createOsScope();
-  expect(scope.current()).toEqual({ folders: [], gmailAccounts: [] });
-  const sent = { type: "os-scope", folders: ["/docs"], gmailAccounts: ["a@b.example"] };
+  expect(scope.current()).toEqual({ folders: [] });
+  const sent = { type: "os-scope", folders: ["/docs"] };
   scope.receive(sent);
-  scope.receive({ type: "os-scope", folders: [""], gmailAccounts: [] });
+  scope.receive({ type: "os-scope", folders: [""] });
   scope.receive({ type: "notify" });
-  expect(scope.current()).toMatchObject({ folders: ["/docs"], gmailAccounts: ["a@b.example"] });
+  expect(scope.current()).toMatchObject({ folders: ["/docs"] });
 });

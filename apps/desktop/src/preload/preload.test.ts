@@ -29,8 +29,6 @@ describe("preload surface", () => {
       "chooseFolder",
       "eraseEverything",
       "onOpenScreen",
-      "openGmailMessage",
-      "openGmailSearch",
       "openMailAppLink",
       "requestWorkerPort",
       "setWindowTheme",
@@ -188,16 +186,6 @@ describe("preload surface", () => {
     second.requestWorkerPort();
     expect(early).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
-  });
-
-  // Guards: an id or address that could change the Gmail link reaching main.
-  it("validates openGmailMessage arguments before calling main", async () => {
-    await import("./preload.ts");
-    const api = exposed[0]?.[1] as {
-      openGmailMessage: (message: { account: string; messageId: string }) => Promise<void>;
-    };
-    expect(() => api.openGmailMessage({ account: "a@b.example", messageId: "a/#b" })).toThrow();
-    expect(() => api.openGmailMessage({ account: "nobody", messageId: "abc" })).toThrow();
   });
 
   // Guards: a valid call not reaching main, or an answer shape changing on the way to the page.
