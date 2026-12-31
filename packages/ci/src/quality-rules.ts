@@ -29,7 +29,7 @@ const isStyles = (path: string) => /\/styles\//.test(path) || path.endsWith(".cs
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
 
 const PROVIDER_NAME =
-  /gmail|outlook|icloud|yahoo|fastmail|gmx|imap|google|microsoft|["'`]graph["'`]|\bgraph\s*:|graph(?=provider|for\b|\.microsoft)/gi;
+  /gmail|outlook|icloud|yahoo|fastmail|gmx|hotmail|o365|msal|imap|google|microsoft|["'`]graph["'`]|\bgraph\s*:|graph(?=provider|for\b|\.microsoft)/gi;
 
 /** Where a provider may be named: its adapter, its registration, tests and data that checks nothing. */
 const MAY_NAME_PROVIDERS = [

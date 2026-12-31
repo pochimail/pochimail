@@ -24,7 +24,7 @@
   "provider-name|apps/desktop/src/renderer/src/features/shell/account-menu.tsx": 5,
   "provider-name|apps/desktop/src/renderer/src/lib/add-account-dialog.tsx": 12,
   "provider-name|apps/desktop/src/renderer/src/lib/connect-choices.tsx": 42,
-  "provider-name|apps/desktop/src/renderer/src/lib/imap-dialog.tsx": 68,
+  "provider-name|apps/desktop/src/renderer/src/lib/imap-dialog.tsx": 69,
   "provider-name|apps/desktop/src/renderer/src/lib/imap-form.tsx": 24,
   "provider-name|apps/desktop/src/renderer/src/lib/needs-reauth.tsx": 1,
   "provider-name|apps/desktop/src/renderer/src/lib/open-gmail-search.ts": 8,

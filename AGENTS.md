@@ -13,13 +13,13 @@ Decide with [product](docs/product.md), [design](docs/design.md) and [security](
 
 ## Code
 6. Every file, export, prop, parameter and branch has a reason tied to the issue. Delete dead code you find.
-7. One responsibility per file, at most 300 lines. One way to do each thing; a new pattern needs an ADR.
+7. One responsibility per file, at most 300 lines. One way to do each thing; a new pattern needs an ADR. No wrapper without behaviour or meaning.
 8. One source of truth for every value. Never copy a fact; link to it.
 9. No `any`. zod at every boundary. Expected failures return `Result`.
 10. Imports follow ARCHITECTURE.md, enforced by `.dependency-cruiser.cjs`.
 10a. Imports: `./x` for the same folder; another folder of the same package through its package.json subpath import (`#shared/*`, `#renderer/*` …); another package only through `@pochimail/<pkg>/<exported path>`.
-10b. Only adapters and their registration name a mail provider. Every feature works on every provider.
-11. Tests go through public entry points and start with `// Guards: <the failure>`.
+10b. Only adapters and registrations name mail providers; every feature works on every provider.
+11. Tests go through public entry points and start with `// Guards: <the failure>`. Few, sharp tests.
 12. Verify versions and APIs in official docs; pin exact versions.
 
 ## Packages
