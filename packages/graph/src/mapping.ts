@@ -37,6 +37,7 @@ export function toIncoming(
     message.internetMessageHeaders.find((h) => h.name.toLowerCase() === name)?.value;
   const unsubscribe = header("list-unsubscribe");
   const savedCount = message.hasAttachments === false ? 0 : files;
+  const size = Number(message.singleValueExtendedProperties?.[0]?.value);
   if (!id.ok || !threadId.ok || !Number.isFinite(receivedMs)) return null;
   const parsed = incomingMessageSchema.safeParse({
     schemaVersion: 1,
@@ -62,6 +63,7 @@ export function toIncoming(
     flagged: message.flag?.flagStatus === "flagged",
     ...placeOf(message, places),
     ...(savedCount === undefined ? {} : { savedCount }),
+    ...(Number.isSafeInteger(size) && size >= 0 ? { size } : {}),
     topicIds: [],
   });
   return parsed.success ? parsed.data : null;

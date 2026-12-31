@@ -12,6 +12,7 @@ import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
   mailProviderContract,
+  mailSizeContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -27,6 +28,12 @@ mailProviderContract(() => {
 mailUndoContract(() => {
   const { provider, server, deliver } = createGraphHarness();
   return { provider, deliver, placeOf: (id) => server.folderOf(id) };
+});
+
+// Guards: an account whose mail has no size, so it shows no space figure.
+mailSizeContract(() => {
+  const { provider, deliver } = createGraphHarness();
+  return { provider, deliver };
 });
 
 // Guards: the Graph adapter giving two accounts the same stored message.

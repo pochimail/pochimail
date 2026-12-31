@@ -115,6 +115,23 @@ export function mailUndoContract(make: () => MailUndoHarness | Promise<MailUndoH
   registerContract("MailProvider undo contract", undoChecks, make);
 }
 
+const sizeChecks: readonly Check<MailProviderHarness>[] = [
+  check(
+    "a synced message says its size (guards an account with no space figure)",
+    async ({ provider, deliver }) => {
+      await deliver(makeIncomingMessage(1));
+      const { messages } = await syncAll(provider, null);
+      expect(messages[0]?.size).toBeGreaterThan(0);
+    },
+  ),
+];
+
+export function mailSizeContract(
+  make: () => MailProviderHarness | Promise<MailProviderHarness>,
+): void {
+  registerContract("MailProvider size contract", sizeChecks, make);
+}
+
 /** Delivers one email to a mailbox of its own for this account, and returns what a first sync reads. */
 export type DeliverToAccount = (
   accountId: AccountId,

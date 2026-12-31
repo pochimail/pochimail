@@ -295,3 +295,24 @@ describe("Graph adapter", () => {
     expect(subjects).toContain("Password reset");
   });
 });
+
+describe("Graph sizes", () => {
+  // Guards: mail stored before sizes were read staying without one.
+  it("reads every message again from a position saved before sizes", async () => {
+    const h = createGraphHarness();
+    h.deliver(makeIncomingMessage(1));
+    const { cursor } = await drain(h, null);
+    const { version: _, ...old } = JSON.parse((cursor as SyncCursor).token);
+    const again = await drain(h, { scope: "inbox", token: JSON.stringify(old) });
+    expect(again.ids).toEqual([id(1)]);
+    expect(again.restarts).toContain(true);
+  });
+
+  // Guards: one mailbox that will not expand the property never syncing at all.
+  it("syncs without sizes where the mailbox refuses them", async () => {
+    const h = createGraphHarness({ refuseSizes: true });
+    h.deliver(makeIncomingMessage(1));
+    const { messages } = unwrap(await h.provider.sync(null, live()));
+    expect(messages.map((m) => [m.id, m.size])).toEqual([[id(1), undefined]]);
+  });
+});

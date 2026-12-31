@@ -52,6 +52,8 @@ export function createFakeGraphServer(
     attachmentPageSize?: number;
     refuseDatedSearch?: boolean;
     refuseFlagFilter?: boolean;
+    /** A mailbox that will not expand the size property. */
+    refuseSizes?: boolean;
     /** Whose mailbox it is. */
     owner?: string;
   } = {},
@@ -192,7 +194,14 @@ export function createFakeGraphServer(
     if (message === undefined) return notFound();
     if (listing !== undefined)
       return fakeAttachments(message.files, part, url, options.attachmentPageSize);
-    return reply(200, select(render(message), url.searchParams.get("$select")));
+    const expand = url.searchParams.get("$expand");
+    if (expand !== null && options.refuseSizes === true)
+      return reply(400, { error: { code: "BadRequest" } });
+    const size = expand?.includes("0x0E08") ? [{ id: "Integer 0xe08", value: "2048" }] : undefined;
+    return reply(200, {
+      ...select(render(message), url.searchParams.get("$select")),
+      ...(size === undefined ? {} : { singleValueExtendedProperties: size }),
+    });
   };
 
   const fetch: Fetch = async (rawUrl, init) => {
