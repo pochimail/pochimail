@@ -58,7 +58,10 @@ describe("background run", () => {
   });
 
   it("keeps out of the taskbar, and out of the Dock on macOS only", () => {
-    expect(backgroundWindowOptions("win32")).toEqual({ skipTaskbar: true });
+    expect(backgroundWindowOptions("darwin")).toEqual({
+      skipTaskbar: true,
+      enableLargerThanScreen: true,
+    });
     expect(backgroundWindowOptions("linux")).toEqual({ type: "toolbar" });
     const setActivationPolicy = vi.fn();
     stayBehind({ setActivationPolicy }, "linux");

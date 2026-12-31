@@ -47,8 +47,9 @@ test("Documents opens a row from anywhere on it and holds still under the pointe
     await expect(row).toBeVisible();
     await settledDocuments(page);
     const before = [await row.boundingBox(), await next.boundingBox()];
+    const view = await page.evaluate(() => `window ${innerWidth}x${innerHeight}`);
     await row.hover();
-    expect([await row.boundingBox(), await next.boundingBox()]).toEqual(before);
+    expect([await row.boundingBox(), await next.boundingBox()], view).toEqual(before);
     const box = before[0];
     if (!box) throw new Error("the row has no box");
     expect(
