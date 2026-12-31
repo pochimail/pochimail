@@ -4,9 +4,8 @@ import type { SenderGroup, SenderReads } from "@pochimail/cleanup/ports/mailbox-
 import type { AttachmentCatalog } from "@pochimail/documents/ports/attachment-catalog";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 
-/** As many as Clean up reads of one company's senders. */
-const SENDERS_MAX = 500;
-const COMPANIES_MAX = 5000;
+/** Sender groups read at once; all of them are read, or an opened sender could be missed. */
+const GROUPS_PAGE = 5000;
 
 export interface CompanyCountDeps {
   readonly workspaceId: WorkspaceId;
@@ -28,18 +27,22 @@ const byCompany = (groups: readonly SenderGroup[]) => {
 /** What each company sent: newsletters never opened and documents, over every account. */
 export function createCompanyCounts({ workspaceId, uow, catalog }: CompanyCountDeps) {
   const sendersOf = async (accountId: AccountId, domain: string | undefined) => {
-    const limit = domain === undefined ? COMPANIES_MAX : SENDERS_MAX;
-    const groups = await uow.reads.mailboxFacts.senderGroups(workspaceId, accountId, {
-      category: "newsletter",
-      ...(domain === undefined ? {} : { domain }),
-      protectingSignals: PROTECTING_SIGNALS,
-      sort: "volume",
-      limit,
-      offset: 0,
-    });
-    if (!groups.ok) throw groups.error;
-    // One company's list cut short could hide a sender that was opened.
-    return domain !== undefined && groups.value.length === limit ? [] : groups.value;
+    const all: SenderGroup[] = [];
+    let full = true;
+    while (full) {
+      const page = await uow.reads.mailboxFacts.senderGroups(workspaceId, accountId, {
+        category: "newsletter",
+        ...(domain === undefined ? {} : { domain }),
+        protectingSignals: PROTECTING_SIGNALS,
+        sort: "volume",
+        limit: GROUPS_PAGE,
+        offset: all.length,
+      });
+      if (!page.ok) throw page.error;
+      for (const group of page.value) all.push(group);
+      full = page.value.length === GROUPS_PAGE;
+    }
+    return all;
   };
   return {
     /** One company's count when a domain is given, else every company's at once. */

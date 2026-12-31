@@ -12,6 +12,7 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
+  led.length = 0;
   toast.dismiss();
   cleanup();
   vi.unstubAllGlobals();
@@ -48,6 +49,34 @@ const summary = {
 
 type Files = OutputOf<"documents.files">["files"];
 type Senders = OutputOf<"review.senders">["items"];
+/** The companies each list read was asked to lead with. */
+const led: (readonly string[] | undefined)[] = [];
+
+const sender = (
+  senderKey: string,
+  messageId: string,
+  over: Partial<Senders[number]> = {},
+): Senders[number] => ({
+  accountId: "g",
+  senderKey,
+  domain: "bank.example",
+  senders: 1,
+  messageId,
+  emails: 2,
+  firstAt: "2026-01-03T00:00:00.000Z",
+  lastAt: "2026-02-03T00:00:00.000Z",
+  sizeBytes: 100,
+  protectedMail: false,
+  hasProtected: false,
+  suspicious: false,
+  kept: false,
+  canUnsubscribe: true,
+  opened: 0,
+  confidence: "sure",
+  actionableEmails: 2,
+  actionableBytes: 100,
+  ...over,
+});
 
 const open = (
   connections: Connections,
@@ -67,8 +96,13 @@ const open = (
         { id: "g", provider: "google" as const, displayName: "a@example.test" },
         { id: "m", provider: "microsoft" as const, displayName: "b@example.test" },
       ],
-      "scan.status": () =>
-        reading ? [{ accountId: "g", jobId: "job", status: "running" as const, processed: 0 }] : [],
+      // Answers after the accounts do, as a busy worker can.
+      "scan.status": async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return reading
+          ? [{ accountId: "g", jobId: "job", status: "running" as const, processed: 0 }]
+          : [];
+      },
       "digest.get": () => ({
         ready: true,
         itemCount: 0,
@@ -78,7 +112,8 @@ const open = (
         ...(reading ? {} : { generatedAt: "2026-12-04T12:00:00Z" }),
       }),
       "review.senderNames": () => ({ status: "ok" as const, names: [] }),
-      "connections.list": ({ kind, closed, mark, search }) => {
+      "connections.list": ({ kind, closed, mark, search, unopened }) => {
+        led.push(unopened);
         const listed = (kind === "accounts" ? connections : []).filter(
           (each) => (!mark || each.mark === mark) && each.domain.includes(search ?? ""),
         );
@@ -265,32 +300,14 @@ describe("connections page", () => {
 
   // Guards: a move before the confirm, a number that is not what gets archived, or a list left unsaid as not left.
   it("unsubscribes and archives a company's newsletters once confirmed, naming a list it could not leave", async () => {
-    const sender = (key: string, messageId: string): Senders[number] => ({
-      accountId: "g",
-      senderKey: key,
-      domain: "bank.example",
-      senders: 1,
-      messageId,
-      emails: 2,
-      firstAt: "2026-01-03T00:00:00.000Z",
-      lastAt: "2026-02-03T00:00:00.000Z",
-      sizeBytes: 100,
-      protectedMail: false,
-      hasProtected: false,
-      suspicious: false,
-      kept: false,
-      canUnsubscribe: true,
-      opened: 0,
-      confidence: "sure",
-      actionableEmails: 2,
-      actionableBytes: 100,
-    });
     const sent: Sent = [];
     open([connection("bank.example", "g")], sent, false, [], { next: 0 }, [
       sender("s:one", "n1"),
       sender("s:two", "n2"),
     ]);
     await screen.findByText("4 newsletters");
+    // The list is never read without the counts, so no company jumps to the top afterwards.
+    expect(led).toEqual([["bank.example"]]);
     const dialog = await openDetail("bank.example");
     const action = { name: "Unsubscribe and archive 4 emails" };
     fireEvent.click(await within(dialog).findByRole("button", action));
@@ -304,6 +321,26 @@ describe("connections page", () => {
     await within(dialog).findByText("Not unsubscribed from: bank.example.");
     expect(sent.filter((call) => "kind" in call && call.kind === "unsubscribe")).toHaveLength(2);
     expect(within(dialog).getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
+  // Guards: mail of an account Clean up is unsure of, or of a protected sender, counted or moved.
+  it("leaves an unsure account and a protected sender out of the number and the calls", async () => {
+    const sent: Sent = [];
+    open([connection("bank.example", "g")], sent, false, [], { next: 0 }, [
+      sender("s:one", "n1"),
+      sender("s:two", "n3", { accountId: "m" }),
+      sender("s:read", "n4", { accountId: "m", confidence: "call", opened: 1 }),
+      sender("s:safe", "n5", { accountId: "i", confidence: "protected", protectedMail: true }),
+    ]);
+    const dialog = await openDetail("bank.example");
+    const action = { name: "Unsubscribe and archive 2 emails" };
+    fireEvent.click(await within(dialog).findByRole("button", action));
+    fireEvent.click(within(dialog).getByRole("button", action));
+    await within(dialog).findByRole("button", { name: "Undo" });
+    const calls = JSON.stringify(sent);
+    expect(calls).toContain('"n1"');
+    for (const left of ["n3", "n4", "n5", "s:two", "s:read", "s:safe"])
+      expect(calls).not.toContain(left);
   });
 
   // Guards: a mark or "Not mine" without a way back, or a tab that is not kept in the address.

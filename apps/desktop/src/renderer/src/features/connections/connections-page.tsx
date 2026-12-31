@@ -75,7 +75,9 @@ function useCompanyCounts(
   });
   const companies = counting ? (counts.data?.companies ?? []) : [];
   const unopened = companies.filter((each) => each.newsletters > 0).map((each) => each.domain);
-  return { companies, unopened, loading: counts.isLoading };
+  // Not only while fetching: before the scan state is known the counts have not been asked yet.
+  const loading = !scan.known || (counting && counts.isPending);
+  return { companies, unopened, loading };
 }
 
 function ConnectionsMasthead({ words }: { readonly words: PochiWords | undefined }) {
