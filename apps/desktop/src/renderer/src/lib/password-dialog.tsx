@@ -2,32 +2,21 @@ import { Button } from "@pochimail/ui/components/button";
 import { DialogClose, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
 import { toast } from "@pochimail/ui/components/sonner";
-import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
+import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { z } from "zod";
-import { MAIL_SERVICES } from "#providers/registry.ts";
-import { type ImapChoice, ImapForm, type ImapServer } from "#renderer/lib/imap-form.tsx";
+import { brandOf } from "#providers/brands.ts";
+import { ANY_SERVER, REGISTRATIONS, registrationOf, serviceNamed } from "#providers/registry.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { imapPresetQuery, providersQuery } from "#renderer/lib/query/account-queries.ts";
+import {
+  type MailServer,
+  type PasswordChoice,
+  PasswordForm,
+} from "#renderer/lib/password-form.tsx";
+import { passwordPresetQuery, providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-
-type NamedProvider = Exclude<ImapChoice, "other">;
-
-export const imapName = (choice: NamedProvider): string => {
-  if (choice === "fastmail") return "Fastmail";
-  if (choice === "gmx") return "GMX";
-  return MAIL_SERVICES[choice].name;
-};
-
-const STEPS: Record<NamedProvider, readonly MessageKey[]> = {
-  icloud: ["connect.imap.steps.icloud", "connect.imap.steps.paste"],
-  yahoo: ["connect.imap.steps.yahoo", "connect.imap.steps.paste"],
-  fastmail: ["connect.imap.steps.fastmail", "connect.imap.steps.paste"],
-  gmx: ["connect.imap.steps.gmx", "connect.imap.steps.gmxPassword"],
-};
 
 /** The top of an account dialog: its title and Close, after a drawing when it has one. */
 export function AccountDialogHead({
@@ -55,51 +44,47 @@ export function AccountDialogHead({
   );
 }
 
-// Google and Microsoft sign in on their own pages; their menu entry is the way in.
-const GOOGLE_ADDRESS = /@(gmail|googlemail)\.com$/iu;
-const MICROSOFT_ADDRESS = /@((outlook|hotmail|live)(\.[a-z]{2,3}){1,2}|msn\.com)$/iu;
-
 const isAddress = (address: string) => z.email().max(320).safeParse(address).success;
 
-/** Under a Gmail or Outlook address typed for "Another provider": where it connects instead. */
+/** Under an address typed for "Another provider" that signs in on its own page: where to go. */
 function SignInPointer({ address }: { readonly address: string }) {
   const t = useT();
-  const outlook = useQuery(providersQuery(useWorkerClient())).data?.outlook;
-  let message: MessageKey | undefined;
-  if (GOOGLE_ADDRESS.test(address)) message = "connect.imap.useGmail";
-  else if (MICROSOFT_ADDRESS.test(address) && outlook !== undefined)
-    message = outlook ? "connect.imap.useOutlook" : "connect.imap.noOutlook";
-  if (message === undefined || !isAddress(address)) return null;
+  const available = useQuery(providersQuery(useWorkerClient())).data?.available;
+  const owner = REGISTRATIONS.find((entry) => entry.addresses?.test(address));
+  if (owner === undefined || available === undefined || !isAddress(address)) return null;
+  const key = available.includes(owner.id)
+    ? "connect.password.useProvider"
+    : "connect.password.noProvider";
   return (
     <p role="status" className="m-0 rounded-xl bg-muted px-4 py-3 text-ui">
-      {t(message)}
+      {t(key, { provider: owner.name })}
     </p>
   );
 }
 
 /** The choice made, or for "Another provider" the one the typed address belongs to. */
-function useKnownChoice(choice: ImapChoice, address: string): ImapChoice {
-  const complete = choice === "other" && isAddress(address);
+function useKnownChoice(choice: PasswordChoice, address: string): PasswordChoice {
+  const complete = choice === ANY_SERVER.id && isAddress(address);
   const preset = useQuery({
-    ...imapPresetQuery(useWorkerClient(), address),
+    ...passwordPresetQuery(useWorkerClient(), address),
     enabled: complete,
     // Keeps the fields still while the next keystroke is looked up.
     placeholderData: keepPreviousData,
   });
-  return complete ? (preset.data?.provider ?? "other") : choice;
+  return complete ? (preset.data?.provider ?? ANY_SERVER.id) : choice;
 }
 
-function PasswordPageButton({ provider }: { readonly provider: "icloud" | "yahoo" }) {
+function PasswordPageButton({ provider }: { readonly provider: string }) {
   const t = useT();
   const client = useWorkerClient();
   const open = useMutation({
     mutationFn: () => client.call("accounts.openPasswordPage", { provider }),
     onError: (error) => {
       logFailure("accounts.openPasswordPage", error);
-      toast.error(t("connect.imap.openFailed"));
+      toast.error(t("connect.password.openFailed"));
     },
   });
-  const page = MAIL_SERVICES[provider].passwordPage;
+  const page = serviceNamed(provider)?.passwordPage;
   if (page === undefined) return null;
   return (
     <Button
@@ -109,25 +94,25 @@ function PasswordPageButton({ provider }: { readonly provider: "icloud" | "yahoo
       disabled={open.isPending}
       onClick={() => open.mutate()}
     >
-      {t("connect.imap.openPage", { site: new URL(page).hostname })}
+      {t("connect.password.openPage", { site: new URL(page).hostname })}
       <Icon name="ext" className="size-4" />
     </Button>
   );
 }
 
 /** What a dialog holds to sign in to one provider: where to get the password, then the form. */
-export function ImapSignIn({
+export function PasswordSignIn({
   choice,
   address,
   server,
   onBack,
   onConnected,
 }: {
-  readonly choice: ImapChoice;
+  readonly choice: PasswordChoice;
   /** The address of an account that signs in again. */
   readonly address?: string | undefined;
   /** The server that account uses, when it is no known provider's. */
-  readonly server?: ImapServer | undefined;
+  readonly server?: MailServer | undefined;
   readonly onBack: () => void;
   readonly onConnected: (connected: Connected) => Promise<void>;
 }) {
@@ -135,25 +120,24 @@ export function ImapSignIn({
   const [typed, setTyped] = useState(address ?? "");
   // An account that signs in again keeps its server, whatever its address suggests.
   const known = useKnownChoice(choice, address === undefined ? typed : "");
-  const title =
-    known === "other"
-      ? t("connect.imap.title", { provider: "IMAP" })
-      : t("connect.imap.title", { provider: imapName(known) });
-  const guide = known !== "other" && (
+  const steps = brandOf(known).wording?.[useLocale()].steps;
+  const guide = steps !== undefined && (
     <>
       <ol className="m-0 flex list-decimal flex-col gap-1 rounded-xl bg-muted py-3 pr-4 pl-9 text-ui">
-        {STEPS[known].map((step) => (
-          <li key={step}>{t(step)}</li>
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
         ))}
+        {!serviceNamed(known)?.ownPassword && <li>{t("connect.password.steps.paste")}</li>}
       </ol>
-      {(known === "icloud" || known === "yahoo") && <PasswordPageButton provider={known} />}
+      <PasswordPageButton provider={known} />
     </>
   );
+  const title = t("connect.provider", { provider: registrationOf(known).name });
   return (
     <>
       <AccountDialogHead title={title} />
-      {choice !== "other" && guide}
-      <ImapForm
+      {choice !== ANY_SERVER.id && guide}
+      <PasswordForm
         choice={known}
         address={address}
         server={server}
@@ -161,9 +145,9 @@ export function ImapSignIn({
         onBack={onBack}
         onConnected={onConnected}
       >
-        {choice === "other" && guide}
-        {choice === "other" && address === undefined && <SignInPointer address={typed} />}
-      </ImapForm>
+        {choice === ANY_SERVER.id && guide}
+        {choice === ANY_SERVER.id && address === undefined && <SignInPointer address={typed} />}
+      </PasswordForm>
     </>
   );
 }

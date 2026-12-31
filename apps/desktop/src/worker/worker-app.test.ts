@@ -276,7 +276,7 @@ describe("worker app over the real IPC layer", () => {
       },
     });
     expect(await client.call("accounts.list")).toEqual([
-      { id: ACCOUNT_1, provider: "google", displayName: account.address },
+      { id: ACCOUNT_1, provider: "gmail", displayName: account.address },
     ]);
     await client.call("scan.start", { accountId: ACCOUNT_1 });
     await app.idle();

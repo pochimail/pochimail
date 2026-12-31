@@ -20,7 +20,7 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { createMailAdapters } from "#providers/adapters.ts";
-import { graph } from "#providers/registry.ts";
+import { offered } from "#providers/registry.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
@@ -52,7 +52,7 @@ export interface AccountsRuntimeOptions {
   readonly clock?: Clock;
   readonly activity: WindowActivity;
   readonly models?: ModelsControl;
-  readonly network?: ProviderNetworkOverrides & { readonly imapCa?: string };
+  readonly network?: ProviderNetworkOverrides & { readonly mailCa?: string };
 }
 
 export const createAccountsRuntime = (
@@ -102,7 +102,7 @@ export const createAccountsRuntime = (
     onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
     settings: storedSettings,
     workspaceId: LOCAL_WORKSPACE,
-    imapCa: options.network?.imapCa,
+    mailCa: options.network?.mailCa,
   });
   const providerFor = adapters.of;
   const documentStore = createSqliteDocumentStore(storage.value);
@@ -143,9 +143,9 @@ export const createAccountsRuntime = (
 
   const accounts = createAccountProcedures({
     signInOf: adapters.signInOf,
-    outlookAvailable: clientIdFrom(oauthConfigOf(graph.id), options.env).ok,
+    available: offered((id) => clientIdFrom(oauthConfigOf(id), options.env).ok),
     forgetTokens: adapters.forget,
-    imap: adapters.imap,
+    passwords: adapters.passwords,
     openBrowser: start.openBrowser,
     emailApps: start.emailApps,
     messageLink: (account, messageId, signal) =>

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { REGISTRATIONS, registrationOf } from "#providers/registry.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
@@ -10,32 +11,29 @@ export type PasswordInput = Extract<ConnectInput, { password: string }>;
 /** A provider that signs in on its own page. */
 export type Provider = Exclude<ConnectInput, PasswordInput>["provider"];
 
+/** Who the sign-in sentences name. */
+export const vendorOf = (provider: Provider): string => {
+  const { vendor, name } = registrationOf(provider);
+  return vendor ?? name;
+};
+
 export type ProblemKey =
   | "connect.failed"
   | "connect.cancelled"
   | "connect.notConfigured"
   | "connect.noAddress"
   | "connect.providerFailed"
-  | "connect.outlook.noAddress"
-  | "connect.outlook.providerFailed"
-  | "connect.outlook.adminApproval"
+  | "connect.adminApproval"
   | "connect.storageUnavailable";
 
-const problemKey = (
-  outcome: Outcome | undefined,
-  threw: boolean,
-  provider: Provider,
-): ProblemKey | undefined => {
+const problemKey = (outcome: Outcome | undefined, threw: boolean): ProblemKey | undefined => {
   if (threw) return "connect.failed";
   if (outcome?.status === "cancelled") return "connect.cancelled";
   if (outcome?.status !== "failed") return undefined;
   if (outcome.reason === "not-configured") return "connect.notConfigured";
-  const outlook = provider === "microsoft";
-  if (outcome.reason === "no-address")
-    return outlook ? "connect.outlook.noAddress" : "connect.noAddress";
-  if (outcome.reason === "provider-failed")
-    return outlook ? "connect.outlook.providerFailed" : "connect.providerFailed";
-  if (outcome.reason === "admin-approval") return "connect.outlook.adminApproval";
+  if (outcome.reason === "no-address") return "connect.noAddress";
+  if (outcome.reason === "provider-failed") return "connect.providerFailed";
+  if (outcome.reason === "admin-approval") return "connect.adminApproval";
   if (outcome.reason === "storage-unavailable") return "connect.storageUnavailable";
   return "connect.failed";
 };
@@ -85,7 +83,7 @@ function useSignIn<Input>(
   });
 }
 
-export function useConnectImap(onConnected: (connected: Connected) => Promise<void>) {
+export function useConnectPassword(onConnected: (connected: Connected) => Promise<void>) {
   const client = useWorkerClient();
   const connect = useSignIn(
     (worker, input: PasswordInput) => worker.call("accounts.connect", input),
@@ -103,13 +101,13 @@ export function useConnectAccount(onConnected: (connected: Connected) => Promise
   );
   const cancel = useMutation({ mutationFn: () => client.call("accounts.cancelConnect") });
   const waiting = connect.isPending;
-  const provider = connect.variables ?? "google";
+  const provider = connect.variables ?? REGISTRATIONS[0]?.id ?? "";
   return {
     waiting,
     provider,
     problem: waiting
       ? undefined
-      : problemKey(connect.isError ? undefined : connect.data?.outcome, connect.isError, provider),
+      : problemKey(connect.isError ? undefined : connect.data?.outcome, connect.isError),
     outcome: connect.data?.outcome,
     cancelling: cancel.isPending || cancel.isSuccess,
     start: (chosen: Provider) => {

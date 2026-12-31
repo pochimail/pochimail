@@ -16,17 +16,13 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { brandOf } from "#providers/brands.ts";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { AddAccountDialog } from "#renderer/lib/add-account-dialog.tsx";
 import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 
 const DOT = "size-2 shrink-0 rounded-full";
-const PROVIDER_DOT = {
-  google: "bg-(--provider-google-blue)",
-  microsoft: "bg-(--provider-microsoft-blue)",
-  imap: "bg-muted-foreground",
-} as const;
 const MENU_ITEM = "cursor-pointer gap-2.5 rounded-md px-2.5 py-2";
 
 export function AccountMenu() {
@@ -79,7 +75,8 @@ export function AccountMenu() {
                   <span
                     aria-hidden="true"
                     data-provider={account.provider}
-                    className={cn(DOT, PROVIDER_DOT[account.provider])}
+                    className={cn(DOT, "bg-muted-foreground")}
+                    style={{ backgroundColor: brandOf(account.provider).dot }}
                   />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col">

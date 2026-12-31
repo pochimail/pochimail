@@ -124,7 +124,7 @@ describe("documents over the real worker", () => {
     const { receivedAt, from } = message("m1", 2, FAKE_IMAP_USER);
     server.add(makeIncomingMessage(1, { receivedAt, from }), { text: "Hi" });
     server.attach("msg-1", filed);
-    const h = await startRuntimeHarness({ imapCa: server.endpoint.ca });
+    const h = await startRuntimeHarness({ mailCa: server.endpoint.ca });
     const outcome = await h.client.call("accounts.connect", {
       provider: "imap",
       address: FAKE_IMAP_USER,
@@ -142,7 +142,7 @@ describe("documents over the real worker", () => {
     outlook.attach("m1", filed);
     const h = await startRuntimeHarness({ outlook });
     h.oauth.signInAs(ADDRESS);
-    const outcome = await h.client.call("accounts.connect", { provider: "microsoft" });
+    const outcome = await h.client.call("accounts.connect", { provider: "graph" });
     if (outcome.status !== "connected") throw new Error(`connect answered ${outcome.status}`);
     await savesFrom(h, outcome.accountId);
   });

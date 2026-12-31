@@ -58,7 +58,7 @@ function CanGoFigure({
   readonly moves: readonly Move[];
 }) {
   const t = useT();
-  // Outlook does not give sizes: mail was read and none of it has one.
+  // Mail was read and none of it has a size: there is no figure to show.
   if (data.scanned > 0 && data.figures.mailboxSize === 0) return null;
   return (
     <GlanceItem>

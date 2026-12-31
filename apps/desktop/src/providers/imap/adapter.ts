@@ -9,20 +9,11 @@ import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { createPasswordSignIn, type ImapLogin, readSecret } from "#providers/imap/sign-in.ts";
-import { MAIL_SERVICES } from "#providers/registry.ts";
+import { serviceNamed } from "#providers/registry.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
-export const serviceOf = ({ provider, address }: Account): string | undefined => {
-  if (provider !== "imap") return undefined;
-  const preset = resolvePreset(address);
-  return preset === null ? undefined : MAIL_SERVICES[preset.provider]?.name;
-};
-
-const webmailOf = ({ address }: Account) => {
-  const preset = resolvePreset(address);
-  return preset === null ? undefined : MAIL_SERVICES[preset.provider]?.webmail;
-};
+const webmailOf = ({ address }: Account) => serviceNamed(resolvePreset(address)?.provider)?.webmail;
 
 /** The adapter asks a store for the password, so it is handed one that holds only that. */
 const holding = (password: string): SecretStore => ({
@@ -39,7 +30,7 @@ export interface ImapAccountsDeps {
   readonly settings: Pick<ManageSettings, "get">;
   readonly onSkipped: (count: number) => void;
   /** Trusts a test server's certificate; `net` accepts it for 127.0.0.1 only. */
-  readonly imapCa?: string | undefined;
+  readonly mailCa?: string | undefined;
 }
 
 export function createImapAccounts(deps: ImapAccountsDeps) {
@@ -60,7 +51,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
         endpoint: {
           host,
           port,
-          ...(deps.imapCa !== undefined && host === "127.0.0.1" ? { ca: deps.imapCa } : {}),
+          ...(deps.mailCa !== undefined && host === "127.0.0.1" ? { ca: deps.mailCa } : {}),
         },
         user,
         auth: { kind: "password", secrets: holding(password), key: "" },
@@ -99,7 +90,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
     signIn: createPasswordSignIn(check),
     webmail: (account: Account) => ({ home: webmailOf(account) }),
     preset: (address: string) => ({ provider: resolvePreset(address)?.provider ?? null }),
-    server: async (account: Account): Promise<OutputOf<"accounts.imapServer">> => {
+    server: async (account: Account): Promise<OutputOf<"accounts.passwordServer">> => {
       const secret = await storedSecret(account);
       // Nothing to go by but the address.
       if (!secret.ok || secret.value === undefined)

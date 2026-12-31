@@ -20,13 +20,13 @@ afterEach(() => {
 const setup = async (
   removal: OutputOf<"accounts.remove">,
   damaged = false,
-  second: "google" | "microsoft" = "google",
+  second: "gmail" | "graph" = "gmail",
 ) => {
   const calls: string[] = [];
   const accounts: OutputOf<"accounts.list"> = damaged
     ? []
     : [
-        { id: "a1", provider: "google", displayName: "ann@example.test" },
+        { id: "a1", provider: "gmail", displayName: "ann@example.test" },
         { id: "a2", provider: second, displayName: "bob@example.test" },
       ];
   const { port1, port2 } = new MessageChannel();
@@ -99,7 +99,7 @@ it.each<OutputOf<"accounts.remove">>([
 // Guards: an erase that promises to revoke Outlook access, which Microsoft does not allow, or sends Outlook to Google.
 it("says where to remove Outlook access, and lists only Google accounts as not revoked", async () => {
   const removal = { status: "removed", remoteRevoked: false } as const;
-  const { user, open } = await setup(removal, false, "microsoft");
+  const { user, open } = await setup(removal, false, "graph");
   const dialog = await open();
   expect(await dialog.findByText(/Outlook access in your Microsoft account/)).toBeDefined();
   expect(dialog.queryByText(/revokes/)).toBeNull();

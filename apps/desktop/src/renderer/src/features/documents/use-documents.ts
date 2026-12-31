@@ -13,10 +13,7 @@ import { useDocumentReading } from "./use-document-reading.ts";
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const { accountIds, list, loaded } = useSelectedAccounts();
-  const providers = new Set(
-    list.filter((account) => accountIds.includes(account.id)).map((account) => account.provider),
-  );
+  const { accountIds, loaded } = useSelectedAccounts();
   const key = queryKeys.documentKinds(accountIds);
   const scanning = useScanStatus(accountIds).active;
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() });
@@ -54,7 +51,6 @@ export function useDocuments() {
     accountIds,
     scanning,
     reading,
-    provider: providers.size === 1 ? [...providers][0] : undefined,
     kinds,
     chooseFolder,
     otherTypes,

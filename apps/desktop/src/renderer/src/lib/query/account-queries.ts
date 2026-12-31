@@ -48,18 +48,18 @@ export const senderMailQuery = (client: RpcClient, domain: string, accountIds: r
     gcTime: 0,
   });
 
-export const imapServerQuery = (client: RpcClient, accountId: string) =>
+export const passwordServerQuery = (client: RpcClient, accountId: string) =>
   queryOptions({
-    queryKey: queryKeys.imapServer(accountId),
-    queryFn: () => client.call("accounts.imapServer", { accountId }),
+    queryKey: queryKeys.passwordServer(accountId),
+    queryFn: () => client.call("accounts.passwordServer", { accountId }),
     // Read again each time: a reconnect may have changed it.
     gcTime: 0,
   });
 
-export const imapPresetQuery = (client: RpcClient, address: string) =>
+export const passwordPresetQuery = (client: RpcClient, address: string) =>
   queryOptions({
-    queryKey: queryKeys.imapPreset(address),
-    queryFn: () => client.call("accounts.imapPreset", { address }),
+    queryKey: queryKeys.passwordPreset(address),
+    queryFn: () => client.call("accounts.passwordPreset", { address }),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

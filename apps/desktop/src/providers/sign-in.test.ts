@@ -54,7 +54,7 @@ const start = async () => {
     onSkipped: () => undefined,
     settings: { get: async () => ok(DEFAULT_APP_SETTINGS) },
     workspaceId: unwrap(WorkspaceId(`wsp_${crypto.randomUUID()}`)),
-    imapCa: mail.endpoint.ca,
+    mailCa: mail.endpoint.ca,
   });
   return { oauth, mail, adapters };
 };

@@ -22,11 +22,11 @@ it("drops a token next to the account id and rejects a free-text failure reason"
     { status: "connected", accountId: "acc_1", token: "refresh-secret" },
     { status: "failed", reason: "invalid_grant for person@example.test" },
   ]);
-  expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+  expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
     status: "connected",
     accountId: "acc_1",
   });
-  await expect(client.call("accounts.connect", { provider: "google" })).rejects.toMatchObject({
+  await expect(client.call("accounts.connect", { provider: "gmail" })).rejects.toMatchObject({
     code: "BAD_OUTPUT",
   });
 });
@@ -34,7 +34,7 @@ it("drops a token next to the account id and rejects a free-text failure reason"
 // Guards: an address already connected reaching the renderer as a plain connect, or dropped as a bad answer.
 it("carries already-connected with the account id only", async () => {
   const client = link([{ status: "already-connected", accountId: "acc_1", address: "a@b.test" }]);
-  expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+  expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
     status: "already-connected",
     accountId: "acc_1",
   });

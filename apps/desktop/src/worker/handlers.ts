@@ -20,13 +20,10 @@ import { unwrapOrThrow } from "./common/unwrap-or-throw.ts";
 interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
   readonly listAccounts: ListAccounts;
-  /** The name of an account's IMAP provider, when the app knows it. */
-  readonly serviceOf: (account: Account) => string | undefined;
-  /** How an account's registration shows it. */
-  readonly providerOf: (id: string) => {
-    readonly kind: OutputOf<"accounts.list">[number]["provider"];
-    readonly name?: string;
-  };
+  /** The registration that names an account. */
+  readonly registrationIdOf: (account: Account) => string;
+  /** What a registration calls its accounts, when it has a name for them. */
+  readonly accountNameOf: (registrationId: string) => string | undefined;
   readonly getOverview: GetOverview;
   readonly types: CountTypes;
   readonly unclassified: CountUnclassified;
@@ -73,7 +70,7 @@ export interface WorkerHandlers extends Handlers {
 export function createHandlers(deps: HandlerDeps): WorkerHandlers {
   const { workspaceId } = deps;
   const nameOf = (account: Account) =>
-    deps.providerOf(account.provider).name ?? deps.serviceOf(account) ?? account.address;
+    deps.accountNameOf(deps.registrationIdOf(account)) ?? account.address;
   const appEventEmitters = new Set<(event: EventOf<"app.events">) => void>();
   const needsReauth = new Map<string, string>();
   const emitAppEvent = (event: EventOf<"app.events">) => {
@@ -106,15 +103,11 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         };
       },
       "accounts.list": async () =>
-        unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => {
-          const service = deps.serviceOf(account);
-          return {
-            id: account.id,
-            provider: deps.providerOf(account.provider).kind,
-            displayName: account.address,
-            ...(service === undefined ? {} : { service }),
-          };
-        }),
+        unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => ({
+          id: account.id,
+          provider: deps.registrationIdOf(account),
+          displayName: account.address,
+        })),
       "overview.get": async (input) => {
         const overview = unwrapOrThrow(
           await deps.getOverview.execute(

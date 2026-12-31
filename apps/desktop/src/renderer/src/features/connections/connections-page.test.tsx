@@ -95,8 +95,8 @@ const open = (
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [
-        { id: "g", provider: "google" as const, displayName: "a@example.test" },
-        { id: "m", provider: "microsoft" as const, displayName: "b@example.test" },
+        { id: "g", provider: "gmail" as const, displayName: "a@example.test" },
+        { id: "m", provider: "graph" as const, displayName: "b@example.test" },
       ],
       // Answers after the accounts do, as a busy worker can.
       "scan.status": async () => {

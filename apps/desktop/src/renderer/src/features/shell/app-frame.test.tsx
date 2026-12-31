@@ -65,8 +65,8 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [
-        { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
-        { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
+        { id: "a1", provider: "gmail" as const, displayName: "ann@example.test" },
+        { id: "a2", provider: "graph" as const, displayName: "ann@work.example.test" },
       ],
       "mailbox.unclassified": () => 0,
       "mailbox.types": ({ accountIds }) => {
@@ -324,8 +324,8 @@ describe("app frame", () => {
 
     const google = await screen.findByRole("menuitemradio", { name: "ann@example.test" });
     const microsoft = await screen.findByRole("menuitemradio", { name: "ann@work.example.test" });
-    expect(google.querySelector('[data-provider="google"]')).not.toBeNull();
-    expect(microsoft.querySelector('[data-provider="microsoft"]')).not.toBeNull();
+    expect(google.querySelector('[data-provider="gmail"]')).not.toBeNull();
+    expect(microsoft.querySelector('[data-provider="graph"]')).not.toBeNull();
     expect(
       screen.getByRole("menuitemradio", { name: "All accounts" }).querySelector("[data-provider]"),
     ).toBeNull();
@@ -345,9 +345,7 @@ describe("app frame", () => {
       expect(
         screen
           .getByRole("button", { name: "Account: ann@work.example.test" })
-          .querySelector(
-            '[data-slot="provider-icon"][data-provider="microsoft"][aria-hidden="true"]',
-          ),
+          .querySelector('[data-slot="provider-icon"][data-provider="graph"][aria-hidden="true"]'),
       ).not.toBeNull(),
     );
 
@@ -357,7 +355,7 @@ describe("app frame", () => {
       expect(
         screen
           .getByRole("button", { name: "Account: ann@example.test" })
-          .querySelector('[data-slot="provider-icon"][data-provider="google"]'),
+          .querySelector('[data-slot="provider-icon"][data-provider="gmail"]'),
       ).not.toBeNull(),
     );
 

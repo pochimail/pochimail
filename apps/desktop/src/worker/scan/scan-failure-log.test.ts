@@ -76,7 +76,7 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
   const events: EventOf<"app.events">[] = [];
   runtime.handlers.subscriptions["app.events"]?.(undefined, (event) => events.push(event));
 
-  const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "google" });
+  const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "gmail" });
   expect(outcome?.status).toBe("connected");
   await runtime.idle();
   await vi.waitFor(() => expect(events.some((e) => e.type === "ScanFailed")).toBe(true));

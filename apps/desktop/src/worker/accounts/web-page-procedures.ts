@@ -6,7 +6,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { type MessageId, MessageId as messageIdOf, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MessageLink } from "@pochimail/mailbox/ports/mail-reader";
-import { MAIL_SERVICES } from "#providers/registry.ts";
+import { serviceNamed } from "#providers/registry.ts";
 import type { EmailApps } from "#shared/ipc/open-browser.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
@@ -39,7 +39,7 @@ export const createWebPageProcedures = (
   };
   return {
     "accounts.openPasswordPage": async ({ provider }) => {
-      const page = MAIL_SERVICES[provider].passwordPage;
+      const page = serviceNamed(provider)?.passwordPage;
       if (page !== undefined) await deps.openBrowser(page);
     },
     "accounts.openableEmail": async () => {

@@ -1,20 +1,18 @@
 import { z } from "zod";
-import { MAIL_SERVICES, OAUTH_CONFIGS, PROVIDERS } from "#providers/registry.ts";
+import { OAUTH_CONFIGS, PROVIDERS, SERVICES } from "#providers/registry.ts";
 import type { Transport } from "./transport.ts";
 
 type BrowserTransport = Pick<Transport, "post" | "onMessage">;
 
 const SIGN_IN_HOSTS = OAUTH_CONFIGS.map((config) => new URL(config.authorizeUrl).hostname);
 
-const PASSWORD_PAGES: readonly string[] = Object.values(MAIL_SERVICES).flatMap(
-  (service) => service.passwordPage ?? [],
-);
+const PASSWORD_PAGES: readonly string[] = SERVICES.flatMap((service) => service.passwordPage ?? []);
 
 export const isPasswordPage = (raw: string): boolean => PASSWORD_PAGES.includes(raw);
 
 const WEB_MAIL_HOSTS = [
   ...PROVIDERS.flatMap((entry) => entry.webHosts ?? []),
-  ...Object.values(MAIL_SERVICES).flatMap((service) =>
+  ...SERVICES.flatMap((service) =>
     service.webmail === undefined ? [] : new URL(service.webmail).hostname,
   ),
 ];

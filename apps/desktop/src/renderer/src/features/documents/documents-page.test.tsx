@@ -70,7 +70,7 @@ interface Setup {
   readonly failsReadAfterSave?: boolean;
   readonly accounts?: boolean;
   readonly hidden?: number;
-  readonly provider?: "google" | "microsoft";
+  readonly provider?: "gmail" | "graph";
   readonly namesPending?: boolean;
   readonly files?: (calls: number, offset: number) => OutputOf<"documents.files">;
   readonly index?: (calls: number) => Promise<OutputOf<"documents.index">>;
@@ -107,7 +107,7 @@ const setup = (options: Setup = {}) => {
           : [
               {
                 id: "a1",
-                provider: options.provider ?? "google",
+                provider: options.provider ?? "gmail",
                 displayName: "owner@example.test",
               },
             ],

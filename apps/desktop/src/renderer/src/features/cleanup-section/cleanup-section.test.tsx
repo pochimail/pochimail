@@ -85,7 +85,7 @@ const setup = (
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () => [
-        { id: "a1", provider: "google" as const, displayName: "owner@example.test" },
+        { id: "a1", provider: "gmail" as const, displayName: "owner@example.test" },
       ],
       "mailbox.types": () => ({
         personal: 4,
@@ -465,8 +465,8 @@ describe("a cleanup section", () => {
   it("lists a company in two accounts as one row per account, each naming its account", async () => {
     setup("/type/promotion", {
       "accounts.list": () => [
-        { id: "a1", provider: "google" as const, displayName: "one@example.test" },
-        { id: "a2", provider: "google" as const, displayName: "two@example.test" },
+        { id: "a1", provider: "gmail" as const, displayName: "one@example.test" },
+        { id: "a2", provider: "gmail" as const, displayName: "two@example.test" },
       ],
       "review.section": () => ({
         sure: {

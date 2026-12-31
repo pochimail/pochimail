@@ -14,8 +14,8 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 afterEach(cleanup);
 
 type Account = OutputOf<"accounts.list">[number];
-const ANN: Account = { id: "a1", provider: "google", displayName: "ann@example.test" };
-const BOB: Account = { id: "a2", provider: "microsoft", displayName: "bob@example.test" };
+const ANN: Account = { id: "a1", provider: "gmail", displayName: "ann@example.test" };
+const BOB: Account = { id: "a2", provider: "graph", displayName: "bob@example.test" };
 const noCounts = {
   personal: 0,
   transactional: 0,
@@ -54,7 +54,7 @@ const setup = (
         return [...accounts];
       },
       "accounts.remove": remove,
-      "accounts.imapServer": () => ({
+      "accounts.passwordServer": () => ({
         provider: null,
         server: { host: "mail.example.test", port: 1993 },
       }),
@@ -168,9 +168,9 @@ describe("Settings › Accounts", () => {
   });
 
   it("calls a Yahoo Mail account by its name, in the row and before removing it (guards a provider shown as plain email)", async () => {
-    setup([{ id: "a3", provider: "imap", displayName: "cy@yahoo.com", service: "Yahoo Mail" }]);
+    setup([{ id: "a3", provider: "yahoo", displayName: "cy@yahoo.com" }]);
     const section = await accountsSection();
-    expect(await section.findByText("Yahoo Mail · can archive and delete")).toBeTruthy();
+    expect(await section.findByText("Yahoo Mail · can change")).toBeTruthy();
     const dialog = await confirmRemoval("cy@yahoo.com");
     expect(dialog.getByText(/in your Yahoo Mail account/)).toBeTruthy();
   });

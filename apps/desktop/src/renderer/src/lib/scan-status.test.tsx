@@ -34,7 +34,7 @@ const setup = (accountIds: readonly string[]) => {
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () =>
-        accountIds.map((id) => ({ id, provider: "google" as const, displayName: id })),
+        accountIds.map((id) => ({ id, provider: "gmail" as const, displayName: id })),
       "scan.status": () => state.jobs,
     },
     subscriptions: {

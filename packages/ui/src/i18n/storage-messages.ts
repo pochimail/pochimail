@@ -6,8 +6,8 @@ export const storageMessages = {
       params: ["device"],
     },
     "erase.unreadable.body": {
-      text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Your email and saved files stay. I can’t sign you out first: to remove Pochimail’s access, open myaccount.google.com/linkedapps.",
-      params: ["device"],
+      text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Your email and saved files stay. I can’t sign you out first: to remove Pochimail’s access, open {page}.",
+      params: ["device", "page"],
     },
     "storage.blocked.title": { text: "Pochimail can’t open its data right now", params: [] },
     "storage.blocked.description": {
@@ -26,8 +26,8 @@ export const storageMessages = {
       params: ["device"],
     },
     "erase.unreadable.body": {
-      text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vos e-mails et les fichiers enregistrés sont conservés. Je ne peux pas vous déconnecter avant : pour retirer l’accès de Pochimail, ouvrez myaccount.google.com/linkedapps.",
-      params: ["device"],
+      text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vos e-mails et les fichiers enregistrés sont conservés. Je ne peux pas vous déconnecter avant : pour retirer l’accès de Pochimail, ouvrez {page}.",
+      params: ["device", "page"],
     },
     "storage.blocked.title": {
       text: "Pochimail ne peut pas ouvrir ses données pour le moment",
@@ -49,8 +49,8 @@ export const storageMessages = {
       params: ["device"],
     },
     "erase.unreadable.body": {
-      text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。メールと保存したファイルはそのまま残ります。先にサインアウトできないため、Pochimailのアクセスを取り消すには myaccount.google.com/linkedapps を開いてください。",
-      params: ["device"],
+      text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。メールと保存したファイルはそのまま残ります。先にサインアウトできないため、Pochimailのアクセスを取り消すには {page} を開いてください。",
+      params: ["device", "page"],
     },
     "storage.blocked.title": { text: "Pochimailがデータを開けません", params: [] },
     "storage.blocked.description": {

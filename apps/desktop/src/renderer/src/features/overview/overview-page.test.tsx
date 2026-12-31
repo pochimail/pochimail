@@ -283,8 +283,8 @@ const setup = (
         state.noAccounts
           ? []
           : [
-              { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
-              { id: "a2", provider: "microsoft" as const, displayName: "ann@work.example.test" },
+              { id: "a1", provider: "gmail" as const, displayName: "ann@example.test" },
+              { id: "a2", provider: "graph" as const, displayName: "ann@work.example.test" },
             ],
       "mailbox.types": ({ accountIds }) => {
         const scope = accountIds.length === 1 ? (accountIds[0] ?? "all") : "all";
@@ -1157,7 +1157,7 @@ describe("the v5 Overview", () => {
   it("says which account signed out and signs that one in again", async () => {
     const user = userEvent.setup();
     const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
-    state.needsReauth = [{ accountId: "a2", provider: "microsoft" }];
+    state.needsReauth = [{ accountId: "a2", provider: "graph" }];
     await screen.findByRole("heading", { name: "Waiting on you" });
     expect(
       await voice().findByText("ann@work.example.test signed out, so I can’t read it."),

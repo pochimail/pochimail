@@ -34,15 +34,17 @@ describe("Outlook in the app", () => {
     const outlook = mailbox();
     const harness = await startRuntimeHarness({ outlook });
     const { client } = harness;
-    expect(await client.call("accounts.providers")).toEqual({ outlook: true });
+    expect(await client.call("accounts.providers")).toEqual({
+      available: ["gmail", "graph", "yahoo", "icloud", "imap"],
+    });
 
     harness.oauth.signInAs("owner@example.com");
-    const connected = await client.call("accounts.connect", { provider: "microsoft" });
+    const connected = await client.call("accounts.connect", { provider: "graph" });
     if (connected.status !== "connected") throw new Error(`connect answered ${connected.status}`);
     const { accountId } = connected;
     await harness.idle();
     expect(await client.call("accounts.list")).toEqual([
-      { id: accountId, provider: "microsoft", displayName: "owner@example.com" },
+      { id: accountId, provider: "graph", displayName: "owner@example.com" },
     ]);
     expect(await client.call("overview.get", { accountId })).toMatchObject({ scanned: 3 });
     expect(await client.call("documents.index", { accountId })).toEqual({
@@ -69,7 +71,7 @@ describe("Outlook in the app", () => {
   it("opens an email with the link Microsoft gives for it, and nothing for one that is gone", async () => {
     const harness = await startRuntimeHarness({ outlook: mailbox() });
     harness.oauth.signInAs("owner@example.com");
-    const connected = await harness.client.call("accounts.connect", { provider: "microsoft" });
+    const connected = await harness.client.call("accounts.connect", { provider: "graph" });
     if (connected.status !== "connected") throw new Error(`connect answered ${connected.status}`);
     const { accountId } = connected;
     const open = (messageId: string) =>
@@ -85,7 +87,7 @@ describe("Outlook in the app", () => {
     async (code) => {
       const { client, oauth } = await startRuntimeHarness({ outlook: mailbox() });
       oauth.denyNextConsent(`AADSTS${code}: made-up text.`);
-      expect(await client.call("accounts.connect", { provider: "microsoft" })).toEqual({
+      expect(await client.call("accounts.connect", { provider: "graph" })).toEqual({
         status: "failed",
         reason: "admin-approval",
       });
@@ -94,8 +96,10 @@ describe("Outlook in the app", () => {
 
   it("offers no Outlook without a Microsoft client id", async () => {
     const { client } = await startRuntimeHarness();
-    expect(await client.call("accounts.providers")).toEqual({ outlook: false });
-    expect(await client.call("accounts.connect", { provider: "microsoft" })).toEqual({
+    expect(await client.call("accounts.providers")).toEqual({
+      available: ["gmail", "yahoo", "icloud", "imap"],
+    });
+    expect(await client.call("accounts.connect", { provider: "graph" })).toEqual({
       status: "failed",
       reason: "not-configured",
     });

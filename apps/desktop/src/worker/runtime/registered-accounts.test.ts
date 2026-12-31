@@ -13,5 +13,5 @@ it("refuses a stored account whose provider nobody registered", async () => {
   h.sql("UPDATE account SET provider = 'aol' WHERE id = ?", accountId);
 
   await expect(h.client.call("accounts.list")).rejects.toThrow();
-  await expect(h.client.call("accounts.imapServer", { accountId })).rejects.toThrow();
+  await expect(h.client.call("accounts.passwordServer", { accountId })).rejects.toThrow();
 });

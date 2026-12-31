@@ -4,7 +4,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { AuthExpired } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { z } from "zod";
-import { MAIL_SERVICES } from "#providers/registry.ts";
+import { serviceNamed } from "#providers/registry.ts";
 
 /** What the secret store holds for an IMAP account: nothing else remembers the server. */
 const secretSchema = z.object({
@@ -39,7 +39,7 @@ export const createPasswordSignIn = (check: LoginCheck): MailSignIn => {
     const full = await check(login, signal);
     const refused = !full.ok && refusalOf(full.error) === "wrong-password";
     const service = resolvePreset(login.address)?.provider;
-    if (!refused || service === undefined || MAIL_SERVICES[service]?.shortUserName !== true)
+    if (!refused || serviceNamed(service)?.shortUserName !== true)
       return { signedIn: full, user: undefined };
     const user = login.address.slice(0, login.address.lastIndexOf("@"));
     return { signedIn: await check({ ...login, user }, signal), user };

@@ -18,20 +18,20 @@ type Pending = {
   reject: (error: RpcError) => void;
   timer: ReturnType<typeof setTimeout>;
 };
-const GMAIL_CALL_TIMEOUT_MS = 10 * 60_000;
+const PROVIDER_CALL_TIMEOUT_MS = 10 * 60_000;
 const LONG_TIMEOUTS: Partial<Record<ProcedureName, number>> = {
   "accounts.connect": CONNECT_CALL_TIMEOUT_MS,
   "accounts.reconnect": CONNECT_CALL_TIMEOUT_MS,
   "documents.save": CONNECT_CALL_TIMEOUT_MS,
   "documents.chooseFolder": CONNECT_CALL_TIMEOUT_MS,
-  "accounts.remove": GMAIL_CALL_TIMEOUT_MS,
-  "cleanup.apply": GMAIL_CALL_TIMEOUT_MS,
-  "cleanup.undo": GMAIL_CALL_TIMEOUT_MS,
-  "documents.index": GMAIL_CALL_TIMEOUT_MS,
-  "review.indexSenders": GMAIL_CALL_TIMEOUT_MS,
-  "sync.now": GMAIL_CALL_TIMEOUT_MS,
+  "accounts.remove": PROVIDER_CALL_TIMEOUT_MS,
+  "cleanup.apply": PROVIDER_CALL_TIMEOUT_MS,
+  "cleanup.undo": PROVIDER_CALL_TIMEOUT_MS,
+  "documents.index": PROVIDER_CALL_TIMEOUT_MS,
+  "review.indexSenders": PROVIDER_CALL_TIMEOUT_MS,
+  "sync.now": PROVIDER_CALL_TIMEOUT_MS,
 };
-const MOVE_CHECKS_MAX = (6 * 60 * 60_000) / GMAIL_CALL_TIMEOUT_MS;
+const MOVE_CHECKS_MAX = (6 * 60 * 60_000) / PROVIDER_CALL_TIMEOUT_MS;
 const WAITS_WHILE_WORKER_ANSWERS: ReadonlySet<ProcedureName> = new Set([
   "cleanup.apply",
   "cleanup.undo",

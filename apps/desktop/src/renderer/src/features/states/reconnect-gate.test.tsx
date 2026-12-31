@@ -14,8 +14,8 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 afterEach(cleanup);
 
 const ACCOUNTS = [
-  { id: "a1", provider: "google" as const, displayName: "ann@example.test" },
-  { id: "a2", provider: "google" as const, displayName: "bob@example.test" },
+  { id: "a1", provider: "gmail" as const, displayName: "ann@example.test" },
+  { id: "a2", provider: "gmail" as const, displayName: "bob@example.test" },
 ];
 const noCounts = {
   personal: 0,

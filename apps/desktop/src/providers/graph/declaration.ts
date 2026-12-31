@@ -2,8 +2,12 @@ import type { ProviderDeclaration } from "#providers/declaration-types.ts";
 
 export const graph = {
   id: "graph",
-  kind: "microsoft",
   name: "Outlook",
+  menuName: "Outlook",
+  accountName: "Outlook",
+  vendor: "Microsoft",
+  addresses: /@((outlook|hotmail|live)(\.[a-z]{2,3}){1,2}|msn\.com)$/iu,
+  hiddenUntilConfigured: true,
   hosts: ["graph.microsoft.com", "login.microsoftonline.com"],
   quota: { capacity: 1_000, refillPerMinute: 1_000 },
   oauth: {

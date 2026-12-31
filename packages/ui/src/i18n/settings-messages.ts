@@ -26,15 +26,15 @@ export const settingsMessages = {
       text: "Pochimail revokes its access and deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay.",
       params: ["device"],
     },
-    "erase.body.outlook": {
-      text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay. You can remove its Outlook access in your Microsoft account.",
-      params: ["device"],
+    "erase.body.byAccount": {
+      text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay. You can remove its {provider} access in your {account} account.",
+      params: ["device", "provider", "account"],
     },
     "erase.confirm": { text: "Erase everything", params: [] },
     "erase.cancel": { text: "Cancel", params: [] },
     "erase.unrevoked": {
-      text: "Google may still give Pochimail access to {addresses}. To remove it, open myaccount.google.com/linkedapps and choose Pochimail.",
-      params: ["addresses"],
+      text: "{vendor} may still give Pochimail access to {addresses}. To remove it, open {page} and choose Pochimail.",
+      params: ["vendor", "addresses", "page"],
     },
     "erase.finish": { text: "Finish erasing", params: [] },
     "erase.failed": { text: "I couldn’t erase everything. Please try again.", params: [] },
@@ -43,7 +43,7 @@ export const settingsMessages = {
       text: "Close any program using {folder}, then open Pochimail again.",
       params: ["folder"],
     },
-    "erase.body.imap": {
+    "erase.body.appPassword": {
       text: "Pochimail deletes your accounts, history, rules, settings and AI models from this {device}, then restarts. Past actions can’t be undone afterwards. Your email and saved files stay. You can remove its access in your email accounts.",
       params: ["device"],
     },
@@ -78,15 +78,15 @@ export const settingsMessages = {
       text: "Pochimail révoque son accès, supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés.",
       params: ["device"],
     },
-    "erase.body.outlook": {
-      text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés. Vous pouvez retirer son accès à Outlook dans votre compte Microsoft.",
-      params: ["device"],
+    "erase.body.byAccount": {
+      text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés. Vous pouvez retirer son accès à {provider} dans votre compte {account}.",
+      params: ["device", "provider", "account"],
     },
     "erase.confirm": { text: "Tout effacer", params: [] },
     "erase.cancel": { text: "Annuler", params: [] },
     "erase.unrevoked": {
-      text: "Google autorise peut-être encore Pochimail à accéder à {addresses}. Pour retirer cet accès, ouvrez myaccount.google.com/linkedapps et choisissez Pochimail.",
-      params: ["addresses"],
+      text: "{vendor} autorise peut-être encore Pochimail à accéder à {addresses}. Pour retirer cet accès, ouvrez {page} et choisissez Pochimail.",
+      params: ["vendor", "addresses", "page"],
     },
     "erase.finish": { text: "Terminer l’effacement", params: [] },
     "erase.failed": { text: "Je n’ai pas pu tout effacer. Veuillez réessayer.", params: [] },
@@ -95,7 +95,7 @@ export const settingsMessages = {
       text: "Fermez les programmes qui utilisent {folder}, puis rouvrez Pochimail.",
       params: ["folder"],
     },
-    "erase.body.imap": {
+    "erase.body.appPassword": {
       text: "Pochimail supprime de cet {device} vos comptes, l’historique, les règles, les réglages et les modèles d’IA, puis redémarre. Vous ne pourrez plus annuler les actions passées. Vos e-mails et les fichiers enregistrés sont conservés. Vous pouvez retirer son accès dans vos comptes de messagerie.",
       params: ["device"],
     },
@@ -127,15 +127,15 @@ export const settingsMessages = {
       text: "Pochimailはアクセス権を取り消し、この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。",
       params: ["device"],
     },
-    "erase.body.outlook": {
-      text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。PochimailのOutlookへのアクセス権は、Microsoftアカウントで削除できます。",
-      params: ["device"],
+    "erase.body.byAccount": {
+      text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。Pochimailの{provider}へのアクセス権は、{account}アカウントで削除できます。",
+      params: ["device", "provider", "account"],
     },
     "erase.confirm": { text: "すべて消去", params: [] },
     "erase.cancel": { text: "キャンセル", params: [] },
     "erase.unrevoked": {
-      text: "{addresses}へのアクセス権がPochimailに残っている可能性があります。削除するには、myaccount.google.com/linkedappsを開いてPochimailを選んでください。",
-      params: ["addresses"],
+      text: "{vendor}で、{addresses}へのアクセス権がPochimailに残っている可能性があります。削除するには、{page}を開いてPochimailを選んでください。",
+      params: ["vendor", "addresses", "page"],
     },
     "erase.finish": { text: "消去を完了する", params: [] },
     "erase.failed": { text: "すべてを消去できませんでした。もう一度お試しください。", params: [] },
@@ -144,7 +144,7 @@ export const settingsMessages = {
       text: "{folder}を使用しているプログラムを終了してから、Pochimailをもう一度開いてください。",
       params: ["folder"],
     },
-    "erase.body.imap": {
+    "erase.body.appPassword": {
       text: "この{device}からアカウント、履歴、ルール、設定、AIモデルを削除して再起動します。これまでの操作は元に戻せなくなります。メールと保存したファイルは残ります。アクセス権は各メールアカウントで削除できます。",
       params: ["device"],
     },

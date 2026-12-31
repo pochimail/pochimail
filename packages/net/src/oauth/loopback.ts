@@ -11,7 +11,7 @@ const CLOSE_GRACE_MS = 250;
 
 const OAUTH_ERROR = /^[a-z_]{1,40}$/;
 const AADSTS = /\bAADSTS\d{4,7}\b/;
-/** Microsoft's refusals that only an administrator can lift: consent is theirs, or the app is deemed risky. */
+/** The refusals that only an administrator can lift: consent is theirs, or the app is deemed risky. */
 const NEEDS_ADMIN = /\bAADSTS(?:90094|900941|900981)\b/;
 
 /** Only these two shapes leave the callback: the rest of the query may name the person. */
