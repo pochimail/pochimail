@@ -55,6 +55,14 @@ export function asDelivered(provider: ImapProvider) {
   const delivered = (id: MessageId) => (byImapId.get(id) ?? id) as MessageId;
   const translated: MailProvider = {
     ...provider,
+    mailboxState: async (page, signal) => {
+      const found = await provider.mailboxState(page, signal);
+      return found.ok ? ok({ ...found.value, ids: found.value.ids.map(delivered) }) : found;
+    },
+    missingIds: async (ids, signal) => {
+      const found = await provider.missingIds(ids.map(onServer), signal);
+      return found.ok ? ok(found.value.map(delivered)) : found;
+    },
     applyCommands: async (commands, signal) => {
       const result = await provider.applyCommands(
         commands.map((c) => ({ ...c, messageIds: c.messageIds.map(onServer) })),

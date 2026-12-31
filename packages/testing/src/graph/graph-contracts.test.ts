@@ -9,7 +9,11 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailAccountsContract, mailProviderContract } from "../mail-provider-contract.ts";
+import {
+  mailAccountsContract,
+  mailChangesContract,
+  mailProviderContract,
+} from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
@@ -17,6 +21,18 @@ import { createGraphHarness } from "./graph-harness.ts";
 mailProviderContract(() => {
   const { provider, deliver } = createGraphHarness({ pageSize: 2 });
   return { provider, deliver };
+});
+
+// Guards: Outlook mail changed elsewhere staying as it was.
+mailChangesContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  const elsewhere = {
+    archive: (id: string) => server.move(id, "archive"),
+    trash: (id: string) => server.move(id, "deleteditems"),
+    delete: (id: string) => server.delete(id),
+    read: (id: string) => server.markRead(id),
+  };
+  return { provider, deliver, elsewhere };
 });
 
 // Guards: the Graph adapter giving two accounts the same stored message.

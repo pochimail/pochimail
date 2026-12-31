@@ -17,6 +17,7 @@ import { applyCommands } from "./commands.ts";
 import { readDisplayFields } from "./display.ts";
 import { flaggedPage } from "./flagged.ts";
 import { UidHints } from "./hints.ts";
+import { Listings } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
 import { type ImapSyncOptions, searchPage, syncPage } from "./sync.ts";
@@ -29,7 +30,7 @@ export interface ImapProviderDeps extends Identity, ImapAccount {
 }
 
 export interface ImapProvider
-  extends MailReader<MailProviderError>,
+  extends Required<MailReader<MailProviderError>>,
     MailCommands,
     DisplayFieldsReader<MailProviderError> {
   listAttachments(
@@ -55,6 +56,7 @@ export async function createImapProvider(
   if (!probed.ok) return probed;
   const trashed = new Map<MessageId, string>();
   const hints = new UidHints(deps.accountId);
+  const listings = new Listings(deps.accountId);
   return ok({
     sync: (cursor, signal) =>
       withConnection(deps, signal, (connection) =>
@@ -68,6 +70,10 @@ export async function createImapProvider(
       withConnection(deps, signal, (connection) =>
         flaggedPage(connection, page, deps, deps.sync ?? {}),
       ),
+    mailboxState: (page, signal) =>
+      withConnection(deps, signal, (connection) => listings.page(connection, page)),
+    missingIds: (ids, signal) =>
+      withConnection(deps, signal, (connection) => listings.missing(connection, ids)),
     fetchDisplayFields: (ids, signal) =>
       withConnection(deps, signal, (connection) => readDisplayFields(connection, ids, hints)),
     listAttachments: (ids, signal) =>

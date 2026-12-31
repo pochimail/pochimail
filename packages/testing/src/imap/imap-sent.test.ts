@@ -5,8 +5,11 @@ import type { ImapProvider } from "@pochimail/imap/provider";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
+import { createFakeClock } from "../fake-clock.ts";
+import { ACCOUNT_1, makeAccount, makeIncomingMessage, WS_A } from "../fixtures.ts";
+import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import { FAKE_IMAP_USER, type FakeImapOptions } from "./fake-imap-server.ts";
 import { connectImap, createImapHarness, live } from "./imap-harness.ts";
 
@@ -48,6 +51,20 @@ describe("IMAP sent mail", () => {
     expect(first.found).toEqual([1, 2, 3, 4, 5].map(id).sort());
     server.add(mine(6), inSent, "Sent");
     expect((await walk(provider, first.cursor)).found).toEqual([id(6)]);
+  });
+
+  it("is stored in the inbox when sent to oneself", async () => {
+    // Guards: mail sent to oneself shown as archived because its Sent copy was stored last.
+    const { server, provider } = await filled();
+    server.add(mine(3));
+    server.add(mine(3), inSent, "Sent");
+    const { uow } = createInMemoryUnitOfWork();
+    unwrap(await uow.run((tx) => tx.repositories.accounts.save(makeAccount())));
+    const sync = new RunIncrementalSync({ uow, provider, clock: createFakeClock() });
+    const request = { workspaceId: WS_A, accountId: ACCOUNT_1 };
+    unwrap(await sync.execute(request, live()));
+    const stored = unwrap(await uow.reads.messages.query(WS_A, { ...request, limit: 100 }));
+    expect(stored.items.find((m) => m.id === id(3))).toMatchObject({ outOfInbox: false });
   });
 
   it("is read in full for an account synced before it was", async () => {
