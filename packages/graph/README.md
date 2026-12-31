@@ -2,7 +2,7 @@
 
 ## Why this package exists
 Adapter package.
-Outlook and Microsoft 365 through Microsoft Graph, not released yet, behind the accounts, mailbox, actions and documents ports.
+Outlook and Microsoft 365 through Microsoft Graph, behind the accounts, mailbox, actions and documents ports.
 
 ## Owns
 - Delta sync of all folders but junk, Deleted Items, drafts and outbox; live reads by id (body, sender) and the address. Sign-in lives in `net`.

@@ -1,7 +1,7 @@
 # Architecture
 
 ## Overview
-Pochimail is an Electron app. It connects to Gmail or IMAP, syncs message headers incrementally, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
+Pochimail is an Electron app. It connects to Gmail, Outlook or IMAP, syncs message headers, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
 
 ## Layout
 - `apps/`: products (`desktop`, `cli`, `website`). Apps compose packages; nothing imports an app.

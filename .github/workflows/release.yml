@@ -105,7 +105,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: cd apps/desktop && npm pkg set version="$VERSION"
-      # The Gmail client goes into tag builds only: dry-run installers are downloadable artifacts.
+      # The OAuth clients go into tag builds only: dry-run installers are downloadable artifacts.
       - name: Package
         env:
           CSC_LINK: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
@@ -122,6 +122,7 @@ jobs:
           AZURE_TS_PUBLISHER: ${{ matrix.platform == 'windows' && secrets.AZURE_TS_PUBLISHER || '' }}
           POCHIMAIL_GOOGLE_CLIENT_ID: ${{ needs.prepare.outputs.publish == 'true' && vars.POCHIMAIL_GOOGLE_CLIENT_ID || '' }}
           POCHIMAIL_GOOGLE_CLIENT_SECRET: ${{ needs.prepare.outputs.publish == 'true' && secrets.POCHIMAIL_GOOGLE_CLIENT_SECRET || '' }}
+          POCHIMAIL_MICROSOFT_CLIENT_ID: ${{ needs.prepare.outputs.publish == 'true' && vars.POCHIMAIL_MICROSOFT_CLIENT_ID || '' }}
         run: pnpm --filter @pochimail/desktop package
       - name: Smoke (fuses, headless launch, encrypted SQLite)
         if: matrix.platform != 'linux'
