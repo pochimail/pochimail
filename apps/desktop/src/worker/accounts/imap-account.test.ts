@@ -29,9 +29,10 @@ const messages = [1, 2, 3].map((n) => makeIncomingMessage(n, { hasListUnsubscrib
 const idsIn = (accountId: string) =>
   messages.map((m) => idIn(unwrap(AccountId(accountId)), `<${m.id}>`));
 
-const start = async (user = FAKE_IMAP_USER, address = user) => {
+const start = async (user = FAKE_IMAP_USER, address = user, keywords = true) => {
   const server = await startFakeImapServer({
     user,
+    keywords,
     folders: { Archive: "\\Archive", Trash: "\\Trash" },
   });
   servers.push(server);
@@ -125,6 +126,27 @@ describe("an IMAP account in the app", () => {
     const trashed = () => harness.sql("SELECT id FROM message WHERE trashed = 1");
     await client.call("sync.now", { accountId });
     await eventually(() => expect(trashed()).toEqual([{ id: idsIn(accountId)[0] }]));
+  });
+
+  // Guards: folders made without consent, a refusal asked again, or consent the adapter never hears.
+  it("asks once before labels become folders, and does what was answered", async () => {
+    const { server, client, connect } = await start(FAKE_IMAP_USER, FAKE_IMAP_USER, false);
+    const accountId = await connect();
+    const label = () =>
+      client.call("cleanup.apply", {
+        accountId,
+        kind: "label",
+        label: "Travel",
+        messageIds: idsIn(accountId).slice(0, 1),
+        confirmed: true,
+      });
+    expect(await label()).toMatchObject({ applied: 0, folders: "ask" });
+    await client.call("settings.update", { labelFolders: { [accountId]: false } });
+    expect(await label()).toMatchObject({ applied: 0, folders: "off" });
+    expect(server.folder("Pochimail/Travel")).toBeUndefined();
+    await client.call("settings.update", { labelFolders: { [accountId]: true } });
+    expect(await label()).toMatchObject({ applied: 1 });
+    expect(server.folder("Pochimail/Travel")).toHaveLength(1);
   });
 
   it("connects, reads, names senders, then archives, deletes and undoes", async () => {

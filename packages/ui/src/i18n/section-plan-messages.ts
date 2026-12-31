@@ -54,6 +54,18 @@ export const sectionPlanMessages = {
       text: "I left this sender’s emails alone: they are protected.",
       params: [],
     },
+    "section.folders.title": { text: "Use folders for labels?", params: [] },
+    "section.folders.body": {
+      text: "This mail server has no labels. I’d make folders under Pochimail/ and move Inbox and Archive mail into them. Your other mail apps show them too.",
+      params: [],
+    },
+    "section.folders.later": { text: "You can change this in Settings.", params: [] },
+    "section.folders.allow": { text: "Use folders", params: [] },
+    "section.folders.refuse": { text: "No folders", params: [] },
+    "section.sender.labelOff": {
+      text: "Labels are off for this account. You can turn them on in Settings.",
+      params: [],
+    },
     "section.sender.queued": {
       text: "I’ll add {count, plural, one {# email} other {# emails}} to the topic when the connection is back.",
       params: ["count"],
@@ -117,6 +129,18 @@ export const sectionPlanMessages = {
       text: "Les e-mails de cet expéditeur sont protégés, je n’y ai pas touché.",
       params: [],
     },
+    "section.folders.title": { text: "Utiliser des dossiers comme libellés ?", params: [] },
+    "section.folders.body": {
+      text: "Ce serveur de messagerie n’a pas de libellés. Je créerais des dossiers sous Pochimail/ et j’y déplacerais les e-mails de la boîte de réception et des archives. Vos autres applications de messagerie les affichent aussi.",
+      params: [],
+    },
+    "section.folders.later": { text: "Vous pourrez changer cela dans les réglages.", params: [] },
+    "section.folders.allow": { text: "Utiliser des dossiers", params: [] },
+    "section.folders.refuse": { text: "Pas de dossiers", params: [] },
+    "section.sender.labelOff": {
+      text: "Les libellés sont désactivés pour ce compte. Vous pouvez les activer dans les réglages.",
+      params: [],
+    },
     "section.sender.queued": {
       text: "J’ajouterai {count, plural, one {# e-mail} other {# e-mails}} au sujet au retour de la connexion.",
       params: ["count"],
@@ -178,6 +202,18 @@ export const sectionPlanMessages = {
     },
     "section.sender.none": {
       text: "この送信元のメールは保護されているため、そのままにしました。",
+      params: [],
+    },
+    "section.folders.title": { text: "ラベルの代わりにフォルダを使いますか？", params: [] },
+    "section.folders.body": {
+      text: "このメールサーバーにはラベルがありません。Pochimail/ の下にフォルダを作り、受信トレイとアーカイブのメールを移動します。ほかのメールアプリにもこのフォルダが表示されます。",
+      params: [],
+    },
+    "section.folders.later": { text: "これは設定で変更できます。", params: [] },
+    "section.folders.allow": { text: "フォルダを使う", params: [] },
+    "section.folders.refuse": { text: "使わない", params: [] },
+    "section.sender.labelOff": {
+      text: "このアカウントではラベルがオフです。設定でオンにできます。",
       params: [],
     },
     "section.sender.queued": {

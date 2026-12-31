@@ -33,10 +33,12 @@ function parseOrigins(label: string | undefined): Map<string, string> {
   return new Map(Object.entries(origins).flatMap(([origin, ids]) => ids.map((id) => [id, origin])));
 }
 
-/** How `trash` names and remembers where each message came from. */
-interface Trail {
+/** How a move names and remembers where each message came from. */
+export interface Trail {
   readonly originOf: (path: string) => string;
   readonly memory: Map<MessageId, string>;
+  /** Fails on mail found at the destination that it does not remember, instead of leaving it. */
+  readonly strict: boolean;
 }
 
 async function moveFrom(
@@ -81,9 +83,9 @@ function countThere(
 ): Result<void, MailProviderError> {
   for (const id of messages.keys()) {
     const origin = trail?.memory.get(id);
-    if (trail && origin === undefined)
+    if (trail?.strict && origin === undefined)
       return err(new ProviderFailed("A message is already in Trash, from an unknown folder"));
-    progress.set(id, origin);
+    if (!trail || origin !== undefined) progress.set(id, origin);
     left.delete(id);
   }
   return ok(undefined);
@@ -94,6 +96,8 @@ interface MoveOptions {
   readonly trail?: Trail;
   /** Folders whose mail stays put and counts as done: Sent is neither filed nor archived. */
   readonly stays?: readonly (string | undefined)[];
+  /** Folders whose mail stays put, unchanged: nothing is logged for it, so no undo moves it. */
+  readonly leaves?: readonly (string | undefined)[];
 }
 
 /**
@@ -108,7 +112,7 @@ export async function move(
   progress: Progress,
   options: MoveOptions,
 ): Done {
-  const { hints, trail, stays = [] } = options;
+  const { hints, trail, stays = [], leaves = [] } = options;
   const left = new Set(ids);
   for await (const found of locate(connection, sources, ids, hints)) {
     const done = await moveFrom(connection, found, destination, left, progress, options);
@@ -120,6 +124,8 @@ export async function move(
     const done = countThere(found, there, left, progress);
     if (!done.ok) return done;
   }
+  for await (const { messages } of locate(connection, leaves, [...left], hints))
+    for (const id of messages.keys()) left.delete(id);
   return left.size === 0 ? ok(undefined) : gone();
 }
 
@@ -136,7 +142,7 @@ export async function trash(
     if (path === "INBOX") return path;
     return path === folders.archive ? "archive" : imapId(path);
   };
-  const trail = { originOf, memory };
+  const trail = { originOf, memory, strict: true };
   return move(connection, ids, folders.kept, destination, progress, { hints, trail });
 }
 

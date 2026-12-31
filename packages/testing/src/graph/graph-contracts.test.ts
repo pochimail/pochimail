@@ -12,6 +12,7 @@ import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
   mailChangesContract,
+  mailLabelContract,
   mailProviderContract,
   mailScopeContract,
 } from "../mail-provider-contract.ts";
@@ -42,6 +43,13 @@ mailScopeContract(() => {
   server.addFolder("projects");
   const folders = { archive: "archive", own: "projects", trash: "deleteditems", junk: "junkemail" };
   return { provider, deliver, file: (id, place) => server.move(id, folders[place]) };
+});
+
+// Guards: Outlook's category undo moving mail.
+mailLabelContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  const stateOf = (id: string) => [server.folderOf(id), server.categoriesOf(id)];
+  return { provider, deliver, stateOf };
 });
 
 // Guards: the Graph adapter giving two accounts the same stored message.

@@ -219,6 +219,18 @@ describe("IMAP organizing", () => {
     expect(server.folder("Pochimail/Bills")).toBeUndefined();
   });
 
+  it("leaves mail the user filed where it is, through a folder label and its undo", async () => {
+    // Guards: mail pulled out of the user's own folder, or put in the Inbox by an undo.
+    const folders = { Projects: undefined, Trash: "\\Trash" };
+    const { server, provider } = await filled({ folders, keywords: false, allowFolders: true });
+    server.file("msg-2", "Projects");
+    const applied = await apply(provider, command("apply-label", [1, 2], "Bills"));
+    expect(ids(server.folder("Pochimail/Bills"))).toEqual(["msg-1"]);
+    await undo(provider, applied);
+    expect(ids(server.folder("Projects"))).toEqual(["msg-2"]);
+    expect(ids(server.folder("INBOX"))?.toSorted()).toEqual(["msg-1", "msg-3"]);
+  });
+
   it("organizes into Pochimail folders once allowed, reversibly", async () => {
     // Guards: a label folder outside Pochimail/, or an undo that leaves mail in it.
     const { server, provider } = await filled({ keywords: false, allowFolders: true });

@@ -21,7 +21,8 @@ export const live = () => new AbortController().signal;
 
 export async function createImapHarness(
   options: FakeImapOptions &
-    Pick<ImapProviderDeps, "allowFolders" | "unsubscribe"> & {
+    Pick<ImapProviderDeps, "unsubscribe"> & {
+      allowFolders?: boolean;
       pageSize?: number;
       password?: string;
       accountId?: AccountId;
@@ -36,7 +37,7 @@ export async function createImapHarness(
     endpoint: server.endpoint,
     user: FAKE_IMAP_USER,
     auth: { kind: "password", secrets, key: "imap-password" },
-    ...(options.allowFolders === undefined ? {} : { allowFolders: options.allowFolders }),
+    allowFolders: async () => options.allowFolders ?? false,
     ...(options.unsubscribe === undefined ? {} : { unsubscribe: options.unsubscribe }),
     ...(options.pageSize === undefined ? {} : { sync: { pageSize: options.pageSize } }),
   };

@@ -25,14 +25,14 @@ import { type ImapSyncOptions, syncPage } from "./sync.ts";
 
 export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly sync?: ImapSyncOptions;
-  /** The user agreed to `Pochimail/` folders, for a server that takes no keywords. */
-  readonly allowFolders?: boolean;
+  /** Whether the user agreed to `Pochimail/` folders, for a server that takes no keywords. */
+  readonly allowFolders?: () => Promise<boolean>;
   readonly unsubscribe?: OneClickSender;
 }
 
 export interface ImapProvider
   extends Required<MailReader<MailProviderError>>,
-    MailCommands,
+    Required<MailCommands>,
     DisplayFieldsReader<MailProviderError> {
   listAttachments(
     messageIds: readonly string[],
@@ -58,6 +58,7 @@ export async function createImapProvider(
   const trashed = new Map<MessageId, string>();
   const hints = new UidHints(deps.accountId);
   const listings = new Listings(deps.accountId);
+  const labelled = new Map<MessageId, string>();
   return ok({
     sync: (cursor, signal) =>
       withConnection(deps, signal, (connection) =>
@@ -83,10 +84,12 @@ export async function createImapProvider(
       withConnection(deps, signal, (connection) =>
         downloadAttachment(connection, messageId, partId, hints),
       ),
+    needsLabelFolders: async () => ok(!probed.value),
     applyCommands: async (commands, signal) => {
       const settings = {
         keywords: probed.value,
-        allowFolders: deps.allowFolders ?? false,
+        allowFolders: (await deps.allowFolders?.()) ?? false,
+        labelled,
         unsubscribe: deps.unsubscribe,
         trashed,
         hints,

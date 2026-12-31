@@ -140,7 +140,15 @@ export const cleanupMutations = {
         includeProtected: z.literal(true).optional(),
       })
       .refine((input) => (input.kind === "label") === (input.label !== undefined)),
-    output: z.object({ batchId, applied: count, queued: count, refused: count, failed: count }),
+    output: z.object({
+      batchId,
+      applied: count,
+      queued: count,
+      refused: count,
+      failed: count,
+      /** A label that needs folders: not asked yet, or refused. Nothing was done. */
+      folders: z.enum(["ask", "off"]).optional(),
+    }),
   },
   "cleanup.acceptSender": {
     input: z.object({ accountId, senderHash: z.string().min(1).max(200) }),

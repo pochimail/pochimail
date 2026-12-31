@@ -538,6 +538,35 @@ describe("a cleanup section", () => {
     );
     expect(await screen.findByText(/Added 2 emails to the topic/u)).toBeTruthy();
   });
+  // Guards: folders made without the question, or the label lost once it is answered.
+  it.each([
+    ["Use folders", true, 2],
+    ["No folders", false, 1],
+  ])("asks before labels become folders: %s", async (button, allowed, calls) => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    const sent: unknown[] = [];
+    setup("/type/promotion", {
+      "mailbox.topics": () => [{ id: "t1", name: "Travel", count: 2 }],
+      "review.senderMessages": () => ({ messageIds: ["m1"], more: false }),
+      "cleanup.apply": (input) => {
+        sent.push(input);
+        const done = { batchId: "b1", applied: 1, queued: 0, refused: 0, failed: 0 };
+        return saved.length > 0 ? done : { ...done, applied: 0, folders: "ask" as const };
+      },
+      "settings.update": (patch) => {
+        saved.push(patch);
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Sender call" }));
+    await user.click(await screen.findByRole("button", { name: "Add to a topic" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Travel" }));
+    await user.click(await screen.findByRole("button", { name: button }));
+    await waitFor(() => expect(sent).toHaveLength(calls));
+    expect(saved).toEqual([{ labelFolders: { a1: allowed } }]);
+    await waitFor(() => expect(screen.queryByText("Use folders for labels?")).toBeNull());
+  });
+
   // Guards: the same sender's mail sent twice because the page was left and opened again while it was still moving.
   it.each([
     ["a move to another type", "move"],

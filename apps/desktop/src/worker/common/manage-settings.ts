@@ -66,9 +66,15 @@ export class ManageSettings {
     workspaceId: WorkspaceId,
     accountId: string,
   ): AsyncResult<AppSettings, StorageError> {
-    return this.changeSenders(workspaceId, (senders) =>
-      senders.filter((each) => each.accountId !== accountId),
-    );
+    return this.queued(workspaceId, async () => {
+      const read = await this.get(workspaceId);
+      if (!read.ok) return read;
+      const { [accountId]: _, ...labelFolders } = read.value.labelFolders;
+      const senders = read.value.senders.filter((each) => each.accountId !== accountId);
+      const next = { ...read.value, senders, labelFolders };
+      const saved = await this.deps.store.save(workspaceId, next);
+      return saved.ok ? ok(next) : saved;
+    });
   }
 
   private changeSenders(
@@ -112,6 +118,8 @@ export class ManageSettings {
       documentLayout:
         patch.documentLayout !== undefined ? patch.documentLayout : current.documentLayout,
       documentFolders: patch.documentFolders ?? current.documentFolders,
+      // One account's answer leaves the others as they are.
+      labelFolders: { ...current.labelFolders, ...patch.labelFolders },
     };
     const saved = await this.deps.store.save(workspaceId, next);
     return saved.ok ? ok(next) : saved;

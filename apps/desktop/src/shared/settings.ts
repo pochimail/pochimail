@@ -22,6 +22,8 @@ export interface AppSettings {
   readonly aiModel: string | null;
   readonly documentLayout: DocumentLayout | null;
   readonly documentFolders: DocumentFolders;
+  /** Per account, the answer to "may labels be folders?"; absent until it was asked. */
+  readonly labelFolders: Readonly<Record<string, boolean>>;
 }
 
 export const TIDY_CADENCES = ["as-it-arrives", "daily", "weekly", "on-request"] as const;
@@ -34,6 +36,8 @@ const senderSchema = z.object({
   since: timestampSchema,
   mode: z.enum(SENDER_MODES),
 });
+
+export const labelFoldersSchema = z.record(z.string().min(1).max(200), z.boolean());
 
 export const senderKey = (sender: Pick<AcceptedSender, "accountId" | "senderHash">): string =>
   `${sender.accountId} ${sender.senderHash}`;
@@ -51,6 +55,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   aiModel: null,
   documentLayout: null,
   documentFolders: NO_DOCUMENT_FOLDERS,
+  labelFolders: {},
 };
 
 export interface SettingsStore {
@@ -88,5 +93,6 @@ export function normalizeSettings(raw: unknown): AppSettings {
     documentLayout: documentLayoutSchema.safeParse(row.documentLayout).data ?? null,
     documentFolders:
       documentFoldersSchema.safeParse(row.documentFolders).data ?? NO_DOCUMENT_FOLDERS,
+    labelFolders: labelFoldersSchema.safeParse(row.labelFolders).data ?? {},
   };
 }
