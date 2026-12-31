@@ -37,9 +37,11 @@ test("a section confirms Pochi's picks in one inline step, says what it did, and
     await bar.getByRole("button", { name: /^Move [\d,]+ emails? to the Trash$/u }).click();
     await expect(page.getByText(/^Done: \d+ emails? moved/u)).toBeVisible();
     await page.getByRole("button", { name: copy("section.undo") }).click();
-    await expect(page.getByRole("button", { name: copy("section.undo") })).toBeHidden();
+    // The panel stays open until the Undo has ended, and its button goes as soon as it starts.
+    await expect(page.getByText(/^Undone: \d+ emails?/u)).toBeVisible();
 
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByRole("link", { name: copy("activity.title") }).click();
     await expect(page.getByText(copy("activity.undone"), { exact: true }).first()).toBeVisible();
     expect(running.problems).toEqual([]);
