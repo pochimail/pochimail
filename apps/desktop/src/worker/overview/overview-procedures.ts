@@ -5,11 +5,7 @@ import { GetWeek } from "@pochimail/cleanup/use-cases/get-week";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Handlers } from "#shared/ipc/server.ts";
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 
 export function createOverviewProcedures(deps: {
   readonly workspaceId: WorkspaceId;

@@ -1,9 +1,9 @@
-import { createLogger } from "@pochimail/logger/logger";
-import type { Timer } from "@pochimail/pipeline/event-batching";
 import { causeName } from "#shared/cause-name.ts";
 import { type DemoScale, demoScale } from "#shared/demo.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
+import { createProcessLogger } from "#shared/process-logger.ts";
+import { processTimer } from "#shared/process-timer.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
 import { createMainPowerMonitor } from "./environment/power-adapter.ts";
@@ -15,20 +15,7 @@ import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { withSignInNotices } from "./sign-in-notices.ts";
 import { acceptStart, type WorkerStart } from "./start.ts";
 
-const timer: Timer = {
-  set: (fn, ms) => {
-    const handle = setTimeout(fn, ms);
-    return () => clearTimeout(handle);
-  },
-};
-const logger = createLogger({
-  sink: {
-    write: (record) =>
-      console.warn(
-        JSON.stringify({ level: record.level, message: record.message, ...record.fields }),
-      ),
-  },
-});
+const logger = createProcessLogger();
 
 let closeDatabase: (() => Promise<void>) | undefined;
 let shuttingDown = false;
@@ -44,7 +31,7 @@ const requestShutdown = (): void => {
     .then(() => process.parentPort.postMessage(DATABASE_CLOSED));
 };
 
-const modelHost = createModelHostClient({ timer });
+const modelHost = createModelHostClient({ timer: processTimer });
 const windowActivity = createWindowActivity();
 const power = createMainPowerMonitor();
 process.parentPort.on("message", (event) => {
@@ -145,7 +132,7 @@ const realHandlers = async (): Promise<Handlers> => {
   let damaged = false;
   const app = createAccountsRuntime(openBrowser === undefined ? start : { ...start, openBrowser }, {
     env: process.env,
-    timer,
+    timer: processTimer,
     logger,
     classifier: modelHost.classifier,
     ...(network === undefined ? {} : { network }),
@@ -180,7 +167,7 @@ const demoHandlers = async (scale: DemoScale): Promise<Handlers> => {
   const { createDemoHandlers } = await import("./demo-handlers.ts");
   return createDemoHandlers(scale, {
     env: process.env,
-    timer,
+    timer: processTimer,
     logger,
     classifier: modelHost.classifier,
     power: power.monitor,

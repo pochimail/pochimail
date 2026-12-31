@@ -2,11 +2,7 @@ import type { ClassificationUnitOfWork } from "@pochimail/classification/ports/u
 import { CountArrivals } from "@pochimail/classification/use-cases/count-arrivals";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Handlers } from "#shared/ipc/server.ts";
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 
 export function createArrivalsProcedures(deps: {
   readonly workspaceId: WorkspaceId;

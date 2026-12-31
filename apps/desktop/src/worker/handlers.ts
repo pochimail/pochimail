@@ -15,6 +15,7 @@ import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
+import { unwrapOrThrow } from "./common/unwrap-or-throw.ts";
 
 interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
@@ -69,11 +70,6 @@ const failureReason = (code: string): FailureReason => {
   if (code === "operation.cancelled") return "cancelled";
   if (code.startsWith("provider.")) return "provider-error";
   return "unknown";
-};
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
 };
 
 export interface WorkerHandlers extends Handlers {

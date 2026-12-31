@@ -5,17 +5,11 @@ import type { StreamFetch } from "@pochimail/net/egress/model-download";
 import { createVersionFileReader } from "@pochimail/net/egress/version-file";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { isReleaseBuild } from "#main/release-build.ts";
+import { processTimer } from "#shared/process-timer.ts";
 import { updateChannels, VERSION_FILE_URL } from "#shared/update-calls.ts";
 import { registerUpdateCalls, type UpdateCallDeps } from "./update-calls.ts";
 import { createUpdatePreferences, UPDATE_PREFERENCES_FILE } from "./update-preferences.ts";
 import { createUpdateService } from "./update-service.ts";
-
-const realTimer: Timer = {
-  set: (fn, ms) => {
-    const handle = setTimeout(fn, ms);
-    return () => clearTimeout(handle);
-  },
-};
 
 type StartUpdatesDeps = Pick<UpdateCallDeps, "ipc" | "openExternal" | "isAppUrl"> & {
   app: {
@@ -42,7 +36,7 @@ export const startUpdates = (deps: StartUpdatesDeps): void => {
       (deps.releaseBuild ?? isReleaseBuild()) && (deps.env ?? process.env).POCHIMAIL_SMOKE !== "1",
     currentVersion: deps.app.getVersion(),
     fetchVersionFile: () => read(VERSION_FILE_URL),
-    timer: deps.timer ?? realTimer,
+    timer: deps.timer ?? processTimer,
     preferences: createUpdatePreferences(
       join(deps.app.getPath("userData"), UPDATE_PREFERENCES_FILE),
     ),

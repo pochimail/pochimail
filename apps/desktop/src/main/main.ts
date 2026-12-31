@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { createLogger } from "@pochimail/logger/logger";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { localeFromLanguages } from "@pochimail/ui/i18n/locale.ts";
 import {
@@ -22,6 +21,8 @@ import {
 import { causeName } from "#shared/cause-name.ts";
 import { demoScale } from "#shared/demo.ts";
 import { type NotificationScreen, openScreenChannel } from "#shared/notifications.ts";
+import { createProcessLogger } from "#shared/process-logger.ts";
+import { processTimer } from "#shared/process-timer.ts";
 import { separateFromRelease } from "./app-identity.ts";
 import { appMenuTemplate } from "./app-menu.ts";
 import { sendBackOnSwipe } from "./back-swipe.ts";
@@ -54,14 +55,7 @@ const devServerOrigin = devServerUrl === undefined ? undefined : new URL(devServ
 const rendererFile = join(import.meta.dirname, "../renderer/index.html");
 const devIconPath = app.isPackaged ? undefined : join(import.meta.dirname, "../../build/icon.png");
 
-const logger = createLogger({
-  sink: {
-    write: (record) =>
-      console.warn(
-        JSON.stringify({ level: record.level, message: record.message, ...record.fields }),
-      ),
-  },
-});
+const logger = createProcessLogger();
 const keyVault = e2eVaultOr(
   platformVault({
     platform: process.platform,
@@ -128,12 +122,7 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
         worker,
         window,
       ),
-    timer: {
-      set: (fn, ms) => {
-        const handle = setTimeout(fn, ms);
-        return () => clearTimeout(handle);
-      },
-    },
+    timer: processTimer,
     secrets: processSecretVault(),
     databasePath: databasePathFor(app.getPath("userData")),
     loadKey: () => processStorageGate().key(),
