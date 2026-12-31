@@ -245,8 +245,6 @@ const senderFilterChecks: readonly Check<H>[] = [
         [false, "msg-3"],
         [true, "msg-1"],
       ]);
-      const summary = unwrap(await h.uow.reads.mailboxFacts.typeSummary(WS_A, ACCOUNT_1));
-      expect(summary.map((each) => each.canUnsubscribe)).toEqual([1]);
     },
   ),
   check("senderGroups says which single sender is kept", async (h) => {

@@ -44,13 +44,6 @@ const groupRow = z.object({
   certainty: z.enum(SENDER_CONFIDENCES),
 });
 
-const summaryRow = z.object({
-  category: z.string(),
-  senders: z.number(),
-  emails: z.number(),
-  can_unsubscribe: z.number(),
-});
-
 const emailsRow = z.object({ emails: z.number(), size: z.number() });
 
 const unindexedRow = z.object({ sender_hash: z.string(), latest_id: messageIdSchema });
@@ -189,26 +182,6 @@ export function senderGroupsOver(db: Database): SenderReads {
             : []),
         ).map((r) => messageIdSchema.parse(r.id));
       }),
-    typeSummary: async (ws, accountId) =>
-      guard(() =>
-        all(
-          `SELECT m.category AS category, count(DISTINCT m.sender_hash) AS senders, count(*) AS emails,
-             count(DISTINCT CASE WHEN ${CAN_UNSUBSCRIBE} THEN m.sender_hash END) AS can_unsubscribe
-           ${FROM_DECIDED}
-           WHERE m.workspace_id = ? AND m.account_id = ? AND ${NOT_HANDLED}
-           GROUP BY m.category`,
-          ws,
-          accountId,
-        ).map((r) => {
-          const s = summaryRow.parse(r);
-          return {
-            category: s.category,
-            senders: s.senders,
-            emails: s.emails,
-            canUnsubscribe: s.can_unsubscribe,
-          };
-        }),
-      ),
     unindexedSenders: async (ws, accountId, limit) =>
       guard(() =>
         all(

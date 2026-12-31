@@ -8,7 +8,6 @@ import { HideSmallPictures } from "@pochimail/documents/use-cases/hide-small-pic
 import { IndexAttachments } from "@pochimail/documents/use-cases/index-attachments";
 import { ListDocumentFiles } from "@pochimail/documents/use-cases/list-document-files";
 import { ListDocumentKinds } from "@pochimail/documents/use-cases/list-document-kinds";
-import { ListDuplicates } from "@pochimail/documents/use-cases/list-duplicates";
 import { ListOtherTypes } from "@pochimail/documents/use-cases/list-other-types";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import { SaveDocuments } from "@pochimail/documents/use-cases/save-documents";
@@ -159,7 +158,6 @@ export const composeDocumentProcedures = (deps: {
       workspaceId,
       files: new ListDocumentFiles({ catalog: documents.catalog }),
       store: documents.store,
-      duplicates: new ListDuplicates({ catalog: documents.catalog }),
       index,
       otherTypes: new ListOtherTypes({ catalog: documents.catalog }),
       hide: new HideSmallPictures({ catalog: documents.catalog, clock }),

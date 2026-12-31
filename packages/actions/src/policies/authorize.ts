@@ -51,7 +51,7 @@ function acceptedSender(
   return ok({ mode: "auto" });
 }
 
-function consentRules(
+export function authorize(
   command: Command,
   ctx: AuthorizationContext,
 ): Result<Authorization, PolicyDenied> {
@@ -59,17 +59,4 @@ function consentRules(
   if (ctx.userConfirmed) return ok({ mode: "confirmed" });
   if (ctx.automatic === undefined) return deny("needs-confirmation");
   return acceptedSender(command, ctx, ctx.automatic);
-}
-
-function principalMayAct(_ctx: AuthorizationContext): boolean {
-  return true;
-}
-
-export function authorize(
-  command: Command,
-  ctx: AuthorizationContext,
-): Result<Authorization, PolicyDenied> {
-  const decision = consentRules(command, ctx);
-  if (!decision.ok) return decision;
-  return principalMayAct(ctx) ? decision : deny("needs-confirmation");
 }

@@ -2,7 +2,6 @@ import { DOCUMENT_KINDS } from "@pochimail/documents/model/document-kind";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { OTHER_TYPES, type OtherType } from "@pochimail/documents/ports/attachment-catalog";
 import { FILE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-document-files";
-import { DUPLICATE_PAGE_SIZE } from "@pochimail/documents/use-cases/list-duplicates";
 import { z } from "zod";
 import { accountId, count } from "./schema-parts.ts";
 
@@ -68,23 +67,6 @@ export const documentsQueries = {
       ),
       hidden: count,
       lastHide: z.object({ at: hideTime, count }).nullable(),
-    }),
-  },
-  "documents.duplicates": {
-    input: z.object({
-      accountIds: z.array(accountId).max(100),
-      offset: z.number().int().nonnegative().optional(),
-    }),
-    output: z.object({
-      duplicates: z
-        .array(
-          z.object({
-            sha256: z.string().length(64),
-            count,
-            sizeBytes: z.number().int().nonnegative(),
-          }),
-        )
-        .max(DUPLICATE_PAGE_SIZE),
     }),
   },
 } as const;

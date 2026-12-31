@@ -37,7 +37,7 @@ describe("overview over the real IPC layer", () => {
     const handled = async () =>
       (await client.call("overview.mailbox", {})).types.reduce((sum, row) => sum + row.handled, 0);
     const before = await handled();
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const applied = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "archive",
@@ -55,7 +55,7 @@ describe("overview over the real IPC layer", () => {
     const { adapters } = await makeAdapters();
     const { client, close } = await scanned(adapters);
     const before = await client.call("overview.week", {});
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const applied = await client.call("cleanup.apply", {
       accountId: ACCOUNT,
       kind: "archive",

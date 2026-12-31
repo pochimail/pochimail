@@ -185,17 +185,6 @@ const senderGroupChecks: readonly Check<H>[] = [
       unwrap(await facts.senderGroups(WS_A, ACCOUNT_1, { ...query, sort: "name" })),
     ).toHaveLength(2);
   }),
-  check(
-    "typeSummary counts senders, emails and senders that can unsubscribe per type",
-    async (h) => {
-      await seed(h);
-      const summary = unwrap(await h.uow.reads.mailboxFacts.typeSummary(WS_A, ACCOUNT_1));
-      expect(summary.map((s) => [s.category, s.senders, s.emails]).sort()).toEqual([
-        ["newsletter", 2, 4],
-        ["promotion", 1, 1],
-      ]);
-    },
-  ),
   check("messageIdsOfSenders lists the decided mail of those senders and type only", async (h) => {
     await seed(h);
     const groups = unwrap(await h.uow.reads.mailboxFacts.senderGroups(WS_A, ACCOUNT_1, query));
@@ -252,14 +241,11 @@ const senderGroupChecks: readonly Check<H>[] = [
             100,
           ),
         ).length,
-        emails: unwrap(await facts.typeSummary(WS_A, ACCOUNT_1)).find(
-          (s) => s.category === "newsletter",
-        )?.emails,
         sidebar: unwrap(await h.uow.reads.messages.countByType(WS_A, [ACCOUNT_1])).classified
           .newsletter,
         handled: unwrap(await facts.handledAmong(WS_A, ids(1, 2, 3, 4))),
       });
-      expect(await state()).toMatchObject({ groups: [1, 3], ids: 4, emails: 4, sidebar: 4 });
+      expect(await state()).toMatchObject({ groups: [1, 3], ids: 4, sidebar: 4 });
 
       await write(h, async (tx) => {
         await tx.repositories.actionLog.append(log(1, "archive", 1));
@@ -268,7 +254,6 @@ const senderGroupChecks: readonly Check<H>[] = [
       expect(await state()).toEqual({
         groups: [1, 1],
         ids: 2,
-        emails: 2,
         sidebar: 2,
         handled: ["msg-1", "msg-2"],
       });
@@ -280,7 +265,6 @@ const senderGroupChecks: readonly Check<H>[] = [
       expect(await state()).toEqual({
         groups: [1, 3],
         ids: 4,
-        emails: 4,
         sidebar: 4,
         handled: [],
       });

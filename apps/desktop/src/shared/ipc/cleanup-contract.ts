@@ -38,21 +38,6 @@ const detailPage = {
 };
 
 export const cleanupQueries = {
-  "cleanup.suggestions": {
-    input: z.object({ accountIds: z.array(accountId).max(100).optional() }),
-    output: z
-      .array(
-        z.object({
-          id: z.string().min(1).max(400),
-          accountId,
-          kind: z.enum(["archive", "unsubscribe"]),
-          messageCount: count,
-          confidence: z.number().min(0).max(1),
-          reasons: z.array(z.string().min(1).max(200)).max(20),
-        }),
-      )
-      .max(10_000),
-  },
   "cleanup.followedSenders": {
     input: z.object({ accountIds: z.array(accountId).max(100).optional() }),
     output: z.object({
@@ -142,10 +127,6 @@ export const cleanupQueries = {
 } as const;
 
 export const cleanupMutations = {
-  "cleanup.propose": {
-    input: z.object({ accountId }),
-    output: z.object({ created: count }),
-  },
   "cleanup.apply": {
     input: z
       .object({

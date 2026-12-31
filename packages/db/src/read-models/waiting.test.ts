@@ -17,7 +17,15 @@ describe("a move waiting for the connection", () => {
       .run();
     h.storage.writer.prepare("UPDATE message SET category = 'newsletter'").run();
     const emails = async () =>
-      unwrap(await h.uow.reads.mailboxFacts.typeSummary(WS_A, ACCOUNT_1))[0]?.emails;
+      unwrap(
+        await h.uow.reads.mailboxFacts.senderGroups(WS_A, ACCOUNT_1, {
+          category: "newsletter",
+          protectingSignals: [],
+          sort: "name",
+          limit: 10,
+          offset: 0,
+        }),
+      ).reduce((total, group) => total + group.count, 0);
     const id = messages[0]?.id as (typeof messages)[number]["id"];
     const log = async (n: number, over: Parameters<typeof makeActionLog>[1]) =>
       unwrap(

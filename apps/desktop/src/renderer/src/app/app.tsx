@@ -11,9 +11,7 @@ import { AppEventsBridge } from "#renderer/lib/app-events-bridge.tsx";
 import { AppErrorBoundary } from "#renderer/lib/error-boundary.tsx";
 import { useAppLocale } from "#renderer/lib/locale.ts";
 import { NotificationBridge } from "#renderer/lib/notification-bridge.tsx";
-import { OptimisticActionProvider } from "#renderer/lib/optimistic-context.tsx";
 import { createAppQueryClient } from "#renderer/lib/query/client.ts";
-import { createOptimisticActionRegistry } from "#renderer/lib/query/optimistic.ts";
 import { useWorkerClient, WorkerClientProvider } from "#renderer/lib/worker-context.tsx";
 import { type AppRouter, createAppRouter } from "#renderer/router.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
@@ -52,7 +50,6 @@ export function App(props: AppProps = {}) {
     () => props.queryClient ?? createAppQueryClient(),
     [props.queryClient],
   );
-  const registry = useMemo(() => createOptimisticActionRegistry(), []);
   const workerClient = props.workerClient;
   const router = useMemo(() => {
     if (props.router !== undefined) return props.router;
@@ -67,25 +64,23 @@ export function App(props: AppProps = {}) {
         <I18nProvider locale={osLocale}>
           <AppErrorBoundary>
             <QueryClientProvider client={queryClient}>
-              <OptimisticActionProvider registry={registry}>
-                <WorkerClientProvider client={workerClient}>
-                  <AppearanceProvider>
-                    <AppearanceI18n>
-                      {props.setWindowTheme === undefined ? null : (
-                        <WindowThemeSync setWindowTheme={props.setWindowTheme} />
-                      )}
-                      <UpdatesProvider api={props.updates}>
-                        <DatabaseGate>
-                          <AppShell router={router} />
-                        </DatabaseGate>
-                        <UpdateNotice />
-                      </UpdatesProvider>
-                      {props.storage === undefined ? null : <BlockedStep storage={props.storage} />}
-                      <Toaster />
-                    </AppearanceI18n>
-                  </AppearanceProvider>
-                </WorkerClientProvider>
-              </OptimisticActionProvider>
+              <WorkerClientProvider client={workerClient}>
+                <AppearanceProvider>
+                  <AppearanceI18n>
+                    {props.setWindowTheme === undefined ? null : (
+                      <WindowThemeSync setWindowTheme={props.setWindowTheme} />
+                    )}
+                    <UpdatesProvider api={props.updates}>
+                      <DatabaseGate>
+                        <AppShell router={router} />
+                      </DatabaseGate>
+                      <UpdateNotice />
+                    </UpdatesProvider>
+                    {props.storage === undefined ? null : <BlockedStep storage={props.storage} />}
+                    <Toaster />
+                  </AppearanceI18n>
+                </AppearanceProvider>
+              </WorkerClientProvider>
             </QueryClientProvider>
           </AppErrorBoundary>
         </I18nProvider>

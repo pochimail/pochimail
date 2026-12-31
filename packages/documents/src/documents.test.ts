@@ -10,9 +10,7 @@ import { type DocumentFolders, NO_DOCUMENT_FOLDERS, withFolder } from "./model/f
 import { DEFAULT_DOCUMENT_LAYOUT } from "./model/layout.ts";
 import { attachmentCatalogContract } from "./testing/attachment-catalog-contract.ts";
 import { attachmentSourceContract } from "./testing/attachment-source-contract.ts";
-import { exporterContract } from "./testing/exporter-contract.ts";
 import { createFakeAttachmentSource } from "./testing/fake-attachment-source.ts";
-import { createFakeExporter } from "./testing/fake-exporter.ts";
 import { createFakeFolderWriter } from "./testing/fake-folder-writer.ts";
 import { folderWriterContract } from "./testing/folder-writer-contract.ts";
 import { createInMemoryAttachmentCatalog } from "./testing/in-memory-attachment-catalog.ts";
@@ -24,7 +22,6 @@ import {
 import { ResolveDestinations } from "./use-cases/resolve-destinations.ts";
 import { SaveDocuments } from "./use-cases/save-documents.ts";
 
-exporterContract(createFakeExporter);
 attachmentSourceContract(() => {
   const source = createFakeAttachmentSource();
   let part = 0;

@@ -25,7 +25,6 @@
     "./use-cases/list-document-files": "./src/use-cases/list-document-files.ts",
     "./use-cases/list-document-kinds": "./src/use-cases/list-document-kinds.ts",
     "./use-cases/hide-small-pictures": "./src/use-cases/hide-small-pictures.ts",
-    "./use-cases/list-duplicates": "./src/use-cases/list-duplicates.ts",
     "./use-cases/list-other-types": "./src/use-cases/list-other-types.ts",
     "./use-cases/resolve-destinations": "./src/use-cases/resolve-destinations.ts",
     "./use-cases/save-documents": "./src/use-cases/save-documents.ts",
