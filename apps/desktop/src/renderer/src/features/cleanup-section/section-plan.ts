@@ -19,15 +19,21 @@ export const EMPTY_PLAN: SectionPlan = {
   decided: new Map(),
 };
 
-const possible = (row: SectionRow, decision: Decision): Decision =>
-  decision === "unsubscribe" && (!row.canUnsubscribe || row.kept) ? "archive" : decision;
+/** The decision this row can carry, or null when nothing of it is left to archive. */
+export const possible = (row: SectionRow, decision: Decision): Decision | null => {
+  if (decision === "unsubscribe" && row.canUnsubscribe && !row.kept) return decision;
+  if (decision === "unsubscribe" || decision === "archive")
+    return row.archivableEmails > 0 ? "archive" : null;
+  return decision;
+};
 
 const without = <V>(map: ReadonlyMap<string, V>, keys: (key: string) => boolean) =>
   new Map([...map].filter(([key]) => !keys(key)));
 
-export const actsOf = (row: SectionRow, type: CleanupType): Decision[] => [
-  ...new Set([possible(row, SECTION_DECISION[type]), "archive" as const, "keep" as const]),
-];
+export const actsOf = (row: SectionRow, type: CleanupType): Decision[] => {
+  const archive = possible(row, "archive") ?? "trash";
+  return [...new Set([possible(row, SECTION_DECISION[type]) ?? archive, archive, "keep" as const])];
+};
 
 export function decisionOf(plan: SectionPlan, row: SectionRow, type: CleanupType): Decision | null {
   const key = rowKey(row);
@@ -43,14 +49,16 @@ export function decide(
   decision: Decision | null,
   type: CleanupType,
 ): SectionPlan {
+  const own = decision === null ? null : possible(row, decision);
+  if (decision !== null && own === null) return plan;
   const key = rowKey(row);
   const out = without(plan.out, (each) => each === key);
   const decided = without(plan.decided, (each) => each === key);
   const bulk = plan.sure && row.confidence === "sure";
-  if (decision === null) {
+  if (own === null) {
     if (bulk) out.set(key, row);
-  } else if (!bulk || possible(row, decision) !== possible(row, SECTION_DECISION[type])) {
-    decided.set(key, { row, decision: possible(row, decision) });
+  } else if (!bulk || own !== possible(row, SECTION_DECISION[type])) {
+    decided.set(key, { row, decision: own });
   }
   return { sure: plan.sure, out, decided };
 }
@@ -67,7 +75,8 @@ export function reconcile(plan: SectionPlan, rows: readonly SectionRow[]): Secti
     const row = fresh.get(key);
     if (row === undefined) return [[key, each] as const];
     if (row.confidence === "protected" && each.row.confidence !== "protected") return [];
-    return [[key, { row, decision: possible(row, each.decision) }] as const];
+    const decision = possible(row, each.decision);
+    return decision === null ? [] : [[key, { row, decision }] as const];
   });
   return {
     sure: plan.sure,
@@ -99,10 +108,12 @@ export const pickSure = (plan: SectionPlan, sure: boolean): SectionPlan => ({
   decided: new Map([...plan.decided].filter(([, d]) => d.row.confidence !== "sure" || !sure)),
 });
 
-const reachOf = (row: SectionRow): { emails: number; bytes: number | null } =>
-  row.confidence === "protected"
+const reachOf = (row: SectionRow, decision: Decision): { emails: number; bytes: number | null } => {
+  if (decision !== "trash") return { emails: row.archivableEmails, bytes: row.archivableBytes };
+  return row.confidence === "protected"
     ? { emails: row.emails, bytes: row.sizeBytes }
     : { emails: row.actionableEmails, bytes: row.actionableBytes };
+};
 
 interface Line {
   readonly senders: number;
@@ -138,7 +149,15 @@ const changedOf = (plan: SectionPlan): SectionRow[] =>
 
 type Totals = SectionTotals["sure"];
 
-const NO_TOTALS: Totals = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+const NO_TOTALS: Totals = {
+  senders: 0,
+  emails: 0,
+  sizeBytes: null,
+  unsubscribable: 0,
+  archivableSenders: 0,
+  archivableEmails: 0,
+  archivableBytes: null,
+};
 
 function staysOf(plan: SectionPlan, totals: SectionTotals, bulk: Totals): Stays {
   const kept = decisionsOf(plan)
@@ -172,12 +191,13 @@ export function summarize(
   };
   const bulk = plan.sure ? outside : NO_TOTALS;
   const decision = SECTION_DECISION[type];
-  if (decision === "unsubscribe") {
-    lines.unsubscribe = add(NONE, bulk.unsubscribable, 0, null);
-    lines.archive = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
-  } else lines[decision] = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
+  if (decision === "trash") lines.trash = add(NONE, bulk.senders, bulk.emails, bulk.sizeBytes);
+  else {
+    if (decision === "unsubscribe") lines.unsubscribe = add(NONE, bulk.unsubscribable, 0, null);
+    lines.archive = add(NONE, bulk.archivableSenders, bulk.archivableEmails, bulk.archivableBytes);
+  }
   for (const { row, decision: own } of decisionsOf(plan)) {
-    const { emails, bytes } = reachOf(row);
+    const { emails, bytes } = reachOf(row, own);
     if (own === "unsubscribe") {
       lines.unsubscribe = add(lines.unsubscribe, 1, 0, null);
       lines.archive = add(lines.archive, 1, emails, bytes);
@@ -187,7 +207,12 @@ export function summarize(
   return {
     ...lines,
     stays: staysOf(plan, totals, bulk),
-    senders: bulk.senders + decisionsOf(plan).length,
+    // A sure sender with nothing to archive or unsubscribe from is not one the plan reaches.
+    senders:
+      (decision === "trash"
+        ? bulk.senders
+        : Math.max(bulk.archivableSenders, decision === "unsubscribe" ? bulk.unsubscribable : 0)) +
+      decisionsOf(plan).length,
   };
 }
 

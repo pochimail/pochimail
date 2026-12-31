@@ -42,18 +42,23 @@ const yourCallsOf = (sections: Sections): YourCall[] =>
     .filter((call) => call.emails > 0)
     .sort((a, b) => b.emails - a.emails);
 
-export const moveOf = (type: CleanupType, section: SectionTotals): Move => ({
-  type,
-  act: actOf(type, section.sure.unsubscribable),
-  senders: section.sure.senders,
-  unsubscribable: section.sure.unsubscribable,
-  emails: section.sure.emails,
-  sizeBytes: section.sure.sizeBytes,
-});
+export const moveOf = (type: CleanupType, section: SectionTotals): Move => {
+  const { sure } = section;
+  const act = actOf(type, sure.unsubscribable);
+  return {
+    type,
+    act,
+    senders: act === "archive" ? sure.archivableSenders : sure.senders,
+    unsubscribable: sure.unsubscribable,
+    emails: act === "trash" ? sure.emails : sure.archivableEmails,
+    sizeBytes: act === "trash" ? sure.sizeBytes : sure.archivableBytes,
+  };
+};
 
 export const movesOf = (sections: Sections): Move[] =>
   CLEANUP_TYPES.map((type) => moveOf(type, sections[type]))
-    .filter((move) => move.emails > 0)
+    // A list can be left even when all its mail is archived already.
+    .filter((move) => move.emails > 0 || (move.act === "unsubscribe" && move.unsubscribable > 0))
     .sort((a, b) => b.emails - a.emails);
 
 export function cleanupOf(sections: Sections, documents: DocumentKinds): Cleanup {

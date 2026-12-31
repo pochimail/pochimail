@@ -13,10 +13,12 @@ import { sectionReadsOver } from "./section-reads.ts";
 import {
   ACTIONABLE,
   ACTIONABLE_MAIL,
+  ARCHIVABLE,
   CAN_UNSUBSCRIBE,
   FROM_DECIDED,
   filterSql,
   GROUP_KEY,
+  IN_INBOX,
   KEPT,
   OPENED,
   PROTECTING,
@@ -42,6 +44,10 @@ const groupRow = z.object({
   actionable: z.number(),
   actionable_size: z.number().nullable(),
   certainty: z.enum(SENDER_CONFIDENCES),
+  inbox_n: z.number(),
+  inbox_size: z.number().nullable(),
+  inbox_actionable: z.number(),
+  inbox_actionable_size: z.number().nullable(),
 });
 
 const emailsRow = z.object({ emails: z.number(), size: z.number() });
@@ -80,6 +86,9 @@ const groupOf = (r: unknown): SenderGroup => {
     actionable: g.actionable,
     actionableSize: g.actionable_size,
     confidence: g.certainty,
+    ...(g.certainty === "protected"
+      ? { archivable: g.inbox_n, archivableSize: g.inbox_size }
+      : { archivable: g.inbox_actionable, archivableSize: g.inbox_actionable_size }),
   };
 };
 
@@ -98,7 +107,7 @@ function groupPageSql(
   const sql = `${withCertainty(`SELECT ${byCompany ? GROUP_KEY : "'s:' || m.sender_hash"} AS gkey, sd.domain AS domain, count(DISTINCT m.sender_hash) AS senders,
        ${ACT_ON_ID} AS latest_id, count(*) AS n, min(m.received_at) AS first_at, max(m.received_at) AS last_at,
        sum(m.size) AS size, sum(m.suspicious_reason_code IS NOT NULL) AS suspicious,
-       ${PROTECTING}, sum(${CAN_UNSUBSCRIBE}) AS unsub, ${KEPT}, ${OPENED}, ${UNSURE}, ${ACTIONABLE},
+       ${PROTECTING}, sum(${CAN_UNSUBSCRIBE}) AS unsub, ${KEPT}, ${OPENED}, ${UNSURE}, ${ACTIONABLE}, ${ARCHIVABLE},
        CASE WHEN count(DISTINCT m.sender_hash) = 1 THEN m.sender_hash END AS one_sender,
        ${WEEKS} AS weeks
      ${FROM_DECIDED}
@@ -168,7 +177,7 @@ export function senderGroupsOver(db: Database): SenderReads {
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.category = ?
              AND (${GROUP_KEY} IN (SELECT value FROM json_each(?))
                OR 's:' || m.sender_hash IN (SELECT value FROM json_each(?)))
-             AND ${NOT_HANDLED} AND ${where}${listed?.actionableOnly === true ? ` AND ${ACTIONABLE_MAIL}` : ""}
+             AND ${NOT_HANDLED} AND ${where}${listed?.actionableOnly === true ? ` AND ${ACTIONABLE_MAIL}` : ""}${listed?.inboxOnly === true ? ` AND ${IN_INBOX}` : ""}
            ORDER BY m.received_at DESC, m.id LIMIT ?`,
           ws,
           accountId,

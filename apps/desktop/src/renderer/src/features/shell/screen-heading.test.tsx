@@ -33,7 +33,15 @@ const open = async (path: string) => {
       "scan.status": () => [],
       "overview.mailbox": () => ({ months: [], types: [], accounts: [] }),
       "review.section": () => {
-        const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+        const none = {
+          senders: 0,
+          emails: 0,
+          sizeBytes: null,
+          unsubscribable: 0,
+          archivableSenders: 0,
+          archivableEmails: 0,
+          archivableBytes: null,
+        };
         return { sure: none, call: none, kept: none, protected: none };
       },
       "overview.get": () => ({

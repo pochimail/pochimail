@@ -11,6 +11,7 @@ import {
   CAN_UNSUBSCRIBE,
   FROM_DECIDED,
   GROUP_KEY,
+  IN_INBOX,
   KEPT,
   LEFT_SENDER,
   OPENED,
@@ -25,6 +26,9 @@ const totalsRow = z.object({
   emails: z.number(),
   size: z.number().nullable(),
   unsubscribable: z.number(),
+  inbox_senders: z.number(),
+  inbox_emails: z.number(),
+  inbox_size: z.number().nullable(),
 });
 
 const volumeRow = z.object({ ago: z.number().int(), n: z.number() });
@@ -43,7 +47,7 @@ const askableSql = (accounts: number) => `WITH mail AS (
       m.has_one_click_unsubscribe AS one_click, m.category,
       EXISTS (SELECT 1 FROM signal s WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
         AND s.kind IN (SELECT value FROM json_each(@protecting))) AS guarded,
-      coalesce(${NOT_HANDLED} AND ${ACTIONABLE_MAIL} AND m.id NOT IN (SELECT logged.value
+      coalesce(${NOT_HANDLED} AND ${IN_INBOX} AND ${ACTIONABLE_MAIL} AND m.id NOT IN (SELECT logged.value
         FROM action_log a, json_each(a.command, '$.messageIds') logged
         WHERE a.workspace_id = ? AND (a.command_kind <> 'unsubscribe' OR a.outcome = 'applied')) AND NOT ${LEFT_SENDER}, 0) AS open
     FROM message m
@@ -88,7 +92,8 @@ const SENDER_OUT = "(m.account_id || '|s:' || m.sender_hash) IN (SELECT value FR
 
 const groupsWithCertainty = (accounts: number, columns = "") =>
   withCertainty(`SELECT m.account_id AS account_id, ${GROUP_KEY} AS gkey, count(*) AS n, sum(m.size) AS size,
-     sum(${CAN_UNSUBSCRIBE}) AS unsub, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}${columns}
+     sum(${CAN_UNSUBSCRIBE}) AS unsub, sum(${IN_INBOX}) AS inbox_n,
+     sum(CASE WHEN ${IN_INBOX} THEN m.size END) AS inbox_size, ${KEPT}, ${PROTECTING}, ${OPENED}, ${UNSURE}${columns}
    ${FROM_DECIDED}
    WHERE m.workspace_id = ? AND m.account_id IN (${Array.from({ length: accounts }, () => "?").join(", ")})
      AND m.category = ? AND ${NOT_HANDLED}
@@ -99,6 +104,7 @@ const emptyTotals = (): ConfidenceTotals => ({
   emails: 0,
   size: null,
   unsubscribable: 0,
+  archivable: { senders: 0, emails: 0, size: null },
 });
 
 export function sectionReadsOver(db: Database): SectionReads {
@@ -116,15 +122,21 @@ export function sectionReadsOver(db: Database): SectionReads {
         const except = JSON.stringify(q.except.map((each) => `${each.accountId}|${each.key}`));
         const out = `, sum(${SENDER_OUT}) AS out_n,
           sum(CASE WHEN ${SENDER_OUT} THEN m.size END) AS out_size,
-          sum(CASE WHEN ${SENDER_OUT} THEN ${CAN_UNSUBSCRIBE} END) AS out_unsub`;
+          sum(CASE WHEN ${SENDER_OUT} THEN ${CAN_UNSUBSCRIBE} END) AS out_unsub,
+          sum(${SENDER_OUT} AND ${IN_INBOX}) AS out_inbox_n,
+          sum(CASE WHEN ${SENDER_OUT} AND ${IN_INBOX} THEN m.size END) AS out_inbox_size`;
         for (const r of all(
           `SELECT certainty, sum(n > out_n) AS senders, sum(n - out_n) AS emails,
              sum(size) - coalesce(sum(out_size), 0) AS size,
-             sum(unsub - coalesce(out_unsub, 0) > 0 AND kept = 0) AS unsubscribable
+             sum(unsub - coalesce(out_unsub, 0) > 0 AND kept = 0) AS unsubscribable,
+             sum(inbox_n > out_inbox_n) AS inbox_senders, sum(inbox_n - out_inbox_n) AS inbox_emails,
+             sum(inbox_size) - coalesce(sum(out_inbox_size), 0) AS inbox_size
            FROM (${groupsWithCertainty(accountIds.length, out)})
            WHERE account_id || '|' || gkey NOT IN (SELECT value FROM json_each(?))
            GROUP BY certainty`,
           JSON.stringify(q.protectingSignals),
+          except,
+          except,
           except,
           except,
           except,
@@ -139,6 +151,11 @@ export function sectionReadsOver(db: Database): SectionReads {
             emails: row.emails,
             size: row.size,
             unsubscribable: row.unsubscribable,
+            archivable: {
+              senders: row.inbox_senders,
+              emails: row.inbox_emails,
+              size: row.inbox_size,
+            },
           };
         }
         return totals;
@@ -152,7 +169,7 @@ export function sectionReadsOver(db: Database): SectionReads {
                SELECT account_id, gkey FROM (${groupsWithCertainty(1)}) WHERE certainty = ?)
              AND ${GROUP_KEY} NOT IN (SELECT value FROM json_each(?))
              AND 's:' || m.sender_hash NOT IN (SELECT value FROM json_each(?))
-             AND ${ACTIONABLE_MAIL}
+             AND ${ACTIONABLE_MAIL}${q.inboxOnly === true ? ` AND ${IN_INBOX}` : ""}
            ORDER BY m.received_at DESC, m.id LIMIT ?`,
           ws,
           accountId,
@@ -173,7 +190,7 @@ export function sectionReadsOver(db: Database): SectionReads {
         all(
           `SELECT m.id AS id ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.sender_hash = ? AND m.sender_hash <> ''
-             AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${ACTIONABLE_MAIL} AND ${NOT_OWN}
+             AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${IN_INBOX} AND ${ACTIONABLE_MAIL} AND ${NOT_OWN}
              AND m.category NOT IN (SELECT value FROM json_each(?))
              AND m.id NOT IN (SELECT logged.value FROM action_log a,
                json_each(a.command, '$.messageIds') logged

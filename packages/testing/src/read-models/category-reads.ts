@@ -16,7 +16,12 @@ export const categoryReads = (
   guarded: Guarded,
 ): Pick<
   ReadRepositories["messages"],
-  "countByCategory" | "countByTopic" | "countByType" | "listUnclassified" | "listSenderKeys"
+  | "countByCategory"
+  | "countByTopic"
+  | "countByType"
+  | "listUnclassified"
+  | "listSenderKeys"
+  | "listTrashedIds"
 > => ({
   listSenderKeys: (ws, ids) =>
     guarded(() =>
@@ -25,6 +30,14 @@ export const categoryReads = (
           const m = data().messages.get(key(ws, id));
           return m ? [{ id, accountId: m.accountId, senderHash: m.senderHash }] : [];
         }),
+      ),
+    ) as never,
+  listTrashedIds: (ws, accountId) =>
+    guarded(() =>
+      ok(
+        [...data().messages.values()]
+          .filter((m) => m.workspaceId === ws && m.accountId === accountId && m.trashed === true)
+          .map((m) => m.id),
       ),
     ) as never,
   countByCategory: (ws, accountIds) =>

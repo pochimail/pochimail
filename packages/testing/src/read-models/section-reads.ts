@@ -13,7 +13,9 @@ import {
   groupsOf,
   isActionable,
   isGuarded,
+  isInInbox,
   isOwn,
+  sizeOf,
 } from "./sender-groups.ts";
 
 const WEEK = 7 * 86_400_000;
@@ -42,12 +44,14 @@ export function sectionReadsOver(data: () => Data): SectionReads {
         return groupsOf(d, ws, accountId, q).flatMap((g) => {
           const mail = left.filter((m) => groupKey(domainOf(d, ws, m), m) === g.key);
           if (mail.length === 0) return [];
-          const sizes = mail.flatMap((m) => (m.size === undefined ? [] : [m.size]));
+          const inbox = mail.filter(isInInbox);
           return [
             {
               ...g,
+              archivable: inbox.length,
+              archivableSize: sizeOf(inbox),
               count: mail.length,
-              size: sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0),
+              size: sizeOf(mail),
               canUnsubscribe: mail.some((m) => m.hasOneClickUnsubscribe),
             },
           ];
@@ -55,12 +59,21 @@ export function sectionReadsOver(data: () => Data): SectionReads {
       });
       const totalsOf = (confidence: string): ConfidenceTotals => {
         const of = groups.filter((g) => g.confidence === confidence);
-        const sizes = of.flatMap((g) => (g.size === null ? [] : [g.size]));
+        const sum = (values: readonly (number | null)[]) => {
+          const known = values.flatMap((value) => (value === null ? [] : [value]));
+          return known.length === 0 ? null : known.reduce((total, value) => total + value, 0);
+        };
+        const archivable = of.filter((g) => g.archivable > 0);
         return {
           senders: of.length,
-          emails: of.reduce((sum, g) => sum + g.count, 0),
-          size: sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0),
+          emails: of.reduce((total, g) => total + g.count, 0),
+          size: sum(of.map((g) => g.size)),
           unsubscribable: of.filter((g) => g.canUnsubscribe && !g.kept).length,
+          archivable: {
+            senders: archivable.length,
+            emails: of.reduce((total, g) => total + g.archivable, 0),
+            size: sum(of.map((g) => g.archivableSize)),
+          },
         };
       };
       return ok(
@@ -85,7 +98,8 @@ export function sectionReadsOver(data: () => Data): SectionReads {
               keys.has(k) &&
               !q.except.includes(k) &&
               !q.except.includes(`s:${m.senderHash}`) &&
-              isActionable(d, ws, m, q.protectingSignals)
+              isActionable(d, ws, m, q.protectingSignals) &&
+              (q.inboxOnly !== true || isInInbox(m))
             );
           })
           .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id))
@@ -117,6 +131,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
               m.category !== undefined &&
               !q.exceptCategories.includes(m.category) &&
               !logged.has(m.id) &&
+              isInInbox(m) &&
               !isOwn(d, ws, m) &&
               isActionable(d, ws, m, q.protectingSignals),
           )
@@ -150,7 +165,11 @@ export function sectionReadsOver(data: () => Data): SectionReads {
         );
         const open = mail
           .filter(
-            (m) => !handled(m) && !logged.has(m.id) && isActionable(d, ws, m, q.protectingSignals),
+            (m) =>
+              !handled(m) &&
+              isInInbox(m) &&
+              !logged.has(m.id) &&
+              isActionable(d, ws, m, q.protectingSignals),
           )
           .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id));
         const [newest] = open;

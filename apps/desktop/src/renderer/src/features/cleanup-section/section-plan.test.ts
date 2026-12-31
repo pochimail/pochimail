@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  actsOf,
   decide,
   decisionOf,
   drifted,
@@ -34,6 +35,8 @@ const row = (key: string, over: Partial<SectionRow> = {}): SectionRow => ({
   confidence: "sure",
   actionableEmails: 10,
   actionableBytes: 1_000,
+  archivableEmails: over.actionableEmails ?? over.emails ?? 10,
+  archivableBytes: over.actionableBytes ?? 1_000,
   ...over,
 });
 
@@ -42,6 +45,9 @@ const sureOf = (rows: readonly SectionRow[]): SectionTotals["sure"] => ({
   emails: rows.reduce((sum, each) => sum + each.emails, 0),
   sizeBytes: rows.reduce((sum, each) => sum + (each.sizeBytes ?? 0), 0),
   unsubscribable: rows.filter((each) => each.canUnsubscribe && !each.kept).length,
+  archivableSenders: rows.length,
+  archivableEmails: rows.reduce((sum, each) => sum + each.emails, 0),
+  archivableBytes: rows.reduce((sum, each) => sum + (each.sizeBytes ?? 0), 0),
 });
 
 const SURE = [row("s1", { canUnsubscribe: false }), row("s2"), row("s3")];
@@ -51,9 +57,33 @@ const outsideOf = (plan: SectionPlan, sure: readonly SectionRow[] = SURE) =>
 
 const totals: SectionTotals = {
   sure: sureOf(SURE),
-  call: { senders: 1, emails: 10, sizeBytes: 1_000, unsubscribable: 1 },
-  kept: { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 },
-  protected: { senders: 1, emails: 8, sizeBytes: 800, unsubscribable: 0 },
+  call: {
+    senders: 1,
+    emails: 10,
+    sizeBytes: 1_000,
+    unsubscribable: 1,
+    archivableSenders: 1,
+    archivableEmails: 10,
+    archivableBytes: 1_000,
+  },
+  kept: {
+    senders: 0,
+    emails: 0,
+    sizeBytes: null,
+    unsubscribable: 0,
+    archivableSenders: 0,
+    archivableEmails: 0,
+    archivableBytes: null,
+  },
+  protected: {
+    senders: 1,
+    emails: 8,
+    sizeBytes: 800,
+    unsubscribable: 0,
+    archivableSenders: 1,
+    archivableEmails: 8,
+    archivableBytes: 800,
+  },
 };
 
 describe("section plan", () => {
@@ -67,6 +97,14 @@ describe("section plan", () => {
     expect(decisionOf(decide(out, row("s"), "trash", "promotion"), row("s"), "promotion")).toBe(
       "trash",
     );
+  });
+
+  // Guards: an archive planned for a sender whose mail already left the inbox elsewhere.
+  it("never archives a sender with nothing left in the inbox, and still offers the trash", () => {
+    const gone = row("g", { canUnsubscribe: false, archivableEmails: 0, archivableBytes: null });
+    expect(decisionOf(EMPTY_PLAN, gone, "newsletter")).toBeNull();
+    expect(decide(EMPTY_PLAN, gone, "archive", "newsletter")).toBe(EMPTY_PLAN);
+    expect(actsOf(gone, "newsletter")).toEqual(["trash", "keep"]);
   });
 
   // Guards: an unsubscribe sent to a sender with no link or one the person keeps (ADR 0013).
@@ -99,6 +137,13 @@ describe("section plan", () => {
     expect(summary.archive).toEqual({ senders: 3, emails: 26, bytes: 2_600 });
     expect(summary.trash).toEqual({ senders: 1, emails: 8, bytes: 800 });
     expect(summary.senders).toBe(4);
+  });
+
+  // Guards: a plan bar offering to keep nobody when no sure sender has anything left to archive.
+  it("reaches no sender when every sure one has nothing left to archive or unsubscribe from", () => {
+    const gone = { ...totals.sure, unsubscribable: 0, archivableSenders: 0, archivableEmails: 0 };
+    expect(summarize(EMPTY_PLAN, totals, gone, "newsletter").senders).toBe(0);
+    expect(summarize(EMPTY_PLAN, totals, gone, "promotion").senders).toBe(totals.sure.senders);
   });
 
   // Guards: "every sure sender" reaching a sure sender the person took out or decided otherwise.

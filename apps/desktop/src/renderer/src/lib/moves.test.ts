@@ -6,6 +6,9 @@ const line = (emails: number, senders: number, sizeBytes: number | null = null) 
   senders,
   sizeBytes,
   unsubscribable: Math.floor(senders / 2),
+  archivableSenders: senders,
+  archivableEmails: emails,
+  archivableBytes: sizeBytes,
 });
 const section = (sure: number, call: number, kept: number, protectedEmails: number) => ({
   sure: line(sure, Math.ceil(sure / 10), sure * 1000),

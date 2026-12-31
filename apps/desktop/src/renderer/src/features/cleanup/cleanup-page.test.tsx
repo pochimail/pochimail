@@ -28,6 +28,9 @@ const line = (emails: number, senders: number, unsubscribable = senders) => ({
   senders,
   sizeBytes: emails * 20_000,
   unsubscribable,
+  archivableSenders: senders,
+  archivableEmails: emails,
+  archivableBytes: emails * 20_000,
 });
 const SURE = {
   notification: [52, 6, 6],

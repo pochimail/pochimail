@@ -24,6 +24,11 @@ export interface MessageReader {
     ws: WorkspaceId,
     ids: readonly MessageId[],
   ): AsyncResult<readonly Pick<Message, "id" | "accountId" | "senderHash">[], StorageError>;
+  /** The stored messages of the account that are marked as trashed. */
+  listTrashedIds(
+    ws: WorkspaceId,
+    accountId: AccountId,
+  ): AsyncResult<readonly MessageId[], StorageError>;
   countByCategory(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
@@ -58,11 +63,16 @@ interface MessageWriter {
     accountId: AccountId,
     ids: readonly MessageId[],
   ): AsyncResult<void, StorageError>;
-  /** Writes where the account's mail is, all at once, and returns the stored ids in none of the places. */
+  /**
+   * Writes where the account's mail is, all at once, and returns the stored ids in none of the places.
+   * Of the mail listed outside the trash, only `restorable` loses its trashed mark: the rest was
+   * trashed after the places were read.
+   */
   applyMailboxState(
     ws: WorkspaceId,
     accountId: AccountId,
     places: Readonly<Record<MailboxPlace, readonly MessageId[]>>,
+    restorable: readonly MessageId[],
   ): AsyncResult<readonly MessageId[], StorageError>;
   setCategory(
     ws: WorkspaceId,
