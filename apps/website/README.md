@@ -1,7 +1,7 @@
 # @pochimail/website
 
 ## Why this package exists
-pochimail.github.io: the home page and the privacy policy Google OAuth links to, in the app's languages.
+getpochimail.com: the home page and the privacy policy Google OAuth links to, in the app's languages.
 
 ## Owns
 - Static pages rendered at build time: `pnpm build`, then `pnpm check`.

@@ -16,7 +16,7 @@ Pochimail is a free, open-source desktop app that tidies your email on your own 
 
 It works with Gmail; from 1.1.0 also personal Outlook (work or school may need admin approval), Yahoo, iCloud and IMAP. Emails open in your mail app.
 
-[Website](https://pochimail.github.io/) · [Download](https://github.com/pochimail/pochimail/releases/latest)
+[Website](https://getpochimail.com/) · [Download](https://github.com/pochimail/pochimail/releases/latest)
 
 Its assistant is **Pochi**, a plush envelope (from *pochi-bukuro*, ポチ袋).
 
@@ -26,7 +26,7 @@ Google has not verified Pochimail: at its warning, choose **Advanced**, then **G
 Builds are not code-signed: the [release notes](https://github.com/pochimail/pochimail/releases/latest) say how to open them.
 
 ## Privacy
-- **Your email stays on your computer.** There is no Pochimail server. [Privacy policy](https://pochimail.github.io/privacy/).
+- **Your email stays on your computer.** There is no Pochimail server. [Privacy policy](https://getpochimail.com/privacy/).
 - **Local AI only.** Models run locally.
 - **No telemetry** or crash reporting.
 - **You decide.** Nothing changes without your approval. Autopilot only archives email from senders you accepted a suggestion for, when they have no unsubscribe link or keep writing after you unsubscribe. You can undo it.

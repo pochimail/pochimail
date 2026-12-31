@@ -76,7 +76,7 @@ const visit = (file: string, visitor: Visitor = {}) => {
       maxTouchPoints: visitor.touches ?? 0,
     },
     location: {
-      origin: "https://pochimail.github.io",
+      origin: "https://getpochimail.com",
       pathname: visitor.path ?? "/",
       search: visitor.search ?? "",
       hash: "",
@@ -143,7 +143,7 @@ describe("website", () => {
       ["404.html", "/"],
     ] as const) {
       const text = readFileSync(join(old, file), "utf8");
-      expect(text, file).toContain(`content="0; url=https://pochimail.github.io${path}"`);
+      expect(text, file).toContain(`content="0; url=https://getpochimail.com${path}"`);
       expect(text, file).toContain('<meta name="referrer" content="no-referrer">');
       expect(existsSync(page(join(path.slice(1), "index.html"))), path).toBe(true);
     }
@@ -278,7 +278,7 @@ describe("website", () => {
     visit("ja/index.html", { store, search: "?lang=ja" });
     expect(visit("index.html", { store }).to).toBe("/ja/");
 
-    const inside = { ...french, referrer: "https://pochimail.github.io/" };
+    const inside = { ...french, referrer: "https://getpochimail.com/" };
     expect(visit("index.html", { ...inside, store: "blocked" }).to).toBeUndefined();
     expect(visit("index.html", { ...french, store: "blocked" }).to).toBe("/fr/");
     expect(visit("404.html", { path: "/ja/gone" }).to).toBe("/ja/404.html");
