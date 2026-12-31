@@ -102,7 +102,7 @@ for (const r of regressions) {
 }
 if (improvements.length > 0) {
   console.error(
-    `Debt went down in ${improvements.length} place(s). Run \`pnpm quality --update-baseline\` and commit it.`,
+    `Debt went down in ${improvements.length} place(s). Run \`node packages/ci/src/check-quality.ts --update-baseline\` and commit it.`,
   );
 }
 if (
