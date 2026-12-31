@@ -2,7 +2,7 @@ import type { Fetch, FetchResponse } from "@pochimail/net/egress/http-client";
 import { reply } from "../fake-gmail-reply.ts";
 import { type FakeGraphAttachment, fakeAttachments, select } from "./fake-graph-attachments.ts";
 import { createFakeGraphBatch } from "./fake-graph-batch.ts";
-import { flagPage, listPage } from "./fake-graph-list-page.ts";
+import { flagPage, listPage, searchPage } from "./fake-graph-list-page.ts";
 
 export interface FakeGraphMessage {
   readonly id: string;
@@ -75,6 +75,7 @@ export function createFakeGraphServer(
   const render = (s: Stored) => ({
     id: s.message.id,
     conversationId: s.message.threadId,
+    parentFolderId: s.folder,
     receivedDateTime: s.message.receivedAt,
     webLink: `https://outlook.live.com/owa/?ItemID=${encodeURIComponent(s.message.id)}`,
     isRead: s.opened,
@@ -143,24 +144,6 @@ export function createFakeGraphServer(
     });
   };
 
-  // Only the queries the adapter sends: one quoted `subject:word`, optionally up to a day.
-  const search = (url: URL): FetchResponse => {
-    const [, term = "", before] =
-      /^"subject:(.*?)(?: AND received<=(.*))?"$/.exec(url.searchParams.get("$search") ?? "") ?? [];
-    if (before !== undefined && options.refuseDatedSearch)
-      return reply(400, { error: { code: "BadRequest" } });
-    // Like Graph: newest first, and never more than 1,000.
-    const found = [...messages.values()]
-      .filter((s) => s.message.subject.toLowerCase().includes(term))
-      .filter((s) => before === undefined || s.message.receivedAt.slice(0, 10) <= before)
-      .sort((a, b) => Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt))
-      .slice(0, 1000);
-    return listPage(
-      url,
-      found.map((s) => ({ id: s.message.id })),
-    );
-  };
-
   const move = (id: string, folder: string) => {
     const s = stored(id);
     removed.push({ folder: s.folder, id, seq: ++seq });
@@ -182,15 +165,20 @@ export function createFakeGraphServer(
     if (path === "/mailFolders") return listFolders(null, url);
     if (path === "/messages")
       return url.searchParams.has("$search")
-        ? search(url)
+        ? searchPage(url, [...messages.values()], options.refuseDatedSearch)
         : flagPage(url, [...messages.values()].map(render), options.refuseFlagFilter);
-    const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages\/delta)?$/.exec(path);
+    const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages(?:\/delta)?)?$/.exec(path);
     if (one !== null) {
       const key = decodeURIComponent(one[1] ?? "");
       const folder = folders.find((f) => f.id === (WELL_KNOWN.includes(key) ? `id-${key}` : key));
       if (folder === undefined) return notFound();
       if (one[2] === "/childFolders") return listFolders(folder.id, url);
       if (one[2] === undefined) return reply(200, { id: folder.id });
+      if (one[2] === "/messages")
+        return listPage(
+          url,
+          [...messages.values()].filter((s) => s.folder === folder.id).map(render),
+        );
       return delta(folder.id, url, Number(/odata\.maxpagesize=(\d+)/.exec(prefer)?.[1] ?? 10));
     }
     const [, key = "", listing, part] =

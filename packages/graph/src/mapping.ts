@@ -4,17 +4,30 @@ import { emailAddressSchema } from "@pochimail/kernel/schemas";
 import { type IncomingMessage, incomingMessageSchema } from "@pochimail/mailbox/model/message";
 import { offersOneClick } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { GraphMessage } from "./api.ts";
+import type { Folders } from "./folders.ts";
 
 export interface Identity {
   readonly workspaceId: WorkspaceId;
   readonly accountId: AccountId;
 }
 
+type Places = Pick<Folders, "inbox" | "binned">;
+
+/** Where the message is, when Graph says which folder holds it. */
+const placeOf = ({ parentFolderId }: GraphMessage, places: Places | undefined) =>
+  parentFolderId === undefined || places === undefined
+    ? {}
+    : {
+        outOfInbox: parentFolderId !== places.inbox,
+        trashed: places.binned.has(parentFolderId),
+      };
+
 /** `files` is how many attached files the message has, where that is known. */
 export function toIncoming(
   message: GraphMessage,
   identity: Identity,
   files?: number,
+  places?: Places,
 ): IncomingMessage | null {
   const id = MessageId(message.id);
   const threadId = ThreadId(message.conversationId);
@@ -47,6 +60,7 @@ export function toIncoming(
       }),
     opened: message.isRead,
     flagged: message.flag?.flagStatus === "flagged",
+    ...placeOf(message, places),
     ...(savedCount === undefined ? {} : { savedCount }),
     topicIds: [],
   });

@@ -18,7 +18,9 @@ export const folderListSchema = z.object({
   "@odata.nextLink": z.string().optional(),
 });
 
-export const searchSchema = z.object({
+export const parentSchema = z.object({ parentFolderId: z.string() });
+
+export const idPageSchema = z.object({
   value: z.array(z.object({ id: z.string() })),
   "@odata.nextLink": z.string().optional(),
 });
@@ -44,6 +46,7 @@ export const messageSchema = z.object({
   id: z.string(),
   conversationId: z.string(),
   receivedDateTime: z.string(),
+  parentFolderId: z.string().optional(),
   isRead: z.boolean(),
   flag: flagSchema,
   hasAttachments: z.boolean().optional(),

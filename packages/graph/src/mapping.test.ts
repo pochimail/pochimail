@@ -42,6 +42,16 @@ describe("Graph message mapping", () => {
     expect(toIncoming(own, identity)?.flagged).toBe(true);
   });
 
+  // Guards: archived or binned Outlook mail stored as if it were still in the inbox.
+  it("places a message by the folder that holds it", () => {
+    const places = { inbox: "in", binned: new Set(["bin"]) };
+    const at = (parentFolderId: string) =>
+      toIncoming({ ...message, parentFolderId }, identity, undefined, places);
+    expect(at("in")).toMatchObject({ outOfInbox: false, trashed: false });
+    expect(at("archive")).toMatchObject({ outOfInbox: true, trashed: false });
+    expect(at("bin")).toMatchObject({ outOfInbox: true, trashed: true });
+  });
+
   // Guards: a broken date or a missing sender stored as a message.
   it("refuses a message it cannot date or attribute", () => {
     expect(toIncoming({ ...message, receivedDateTime: "soon" }, identity)).toBeNull();

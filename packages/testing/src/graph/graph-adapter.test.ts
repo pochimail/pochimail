@@ -76,7 +76,7 @@ describe("Graph adapter", () => {
   });
 
   // Guards: a later sync that misses a change, re-imports a move, or fails on a deleted message.
-  it("picks up moves and read changes and ignores removals", async () => {
+  it("picks up moves and read changes, and leaves a deleted message out", async () => {
     const h = createGraphHarness();
     h.deliver(makeIncomingMessage(1), makeIncomingMessage(2), makeIncomingMessage(3));
     const first = await drain(h, null);

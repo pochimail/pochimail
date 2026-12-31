@@ -18,6 +18,7 @@ import { BATCH_MAX, GraphBatch } from "./batch.ts";
 import { GraphClient } from "./client.ts";
 import { GraphCommands } from "./commands.ts";
 import { GraphDisplay } from "./display.ts";
+import { mailboxState, missingIds } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
 import { GraphSync, type GraphSyncOptions } from "./sync.ts";
 
@@ -40,7 +41,7 @@ interface GraphProviderDeps extends Identity {
 }
 
 export interface GraphProvider
-  extends MailReader<MailProviderError>,
+  extends Required<MailReader<MailProviderError>>,
     MailCommands,
     DisplayFieldsReader<MailProviderError> {
   /** The signed-in mailbox's address: Microsoft's id token does not carry it for these scopes. */
@@ -76,6 +77,8 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     applyCommands: (list, signal) => live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
     flaggedIds: (page, signal) => live(signal, () => sync.flagged(page, signal)),
+    mailboxState: (page, signal) => live(signal, () => mailboxState(client, page, signal)),
+    missingIds: (ids, signal) => live(signal, () => missingIds(client, ids, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),
