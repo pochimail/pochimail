@@ -63,6 +63,28 @@ Open the images. Check:
 - the screen matches [the reference](../../../docs/design/screens/index.html) and [design.md](../../../docs/design.md);
 - no error printed, no flash, jump or empty state while loading (screenshot during the load; the window is unseen).
 
+## Publish screenshots
+
+All PR pictures go on `pr-screenshots`: no other branch, no force-push.
+
+```sh
+# Run from a folder holding only the pictures. Push rejected: run again.
+(
+  set -e
+  export GIT_INDEX_FILE="$(mktemp -u)"
+  dir="<issue>-<name>"
+  git fetch -q origin pr-screenshots
+  parent=$(git rev-parse FETCH_HEAD)
+  git read-tree "$parent"
+  for f in *.png; do git update-index --add --cacheinfo "100644,$(git hash-object -w "$f"),$dir/$f"; done
+  commit=$(git commit-tree "$(git write-tree)" -p "$parent" -m "screenshots: $dir")
+  git push origin "${commit}:refs/heads/pr-screenshots"
+  echo "https://raw.githubusercontent.com/pochimail/pochimail/${commit}/$dir/"
+  rm "$GIT_INDEX_FILE"
+)
+# Link pictures as the printed URL plus the file name, never by branch name.
+```
+
 ## Stop
 
 ```sh

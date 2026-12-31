@@ -134,7 +134,7 @@ it("does not count fenced code as words", () => {
 // Guards: PR review screenshots merged into the tree (like 513-documents-v5/shots/).
 it("allows media and root folders only in their listed places", () => {
   expect(strayFileProblems(["513-documents-v5/shots/after.png"])).toHaveLength(2);
-  expect(strayFileProblems(["apps/desktop/after.png"])[0]).toContain("assets/<issue>-<name>");
+  expect(strayFileProblems(["apps/desktop/after.png"])[0]).toContain("pr-screenshots branch");
   expect(
     strayFileProblems([
       "AGENTS.md",
