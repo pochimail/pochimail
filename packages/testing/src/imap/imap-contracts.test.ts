@@ -12,14 +12,16 @@ import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
+  mailChangesContract,
   mailProviderContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { asDelivered, connectImap, createImapHarness } from "./imap-harness.ts";
 
-async function makeProvider() {
+async function makeProvider(options: Parameters<typeof createImapHarness>[0] = {}) {
   const { server, deps } = await createImapHarness({
+    ...options,
     pageSize: 2,
     unsubscribe: async () => ok(undefined),
   });
@@ -37,7 +39,22 @@ async function makeProvider() {
 }
 
 // Guards: the IMAP adapter drifting from the provider contract.
-mailProviderContract(makeProvider);
+mailProviderContract(() => makeProvider());
+
+// Guards: IMAP mail changed elsewhere staying as it was, on servers with and without CONDSTORE.
+for (const condstore of [true, false])
+  mailChangesContract(async () => {
+    const folders = { Archive: "\\Archive", Trash: "\\Trash" };
+    const harness = await makeProvider({ condstore, folders });
+    const { server } = harness;
+    const elsewhere = {
+      archive: (id: string) => server.file(id, "Archive"),
+      trash: (id: string) => server.file(id, "Trash"),
+      delete: (id: string) => server.remove(id),
+      read: (id: string) => server.markSeen(id),
+    };
+    return { ...harness, elsewhere };
+  });
 
 // Guards: IMAP's undo losing where mail was.
 mailUndoContract(async () => {

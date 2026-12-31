@@ -7,4 +7,4 @@ Once SignPath Foundation accepts the project, Windows releases will be signed un
 - Approvers: the maintainer, who will approve each signing request.
 
 ## Privacy
-Pochimail's [privacy policy](https://pochimail.github.io/privacy/) says what the app contacts and why. Those services have their own: [Google](https://policies.google.com/privacy), [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Hugging Face](https://huggingface.co/privacy).
+Pochimail's [privacy policy](https://getpochimail.com/privacy/) says what the app contacts and why. Those services have their own: [Google](https://policies.google.com/privacy), [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Hugging Face](https://huggingface.co/privacy).

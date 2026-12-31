@@ -21,13 +21,28 @@ const CHANGE_SIZE = 500;
 export const refused = (connection: ImapConnection): Result<never, MailProviderError> =>
   err(connection.usable ? new ProviderFailed("The mail server refused the change") : new Offline());
 
+const UNREADABLE = ["\\Noselect", "\\NonExistent"];
+
 export async function readFolders(connection: ImapConnection) {
   const all = await connection.list();
   const delimiter = all.find((folder) => folder.delimiter)?.delimiter ?? "/";
   const organized = all.filter((folder) => folder.parent.at(-1) === ORGANIZED);
   /** A label is one folder, so the server's separator cannot be part of its name. */
   const folderName = (label: string) => label.replaceAll(delimiter, "-");
+  const under = (use: string) => {
+    const root = all.find((folder) => folder.specialUse === use)?.path;
+    return (path: string) =>
+      root !== undefined && (path === root || path.startsWith(`${root}${delimiter}`));
+  };
+  const [inTrash, inJunk, inDrafts] = [under("\\Trash"), under("\\Junk"), under("\\Drafts")];
+  const readable = all.filter((folder) => !UNREADABLE.some((flag) => folder.flags.has(flag)));
   return {
+    /** Every folder that holds messages, and whether what it holds counts as binned or unsent. */
+    every: readable.map(({ path }) => ({
+      path,
+      binned: inTrash(path) || inJunk(path),
+      draft: inDrafts(path),
+    })),
     archive: all.find((folder) => folder.specialUse === "\\Archive")?.path,
     sent: all.find((folder) => folder.specialUse === "\\Sent")?.path,
     trash: all.find((folder) => folder.specialUse === "\\Trash")?.path,
@@ -40,7 +55,7 @@ export async function readFolders(connection: ImapConnection) {
   };
 }
 
-const ENVELOPE = { uid: true, internalDate: true, size: true, envelope: true };
+export const ENVELOPE = { uid: true, internalDate: true, size: true, envelope: true };
 
 export interface Found {
   readonly path: string;

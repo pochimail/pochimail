@@ -5,8 +5,12 @@ import { type Check, check, registerContract } from "@pochimail/kernel/testing/c
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
+import { ReadMailboxState } from "@pochimail/workflows/use-cases/read-mailbox-state";
+import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import { expect } from "vitest";
-import { ACCOUNT_1, ACCOUNT_2, makeIncomingMessage } from "./fixtures.ts";
+import { createFakeClock } from "./fake-clock.ts";
+import { ACCOUNT_1, ACCOUNT_2, makeAccount, makeIncomingMessage, WS_A } from "./fixtures.ts";
+import { createInMemoryUnitOfWork } from "./in-memory-store.ts";
 
 export interface MailProviderHarness {
   readonly provider: MailProvider;
@@ -113,6 +117,62 @@ const undoChecks: readonly Check<MailUndoHarness>[] = [
 
 export function mailUndoContract(make: () => MailUndoHarness | Promise<MailUndoHarness>): void {
   registerContract("MailProvider undo contract", undoChecks, make);
+}
+
+export interface MailChangesHarness extends MailProviderHarness {
+  /** What the user does in another mail app. */
+  readonly elsewhere: Record<"archive" | "trash" | "delete" | "read", (id: MessageId) => void>;
+}
+
+/** The store after a sync and, where one is due, a new read of where mail is. */
+function follower(provider: MailProvider) {
+  const { uow } = createInMemoryUnitOfWork();
+  const clock = createFakeClock();
+  const request = { workspaceId: WS_A, accountId: ACCOUNT_1 };
+  const sync = new RunIncrementalSync({ uow, provider, clock });
+  const places = new ReadMailboxState({ uow, provider, pause: async () => {} });
+  return {
+    async connect() {
+      unwrap(await uow.run((tx) => tx.repositories.accounts.save(makeAccount())));
+    },
+    async follow() {
+      unwrap(await sync.execute(request, live()));
+      unwrap(await places.execute(request, live()));
+      const stored = unwrap(await uow.reads.messages.query(WS_A, { ...request, limit: 100 }));
+      return new Map(stored.items.map((m) => [m.id, m]));
+    },
+  };
+}
+
+const changeChecks: readonly Check<MailChangesHarness>[] = [
+  check(
+    "mail archived, trashed, deleted or read elsewhere is followed (guards offering mail that is no longer there)",
+    async ({ provider, deliver, elsewhere }) => {
+      await deliver(...[1, 2, 3, 4].map((n) => makeIncomingMessage(n)));
+      const { connect, follow } = follower(provider);
+      await connect();
+      await follow();
+      elsewhere.archive(id(1));
+      elsewhere.trash(id(2));
+      elsewhere.delete(id(3));
+      elsewhere.read(id(4));
+      const after = await follow();
+      expect(after.get(id(1))).toMatchObject({ outOfInbox: true });
+      expect(after.get(id(1))?.trashed ?? false).toBe(false);
+      expect(after.get(id(2))).toMatchObject({ trashed: true });
+      expect(after.get(id(3))).toMatchObject({ trashed: true });
+      expect(after.get(id(4))).toMatchObject({ opened: true, outOfInbox: false });
+      // A second change, once the places have been read, is followed too.
+      elsewhere.trash(id(1));
+      expect((await follow()).get(id(1))).toMatchObject({ trashed: true });
+    },
+  ),
+];
+
+export function mailChangesContract(
+  make: () => MailChangesHarness | Promise<MailChangesHarness>,
+): void {
+  registerContract("MailProvider changes contract", changeChecks, make);
 }
 
 /** Delivers one email to a mailbox of its own for this account, and returns what a first sync reads. */
