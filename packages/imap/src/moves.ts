@@ -110,11 +110,14 @@ export async function move(
 ): Done {
   const { hints, trail, stays } = options;
   const left = new Set(ids);
-  const paths = [...sources, stays, destination];
-  for await (const found of locate(connection, paths, ids, hints)) {
-    const done = sources.includes(found.path)
-      ? await moveFrom(connection, found, destination, left, progress, options)
-      : countThere(found, found.path === destination ? trail : undefined, left, progress);
+  for await (const found of locate(connection, sources, ids, hints)) {
+    const done = await moveFrom(connection, found, destination, left, progress, options);
+    if (!done.ok) return done;
+  }
+  // Only mail that no source holds can count as done.
+  for await (const found of locate(connection, [stays, destination], [...left], hints)) {
+    const there = found.path === destination ? trail : undefined;
+    const done = countThere(found, there, left, progress);
     if (!done.ok) return done;
   }
   return left.size === 0 ? ok(undefined) : gone();

@@ -249,6 +249,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           m.modseq = modseq;
         }
     },
+    /** Another client files an INBOX message elsewhere. */
+    file(id: string, path: string) {
+      modseq += 1;
+      const uids = inbox.messages.filter((m) => m.source.id === id).map((m) => m.uid);
+      if (!transfer(inbox, uids.join(","), folders.get(path), true, uidValidity))
+        throw new Error(`No folder ${path}`);
+    },
     /** What a server does when it rebuilds a mailbox: same mail, new validity and UIDs. */
     renumber(from = 100) {
       uidValidity += 1;

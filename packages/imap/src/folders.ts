@@ -83,8 +83,9 @@ async function scan(
     const range = `${Math.max(1, last - SCAN_SIZE + 1)}:${last}`;
     for (const message of await connection.fetchAll(range, ENVELOPE)) {
       const id = messageIdOf(message) as MessageId;
+      if (!ids.has(id)) continue;
       hints.remember(path, id, message.uid);
-      if (ids.has(id)) messages.set(id, [...(messages.get(id) ?? []), message.uid]);
+      messages.set(id, [...(messages.get(id) ?? []), message.uid]);
     }
   }
   return messages;
