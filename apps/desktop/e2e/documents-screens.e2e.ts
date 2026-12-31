@@ -30,6 +30,12 @@ async function shoot(options: {
     await open(options.path ?? "/documents");
     await expect(page.getByText(options.ready).first()).toBeVisible({ timeout: 30_000 });
     await settledDocuments(page);
+    // The masked block is shorter while a check runs, so wait for it to come to rest.
+    await page
+      .locator(
+        '[data-slot="scan-status-line"]:is([data-status="idle"], [data-status="done"]) button',
+      )
+      .waitFor();
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot(`${options.name}.png`, {
       mask: [page.locator('[data-slot="scan-status-line"]')],
