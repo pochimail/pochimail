@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { createBrowserOpener, isSignInUrl, serveOpenBrowser } from "./open-browser.ts";
+import {
+  createBrowserOpener,
+  isOutlookPage,
+  isSignInUrl,
+  serveOpenBrowser,
+} from "./open-browser.ts";
 
 const connected = () => {
   let serve: (data: unknown) => void = () => undefined;
@@ -28,6 +33,14 @@ it("only provider consent URLs on https are accepted (guards a compromised worke
   expect(isSignInUrl("https://user:pass@accounts.google.com/")).toBe(false);
   expect(isSignInUrl("file:///etc/passwd")).toBe(false);
   expect(isSignInUrl("not a url")).toBe(false);
+});
+
+it("only Outlook on the web is accepted for an email (guards a link from elsewhere being opened)", () => {
+  expect(isOutlookPage("https://outlook.office365.com/owa/?ItemID=a")).toBe(true);
+  expect(isOutlookPage("https://outlook.live.com/owa/?ItemID=a")).toBe(true);
+  expect(isOutlookPage("http://outlook.live.com/owa/")).toBe(false);
+  expect(isOutlookPage("https://outlook.live.com.evil.example/owa/")).toBe(false);
+  expect(isOutlookPage("https://user@outlook.office.com/")).toBe(false);
 });
 
 it("opens an accepted consent URL and reports success (guards a sign-in page that never opens)", async () => {

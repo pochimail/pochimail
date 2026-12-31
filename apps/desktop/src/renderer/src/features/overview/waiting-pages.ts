@@ -3,6 +3,9 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 export type WaitingSender = {
   readonly accountId: string;
   readonly senderKey: string;
+  /** The sender's newest email, and when it came. */
+  readonly messageId: string;
+  readonly lastAt: string;
   readonly domain: string | null;
   readonly emails: number;
   readonly firstAt: string;
@@ -90,7 +93,12 @@ export function mergeSenders(rows: readonly WaitingSender[]): WaitingSender[] {
   for (const row of rows) {
     const key = senderId(row);
     const seen = byKey.get(key);
-    byKey.set(key, seen === undefined ? row : { ...seen, emails: seen.emails + row.emails });
+    if (seen === undefined) {
+      byKey.set(key, row);
+      continue;
+    }
+    const { messageId, lastAt } = row.lastAt > seen.lastAt ? row : seen;
+    byKey.set(key, { ...seen, messageId, lastAt, emails: seen.emails + row.emails });
   }
   return [...byKey.values()];
 }

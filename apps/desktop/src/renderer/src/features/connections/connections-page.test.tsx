@@ -111,6 +111,10 @@ const open = (
         unsubscribed: 0,
         ...(reading ? {} : { generatedAt: "2026-12-04T12:00:00Z" }),
       }),
+      "accounts.openEmail": (input) => {
+        sent.push(input as never);
+        return { opened: true };
+      },
       "review.senderNames": () => ({ status: "ok" as const, names: [] }),
       "connections.list": ({ kind, closed, mark, search, unopened }) => {
         led.push(unopened);
@@ -227,11 +231,13 @@ describe("connections page", () => {
     expect(router.state.location.search).toMatchObject({ find: "nothing" });
   });
 
-  it("opens the email only for Gmail", async () => {
-    open([connection("shop.example", "m")]);
+  it("opens the email in the web mail of its account", async () => {
+    const sent: Sent = [];
+    open([connection("shop.example", "m")], sent);
     const dialog = await openDetail("shop.example");
-    await within(dialog).findByText("Password reset");
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Open in Outlook$/u }));
     expect(within(dialog).queryByRole("button", { name: /Open in Gmail$/u })).toBeNull();
+    await waitFor(() => expect(sent).toMatchObject([{ accountId: "m" }]));
     cleanup();
     open([connection("bank.example", "g")]);
     const gmail = await openDetail("bank.example");

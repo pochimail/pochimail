@@ -29,6 +29,8 @@ export function useWaitingSenders(
         domain: item.domain,
         emails: item.emails,
         firstAt: item.firstAt,
+        lastAt: item.lastAt,
+        messageId: item.messageId,
       })),
     };
   };

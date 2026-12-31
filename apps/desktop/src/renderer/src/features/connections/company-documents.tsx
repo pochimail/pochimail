@@ -69,7 +69,7 @@ export function CompanyDocuments({
             key={`${file.accountId} ${file.id}`}
             title={t(`connections.document.${file.kind}`)}
             line={longMonthLabel(file.receivedAt, locale)}
-            onOpen={openEmail(file.accountId, parseDocumentId(file.id)?.messageId)}
+            email={openEmail(file.accountId, parseDocumentId(file.id)?.messageId)}
             focused={index === added}
           />
         ))}

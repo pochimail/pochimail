@@ -6,7 +6,7 @@ import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import { StorageError } from "@pochimail/kernel/errors";
 import { WorkspaceId } from "@pochimail/kernel/ids";
-import { err, unwrap } from "@pochimail/kernel/result";
+import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
@@ -102,6 +102,7 @@ const setup = async (options: {
       return { jobId: "job_1" };
     },
     outlookAvailable: false,
+    outlookLink: async () => ok("https://outlook.live.com/owa/"),
     imap: {
       preset: () => ({ provider: null }),
       server: async () => ({ provider: null, server: null }),

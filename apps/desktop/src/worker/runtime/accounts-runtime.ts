@@ -226,6 +226,7 @@ export const createAccountsRuntime = (
     },
     imap,
     openBrowser: start.openBrowser,
+    outlookLink: (account, messageId, signal) => graphFor(account).fetchWebLink(messageId, signal),
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined

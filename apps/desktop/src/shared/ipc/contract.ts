@@ -135,6 +135,11 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
+  /** Shows one message in the provider's web mail. Outlook only: it gives each message a link. */
+  "accounts.openEmail": {
+    input: z.object({ accountId, messageId: z.string().min(1).max(200) }),
+    output: z.object({ opened: z.boolean() }),
+  },
   "accounts.openPasswordPage": {
     input: z.object({ provider: z.enum(["icloud", "yahoo"]) }),
     output: z.undefined(),
