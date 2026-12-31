@@ -13,7 +13,7 @@ describe("an approved action while the provider cannot be reached", () => {
   it("waits as queued, announces Offline once and Online once, and applies once after the connection is back", async () => {
     const { adapters, spy, timer } = await makeAdapters();
     const { client, events, close } = await scanned(adapters);
-    const pick = await archiveSuggestion(adapters, await client.call("cleanup.suggestions", {}));
+    const pick = await archiveSuggestion(adapters);
     const apply = () =>
       client.call("cleanup.apply", {
         accountId: ACCOUNT,
@@ -58,10 +58,7 @@ describe("an approved action while the provider cannot be reached", () => {
   it("a queued action survives a restart and applies when the provider answers", async () => {
     const { adapters, spy } = await makeAdapters();
     const first = await scanned(adapters);
-    const pick = await archiveSuggestion(
-      adapters,
-      await first.client.call("cleanup.suggestions", {}),
-    );
+    const pick = await archiveSuggestion(adapters);
     spy.offline = true;
     await first.client.call("cleanup.apply", {
       accountId: ACCOUNT,

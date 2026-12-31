@@ -1,7 +1,6 @@
-import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
+import type { EmailType } from "@pochimail/classification/model/email-type";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
 import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
-import type { TypeSummary } from "@pochimail/cleanup/ports/mailbox-facts";
 import type { ConfidenceTotals } from "@pochimail/cleanup/ports/section-reads";
 import { AccountId, type AccountId as AccountIdType } from "@pochimail/kernel/ids";
 import {
@@ -59,22 +58,6 @@ const offsetOf = (inner: string | undefined): number => {
   return Number.isInteger(n) && n >= 0 ? n : 0;
 };
 
-const totalsByType = (rows: readonly TypeSummary[]) =>
-  EMAIL_TYPES.flatMap((type) => {
-    const ofType = rows.filter((row) => row.category === type);
-    if (ofType.length === 0) return [];
-    const sum = (pick: (row: TypeSummary) => number) =>
-      ofType.reduce((total, row) => total + pick(row), 0);
-    return [
-      {
-        type,
-        senders: sum((r) => r.senders),
-        emails: sum((r) => r.emails),
-        canUnsubscribe: sum((r) => r.canUnsubscribe),
-      },
-    ];
-  });
-
 const accountIdsOf = (raw: readonly string[]): AccountIdType[] =>
   raw.flatMap((id) => {
     const parsed = AccountId(id);
@@ -90,7 +73,6 @@ export function createReviewProcedures(
   | "review.section"
   | "review.senderVolume"
   | "review.senderNames"
-  | "review.summary"
   | "review.indexSenders"
 > {
   const { uow, workspaceId } = deps;
@@ -158,14 +140,6 @@ export function createReviewProcedures(
           actionableBytes: g.actionableSize,
         })),
       };
-    },
-    "review.summary": async ({ accountIds }) => {
-      const rows: TypeSummary[] = [];
-      for (const accountId of accountIdsOf(accountIds))
-        rows.push(
-          ...unwrapOrThrow(await uow.reads.mailboxFacts.typeSummary(workspaceId, accountId)),
-        );
-      return { types: totalsByType(rows) };
     },
     "review.section": async ({ accountIds, type, except = [] }) => {
       const totals = unwrapOrThrow(

@@ -101,7 +101,7 @@ export const scanned = async (adapters: WorkerAdapters) => {
   await session.client.call("scan.start", { accountId: ACCOUNT });
   await session.app.idle();
   await vi.waitFor(async () =>
-    expect((await session.client.call("cleanup.suggestions", {})).length).toBeGreaterThan(0),
+    expect((await pendingSuggestions(adapters)).length).toBeGreaterThan(0),
   );
   return session;
 };
@@ -114,11 +114,20 @@ export const idsOf = async (adapters: WorkerAdapters, id: string) => {
   return found.value.recommendation.messageIds as string[];
 };
 
-export const archiveSuggestion = async (
-  adapters: WorkerAdapters,
-  suggestions: { id: string; kind: string }[],
-) => {
-  const suggestion = suggestions.find((s) => s.kind === "archive");
+export const pendingSuggestions = async (adapters: WorkerAdapters) => {
+  const page = await adapters.uow.reads.suggestions.listPending(adapters.workspaceId, {
+    limit: 200,
+  });
+  if (!page.ok) throw page.error;
+  return page.value.items.map((s) => ({
+    id: s.id as string,
+    accountId: s.accountId as string,
+    kind: s.recommendation.kind,
+  }));
+};
+
+export const archiveSuggestion = async (adapters: WorkerAdapters) => {
+  const suggestion = (await pendingSuggestions(adapters)).find((s) => s.kind === "archive");
   if (suggestion === undefined) throw new Error("the fixture proposes no archive");
   const ids = await idsOf(adapters, suggestion.id);
   let already = 0;
