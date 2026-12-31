@@ -26,10 +26,7 @@ import { decodeCursor, encodeCursor, type GraphPosition, linkSchema } from "./cu
 import { type Folders, mailFolders } from "./folders.ts";
 import { goneIds } from "./listings.ts";
 import { type Identity, toIncoming } from "./mapping.ts";
-
-// Graph can only return all headers or none; only the unsubscribe ones are read.
-const MESSAGE_FIELDS =
-  "id,conversationId,parentFolderId,subject,receivedDateTime,isRead,flag,hasAttachments,from,toRecipients,internetMessageHeaders";
+import { createMessageReader } from "./message-reader.ts";
 
 export interface GraphSyncOptions {
   readonly pageSize?: number;
@@ -96,6 +93,7 @@ const firstPage = (folder: string): string =>
 
 export class GraphSync {
   private readonly pageSize: number;
+  private readonly read: ReturnType<typeof createMessageReader>;
   private readonly onSkipped: ((count: number) => void) | undefined;
   /** Read at the start of each round, and on first need after a restart. */
   private known: Folders | null = null;
@@ -107,13 +105,15 @@ export class GraphSync {
     options: GraphSyncOptions = {},
   ) {
     this.pageSize = options.pageSize ?? 100;
+    this.read = createMessageReader(client);
     this.onSkipped = options.onSkipped;
   }
 
   async execute(cursor: SyncCursor | null, signal: CancelSignal): Step {
     const stored = decodeCursor(cursor);
     if (stored !== null && stored.queue.length > 0) return this.page(stored, false, signal);
-    return this.startRound(stored?.links ?? {}, false, signal);
+    // A position from before sizes were read starts over: what left meanwhile is read again too.
+    return this.startRound(stored?.links ?? {}, cursor !== null && stored === null, signal);
   }
 
   /** One word per search, so each word gets the whole result cap. */
@@ -259,7 +259,7 @@ export class GraphSync {
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
-    const replies = await this.client.perMessage(ids, `?$select=${MESSAGE_FIELDS}`, signal);
+    const replies = await this.read(ids, signal);
     const read: GraphMessage[] = [];
     let skipped = 0;
     for (const reply of replies) {

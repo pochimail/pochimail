@@ -16,6 +16,7 @@ import {
   mailLabelContract,
   mailProviderContract,
   mailScopeContract,
+  mailSizeContract,
   mailUndoContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -67,6 +68,9 @@ mailUndoContract(async () => {
       .join();
   return { ...harness, placeOf };
 });
+
+// Guards: an account whose mail has no size, so it shows no space figure.
+mailSizeContract(makeProvider);
 
 // Guards: the IMAP adapter leaving a folder unread, or reading a binned one.
 mailScopeContract(async () => {

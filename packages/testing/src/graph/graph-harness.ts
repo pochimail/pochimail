@@ -24,6 +24,7 @@ export function createGraphHarness(
     attachmentPageSize?: number;
     refuseDatedSearch?: boolean;
     refuseFlagFilter?: boolean;
+    refuseSizes?: boolean;
     tokens?: OAuthTokenSource;
     onSkipped?: (count: number) => void;
     accountId?: AccountId;
@@ -35,6 +36,7 @@ export function createGraphHarness(
     attachmentPageSize,
     refuseDatedSearch,
     refuseFlagFilter,
+    refuseSizes,
     tokens = fixedTokens(),
     onSkipped,
     accountId = ACCOUNT_1,
@@ -44,6 +46,7 @@ export function createGraphHarness(
     ...(attachmentPageSize === undefined ? {} : { attachmentPageSize }),
     ...(refuseDatedSearch === undefined ? {} : { refuseDatedSearch }),
     ...(refuseFlagFilter === undefined ? {} : { refuseFlagFilter }),
+    ...(refuseSizes === undefined ? {} : { refuseSizes }),
   });
   const clock = createFakeClock();
   const http = createRateLimitedClient({

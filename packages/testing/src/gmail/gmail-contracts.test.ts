@@ -12,6 +12,7 @@ import {
   mailLabelContract,
   mailProviderContract,
   mailScopeContract,
+  mailSizeContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGmailHarness, withOwners } from "./gmail-harness.ts";
@@ -19,6 +20,12 @@ import { createGmailHarness, withOwners } from "./gmail-harness.ts";
 // Guards: the Gmail adapter drifting from the provider and sync contracts every adapter must meet.
 mailProviderContract(() => {
   const { provider, deliver } = createGmailHarness({ pageSize: 2 });
+  return { provider, deliver };
+});
+
+// Guards: an account whose mail has no size, so it shows no space figure.
+mailSizeContract(() => {
+  const { provider, deliver } = createGmailHarness();
   return { provider, deliver };
 });
 

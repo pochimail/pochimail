@@ -54,6 +54,8 @@ export const messageSchema = z.object({
   from: recipientSchema.nullish(),
   toRecipients: z.array(recipientSchema).default([]),
   internetMessageHeaders: z.array(z.object({ name: z.string(), value: z.string() })).default([]),
+  /** Only the size is asked for, so it is the only one there is. */
+  singleValueExtendedProperties: z.array(z.object({ value: z.string() })).optional(),
 });
 export type GraphMessage = z.infer<typeof messageSchema>;
 
