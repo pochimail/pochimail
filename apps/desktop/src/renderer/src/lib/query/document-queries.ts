@@ -1,4 +1,5 @@
-import { queryOptions } from "@tanstack/react-query";
+import type { DocumentKind } from "@pochimail/documents/model/document-kind";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys } from "./keys.ts";
 
@@ -14,4 +15,18 @@ export const otherTypesQuery = (client: RpcClient, accountIds: readonly string[]
     queryKey: queryKeys.documentOtherTypes(accountIds),
     enabled: accountIds.length > 0,
     queryFn: () => client.call("documents.otherTypes", { accountIds: [...accountIds] }),
+  });
+
+export const documentFilesQuery = (
+  client: RpcClient,
+  accountIds: readonly string[],
+  of: { readonly kind?: DocumentKind; readonly domain?: string },
+) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.documentFiles(accountIds, of),
+    enabled: accountIds.length > 0,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      client.call("documents.files", { accountIds: [...accountIds], ...of, offset: pageParam }),
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
   });

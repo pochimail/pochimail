@@ -2,7 +2,7 @@
 
 import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -14,6 +14,7 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 afterEach(() => {
   toast.dismiss();
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 type Connections = OutputOf<"connections.list">["connections"];
@@ -45,7 +46,9 @@ const summary = {
   unopenedNewsletters: 24,
 };
 
-const open = (connections: Connections, sent: Sent = [], reading = false) => {
+type Files = OutputOf<"documents.files">["files"];
+
+const open = (connections: Connections, sent: Sent = [], reading = false, files: Files = []) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -90,6 +93,10 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
         sent.push(input);
         return {};
       },
+      "documents.files": ({ domain }) => ({
+        files: files.filter((file) => file.domain === domain),
+        nextOffset: null,
+      }),
       "connections.history": () => ({
         proofs: connections.slice(0, 1).map(({ proof }) => proof),
         summary,
@@ -158,11 +165,48 @@ describe("connections page", () => {
     open([connection("shop.example", "m")]);
     const dialog = await openDetail("shop.example");
     await within(dialog).findByText("Password reset");
-    expect(within(dialog).queryByRole("button", { name: /email in Gmail$/u })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /Open in Gmail$/u })).toBeNull();
     cleanup();
     open([connection("bank.example", "g")]);
     const gmail = await openDetail("bank.example");
-    expect(await within(gmail).findByRole("button", { name: /email in Gmail$/u })).toBeTruthy();
+    expect(await within(gmail).findByRole("button", { name: /Open in Gmail$/u })).toBeTruthy();
+  });
+
+  // Guards: a document or a company search opened in the wrong account, or offered where Gmail has none of its mail.
+  it("opens a company's documents and all its mail in Gmail", async () => {
+    const openGmailSearch = vi.fn(async () => undefined);
+    const openGmailMessage = vi.fn(async () => undefined);
+    const invoice = (domain: string): Files[number] => ({
+      id: "abc123/1",
+      accountId: "g",
+      domain,
+      kind: "invoice",
+      receivedAt: "2026-09-04T09:00:00.000Z",
+      saved: false,
+      path: null,
+    });
+    open([connection("bank.example", "g")], [], false, [invoice("bank.example")]);
+    const dialog = await openDetail("bank.example");
+    // Stubbed once the app is up: it reads other parts of the bridge as it starts.
+    vi.stubGlobal("pochimail", { openGmailSearch, openGmailMessage });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: /^Invoice\s*September 2026/u }),
+    );
+    expect(openGmailMessage).toHaveBeenCalledWith({
+      account: "a@example.test",
+      messageId: "abc123",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "See all in Gmail" }));
+    expect(openGmailSearch).toHaveBeenCalledWith({
+      account: "a@example.test",
+      domain: "bank.example",
+    });
+    cleanup();
+    vi.unstubAllGlobals();
+    open([connection("shop.example", "m")]);
+    const other = await openDetail("shop.example");
+    await within(other).findByText("Password reset");
+    expect(within(other).queryByRole("button", { name: "See all in Gmail" })).toBeNull();
   });
 
   // Guards: a mark or "Not mine" without a way back, or a tab that is not kept in the address.
@@ -203,8 +247,14 @@ describe("connections page", () => {
         within(done)
           .getAllByRole("listitem")
           .map((item) => item.textContent)
-          .slice(0, 4),
-      ).toEqual(["Emails52", "Opened0", "Last emailFebruary 2026", "Newsletters never opened24"]),
+          .slice(0, 5),
+      ).toEqual([
+        "Emails52",
+        "Opened0",
+        "Last emailFebruary 2026",
+        "Newsletters never opened24",
+        "StatusSet status",
+      ]),
     );
     expect(within(done).queryByText("Documents")).toBeNull();
     cleanup();

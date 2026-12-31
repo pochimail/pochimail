@@ -186,6 +186,10 @@ describe("documents over the real worker", () => {
     expect(listed.files.map((file) => file.path).sort()).toEqual(
       [IMAGE_PATH, PDF_PATH].map((path) => join(target, path)),
     );
+    const from = async (domain: string) =>
+      (await h.client.call("documents.files", { accountIds: [accountId], domain })).files.length;
+    expect(await from(listed.files[0]?.domain ?? "")).toBe(2);
+    expect(await from("elsewhere.example")).toBe(0);
     expect(h.scopes.at(-1)).toEqual({
       type: "os-scope",
       folders: [target],

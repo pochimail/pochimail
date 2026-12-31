@@ -372,10 +372,12 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .cx .more{margin-top:14px}
 .sheet.cx h2{font:450 28px/1.15 var(--font-display)}
 .sheet.cx{width:460px;overflow:visible}
-.cx .history{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--border)}
-.cx .history li{display:grid;grid-template-columns:128px minmax(0,1fr) 30px;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--border);font-size:14px}
-.cx .history time{color:var(--muted-foreground)}
-.cx .menu{margin-top:6px;width:220px;border:1px solid var(--border);border-radius:12px;background:var(--popover);box-shadow:var(--float-shadow);padding:6px}
+.sheet.cx h3{margin:18px 0 4px;font-size:16px;font-weight:600}
+.cx .links{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
+.cx .links li{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid var(--border);font-size:14px}
+.cx .links .two{display:flex;flex-direction:column}
+.cx .foot{margin-top:20px}
+.cx .menu{position:static;margin:6px 0 0 auto;width:220px;border:1px solid var(--border);border-radius:12px;background:var(--popover);box-shadow:var(--float-shadow);padding:6px}
 .cx .menu div{display:flex;align-items:center;height:32px;padding:0 8px;border-radius:8px;font-size:14px}.cx .menu div.on{background:var(--accent)}
 .win.narrow .cx .cos li{grid-template-columns:minmax(0,1fr) auto 16px}
 .win.narrow .cx .cos .plan{grid-area:2/1}

@@ -49,6 +49,7 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
         accountIds: accountIdsOf(input.accountIds),
         offset: input.offset ?? 0,
         ...(input.kind === undefined ? {} : { kind: input.kind }),
+        ...(input.domain === undefined ? {} : { domain: input.domain }),
       });
       if (!page.ok) throw page.error;
       return {

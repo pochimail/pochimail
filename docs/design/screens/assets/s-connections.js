@@ -38,14 +38,16 @@
   <span class="btn ghost more">Show 2 closed accounts</span>`, true);
   const subscriptions = () => page("3 subscriptions in your email.", "subscriptions",
   `${shelf("No email this year", [["Parkside Gym", "Plan started", "February 2024"]])}${shelf("Still writing to you", [["Harbor Energy", "Plan started", "January 2024"], ["Reelbox", "Plan started", "January 2025"]])}`);
-  const past = (when, what) => `<li><time>${when}</time><span>${what}</span><span class="btn sm ghost icon" title="Open in Gmail">${ICON.ext}</span></li>`;
+  const link = ([title, when]) => `<li><div class="two"><b role="button" tabindex="0">${title}</b><span class="cap">${when}</span></div>${ICON.ext}</li>`;
+  const links = (title, rows, count = "") => `<h3>${title} <span class="cap">${count}</span></h3><ul class="links">${rows.map(link).join("")}</ul>`;
   const fact = (k, v) => `<div class="ledger"><span class="lbl" style="margin:0">${k}</span><span style="flex:1;margin:0 8px;border-bottom:1px dotted var(--border)"></span><span>${v}</span></div>`;
   const detail = () => `${accounts()}<div class="scrim"></div><aside class="sheet cx">
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Mapfold</h2><p class="cap">mapfold.example</p></div><span class="btn icon ghost" aria-label="Close">${ICON.x}</span></div>
-  <div style="margin-bottom:12px">${fact("Emails", 4)}${fact("Opened", 1)}${fact("Last email", "October 2019")}</div>
-  <ol class="history">${past("October 2019", "Password reset")}${past("August 2017", "Account created")}</ol>
-  <div style="margin-top:20px"><span class="btn sm" aria-expanded="true">Close ${ICON.down}</span><div class="menu" role="menu"><div role="menuitemradio">Keep</div><div role="menuitemradio">Change address</div><div class="on" role="menuitemradio" aria-checked="true">Close<span style="margin-left:auto;display:flex">${ICON.check}</span></div><div role="menuitemradio">No status</div></div></div>
-  <p class="cap" style="margin-top:10px">This only notes your plan. Nothing is sent or closed.</p></aside>`;
+  <div>${fact("Emails", 4)}${fact("Opened", 1)}${fact("Last email", "October 2019")}${fact("Status", `<span class="btn sm" aria-expanded="true">Close ${ICON.down}</span>`)}</div>
+  <div class="menu" role="menu"><div role="menuitemradio">Keep</div><div role="menuitemradio">Change address</div><div class="on" role="menuitemradio" aria-checked="true">Close<span style="margin-left:auto;display:flex">${ICON.check}</span></div><div role="menuitemradio">No status</div></div>
+  ${links("Documents", [["Invoice", "September 2019"], ["Contract", "August 2017"]], 2)}
+  ${links("Account emails", [["Password reset", "October 2019"], ["Account created", "August 2017"]])}
+  <div class="row foot"><span class="btn">See all in Gmail ${ICON.ext}</span><span class="btn ghost" style="margin-left:auto">Not mine</span></div></aside>`;
   const empty = () => `${banner({ pose: "reading", state: "thinking", say: "I’m still reading your email." })}<div class="pad">${emptyP({ page: true, obj: "key", u: "linked", title: "No connections yet", body: "Accounts, subscriptions and orders appear as I find them." })}</div>`;
   const connections = (content, o) => () => shell("connections", content(), o);
   screen("connections", "Accounts", "populated", connections(accounts));

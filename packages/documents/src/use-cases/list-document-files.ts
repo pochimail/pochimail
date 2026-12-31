@@ -13,6 +13,7 @@ export interface DocumentFile {
   readonly id: string;
   readonly accountId: AccountId;
   readonly domain: string | null;
+  readonly kind: DocumentKind;
   readonly receivedAt: string;
   readonly saved: boolean;
 }
@@ -25,6 +26,8 @@ interface DocumentFilePage {
 interface FileQuery {
   readonly accountIds: readonly AccountId[];
   readonly kind?: DocumentKind;
+  /** Only files from this company. */
+  readonly domain?: string;
   readonly offset: number;
 }
 
@@ -37,6 +40,7 @@ export class ListDocumentFiles {
       {
         accountIds: query.accountIds,
         ...(query.kind === undefined ? {} : { documentKinds: [query.kind] }),
+        ...(query.domain === undefined ? {} : { domain: query.domain }),
       },
       { offset: query.offset, limit: FILE_PAGE_SIZE },
     );
@@ -52,6 +56,7 @@ const rowOf = (file: CatalogFile): DocumentFile => ({
   id: documentId(file.messageId, file.partId),
   accountId: file.accountId,
   domain: file.domain,
+  kind: file.documentKind,
   receivedAt: file.receivedAt,
   saved: file.saved,
 });

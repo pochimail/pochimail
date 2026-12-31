@@ -19,6 +19,7 @@ export const documentsQueries = {
     input: z.object({
       accountIds: z.array(accountId).max(100),
       kind: kind.optional(),
+      domain: z.string().max(255).optional(),
       offset: z.number().int().nonnegative().optional(),
     }),
     output: z.object({
@@ -28,6 +29,7 @@ export const documentsQueries = {
             id: z.string().min(1).max(400),
             accountId,
             domain: z.string().max(255).nullable(),
+            kind,
             receivedAt: z.string().max(40),
             saved: z.boolean(),
             path: z.string().max(4096).nullable(),
