@@ -1,5 +1,4 @@
 import type { Account } from "@pochimail/accounts/model/account";
-import type { AccountsUnitOfWork } from "@pochimail/accounts/ports/unit-of-work";
 import type { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
@@ -11,8 +10,7 @@ import {
   ProviderFailed,
   StorageError,
 } from "@pochimail/kernel/errors";
-import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
-import type { Logger } from "@pochimail/logger/logger";
+import { AccountId } from "@pochimail/kernel/ids";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import { causeName } from "#shared/cause-name.ts";
