@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import {
   createBrowserOpener,
-  isOutlookPage,
   isSignInUrl,
+  isWebMailPage,
   serveOpenBrowser,
 } from "./open-browser.ts";
 
@@ -36,11 +36,11 @@ it("only provider consent URLs on https are accepted (guards a compromised worke
 });
 
 it("only Outlook on the web is accepted for an email (guards a link from elsewhere being opened)", () => {
-  expect(isOutlookPage("https://outlook.office365.com/owa/?ItemID=a")).toBe(true);
-  expect(isOutlookPage("https://outlook.live.com/owa/?ItemID=a")).toBe(true);
-  expect(isOutlookPage("http://outlook.live.com/owa/")).toBe(false);
-  expect(isOutlookPage("https://outlook.live.com.evil.example/owa/")).toBe(false);
-  expect(isOutlookPage("https://user@outlook.office.com/")).toBe(false);
+  expect(isWebMailPage("https://outlook.office365.com/owa/?ItemID=a")).toBe(true);
+  expect(isWebMailPage("https://outlook.live.com/owa/?ItemID=a")).toBe(true);
+  expect(isWebMailPage("http://outlook.live.com/owa/")).toBe(false);
+  expect(isWebMailPage("https://outlook.live.com.evil.example/owa/")).toBe(false);
+  expect(isWebMailPage("https://user@outlook.office.com/")).toBe(false);
 });
 
 it("opens an accepted consent URL and reports success (guards a sign-in page that never opens)", async () => {

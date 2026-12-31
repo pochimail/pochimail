@@ -2,13 +2,13 @@ import { defineEvent } from "@pochimail/kernel/event-schema";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { accountIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
-import { providerKindSchema } from "./model/account.ts";
+import { providerIdSchema } from "./model/account.ts";
 
 const ACCOUNT_STATES = ["connected", "syncing", "needs_reauth", "paused", "disconnected"] as const;
 
 const accountConnectedEvent = defineEvent(
   "AccountConnected",
-  z.object({ accountId: accountIdSchema, provider: providerKindSchema }),
+  z.object({ accountId: accountIdSchema, provider: providerIdSchema }),
 );
 const accountStateChangedEvent = defineEvent(
   "AccountStateChanged",

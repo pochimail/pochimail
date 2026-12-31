@@ -16,7 +16,6 @@
     "./free-mail": "./src/free-mail.ts",
     "./id-generator": "./src/id-generator.ts",
     "./ids": "./src/ids.ts",
-    "./provider-kind": "./src/provider-kind.ts",
     "./result": "./src/result.ts",
     "./schemas": "./src/schemas.ts",
     "./testing/contract": "./src/testing/contract.ts",

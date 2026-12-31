@@ -8,12 +8,12 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
 import type { Fetch } from "@pochimail/net/egress/http-client";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createFakeGmailServer, type FakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import type { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { vi } from "vitest";
+import { gmail, graph } from "#providers/registry.ts";
 import { createRpcClient, type RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -213,27 +213,29 @@ export const startRuntimeHarness = async (
       classifier: options.classifier ?? createFakeClassifier(),
       postOsScope: (message) => void scopes.push(message),
       network: {
-        oauthConfig: {
-          ...oauthProviderConfig("google"),
-          authorizeUrl: oauth.authorizeUrl,
-          tokenUrl: oauth.tokenUrl,
-          revokeUrl: oauth.revokeUrl,
-        },
-        oauthFetch,
-        gmailFetch,
-        ...(options.imapCa === undefined ? {} : { imapCa: options.imapCa }),
-        ...(options.outlook === undefined
-          ? {}
-          : {
-              graph: {
-                oauthConfig: {
-                  ...oauthProviderConfig("microsoft"),
+        oauthConfigs: {
+          [gmail.id]: {
+            ...gmail.oauth,
+            authorizeUrl: oauth.authorizeUrl,
+            tokenUrl: oauth.tokenUrl,
+            revokeUrl: oauth.revokeUrl,
+          },
+          ...(options.outlook === undefined
+            ? {}
+            : {
+                [graph.id]: {
+                  ...graph.oauth,
                   authorizeUrl: oauth.authorizeUrl,
                   tokenUrl: oauth.tokenUrl,
                 },
-                fetch: outlookFetch,
-              },
-            }),
+              }),
+        },
+        oauthFetch,
+        fetch: (url, init) =>
+          options.outlook !== undefined && graph.hosts.some((host) => host === new URL(url).host)
+            ? outlookFetch(url, init)
+            : gmailFetch(url, init),
+        ...(options.imapCa === undefined ? {} : { imapCa: options.imapCa }),
       },
     },
   );

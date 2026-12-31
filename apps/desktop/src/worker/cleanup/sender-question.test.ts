@@ -1,11 +1,12 @@
 // Guards: a POST or an archive without a press, a second POST, or a failed unsubscribe that is not said or not archived.
+
 import type { Command } from "@pochimail/actions/model/action";
 import { makeDerived } from "@pochimail/classification/testing/samples";
 import { createGmailProvider } from "@pochimail/gmail/provider";
 import { Offline } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { createHttpClient } from "@pochimail/net/egress/http-client";
 import {
   createOneClickUnsubscribe,
@@ -14,6 +15,7 @@ import {
 import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import { makeIncomingMessage } from "@pochimail/testing/fixtures";
 import { afterEach, describe, expect, it } from "vitest";
+import { MAIL_HOSTS } from "#providers/registry.ts";
 import { makeAdapters, open } from "#worker/test-support/cleanup-ipc-harness.ts";
 
 const SENDER = "weekly@news.test";
@@ -45,7 +47,7 @@ const world = async (oneClick = true) => {
   const gmail = createGmailProvider({
     workspaceId,
     accountId,
-    http: createHttpClient({ allowlist: egressPolicy.create(), fetch: server.fetch }),
+    http: createHttpClient({ allowlist: createHostAllowlist(MAIL_HOSTS), fetch: server.fetch }),
     tokens: {
       token: async () => ok(TOKEN),
       refresh: async () => ok(TOKEN),

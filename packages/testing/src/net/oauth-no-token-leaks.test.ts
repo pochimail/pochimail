@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { createLogger } from "@pochimail/logger/logger";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { WS_A } from "@pochimail/testing/fixtures";
@@ -11,6 +10,7 @@ import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { expect, it } from "vitest";
 import { createFakeClock } from "../fake-clock.ts";
+import { SAMPLE_OAUTH } from "./provider-samples.ts";
 
 const OAUTH_DIR = join(import.meta.dirname, "../../../net/src/oauth");
 const CLIENT_ID = "test-client-id";
@@ -43,10 +43,9 @@ it("tokens stay out of rows, the secret store keeps only the refresh token, and 
     });
     const grant = await signIn.execute(
       {
-        provider: "google",
         tier: "read",
         config: {
-          ...oauthProviderConfig("google"),
+          ...SAMPLE_OAUTH.google,
           authorizeUrl: server.authorizeUrl,
           tokenUrl: server.tokenUrl,
         },

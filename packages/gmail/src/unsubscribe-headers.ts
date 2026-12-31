@@ -3,8 +3,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import type { OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
-import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
-import { displaySchema } from "./api.ts";
+import { displaySchema, GMAIL_QUOTA_UNITS } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 
 const NAMES = ["List-Unsubscribe", "List-Unsubscribe-Post"];

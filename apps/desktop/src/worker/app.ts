@@ -21,6 +21,7 @@ import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import { declarationOf } from "#providers/registry.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
@@ -141,6 +142,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   const listAccounts = new ListAccounts({ uow });
   const base = createHandlers({
     serviceOf,
+    providerOf: declarationOf,
     workspaceId,
     listAccounts,
     getOverview: new GetOverview({ uow, clock }),

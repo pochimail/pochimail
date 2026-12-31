@@ -1,17 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "apps/desktop/src/shared/mail-services.ts",
-    "to": "packages/imap/src/presets.ts",
-    "unresolvedTo": "@pochimail/imap/presets",
-    "dependencyTypes": ["undetermined", "import", "type-only"],
-    "rule": {
-      "severity": "error",
-      "name": "mail-adapters-behind-registration"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/desktop/src/worker/accounts/imap-account.ts",
     "to": "packages/imap/src/presets.ts",
     "unresolvedTo": "@pochimail/imap/presets",

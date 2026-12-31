@@ -7,12 +7,12 @@ import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { z } from "zod";
+import { MAIL_SERVICES } from "#providers/registry.ts";
 import { type ImapChoice, ImapForm, type ImapServer } from "#renderer/lib/imap-form.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { imapPresetQuery, providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 type NamedProvider = Exclude<ImapChoice, "other">;
 

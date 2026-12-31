@@ -8,6 +8,7 @@
     "#electron-vite-config": "./electron.vite.config.ts",
     "#main/*": "./src/main/*",
     "#model-host/*": "./src/model-host/*",
+    "#providers/*": "./src/providers/*",
     "#renderer/*": "./src/renderer/src/*",
     "#shared/*": "./src/shared/*",
     "#test-support/*": "./src/test-support/*",

@@ -12,8 +12,8 @@ import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { z } from "zod";
+import { MAIL_SERVICES } from "#providers/registry.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
-import { MAIL_SERVICES } from "#shared/mail-services.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
 export const serviceOf = ({ provider, address }: Account): string | undefined => {
@@ -125,11 +125,11 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       login,
       signal,
     );
-  /** Apple documents both forms of an iCloud user name, and some clients only get in with the short one. */
   const signInNames = async (login: ImapLogin, signal: CancelSignal) => {
     const full = await check(login, signal);
     const refused = !full.ok && refusalOf(full.error) === "wrong-password";
-    if (!refused || resolvePreset(login.address)?.provider !== "icloud")
+    const service = resolvePreset(login.address)?.provider;
+    if (!refused || service === undefined || MAIL_SERVICES[service]?.shortUserName !== true)
       return { signedIn: full, user: undefined };
     const user = login.address.slice(0, login.address.lastIndexOf("@"));
     return { signedIn: await check({ ...login, user }, signal), user };

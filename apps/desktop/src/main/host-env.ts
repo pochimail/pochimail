@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { OAUTH_CONFIGS } from "#providers/registry.ts";
 import { type DemoScale, demoSwitches } from "#shared/demo.ts";
 import { e2eSeamEnv } from "#shared/e2e-seam.ts";
 
@@ -28,14 +29,23 @@ const pick = (
     }),
   );
 
-/** A developer's own Google id drops the baked Google pair: an id never goes with another's secret. */
+const CLIENT_NAMES = OAUTH_CONFIGS.flatMap(({ clientIdEnv, clientSecretEnv }) =>
+  clientSecretEnv === undefined ? [clientIdEnv] : [clientIdEnv, clientSecretEnv],
+);
+
+/** A developer's own id drops the baked pair: an id never goes with another's secret. */
 const bakedClients = (
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string> => {
   if (typeof __POCHIMAIL_OAUTH_CLIENTS__ === "undefined") return {};
-  const { POCHIMAIL_GOOGLE_CLIENT_ID, POCHIMAIL_GOOGLE_CLIENT_SECRET, ...others } =
-    __POCHIMAIL_OAUTH_CLIENTS__;
-  return env.POCHIMAIL_GOOGLE_CLIENT_ID === undefined ? __POCHIMAIL_OAUTH_CLIENTS__ : others;
+  const replaced = new Set(
+    OAUTH_CONFIGS.filter(({ clientIdEnv }) => env[clientIdEnv] !== undefined).flatMap(
+      ({ clientIdEnv, clientSecretEnv = clientIdEnv }) => [clientIdEnv, clientSecretEnv],
+    ),
+  );
+  return Object.fromEntries(
+    Object.entries(__POCHIMAIL_OAUTH_CLIENTS__).filter(([name]) => !replaced.has(name)),
+  );
 };
 
 export const hostEnvironments = (
@@ -59,11 +69,7 @@ export const hostEnvironments = (
     workerEnv: () => ({
       ...demoEnv,
       ...bakedClients(env),
-      ...pick(env, [
-        "POCHIMAIL_GOOGLE_CLIENT_ID",
-        "POCHIMAIL_GOOGLE_CLIENT_SECRET",
-        "POCHIMAIL_MICROSOFT_CLIENT_ID",
-      ]),
+      ...pick(env, CLIENT_NAMES),
     }),
   };
 };

@@ -6,7 +6,6 @@ import type {
   ProviderError,
   StorageError,
 } from "@pochimail/kernel/errors";
-import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 
 export interface AccessToken {
   readonly token: string;
@@ -23,7 +22,7 @@ export interface OAuthTokenSource {
 
 export interface TokenRevoker {
   revoke(
-    provider: ProviderKind,
+    provider: string,
     token: string,
     signal: CancelSignal,
   ): AsyncResult<void, ProviderError | StorageError | Cancelled>;

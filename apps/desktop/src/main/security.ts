@@ -1,10 +1,11 @@
 import { pathToFileURL } from "node:url";
-import { egressPolicy, matchesAllowlistEntry } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist, matchesAllowlistEntry } from "@pochimail/net/egress/allowlist";
 import type { Session, WebContents, WebPreferences } from "electron";
+import { MAIL_HOSTS } from "#providers/registry.ts";
 
 export const allowedHosts: readonly string[] = [];
 
-export const sessionEgress = egressPolicy.create();
+export const sessionEgress = createHostAllowlist(MAIL_HOSTS);
 
 export const webPreferences = {
   contextIsolation: true,

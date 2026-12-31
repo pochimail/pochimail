@@ -1,10 +1,13 @@
 import { expect, it, vi } from "vitest";
-import { egressPolicy } from "../egress/allowlist.ts";
+import { createHostAllowlist } from "../egress/allowlist.ts";
 import { createHttpClient, type Fetch } from "../egress/http-client.ts";
 import { createOAuthFetch } from "./http.ts";
 
 const clientWith = (fetchImpl: Fetch) =>
-  createHttpClient({ allowlist: egressPolicy.create(), fetch: fetchImpl });
+  createHttpClient({
+    allowlist: createHostAllowlist(["login.microsoftonline.com", "oauth2.googleapis.com"]),
+    fetch: fetchImpl,
+  });
 
 const respond =
   (body: string): Fetch =>

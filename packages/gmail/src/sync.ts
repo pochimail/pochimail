@@ -5,10 +5,10 @@ import { err, ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
-import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import {
   attachmentMessageSchema,
   EXTRA_QUOTA_UNITS,
+  GMAIL_QUOTA_UNITS,
   type GmailAttachmentPart,
   type GmailMetadata,
   historySchema,
