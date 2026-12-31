@@ -34,7 +34,7 @@ function parseOrigins(label: string | undefined): Map<string, string> {
 }
 
 /** How a move names and remembers where each message came from. */
-export interface Trail {
+interface Trail {
   readonly originOf: (path: string) => string;
   readonly memory: Map<MessageId, string>;
   /** Fails on mail found at the destination that it does not remember, instead of leaving it. */
