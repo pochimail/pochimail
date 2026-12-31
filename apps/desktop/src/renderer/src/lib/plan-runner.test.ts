@@ -1,8 +1,7 @@
 // Guards: a plan that moves mail it should not, keeps asking after it must stop, or miscounts what it did.
 import { describe, expect, it, vi } from "vitest";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { planRunner } from "./plan-runner.ts";
-import type { SectionRow } from "./section-plan.ts";
+import { planRunner, type SectionRow } from "./plan-runner.ts";
 
 interface Script {
   readonly answers?: readonly object[];

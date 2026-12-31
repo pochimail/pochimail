@@ -5,11 +5,11 @@ import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { holdsMoves } from "#renderer/lib/moves.ts";
 import { YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { PanelHead } from "#renderer/lib/panel-head.tsx";
+import type { PlanOutcome } from "#renderer/lib/plan-runner.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { PlanBar, PlanFailed } from "./plan-bar.tsx";
-import type { PlanOutcome } from "./plan-runner.ts";
 import { SectionGroups } from "./section-groups.tsx";
 import { nothingState, SectionNothing } from "./section-nothing.tsx";
 import {

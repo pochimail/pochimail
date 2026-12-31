@@ -4,9 +4,9 @@ import { PickButton } from "@pochimail/ui/components/pick-button";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useEffect, useRef } from "react";
+import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
-import { ProtectedConfirm } from "./protected-confirm.tsx";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
