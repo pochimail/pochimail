@@ -55,7 +55,7 @@ const failed = (reason: ConnectFailure): ConnectOutcome => ({ status: "failed", 
 const refusalOf = (error: Error): ConnectFailure =>
   error instanceof AuthExpired ? "wrong-password" : "unreachable";
 
-interface ImapAccountsDeps {
+export interface ImapAccountsDeps {
   readonly workspaceId: WorkspaceId;
   readonly connectAccount: ConnectAccount;
   readonly secrets: SecretStore;
@@ -64,7 +64,7 @@ interface ImapAccountsDeps {
   readonly settings: Pick<ManageSettings, "get">;
   readonly onSkipped: (count: number) => void;
   /** Trusts a test server's certificate; `net` accepts it for 127.0.0.1 only. */
-  readonly ca: string | undefined;
+  readonly imapCa?: string | undefined;
 }
 
 interface ImapLogin extends ImapSecret {
@@ -89,7 +89,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
         endpoint: {
           host,
           port,
-          ...(deps.ca !== undefined && host === "127.0.0.1" ? { ca: deps.ca } : {}),
+          ...(deps.imapCa !== undefined && host === "127.0.0.1" ? { ca: deps.imapCa } : {}),
         },
         user,
         auth: { kind: "password", secrets: holding(password), key: "" },
@@ -167,7 +167,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       const provider = providerAt(host);
       return { provider, server: provider === null ? { host, port } : null };
     },
-    providerFor: (account: Account): ImapProvider => ({
+    of: (account: Account): ImapProvider => ({
       sync: async (cursor, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.sync(cursor, signal) : opened;

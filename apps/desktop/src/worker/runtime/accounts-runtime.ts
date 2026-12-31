@@ -1,7 +1,5 @@
 import { lookup } from "node:dns/promises";
-import type { Account } from "@pochimail/accounts/model/account";
-import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
-import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
+import { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import { DamagedDatabase, openStorage } from "@pochimail/db/open-storage";
@@ -12,8 +10,6 @@ import { createSqliteJobQueue } from "@pochimail/db/sqlite-job-queue";
 import { createSqliteLearnedRules } from "@pochimail/db/sqlite-learned-rules";
 import { createSqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
-import { createGmailProvider } from "@pochimail/gmail/provider";
-import { createGraphProvider } from "@pochimail/graph/provider";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
@@ -22,16 +18,15 @@ import { createOneClickUnsubscribe } from "@pochimail/net/egress/one-click-unsub
 import { clientIdFrom } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
-import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
-import { declarationOf, gmail, graph } from "#providers/registry.ts";
+import { createMailAdapters } from "#providers/adapters.ts";
+import { graph } from "#providers/registry.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
 import { createAccountProcedures } from "#worker/accounts/account-procedures.ts";
-import { createImapAccounts } from "#worker/accounts/imap-account.ts";
 import { createWorkerApp, type WorkerApp } from "#worker/app.ts";
 import { ManageSettings } from "#worker/common/manage-settings.ts";
 import { createNodeFolderWriter } from "#worker/documents/node-folder-writer.ts";
@@ -39,8 +34,6 @@ import type { ModelsControl } from "#worker/models/model-host-client.ts";
 import { createSqliteSettingsStore } from "#worker/settings/sqlite-settings-store.ts";
 import type { WorkerStart } from "#worker/start.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
-import { fetchOutlookAddress } from "./outlook-address.ts";
-import { perAccount } from "./per-account.ts";
 import { createProviderNetwork, type ProviderNetworkOverrides } from "./provider-network.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
 import { onlyRegistered } from "./registered-accounts.ts";
@@ -91,34 +84,9 @@ export const createAccountsRuntime = (
     options.network,
     clock,
   );
-  const tokenSources = perAccount((account): OAuthTokenSource => {
-    const config = oauthConfigOf(account.provider);
-    const clientId = clientIdFrom(config, options.env);
-    if (!clientId.ok) throw clientId.error;
-    return createAccessTokenSource({
-      config,
-      clientId: clientId.value,
-      env: options.env,
-      secretKey: accountSecretKey(account),
-      secrets: start.secrets,
-      fetch: oauthFetch,
-      grantedScopes: account.grantedScopes,
-    });
-  });
-
   const oneClick = createOneClickUnsubscribe({
     resolve: async (host) => (await lookup(host, { all: true })).map((entry) => entry.address),
     logger: options.logger,
-  });
-  const onSkipped = (count: number) =>
-    options.logger.warn("sync skipped unreadable messages", { count });
-  const oauthAdapterDeps = (account: Account) => ({
-    workspaceId: account.workspaceId,
-    accountId: account.id,
-    http: httpOf(account.provider),
-    tokens: tokenSources.of(account),
-    unsubscribe: oneClick,
-    sync: { onSkipped },
   });
   const connectAccount = new ConnectAccount({
     uow,
@@ -128,21 +96,20 @@ export const createAccountsRuntime = (
   });
   const settingsStore = createSqliteSettingsStore(storage.value);
   const storedSettings = new ManageSettings({ store: settingsStore });
-  const imap = createImapAccounts({
+  const adapters = createMailAdapters({
+    env: options.env,
+    secrets: start.secrets,
+    fetch: oauthFetch,
+    configOf: oauthConfigOf,
+    httpOf,
+    unsubscribe: oneClick,
+    onSkipped: (count) => options.logger.warn("sync skipped unreadable messages", { count }),
     settings: storedSettings,
     workspaceId: LOCAL_WORKSPACE,
     connectAccount,
-    secrets: start.secrets,
-    unsubscribe: oneClick,
-    ca: options.network?.imapCa,
-    onSkipped,
+    imapCa: options.network?.imapCa,
   });
-  const gmailFor = (account: Account) => createGmailProvider(oauthAdapterDeps(account));
-  // Kept per account: it remembers where the mail it moved came from.
-  const graphs = perAccount((account) => createGraphProvider(oauthAdapterDeps(account)));
-  const adapters = { gmail: gmailFor, graph: graphs.of, imap: imap.providerFor };
-  const providerFor = (account: Account) =>
-    adapters[declarationOf(account.provider).id as keyof typeof adapters](account);
+  const providerFor = adapters.of;
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
 
@@ -191,14 +158,10 @@ export const createAccountsRuntime = (
   const accounts = createAccountProcedures({
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
     outlookAvailable: clientIdFrom(oauthConfigOf(graph.id), options.env).ok,
-    forgetTokens: (accountId) => {
-      tokenSources.forget(accountId);
-      graphs.forget(accountId);
-      imap.forget(accountId);
-    },
-    imap,
+    forgetTokens: adapters.forget,
+    imap: adapters.imap,
     openBrowser: start.openBrowser,
-    outlookLink: (account, messageId, signal) => graphs.of(account).fetchWebLink(messageId, signal),
+    outlookLink: adapters.webLink,
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined
@@ -213,8 +176,9 @@ export const createAccountsRuntime = (
     signIn: async (provider, signal) => {
       const config = oauthConfigOf(provider);
       const grant = await signIn.execute({ tier: "modify", config }, signal);
-      if (!grant.ok || provider === gmail.id) return grant;
-      const address = await fetchOutlookAddress(httpOf(graph.id), grant.value, signal);
+      const addressOf = adapters.addressOf(provider);
+      if (!grant.ok || addressOf === undefined) return grant;
+      const address = await addressOf(grant.value, signal);
       return address.ok ? ok({ ...grant.value, address: address.value }) : address;
     },
     startScan: async (accountId) => {

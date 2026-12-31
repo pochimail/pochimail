@@ -3,8 +3,8 @@
 import { WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { expect, it } from "vitest";
+import { serviceOf } from "#providers/imap/adapter.ts";
 import { declarationOf } from "#providers/registry.ts";
-import { serviceOf } from "./accounts/imap-account.ts";
 import { createHandlers } from "./handlers.ts";
 
 type Deps = Parameters<typeof createHandlers>[0];

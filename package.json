@@ -15,7 +15,7 @@
   },
   "scripts": {
     "check": "turbo run typecheck lint && pnpm coverage && pnpm knip && pnpm lint:root && pnpm manypkg && pnpm arch && pnpm quality",
-    "arch": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json apps packages",
+    "arch": "depcruise --config .dependency-cruiser.cjs apps packages",
     "quality": "node packages/ci/src/check-quality.ts && node packages/ci/src/check-migrations.ts",
     "gates": "node packages/ci/src/assert-gates.ts",
     "typecheck": "turbo run typecheck",

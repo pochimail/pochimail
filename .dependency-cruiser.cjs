@@ -150,6 +150,16 @@ module.exports = {
       to: { path: "^packages/(gmail|graph|imap)/" },
     },
     {
+      name: "provider-adapters-only-in-worker",
+      severity: "error",
+      comment:
+        "A registration's declaration is data every process may read; its adapter wiring runs in the worker only.",
+      from: { path: "^apps/desktop/(packaging/|src/(main|preload|renderer|shared)/)" },
+      to: {
+        path: "^apps/desktop/src/providers/(adapters|oauth-wiring|per-account|[^/]+/(adapter|address))\\.ts$",
+      },
+    },
+    {
       name: "pipeline-knows-no-domain",
       severity: "error",
       comment: "pipeline runs the handlers it is given; it imports only kernel and logger.",
