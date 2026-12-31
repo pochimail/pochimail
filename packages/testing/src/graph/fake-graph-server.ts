@@ -144,11 +144,16 @@ export function createFakeGraphServer(
     });
   };
 
-  const move = (id: string, folder: string) => {
+  const folderId = (name: string) => (name.startsWith("id-") ? name : `id-${name}`);
+
+  /** False where the folder does not exist. */
+  const move = (id: string, folder: string): boolean => {
     const s = stored(id);
+    if (!folders.some((f) => f.id === folderId(folder))) return false;
     removed.push({ folder: s.folder, id, seq: ++seq });
-    s.folder = `id-${folder}`;
+    s.folder = folderId(folder);
     s.seq = ++seq;
+    return true;
   };
 
   const batch = createFakeGraphBatch({
@@ -215,7 +220,7 @@ export function createFakeGraphServer(
     add(message: FakeGraphMessage, folder = "inbox") {
       messages.set(message.id, {
         message,
-        folder: folder.startsWith("id-") ? folder : `id-${folder}`,
+        folder: folderId(folder),
         opened: message.opened,
         senderName: "",
         seq: ++seq,

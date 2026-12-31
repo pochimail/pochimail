@@ -88,6 +88,37 @@ export function mailProviderContract(
   registerContract("MailProvider contract", mailProviderChecks, make);
 }
 
+export interface MailUndoHarness extends MailProviderHarness {
+  /** Where the server holds a message, in any form that compares. */
+  placeOf(id: MessageId): string;
+}
+
+const undoChecks: readonly Check<MailUndoHarness>[] = [
+  check(
+    "undoing Trash puts each message back where it was (guards archived mail restored to the Inbox)",
+    async ({ provider, deliver, placeOf }) => {
+      await deliver(makeIncomingMessage(1), makeIncomingMessage(2));
+      await syncAll(provider, null);
+      unwrap(await provider.applyCommands([{ kind: "archive", messageIds: [id(2)] }], live()));
+      const before = [id(1), id(2)].map(placeOf);
+      const trashed = unwrap(
+        await provider.applyCommands([{ kind: "trash", messageIds: [id(1), id(2)] }], live()),
+      );
+      unwrap(
+        await provider.applyCommands(
+          trashed.flatMap((a) => a.inverse ?? []),
+          live(),
+        ),
+      );
+      expect([id(1), id(2)].map(placeOf)).toEqual(before);
+    },
+  ),
+];
+
+export function mailUndoContract(make: () => MailUndoHarness | Promise<MailUndoHarness>): void {
+  registerContract("MailProvider undo contract", undoChecks, make);
+}
+
 export interface MailChangesHarness extends MailProviderHarness {
   /** What the user does in another mail app. */
   readonly elsewhere: Record<"archive" | "trash" | "delete" | "read", (id: MessageId) => void>;

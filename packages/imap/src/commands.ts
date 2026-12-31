@@ -1,5 +1,5 @@
 import { type Command, inverseOf } from "@pochimail/actions/model/action";
-import type { AppliedCommand } from "@pochimail/actions/ports/mail-commands";
+import { type AppliedCommand, inverseWithOrigins } from "@pochimail/actions/ports/mail-commands";
 import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
@@ -21,19 +21,19 @@ function appliedOf(command: Command, progress: Progress): AppliedCommand {
   const messageIds = command.messageIds.filter((id) => progress.has(id));
   const done =
     messageIds.length === command.messageIds.length ? command : { ...command, messageIds };
-  let inverse = inverseOf(done);
+  // Only `trash` records origins: a label command's inverse keeps its own label.
+  let inverse =
+    done.kind === "trash"
+      ? inverseWithOrigins(done, (id) => {
+          const from = progress.get(id);
+          return from === "INBOX" ? undefined : from;
+        })
+      : inverseOf(done);
   if (inverse !== null && command.kind === "apply-label" && command.label !== undefined) {
     const archived = messageIds.filter((id) => progress.get(id) === "archive");
     inverse = { ...inverse, label: filedLabel(command.label, archived) };
   }
-  const origins: Record<string, MessageId[]> = {};
-  for (const id of messageIds) {
-    const from = progress.get(id);
-    if (command.kind === "trash" && from !== undefined && from !== "INBOX")
-      origins[from] = [...(origins[from] ?? []), id];
-  }
-  if (inverse === null || Object.keys(origins).length === 0) return { command: done, inverse };
-  return { command: done, inverse: { ...inverse, label: JSON.stringify(origins) } };
+  return { command: done, inverse };
 }
 
 /** One request per sender: `sent` remembers what each unsubscribe target answered. */

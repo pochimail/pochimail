@@ -16,6 +16,7 @@ import {
   mailLabelContract,
   mailProviderContract,
   mailScopeContract,
+  mailUndoContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { asDelivered, connectImap, createImapHarness } from "./imap-harness.ts";
@@ -56,6 +57,16 @@ for (const condstore of [true, false])
     };
     return { ...harness, elsewhere };
   });
+
+// Guards: IMAP's undo losing where mail was.
+mailUndoContract(async () => {
+  const harness = await makeProvider();
+  const placeOf = (id: MessageId) =>
+    ["INBOX", "Archive", "Trash"]
+      .filter((path) => harness.server.folder(path)?.some((held) => held.id === id))
+      .join();
+  return { ...harness, placeOf };
+});
 
 // Guards: the IMAP adapter leaving a folder unread, or reading a binned one.
 mailScopeContract(async () => {

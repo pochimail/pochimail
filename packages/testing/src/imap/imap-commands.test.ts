@@ -211,6 +211,15 @@ describe("IMAP organizing", () => {
     expect(server.folder("INBOX")?.[0]?.flags).toEqual(["\\Seen"]);
   });
 
+  it("removes the keyword it added to archived mail when undone", async () => {
+    // Guards: an undo that takes the folder of the labelled mail for the label.
+    const { server, provider } = await filled();
+    await apply(provider, command("archive", [1]));
+    const applied = await apply(provider, command("apply-label", [1], "Bills"));
+    await undo(provider, applied);
+    expect(server.folder("Archive")?.[0]?.flags).toEqual(["\\Seen"]);
+  });
+
   it("refuses without keywords until folders are turned on", async () => {
     // Guards: folders appearing in a mailbox whose owner never agreed to them.
     const { server, provider } = await filled({ keywords: false });

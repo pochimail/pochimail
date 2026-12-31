@@ -15,6 +15,7 @@ import {
   mailLabelContract,
   mailProviderContract,
   mailScopeContract,
+  mailUndoContract,
 } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGraphHarness } from "./graph-harness.ts";
@@ -23,6 +24,12 @@ import { createGraphHarness } from "./graph-harness.ts";
 mailProviderContract(() => {
   const { provider, deliver } = createGraphHarness({ pageSize: 2 });
   return { provider, deliver };
+});
+
+// Guards: Graph's undo dropping mail into the Inbox.
+mailUndoContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  return { provider, deliver, placeOf: (id) => server.folderOf(id) };
 });
 
 // Guards: Outlook mail changed elsewhere staying as it was.

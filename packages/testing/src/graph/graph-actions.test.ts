@@ -78,6 +78,61 @@ describe("Graph actions", () => {
     expect(h.server.folderOf("m1")).toBe("inbox");
   });
 
+  // Guards: undo dropping mail from the person's own folder into the Inbox.
+  it.each(["archive", "trash"] as const)(
+    "undoing %s returns each message to its folder",
+    async (kind) => {
+      const h = mailbox(2);
+      h.server.addFolder("receipts");
+      h.server.move("m2", "receipts");
+      const [applied] = unwrap(await h.apply({ kind }));
+      unwrap(await h.provider.applyCommands([applied?.inverse as Command], live()));
+      expect(h.ids.map((id) => h.server.folderOf(id))).toEqual(["inbox", "receipts"]);
+    },
+  );
+
+  // Guards: a replay after a lost reply recording Trash as the place to go back to.
+  it("keeps the origin of trashed mail through a replay", async () => {
+    const h = mailbox(1);
+    h.server.addFolder("receipts");
+    h.server.move("m1", "receipts");
+    unwrap(await h.apply({ kind: "trash" }));
+    const [replayed] = unwrap(await h.apply({ kind: "trash" }));
+    unwrap(await h.provider.applyCommands([replayed?.inverse as Command], live()));
+    expect(h.server.folderOf("m1")).toBe("receipts");
+  });
+
+  // Guards: an origin kept after undo being recorded for mail something else deleted later.
+  it("forgets where mail came from once it is put back", async () => {
+    const h = mailbox(1);
+    const [applied] = unwrap(await h.apply({ kind: "trash" }));
+    unwrap(await h.provider.applyCommands([applied?.inverse as Command], live()));
+    h.server.move("m1", "deleteditems");
+    expect((await h.apply({ kind: "trash" })).ok).toBe(false);
+  });
+
+  // Guards: a made-up origin for mail something else had already put in Deleted Items.
+  it("refuses to record mail already in Deleted Items, and still moves the rest", async () => {
+    const h = mailbox(2);
+    h.server.move("m1", "deleteditems");
+    const result = await h.apply({ kind: "trash" });
+    const error = result.ok ? null : result.error;
+    expect((error as PartiallyApplied).applied[0]?.command.messageIds).toEqual(["m2"]);
+    expect(h.server.folderOf("m2")).toBe("deleteditems");
+  });
+
+  // Guards: an undo reported done while the mail stayed behind, its folder being gone.
+  it("fails the undo when the folder mail came from no longer exists", async () => {
+    const h = mailbox(1);
+    h.server.addFolder("receipts");
+    h.server.move("m1", "receipts");
+    const [applied] = unwrap(await h.apply({ kind: "trash" }));
+    h.server.removeFolder("receipts");
+    const undone = await h.provider.applyCommands([applied?.inverse as Command], live());
+    expect(undone.ok).toBe(false);
+    expect(h.server.folderOf("m1")).toBe("deleteditems");
+  });
+
   // Guards: undo removing a category the person had set, or dropping their other categories.
   it.each([
     ["one message", ["Work"], "undone"],
@@ -124,7 +179,8 @@ describe("Graph actions", () => {
   it("splits a large command into batches of 20", async () => {
     const h = mailbox(45);
     unwrap(await h.apply({ kind: "archive" }));
-    expect(h.server.batches().map((b) => b.length)).toEqual([20, 20, 5]);
+    // One round reads each message's folder, the next moves them.
+    expect(h.server.batches().map((b) => b.length)).toEqual([20, 20, 5, 20, 20, 5]);
     expect(h.ids.map((id) => h.server.folderOf(id))).toEqual(h.ids.map(() => "archive"));
   });
 
@@ -133,7 +189,7 @@ describe("Graph actions", () => {
     const h = mailbox(3);
     h.server.throttle("m2", 1, "7");
     unwrap(await h.apply({ kind: "trash" }));
-    expect(h.server.batches().map((b) => b.length)).toEqual([3, 1]);
+    expect(h.server.batches().map((b) => b.length)).toEqual([3, 1, 3]);
     expect(h.waits).toEqual([7000]);
     expect(h.server.folderOf("m2")).toBe("deleteditems");
   });
