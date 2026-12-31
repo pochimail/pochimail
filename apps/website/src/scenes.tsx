@@ -7,7 +7,6 @@ import {
   Ledger,
   Letter,
   Mat,
-  Plane,
   Postmark,
   Stage,
 } from "@pochimail/ui/illustrations/objects";
@@ -15,26 +14,24 @@ import {
   Cabinet,
   Door,
   Key,
-  Mailbox,
   Pigeonholes,
-  Plant,
   StampTool,
   WindowLight,
 } from "@pochimail/ui/illustrations/objects-room";
 import { Pochi } from "@pochimail/ui/illustrations/pochi";
 import { type ReactNode, useId } from "react";
 
-const ROOMS = ["overview", "cleanup", "setup", "documents", "activity", "linked"] as const;
+const ROOMS = ["overview", "cleanup", "documents", "linked", "activity"] as const;
 
 /* The wall and floor run through the colours of the app's rooms, left to right. */
-export function Paint({ tone }: { readonly tone: "wall" | "far" }) {
+function Paint({ tone }: { readonly tone: "wall" | "far" }) {
   const id = `paint-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <svg aria-hidden="true" className={`paint paint-${tone}`} preserveAspectRatio="none">
       <defs>
         <linearGradient id={id}>
           {ROOMS.map((u, i) => (
-            <stop key={u} data-u={u} offset={0.07 + i * 0.172} />
+            <stop key={u} data-u={u} offset={0.08 + i * 0.21} />
           ))}
         </linearGradient>
       </defs>
@@ -65,7 +62,7 @@ const EMPTY = Array.from({ length: GRID.rows * GRID.cols }, (_, i) => ({
 const BOX = { viewBox: "0 0 260 180", preserveAspectRatio: "xMidYMax meet" } as const;
 
 const DRAWINGS = {
-  waiting: (
+  overview: (
     <Stage u="overview" {...BOX}>
       <WindowLight x={26} y={0} w={62} h={170} skew={34} />
       <Door x={130} y={170} w={94} h={154} />
@@ -98,16 +95,6 @@ const DRAWINGS = {
       ))}
     </Stage>
   ),
-  unsubscribe: (
-    <Stage u="setup" {...BOX}>
-      <WindowLight x={24} y={0} w={60} h={170} skew={34} />
-      <Plant x={212} y={170} />
-      <Mailbox x={128} y={171} s={1.12} />
-      <g data-part="plane">
-        <Plane x={150} y={66} s={0.9} r={-14} />
-      </g>
-    </Stage>
-  ),
   documents: (
     <Stage u="documents" {...BOX}>
       <WindowLight x={24} y={0} w={60} h={170} skew={34} />
@@ -124,18 +111,6 @@ const DRAWINGS = {
       </g>
     </Stage>
   ),
-  undo: (
-    <Stage u="activity" {...BOX}>
-      <WindowLight x={22} y={0} w={60} h={170} skew={34} />
-      <Ledger x={96} y={170} w={138} />
-      <g data-part="mark">
-        <Postmark x={188} y={96} r={17} />
-      </g>
-      <g data-part="stamp">
-        <StampTool x={160} y={126} s={1} />
-      </g>
-    </Stage>
-  ),
   connections: (
     <Stage u="linked" {...BOX}>
       <WindowLight x={24} y={0} w={60} h={170} skew={34} />
@@ -147,6 +122,18 @@ const DRAWINGS = {
       <Parcel x={166} y={170} />
       <g data-part="mail">
         <Envelope x={106} y={146} w={46} h={30} r={-5} />
+      </g>
+    </Stage>
+  ),
+  activity: (
+    <Stage u="activity" {...BOX}>
+      <WindowLight x={22} y={0} w={60} h={170} skew={34} />
+      <Ledger x={96} y={170} w={138} />
+      <g data-part="mark">
+        <Postmark x={188} y={96} r={17} />
+      </g>
+      <g data-part="stamp">
+        <StampTool x={160} y={126} s={1} />
       </g>
     </Stage>
   ),

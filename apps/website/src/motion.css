@@ -29,12 +29,6 @@
 .art.a [data-part="filed"]:nth-of-type(5n) {
   transition-delay: 0.54s;
 }
-.art [data-part="plane"] {
-  opacity: 0;
-}
-.art.a [data-part="plane"] {
-  animation: plane 2s cubic-bezier(0.4, 0, 0.6, 1) forwards;
-}
 .art [data-part="drawer"] {
   filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--shadow-ink) 40%, transparent));
   transition: transform 0.6s var(--ease-out);
@@ -65,20 +59,6 @@
 .art.b [data-part="stamp"] {
   transform: translate(0, -6px);
   transition: transform 0.6s var(--ease-out);
-}
-@keyframes plane {
-  0% {
-    opacity: 0;
-    transform: translate(-14px, 6px);
-  }
-  12%,
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(78px, -56px) rotate(-6deg);
-  }
 }
 @keyframes file {
   0% {

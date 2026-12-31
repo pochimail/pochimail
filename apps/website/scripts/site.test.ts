@@ -230,7 +230,7 @@ describe("website", () => {
       const html = readFileSync(page(home), "utf8");
       const links = [...html.matchAll(/href="([^"]*\/releases[^"]*)"/g)].map((link) => link[1]);
       expect(links, home).toEqual([
-        ...Array(13).fill("https://github.com/pochimail/pochimail/releases/latest"),
+        ...Array(12).fill("https://github.com/pochimail/pochimail/releases/latest"),
         "https://github.com/pochimail/pochimail/releases",
       ]);
       expect(html, home).toContain('class="unavailable"');

@@ -26,7 +26,7 @@ const stillness = matchMedia("(prefers-reduced-motion: reduce)");
 const isStacked = () => arts[0]?.offsetLeft === arts[1]?.offsetLeft;
 const isStrip = () => strip.scrollWidth > strip.clientWidth + 1;
 
-const STAY_SECONDS = [3.6, 3.4, 3.4, 3.8, 3.6, 3.6];
+const STAY_SECONDS = [3.6, 3.4, 3.4, 3.8, 3.6];
 let current = 0;
 let dwell = 0;
 let touring = true;

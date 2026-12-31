@@ -1,4 +1,4 @@
-/* The wall, the drawings and where the six jobs go at each size. */
+/* The wall, the drawings and where the five jobs go at each size. */
 .wall {
   position: relative;
   isolation: isolate;
@@ -22,6 +22,16 @@
 }
 .paint-far stop {
   stop-color: var(--u-far);
+}
+/* the wall is the page's own surface at the top; the rooms appear gradually behind the drawings */
+.paint-wall {
+  opacity: 0.8;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 30%,
+    color-mix(in srgb, var(--shade-ink) 25%, transparent) 52%,
+    var(--shade-ink) 88%
+  );
 }
 .paint-far {
   top: auto;
@@ -53,13 +63,13 @@
   text-underline-offset: 4px;
 }
 
-/* drawings and jobs, six across */
+/* drawings and jobs, five across */
 .stage,
 .jobs {
   display: grid;
   width: 100%;
   max-width: 1420px;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   column-gap: 14px;
   margin-inline: auto;
   padding-inline: 20px;
@@ -158,26 +168,6 @@
   display: none;
 }
 
-/* the mailboxes, small under the download buttons */
-.providers {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-  margin-top: 12px;
-  font-size: var(--text-caption);
-  color: var(--muted-foreground);
-}
-.providers li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.providers :is(img, svg) {
-  width: 16px;
-  height: 16px;
-}
-
 /* narrow or short windows: one drawing at a time */
 @media (max-width: 1219px), (max-height: 659px) {
   .stage {
@@ -199,12 +189,12 @@
     height: 100%;
   }
   .art.on,
-  .stage:not([data-ready]) .art[data-job="waiting"] {
+  .stage:not([data-ready]) .art[data-job="overview"] {
     opacity: 1;
   }
 }
 
-/* with room for them, the six titles stay across and one card shows under them */
+/* with room for them, the five titles stay across and one card shows under them */
 @media (min-width: 641px) and (max-width: 1219px), (min-width: 641px) and (max-height: 659px) {
   .jobs {
     position: relative;
@@ -236,7 +226,7 @@
     margin-top: 8px;
     font-size: var(--text-ui);
   }
-  /* the six jobs become a strip to swipe */
+  /* the five jobs become a strip to swipe */
   .jobs {
     --card-width: min(78vw, 340px);
     position: relative;
@@ -274,5 +264,31 @@
     width: 18px;
     border-color: var(--pick);
     background: var(--pick);
+  }
+}
+
+/* the mailboxes: one quiet line under the downloads */
+.providers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  margin-top: 18px;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.providers li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.providers :is(img, svg) {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 640px) {
+  .providers {
+    gap: 4px 8px;
+    margin-top: 10px;
   }
 }

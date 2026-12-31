@@ -7,7 +7,6 @@ import type { PageContext } from "./context.ts";
 import { headScript } from "./head.ts";
 import { t } from "./i18n.ts";
 import { Languages } from "./languages.tsx";
-import { Paint } from "./scenes.tsx";
 import { BASE_PATH, type Page, pagePath, USER_LOCALES } from "./site.ts";
 import { ThemeControl } from "./theme-control.tsx";
 
@@ -21,7 +20,6 @@ function Header({ ctx }: { readonly ctx: PageContext }) {
   const { locale, page } = ctx;
   return (
     <header className="top">
-      <Paint tone="wall" />
       <a className="logo" href={pagePath(locale, "home")}>
         <img className="dark:hidden" src={logoLight} alt="Pochimail" />
         <img className="hidden dark:block" src={logoDark} alt="Pochimail" />

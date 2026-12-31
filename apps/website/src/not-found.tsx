@@ -23,7 +23,7 @@ export function NotFound({ ctx }: { readonly ctx: PageContext }) {
             </Button>
           </div>
         </div>
-        <Still job="unsubscribe" />
+        <Still job="connections" />
       </Wall>
     </Shell>
   );
