@@ -19,6 +19,7 @@ export const syncQueries = {
         z.object({
           accountId,
           running: z.boolean(),
+          flagsUnread: z.boolean(),
           last: z.object({ result: syncResultSchema, at: count }).nullable(),
         }),
       )

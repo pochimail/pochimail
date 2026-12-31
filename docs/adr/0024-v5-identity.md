@@ -10,7 +10,6 @@ Until now Pochi was 15 placeholder PNGs (7.6 MB), one per pose and theme, with a
 - **Mastheads with scenes**: each feature family has a post-office world drawn from one object kit. `Masthead` shows it behind the page title; data never sits on a scene. Always on, with no setting. Ships in v1.0.
 - **Thickness means pressable**: buttons, card choices, chips and the selected segment keep a 2 px edge and nothing moves on press. Panels and rows stay flat.
 - **Empty with purpose**: `EmptyState` shows an object from the page's world, what will appear, when, and at most one way on; never Pochi. `NextUp` (What comes next) shows up to three steps where a page would end early.
-- **`StampTag`**: one perforated sage "Pochi's pick" per screen.
 - **Generated brand set**: logo, app icon, favicons, tray and social image come from the same Pochi build by one script; a test pins it.
 - Tokens are only added. Icons: the v5 line set (`Icon`), replacing lucide-react (#370).
 

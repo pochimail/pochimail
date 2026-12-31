@@ -10,6 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -67,6 +68,7 @@ interface Setup {
   readonly accounts?: boolean;
   readonly hidden?: number;
   readonly provider?: "google" | "microsoft";
+  readonly namesPending?: boolean;
   readonly files?: (calls: number, offset: number) => OutputOf<"documents.files">;
   readonly index?: (calls: number) => Promise<OutputOf<"documents.index">>;
 }
@@ -93,7 +95,7 @@ const setup = (options: Setup = {}) => {
   const other: { lastHide: OutputOf<"documents.otherTypes">["lastHide"] } = { lastHide: null };
   let failed = false;
   let listed = 0;
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () =>
         options.accounts === false
@@ -154,13 +156,16 @@ const setup = (options: Setup = {}) => {
         indexCalls += 1;
         return options.index?.(indexCalls) ?? { indexed: 0, more: false };
       },
-      "review.senderNames": ({ messageIds }) => ({
-        status: "ok" as const,
-        names: messageIds.map((messageId) => ({
-          messageId,
-          name: messageId.includes("harbor") ? "Harbor Energy" : "Atlas Water",
-        })),
-      }),
+      "review.senderNames": ({ messageIds }) => {
+        const answer = {
+          status: "ok" as const,
+          names: messageIds.map((messageId) => ({
+            messageId,
+            name: messageId.includes("harbor") ? "Harbor Energy" : "Atlas Water",
+          })),
+        };
+        return options.namesPending ? new Promise<typeof answer>(() => {}) : answer;
+      },
       "documents.chooseFolder": (input) => {
         chosen.push(input);
         if (options.folderFails) throw new Error("not kept");
@@ -304,30 +309,88 @@ describe("documents screen", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
-  // Guards: a row that does nothing, a saved one opening the email, or a failure that stays silent.
-  it("opens the folder of a saved row and the email of one that is not, and says when it can't", async () => {
+  // Guards: a row that leaves the app on a click, a panel without its folder or actions, a failure that stays silent, or focus lost on close.
+  it("opens a row in a panel, where a saved file is shown in its folder or in Gmail", async () => {
     const user = userEvent.setup();
     const { showInFinder, openGmailMessage } = bridge({
       showInFinder: vi.fn(async () => Promise.reject(new Error("moved"))),
     });
     setup();
-    await user.click(await screen.findByRole("button", { name: "Show in folder: Atlas Water" }));
+    const row = await screen.findByRole("button", { name: "Details: Atlas Water" });
+    await user.click(row);
+    expect(showInFinder).not.toHaveBeenCalled();
+    const panel = within(screen.getByRole("dialog", { name: "Atlas Water" }));
+    expect(panel.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual([
+      "Folder/finance",
+      "FileSaved",
+    ]);
+    expect(panel.queryByRole("button", { name: "Save" })).toBeNull();
+    await user.click(panel.getByRole("button", { name: "Show in folder" }));
     expect(showInFinder).toHaveBeenCalledWith("/finance/atlas.pdf");
     expect(await screen.findByText(/I couldn’t show that file/)).toBeTruthy();
-    const [email] = screen.getAllByRole("button", { name: "Open in Gmail: Harbor Energy" });
-    await user.click(email as HTMLElement);
-    expect(openGmailMessage).toHaveBeenCalledWith({
-      account: "owner@example.test",
-      messageId: "harbor11",
+    await user.click(panel.getByRole("button", { name: "Open in Gmail" }));
+    expect(openGmailMessage).toHaveBeenCalledOnce();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(row);
+  });
+
+  // Guards: a panel with a blank title and no accessible name while sender names are still being read.
+  it("names the panel before the sender's name is read", async () => {
+    const user = userEvent.setup();
+    bridge();
+    setup({
+      namesPending: true,
+      files: () => ({
+        files: [file("harbor.example", "2026-11-12T09:00:00.000Z", { domain: null })],
+        nextOffset: null,
+      }),
     });
+    const month = await screen.findByRole("region", { name: "November 2026" });
+    const [row] = within(month).getAllByRole("button");
+    await user.click(row as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "Unknown sender" })).toBeTruthy();
+  });
+
+  // Guards: a file saved with no known path offered for saving again, or shown in a folder it may not be in.
+  it("offers neither Save nor the folder for a saved file with no path", async () => {
+    const user = userEvent.setup();
+    bridge();
+    setup({
+      files: () => ({
+        files: [file("atlas.example", "2026-11-02T09:00:00.000Z", { saved: true })],
+        nextOffset: null,
+      }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Details: Atlas Water" }));
+    const panel = within(screen.getByRole("dialog", { name: "Atlas Water" }));
+    expect(panel.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual(["FileSaved"]);
+    expect(panel.queryByRole("button", { name: /^(Save|Show in folder)$/u })).toBeNull();
+    expect(panel.getByRole("button", { name: "Open in Gmail" })).toBeTruthy();
+  });
+
+  // Guards: the panel of an unsaved file saving another one, or staying unsaved after it was saved.
+  it("saves an unsaved document from its panel", async () => {
+    const user = userEvent.setup();
+    bridge();
+    const { saves } = setup();
+    const [row] = await screen.findAllByRole("button", { name: "Details: Harbor Energy" });
+    await user.click(row as HTMLElement);
+    const panel = within(screen.getByRole("dialog", { name: "Harbor Energy" }));
+    expect(panel.queryByRole("button", { name: "Show in folder" })).toBeNull();
+    await user.click(panel.getByRole("button", { name: "Save" }));
+    expect(saves).toEqual([{ accountIds: ["a1"], fileId: "harbor11/1" }]);
   });
 
   // Guards: a Gmail link on a mailbox that is not Gmail.
   it("offers no Gmail link for another provider", async () => {
+    const user = userEvent.setup();
     bridge();
     setup({ provider: "microsoft" });
-    await screen.findByRole("button", { name: "Show in folder: Atlas Water" });
-    expect(screen.queryByRole("button", { name: /^Open in Gmail/u })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: "Details: Atlas Water" }));
+    const panel = within(screen.getByRole("dialog", { name: "Atlas Water" }));
+    expect(panel.getByRole("button", { name: "Show in folder" })).toBeTruthy();
+    expect(panel.queryByRole("button", { name: "Open in Gmail" })).toBeNull();
   });
 
   // Guards: a row's Save reaching other documents, or also opening the email.

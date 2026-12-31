@@ -89,7 +89,17 @@ export async function searchPage(
 ): Promise<Result<SubjectMatches, MailProviderError>> {
   const inbox = await connection.mailboxOpen("INBOX", { readOnly: true });
   if (inbox.exists === 0) return ok({ messages: [], next: null });
-  const found = await matchingUids(connection, terms);
+  return readBelow(connection, await matchingUids(connection, terms), below, identity, options);
+}
+
+/** The newest of the UIDs a search found that are still below `below`. */
+export async function readBelow(
+  connection: ImapConnection,
+  found: number[] | false | undefined,
+  below: string | null,
+  identity: Identity,
+  options: ImapSyncOptions,
+): Promise<Result<SubjectMatches, MailProviderError>> {
   if (!found) return err(new ProviderFailed("The mail server refused the search"));
   const limit = below === null ? Number.POSITIVE_INFINITY : Number(below);
   const left = found.filter((uid) => uid < limit).sort((a, b) => a - b);

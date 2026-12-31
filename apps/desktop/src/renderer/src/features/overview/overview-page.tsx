@@ -2,6 +2,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAccountStates } from "#renderer/lib/account-states.ts";
+import { withMove } from "#renderer/lib/nav-search.ts";
 import { useReconnect, useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { justChecked } from "#renderer/lib/scan-line-view.ts";
@@ -21,6 +22,7 @@ import { type AttentionFilter, type PlanItem, planItems } from "./plan-view.ts";
 import { useSenderQuestion } from "./sender-question.tsx";
 import { useContentPending } from "./use-overview-queries.ts";
 import { useToday } from "./use-today.ts";
+import type { OpenedSender } from "./waiting-pages.ts";
 import { WaitingSheet } from "./waiting-sheet.tsx";
 
 export function OverviewPage() {
@@ -52,7 +54,8 @@ export function OverviewPage() {
   const now = useNow();
   const question = useSenderQuestion(account);
   const followed = useFollowedSenders(account);
-  const [sheet, setSheet] = useState<AttentionFilter | null>(null);
+  const [sheet, setSheet] = useState((): AttentionFilter | null => null);
+  const [person, setPerson] = useState((): OpenedSender | null => null);
   const lost = list.find((item) => signedOut.includes(item.id));
   const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
   const masthead =
@@ -68,11 +71,7 @@ export function OverviewPage() {
   const open = (item: PlanItem) =>
     item.kind === "attention"
       ? setSheet(item.id)
-      : void navigate({
-          to: "/type/$typeId",
-          params: { typeId: item.id },
-          search: account === undefined ? {} : { account },
-        });
+      : void navigate({ to: ".", search: withMove(item.id) });
   const act = (action: MastheadAction) => {
     if (action.kind === "open") open(action.target);
     else if (action.kind === "signIn") void reconnect(action.accountId);
@@ -88,6 +87,10 @@ export function OverviewPage() {
   const loading = view === "loading" || (view === "content" && (today === undefined || pending));
   const sheetItem =
     overview.data && planItems(overview.data, moves).find((item) => item.id === sheet);
+  const closeSheet = () => {
+    setSheet(null);
+    setPerson(null);
+  };
 
   return (
     <Still when={masthead?.kind === "paused"}>
@@ -113,13 +116,19 @@ export function OverviewPage() {
               alongside={alongside}
               onOpen={open}
               onOpenSheet={setSheet}
+              onOpenPerson={(opened) => {
+                setSheet("waiting");
+                setPerson(opened);
+              }}
             />
           )}
         </PageBody>
         <WaitingSheet
           filter={sheet}
+          person={person}
+          onPerson={setPerson}
           description={sheetItem && rowCopy(sheetItem, t).sentence}
-          onClose={() => setSheet(null)}
+          onClose={closeSheet}
         />
       </main>
     </Still>

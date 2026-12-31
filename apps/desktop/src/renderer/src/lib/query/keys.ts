@@ -5,6 +5,7 @@ export const queryRoots = {
   activity: ["activity"],
   scan: ["scan"],
   scanStatus: ["scan", "status"],
+  syncStatus: ["sync", "status"],
 } as const;
 
 export const queryKeys = {

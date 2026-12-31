@@ -8,6 +8,7 @@ import type { EventBus } from "@pochimail/pipeline/event-bus";
 import { createTimerScheduler } from "@pochimail/pipeline/timer-scheduler";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import { RecordReplies } from "@pochimail/workflows/use-cases/record-replies";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { errorName } from "#worker/common/error-name.ts";
 import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
@@ -35,6 +36,7 @@ export function wireSignals(options: {
     clock: options.clock,
     pause: yieldToEventLoop,
   });
+  const replies = new RecordReplies({ uow });
   const cancel = createCancelSource();
   const running = new Map<AccountId, Promise<boolean>>();
 
@@ -43,6 +45,9 @@ export function wireSignals(options: {
     if (live) return live;
     const started = (async () => {
       try {
+        // Replies first, so the signals below already know who was answered.
+        const counted = await replies.execute({ workspaceId, accountId });
+        if (!counted.ok) logger.error("replies not counted", { code: counted.error.code });
         const done = await refresh.execute({ workspaceId, accountId }, cancel.signal);
         if (!done.ok && done.error.code !== "operation.cancelled")
           logger.error("signals not refreshed", { code: done.error.code });

@@ -26,8 +26,17 @@ describe("connections over the real IPC layer", () => {
     expect(await marked()).toBe("close");
     await client.call("connections.restoreMarks", { domain, was });
     expect(await marked()).toBe(null);
-    const { proofs } = await client.call("connections.history", { domain });
+    const { proofs, summary } = await client.call("connections.history", { domain });
     expect(proofs.length).toBeGreaterThan(0);
+    expect(summary.emails).toBeGreaterThanOrEqual(proofs.length);
+    const elsewhere = await client.call("connections.history", { domain, accountId: "nobody" });
+    expect(elsewhere.summary).toEqual({
+      emails: 0,
+      opened: 0,
+      lastReceivedAt: null,
+      documents: 0,
+      unopenedNewsletters: 0,
+    });
 
     const { accountIds } = await client.call("connections.dismiss", { domain });
     expect((await list()).connections.map((each) => each.domain)).not.toContain(domain);

@@ -3,12 +3,12 @@
 Status: Accepted (2026-11-19) · Supersedes: [ADR 0009](0009-store-metadata-not-mail.md) · Amends: [ADR 0005](0005-local-storage.md)
 
 ## Context
-ADR 0009 kept mail metadata at rest. Pochimail is not a mail client; it needs only what it found and did.
+ADR 0009 kept mail metadata at rest. Pochimail needs only what it found and did.
 
 ## Decision
-- **Persisted:** provider message and thread ids; category, confidence and reason code; signal type and dates; size; date; flags and labels Pochimail set; a keyed hash of the sender (HMAC; the key lives in the OS keychain) for per-sender statistics and Keep rules; aggregate scan reports (counts, sizes, categories, recommendations); the action log (what, when, ids, inverse, outcome); sync cursors; settings; destinations of saved documents, each with the SHA-256 of its content (local dedupe) and the provider ids of the attachment it came from.
+- **Persisted:** provider message and thread ids; category, confidence and reason code; signal type and dates; size; date; whether the provider shows a star or flag; flags and labels Pochimail set; a keyed hash of the sender (HMAC; the key lives in the OS keychain) for per-sender statistics and Keep rules; aggregate scan reports (counts, sizes, categories, recommendations); the action log (what, when, ids, inverse, outcome); sync cursors; settings; destinations of saved documents, each with the SHA-256 of its content (local dedupe) and the provider ids of the attachment it came from.
 - **Never persisted:** subjects, snippets, bodies, sender or recipient names and addresses in clear text, attachment names, unsubscribe URLs, content embeddings.
-- Display fields and unsubscribe headers are fetched from the provider when a screen or an action needs them, in batches, and kept in memory only.
+- Display fields and unsubscribe headers are fetched from the provider when a screen or an action needs them, and kept in memory only.
 - No full-text index. Re-classification re-fetches headers within provider quotas. On-device learning is stored as rules keyed by sender hash and category.
 - The database stays encrypted at rest.
 

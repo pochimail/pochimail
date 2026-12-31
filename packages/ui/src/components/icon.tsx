@@ -191,16 +191,6 @@ const GLYPHS = {
     lines: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
     plane: "M12 3l8 3v6c0 5-3.5 8-8 9z",
   },
-  stamp: {
-    lines: (
-      <>
-        <path d="M5 4h14v16H5z" strokeDasharray="2 2.2" />
-        <path d="M8 13l3-3 2 2 3-3" />
-      </>
-    ),
-    size: 12,
-    stroke: 2,
-  },
   sun: {
     lines: (
       <>

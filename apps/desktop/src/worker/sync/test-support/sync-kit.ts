@@ -24,6 +24,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 
 export const mail = (
@@ -169,7 +170,7 @@ export async function createSyncKit(accounts = 1) {
       const { port1, port2 } = new MessageChannel();
       port1.start();
       port2.start();
-      const dispose = serveRpc(fromDomPort(port2), runtime.handlers);
+      const dispose = serveRpc(fromDomPort(port2), silentLogger, runtime.handlers);
       const client = createRpcClient(fromDomPort(port1));
       return {
         client,

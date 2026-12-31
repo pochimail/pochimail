@@ -155,6 +155,10 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.searchSubjects(terms, page, signal) : opened;
       },
+      flaggedIds: async (page, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.flaggedIds(page, signal) : opened;
+      },
       fetchBody: async (id, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.fetchBody(id, signal) : opened;
@@ -170,6 +174,14 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       watch: async (onChange, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.watch(onChange, signal) : opened;
+      },
+      listAttachments: async (messageIds, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.listAttachments(messageIds, signal) : opened;
+      },
+      downloadAttachment: async (messageId, partId, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.downloadAttachment(messageId, partId, signal) : opened;
       },
     }),
     forget: (accountId: string): void => {

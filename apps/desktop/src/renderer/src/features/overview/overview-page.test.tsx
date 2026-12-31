@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { monthsEnding } from "@pochimail/cleanup/policies/mailbox-months";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,6 +11,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -128,6 +130,7 @@ type Fixtures = {
   overviews: Record<string, Overview>;
   senders?: Record<string, readonly SenderRow[]>;
   mailboxes?: Record<string, Mailbox>;
+  connections?: Record<"accounts" | "subscriptions" | "orders", number>;
   counts?: Record<string, Counts>;
   unclassified?: number;
   week?: Week;
@@ -189,7 +192,7 @@ const setup = (
       for (const emit of state.emitters.get(event.accountId) ?? []) emit(event);
     },
   };
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "digest.get": () => ({
         ready: true,
@@ -273,6 +276,12 @@ const setup = (
         );
       },
       "mailbox.unclassified": () => state.unclassified,
+      "connections.list": () => ({
+        counts: initial.connections ?? { accounts: 0, subscriptions: 0, orders: 0 },
+        closed: 0,
+        connections: [],
+        next: null,
+      }),
       "mailbox.topics": () => [],
       "overview.ask": () => state.question,
       "review.senderNames": ({ messageIds }) => ({
@@ -404,10 +413,9 @@ describe("one screen", () => {
     const rows = (await planReady()).getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(4);
     expect(rows[0]).toContain("1 sender mentions a deadline");
-    expect(rows[1]).toContain("2 senders are people you often reply to");
+    expect(rows[1]).toContain("2 senders are people you have replied to");
     expect(rows[2]).toContain("Unsubscribe from 12 newsletters you never open");
     expect(rows[3]).toContain("Archive 120 alert emails");
-    expect(rows[3]).toContain("3 MB");
   });
 
   // Guards: a cleanup step that does not say how many senders to review, or an icon that ignores the move's own act.
@@ -657,7 +665,7 @@ describe("one screen", () => {
     const sheets: readonly (readonly [() => HTMLElement, string])[] = [
       [() => voice().getByRole("button", { name: "See who" }), "Waiting on you"],
       [() => rowButton("1 sender mentions a deadline"), "Deadlines"],
-      [() => rowButton("2 senders are people you often reply to"), "Important people"],
+      [() => rowButton("2 senders are people you have replied to"), "Important people"],
     ];
     for (const [button, title] of sheets) {
       await user.click(button());
@@ -667,11 +675,11 @@ describe("one screen", () => {
       expect(router.state.location.pathname).toBe("/overview");
     }
     for (const [sentence, path] of [
-      ["Archive 120 alert emails", "/type/notification"],
-      ["Unsubscribe from 12 newsletters you never open", "/type/newsletter"],
+      ["Archive 120 alert emails", "/overview?move=notification"],
+      ["Unsubscribe from 12 newsletters you never open", "/overview?move=newsletter"],
     ] as const) {
       await user.click(rowButton(sentence));
-      await waitFor(() => expect(router.state.location.pathname).toBe(path));
+      await waitFor(() => expect(router.state.location.href).toBe(path));
       expect(JSON.stringify(router.state.location.search)).not.toMatch(/@|message|email|review/iu);
       await router.navigate({ to: "/overview" });
       await screen.findByText(WAITING);
@@ -797,9 +805,39 @@ describe("a check that failed", () => {
   });
 });
 
+describe("Connections", () => {
+  const block = () => screen.findByRole("region", { name: "Connections" });
+
+  // Guards: the block showing another figure than the Connections tabs, or a row that opens the wrong tab.
+  it("counts each kind and opens its tab", async () => {
+    const user = userEvent.setup();
+    const connections = { accounts: 1200, subscriptions: 3, orders: 8 };
+    const { router } = setup({ overviews: { all: sorted }, connections });
+    const region = within(await block());
+    await region.findByRole("link", { name: "Accounts" });
+    expect(region.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Accounts1,200",
+      "Subscriptions3",
+      "Orders8",
+    ]);
+
+    await user.click(region.getByRole("link", { name: "Orders" }));
+
+    await waitFor(() => expect(router.state.location.href).toBe("/connections?tab=orders"));
+  });
+
+  // Guards: three zeros shown for a mailbox with nothing found.
+  it("says nothing was found instead of listing zeros", async () => {
+    setup({ overviews: { all: sorted } });
+    const region = within(await block());
+    expect(await region.findByRole("heading", { name: "No connections yet" })).toBeTruthy();
+    expect(region.queryByRole("link")).toBeNull();
+  });
+});
+
 describe("Your mailbox", () => {
-  // Guards: a type counted from another figure than the type counts (2,431 vs 2,276), or a header that is not its rows' sum.
-  it("counts each type from the type counts, and its emails figure is the rows' sum", async () => {
+  // Guards: a type counted from another figure than the type counts (2,431 vs 2,276).
+  it("counts each type from the type counts", async () => {
     setup({ overviews: { all: { ...sorted, scanned: 1500 } }, mailboxes: { all: sortedMailbox } });
     await (await ledgerReady()).findByText("Newsletters");
     for (const [name, count] of [
@@ -810,7 +848,6 @@ describe("Your mailbox", () => {
       expect(ledger().getByRole("link", { name }).closest("li")?.textContent).toContain(count);
     }
     expect(ledgerCounts().reduce((a, b) => a + b, 0)).toBe(900);
-    expect(ledger().getByText("900 emails")).toBeTruthy();
     expect(screen.queryByText("1,500")).toBeNull();
   });
 
@@ -837,7 +874,7 @@ describe("Your mailbox", () => {
     expect(nav.queryByRole("link", { name: /Personal|Transactional/ })).toBeNull();
     expect(nav.queryByText("Catch up")).toBeNull();
     await user.click(rows.getByRole("link", { name: "Newsletters" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/type/newsletter"));
+    await waitFor(() => expect(router.state.location.href).toBe("/overview?move=newsletter"));
   });
 
   // Guards: a trend's numbers reaching assistive technology only as a picture.
@@ -953,13 +990,24 @@ describe("Waiting on you", () => {
     ]);
     const rows = sheet.getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test, 2 emails9 days/u);
-    expect(rows[1]).toMatch(/newer\.exampleann@example\.test, 2 emails2 days/u);
+    expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test9 days/u);
+    expect(rows[1]).toMatch(/newer\.exampleann@example\.test2 days/u);
     expect(rows[2]).toMatch(/today\.example.*3 h/u);
-    expect(sheet.queryByRole("button", { name: "Open older.example in Gmail" })).toBeNull();
     const openGmailSearch = vi.fn(async () => undefined);
     vi.stubGlobal("pochimail", { ...window.pochimail, openGmailSearch });
-    await user.click(sheet.getByRole("button", { name: "Open newer.example in Gmail" }));
+    await user.click(sheet.getByRole("button", { name: "Details: older.example" }));
+    const older = within(screen.getByRole("dialog", { name: "older.example" }));
+    expect(older.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual([
+      "Waited9 days",
+      "Emails2",
+      "Accountann@work.example.test",
+    ]);
+    expect(older.queryByRole("button", { name: "Open in Gmail" })).toBeNull();
+    await user.click(older.getByRole("button", { name: "Waiting on you" }));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Details: older.example");
+    await user.click(sheet.getByRole("button", { name: "Details: newer.example" }));
+    expect(openGmailSearch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Open in Gmail" }));
     expect(openGmailSearch).toHaveBeenCalledWith({
       account: "ann@example.test",
       domain: "newer.example",
@@ -1015,7 +1063,8 @@ describe("the v5 Overview", () => {
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.queryByText(/87|old promotion/)).toBeNull();
     await user.click(glance().getByRole("link", { name: /can go/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+    expect(await screen.findByRole("dialog", { name: "Moves" })).toBeTruthy();
+    expect(router.state.location.href).toBe("/overview?move=all");
     expect(await screen.findByText(title)).toBeTruthy();
   });
 
@@ -1030,11 +1079,12 @@ describe("the v5 Overview", () => {
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(glance().getByRole("link", { name: /can go/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/cleanup"));
+    expect(await screen.findByRole("dialog", { name: "Moves" })).toBeTruthy();
+    expect(router.state.location.href).toBe("/overview?move=all");
   });
 
   // Guards: the preview losing the oldest, listing everyone, or See all opening anything but the sheet.
-  it("previews the three oldest waiting and opens the sheet from See all", async () => {
+  it("previews the three oldest waiting, opening one person or everyone", async () => {
     const user = userEvent.setup();
     setup({
       overviews: { all: sorted },
@@ -1050,6 +1100,12 @@ describe("the v5 Overview", () => {
         .getAllByRole("listitem")
         .map((row) => row.textContent?.match(/s\d\.example/u)?.[0]),
     ).toEqual(["s1.example", "s2.example", "s3.example"]);
+    await user.click(preview().getByRole("button", { name: "Details: s2.example" }));
+    const person = await screen.findByRole("dialog", { name: "s2.example" });
+    await user.click(within(person).getByRole("button", { name: "Waiting on you" }));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Details: s2.example");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(preview().getByRole("button", { name: "See all 7" }));
     expect(await screen.findByRole("dialog", { name: "Waiting on you" })).toBeTruthy();
   });
@@ -1067,16 +1123,6 @@ describe("the v5 Overview", () => {
   it("says where new steps land when the lead was the whole plan", async () => {
     setup({ overviews: { all: { ...quiet, waiting: 2, toReview: 2, oldestWaitingDays: 1 } } });
     expect(await screen.findByRole("heading", { name: "Nothing else in the plan" })).toBeTruthy();
-  });
-
-  // Guards: two picks on one screen, or the pick on a step that needs a person.
-  it("stamps one step as Pochi's pick, the first clean-up", async () => {
-    setup({ overviews: { all: sorted } });
-    await screen.findByRole("heading", { name: "Pochi’s plan" });
-    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
-    expect(screen.getByText("Pochi’s pick").closest("li")?.textContent).toContain(
-      "Unsubscribe from 12 newsletters you never open",
-    );
   });
 
   // Guards: a signed-out account the Overview never mentions, or Reconnect for another account.
@@ -1133,7 +1179,7 @@ describe("Pochi's question", () => {
     const state = setup({ overviews: { all: sorted }, question });
     const user = userEvent.setup();
     const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25…" });
-    expect(voice().getByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(voice().getByText("sunday.example: 25 emails, none opened")).toBeDefined();
     expect(state.pressed).toEqual([]);
 
     await user.click(press);
@@ -1151,7 +1197,7 @@ describe("Pochi's question", () => {
 
   it("names the person, not the host, for a sender on a free mail host", async () => {
     setup({ overviews: { all: sorted }, question: { ...question, domain: "gmail.com" } });
-    expect(await screen.findByText("Unsubscribe from bob@gmail.com?")).toBeDefined();
+    expect(await screen.findByText("bob@gmail.com: 25 emails, none opened")).toBeDefined();
   });
 
   it("says when an offline press changed nothing, and keeps the question", async () => {
@@ -1192,18 +1238,18 @@ describe("Pochi's question", () => {
     const user = userEvent.setup();
     const stop = await screen.findByRole("button", { name: "Stop archiving…" });
     expect(voice().getByText("weekly.example still writes")).toBeDefined();
-    expect(screen.queryByText("Unsubscribe from sunday.example?")).toBeNull();
+    expect(screen.queryByText("sunday.example: 25 emails, none opened")).toBeNull();
 
     await user.click(stop);
     expect(state.stoppedSenders).toEqual([]);
     const dialog = await screen.findByRole("dialog", { name: "Stop archiving weekly.example?" });
     await user.click(within(dialog).getByRole("button", { name: "Stop archiving" }));
 
-    expect(await screen.findByText("Unsubscribe from sunday.example?")).toBeDefined();
+    expect(await screen.findByText("sunday.example: 25 emails, none opened")).toBeDefined();
     expect(
       await screen.findByText("weekly.example is kept. Its new emails stay in your inbox."),
     ).toBeDefined();
     expect(state.stoppedSenders).toEqual(["late"]);
-    expect(document.activeElement?.textContent).toContain("Unsubscribe from sunday.example?");
+    expect(document.activeElement?.textContent).toContain("sunday.example: 25 emails, none opened");
   });
 });

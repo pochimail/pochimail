@@ -23,6 +23,13 @@ export const searchSchema = z.object({
   "@odata.nextLink": z.string().optional(),
 });
 
+const flagSchema = z.object({ flagStatus: z.string() }).nullish();
+
+export const flagPageSchema = z.object({
+  value: z.array(z.object({ id: z.string(), flag: flagSchema })),
+  "@odata.nextLink": z.string().optional(),
+});
+
 export const deltaSchema = z.object({
   value: z.array(z.object({ id: z.string(), "@removed": z.object({}).optional() })),
   "@odata.nextLink": z.string().optional(),
@@ -38,6 +45,7 @@ export const messageSchema = z.object({
   conversationId: z.string(),
   receivedDateTime: z.string(),
   isRead: z.boolean(),
+  flag: flagSchema,
   hasAttachments: z.boolean().optional(),
   subject: z.string().nullish(),
   from: recipientSchema.nullish(),
@@ -47,6 +55,23 @@ export const messageSchema = z.object({
 export type GraphMessage = z.infer<typeof messageSchema>;
 
 export const senderSchema = messageSchema.pick({ id: true, from: true });
+
+const attachmentSchema = z.object({
+  "@odata.type": z.string(),
+  id: z.string(),
+  name: z.string().nullish(),
+  contentType: z.string().nullish(),
+  size: z.number().int().nonnegative(),
+  isInline: z.boolean().default(false),
+});
+export type GraphAttachment = z.infer<typeof attachmentSchema>;
+
+export const attachmentListSchema = z.object({
+  value: z.array(attachmentSchema),
+  "@odata.nextLink": z.string().optional(),
+});
+
+export const attachmentContentSchema = z.object({ contentBytes: z.string() });
 
 export const bodySchema = z.object({ body: z.object({ content: z.string() }) });
 

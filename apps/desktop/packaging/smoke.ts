@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { FuseState, FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
 import { fuses } from "../src/main/fuses.ts";
 import { electronBinaryPath } from "./apply-fuses.ts";
+import { demoLeaksIn } from "./demo-check.ts";
 import { e2eSeamLeaksIn } from "./e2e-seam-check.ts";
 import { galleryLeaksIn } from "./gallery-check.ts";
 import { launchSmoke } from "./launch-smoke.ts";
@@ -48,6 +49,11 @@ const seamLeaks = e2eSeamLeaksIn(readFileSync(asarPath));
 if (seamLeaks.length > 0)
   throw new Error(`The packaged app contains the E2E seam (${seamLeaks.join(", ")})`);
 console.log("e2e seam: absent");
+
+const demoLeaks = demoLeaksIn(readFileSync(asarPath));
+if (demoLeaks.length > 0)
+  throw new Error(`The packaged app contains demo code (${demoLeaks.join(", ")})`);
+console.log("demo code: absent");
 
 if (process.platform === "darwin") {
   const wrong = checkMacBinaries(join(appOutDir, "Pochimail.app"), process.arch);

@@ -73,6 +73,9 @@ const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
       { kind: "payslip", count: 1, saved: 0 },
     ]);
     expect(unwrap(await s.catalog.kinds(ws, []))).toEqual([]);
+    expect(unwrap(await s.catalog.kinds(ws, [account], "work.example"))).toEqual([
+      { kind: "payslip", count: 1, saved: 0 },
+    ]);
   }),
   check(
     "files filter by kind, id and saved state (guards saving something that is saved or of another kind)",

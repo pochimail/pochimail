@@ -11,11 +11,13 @@ import { scanCursorCodec } from "@pochimail/workflows/jobs/scan-pipeline";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
+import { FindFlaggedMail } from "@pochimail/workflows/use-cases/find-flagged-mail";
 import { FindPastAccountEvents } from "@pochimail/workflows/use-cases/find-past-account-events";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
 import type { EventOf } from "#shared/ipc/contract.ts";
+import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 import { watchConnection } from "./connectivity.ts";
 
 type Bus = Parameters<typeof pollAccounts>[0]["events"];
@@ -56,9 +58,17 @@ export const wireSync = (deps: {
         provider: adapters.providerFor(account),
         clock,
         cursorCodec: scanCursorCodec,
+        pause: yieldToEventLoop,
       }),
     classifyFor: (account) =>
       new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
+    flaggedFor: (account) =>
+      new FindFlaggedMail({
+        uow,
+        provider: adapters.providerFor(account),
+        clock,
+        pause: yieldToEventLoop,
+      }),
     pastFor: (account) =>
       new FindPastAccountEvents({ uow, provider: adapters.providerFor(account) }),
     onPastError: (code) =>

@@ -2,9 +2,13 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { AiUnavailable } from "@pochimail/classification/errors";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { attachmentSourceContract } from "@pochimail/documents/testing/attachment-source-contract";
+import { imapId } from "@pochimail/imap/mapping";
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { createFakeClock } from "../fake-clock.ts";
+import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import { mailProviderContract } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
@@ -30,6 +34,34 @@ async function makeProvider() {
 
 // Guards: the IMAP adapter drifting from the provider contract.
 mailProviderContract(makeProvider);
+
+// Guards: an IMAP attachment that cannot be listed or saved the way the documents use cases expect.
+attachmentSourceContract(async () => {
+  const { server, deps } = await createImapHarness();
+  const provider = await connectImap(deps);
+  const known = new Map<string, string>();
+  const onServer = (id: string) => imapId(`<${id}>`);
+  return {
+    account: ACCOUNT_1,
+    source: {
+      list: async (_account, ids, signal) => {
+        const listed = await provider.listAttachments(ids.map(onServer), signal);
+        if (!listed.ok) return listed;
+        return ok(
+          listed.value.map((file) => ({ ...file, messageId: known.get(file.messageId) ?? "" })),
+        );
+      },
+      download: (_account, messageId, partId, signal) =>
+        provider.downloadAttachment(onServer(messageId), partId, signal),
+    },
+    attach: (messageId, file) => {
+      if (!known.has(onServer(messageId)))
+        server.add({ ...makeIncomingMessage(known.size + 1), id: messageId as MessageId });
+      known.set(onServer(messageId), messageId);
+      server.attach(messageId, file);
+    },
+  };
+});
 
 // Guards: the IMAP adapter drifting from the sync contract every adapter must meet.
 runSyncContract(async () => {

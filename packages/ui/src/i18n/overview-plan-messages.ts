@@ -41,7 +41,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.important.title": {
-      text: "{count, plural, one {# sender is someone you often reply to} other {# senders are people you often reply to}}",
+      text: "{count, plural, one {# sender is someone you have replied to} other {# senders are people you have replied to}}",
       params: ["count"],
     },
     "overview.see.waiting": { text: "See who", params: [] },
@@ -93,7 +93,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.important.title": {
-      text: "{count, plural, one {# expéditeur à qui vous répondez souvent} other {# expéditeurs à qui vous répondez souvent}}",
+      text: "{count, plural, one {# expéditeur à qui vous avez déjà répondu} other {# expéditeurs à qui vous avez déjà répondu}}",
       params: ["count"],
     },
     "overview.see.waiting": { text: "Voir qui", params: [] },
@@ -145,7 +145,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.important.title": {
-      text: "{count, plural, other {よく返信する送信元が#件います}}",
+      text: "{count, plural, other {返信したことのある送信元が#件います}}",
       params: ["count"],
     },
     "overview.see.waiting": { text: "相手を確認", params: [] },

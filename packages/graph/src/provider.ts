@@ -4,6 +4,8 @@ import type {
   MailProviderCapabilities,
   MailProviderError,
 } from "@pochimail/actions/ports/mail-commands";
+import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
+import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import { err } from "@pochimail/kernel/result";
@@ -11,6 +13,7 @@ import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-field
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { type RateLimitedClient, type Sleep, systemSleep } from "@pochimail/net/egress/rate-limit";
+import { GraphAttachments } from "./attachments.ts";
 import { BATCH_MAX, GraphBatch } from "./batch.ts";
 import { GraphClient } from "./client.ts";
 import { GraphCommands } from "./commands.ts";
@@ -42,6 +45,15 @@ export interface GraphProvider
     DisplayFieldsReader<MailProviderError> {
   /** The signed-in mailbox's address: Microsoft's id token does not carry it for these scopes. */
   fetchAddress(signal: CancelSignal): AsyncResult<string, MailProviderError>;
+  listAttachments(
+    messageIds: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
+  downloadAttachment(
+    messageId: string,
+    partId: string,
+    signal: CancelSignal,
+  ): AsyncResult<Uint8Array, AttachmentSourceError>;
 }
 
 export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
@@ -50,7 +62,8 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     tokens: deps.tokens,
     accountId: deps.accountId,
   });
-  const sync = new GraphSync(client, deps, deps.sync);
+  const attachments = new GraphAttachments(client);
+  const sync = new GraphSync(client, attachments, deps, deps.sync);
   const display = new GraphDisplay(client);
   const batch = new GraphBatch(client, deps.sleep ?? systemSleep);
   const commands = new GraphCommands(client, batch, deps.unsubscribe);
@@ -61,8 +74,12 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     sync: (cursor: SyncCursor | null, signal) => live(signal, () => sync.execute(cursor, signal)),
     applyCommands: (list, signal) => live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
+    flaggedIds: (page, signal) => live(signal, () => sync.flagged(page, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),
+    listAttachments: (ids, signal) => live(signal, () => attachments.list(ids, signal)),
+    downloadAttachment: (messageId, partId, signal) =>
+      live(signal, () => attachments.download(messageId, partId, signal)),
   };
 }

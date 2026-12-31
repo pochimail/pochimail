@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   toast.dismiss();
@@ -35,11 +37,19 @@ const connection = (domain: string, accountId: string, closed = false): Connecti
   },
 });
 
+const summary = {
+  emails: 52,
+  opened: 0,
+  lastReceivedAt: "2026-02-03T00:00:00.000Z",
+  documents: 0,
+  unopenedNewsletters: 24,
+};
+
 const open = (connections: Connections, sent: Sent = [], reading = false) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [
@@ -75,6 +85,7 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
       },
       "connections.history": () => ({
         proofs: connections.slice(0, 1).map(({ proof }) => proof),
+        summary,
       }),
       "connections.dismiss": (input) => {
         sent.push(input);
@@ -153,6 +164,26 @@ describe("connections page", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Orders/u }), { button: 0 });
     await screen.findByText("No order found");
     expect(router.state.location.search).toMatchObject({ tab: "orders" });
+  });
+
+  // Guards: a fact of nothing shown as a line, or counts given as final while mail is still being read.
+  it("says what you have with a company, only once the reading is done", async () => {
+    open([connection("bank.example", "g")]);
+    const done = await openDetail("bank.example");
+    await waitFor(() =>
+      expect(
+        within(done)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent)
+          .slice(0, 4),
+      ).toEqual(["Emails52", "Opened0", "Last emailFebruary 2026", "Newsletters never opened24"]),
+    );
+    expect(within(done).queryByText("Documents")).toBeNull();
+    cleanup();
+    open([connection("bank.example", "g")], [], true);
+    const reading = await openDetail("bank.example");
+    await within(reading).findByText("Password reset");
+    expect(within(reading).queryByText("Emails")).toBeNull();
   });
 
   // Guards: a blank page while the mailbox is still being read, or once nothing was found.

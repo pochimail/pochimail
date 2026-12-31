@@ -136,7 +136,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
           (s) =>
             s.workspaceId === ws &&
             `${s.accountId} ${fakeSenderHash(s.accountId, s.address)}` === sender &&
-            (s.vip || s.repliedCount > 0),
+            s.repliedCount > 0,
         );
         const open = mail
           .filter(

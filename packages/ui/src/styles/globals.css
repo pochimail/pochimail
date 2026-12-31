@@ -110,13 +110,6 @@
   }
 }
 
-.stamp-perforation {
-  --hole: 3px;
-  mask:
-    radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 51% 6px repeat-y,
-    radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 100% 0 / 51% 6px repeat-y;
-}
-
 @keyframes pochi-lid {
   0%, 91%, 100% { transform: scaleY(0); }
   94%, 95% { transform: scaleY(1); }

@@ -29,7 +29,11 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
       };
     case "newsletter": {
       const move = moveCopy(item.move, t);
-      return { sentence: move.title, reason: move.detail, action: t("overview.see.newsletters") };
+      return {
+        sentence: move.title,
+        ...(move.detail !== undefined && { reason: move.detail }),
+        action: t("overview.see.newsletters"),
+      };
     }
     case "promotion":
       return {
@@ -44,7 +48,7 @@ export const rowCopy = (item: PlanItem, t: T): RowCopy => {
   }
 };
 
-export const sizeOf = (item: PlanItem, t: T): string | undefined =>
+const sizeOf = (item: PlanItem, t: T): string | undefined =>
   item.kind === "cleanup" && item.move.sizeBytes ? sizeLabel(item.move.sizeBytes, t) : undefined;
 
 export type HeadlineCopy = {

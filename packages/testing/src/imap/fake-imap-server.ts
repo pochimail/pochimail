@@ -11,7 +11,7 @@ import {
   transfer,
   words,
 } from "./fake-imap-mailbox.ts";
-import { type FakeImapMessage, fetchReply } from "./fake-imap-replies.ts";
+import { type FakeImapFile, type FakeImapMessage, fetchReply } from "./fake-imap-replies.ts";
 
 export const FAKE_IMAP_USER = "owner@example.com";
 export const FAKE_IMAP_PASSWORD = "app-password";
@@ -47,7 +47,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const folders = new Map<string, FakeImapFolder>([["INBOX", inbox]]);
   for (const [name, use] of Object.entries(options.folders ?? { Trash: "\\Trash" }))
     folders.set(name, newFolder(use));
-  let faults: { readonly command: string; readonly fault: Fault }[] = [];
+  let faults: { readonly command: string; readonly fault: Fault; skip: number }[] = [];
   const commands: string[] = [];
   const sockets = new Set<TLSSocket>();
   const idling = new Map<TLSSocket, string>();
@@ -69,6 +69,8 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       .filter((m) => {
         if (subjects.length > 0)
           return subjects.some((word) => m.source.subject.toLowerCase().includes(word));
+        if (criteria.includes("FLAGGED"))
+          return m.flags.has("\\Flagged") || m.flags.has("$Important");
         if (key === "UID") return inSet(value, m.uid, folder.uidNext - 1);
         return key === "MODSEQ" ? m.modseq >= Number(value) : true;
       })
@@ -102,8 +104,9 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       const [, tag = "", uid, name = "", rest = ""] = /^(\S+) (UID )?(\S+) ?(.*)$/.exec(line) ?? [];
       const command = name.toUpperCase();
       commands.push(`${uid ?? ""}${command} ${command === "AUTHENTICATE" ? "" : rest}`.trim());
-      const fault = faults.find((f) => f.command === command)?.fault;
-      faults = faults.filter((f) => f.command !== command);
+      const due = faults.find((f) => f.command === command);
+      const fault = due && due.skip-- === 0 ? due.fault : undefined;
+      if (fault) faults = faults.filter((f) => f !== due);
       if (fault && fault !== "lose-reply") {
         if (fault === "drop") return socket.destroy();
         if (fault === "refuse") return send(`${tag} NO refused`);
@@ -216,11 +219,25 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       append(inbox, { uid: 0, modseq, flags, source, ...body });
       for (const socket of idling.keys()) socket.write(`* ${inbox.messages.length} EXISTS\r\n`);
     },
+    /** Attaches a file to an INBOX message, by the id it was added with. */
+    attach(id: string, file: FakeImapFile) {
+      inbox.messages = inbox.messages.map((m) =>
+        m.source.id === id ? { ...m, files: [...(m.files ?? []), file] } : m,
+      );
+    },
     /** The mail a folder holds, by the id it was added with. */
     folder: (path: string) =>
       folders.get(path)?.messages.map((m) => ({ id: m.source.id, flags: [...m.flags].sort() })),
     /** Every message on the server, wherever it is. */
     total: () => [...folders.values()].reduce((sum, folder) => sum + folder.messages.length, 0),
+    star(id: string, flag: "\\Flagged" | "$Important" = "\\Flagged") {
+      modseq += 1;
+      for (const m of inbox.messages)
+        if (m.source.id === id) {
+          m.flags.add(flag);
+          m.modseq = modseq;
+        }
+    },
     markSeen(id: string) {
       modseq += 1;
       for (const m of inbox.messages)
@@ -235,8 +252,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       inbox.uidNext = 100;
       inbox.messages = inbox.messages.map((m) => ({ ...m, uid: inbox.uidNext++ }));
     },
-    failNext(command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE", fault: Fault) {
-      faults.push({ command, fault });
+    /** `after` lets that many of the same command through first. */
+    failNext(
+      command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE" | "STORE",
+      fault: Fault,
+      after = 0,
+    ) {
+      faults.push({ command, fault, skip: after });
     },
     close() {
       for (const socket of sockets) socket.destroy();

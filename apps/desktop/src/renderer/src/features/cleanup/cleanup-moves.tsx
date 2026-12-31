@@ -1,13 +1,12 @@
 import { Icon } from "@pochimail/ui/components/icon";
-import { StampTag } from "@pochimail/ui/components/stamp-tag";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
 import type { Cleanup } from "#renderer/lib/moves.ts";
-import { carryAccount, YOUR_CALL } from "#renderer/lib/nav-search.ts";
-import { SectionHeader, SectionNote, SectionTitle } from "#renderer/lib/screen-heading.tsx";
+import { carryAccount, withMove, YOUR_CALL } from "#renderer/lib/nav-search.ts";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import {
   MoveDetail,
@@ -20,26 +19,13 @@ import {
 } from "./move-row.tsx";
 import { SignedOutMoves } from "./signed-out-moves.tsx";
 
-function Moves({
-  title,
-  note,
-  children,
-}: {
-  readonly title?: string;
-  readonly note?: string;
-  readonly children: ReactNode;
-}) {
+function Moves({ title, children }: { readonly title?: string; readonly children: ReactNode }) {
   return (
     <section
       aria-labelledby={title === undefined ? undefined : "moves-title"}
       className="flex flex-col gap-2.5"
     >
-      {title !== undefined && (
-        <SectionHeader>
-          <SectionTitle id="moves-title">{title}</SectionTitle>
-          {note !== undefined && <SectionNote>{note}</SectionNote>}
-        </SectionHeader>
-      )}
+      {title !== undefined && <SectionTitle id="moves-title">{title}</SectionTitle>}
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">{children}</ul>
     </section>
   );
@@ -47,13 +33,9 @@ function Moves({
 
 function FoundMove({
   move,
-  tag,
-
   children,
 }: {
   readonly move: Cleanup["moves"][number];
-  readonly tag?: ReactNode;
-
   readonly children: ReactNode;
 }) {
   const t = useT();
@@ -61,17 +43,8 @@ function FoundMove({
   const copy = moveCopy(move, t);
   return (
     <MoveRow swatch={move.act} icon={ACT_ICON[move.act]}>
-      <MoveTitle>
-        {tag === undefined ? (
-          copy.title
-        ) : (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {copy.title}
-            {tag}
-          </span>
-        )}
-      </MoveTitle>
-      <MoveDetail>{copy.detail}</MoveDetail>
+      <MoveTitle>{copy.title}</MoveTitle>
+      {copy.detail !== undefined && <MoveDetail>{copy.detail}</MoveDetail>}
       <MoveFigure value={move.emails.toLocaleString(locale)}>
         {t("cleanup.move.emails", { count: move.emails })}
       </MoveFigure>
@@ -88,21 +61,11 @@ export function ReadyMoves({ cleanup }: { readonly cleanup: Cleanup }) {
     <Moves
       {...(cleanup.moves.length > 0 && {
         title: t("cleanup.moves.title", { count: cleanup.moves.length }),
-        note: t("cleanup.moves.note"),
       })}
     >
       {cleanup.moves.map((move, index) => (
-        <FoundMove
-          key={move.type}
-          move={move}
-          {...(index === 0 && { tag: <StampTag>{t("overview.plan.pick")}</StampTag> })}
-        >
-          <Link
-            to="/type/$typeId"
-            params={{ typeId: move.type }}
-            search={carryAccount}
-            className={moveActionClass(index === 0)}
-          >
+        <FoundMove key={move.type} move={move}>
+          <Link to="." search={withMove(move.type)} className={moveActionClass(index === 0)}>
             {t("cleanup.move.review", { count: move.senders })}
             <Icon name="chev" className="size-4" />
           </Link>
@@ -112,7 +75,6 @@ export function ReadyMoves({ cleanup }: { readonly cleanup: Cleanup }) {
       {cleanup.unsaved > 0 && (
         <MoveRow icon="clip">
           <MoveTitle>{t("cleanup.documents.title", { count: cleanup.unsaved })}</MoveTitle>
-          <MoveDetail>{t("cleanup.documents.detail")}</MoveDetail>
           <MoveFigure value={number(cleanup.unsaved)}>
             {t("cleanup.documents.unit", { count: cleanup.unsaved })}
           </MoveFigure>
@@ -130,9 +92,8 @@ export function ReadyMoves({ cleanup }: { readonly cleanup: Cleanup }) {
             {t("cleanup.move.emails", { count: call.emails })}
           </MoveFigure>
           <Link
-            to="/type/$typeId"
-            params={{ typeId: call.type }}
-            search={carryAccount}
+            to="."
+            search={withMove(call.type)}
             hash={YOUR_CALL}
             className={moveActionClass(false)}
           >

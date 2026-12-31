@@ -19,7 +19,7 @@ interface Data {
   derived: Map<string, DerivedMessage>;
   signals: Map<string, StoredSignal>;
   topics: Map<string, Topic>;
-  senders: Map<string, { vip: boolean; repliedCount: number }>;
+  senders: Map<string, { repliedCount: number }>;
 }
 const empty = (): Data => ({
   messages: new Map(),
@@ -264,7 +264,6 @@ export function createInMemoryClassification(): InMemoryClassification {
     },
     setSender: async (address, stats) => {
       committed.senders.set(address, {
-        vip: stats.vip ?? false,
         repliedCount: stats.repliedCount ?? 0,
       });
     },

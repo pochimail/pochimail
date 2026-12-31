@@ -30,6 +30,9 @@ const SEED: readonly MailSeed[] = [
   seed(4, { domain: "free.example" }),
   seed(5, { workspaceId: WS_B }),
   seed(6, { domain: "shop.example", kind: undefined }),
+  seed(7, { domain: "news.example", kind: undefined, opened: true }),
+  seed(8, { domain: "news.example", kind: undefined }),
+  seed(9, { domain: "news.example", kind: undefined, trashed: true }),
 ];
 
 const reading: Check<ConnectionReads>[] = [
@@ -68,6 +71,24 @@ reading.push(
       expect(Object.fromEntries(last)).toEqual({
         "acme.example": at(1),
         "shop.example": at(6),
+      });
+    },
+  ),
+);
+
+reading.push(
+  check(
+    "sums up one company's mail without the trash (guards counting another company's, or mail already thrown away)",
+    async (reads) => {
+      expect(unwrap(await reads.summary(WS_A, [ACCOUNT_1], "news.example"))).toEqual({
+        emails: 2,
+        opened: 1,
+        lastReceivedAt: at(8),
+      });
+      expect(unwrap(await reads.summary(WS_A, [ACCOUNT_2], "news.example"))).toEqual({
+        emails: 0,
+        opened: 0,
+        lastReceivedAt: null,
       });
     },
   ),

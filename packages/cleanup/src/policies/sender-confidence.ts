@@ -13,3 +13,11 @@ export const confidenceOf = (facts: ConfidenceFacts): SenderConfidence => {
   if (facts.kept) return "kept";
   return facts.unsure === 0 && facts.opened === 0 ? "sure" : "call";
 };
+
+/** A company's emails that Clean up counts as never opened: none unless every sender of it is sure. */
+export const neverOpened = (
+  senders: readonly { readonly confidence: SenderConfidence; readonly count: number }[],
+): number =>
+  senders.every((sender) => sender.confidence === "sure")
+    ? senders.reduce((total, sender) => total + sender.count, 0)
+    : 0;

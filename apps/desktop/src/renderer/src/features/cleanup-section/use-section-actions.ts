@@ -4,12 +4,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { invalidateAfterCleanup, MOVE_KEY } from "#renderer/lib/query/review-queries.ts";
+import { invalidateAfterCleanup, PLAN_KEY } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { type PlanOutcome, planRunner } from "./plan-runner.ts";
 import { type SectionPlan, stepsOf } from "./section-plan.ts";
+
+/** A move of the whole plan, or its Undo. Its progress and result live in the panel. */
 
 export type UndoCounts = Pick<OutputOf<"cleanup.undo">, "failed" | "irreversible" | "notApplied">;
 
@@ -21,7 +23,7 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
   const refresh = () => invalidateAfterCleanup(queryClient);
 
   const apply = useMutation({
-    mutationKey: MOVE_KEY,
+    mutationKey: PLAN_KEY,
     mutationFn: async ({
       plan,
       planned,
@@ -57,7 +59,7 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
   });
 
   const undo = useMutation({
-    mutationKey: MOVE_KEY,
+    mutationKey: PLAN_KEY,
     mutationFn: async (batchIds: readonly string[]) => {
       const counts: UndoCounts = { failed: 0, irreversible: 0, notApplied: 0 };
       for (const batchId of batchIds) {

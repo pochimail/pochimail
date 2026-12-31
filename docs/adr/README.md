@@ -25,7 +25,8 @@ ADR | Decision | Status
 0019 | CPU tiers | Accepted
 0020 | Data views | Accepted; amended 0023, 0024, 0025
 0021 | Accepted senders | Accepted; amended 0023
-0022 | Documents kinds and previews | Superseded by 0025
-0023 | Clean up by action | Accepted
+0022 | Previews | Superseded by 0025
+0023 | Clean up by action | Accepted; amended 0026
 0024 | v5 identity | Accepted
-0025 | Documents list by month | Accepted
+0025 | Documents by month | Accepted
+0026 | Panels | Accepted

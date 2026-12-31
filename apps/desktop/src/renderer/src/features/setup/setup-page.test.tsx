@@ -10,6 +10,7 @@ import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { ModelsStatus } from "#shared/models-status.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -34,7 +35,7 @@ const harness = (opts: Options = {}) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "models.status": () => opts.models ?? UNAVAILABLE_STATUS,

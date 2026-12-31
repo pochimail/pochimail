@@ -33,8 +33,22 @@ const LAST_EMAILS = `SELECT sd.domain, max(m.received_at) AS last
     AND sd.domain IN (SELECT value FROM json_each(@domains))
   GROUP BY sd.domain`;
 
+const summaryRow = z.object({
+  emails: z.number(),
+  opened: z.number(),
+  last: z.string().nullable(),
+});
+
+const SUMMARY = `SELECT count(*) AS emails, coalesce(sum(m.opened), 0) AS opened,
+    max(m.received_at) AS last
+  FROM sender_domain sd
+    JOIN message m ON m.workspace_id = sd.workspace_id AND m.account_id = sd.account_id
+      AND m.sender_hash = sd.sender_hash
+  WHERE sd.workspace_id = @ws AND sd.account_id IN (SELECT value FROM json_each(@accounts))
+    AND sd.domain = @domain AND m.trashed IS NOT 1`;
+
 export function connectionsOver(db: Database): ConnectionReads {
-  const { all } = sqlHelpers(db);
+  const { all, one } = sqlHelpers(db);
   return {
     proofs: async (ws, accountIds, q) =>
       guard(() =>
@@ -54,6 +68,13 @@ export function connectionsOver(db: Database): ConnectionReads {
           };
         }),
       ),
+    summary: async (ws, accountIds, domain) =>
+      guard(() => {
+        const row = summaryRow.parse(
+          one(SUMMARY, { ws, accounts: JSON.stringify(accountIds), domain }),
+        );
+        return { emails: row.emails, opened: row.opened, lastReceivedAt: row.last };
+      }),
     lastEmails: async (ws, accountIds, domains) =>
       guard(
         () =>

@@ -1,13 +1,12 @@
 import { Button } from "@pochimail/ui/components/button";
-import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
-import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { withMove } from "#renderer/lib/nav-search.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { PlanOutcome } from "./plan-runner.ts";
-import type { SectionTotals } from "./section-plan.ts";
 import type { UndoCounts } from "./use-section-actions.ts";
 
 function StatusLine({
@@ -29,7 +28,8 @@ function StatusLine({
 }
 
 const takeLostFocus = (line: HTMLElement | null) => {
-  if (document.activeElement === document.body) line?.focus();
+  // Lost focus rests on the body, or on the sheet around the line.
+  if (line !== null && document.activeElement?.contains(line)) line.focus();
 };
 
 function DoneSentence({
@@ -82,14 +82,6 @@ function DoneSentence({
   );
 }
 
-const pickSentence = (type: CleanupType, totals: SectionTotals, t: T): string =>
-  totals.sure.senders > 0
-    ? t(`section.pochi.${type}`, {
-        senders: totals.sure.senders,
-        emails: totals.sure.emails,
-      })
-    : t("section.pochi.none", { count: totals.call.senders });
-
 function NextSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
   const moves = useCleanupMoves();
@@ -100,7 +92,7 @@ function NextSection({ type }: { readonly type: CleanupType }) {
   if (next === undefined) return null;
   return (
     <Button asChild variant="secondary">
-      <Link to="/type/$typeId" params={{ typeId: next }} search={carryAccount}>
+      <Link to="." search={withMove(next)}>
         {t("section.next", { name: t(TYPE_LABELS[next]) })}
       </Link>
     </Button>
@@ -109,7 +101,6 @@ function NextSection({ type }: { readonly type: CleanupType }) {
 
 export function SectionStatus({
   type,
-  totals,
   busy,
   senders,
   outcome,
@@ -117,7 +108,6 @@ export function SectionStatus({
   onUndo,
 }: {
   readonly type: CleanupType;
-  readonly totals: SectionTotals;
   readonly busy: boolean;
   readonly senders: { readonly preparing: boolean };
   readonly outcome: PlanOutcome | null;
@@ -131,13 +121,10 @@ export function SectionStatus({
         {t(busy ? "section.pochi.working" : "section.pochi.preparing")}
       </StatusLine>
     );
+  if (outcome === null) return null;
   return (
-    <StatusLine action={outcome === null ? null : <NextSection type={type} />}>
-      {outcome === null ? (
-        pickSentence(type, totals, t)
-      ) : (
-        <DoneSentence outcome={outcome} undo={undo} onUndo={() => onUndo(outcome.batchIds)} />
-      )}
+    <StatusLine action={<NextSection type={type} />}>
+      <DoneSentence outcome={outcome} undo={undo} onUndo={() => onUndo(outcome.batchIds)} />
     </StatusLine>
   );
 }

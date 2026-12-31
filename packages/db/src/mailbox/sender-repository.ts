@@ -4,7 +4,19 @@ import type { z } from "zod";
 import { decodeCursor, page } from "../shared/paging.ts";
 import type { RepositoryContext } from "../shared/repository-context.ts";
 import { find, guard, type Row, sqlHelpers } from "../shared/sql.ts";
-import { flag, placeholderAddress, text } from "../shared/values.ts";
+import { placeholderAddress, text } from "../shared/values.ts";
+
+// Raising only: trashed or removed mail never takes a reply away. One pass over the account.
+const repliedSql = (rise: string) => `WITH mine AS MATERIALIZED (
+    SELECT thread_id, max(received_at) AS at FROM message
+    WHERE workspace_id = @ws AND account_id = @account AND sender_hash = @owner GROUP BY thread_id),
+  replied AS MATERIALIZED (
+    SELECT m.sender_hash AS hash, count(DISTINCT m.thread_id) AS n FROM message m
+      JOIN mine ON mine.thread_id = m.thread_id AND m.received_at < mine.at
+    WHERE m.workspace_id = @ws AND m.account_id = @account AND m.sender_hash NOT IN ('', @owner)
+    GROUP BY m.sender_hash)
+  UPDATE sender_stats SET replied_count = replied.n FROM replied
+  WHERE workspace_id = @ws AND account_id = @account AND sender_hash = replied.hash AND ${rise}`;
 
 const senderOf = (r: Row, context: RepositoryContext) => {
   const ws = text(r.workspace_id);
@@ -19,14 +31,22 @@ const senderOf = (r: Row, context: RepositoryContext) => {
     openedCount: r.opened_count,
     repliedCount: r.replied_count,
     lastMessageAt: r.last_message_at,
-    vip: flag(r.vip),
   });
 };
 
 export function createSenderRepository(db: Database, context: RepositoryContext) {
   const { all, one, run } = sqlHelpers(db);
   const { cache, senderHasher } = context;
+  const firstReplies = db.prepare(repliedSql("replied_count = 0"));
+  const moreReplies = db.prepare(repliedSql("replied_count < replied.n"));
   const senders = {
+    countReplies: (ws: string, account: string, ownerAddress: string) =>
+      guard(() => {
+        const scope = { ws, account, owner: senderHasher.hash(account, ownerAddress) };
+        const first = firstReplies.run(scope).changes;
+        moreReplies.run(scope);
+        return first;
+      }),
     get: (ws: string, account: string, address: string) =>
       find("Sender", () => {
         const hash = senderHasher.hash(account, address);
@@ -85,11 +105,11 @@ export function createSenderRepository(db: Database, context: RepositoryContext)
         const hash = senderHasher.hash(v.accountId, v.address);
         cache.rememberSender(v.workspaceId, v.accountId, hash, v.address);
         run(
-          `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at, vip)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (workspace_id, account_id, sender_hash) DO UPDATE SET message_count = excluded.message_count,
              opened_count = excluded.opened_count, replied_count = excluded.replied_count,
-             last_message_at = excluded.last_message_at, vip = excluded.vip`,
+             last_message_at = excluded.last_message_at`,
           v.workspaceId,
           v.accountId,
           hash,
@@ -97,7 +117,6 @@ export function createSenderRepository(db: Database, context: RepositoryContext)
           v.openedCount,
           v.repliedCount,
           v.lastMessageAt,
-          v.vip ? 1 : 0,
         );
       }),
   };

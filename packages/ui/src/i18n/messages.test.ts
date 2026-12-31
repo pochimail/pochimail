@@ -29,16 +29,6 @@ describe("catalog copy (brief §6 › Voice, design › Writing)", () => {
       expect(catalog["overview.promise.device"].params).toContain("device");
     for (const message of Object.values(messages)) expect(message.text).not.toMatch(/\bMac\b/u);
   });
-
-  // Guards: a footnote tied to category names instead of protecting signals (ADR 0012).
-  it("says important-looking email is never pre-selected for you in every catalog", () => {
-    expect(messages["overview.clean.never"].text).toMatch(/look important/u);
-    expect(messages["overview.clean.never"].text).toMatch(/never selected/u);
-    expect(fr["overview.clean.never"].text).toMatch(/semblent importants/u);
-    expect(fr["overview.clean.never"].text).toMatch(/jamais sélectionnés/u);
-    expect(ja["overview.clean.never"].text).toContain("重要そうなメール");
-    expect(ja["overview.clean.never"].text).toContain("選択されません");
-  });
   it("covers every English key with the same placeholders (guards an untranslated string)", () => {
     for (const catalog of catalogs)
       for (const key of Object.keys(messages) as (keyof typeof messages)[]) {

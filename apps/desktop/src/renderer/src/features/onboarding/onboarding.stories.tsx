@@ -6,6 +6,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 type Fake = {
   readonly connect?: () => Promise<OutputOf<"accounts.connect">>;
@@ -32,7 +33,7 @@ const fakeWorker = (fake: Fake = {}) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({
         status: "ready" as const,

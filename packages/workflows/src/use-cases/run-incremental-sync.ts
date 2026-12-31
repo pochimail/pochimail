@@ -1,6 +1,7 @@
 import { type AccountState, accountStateEvent } from "@pochimail/accounts/events";
+import { RefreshSignals } from "@pochimail/classification/use-cases/refresh-signals";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
+import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
 import {
   AuthExpired,
   Cancelled,
@@ -11,6 +12,7 @@ import {
 } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
+import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { sanitizeIncoming } from "@pochimail/mailbox/policies/sanitize-incoming";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { UpsertThreads } from "@pochimail/mailbox/use-cases/upsert-threads";
@@ -19,6 +21,7 @@ import { flagSuspicious } from "../flag-suspicious.ts";
 import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import { readAccountEvent } from "../read-account-event.ts";
+import { RecordReplies } from "./record-replies.ts";
 
 const DEFAULT_CURSOR_SCOPE = "inbox";
 const DEFAULT_RATE_LIMIT_DELAY_MS = 60_000;
@@ -34,6 +37,8 @@ interface RunIncrementalSyncDeps {
   readonly provider: MailProvider;
   readonly clock: Clock;
   readonly cursorCodec?: CursorCodec;
+  /** Lets the app answer between pages when a first reply re-reads an account's signals. */
+  readonly pause?: () => Promise<void>;
 }
 
 interface RunIncrementalSyncRequest {
@@ -167,6 +172,13 @@ export class RunIncrementalSync {
         return ok(undefined);
       });
       if (!committed.ok) return committed;
+      const protectedNow = await this.refreshStored(request, keep);
+      if (!protectedNow.ok) return protectedNow;
+      const owner = account.value.address.toLowerCase();
+      if (keep.some((m) => m.from.toLowerCase() === owner)) {
+        const answered = await this.protectAnswered(request);
+        if (!answered.ok) return answered;
+      }
 
       progress = {
         batches: progress.batches + 1,
@@ -180,5 +192,41 @@ export class RunIncrementalSync {
 
     const done = await emit([state("connected")]);
     return done.ok ? ok({ status: "completed", restarted, ...progress }) : done;
+  }
+
+  /** A first reply to someone protects all their mail, not only this batch. */
+  private async protectAnswered(
+    request: RunIncrementalSyncRequest,
+  ): AsyncResult<void, RunIncrementalSyncError> {
+    const { uow, clock, pause = async () => {} } = this.deps;
+    const first = await new RecordReplies({ uow }).execute(request);
+    if (!first.ok) return first;
+    if (first.value === 0) return ok(undefined);
+    const refreshed = await new RefreshSignals({ uow, clock, pause }).execute(
+      request,
+      createCancelSource().signal,
+    );
+    return refreshed.ok ? ok(undefined) : refreshed;
+  }
+
+  /** A star added to mail already sorted protects it now, not at the next daily refresh. */
+  private async refreshStored(
+    request: RunIncrementalSyncRequest,
+    stored: readonly IncomingMessage[],
+  ): AsyncResult<void, RunIncrementalSyncError> {
+    const { uow, clock } = this.deps;
+    const sorted = await uow.reads.derived.listForMessages(
+      request.workspaceId,
+      stored.map((m) => m.id),
+    );
+    if (!sorted.ok) return sorted;
+    if (sorted.value.length === 0) return ok(undefined);
+    const refreshed = await new RefreshSignals({ uow, clock, pause: async () => {} }).forMessages(
+      request,
+      sorted.value.map((d) => d.messageId),
+      // The batch is already saved, so its protection is saved too, even when the sync is stopping.
+      createCancelSource().signal,
+    );
+    return refreshed.ok ? ok(undefined) : refreshed;
   }
 }

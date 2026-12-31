@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createAccountProcedures } from "./account-procedures.ts";
 
 const workspaceId = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));
@@ -140,7 +141,7 @@ const setup = async (options: {
       provider: "google" as const,
       displayName: account.address,
     }));
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: { ...procedures, "accounts.list": list },
     subscriptions: {},
   });

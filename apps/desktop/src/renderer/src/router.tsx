@@ -15,7 +15,7 @@ import { ACTIVITY_SHOWS } from "#shared/ipc/cleanup-contract.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { ActivityPage } from "./features/activity/activity-page.tsx";
 import { CleanupPage } from "./features/cleanup/cleanup-page.tsx";
-import { SectionPage } from "./features/cleanup-section/section-page.tsx";
+import { SectionSheet } from "./features/cleanup-section/section-sheet.tsx";
 import { ConnectPage } from "./features/connect/connect-page.tsx";
 import { ConnectionsPage } from "./features/connections/connections-page.tsx";
 import { DocumentsPage } from "./features/documents/documents-page.tsx";
@@ -28,7 +28,7 @@ import { AppFrame } from "./features/shell/app-frame.tsx";
 import { ReconnectGate } from "./features/states/reconnect-gate.tsx";
 import { TopicPage } from "./features/topic/topic-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
-import { isCleanupType } from "./lib/cleanup-types.ts";
+import { isCleanupType, MOVE_TARGETS, type MoveTarget } from "./lib/cleanup-types.ts";
 import { ErrorScreen } from "./lib/error-screen.tsx";
 import type { ActivityShow } from "./lib/query/activity-query.ts";
 import { ScanStatusProvider } from "./lib/scan-status.tsx";
@@ -45,11 +45,13 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   ): {
     account?: string;
     kind?: DocumentKind | undefined;
+    move?: MoveTarget | undefined;
   } => ({
     ...(typeof search.account === "string" && search.account !== ""
       ? { account: search.account }
       : {}),
     kind: DOCUMENT_KINDS.find((kind) => kind === search.kind),
+    move: MOVE_TARGETS.find((move) => move === search.move),
   }),
 });
 
@@ -113,7 +115,11 @@ const setupRoute = createRoute({
 const gateRoute = createRoute({
   getParentRoute: () => shellRoute,
   id: "gate",
-  component: ReconnectGate,
+  component: () => (
+    <ReconnectGate>
+      <SectionSheet />
+    </ReconnectGate>
+  ),
 });
 
 const overviewRoute = createRoute({
@@ -128,17 +134,19 @@ const cleanupRoute = createRoute({
   component: CleanupPage,
 });
 
+// Kept links to the removed section pages open the same section as a panel.
 const typeRoute = createRoute({
   getParentRoute: () => gateRoute,
   path: "/type/$typeId",
-  beforeLoad: ({ params, search }) => {
-    if (!isCleanupType(params.typeId))
-      throw redirect({
-        to: "/overview",
-        search: search.account === undefined ? {} : { account: search.account },
-      });
+  beforeLoad: ({ params: { typeId }, search, location }) => {
+    const account = search.account === undefined ? {} : { account: search.account };
+    if (!isCleanupType(typeId)) throw redirect({ to: "/overview", search: account });
+    throw redirect({
+      to: "/cleanup",
+      search: { ...account, move: typeId },
+      hash: location.hash,
+    });
   },
-  component: SectionPage,
 });
 
 const topicRoute = createRoute({

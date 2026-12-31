@@ -13,13 +13,36 @@ import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
+import { Facts } from "#renderer/lib/panel-parts.tsx";
 import { connectionHistoryQuery } from "#renderer/lib/query/overview-queries.ts";
+import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { StatusMenu } from "./status-menu.tsx";
 
 const SHOWN = 20;
+
+function CompanyFacts({
+  summary,
+}: {
+  readonly summary: OutputOf<"connections.history">["summary"];
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const rows: (readonly [string, string])[] = [
+    [t("connections.fact.emails"), summary.emails.toLocaleString(locale)],
+    [t("connections.fact.opened"), summary.opened.toLocaleString(locale)],
+  ];
+  if (summary.lastReceivedAt !== null)
+    rows.push([t("connections.fact.last"), longMonthLabel(summary.lastReceivedAt, locale)]);
+  if (summary.documents > 0)
+    rows.push([t("connections.fact.documents"), summary.documents.toLocaleString(locale)]);
+  if (summary.unopenedNewsletters > 0)
+    rows.push([t("connections.fact.unopened"), summary.unopenedNewsletters.toLocaleString(locale)]);
+  return <Facts rows={rows} />;
+}
 
 export function ConnectionSheet({
   domain,
@@ -40,10 +63,13 @@ export function ConnectionSheet({
   const locale = useLocale();
   const client = useWorkerClient();
   const openEmail = useOpenEmail();
-  const { selected } = useSelectedAccounts();
+  const { selected, accountIds } = useSelectedAccounts();
   const [shown, setShown] = useState(SHOWN);
   const history = useQuery(connectionHistoryQuery(client, domain, selected ?? undefined));
   const proofs = history.data?.proofs ?? [];
+  const scan = useScanStatus(accountIds);
+  // Counts would be short while mail is still being read.
+  const summary = scan.known && !scan.active && !scan.paused ? history.data?.summary : undefined;
   const named = name !== domain;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
@@ -63,6 +89,7 @@ export function ConnectionSheet({
             </Button>
           </p>
         )}
+        {summary !== undefined && <CompanyFacts summary={summary} />}
         {proofs.length > 0 && (
           <ol className="m-0 list-none divide-y border-y p-0">
             {proofs.slice(0, shown).map((proof) => {

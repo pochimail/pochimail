@@ -4,16 +4,11 @@ import {
   EmptyStateActions,
   EmptyStateTitle,
 } from "@pochimail/ui/components/empty-state";
-import { Icon } from "@pochimail/ui/components/icon";
-import { MastheadAside, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
+import { useNavigate } from "@tanstack/react-router";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { holdsMoves, type Reading } from "#renderer/lib/moves.ts";
-import { carryAccount } from "#renderer/lib/nav-search.ts";
-import { PageBody } from "#renderer/lib/page-body.tsx";
 import { readingWords } from "#renderer/lib/reading-copy.ts";
 import type { SectionTotals } from "./section-plan.ts";
 
@@ -29,25 +24,11 @@ export const nothingState = (
   return totals === undefined ? "loading" : "empty";
 };
 
-export function AllMoves() {
-  const t = useT();
-  return (
-    <Button asChild variant="secondary" size="sm">
-      <Link to="/cleanup" search={carryAccount}>
-        <Icon name="back" />
-        {t("section.allMoves")}
-      </Link>
-    </Button>
-  );
-}
-
 export function SectionNothing({
-  title,
   state,
   reading,
   onRetry,
 }: {
-  title: string;
   state: Nothing;
   reading: Reading | null;
   onRetry: () => void;
@@ -55,36 +36,32 @@ export function SectionNothing({
   const t = useT();
   const navigate = useNavigate();
   const toOverview = () => void navigate({ to: "/overview" });
-  const loading = holdsMoves(reading)
-    ? readingWords(reading, t)
-    : { pose: "thinking" as const, title: t("section.loading") };
+  const loading = holdsMoves(reading) ? readingWords(reading, t) : { title: t("section.loading") };
+  if (state === "failed")
+    return (
+      <EmptyState role="alert" object="pigeonholes">
+        <EmptyStateTitle>{t("section.error")}</EmptyStateTitle>
+        <EmptyStateActions>
+          <Button onClick={onRetry}>{t("overview.retry")}</Button>
+        </EmptyStateActions>
+      </EmptyState>
+    );
+  if (state === "empty") {
+    return <EmptyCategoryState onAction={toOverview} />;
+  }
   return (
     <>
-      <CleanupMasthead words={state === "loading" ? loading : undefined}>
-        <MastheadTitle>{title}</MastheadTitle>
-        <MastheadAside>
-          <AllMoves />
-        </MastheadAside>
-      </CleanupMasthead>
-      <PageBody page="cleanup">
-        {state === "loading" && (
-          <div aria-hidden className="flex flex-col gap-2">
-            <Skeleton className="h-7 w-1/3" />
-            <Skeleton className="h-15" />
-            <Skeleton className="h-15" />
-            <Skeleton className="h-15" />
-          </div>
+      <p aria-live="polite" className="m-0 text-body">
+        {loading.title}
+        {"detail" in loading && loading.detail !== undefined && (
+          <span className="block text-caption text-muted-foreground">{loading.detail}</span>
         )}
-        {state === "failed" && (
-          <EmptyState role="alert" object="pigeonholes">
-            <EmptyStateTitle>{t("section.error")}</EmptyStateTitle>
-            <EmptyStateActions>
-              <Button onClick={onRetry}>{t("overview.retry")}</Button>
-            </EmptyStateActions>
-          </EmptyState>
-        )}
-        {state === "empty" && <EmptyCategoryState onAction={toOverview} />}
-      </PageBody>
+      </p>
+      <div aria-hidden className="flex flex-col gap-2">
+        <Skeleton className="h-15" />
+        <Skeleton className="h-15" />
+        <Skeleton className="h-15" />
+      </div>
     </>
   );
 }

@@ -82,6 +82,7 @@ describe("the Documents library on 100k messages with a document each", () => {
     const accountIds = [ACCOUNT_1];
     const timings = {
       kinds: await milliseconds(() => catalog.kinds(WS_A, accountIds)),
+      companyKinds: await milliseconds(() => catalog.kinds(WS_A, accountIds, "issuer7.example")),
       files: await milliseconds(() =>
         catalog.files(WS_A, { accountIds, documentKinds: ["invoice"] }, { offset: 0, limit: 50 }),
       ),

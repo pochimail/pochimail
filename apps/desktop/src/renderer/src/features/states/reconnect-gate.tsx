@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useNavigate, useSearch } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
 import { accountsQuery, appStateQuery } from "#renderer/lib/query/account-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { NeedsReconnectState } from "./required-states.tsx";
 
-export function ReconnectGate() {
+/** `children` sit over the page, and only while there is a page to sit over. */
+export function ReconnectGate({ children }: { readonly children: ReactNode }) {
   const client = useWorkerClient();
   const navigate = useNavigate();
   const reconnect = useReconnect();
@@ -19,7 +21,10 @@ export function ReconnectGate() {
   const lost = shown.map((item) => needsReauth.find((entry) => entry.accountId === item.id));
   const first = lost.every((entry) => entry !== undefined) ? lost[0] : undefined;
   return first === undefined ? (
-    <Outlet />
+    <>
+      <Outlet />
+      {children}
+    </>
   ) : (
     <NeedsReconnectState
       provider={first.provider}

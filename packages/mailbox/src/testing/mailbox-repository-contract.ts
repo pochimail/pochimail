@@ -107,19 +107,55 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
             openedCount: 0,
             repliedCount: 4,
             lastMessageAt: "2026-01-01T00:00:00.000Z",
-            vip: true,
           }),
         ),
       );
       const theirs = unwrap(await uow.reads.senders.ofMessage(WS_A, makeIncoming(1).id, owner));
-      expect([theirs.fromOwner, theirs.stats?.repliedCount, theirs.stats?.vip]).toEqual([
-        false,
-        4,
-        true,
-      ]);
+      expect([theirs.fromOwner, theirs.stats?.repliedCount]).toEqual([false, 4]);
       const mine = unwrap(await uow.reads.senders.ofMessage(WS_A, makeIncoming(2).id, owner));
       expect(mine.fromOwner).toBe(true);
       expect((await uow.reads.senders.ofMessage(WS_A, makeIncoming(9).id, owner)).ok).toBe(false);
+    });
+    it("counts a reply from the owner's later mail in a thread, once, and never takes it back (guards an answered sender cleaned up)", async () => {
+      const { uow } = make();
+      const owner = "owner@example.com";
+      const at = (n: number, from: string, threadId: string) =>
+        makeIncoming(n, {
+          from,
+          threadId: threadId as never,
+          receivedAt: `2026-01-0${n}T00:00:00.000Z`,
+        });
+      const answered = at(1, "boss@example.com", "t-a");
+      const after = at(3, "late@example.com", "t-a");
+      const alone = at(4, "shop@example.com", "t-b");
+      await put(uow, [answered, at(2, owner, "t-a"), after, alone]);
+      for (const { from } of [answered, after, alone])
+        unwrap(
+          await uow.run(async (tx) =>
+            tx.repositories.senders.upsert({
+              schemaVersion: 1,
+              workspaceId: WS_A,
+              accountId: ACCOUNT_1,
+              address: from,
+              messageCount: 1,
+              openedCount: 0,
+              repliedCount: 0,
+              lastMessageAt: "2026-01-04T00:00:00.000Z",
+            }),
+          ),
+        );
+      const count = async () =>
+        unwrap(await uow.run((tx) => tx.repositories.senders.countReplies(WS_A, ACCOUNT_1, owner)));
+      const replies = async (n: number) =>
+        unwrap(await uow.reads.senders.ofMessage(WS_A, makeIncoming(n).id, owner)).stats
+          ?.repliedCount;
+
+      expect(await count()).toBe(1);
+      expect([await replies(1), await replies(3), await replies(4)]).toEqual([1, 0, 0]);
+      // The owner's mail leaves the thread, as when it is moved away: the reply stays known.
+      await put(uow, [at(2, owner, "t-c")]);
+      expect(await count()).toBe(0);
+      expect(await replies(1)).toBe(1);
     });
     it("ofMessage matches the owner whatever the case of From or of the owner address (guards a false needs-reply on the owner's own mail)", async () => {
       const { uow } = make();

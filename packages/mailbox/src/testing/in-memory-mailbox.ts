@@ -29,6 +29,32 @@ const empty = (): Data => ({
   cursors: new Map(),
   counter: 0,
 });
+// The owner's mail answers whoever wrote earlier in the same thread.
+function countReplies(data: Data, ws: string, accountId: string, owner: string): number {
+  const mail = [...data.messages.values()].filter(
+    (m) => m.workspaceId === ws && m.accountId === accountId,
+  );
+  let first = 0;
+  for (const [k, s] of data.senders) {
+    if (s.workspaceId !== ws || s.accountId !== accountId || s.address === owner) continue;
+    const threads = mail.filter(
+      (m) =>
+        m.from === s.address &&
+        mail.some(
+          (mine) =>
+            mine.threadId === m.threadId &&
+            mine.from.toLowerCase() === owner &&
+            mine.receivedAt > m.receivedAt,
+        ),
+    );
+    const n = new Set(threads.map((m) => m.threadId)).size;
+    if (n <= s.repliedCount) continue;
+    if (s.repliedCount === 0) first += 1;
+    data.senders.set(k, { ...s, repliedCount: n });
+  }
+  return first;
+}
+
 const clone = (d: Data): Data => ({
   messages: new Map(d.messages),
   threads: new Map(d.threads),
@@ -150,6 +176,9 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                   const before = draft.messages.get(key);
                   draft.messages.set(key, {
                     ...copy(m),
+                    ...(m.flagged === undefined && before?.flagged !== undefined
+                      ? { flagged: before.flagged }
+                      : {}),
                     category: before?.category ?? DEFAULT_LABEL,
                     topicIds: before?.topicIds ?? m.topicIds,
                     senderHash: fakeSenderHash(m.accountId, m.from),
@@ -168,6 +197,20 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                   if (accountEvent !== undefined && before?.accountId === accountId)
                     draft.messages.set(`${ws}/${id}`, { ...before, accountEvent });
                 }
+                return ok(undefined);
+              },
+              markFlagged: async (ws: string, accountId: string, ids: readonly string[]) => {
+                for (const id of ids) {
+                  const before = draft.messages.get(`${ws}/${id}`);
+                  if (before?.accountId === accountId)
+                    draft.messages.set(`${ws}/${id}`, { ...before, flagged: true });
+                }
+                return ok(undefined);
+              },
+              settleFlagged: async (ws: string, accountId: string) => {
+                for (const [key, m] of draft.messages)
+                  if (m.workspaceId === ws && m.accountId === accountId && m.flagged === undefined)
+                    draft.messages.set(key, { ...m, flagged: false });
                 return ok(undefined);
               },
               setCategory: async (ws: string, id: string, category: string) => {
@@ -192,6 +235,8 @@ export function createInMemoryMailbox(): InMemoryMailbox {
             },
             senders: {
               ...(reads(() => draft).senders as unknown as MailboxUnitOfWork["reads"]["senders"]),
+              countReplies: async (ws: string, accountId: string, owner: string) =>
+                ok(countReplies(draft, ws, accountId, owner.toLowerCase())),
               upsert: async (s: SenderStats) => {
                 draft.senders.set(`${s.workspaceId}/${s.accountId}/${s.address}`, copy(s));
                 return ok(undefined);

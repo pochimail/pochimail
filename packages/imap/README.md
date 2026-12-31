@@ -1,13 +1,13 @@
 # @pochimail/imap
 
 ## Why this package exists
-IMAP adapter behind the mailbox and actions ports.
+IMAP adapter behind the mailbox, actions and documents ports.
 
 ## Owns
 - INBOX sync, newest first: the cursor holds `UIDVALIDITY`, `HIGHESTMODSEQ` with CONDSTORE, else the next UID. Without it, a message read later stays unread here.
 - Ids hash `Message-ID`; lookups scan newest first; bodies and names are read live.
 - `watch`: one INBOX IDLE that only says "changed"; the app does not call it yet.
-- Files counted from `BODYSTRUCTURE`; unclear stays Protected.
+- Files counted and listed from `BODYSTRUCTURE`; bytes read only to save. Unclear stays Protected.
 - Commands only move or tag; needs MOVE or UIDPLUS.
 - Without keywords, labels are `Pochimail/` folders, once allowed.
 - `trash` inverses hold hashed origins, never names.

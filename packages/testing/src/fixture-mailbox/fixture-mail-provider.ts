@@ -16,6 +16,7 @@ import { createFaults, type Faults } from "@pochimail/kernel/testing/faults";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
+import { flaggedPageOf } from "../fake-flagged.ts";
 import { searchBySubject } from "../fake-subject-search.ts";
 import { readMailbox } from "./mailbox-reader.ts";
 
@@ -159,6 +160,13 @@ export function createFixtureMailProvider(
       if (failure) return err(failure as MailProviderError);
       const messages = order.map((r) => r.message);
       return ok(searchBySubject(messages, terms, page, pageSize));
+    },
+
+    async flaggedIds(page, signal) {
+      const failure = gate(signal);
+      if (failure) return err(failure as MailProviderError);
+      const messages = order.map((r) => r.message);
+      return ok(flaggedPageOf(messages, page, pageSize));
     },
 
     async applyCommands(commands, signal) {

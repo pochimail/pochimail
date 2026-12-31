@@ -1,28 +1,15 @@
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { createLogger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { causeName } from "#shared/cause-name.ts";
-import {
-  DEMO_PACED_PAGE_SIZE,
-  type DemoScale,
-  demoDocuments,
-  demoFirstRun,
-  demoScale,
-  demoScanPaceMs,
-  demoSignedOut,
-} from "#shared/demo.ts";
+import { type DemoScale, demoScale } from "#shared/demo.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
-import { createWorkerApp } from "./app.ts";
-import { createDemoFolderWriter, withDemoOsCalls } from "./demo-os-calls.ts";
 import { createMainPowerMonitor } from "./environment/power-adapter.ts";
 import { createWindowActivity } from "./environment/window-activity-adapter.ts";
 import { createModelHostClient } from "./models/model-host-client.ts";
-import { acceptPorts } from "./ports.ts";
+import { acceptPorts, fromUtilityPort } from "./ports.ts";
 import { createAccountsRuntime } from "./runtime/accounts-runtime.ts";
 import { e2eNetwork, e2eOpenBrowser } from "./runtime/e2e-network.ts";
 import { withSignInNotices } from "./sign-in-notices.ts";
@@ -69,14 +56,11 @@ process.parentPort.on("message", (event) => {
   if (type !== "model-port") return;
   const port = event.ports[0];
   if (port === undefined) return;
-  modelHost.attach({
-    post: (message) => port.postMessage(message),
-    onMessage: (handler) => port.on("message", (portEvent) => handler(portEvent.data)),
-    onClose: (handler) => port.on("close", handler),
-    close: () => port.close(),
-  });
+  modelHost.attach(fromUtilityPort(port));
   port.start();
 });
+
+declare const __POCHIMAIL_DEMO__: boolean | undefined;
 
 const started = new Promise<WorkerStart>((resolve) => acceptStart(process.parentPort, resolve));
 
@@ -154,56 +138,6 @@ const damagedHandlers: Handlers = {
   procedures: { ...unavailableHandlers.procedures, "storage.state": () => ({ damaged: true }) },
 };
 
-const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean): Handlers => {
-  let connected = !firstRun;
-  const removed = new Set<string>();
-  const list = async (): Promise<
-    Awaited<ReturnType<NonNullable<Handlers["procedures"]["accounts.list"]>>>
-  > =>
-    connected
-      ? ((await demo.procedures["accounts.list"]?.(undefined)) ?? []).filter(
-          (account) => !removed.has(account.id),
-        )
-      : [];
-  return {
-    ...demo,
-    procedures: {
-      ...demo.procedures,
-      "storage.state": undamagedStorage,
-      "accounts.list": list,
-      "accounts.providers": () => ({ outlook: false }),
-      "sync.now": async (input) =>
-        (await list()).length > 0
-          ? ((await demo.procedures["sync.now"]?.(input)) ?? { results: [] })
-          : { results: [] },
-      "app.state": async () => ({
-        status: "ready" as const,
-        hasConnectedAccount: (await list()).length > 0,
-        needsReauth: signedOut
-          ? (await list())
-              .slice(-1)
-              .map((account) => ({ accountId: account.id, provider: account.provider }))
-          : [],
-      }),
-      "accounts.connect": async () => {
-        const status = connected && removed.size === 0 ? "already-connected" : "connected";
-        connected = true;
-        removed.clear();
-        const [first] = await list();
-        return first === undefined
-          ? { status: "failed" as const, reason: "unknown" as const }
-          : { status, accountId: first.id };
-      },
-      "accounts.remove": async ({ accountId }) => {
-        if (!(await list()).some((account) => account.id === accountId))
-          return { status: "failed" as const, reason: "not-found" as const };
-        removed.add(accountId);
-        return { status: "removed" as const, remoteRevoked: true };
-      },
-    },
-  };
-};
-
 const realHandlers = async (): Promise<Handlers> => {
   const start = await started;
   const network = e2eNetwork(process.env);
@@ -237,32 +171,22 @@ const realHandlers = async (): Promise<Handlers> => {
   );
 };
 
-const scale = demoScale(process.env.POCHIMAIL_DEMO);
-const pageDelayMs = demoScanPaceMs(process.env.POCHIMAIL_DEMO_SCAN_PACE_MS);
-const documentCount = demoDocuments(process.env.POCHIMAIL_DEMO_DOCUMENTS);
-const paceOptions = {
-  ...(pageDelayMs === undefined ? {} : { pageDelayMs, pageSize: DEMO_PACED_PAGE_SIZE }),
-  ...(documentCount === undefined ? {} : { documents: documentCount }),
-};
+// Release builds replace the flag with false, which drops the demo code and its fixtures.
+const scale =
+  typeof __POCHIMAIL_DEMO__ === "undefined" || __POCHIMAIL_DEMO__
+    ? demoScale(process.env.POCHIMAIL_DEMO)
+    : undefined;
 const demoHandlers = async (scale: DemoScale): Promise<Handlers> => {
-  const { createFixtureAdapters } = await import("./fixture-adapters.ts");
-  const home = await mkdtemp(join(tmpdir(), "pochimail-demo-"));
-  const adapters = await createFixtureAdapters({
-    scale,
-    writer: createDemoFolderWriter(home),
+  const { createDemoHandlers } = await import("./demo-handlers.ts");
+  return createDemoHandlers(scale, {
+    env: process.env,
     timer,
     logger,
     classifier: modelHost.classifier,
-    newJobId: () => crypto.randomUUID(),
-    ...paceOptions,
+    power: power.monitor,
+    activity: windowActivity,
+    postMessage: (message) => process.parentPort.postMessage(message),
   });
-  const app = createWorkerApp({ ...adapters, power: power.monitor, activity: windowActivity });
-  const connectable = withDemoConnect(
-    app.handlers,
-    demoFirstRun(process.env.POCHIMAIL_DEMO_FIRST_RUN),
-    demoSignedOut(process.env.POCHIMAIL_DEMO_SIGNED_OUT),
-  );
-  return withDemoOsCalls(connectable, home, (message) => process.parentPort.postMessage(message));
 };
 
 const handlers: Promise<Handlers> =
@@ -281,15 +205,7 @@ acceptPorts(process.parentPort, (port) => {
   let closed = false;
   void handlers.then((ready) => {
     if (closed) return;
-    dispose = serveRpc(
-      {
-        post: (message) => port.postMessage(message),
-        onMessage: (handler) => port.on("message", (portEvent) => handler(portEvent.data)),
-        onClose: (handler) => port.on("close", handler),
-        close: () => port.close(),
-      },
-      ready,
-    );
+    dispose = serveRpc(fromUtilityPort(port), logger, ready);
     port.start();
   });
   return () => {

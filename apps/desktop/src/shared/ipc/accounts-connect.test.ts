@@ -1,5 +1,7 @@
 // Guards: a sign-in answer carrying a token or free text reaching the renderer (accounts.connect answers a closed set).
+
 import { expect, it } from "vitest";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createRpcClient } from "./client.ts";
 import { serveRpc } from "./server.ts";
 import { fromDomPort } from "./transport.ts";
@@ -8,7 +10,7 @@ const link = (answers: unknown[]) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: { "accounts.connect": () => answers.shift() as never },
     subscriptions: {},
   });

@@ -5,11 +5,11 @@ Adapter package.
 Outlook and Microsoft 365 through Microsoft Graph, not released yet, behind the accounts, mailbox, actions and documents ports.
 
 ## Owns
-- Today: delta sync of every folder except junk, Deleted Items, drafts and the outbox (one delta link per folder), live reads by id (body, sender name and domain) and the mailbox address. Sign-in (OAuth PKCE) lives in `net`.
-- Actions through `$batch`: archive, move to Deleted Items and back to the Inbox, categories, one-click unsubscribe.
-- Graph returns all internet headers or none, so sync asks for them all and reads only the unsubscribe ones.
-- Sync reads `hasAttachments` only to know a message has none.
-- Later: attachments.
+- Delta sync of all folders but junk, Deleted Items, drafts and outbox; live reads by id (body, sender) and the address. Sign-in lives in `net`.
+- Actions via `$batch`: archive, trash and restore, categories, one-click unsubscribe.
+- Sync asks for all headers (Graph has no subset) and reads the unsubscribe ones.
+- Attachments, live only: list and download. Only real files count; attached items and links leave the count unknown. Inline-only mail counts none.
+- Size is unknown: messages have no size property, and `PR_MESSAGE_SIZE` (extended property, `$expand` only) is undocumented in Graph.
 
 ## May import
 Domain packages (port types), `net`, `kernel`, `logger`, `zod`.

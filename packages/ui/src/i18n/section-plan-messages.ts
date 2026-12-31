@@ -1,6 +1,5 @@
 export const sectionPlanMessages = {
   en: {
-    "section.panel.close": { text: "Close", params: [] },
     "section.panel.decide": { text: "What to do with this sender", params: [] },
     "section.panel.unkeep": { text: "Stop keeping", params: [] },
     "section.panel.unkept": { text: "{name} is no longer kept.", params: ["name"] },
@@ -18,10 +17,6 @@ export const sectionPlanMessages = {
     "section.protected.pick": { text: "Pick it anyway", params: [] },
     "section.plan.label": { text: "Your plan", params: [] },
     "section.plan.failed": { text: "I couldn’t count this plan, so nothing runs yet.", params: [] },
-    "section.plan.senders": {
-      text: "{count, plural, one {# sender} other {# senders}}",
-      params: ["count"],
-    },
     "section.plan.frees": { text: "frees {size}", params: ["size"] },
     "section.plan.moving": {
       text: "Moving {moved, number} of {total, number} emails…",
@@ -63,7 +58,6 @@ export const sectionPlanMessages = {
     },
   },
   fr: {
-    "section.panel.close": { text: "Fermer", params: [] },
     "section.panel.decide": { text: "Que faire de cet expéditeur", params: [] },
     "section.panel.unkeep": { text: "Ne plus conserver", params: [] },
     "section.panel.unkept": { text: "{name} n’est plus conservé.", params: ["name"] },
@@ -83,10 +77,6 @@ export const sectionPlanMessages = {
     "section.plan.failed": {
       text: "Je n’ai pas pu calculer ce plan, donc rien n’est lancé.",
       params: [],
-    },
-    "section.plan.senders": {
-      text: "{count, plural, one {# expéditeur} other {# expéditeurs}}",
-      params: ["count"],
     },
     "section.plan.frees": { text: "libère {size}", params: ["size"] },
     "section.plan.moving": {
@@ -129,7 +119,6 @@ export const sectionPlanMessages = {
     },
   },
   ja: {
-    "section.panel.close": { text: "閉じる", params: [] },
     "section.panel.decide": { text: "この送信元の扱い", params: [] },
     "section.panel.unkeep": { text: "「残す」を解除", params: [] },
     "section.panel.unkept": { text: "{name} の「残す」を解除しました。", params: ["name"] },
@@ -150,7 +139,6 @@ export const sectionPlanMessages = {
       text: "プランの件数を集計できなかったため、まだ何も実行していません。",
       params: [],
     },
-    "section.plan.senders": { text: "送信元{count, number}件", params: ["count"] },
     "section.plan.frees": { text: "{size}の空き容量", params: ["size"] },
     "section.plan.moving": {
       text: "{total, number}件中{moved, number}件のメールを移動中…",

@@ -1,9 +1,5 @@
 export const sectionConfirmMessages = {
   en: {
-    "section.impact.summary": { text: "What leaves and what stays", params: [] },
-    "section.impact.leave": { text: "leave your inbox", params: [] },
-    "section.impact.trash": { text: "go to the Trash", params: [] },
-    "section.impact.stay": { text: "stay", params: [] },
     "section.impact.undo": { text: "Undo for {days}", params: ["days"] },
     "section.impact.undo.days": { text: "30 days", params: [] },
     "section.confirm.moved": { text: "You can undo the moved emails for 30 days.", params: [] },
@@ -53,10 +49,6 @@ export const sectionConfirmMessages = {
     },
   },
   fr: {
-    "section.impact.summary": { text: "Ce qui part et ce qui reste", params: [] },
-    "section.impact.leave": { text: "quittent la boîte de réception", params: [] },
-    "section.impact.trash": { text: "vont dans la corbeille", params: [] },
-    "section.impact.stay": { text: "restent", params: [] },
     "section.impact.undo": { text: "Annulation possible pendant {days}", params: ["days"] },
     "section.impact.undo.days": { text: "30 jours", params: [] },
     "section.confirm.moved": {
@@ -109,10 +101,6 @@ export const sectionConfirmMessages = {
     },
   },
   ja: {
-    "section.impact.summary": { text: "移動するものと残るもの", params: [] },
-    "section.impact.leave": { text: "受信トレイから移動", params: [] },
-    "section.impact.trash": { text: "ゴミ箱へ移動", params: [] },
-    "section.impact.stay": { text: "そのまま", params: [] },
     "section.impact.undo": { text: "{days}は元に戻せます", params: ["days"] },
     "section.impact.undo.days": { text: "30日間", params: [] },
     "section.confirm.moved": { text: "移動したメールは30日間元に戻せます。", params: [] },

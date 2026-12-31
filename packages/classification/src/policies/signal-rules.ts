@@ -5,7 +5,6 @@ import type { SignalSettings } from "../model/signal-settings.ts";
 
 const DAY_MS = 86_400_000;
 export const OLD_AFTER_DAYS = 30;
-export const IMPORTANT_REPLY_COUNT = 3;
 export const UNSURE_CONFIDENCE = 0.5;
 export const TIME_SENSITIVE_WITHIN_DAYS = 7;
 export const BULK_TYPES: readonly EmailType[] = ["notification", "newsletter", "promotion"];
@@ -19,6 +18,7 @@ export interface RuleInput {
   readonly now: Date;
   readonly lastInThread: boolean;
   readonly important: boolean;
+  readonly flagged: boolean | undefined;
   readonly hasListUnsubscribe: boolean;
   readonly attachmentCount: number | undefined;
   readonly settings: SignalSettings;
@@ -100,7 +100,13 @@ export function signalRules(i: RuleInput): Hit[] {
       "important-sender",
       combine(known(i.important), known(owner !== "yes")),
       0.9,
-      "You often reply to this sender or marked them VIP",
+      "You have replied to this sender",
+    ),
+    ...hit(
+      "provider-flagged",
+      i.flagged === undefined ? "unsure" : known(i.flagged),
+      1,
+      "You starred or flagged it in your mail, or your provider marked it important",
     ),
     ...hit(
       "has-document",

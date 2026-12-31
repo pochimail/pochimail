@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +11,7 @@ import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   cleanup();
@@ -69,7 +71,7 @@ function setup(
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () => ACCOUNTS.slice(0, accounts),
       "app.state": () => ({
@@ -142,12 +144,10 @@ function setup(
 }
 
 describe("Clean up page", () => {
-  // Guards: a move that opens another kind than the one it names, moves out of order, or a second pick
-  it("lists one move per kind, biggest first, the first one Pochi's pick", async () => {
+  // Guards: a move that opens another kind than the one it names, or moves out of order
+  it("lists one move per kind, biggest first", async () => {
     const router = setup();
     const moves = await screen.findByRole("region", { name: "Moves" });
-    expect(screen.getAllByText("Pochi’s pick")).toHaveLength(1);
-    expect(within(moves).getAllByRole("listitem")[0]?.textContent).toContain("Pochi’s pick");
     const links = within(moves).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Review 6 senders",
@@ -162,7 +162,7 @@ describe("Clean up page", () => {
     expect(screen.getByText("Save 10 documents")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("link", { name: "Review 9 senders" }));
-    expect(router.state.location.pathname).toBe("/type/newsletter");
+    expect(router.state.location.href).toBe("/cleanup?move=newsletter");
   });
 
   // Guards: a "Your call" figure summing several kinds while its Start opens only one of them.
@@ -172,11 +172,11 @@ describe("Clean up page", () => {
     const row = (count: number) =>
       within(screen.getByText(titleOf(count)).closest("li") as HTMLElement);
     expect(await screen.findByText(titleOf(78))).toBeTruthy();
-    expect(row(78).getByText("Alert emails, sometimes opened")).toBeTruthy();
-    expect(row(31).getByText("Newsletters, sometimes opened")).toBeTruthy();
+    expect(row(78).getByText("Alert emails, opened or unclear")).toBeTruthy();
+    expect(row(31).getByText("Newsletters, opened or unclear")).toBeTruthy();
     expect(screen.queryByText(titleOf(109))).toBeNull();
     await userEvent.click(row(78).getByRole("link", { name: "Review" }));
-    expect(router.state.location.pathname).toBe("/type/notification");
+    expect(router.state.location.href).toBe("/cleanup?move=notification#your-call");
   });
 
   // Guards: a move offered before the read ends, or a read with no word of what comes next
@@ -190,9 +190,9 @@ describe("Clean up page", () => {
     cleanup();
 
     setup("/type/newsletter", { jobs: READING, read: [] });
-    expect(await screen.findByText("41,200 emails read")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "All moves" })).toBeTruthy();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    const panel = within(await screen.findByRole("dialog", { name: "Newsletters" }));
+    expect(await panel.findByText("41,200 emails read")).toBeTruthy();
+    expect(panel.queryByRole("checkbox")).toBeNull();
   });
 
   // Guards: a routine check of new mail that hides the moves of a mailbox already read
@@ -243,7 +243,7 @@ describe("Clean up page", () => {
     expect(screen.queryByRole("link", { name: /^Review \d/ })).toBeNull();
     expect(screen.getByRole("status", { name: /^New moves appear/ })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Review your choices" }));
-    expect(router.state.location.pathname).toBe("/type/newsletter");
+    expect(router.state.location.href).toBe("/cleanup?move=newsletter#your-call");
   });
 
   // Guards: "Every move is done" said of a mailbox where no move ever existed, or said before the answer is known

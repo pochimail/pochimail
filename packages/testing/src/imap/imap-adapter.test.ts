@@ -221,6 +221,11 @@ describe("IMAP capabilities and bodies", () => {
 const TEXT = `("TEXT" "PLAIN" ("CHARSET" "utf-8") NIL NIL "7BIT" 5 1)`;
 const FILE = `("APPLICATION" "PDF" ("NAME" "a.pdf") NIL NIL "BASE64" 9 NIL ("ATTACHMENT" ("FILENAME" "a.pdf")))`;
 
+const EMAIL = `("MESSAGE" "RFC822" NIL NIL NIL "7BIT" 90 (NIL "s" NIL NIL NIL NIL NIL NIL NIL "<inner>") ${TEXT} 3 NIL ("ATTACHMENT" ("FILENAME" "fwd.eml")))`;
+const LOGO = `("IMAGE" "PNG" ("NAME" "logo.png") "<logo>" NIL "BASE64" 9 NIL ("INLINE" ("FILENAME" "logo.png")))`;
+
+const PDF = { name: "a.pdf", mimeType: "application/pdf", bytes: new Uint8Array([1, 2, 3]) };
+
 describe("IMAP attachments and sender names", () => {
   it("counts files from the structure and says nothing when it cannot tell", async () => {
     // Guards: a message with a file, or one the server does not describe, losing its protection.
@@ -231,6 +236,13 @@ describe("IMAP attachments and sender names", () => {
       null,
       `("APPLICATION" "OCTET-STREAM" NIL NIL NIL "BASE64" 9)`,
       `(${TEXT}("IMAGE" "PNG" NIL NIL NIL "BASE64" 9) "MIXED")`,
+      // A file beside an attached email: what the email holds is not known.
+      `(${TEXT}${FILE}${EMAIL} "MIXED")`,
+      // A logo shown in the text is not a file.
+      `(${TEXT}${LOGO}${FILE} "MIXED")`,
+      // Text in several parts is still no file, and a part attached without a name is unknown.
+      `(${TEXT}${TEXT} "MIXED")`,
+      `("TEXT" "PLAIN" NIL NIL NIL "7BIT" 5 1 NIL ("ATTACHMENT" NIL))`,
     ];
     structures.forEach((structure, at) => {
       const body = structure === undefined ? { text: "Hello" } : { structure };
@@ -240,7 +252,36 @@ describe("IMAP attachments and sender names", () => {
     const counts = messages
       .toSorted((a, b) => a.receivedAt.localeCompare(b.receivedAt))
       .map((m) => m.savedCount);
-    expect(counts).toEqual([0, 1, undefined, undefined, undefined]);
+    expect(counts).toEqual([0, 1, undefined, undefined, undefined, undefined, 1, 0, undefined]);
+  });
+
+  // Guards: file bytes downloaded during sync.
+  it("reads no body part while syncing", async () => {
+    const { server, deps } = await createImapHarness();
+    server.add(makeIncomingMessage(1));
+    server.attach("msg-1", PDF);
+    await walk(await connectImap(deps));
+    const bodies = server.commands.flatMap((command) => command.match(/BODY\.PEEK\[[^\]]*/g) ?? []);
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(bodies.filter((part) => !part.startsWith("BODY.PEEK[HEADER"))).toEqual([]);
+  });
+
+  // Guards: a document that can no longer be listed or saved once its mail is filed or deleted.
+  it("lists and downloads a file wherever the mail now is, large ones whole", async () => {
+    const { server, deps } = await createImapHarness({
+      folders: { Archive: "\\Archive", Trash: "\\Trash" },
+    });
+    server.add(makeIncomingMessage(1));
+    const bytes = new Uint8Array(200_000).fill(7);
+    server.attach("msg-1", { ...PDF, bytes });
+    const provider = await connectImap(deps);
+    const [id = ""] = (await walk(provider)).messages.map((m) => m.id);
+    for (const kind of ["archive", "trash"] as const) {
+      unwrap(await provider.applyCommands([{ kind, messageIds: [id as never] }], live()));
+      const [file] = unwrap(await provider.listAttachments([id], live()));
+      const saved = unwrap(await provider.downloadAttachment(id, file?.partId ?? "", live()));
+      expect(Buffer.from(saved).equals(Buffer.from(bytes))).toBe(true);
+    }
   });
 
   it("reads sender names live, wherever the message now is", async () => {

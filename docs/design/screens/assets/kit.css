@@ -95,11 +95,6 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .focus { outline: 2px solid var(--ring); outline-offset: 2px; }
 .hover { background: var(--muted); }
 
-.stamp-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--card); background: var(--stamp); padding: 2px 9px 2px 7px; white-space: nowrap; --p: 3px;
-  -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--p), #000 calc(var(--p) + .5px)) 0 0 / 51% 6px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--p), #000 calc(var(--p) + .5px)) 100% 0 / 51% 6px repeat-y;
-          mask: radial-gradient(circle at 0 50%, #0000 var(--p), #000 calc(var(--p) + .5px)) 0 0 / 51% 6px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--p), #000 calc(var(--p) + .5px)) 100% 0 / 51% 6px repeat-y; }
-.dark .stamp-tag { color: var(--background); }
-.stamp-tag svg { width: 12px; height: 12px; }
 
 .rule { border-top: 1px solid var(--border); }
 .soft { background: var(--muted); border-radius: 16px; }
@@ -298,7 +293,8 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .srow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 10px 0; }
 .srow + .srow { border-top: 1px solid var(--border); }
 .arow { display: grid; grid-template-columns: 34px minmax(0,1fr) auto auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
-.wr { display: grid; grid-template-columns: 30px minmax(0,1fr) auto auto; gap: 12px; align-items: center; padding: 10px 8px; margin: 0 -8px; border-top: 1px solid var(--border); font-size: 14px; border-radius: 10px; }
+.wr { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; align-items: center; padding: 10px 8px; margin: 0 -8px; border-top: 1px solid var(--border); font-size: 14px; border-radius: 10px; }
+.wr:has(.mono) { grid-template-columns: 30px minmax(0,1fr) auto auto; }
 .wr .mono { width: 30px; height: 30px; border-radius: 50%; font-size: 11px; }
 .age { font-variant-numeric: tabular-nums; color: var(--muted-foreground); font-size: 13px; }
 

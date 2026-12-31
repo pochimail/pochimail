@@ -2,7 +2,6 @@ import type { SuspiciousFlag } from "../model/suspicious-flag.ts";
 
 interface TrustInput {
   readonly flag: SuspiciousFlag | undefined;
-  readonly senderVip: boolean;
   readonly senderRepliedCount: number;
 }
 
@@ -28,5 +27,5 @@ export function suspiciousDomainFlag(address: string): SuspiciousFlag | undefine
 }
 
 export function suspiciousRules(i: TrustInput): SuspiciousFlag | undefined {
-  return i.senderVip || i.senderRepliedCount > 0 ? undefined : i.flag;
+  return i.senderRepliedCount > 0 ? undefined : i.flag;
 }

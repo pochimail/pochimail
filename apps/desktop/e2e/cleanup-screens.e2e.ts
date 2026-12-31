@@ -82,7 +82,7 @@ test("a click on a move's title opens its section", async () => {
     const box = await title.boundingBox();
     if (box === null) throw new Error("the move title has no box");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByRole("link", { name: copy("section.allMoves") })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: copy("type.newsletter") })).toBeVisible();
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();
@@ -143,7 +143,7 @@ test("clean up with every move done", async () => {
       // An unsubscribe asks first: its opener ends in "…".
       const asks = (await act.textContent())?.endsWith("…") === true;
       await act.click();
-      if (asks) await page.getByRole("dialog").getByRole("button").last().click();
+      if (asks) await plan.getByRole("alert").getByRole("button").last().click();
       await expect(page.getByText(/^Done: /u)).toBeVisible();
       await running.open("/cleanup");
       await expect(review.first().or(done)).toBeVisible();

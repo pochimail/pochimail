@@ -34,7 +34,7 @@ async function connected(options: {
       "done",
       { timeout: 240_000 },
     );
-  await running.open("/type/newsletter");
+  await running.open("/cleanup?move=newsletter");
   return running;
 }
 
@@ -76,7 +76,8 @@ test("an opened move during the first read", async () => {
     scanEnds: false,
   });
   try {
-    await expect(running.page.getByText(copy("cleanup.reading.title", { count: 0 }))).toBeVisible();
+    const panel = running.page.getByRole("dialog");
+    await expect(panel.getByText(copy("cleanup.reading.title", { count: 0 }))).toBeVisible();
     await expect(running.page.getByRole("checkbox")).toHaveCount(0);
     await expect(running.page).toHaveScreenshot("section-reading-light.png", {
       mask: [running.page.locator('[data-slot="scan-status-line"]')],

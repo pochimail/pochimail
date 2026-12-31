@@ -7,6 +7,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { ScanStatusProvider, useScanStatus } from "./scan-status.tsx";
 import { WorkerClientProvider } from "./worker-context.tsx";
 
@@ -29,7 +30,7 @@ const setup = (accountIds: readonly string[]) => {
     jobs: [] as OutputOf<"scan.status">,
     progress: new Map<string, (event: EventOf<"scan.progress">) => void>(),
   };
-  serveRpc(fromDomPort(port2), {
+  serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "accounts.list": () =>
         accountIds.map((id) => ({ id, provider: "google" as const, displayName: id })),

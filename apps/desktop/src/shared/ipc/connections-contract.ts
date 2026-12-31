@@ -41,7 +41,16 @@ export const connectionsQueries = {
   },
   "connections.history": {
     input: z.object({ accountId: accountId.optional(), domain }),
-    output: z.object({ proofs: z.array(proof).max(CONNECTION_HISTORY_MAX) }),
+    output: z.object({
+      proofs: z.array(proof).max(CONNECTION_HISTORY_MAX),
+      summary: z.object({
+        emails: count,
+        opened: count,
+        lastReceivedAt: z.iso.datetime().nullable(),
+        documents: count,
+        unopenedNewsletters: count,
+      }),
+    }),
   },
 } as const;
 

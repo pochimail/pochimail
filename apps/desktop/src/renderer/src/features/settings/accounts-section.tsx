@@ -2,7 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -14,8 +14,9 @@ import {
   SignedOutRow,
 } from "#renderer/lib/account-row.tsx";
 import { AddAccountDialog } from "#renderer/lib/add-account-dialog.tsx";
+import { logFailure } from "#renderer/lib/log-failure.ts";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
-import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
+import { accountsQuery, syncStatusQuery } from "#renderer/lib/query/account-queries.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -35,8 +36,21 @@ const PERMISSIONS: Partial<Record<SettingsAccount["provider"], MessageKey>> = {
   imap: "accounts.imap.canChange",
 };
 
-function AccountItem({ account, signedOut }: { account: SettingsAccount; signedOut: boolean }) {
+function AccountItem({
+  account,
+  signedOut,
+  flagsUnread,
+}: {
+  account: SettingsAccount;
+  signedOut: boolean;
+  flagsUnread: boolean;
+}) {
   const t = useT();
+  const client = useWorkerClient();
+  const retry = useMutation({
+    mutationFn: () => client.call("sync.now", { accountId: account.id }),
+    onError: (error) => logFailure("sync.now", error),
+  });
   const reconnect = useReconnect();
   const [confirming, setConfirming] = useState(false);
   const provider = t(PROVIDER_LABELS[account.provider]);
@@ -46,12 +60,13 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
   const canChange = service
     ? t("accounts.service.canChange", { service })
     : permission && t(permission);
+  const note = flagsUnread ? t("accounts.flagsUnread") : canChange;
   const Row = signedOut ? SignedOutRow : AccountRow;
   return (
     <Row>
       {signedOut ? <SignedOutGlyph /> : <AccountGlyph provider={account.provider} />}
       <AccountText address={account.displayName}>
-        {signedOut ? t("accounts.needsReauth") : canChange}
+        {signedOut ? t("accounts.needsReauth") : note}
       </AccountText>
       <AccountActions>
         {signedOut && (
@@ -61,6 +76,17 @@ function AccountItem({ account, signedOut }: { account: SettingsAccount; signedO
             onClick={() => void reconnect(account.id)}
           >
             {t("accounts.reconnect")}
+          </Button>
+        )}
+        {flagsUnread && !signedOut && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={retry.isPending}
+            aria-label={`${t("error.tryAgain")}: ${account.displayName}`}
+            onClick={() => retry.mutate()}
+          >
+            {t("error.tryAgain")}
           </Button>
         )}
         <Button
@@ -91,6 +117,8 @@ export function AccountsSection() {
   const [adding, setAdding] = useState(search.add === true);
   const needsReauth = useNeedsReauth();
   const accounts = useQuery(accountsQuery(client));
+  const ids = (accounts.data ?? []).map((account) => account.id);
+  const syncs = useQuery({ ...syncStatusQuery(client, ids), enabled: ids.length > 0 });
   const reconnecting = accounts.data?.find((account) => account.id === search.reconnect);
   const closeDialog = () => {
     setAdding(false);
@@ -113,6 +141,10 @@ export function AccountsSection() {
           key={account.id}
           account={account}
           signedOut={needsReauth.some((entry) => entry.accountId === account.id)}
+          flagsUnread={
+            syncs.data?.some((entry) => entry.accountId === account.id && entry.flagsUnread) ??
+            false
+          }
         />
       ))}
       {(adding || reconnecting !== undefined) && (

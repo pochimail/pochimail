@@ -27,6 +27,15 @@ export interface SenderReader {
 }
 interface SenderWriter {
   upsert(stats: SenderStats): AsyncResult<void, StorageError>;
+  /**
+   * Records who the owner answered: a sender whose mail is followed by the owner's in the same
+   * thread. Counts only rise. Returns how many senders were answered for the first time.
+   */
+  countReplies(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    ownerAddress: string,
+  ): AsyncResult<number, StorageError>;
 }
 
 export type SenderRepository = SenderReader & SenderWriter;

@@ -57,11 +57,7 @@ export function CleanupItem({
   const count = moves.status === "ready" ? moves.cleanup.cleared : undefined;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={pathname === "/cleanup" || pathname.startsWith("/type/")}
-        tooltip={label}
-      >
+      <SidebarMenuButton asChild isActive={pathname === "/cleanup"} tooltip={label}>
         <Link
           to="/cleanup"
           search={carryAccount}

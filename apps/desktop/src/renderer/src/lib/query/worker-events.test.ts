@@ -4,6 +4,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createOptimisticActionRegistry } from "./optimistic.ts";
 import { subscribeAppEvents } from "./worker-events.ts";
 
@@ -30,7 +31,7 @@ describe("query-from-events", () => {
   it("updates a cached query from an app event without a refetch", async () => {
     let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": (_input, push) => {
@@ -62,7 +63,7 @@ describe("query-from-events", () => {
   it("rolls back a failed optimistic mutation when ActionFailed arrives", async () => {
     let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": (_input, push) => {
@@ -106,7 +107,7 @@ describe("query-from-events", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     let subscribeCount = 0;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": () => {
@@ -142,7 +143,7 @@ describe("query-from-events", () => {
   it("tells the person when a scan fails and ignores it for optimistic actions (guards a silent failed scan or a rollback of unrelated actions)", async () => {
     let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": (_input, push) => {
@@ -169,7 +170,7 @@ describe("query-from-events", () => {
     // Guards: failure and cancellation leaving the shell's scan state stale.
     let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": (_input, push) => {
@@ -200,7 +201,7 @@ describe("query-from-events", () => {
     // Guards: ActionUndone or ActionFailed not refreshing what the screens show.
     let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": (_input, push) => {
@@ -233,7 +234,7 @@ describe("app event routing", () => {
   it("routes every kind of app event to the callback that owns it", async () => {
     let emit: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
-    serveRpc(server, {
+    serveRpc(server, silentLogger, {
       procedures: {},
       subscriptions: {
         "app.events": (_input, push) => {

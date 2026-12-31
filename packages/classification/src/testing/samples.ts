@@ -50,7 +50,6 @@ export interface SeedRow {
 }
 
 interface SenderSeed {
-  readonly vip?: boolean;
   readonly repliedCount?: number;
 }
 

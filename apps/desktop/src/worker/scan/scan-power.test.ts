@@ -13,6 +13,7 @@ import { DEMO_SEED } from "#shared/demo.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
 import { createWorkerApp } from "#worker/app.ts";
 import { createMainPowerMonitor } from "#worker/environment/power-adapter.ts";
 import { createFixtureAdapters } from "#worker/fixture-adapters.ts";
@@ -73,7 +74,7 @@ const start = async (classifier: Classifier, power?: PowerMonitor) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
-  serveRpc(fromDomPort(port2), app.handlers);
+  serveRpc(fromDomPort(port2), silentLogger, app.handlers);
   const rpc = createRpcClient(fromDomPort(port1));
   const events: string[] = [];
   let completed!: () => void;

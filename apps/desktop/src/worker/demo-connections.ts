@@ -53,6 +53,22 @@ export function withDemoConnections(
   invented: ConnectionReads,
 ): WorkerAdapters["uow"] {
   const connections: typeof uow.reads.connections = {
+    summary: async (ws, accountIds, domain) => {
+      const stored = await uow.reads.connections.summary(ws, accountIds, domain);
+      if (!stored.ok) return stored;
+      const added = await invented.summary(ws, accountIds, domain);
+      if (!added.ok) return added;
+      const dates = [stored.value.lastReceivedAt, added.value.lastReceivedAt];
+      return ok({
+        emails: stored.value.emails + added.value.emails,
+        opened: stored.value.opened + added.value.opened,
+        lastReceivedAt:
+          dates
+            .filter((date) => date !== null)
+            .sort()
+            .at(-1) ?? null,
+      });
+    },
     proofs: async (ws, accountIds, q) => {
       const stored = await uow.reads.connections.proofs(ws, accountIds, q);
       if (!stored.ok) return stored;

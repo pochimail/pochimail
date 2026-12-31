@@ -1,6 +1,8 @@
 import type { Fetch, FetchResponse } from "@pochimail/net/egress/http-client";
 import { reply } from "../fake-gmail-reply.ts";
+import { type FakeGraphAttachment, fakeAttachments, select } from "./fake-graph-attachments.ts";
 import { createFakeGraphBatch } from "./fake-graph-batch.ts";
+import { flagPage, listPage } from "./fake-graph-list-page.ts";
 
 export interface FakeGraphMessage {
   readonly id: string;
@@ -29,6 +31,8 @@ interface Stored {
   body: string;
   seq: number;
   categories: readonly string[];
+  files: FakeGraphAttachment[];
+  flagged?: boolean;
 }
 
 interface Folder {
@@ -44,7 +48,12 @@ export type ExpiredShape = "gone" | "syncStateNotFound";
 
 /** Replies shaped as Microsoft Graph documents them; no mailbox was recorded to make it. */
 export function createFakeGraphServer(
-  options: { folderPageSize?: number; refuseDatedSearch?: boolean } = {},
+  options: {
+    folderPageSize?: number;
+    attachmentPageSize?: number;
+    refuseDatedSearch?: boolean;
+    refuseFlagFilter?: boolean;
+  } = {},
 ) {
   const folders: Folder[] = WELL_KNOWN.map((name) => ({ id: `id-${name}`, parent: null }));
   const messages = new Map<string, Stored>();
@@ -68,7 +77,9 @@ export function createFakeGraphServer(
     conversationId: s.message.threadId,
     receivedDateTime: s.message.receivedAt,
     isRead: s.opened,
-    hasAttachments: s.message.hasAttachments ?? false,
+    flag: { flagStatus: s.flagged === true ? "flagged" : "notFlagged" },
+    // Like Graph, inline attachments alone do not count.
+    hasAttachments: s.message.hasAttachments ?? s.files.some((file) => !file.isInline),
     subject: s.message.subject,
     from: recipient(s.message.from, s.senderName),
     toRecipients: s.message.to.map((a) => recipient(a)),
@@ -81,13 +92,6 @@ export function createFakeGraphServer(
         ]
       : [],
   });
-
-  const select = (item: object, fields: string | null) =>
-    fields === null
-      ? item
-      : Object.fromEntries(
-          Object.entries(item).filter(([key]) => key === "id" || fields.split(",").includes(key)),
-        );
 
   const listFolders = (parent: string | null, url: URL): FetchResponse => {
     const all = folders.filter((f) => f.parent === parent);
@@ -150,14 +154,10 @@ export function createFakeGraphServer(
       .filter((s) => before === undefined || s.message.receivedAt.slice(0, 10) <= before)
       .sort((a, b) => Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt))
       .slice(0, 1000);
-    const start = Number(url.searchParams.get("$skiptoken") ?? 0);
-    const end = start + Number(url.searchParams.get("$top") ?? 10);
-    const next = new URL(`${ROOT}${url.pathname}${url.search}`);
-    next.searchParams.set("$skiptoken", String(end));
-    return reply(200, {
-      value: found.slice(start, end).map((s) => ({ id: s.message.id })),
-      ...(end < found.length ? { "@odata.nextLink": next.toString() } : {}),
-    });
+    return listPage(
+      url,
+      found.map((s) => ({ id: s.message.id })),
+    );
   };
 
   const move = (id: string, folder: string) => {
@@ -179,7 +179,10 @@ export function createFakeGraphServer(
     if (path === "")
       return reply(200, { mail: "Owner@Example.com", userPrincipalName: "owner@example.com" });
     if (path === "/mailFolders") return listFolders(null, url);
-    if (path === "/messages") return search(url);
+    if (path === "/messages")
+      return url.searchParams.has("$search")
+        ? search(url)
+        : flagPage(url, [...messages.values()].map(render), options.refuseFlagFilter);
     const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages\/delta)?$/.exec(path);
     if (one !== null) {
       const key = decodeURIComponent(one[1] ?? "");
@@ -189,10 +192,13 @@ export function createFakeGraphServer(
       if (one[2] === undefined) return reply(200, { id: folder.id });
       return delta(folder.id, url, Number(/odata\.maxpagesize=(\d+)/.exec(prefer)?.[1] ?? 10));
     }
-    const message = messages.get(decodeURIComponent(/^\/messages\/([^/]+)$/.exec(path)?.[1] ?? ""));
-    return message === undefined
-      ? notFound()
-      : reply(200, select(render(message), url.searchParams.get("$select")));
+    const [, key = "", listing, part] =
+      /^\/messages\/([^/]+)(\/attachments(?:\/([^/]+))?)?$/.exec(path) ?? [];
+    const message = messages.get(decodeURIComponent(key));
+    if (message === undefined) return notFound();
+    if (listing !== undefined)
+      return fakeAttachments(message.files, part, url, options.attachmentPageSize);
+    return reply(200, select(render(message), url.searchParams.get("$select")));
   };
 
   const fetch: Fetch = async (rawUrl, init) => {
@@ -226,6 +232,7 @@ export function createFakeGraphServer(
         body: "",
         seq: ++seq,
         categories: [],
+        files: [],
       });
     },
     addFolder(id: string, parent: string | null = null) {
@@ -238,6 +245,9 @@ export function createFakeGraphServer(
       );
     },
     move,
+    attach(id: string, file: FakeGraphAttachment) {
+      stored(id).files.push(file);
+    },
     throttle: batch.throttle,
     failItems: batch.failItems,
     batches: batch.batches,
@@ -250,6 +260,11 @@ export function createFakeGraphServer(
     delete(id: string) {
       removed.push({ folder: stored(id).folder, id, seq: ++seq });
       messages.delete(id);
+    },
+    star(id: string) {
+      const s = stored(id);
+      s.flagged = true;
+      s.seq = ++seq;
     },
     markRead(id: string) {
       const s = stored(id);

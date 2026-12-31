@@ -18,6 +18,7 @@ export function Library({
   children,
   savingId,
   blocked,
+  problemOf,
   onShow,
   onSave,
   onChangeFolder,
@@ -28,6 +29,7 @@ export function Library({
   readonly children?: ReactNode;
   readonly savingId: string | undefined;
   readonly blocked: boolean;
+  readonly problemOf: (file: DocumentRow) => string | undefined;
   readonly onShow: (kind: DocumentKind) => void;
   readonly onSave: (file: DocumentRow) => void;
   readonly onChangeFolder: (kind: DocumentKind) => void;
@@ -98,7 +100,14 @@ export function Library({
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-6" inert={query.isPlaceholderData}>
-          <DocumentRows files={files} savingId={savingId} blocked={blocked} onSave={onSave} />
+          <DocumentRows
+            files={files}
+            destination={destination}
+            savingId={savingId}
+            blocked={blocked}
+            problemOf={problemOf}
+            onSave={onSave}
+          />
         </div>
         <LoadMore pages={query} variant="ghost">
           {t("documents.more")}

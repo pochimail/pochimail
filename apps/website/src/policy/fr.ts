@@ -26,6 +26,7 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Google**, pour vous connecter et pour lire et organiser votre Gmail comme vous l’autorisez (voir la section suivante).",
+          "**Microsoft**, pour vous connecter et lire et organiser vos e-mails Outlook comme vous l’autorisez (voir « Outlook.com » ci-dessous).",
           "**Le serveur IMAP de votre fournisseur de messagerie** (par exemple celui de Yahoo ou d’Apple), si vous connectez une boîte de cette façon, pour vous connecter et pour lire et organiser votre courrier (voir « Autres boîtes » ci-dessous).",
           "**GitHub**, dans les versions publiées, pour vérifier s’il existe une version plus récente. C’est une simple requête pour un petit fichier public, sans donnée de compte ni de boîte de messagerie. S’il existe une version plus récente, l’application vous le dit et ouvre la page de téléchargement ; elle n’installe jamais rien d’elle-même.",
           "**Hugging Face**, pour télécharger une seule fois les fichiers du modèle d’IA local. Le téléchargement ne transporte aucune donnée de boîte de messagerie.",
@@ -96,13 +97,31 @@ export const policyFr: Policy = [
     ],
   },
   {
+    id: "outlook",
+    title: "Outlook.com",
+    blocks: [
+      {
+        p: "Les comptes Outlook.com demandent Pochimail 1.1.0 ou plus récent. Vous vous connectez sur la page de Microsoft, dans votre navigateur : Pochimail ne voit jamais votre mot de passe. Elle demande `Mail.ReadWrite` (lire et organiser vos e-mails), `User.Read` (votre adresse), `openid` et `offline_access` (rester connectée). Elle ne demande pas à envoyer d’e-mails.",
+      },
+      {
+        ul: [
+          "**Lecture :** vos dossiers d’e-mails, sauf Courrier indésirable, Éléments supprimés, Brouillons et Boîte d’envoi.",
+          "**Modifications :** seulement ce que vous approuvez : déplacer des e-mails vers le dossier Archive ou Éléments supprimés et ajouter des catégories. Comme avec Gmail, une fois que vous avez approuvé le désabonnement d’un expéditeur, elle peut archiver d’elle-même ses e-mails, et vous pouvez l’annuler. Elle ne supprime jamais un e-mail définitivement et ne le déplace jamais d’elle-même vers Éléments supprimés.",
+        ],
+      },
+      {
+        p: "Vos e-mails sont ensuite traités comme ceux de Gmail : triés sur votre ordinateur, avec les mêmes règles de conservation.",
+      },
+    ],
+  },
+  {
     id: "stored",
     title: "Ce qui est conservé sur votre ordinateur",
     blocks: [
       { p: "Pochimail conserve ce qu’elle a trouvé et ce qu’elle a fait, pas votre courrier :" },
       {
         ul: [
-          "**Conservé :** l’adresse de chaque compte que vous connectez, les identifiants de messages et de fils (ceux du fournisseur ou, en IMAP, une empreinte calculée à partir de chaque message), la catégorie et sa raison, les types et dates de signaux, les tailles, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse), le domaine de chaque expéditeur (par exemple example.com) et le fait qu’il écrive ou non depuis une adresse de compte, le format, la taille et la nature des pièces jointes, le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
+          "**Conservé :** l’adresse de chaque compte que vous connectez, les identifiants de messages et de fils (ceux du fournisseur ou, en IMAP, une empreinte calculée à partir de chaque message), la catégorie et sa raison, les types et dates de signaux, les tailles, le fait que vous ayez suivi ou marqué un message (ou que Gmail ou votre serveur de messagerie l’ait marqué important), les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse) et le fait que vous lui ayez répondu ou non, le domaine de chaque expéditeur (par exemple example.com) et le fait qu’il écrive ou non depuis une adresse de compte, le format, la taille et la nature des pièces jointes, le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
           "**Jamais conservé :** objets, extraits, texte des messages, noms et adresses en clair, noms de pièces jointes, liens de désabonnement.",
         ],
       },
@@ -122,7 +141,7 @@ export const policyFr: Policy = [
     title: "Comment les jetons et les mots de passe sont conservés",
     blocks: [
       {
-        p: "Le jeton qui maintient un compte Gmail connecté et, pour les autres boîtes, le mot de passe avec le nom et le port du serveur sont enregistrés sur votre ordinateur dans un fichier, chiffré avec une clé que protège votre système d’exploitation (une clé dans le Trousseau sur macOS, la protection des données de Windows, le trousseau du système sous Linux). Les jetons d’accès Google de courte durée restent en mémoire. Ni les jetons ni les mots de passe ne sont écrits dans les journaux.",
+        p: "Le jeton qui maintient un compte Gmail ou Outlook connecté et, pour les autres boîtes, le mot de passe avec le nom et le port du serveur sont enregistrés sur votre ordinateur dans un fichier, chiffré avec une clé que protège votre système d’exploitation (une clé dans le Trousseau sur macOS, la protection des données de Windows, le trousseau du système sous Linux). Les jetons d’accès Google et Microsoft de courte durée restent en mémoire. Ni les jetons ni les mots de passe ne sont écrits dans les journaux.",
       },
       {
         p: "Sous Linux sans gestionnaire de mots de passe, les jetons et les mots de passe ne sont pas enregistrés : ils restent en mémoire, et vous vous reconnectez ou ressaisissez le mot de passe à chaque ouverture de l’application. La clé de la base de données est alors un fichier privé : toute personne capable de lire vos fichiers peut ouvrir la base.",
@@ -167,6 +186,7 @@ export const policyFr: Policy = [
         ul: [
           "**Dans Pochimail :** utilisez *Retirer le compte*. Cela supprime le jeton ou le mot de passe de ce compte ainsi que ses données locales ; pour Gmail, cela révoque aussi l’accès chez Google. Les documents enregistrés restent dans le dossier que vous avez choisi.",
           "**Chez Google :** ouvrez la [page des autorisations de votre compte Google](https://myaccount.google.com/permissions), choisissez Pochimail et retirez son accès.",
+          "**Chez Microsoft :** retirez l’accès de Pochimail sur account.live.com/consent/Manage (pour un compte professionnel, myapps.microsoft.com). Pochimail ne peut pas le révoquer pour vous.",
           "**Chez un autre fournisseur :** supprimez le mot de passe d’application que vous avez créé, ou changez votre mot de passe. Pochimail ne peut pas le révoquer à votre place.",
           "**Tout sur cet ordinateur :** retirez chaque compte dans l’application, puis effacez le dossier de données de Pochimail (un désinstalleur peut le laisser) et les dossiers où vous avez enregistré des documents, si vous voulez aussi les supprimer.",
         ],

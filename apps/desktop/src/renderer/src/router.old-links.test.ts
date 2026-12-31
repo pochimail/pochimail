@@ -8,7 +8,12 @@ const landing = async (url: string) => {
     { initialEntries: [url] },
   );
   await router.load();
-  return { path: router.state.location.pathname, account: router.state.location.search.account };
+  const { pathname, search, hash } = router.state.location;
+  return {
+    path: pathname,
+    account: search.account,
+    ...(search.move !== undefined && { move: search.move, hash }),
+  };
 };
 
 describe("old links", () => {
@@ -22,4 +27,14 @@ describe("old links", () => {
       });
     },
   );
+
+  // Guards: a kept link to a section page landing nowhere once the page became a panel.
+  it("opens /type/newsletter as a panel over Clean up, keeping the account and the hash", async () => {
+    expect(await landing("/type/newsletter?account=a1#your-call")).toEqual({
+      path: "/cleanup",
+      account: "a1",
+      move: "newsletter",
+      hash: "your-call",
+    });
+  });
 });

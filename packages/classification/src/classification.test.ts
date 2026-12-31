@@ -118,11 +118,10 @@ describe("suspicious domain flag", () => {
     expect(suspiciousDomainFlag("josé@example.com")).toBeUndefined();
   });
 
-  it("a stored flag is not shown for a VIP or a sender you replied to (guards warning about a friend)", () => {
+  it("a stored flag is not shown for a sender you replied to (guards warning about a friend)", () => {
     const flag = suspiciousDomainFlag("a@examp1e-mail.example.net");
-    expect(suspiciousRules({ flag, senderVip: false, senderRepliedCount: 0 })).toEqual(flag);
-    expect(suspiciousRules({ flag, senderVip: true, senderRepliedCount: 0 })).toBeUndefined();
-    expect(suspiciousRules({ flag, senderVip: false, senderRepliedCount: 1 })).toBeUndefined();
+    expect(suspiciousRules({ flag, senderRepliedCount: 0 })).toEqual(flag);
+    expect(suspiciousRules({ flag, senderRepliedCount: 1 })).toBeUndefined();
   });
 });
 
@@ -136,10 +135,19 @@ describe("signal rules", () => {
     now: new Date("2026-01-02T00:00:00.000Z"),
     lastInThread: true,
     important: false,
+    flagged: false,
     hasListUnsubscribe: false,
     attachmentCount: 0,
     settings: DEFAULT_SIGNAL_SETTINGS,
   };
+
+  it("flagged mail is kept, and so is mail whose flag was never read (guards a starred email cleaned up)", () => {
+    const of = (flagged: boolean | undefined) =>
+      signalRules({ ...input, flagged }).find((h) => h.kind === "provider-flagged");
+    expect(of(true)?.confidence).toBe(1);
+    expect(of(undefined)?.confidence).toBe(UNSURE_CONFIDENCE);
+    expect(of(false)).toBeUndefined();
+  });
 
   it("an unreadable sender or date still protects at reduced confidence (guards a silent rule on missing facts, ADR 0012)", () => {
     for (const unreadable of [{ fromOwner: undefined }, { receivedAt: "not a date" }]) {

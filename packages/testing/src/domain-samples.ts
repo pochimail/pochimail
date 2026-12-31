@@ -98,7 +98,6 @@ export const sampleBuilders = {
     openedCount: r.int(1000),
     repliedCount: r.int(100),
     lastMessageAt: ts(r),
-    vip: r.bool(),
   }),
   attachment: (r: Rng) => ({
     ...base(r),

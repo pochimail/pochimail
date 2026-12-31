@@ -3,7 +3,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { Move } from "#renderer/lib/moves.ts";
-import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { carryAccount, withMove } from "#renderer/lib/nav-search.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
@@ -11,6 +11,7 @@ import { useTypeCounts } from "#renderer/lib/use-type-counts.ts";
 import { busiestType, type NewSince } from "#renderer/lib/whats-new.ts";
 import { useWhatsNew } from "#renderer/lib/whats-new-context.tsx";
 import { AlongsideAccounts } from "./alongside.tsx";
+import { ConnectionsLedger } from "./connections-ledger.tsx";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import { MailboxLedger } from "./mailbox-ledger.tsx";
 import { canGoSize, ledgerFigures, ledgerRows } from "./mailbox-view.ts";
@@ -20,6 +21,7 @@ import { PlanList } from "./plan-list.tsx";
 import type { AttentionFilter, PlanItem, Today } from "./plan-view.ts";
 import { ReadSlot } from "./read-slot.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
+import type { OpenedSender } from "./waiting-pages.ts";
 import { WaitingPreview } from "./waiting-preview.tsx";
 import { WeekLedger } from "./week-ledger.tsx";
 
@@ -40,7 +42,7 @@ function NewFigure({ news }: { readonly news: NewSince }) {
       {busiest === undefined ? (
         figure
       ) : (
-        <Link to="/type/$typeId" params={{ typeId: busiest }} search={carryAccount}>
+        <Link to="." search={withMove(busiest)}>
           {figure}
         </Link>
       )}
@@ -60,7 +62,7 @@ function CanGoFigure({
   if (data.scanned > 0 && data.figures.mailboxSize === 0) return null;
   return (
     <GlanceItem>
-      <Link to="/cleanup" search={carryAccount}>
+      <Link to="." search={withMove("all")}>
         <GlanceValue>{sizeLabel(canGoSize(data, moves), t)}</GlanceValue>
         <GlanceCaption>{t("overview.glance.canGo")}</GlanceCaption>
       </Link>
@@ -100,6 +102,7 @@ export function OverviewContent({
   alongside,
   onOpen,
   onOpenSheet,
+  onOpenPerson,
 }: {
   readonly today: Today;
   readonly data: OverviewData;
@@ -111,6 +114,7 @@ export function OverviewContent({
   readonly alongside: Alongside | undefined;
   readonly onOpen: (item: PlanItem) => void;
   readonly onOpenSheet: (filter: AttentionFilter) => void;
+  readonly onOpenPerson: (person: OpenedSender) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -126,11 +130,6 @@ export function OverviewContent({
     mailbox.data === undefined || counts.data === undefined
       ? undefined
       : ledgerRows(mailbox.data, counts.data);
-  const pick =
-    today.lead?.kind === "cleanup"
-      ? undefined
-      : today.items.find((item) => item.kind === "cleanup");
-
   return (
     <>
       <GlanceLine aria-label={t("overview.glance.title")}>
@@ -156,7 +155,7 @@ export function OverviewContent({
       ) : (
         <div className="grid items-start gap-x-10 gap-y-6.5 [reading-flow:grid-rows] [grid-template-areas:'wait'_'plan'_'mail'] @tablet:grid-cols-[minmax(0,1fr)_--spacing(90)] @tablet:grid-rows-[auto_1fr] @tablet:[grid-template-areas:'plan_wait'_'plan_mail']">
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:plan]">
-            {today.items.length > 0 && <PlanList items={today.items} pick={pick} onOpen={onOpen} />}
+            {today.items.length > 0 && <PlanList items={today.items} onOpen={onOpen} />}
             {quiet && (
               <>
                 <ReadSlot
@@ -176,15 +175,19 @@ export function OverviewContent({
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:wait]">
-            <WaitingPreview count={data.waiting} onSeeAll={() => onOpenSheet("waiting")} />
+            <WaitingPreview
+              count={data.waiting}
+              onSeeAll={() => onOpenSheet("waiting")}
+              onOpen={onOpenPerson}
+            />
             {alongside !== undefined && <AlongsideAccounts />}
           </div>
-          <div className="min-w-0 [grid-area:mail]">
+          <div className="flex min-w-0 flex-col gap-6.5 [grid-area:mail]">
             <ReadSlot
               ready={
                 rows && (
                   <MailboxLedger
-                    figures={ledgerFigures(data, found, rows)}
+                    figures={ledgerFigures(data, found)}
                     rows={rows}
                     fresh={news?.types ?? {}}
                   />
@@ -196,6 +199,7 @@ export function OverviewContent({
                 void counts.refetch();
               }}
             />
+            <ConnectionsLedger account={account} />
           </div>
         </div>
       )}

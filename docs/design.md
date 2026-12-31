@@ -3,7 +3,7 @@
 Tokens live in `packages/ui/src/styles/` (source: `tokens.json`). Reference screens are in `docs/design/screens/index.html`: every screen and state, light and dark, wide and narrow.
 
 ## Direction
-Calm, sober, editorial: screens read like a typeset document, not a dashboard of cards. Type, rules and space structure the page. Warmth lives only in Pochi and masthead scenes; data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
+Calm, sober, editorial: screens read like a typeset document. Type, rules and space structure the page. Warmth lives only in Pochi and masthead scenes; data stays flat ([ADR 0024](adr/0024-v5-identity.md)).
 - Thickness means pressable, flat means not; dashed means waiting on you; never a blank area, empty says what comes next ([ADR 0024](adr/0024-v5-identity.md)).
 - Ledgers (rows, dotted leaders, tabular numbers), never stat tiles. Containers only where content needs one (list blocks).
 - **Catch what matters**: people waiting on you, deadlines, things to remember. Old conversations never count.
@@ -29,7 +29,7 @@ Resizable, minimum 720×560. One markup, restyled by width.
 - Documents measures its own content: six kind cards and a side preview from 960px, three cards and the preview below the issuers under that, and below 640px (`compact`) a ledger without month strips.
 
 ## Components
-shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, tabs, recommendation and ledger rows, status strip, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, space bar), scan status line, scan progress, Pochi presence, document glyph, masthead, next up (What comes next), stamp tag, icon ([ADR 0024](adr/0024-v5-identity.md)). Only these exist; screen pieces live in the app.
+shadcn/ui wrapped, not forked, in `packages/ui`: button, switch, tabs, recommendation and ledger rows, status strip, account switcher, sidebar, sheet, empty state, sonner toast with Undo, data views (bar chart, sparkline, space bar), scan status line, scan progress, Pochi presence, document glyph, masthead, next up (What comes next), icon ([ADR 0024](adr/0024-v5-identity.md)). Only these exist; screen pieces live in the app.
 Every component stays clear from 15 to 100,000+ emails, 1 to 60+ senders, 0 to 500 documents: long lists load in pages; extremes have stories.
 Data views are plain SVG with a hidden table; new components take children or formatted strings, never a locale ([ADR 0020](adr/0020-data-views-status-line-presence-glyph.md)).
 Text field: muted label above, 44px high, 10px radius, 1px border; focus is a 2px primary ring.
@@ -61,13 +61,14 @@ The app holds still: nothing moves on hover, on press or when a list updates, an
 Loading: one still skeleton per view, shaped like the final layout. Never one skeleton after another, never an empty state while loading. A running or finished action always says so.
 
 ## Screen rules
-When two answers fit, take the calmer, shorter one that reuses more.
+When two answers fit, take the calmer, shorter one.
+- A row opens a sheet; only the sidebar changes page ([ADR 0026](adr/0026-rows-open-a-panel.md)).
 - Delete text the reader can act without; secondary explanation goes in a tooltip. Each fact once per page, one term per concept, no tech jargon.
 - Say Gmail only where the service matters (connect, sign-in, opening it); elsewhere email or mailbox. No "X, not Y".
 - One label per input; buttons name the action. No slogans, eyebrows, all caps, separators.
 - Cut words and unactionable data, keep visuals: no screen looks bare.
 - Few borders, never nested. Badges for exceptions, colour for meaning.
-- Related items sit close, controls by what they change, content above the fold, one dominant element and filled button per view.
+- Related items sit close, content above the fold, one dominant element and filled button per view.
 - Full rows click, with a cue before hover; a button on a row does something else. Long lists end in "Show more"; tabs and filters live in the URL.
 - Nothing shifts on load, hover or selection, weight included. A fix applies to sibling pages.
 

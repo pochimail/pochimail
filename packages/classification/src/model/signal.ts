@@ -14,6 +14,7 @@ export const SIGNAL_KINDS = [
   "has-document",
   "time-sensitive",
   "old-never-opened",
+  "provider-flagged",
 ] as const;
 export const signalKindSchema = z.enum(SIGNAL_KINDS);
 export type SignalKind = z.infer<typeof signalKindSchema>;
