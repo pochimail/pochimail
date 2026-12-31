@@ -2,7 +2,7 @@ import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
-import { SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
+import { labelFoldersSchema, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { connectionsMutations, connectionsQueries } from "./connections-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
@@ -85,6 +85,7 @@ const queries = {
       tidyCadence: tidyCadenceSchema.optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
       documentFolders: documentFoldersSchema.optional(),
+      labelFolders: labelFoldersSchema.optional(),
     }),
   },
   "storage.state": {
@@ -210,6 +211,7 @@ const mutations = {
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
+      labelFolders: labelFoldersSchema.optional(),
     }),
     output: z.undefined(),
   },

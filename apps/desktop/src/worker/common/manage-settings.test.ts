@@ -108,7 +108,18 @@ it("updating a legacy row never persists an undefined field (guards a half-migra
     aiModel: DEFAULT_APP_SETTINGS.aiModel,
     documentLayout: DEFAULT_APP_SETTINGS.documentLayout,
     documentFolders: DEFAULT_APP_SETTINGS.documentFolders,
+    labelFolders: DEFAULT_APP_SETTINGS.labelFolders,
   });
+});
+
+// Guards: one account's answer about folders erasing another's, or outliving its account.
+it("keeps each account's answer about label folders until that account is removed", async () => {
+  const settings = new ManageSettings({ store: createInMemorySettingsStore() });
+  unwrap(await settings.update(WS, { labelFolders: { acc_1: false } }));
+  unwrap(await settings.update(WS, { labelFolders: { acc_2: true } }));
+  expect(unwrap(await settings.get(WS)).labelFolders).toEqual({ acc_1: false, acc_2: true });
+  unwrap(await settings.forgetAccount(WS, "acc_1"));
+  expect(unwrap(await settings.get(WS)).labelFolders).toEqual({ acc_2: true });
 });
 
 // Guards: a settings locale that the i18n catalogs cannot render, or a duplicated locale list drifting.

@@ -14,6 +14,7 @@ import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe
 import { z } from "zod";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { MAIL_SERVICES } from "#shared/mail-services.ts";
+import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
 export const serviceOf = ({ provider, address }: Account): string | undefined => {
   if (provider !== "imap") return undefined;
@@ -59,6 +60,8 @@ interface ImapAccountsDeps {
   readonly connectAccount: ConnectAccount;
   readonly secrets: SecretStore;
   readonly unsubscribe: OneClickSender;
+  /** Read for whether the user let an account's labels be folders. */
+  readonly settings: Pick<ManageSettings, "get">;
   readonly onSkipped: (count: number) => void;
   /** Trusts a test server's certificate; `net` accepts it for 127.0.0.1 only. */
   readonly ca: string | undefined;
@@ -70,6 +73,10 @@ interface ImapLogin extends ImapSecret {
 
 export function createImapAccounts(deps: ImapAccountsDeps) {
   const providers = new Map<string, ImapProvider>();
+  const allowFolders = async (accountId: string) => {
+    const read = await deps.settings.get(deps.workspaceId);
+    return read.ok && read.value.labelFolders[accountId] === true;
+  };
   const signIn = (
     owner: Pick<Account, "workspaceId" | "id">,
     { address, host, port, password, user = address }: ImapLogin,
@@ -87,6 +94,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
         user,
         auth: { kind: "password", secrets: holding(password), key: "" },
         unsubscribe: deps.unsubscribe,
+        allowFolders: () => allowFolders(owner.id),
         sync: { onSkipped: deps.onSkipped },
       },
       signal,
@@ -171,6 +179,10 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       flaggedIds: async (page, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.flaggedIds(page, signal) : opened;
+      },
+      needsLabelFolders: async (signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.needsLabelFolders(signal) : opened;
       },
       mailboxState: async (page, signal) => {
         const opened = await open(account, signal);
