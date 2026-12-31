@@ -127,7 +127,8 @@ export function createInMemoryCleanup(): InMemoryCleanup {
     senderMail: async () => ok([]),
     weeklyVolume: async (_ws, _accountId, q) => ok(Array.from({ length: q.weeks }, () => 0)),
     confidenceTotals: async () => {
-      const none = { senders: 0, emails: 0, size: null, unsubscribable: 0 };
+      const archivable = { senders: 0, emails: 0, size: null };
+      const none = { senders: 0, emails: 0, size: null, unsubscribable: 0, archivable };
       return ok({ sure: none, call: none, kept: none, protected: none });
     },
     unindexedSenders: async () => ok([]),

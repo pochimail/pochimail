@@ -8,6 +8,7 @@ import {
   EMPTY_PLAN,
   forget,
   pickSure,
+  possible,
   reconcile,
   rowKey,
   type SectionPlan,
@@ -27,6 +28,7 @@ export function useSectionPlan(type: CleanupType, rows: readonly SectionRow[]) {
     setPlan(next);
   };
   const choose = (row: SectionRow, decision: Decision | null) => {
+    if (decision !== null && possible(row, decision) === null) return;
     const now = decisionOf(plan, row, type);
     const unpicked = now === null || now === "keep";
     if (decision !== null && decision !== "keep" && row.confidence === "protected" && unpicked)

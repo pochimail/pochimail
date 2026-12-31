@@ -122,6 +122,8 @@ const senderOf = (accountId: string, domain: string, hoursAgo: number, emails = 
     confidence: "protected",
     actionableEmails: 0,
     actionableBytes: null,
+    archivableEmails: 0,
+    archivableBytes: null,
   };
 };
 
@@ -209,9 +211,25 @@ const setup = (
           state.overviews.all?.scanned === sorted.scanned ? SORTED_SECTIONS : {};
         const found = typeof state.sections === "object" ? state.sections : fallback;
         const [emails, senders, unsubscribable, bytes] = found[type] ?? [0, 0, 0];
-        const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+        const none = {
+          senders: 0,
+          emails: 0,
+          sizeBytes: null,
+          unsubscribable: 0,
+          archivableSenders: 0,
+          archivableEmails: 0,
+          archivableBytes: null,
+        };
         return {
-          sure: { senders, emails, sizeBytes: bytes ?? null, unsubscribable },
+          sure: {
+            senders,
+            emails,
+            sizeBytes: bytes ?? null,
+            unsubscribable,
+            archivableSenders: senders,
+            archivableEmails: emails,
+            archivableBytes: bytes ?? null,
+          },
           call: none,
           kept: none,
           protected: none,

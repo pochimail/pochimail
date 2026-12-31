@@ -9,7 +9,7 @@ import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
-import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+import { type Decision, possible, rowKey, type SectionRow } from "./section-plan.ts";
 import { SenderMore } from "./sender-more.tsx";
 import { useRowNames } from "./sender-names.ts";
 import { useSenderActions } from "./use-sender-actions.ts";
@@ -44,7 +44,7 @@ function SenderPanel({
   const busy = useMoving();
   const confirmed =
     row.confidence !== "protected" || accepted || (decision !== null && decision !== "keep");
-  const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
+  const offered = DECISIONS.filter((each) => possible(row, each) === each);
   const domain = row.domain;
   const email = useOpenEmail()(row.accountId, row.messageId);
   // Gmail has its own link below, to all of the domain's email.

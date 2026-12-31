@@ -127,7 +127,9 @@ function stays(q: Pick<SenderGroupsQuery, "filter" | "confidence">, g: SenderGro
   return q.filter === "unsubscribe" ? g.canUnsubscribe && !g.kept : true;
 }
 
-const sizeOf = (mail: readonly Message[]): number | null => {
+export const isInInbox = (m: Message): boolean => m.outOfInbox !== true;
+
+export const sizeOf = (mail: readonly Message[]): number | null => {
   const sizes = mail.flatMap((m) => (m.size === undefined ? [] : [m.size]));
   return sizes.length === 0 ? null : sizes.reduce((sum, size) => sum + size, 0);
 };
@@ -156,6 +158,13 @@ export function groupsOf(
       const kept = mail.some((m) => isKeptSender(d, ws, m));
       const opened = mail.filter((m) => m.opened).length;
       const actionable = mail.filter((m) => isActionable(d, ws, m, q.protectingSignals));
+      const confidence = confidenceOf({
+        protecting,
+        kept,
+        opened,
+        unsure: mail.filter((m) => !isConfident(d, ws, m)).length,
+      });
+      const archivable = (confidence === "protected" ? mail : actionable).filter(isInInbox);
       return {
         key: k,
         domain: domainOf(d, ws, newest),
@@ -173,12 +182,9 @@ export function groupsOf(
         opened,
         actionable: actionable.length,
         actionableSize: sizeOf(actionable),
-        confidence: confidenceOf({
-          protecting,
-          kept,
-          opened,
-          unsure: mail.filter((m) => !isConfident(d, ws, m)).length,
-        }),
+        confidence,
+        archivable: archivable.length,
+        archivableSize: sizeOf(archivable),
       };
     })
     .filter((g) => stays(q, g));
@@ -210,7 +216,9 @@ export function senderGroupsOver(data: () => Data): Omit<SenderReads, keyof Sect
             (m) =>
               (keys.includes(groupKey(domainOf(d, ws, m), m)) ||
                 keys.includes(`s:${m.senderHash}`)) &&
-              (listed?.actionableOnly !== true || isActionable(d, ws, m, listed.protectingSignals)),
+              (listed?.actionableOnly !== true ||
+                isActionable(d, ws, m, listed.protectingSignals)) &&
+              (listed?.inboxOnly !== true || isInInbox(m)),
           )
           .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id))
           .slice(0, Math.max(0, Math.floor(limit)))

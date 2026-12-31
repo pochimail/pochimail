@@ -3,6 +3,7 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { type Check, check } from "@pochimail/kernel/testing/contract";
 import { expect } from "vitest";
+import { archivedElsewhereChecks } from "./archived-elsewhere-contract.ts";
 import { askableSenderChecks } from "./askable-sender-contract.ts";
 import { ACCOUNT_1, makeIncomingMessage, WS_A, WS_B } from "./fixtures.ts";
 import { type UnitOfWorkHarness, writeThrough as write } from "./unit-of-work-contract.ts";
@@ -11,6 +12,7 @@ const PRESSED = "2026-03-01T00:00:00.000Z";
 
 export const senderChecks: readonly Check<UnitOfWorkHarness>[] = [
   ...askableSenderChecks,
+  ...archivedElsewhereChecks,
   // Guards: saying a sender still writes because of older mail, or naming another account's sender.
   check("senderMail names the domain and the first mail after the given time", async (h) => {
     const days = ["2026-02-20", "2026-03-09", "2026-03-07"];

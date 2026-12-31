@@ -70,6 +70,7 @@ export function createSqliteRepositories(
     query: lift(core.messages.query),
     latestSequence: lift(core.messages.latestSequence),
     listSenderKeys: lift(senderKeysReader(db)),
+    listTrashedIds: lift(core.messages.listTrashedIds),
     countByCategory: lift(core.messages.countByCategory),
     countByTopic: lift(core.messages.countByTopic),
     countByType: lift(core.messages.countByType),

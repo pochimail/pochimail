@@ -1,6 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { toast } from "@pochimail/ui/components/sonner";
-import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DoneSentence, useNotUnsubscribed } from "#renderer/lib/done-sentence.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
@@ -31,9 +31,23 @@ const offerOf = (rows: readonly SectionRow[]) => {
   );
   const reached = rows.filter((row) => !unsure.has(row.accountId) && row.actionableEmails > 0);
   const lists = reached.filter((row) => row.canUnsubscribe && !row.kept);
-  const emails = reached.reduce((total, row) => total + row.actionableEmails, 0);
-  return lists.length === 0 ? undefined : { rows: reached, lists, emails };
+  const found = reached.reduce((total, row) => total + row.actionableEmails, 0);
+  const emails = reached.reduce((total, row) => total + row.archivableEmails, 0);
+  return lists.length === 0 ? undefined : { rows: reached, lists, found, emails };
 };
+
+type Offer = NonNullable<ReturnType<typeof offerOf>>;
+
+/** With all their mail archived already, there is only the list to leave. */
+export const unsubscribeLabel = ({ emails, lists }: Offer, t: T): string =>
+  emails > 0
+    ? t("section.act.unsubscribe", { count: emails })
+    : t("section.act.unsubscribeOnly", { senders: lists.length });
+
+export const unsubscribeTitle = (offer: Offer, t: T): string =>
+  offer.emails > 0
+    ? t("section.act.unsubscribe.title", { count: offer.emails, senders: offer.rows.length })
+    : unsubscribeLabel(offer, t);
 
 type Outcome = PlanOutcome & { readonly stillOn: readonly SectionRow[] };
 
@@ -46,7 +60,7 @@ export function useCompanyUnsubscribe(domain: string, accountIds: readonly strin
   const undo = useUndoBatches();
   const move = useMutation({
     mutationKey: PLAN_KEY,
-    mutationFn: async (offer: NonNullable<ReturnType<typeof offerOf>>): Promise<Outcome> => {
+    mutationFn: async (offer: Offer): Promise<Outcome> => {
       const runner = planRunner(client, "newsletter", () => {});
       const left = new Set<string>();
       let failed = false;
@@ -123,16 +137,16 @@ export function CompanyNewsletters({
       </section>
     );
   }
-  const emails = offer?.emails ?? count;
-  if (emails === 0) return null;
+  const found = offer?.found ?? count;
+  if (found === 0) return null;
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="m-0 text-body font-semibold">
-        {t("connections.newsletters.lead", { count: emails })}
+        {t("connections.newsletters.lead", { count: found })}
       </p>
       {offer !== undefined && !confirming && (
         <Button ref={focused ? takeFocus : undefined} disabled={busy} onClick={onAsk}>
-          {t("section.act.unsubscribe", { count: offer.emails })}
+          {unsubscribeLabel(offer, t)}
         </Button>
       )}
     </div>

@@ -26,12 +26,18 @@ export function messageMarkWriter(db: Database) {
   const trashes = db.transaction((ws: string, account: string, ids: readonly string[]) => {
     for (const id of ids) trash.run(ws, account, id);
   });
+  // Only a trashed mark older than the listings is cleared by them.
+  const stillTrashed =
+    "CASE WHEN id IN (SELECT value FROM json_each(?)) THEN 0 ELSE coalesce(trashed, 0) END";
+  const trashedIds = db.prepare(
+    "SELECT id FROM message WHERE workspace_id = ? AND account_id = ? AND trashed = 1",
+  );
   const inbox = db.prepare(
-    `UPDATE message SET out_of_inbox = 0, trashed = 0
+    `UPDATE message SET out_of_inbox = 0, trashed = ${stillTrashed}
      WHERE workspace_id = ? AND account_id = ? AND id IN (SELECT value FROM json_each(?))`,
   );
   const kept = db.prepare(
-    `UPDATE message SET out_of_inbox = 1, trashed = 0
+    `UPDATE message SET out_of_inbox = 1, trashed = ${stillTrashed}
      WHERE workspace_id = ? AND account_id = ? AND id IN (SELECT value FROM json_each(?))
        AND id NOT IN (SELECT value FROM json_each(?))`,
   );
@@ -43,14 +49,17 @@ export function messageMarkWriter(db: Database) {
     `SELECT id FROM message WHERE workspace_id = ? AND account_id = ? AND trashed IS NOT 1
        AND id NOT IN (SELECT value FROM json_each(?))`,
   );
-  const places = db.transaction((ws: string, account: string, found: Places) => {
-    const inInbox = JSON.stringify(found.inbox);
-    inbox.run(ws, account, inInbox);
-    kept.run(ws, account, JSON.stringify(found.kept), inInbox);
-    binned.run(ws, account, JSON.stringify(found.trash));
-    const listed = JSON.stringify([...found.inbox, ...found.kept, ...found.trash]);
-    return unlisted.all(ws, account, listed).map((r) => idRow.parse(r).id);
-  });
+  const places = db.transaction(
+    (ws: string, account: string, found: Places, restorable: readonly string[]) => {
+      const inInbox = JSON.stringify(found.inbox);
+      const stale = JSON.stringify(restorable);
+      inbox.run(stale, ws, account, inInbox);
+      kept.run(stale, ws, account, JSON.stringify(found.kept), inInbox);
+      binned.run(ws, account, JSON.stringify(found.trash));
+      const listed = JSON.stringify([...found.inbox, ...found.kept, ...found.trash]);
+      return unlisted.all(ws, account, listed).map((r) => idRow.parse(r).id);
+    },
+  );
   const events = db.transaction((ws: string, account: string, found: Found) => {
     for (const { id, accountEvent } of found)
       if (accountEvent !== undefined) event.run(accountEvent, ws, account, id);
@@ -69,7 +78,13 @@ export function messageMarkWriter(db: Database) {
       }),
     markTrashed: (ws: string, account: string, ids: readonly string[]) =>
       guard(() => trashes(ws, account, ids)),
-    applyMailboxState: (ws: string, account: string, found: Places) =>
-      guard(() => places(ws, account, found)),
+    listTrashedIds: (ws: string, account: string) =>
+      guard(() => trashedIds.all(ws, account).map((r) => idRow.parse(r).id)),
+    applyMailboxState: (
+      ws: string,
+      account: string,
+      found: Places,
+      restorable: readonly string[],
+    ) => guard(() => places(ws, account, found, restorable)),
   };
 }

@@ -64,7 +64,15 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       },
       "scan.status": () => state.jobs,
       "review.section": () => {
-        const none = { senders: 0, emails: 0, sizeBytes: null, unsubscribable: 0 };
+        const none = {
+          senders: 0,
+          emails: 0,
+          sizeBytes: null,
+          unsubscribable: 0,
+          archivableSenders: 0,
+          archivableEmails: 0,
+          archivableBytes: null,
+        };
         return { sure: none, call: none, kept: none, protected: none };
       },
       "overview.get": () => ({

@@ -114,13 +114,16 @@ export function messageWrites(
       }
       return ok(undefined);
     },
-    applyMailboxState: async (ws, accountId, places) => {
+    applyMailboxState: async (ws, accountId, places, restorable) => {
       const unlisted: Message["id"][] = [];
       for (const m of [...data().messages.values()]) {
         if (m.workspaceId !== ws || m.accountId !== accountId) continue;
         const inbox = places.inbox.includes(m.id);
         if (inbox || places.kept.includes(m.id))
-          await patch(ws, m.id, { outOfInbox: !inbox, trashed: false });
+          await patch(ws, m.id, {
+            outOfInbox: !inbox,
+            trashed: !restorable.includes(m.id) && (m.trashed ?? false),
+          });
         else if (places.trash.includes(m.id)) await patch(ws, m.id, { trashed: true });
         else if (!m.trashed) unlisted.push(m.id);
       }

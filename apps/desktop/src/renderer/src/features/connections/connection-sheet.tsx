@@ -24,7 +24,12 @@ import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { CompanyDocuments } from "./company-documents.tsx";
-import { CompanyNewsletters, useCompanyUnsubscribe } from "./company-unsubscribe.tsx";
+import {
+  CompanyNewsletters,
+  unsubscribeLabel,
+  unsubscribeTitle,
+  useCompanyUnsubscribe,
+} from "./company-unsubscribe.tsx";
 import { LinkRow } from "./link-row.tsx";
 import { StatusMenu } from "./status-menu.tsx";
 
@@ -153,11 +158,8 @@ export function ConnectionSheet({
         <div className={PANEL_FOOT}>
           {asking === "asking" && offer !== undefined ? (
             <UnsubscribeConfirm
-              title={t("section.act.unsubscribe.title", {
-                count: offer.emails,
-                senders: offer.rows.length,
-              })}
-              action={t("section.act.unsubscribe", { count: offer.emails })}
+              title={unsubscribeTitle(offer, t)}
+              action={unsubscribeLabel(offer, t)}
               senders={offer.lists.length}
               moving
               ready={!newsletters.busy}

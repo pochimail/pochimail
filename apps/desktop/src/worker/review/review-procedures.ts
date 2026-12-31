@@ -134,6 +134,8 @@ export function createReviewProcedures(
           confidence: g.confidence,
           actionableEmails: g.actionable,
           actionableBytes: g.actionableSize,
+          archivableEmails: g.archivable,
+          archivableBytes: g.archivableSize,
         })),
       };
     },
@@ -145,11 +147,14 @@ export function createReviewProcedures(
           except: except.map((each) => ({ accountId: each.accountId, key: each.senderKey })),
         }),
       );
-      const wire = ({ senders, emails, size, unsubscribable }: ConfidenceTotals) => ({
+      const wire = ({ senders, emails, size, unsubscribable, archivable }: ConfidenceTotals) => ({
         senders,
         emails,
         sizeBytes: size,
         unsubscribable,
+        archivableSenders: archivable.senders,
+        archivableEmails: archivable.emails,
+        archivableBytes: archivable.size,
       });
       return {
         sure: wire(totals.sure),
@@ -184,6 +189,7 @@ export function createReviewProcedures(
               confidence: input.confidence,
               except: input.except,
               limit: SENDER_MESSAGES_MAX + 1,
+              ...(input.inboxOnly === undefined ? {} : { inboxOnly: true }),
             })
           : await uow.reads.mailboxFacts.messageIdsOfSenders(
               workspaceId,
@@ -195,6 +201,7 @@ export function createReviewProcedures(
                 protectingSignals: PROTECTING_SIGNALS,
                 ...(input.review === undefined ? {} : { filter: input.review }),
                 ...(input.actionableOnly === undefined ? {} : { actionableOnly: true }),
+                ...(input.inboxOnly === undefined ? {} : { inboxOnly: true }),
               },
             ),
       );

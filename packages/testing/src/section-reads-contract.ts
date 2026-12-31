@@ -118,7 +118,7 @@ const sectionChecks: readonly Check<H>[] = [
         except: [],
       }),
     );
-    expect(totals).toEqual({
+    expect(totals).toMatchObject({
       sure: { senders: 2, emails: 3, size: 3_000, unsubscribable: 2 },
       call: { senders: 2, emails: 3, size: 3_000, unsubscribable: 0 },
       kept: { senders: 1, emails: 1, size: 1_000, unsubscribable: 0 },
@@ -139,7 +139,7 @@ const sectionChecks: readonly Check<H>[] = [
           except: [{ accountId, key: by.f?.key ?? "" }],
         }),
       ).sure;
-    expect(await totalsWithout(ACCOUNT_1)).toEqual({
+    expect(await totalsWithout(ACCOUNT_1)).toMatchObject({
       senders: 1,
       emails: 2,
       size: 2_000,
@@ -167,7 +167,7 @@ const sectionChecks: readonly Check<H>[] = [
           except: [{ accountId: ACCOUNT_1, key: except }],
         }),
       );
-      expect(totals.sure).toEqual({ senders: 1, emails: 2, size: 2_000, unsubscribable: 1 });
+      expect(totals.sure).toMatchObject({ senders: 1, emails: 2, size: 2_000, unsubscribable: 1 });
       const run = unwrap(
         await facts.messageIdsOfConfidence(WS_A, ACCOUNT_1, {
           ...SECTION,

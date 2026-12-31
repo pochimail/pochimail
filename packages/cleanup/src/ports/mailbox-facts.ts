@@ -78,6 +78,9 @@ export interface SenderGroup {
   readonly opened: number;
   readonly actionable: number;
   readonly actionableSize: number | null;
+  /** What an archive of this row would move: a protected row's whole inbox, else its actionable inbox mail. */
+  readonly archivable: number;
+  readonly archivableSize: number | null;
   readonly confidence: SenderConfidence;
 }
 
@@ -175,6 +178,7 @@ export interface MailboxFacts extends SectionReads {
     limit: number,
     listed?: Pick<SenderGroupsQuery, "protectingSignals" | "filter"> & {
       readonly actionableOnly?: boolean;
+      readonly inboxOnly?: boolean;
     },
   ): AsyncResult<readonly MessageId[], StorageError>;
   handledAmong(

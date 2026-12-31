@@ -39,6 +39,9 @@ const line = (emails: number) => ({
   senders: emails === 0 ? 0 : 1,
   unsubscribable: 0,
   sizeBytes: null,
+  archivableSenders: emails === 0 ? 0 : 1,
+  archivableEmails: emails,
+  archivableBytes: null,
 });
 
 const setWindowTheme = vi.fn(async (_theme: "light" | "dark") => undefined);
