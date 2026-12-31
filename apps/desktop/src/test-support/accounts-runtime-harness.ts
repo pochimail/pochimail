@@ -16,6 +16,7 @@ import { vi } from "vitest";
 import { gmail, graph } from "#providers/registry.ts";
 import { createRpcClient, type RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
+import type { EmailTarget } from "#shared/ipc/open-browser.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
@@ -33,6 +34,8 @@ export interface RuntimeHarness {
   readonly oauth: FakeOAuthServer;
   /** Web pages the app asked the system browser to show, sign-in aside. */
   readonly opened: readonly string[];
+  /** Emails the app asked to open. */
+  readonly emails: readonly EmailTarget[];
   readonly secrets: ReturnType<typeof createInMemorySecretStore>;
   mailbox(address: string): FakeGmailServer;
   /** Gives one Outlook address its own mailbox; the others share `options.outlook`. */
@@ -84,6 +87,8 @@ export const startRuntimeHarness = async (
     readonly classifier?: Classifier;
     /** A fake Outlook mailbox; also configures the Microsoft client id. */
     readonly outlook?: ReturnType<typeof createFakeGraphServer>;
+    /** Whether this computer has an app that opens an email by its Message-ID. */
+    readonly mailApp?: boolean;
     /** The certificate of a fake IMAP server on 127.0.0.1. */
     readonly imapCa?: string;
     /** Statements run on the database before the runtime opens it, as an earlier launch would have. */
@@ -96,6 +101,7 @@ export const startRuntimeHarness = async (
   const oauth = await startFakeOAuthServer();
   servers.push(oauth);
   const opened: string[] = [];
+  const emails: EmailTarget[] = [];
   const secrets = createInMemorySecretStore();
 
   const mailboxes = new Map<string, FakeGmailServer>();
@@ -180,6 +186,13 @@ export const startRuntimeHarness = async (
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
       }),
       chooseFolder: async () => pickedFolder,
+      emailApps: {
+        hasMailApp: async () => options.mailApp ?? false,
+        open: async (target) => {
+          emails.push(target);
+          return true;
+        },
+      },
       openBrowser: async (url) => {
         // Only the fake sign-in server is visited; any other page is just noted.
         if (!url.startsWith(oauth.authorizeUrl)) {
@@ -255,6 +268,7 @@ export const startRuntimeHarness = async (
     events,
     oauth,
     opened,
+    emails,
     secrets,
     mailbox,
     outlookMailbox: (address, server) => void outlookMailboxes.set(address, server),

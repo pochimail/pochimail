@@ -14,12 +14,12 @@ import type { MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { downloadAttachment, listAttachments } from "./attachments.ts";
 import { applyCommands } from "./commands.ts";
-import { readDisplayFields } from "./display.ts";
+import { readDisplayFields, readMessageId } from "./display.ts";
 import { flaggedPage } from "./flagged.ts";
 import { UidHints } from "./hints.ts";
 import { Listings } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
-import { bySubject, searchPage } from "./search.ts";
+import { bySender, bySubject, searchPage } from "./search.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
 import { type ImapSyncOptions, syncPage } from "./sync.ts";
 
@@ -68,6 +68,15 @@ export async function createImapProvider(
       withConnection(deps, signal, (connection) =>
         searchPage(connection, bySubject(terms), page, deps, deps.sync ?? {}),
       ),
+    searchSender: (domain, page, signal) =>
+      withConnection(deps, signal, (connection) =>
+        searchPage(connection, bySender(domain), page, deps, deps.sync ?? {}),
+      ),
+    messageLink: (id, signal) =>
+      withConnection(deps, signal, async (connection) => {
+        const read = await readMessageId(connection, id, hints);
+        return read.ok ? ok({ messageId: read.value }) : read;
+      }),
     flaggedIds: (page, signal) =>
       withConnection(deps, signal, (connection) =>
         flaggedPage(connection, page, deps, deps.sync ?? {}),

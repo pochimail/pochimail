@@ -49,12 +49,17 @@
   <div class="menu" role="menu"><div role="menuitemradio">Keep</div><div role="menuitemradio">Change address</div><div class="on" role="menuitemradio" aria-checked="true">Close<span style="margin-left:auto;display:flex">${ICON.check}</span></div><div role="menuitemradio">No status</div></div>
   ${links("Account emails", [["Password reset", "October 2019"], ["Account created", "August 2017"]])}
   ${links("Documents", [["Invoice", "September 2019"], ["Contract", "August 2017"]], 2)}
-  <div class="row foot"><span class="btn">See all in Gmail ${ICON.ext}</span><span class="btn ghost" style="margin-left:auto">Not mine</span></div></aside>`;
+  <div class="row foot"><span class="btn">All emails ${ICON.chev}</span><span class="btn ghost" style="margin-left:auto">Not mine</span></div></aside>`;
+  const emails = () => `${accounts()}<div class="scrim"></div><aside class="sheet cx">
+  <div class="row" style="justify-content:space-between"><span class="btn sm icon ghost" title="Mapfold">${ICON.back}</span><h2 class="grow">mapfold.example</h2><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
+  <ul class="links">${[["Your October statement", "Oct 3, 2019"], ["Reset your password", "Oct 1, 2019"], ["What’s new this month", "Sep 12, 2019"]].map(link).join("")}</ul>
+  <span class="btn ghost more">Show more</span></aside>`;
   const empty = () => `${banner({ pose: "reading", state: "thinking", say: "I’m still reading your email." })}<div class="pad">${emptyP({ page: true, obj: "key", u: "linked", title: "No connections yet", body: "Accounts, subscriptions and orders appear as I find them." })}</div>`;
   const connections = (content, o) => () => shell("connections", content(), o);
   screen("connections", "Accounts", "populated", connections(accounts));
   screen("connections", "Subscriptions", "populated", connections(subscriptions));
   screen("connections", "One account", "populated", connections(detail));
+  screen("connections", "All emails of a company", "populated", connections(emails));
   screen("connections", "Narrow", "populated", connections(accounts, { narrow: true }));
   screen("connections", "Still reading", "scanning", connections(empty, { status: "scanning" }));
 }

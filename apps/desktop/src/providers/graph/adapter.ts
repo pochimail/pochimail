@@ -16,6 +16,5 @@ export const createGraphAdapter = (
     of: providers.of,
     forget: providers.forget,
     signIn: oauth.signInOf(graph.id, (grant, signal) => fetchOutlookAddress(http, grant, signal)),
-    webLink: (account, messageId, signal) => providers.of(account).fetchWebLink(messageId, signal),
   };
 };

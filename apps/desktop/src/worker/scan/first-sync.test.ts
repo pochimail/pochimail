@@ -57,6 +57,7 @@ it("connecting starts the first scan on the real database, tells the renderer an
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
       }),
       chooseFolder: async () => null,
+      emailApps: { hasMailApp: async () => false, open: async () => false },
       openBrowser: async (url) => {
         const consent = await fetch(url, { redirect: "manual" });
         const location = consent.headers.get("location");

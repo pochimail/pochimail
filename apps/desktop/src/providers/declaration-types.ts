@@ -27,6 +27,8 @@ export interface MailService {
   readonly label?: MessageKey;
   /** What a refused password says. */
   readonly refused: MessageKey;
+  /** Its webmail's home page: these services have no address for a single email. */
+  readonly webmail?: string;
   /** The page where an app password is created; the only one the app opens for it. */
   readonly passwordPage?: string;
   /** The service may only take the part of the address before the @. */

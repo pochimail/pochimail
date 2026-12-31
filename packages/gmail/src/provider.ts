@@ -10,7 +10,7 @@ import type { AttachmentSourceError } from "@pochimail/documents/ports/attachmen
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
-import { err } from "@pochimail/kernel/result";
+import { err, ok } from "@pochimail/kernel/result";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
@@ -24,9 +24,14 @@ import { GmailSync, type GmailSyncOptions } from "./sync.ts";
 
 const STATE_CONCURRENCY = 10;
 
+const webUrl = (address: string, id: string): string =>
+  `https://mail.google.com/mail/u/${encodeURIComponent(address)}/#all/${encodeURIComponent(id)}`;
+
 interface GmailProviderDeps extends Identity {
   readonly http: RateLimitedClient;
   readonly tokens: OAuthTokenSource;
+  /** Gmail's web pages name the account by its address. */
+  readonly address: string;
   readonly sync?: GmailSyncOptions;
   readonly unsubscribe?: OneClickSender;
 }
@@ -65,6 +70,9 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
       live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
     flaggedIds: (page, signal) => live(signal, () => flaggedIds(client, page, signal)),
+    searchSender: (domain, page, signal) =>
+      live(signal, () => sync.searchSender(domain, page, signal)),
+    messageLink: (id, signal) => live(signal, async () => ok({ webUrl: webUrl(deps.address, id) })),
     mailboxState: (page, signal) => live(signal, () => mailboxState(client, page, signal)),
     missingIds: (ids, signal) =>
       live(signal, () => missingIds(client, ids, STATE_CONCURRENCY, signal)),

@@ -2,7 +2,7 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { AuthExpired, Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
-import type { SubjectMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { MailMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import { describe, expect, it } from "vitest";
@@ -244,7 +244,7 @@ describe("Graph adapter", () => {
     const subjects: string[] = [];
     let page: string | null = null;
     do {
-      const found: SubjectMatches = unwrap(
+      const found: MailMatches = unwrap(
         await h.provider.searchSubjects(["order", "password"], page, live()),
       );
       subjects.push(...found.messages.map((m) => m.subject));
@@ -258,7 +258,7 @@ describe("Graph adapter", () => {
     const subjects = new Set<string>();
     let page: string | null = null;
     do {
-      const found: SubjectMatches = unwrap(await h.provider.searchSubjects(terms, page, live()));
+      const found: MailMatches = unwrap(await h.provider.searchSubjects(terms, page, live()));
       for (const m of found.messages) subjects.add(m.subject);
       page = found.next;
     } while (page !== null);

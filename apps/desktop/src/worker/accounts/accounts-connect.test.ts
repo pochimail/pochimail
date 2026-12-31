@@ -104,7 +104,9 @@ const setup = async (options: {
       return { jobId: "job_1" };
     },
     outlookAvailable: false,
-    outlookLink: async () => ok("https://outlook.live.com/owa/"),
+    emailApps: { hasMailApp: async () => false, open: async () => false },
+    messageLink: async () => ok({ messageId: null }),
+    webmailOf: () => undefined,
     imap: {
       preset: () => ({ provider: null }),
       server: async () => ({ provider: null, server: null }),

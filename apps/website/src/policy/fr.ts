@@ -111,7 +111,7 @@ export const policyFr: Policy = [
         p: "Pochimail lit l’objet des e-mails sur votre ordinateur pour reconnaître les e-mails de compte : compte créé, adresse à vérifier, mot de passe réinitialisé, nouvelle connexion, commande, abonnement commencé, compte fermé. Elle ne garde que ce type, jamais l’objet. Pour le courrier déjà présent, elle demande à votre fournisseur de messagerie les messages dont l’objet contient de tels mots, quelques-uns à la fois après chaque synchronisation, jusqu’à avoir couvert cet ancien courrier.",
       },
       {
-        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de votre fournisseur de messagerie à cet instant et ne le garde qu’en mémoire. Si vous demandez à Pochimail d’enregistrer une pièce jointe depuis Gmail, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
+        p: "Quand un écran doit afficher l’expéditeur ou l’objet d’un e-mail, l’application le récupère auprès de votre fournisseur de messagerie à cet instant et ne le garde qu’en mémoire. Il en va de même pour la liste de tous les e-mails d’une entreprise. Quand vous ouvrez un e-mail, l’application transmet un lien à votre navigateur ou à votre application de messagerie ; ce lien désigne l’e-mail, et l’application ne le garde ni ne le journalise. Si vous demandez à Pochimail d’enregistrer une pièce jointe depuis Gmail, elle est écrite dans un dossier de votre choix, sur votre ordinateur.",
       },
       {
         p: "La base de données locale est chiffrée. Sa clé est protégée par votre système d’exploitation (voir ci-dessous le cas de Linux sans gestionnaire de mots de passe).",

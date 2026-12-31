@@ -5,19 +5,12 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type {
-  FlaggedIds,
-  SubjectMatches,
-  SyncBatch,
-  SyncCursor,
-} from "@pochimail/mailbox/ports/mail-reader";
-import { z } from "zod";
+import type { FlaggedIds, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   deltaSchema,
   flagPageSchema,
   GRAPH_BASE,
   type GraphMessage,
-  idPageSchema,
   messageSchema,
 } from "./api.ts";
 import type { GraphAttachments } from "./attachments.ts";
@@ -27,6 +20,7 @@ import { type Folders, mailFolders } from "./folders.ts";
 import { goneIds } from "./listings.ts";
 import { type Identity, toIncoming } from "./mapping.ts";
 import { createMessageReader } from "./message-reader.ts";
+import { searchPage } from "./search.ts";
 
 export interface GraphSyncOptions {
   readonly pageSize?: number;
@@ -35,58 +29,10 @@ export interface GraphSyncOptions {
 
 type Step = AsyncResult<SyncBatch, MailProviderError>;
 
-const SEARCH_PAGE_SIZE = 40;
-// Graph returns no more than this for one search, newest first.
-const SEARCH_CAP = 1000;
-const searchPageSchema = z.object({
-  term: z.number().int().nonnegative(),
-  link: linkSchema.nullable(),
-  before: z.iso.date().nullable().default(null),
-  found: z.number().int().nonnegative().default(0),
-});
-type SearchPosition = z.infer<typeof searchPageSchema>;
-
-const nextTerm = ({ term }: Pick<SearchPosition, "term">): SearchPosition => ({
-  term: term + 1,
-  link: null,
-  before: null,
-  found: 0,
-});
-
-/** On through the results; past the cap, the same word again from the oldest day reached. */
-function nextSearch(
-  at: SearchPosition,
-  link: string | null,
-  returned: number,
-  messages: readonly IncomingMessage[],
-): SearchPosition {
-  const found = at.found + returned;
-  if (link !== null) return { ...at, link, found };
-  const oldest = messages
-    .map((m) => m.receivedAt)
-    .sort()[0]
-    ?.slice(0, 10);
-  if (found < SEARCH_CAP || oldest === undefined || oldest === at.before) return nextTerm(at);
-  return { term: at.term, link: null, before: oldest, found: 0 };
-}
-
 // Only the user's own flag: `importance` is set by the sender.
 const FLAGGED_URL = `${GRAPH_BASE}/messages?$filter=${encodeURIComponent("flag/flagStatus eq 'flagged'")}&$select=id,flag&$top=100`;
 // Graph does not document that filter: a mailbox that refuses it is listed whole instead.
 const EVERY_FLAG_URL = `${GRAPH_BASE}/messages?$select=id,flag&$top=100`;
-
-function searchUrl(term: string, before: string | null): string {
-  const query = before === null ? `subject:${term}` : `subject:${term} AND received<=${before}`;
-  return `${GRAPH_BASE}/messages?$search=${encodeURIComponent(`"${query}"`)}&$select=id&$top=${SEARCH_PAGE_SIZE}`;
-}
-
-function parsedJson(text: string | null): unknown {
-  try {
-    return JSON.parse(text ?? "null");
-  } catch {
-    return null;
-  }
-}
 
 const firstPage = (folder: string): string =>
   `${GRAPH_BASE}/mailFolders/${encodeURIComponent(folder)}/messages/delta?$select=id&$orderby=receivedDateTime+desc`;
@@ -116,36 +62,14 @@ export class GraphSync {
     return this.startRound(stored?.links ?? {}, cursor !== null && stored === null, signal);
   }
 
-  /** One word per search, so each word gets the whole result cap. */
-  async search(
-    terms: readonly string[],
-    page: string | null,
-    signal: CancelSignal,
-  ): AsyncResult<SubjectMatches, MailProviderError> {
-    const at = searchPageSchema.safeParse(parsedJson(page)).data ?? nextTerm({ term: -1 });
-    const term = terms[at.term];
-    if (term === undefined) return ok({ messages: [], next: null });
-    const matches = (messages: IncomingMessage[], next: SearchPosition): SubjectMatches => ({
-      messages,
-      next: next.term < terms.length ? JSON.stringify(next) : null,
-    });
-    const reply = await this.client.get({ url: at.link ?? searchUrl(term, at.before), signal });
-    if (!reply.ok) {
-      // A server that refuses the dated query must not stop the words after this one.
-      if (at.before !== null && reply.error instanceof BadRequest)
-        return ok(matches([], nextTerm(at)));
-      return reply;
-    }
-    const parsed = idPageSchema.safeParse(reply.value.json);
-    if (!parsed.success) return err(new ProviderFailed("Unexpected Graph search"));
-    const link = linkSchema.safeParse(parsed.data["@odata.nextLink"]).data ?? null;
-    const messages = await this.messages(
-      parsed.data.value.map((m) => m.id),
-      signal,
-    );
-    if (!messages.ok) return messages;
-    const next = nextSearch(at, link, parsed.data.value.length, messages.value);
-    return ok(matches(messages.value, next));
+  search(terms: readonly string[], page: string | null, signal: CancelSignal) {
+    const clauses = terms.map((term) => `subject:${term}`);
+    return searchPage(this.client, (ids) => this.messages(ids, signal), clauses, page, signal);
+  }
+
+  searchSender(domain: string, page: string | null, signal: CancelSignal) {
+    const read = (ids: readonly string[]) => this.messages(ids, signal);
+    return searchPage(this.client, read, [`from:${domain}`], page, signal);
   }
 
   async flagged(

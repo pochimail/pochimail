@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys, queryRoots } from "./keys.ts";
 
@@ -25,6 +25,27 @@ export const providersQuery = (client: RpcClient) =>
     queryKey: queryKeys.providers(),
     queryFn: () => client.call("accounts.providers"),
     staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const openableEmailQuery = (client: RpcClient, accountIds: readonly string[]) =>
+  queryOptions({
+    queryKey: queryKeys.openableEmail(accountIds),
+    queryFn: () => client.call("accounts.openableEmail"),
+  });
+
+export const senderMailQuery = (client: RpcClient, domain: string, accountIds: readonly string[]) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.senderMail(domain, accountIds),
+    queryFn: ({ pageParam }) =>
+      client.call("mail.fromSender", {
+        accountIds: [...accountIds],
+        domain,
+        ...(pageParam === null ? {} : { cursor: pageParam }),
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    // Subjects are shown, not kept: gone as soon as the list closes.
+    gcTime: 0,
   });
 
 export const imapServerQuery = (client: RpcClient, accountId: string) =>

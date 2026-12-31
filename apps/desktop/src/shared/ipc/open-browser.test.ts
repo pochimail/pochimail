@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import {
   createBrowserOpener,
+  createEmailApps,
   isSignInUrl,
   isWebMailPage,
+  serveEmailApps,
   serveOpenBrowser,
 } from "./open-browser.ts";
 
@@ -35,7 +37,7 @@ it("only provider consent URLs on https are accepted (guards a compromised worke
   expect(isSignInUrl("not a url")).toBe(false);
 });
 
-it("only Outlook on the web is accepted for an email (guards a link from elsewhere being opened)", () => {
+it("only known webmail is accepted for an email (guards a link from elsewhere being opened)", () => {
   expect(isWebMailPage("https://outlook.office365.com/owa/?ItemID=a")).toBe(true);
   expect(isWebMailPage("https://outlook.live.com/owa/?ItemID=a")).toBe(true);
   expect(isWebMailPage("http://outlook.live.com/owa/")).toBe(false);
@@ -98,4 +100,27 @@ it("opens a provider's app-password page and nothing else on its site", async ()
     "https://account.apple.com/",
     "https://login.yahoo.com/account/security",
   ]);
+});
+
+it("asks main whether a mail app exists and has it open an email (guards a silent or hanging button)", async () => {
+  const { transportA, transportB } = connected();
+  const targets: unknown[] = [];
+  serveEmailApps(transportA, {
+    hasMailApp: async () => true,
+    open: async (target) => {
+      targets.push(target);
+      if (target.web === undefined) throw new Error("no app");
+      return true;
+    },
+  });
+  const apps = createEmailApps(transportB);
+  expect(await apps.hasMailApp()).toBe(true);
+  expect(await apps.open({ web: "https://mail.google.com/x" })).toBe(true);
+  expect(await apps.open({ messageId: "<a@b>" })).toBe(false);
+  expect(targets).toEqual([{ web: "https://mail.google.com/x" }, { messageId: "<a@b>" }]);
+});
+
+it("answers no when main does not (guards a button that waits forever)", async () => {
+  const silent = { post: () => undefined, onMessage: () => undefined };
+  expect(await createEmailApps(silent, 10).hasMailApp()).toBe(false);
 });

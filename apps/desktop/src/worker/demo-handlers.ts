@@ -33,6 +33,8 @@ const withDemoConnect = (demo: Handlers, firstRun: boolean, signedOut: boolean):
       "accounts.list": list,
       "accounts.providers": () => ({ outlook: true }),
       "accounts.openPasswordPage": () => undefined,
+      "accounts.openableEmail": async () => (await list()).map(({ id }) => id),
+      "accounts.openEmail": () => ({ opened: true }),
       "sync.now": async (input) =>
         (await list()).length > 0
           ? ((await demo.procedures["sync.now"]?.(input)) ?? { results: [] })

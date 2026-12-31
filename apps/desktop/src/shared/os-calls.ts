@@ -4,8 +4,6 @@ export const osChannels = {
   openMailAppLink: "os:open-mail-app-link",
   showInFinder: "os:show-in-finder",
   chooseFolder: "os:choose-folder",
-  openGmailSearch: "os:open-gmail-search",
-  openGmailMessage: "os:open-gmail-message",
   eraseEverything: "os:erase-everything",
 } as const;
 

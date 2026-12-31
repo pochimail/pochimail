@@ -147,7 +147,10 @@ export const createAccountsRuntime = (
     forgetTokens: adapters.forget,
     imap: adapters.imap,
     openBrowser: start.openBrowser,
-    outlookLink: adapters.webLink,
+    emailApps: start.emailApps,
+    messageLink: (account, messageId, signal) =>
+      adapters.of(account).messageLink(messageId, signal),
+    webmailOf: adapters.webmail,
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,
     ...(options.clearClassifierCache === undefined
@@ -195,7 +198,6 @@ export const createAccountsRuntime = (
   });
   const publish = () =>
     publishOsScope({
-      accounts: () => uow.reads.accounts.list(LOCAL_WORKSPACE),
       destinations: () => destinations.execute(LOCAL_WORKSPACE),
       post: options.postOsScope ?? (() => undefined),
       logger: options.logger,

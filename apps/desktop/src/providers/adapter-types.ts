@@ -1,7 +1,6 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { MailSignIn } from "@pochimail/accounts/ports/mail-sign-in";
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
-import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
 import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
@@ -28,12 +27,11 @@ export interface ProviderAdapter {
   readonly signIn: MailSignIn;
   /** Drops whatever is kept for the account. */
   forget(accountId: string): void;
-  /** The webmail page showing one message. */
-  readonly webLink?: (
-    account: Account,
-    messageId: string,
-    signal: CancelSignal,
-  ) => AsyncResult<string, MailProviderError>;
+  /**
+   * Only where an email has no web page of its own: the webmail opened instead of it, if the
+   * account's service is known.
+   */
+  readonly webmail?: (account: Account) => { readonly home: string | undefined };
 }
 
 /** What an adapter reached over HTTP with a browser sign-in is built from. */

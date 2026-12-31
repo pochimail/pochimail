@@ -7,8 +7,6 @@ interface Window {
       listener: (screen: import("#shared/notifications.ts").NotificationScreen) => void,
     ) => () => void;
     openMailAppLink: (link: string) => Promise<void>;
-    openGmailSearch: (search: import("#shared/gmail-search.ts").GmailSearch) => Promise<void>;
-    openGmailMessage: (message: import("#shared/gmail-message.ts").GmailMessage) => Promise<void>;
     showInFinder: (path: string) => Promise<void>;
     chooseFolder: () => Promise<string | null>;
     eraseEverything: () => Promise<void>;

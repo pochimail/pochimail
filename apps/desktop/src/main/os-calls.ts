@@ -1,5 +1,3 @@
-import { gmailMessageSchema, gmailMessageUrl } from "#shared/gmail-message.ts";
-import { isGmailSearchUrl } from "#shared/gmail-search.ts";
 import {
   chosenFolderSchema,
   folderPathSchema,
@@ -26,24 +24,6 @@ export const registerOsCalls = (deps: OsCallDeps): void => {
   deps.ipc.handle(
     osChannels.openMailAppLink,
     guarded((link) => deps.openExternal(mailAppLinkSchema.parse(link))),
-  );
-  deps.ipc.handle(
-    osChannels.openGmailSearch,
-    guarded((url) => {
-      if (typeof url !== "string" || !isGmailSearchUrl(url))
-        throw new Error("os call refused: not a Gmail search link");
-      return deps.openExternal(url);
-    }),
-  );
-  deps.ipc.handle(
-    osChannels.openGmailMessage,
-    guarded((raw) => {
-      const message = gmailMessageSchema.parse(raw);
-      const account = message.account.toLowerCase();
-      if (!deps.scope().gmailAccounts.some((known) => known.toLowerCase() === account))
-        throw new Error("os call refused: not a connected Gmail account");
-      return deps.openExternal(gmailMessageUrl(message));
-    }),
   );
   deps.ipc.handle(
     osChannels.showInFinder,

@@ -8,7 +8,8 @@ import { App } from "#renderer/app/app.tsx";
 import { clearScanFailure } from "#renderer/lib/scan-failure.ts";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
+
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
@@ -158,6 +159,8 @@ const setup = (
     mailboxes: structuredClone(initial.mailboxes ?? {}),
     asked: [] as (string | undefined)[],
     sendersAsked: [] as string[],
+    emails: [] as InputOf<"accounts.openEmail">[],
+    listed: [] as InputOf<"mail.fromSender">[],
     mailboxAsked: 0,
     counts: structuredClone(initial.counts ?? {}),
     unclassified: initial.unclassified ?? 0,
@@ -304,6 +307,15 @@ const setup = (
       }),
       "mailbox.topics": () => [],
       "overview.ask": () => state.question,
+      "accounts.openableEmail": () => ["a1", "a2"],
+      "accounts.openEmail": (input) => {
+        state.emails.push(input);
+        return { opened: true };
+      },
+      "mail.fromSender": (input) => {
+        state.listed.push(input);
+        return { emails: [], nextCursor: null };
+      },
       "review.senderNames": ({ messageIds }) => ({
         status: "ok" as const,
         names: messageIds.map((messageId) => ({ messageId, name: "bob@gmail.com" })),
@@ -988,8 +1000,8 @@ describe("Waiting on you", () => {
     return { user, sheet: within(await screen.findByRole("dialog", { name: "Waiting on you" })) };
   };
 
-  // Guards: the people waiting longest buried under newer ones, a sender counted in two types listed twice, one account left out, or an Open in Gmail on an account Gmail cannot open.
-  it("lists who waits across accounts and types, oldest first, and opens a Google sender in Gmail", async () => {
+  // Guards: the people waiting longest buried under newer ones, a sender counted in two types listed twice, one account left out, or an email or company list asked of the wrong account.
+  it("lists who waits across accounts and types, oldest first, and opens a sender's email or company list", async () => {
     const state = setup({
       overviews: { all: sorted },
       senders: {
@@ -1013,8 +1025,6 @@ describe("Waiting on you", () => {
     expect(rows[0]).toMatch(/older\.exampleann@work\.example\.test9 days/u);
     expect(rows[1]).toMatch(/newer\.exampleann@example\.test2 days/u);
     expect(rows[2]).toMatch(/today\.example.*3 h/u);
-    const openGmailSearch = vi.fn(async () => undefined);
-    vi.stubGlobal("pochimail", { ...window.pochimail, openGmailSearch });
     await user.click(sheet.getByRole("button", { name: "Details: older.example" }));
     const older = within(screen.getByRole("dialog", { name: "older.example" }));
     expect(older.getAllByRole("listitem").map((fact) => fact.textContent)).toEqual([
@@ -1022,16 +1032,14 @@ describe("Waiting on you", () => {
       "Emails2",
       "Accountann@work.example.test",
     ]);
-    expect(older.queryByRole("button", { name: "Open in Gmail" })).toBeNull();
+    await user.click(await older.findByRole("button", { name: "Open email" }));
+    await waitFor(() => expect(state.emails).toMatchObject([{ accountId: "a2" }]));
+    await user.click(older.getByRole("button", { name: "All emails" }));
+    expect(await older.findByText("No emails from this company.")).toBeTruthy();
+    expect(state.listed).toEqual([{ accountIds: ["a2"], domain: "older.example" }]);
+    await user.click(older.getByRole("button", { name: "older.example" }));
     await user.click(older.getByRole("button", { name: "Waiting on you" }));
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Details: older.example");
-    await user.click(sheet.getByRole("button", { name: "Details: newer.example" }));
-    expect(openGmailSearch).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Open in Gmail" }));
-    expect(openGmailSearch).toHaveBeenCalledWith({
-      account: "ann@example.test",
-      domain: "newer.example",
-    });
     for (const account of ["a1", "a2"])
       for (const type of ["personal", "transactional", "notification", "newsletter", "promotion"])
         expect(state.sendersAsked).toContain(`${account}:${type}:waiting:oldest`);

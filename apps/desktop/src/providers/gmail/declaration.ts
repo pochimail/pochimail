@@ -21,4 +21,5 @@ export const gmail = {
       modify: ["openid", "email", "https://www.googleapis.com/auth/gmail.modify"],
     },
   },
+  webHosts: ["mail.google.com"],
 } as const satisfies ProviderDeclaration;

@@ -194,7 +194,6 @@ describe("documents over the real worker", () => {
     expect(h.scopes.at(-1)).toEqual({
       type: "os-scope",
       folders: [target],
-      gmailAccounts: [ADDRESS],
     });
 
     gmail.add(message("m2", 3, ADDRESS));
@@ -256,13 +255,6 @@ describe("documents over the real worker", () => {
     expect(await h.client.call("documents.save", { accountIds: [accountId] })).toEqual({
       status: "no-folder",
     });
-  });
-
-  // Guards: main still allowing the Gmail link of an account that was removed.
-  it("tells main when an account is gone", async () => {
-    const { h, accountId } = await scannedMailbox();
-    await h.client.call("accounts.remove", { accountId });
-    expect(h.scopes.at(-1)).toMatchObject({ gmailAccounts: [] });
   });
 
   // Guards: the window naming any path as a save destination without the folder dialog.

@@ -91,6 +91,7 @@ export const createAccountProcedures = (
   | "accounts.imapPreset"
   | "accounts.imapServer"
   | "accounts.openPasswordPage"
+  | "accounts.openableEmail"
   | "accounts.openEmail"
   | "accounts.reconnect"
   | "accounts.remove"

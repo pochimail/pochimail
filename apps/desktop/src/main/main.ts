@@ -37,6 +37,7 @@ import { e2eVaultOr } from "./e2e-vault.ts";
 import { finishPendingErase, restartToErase } from "./erase-local-data.ts";
 import { hostEnvironments } from "./host-env.ts";
 import { platformVault } from "./mac-vault.ts";
+import { createEmailApps, installedMailApps } from "./open-email.ts";
 import { registerOsCalls } from "./os-calls.ts";
 import { createOsScope } from "./os-scope.ts";
 import { isReleaseBuild } from "./release-build.ts";
@@ -136,6 +137,7 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
     databasePath: databasePathFor(app.getPath("userData")),
     loadKey: () => processStorageGate().key(),
     openExternal: (url) => shell.openExternal(url),
+    emailApps: createEmailApps(installedMailApps(app, (url) => shell.openExternal(url))),
     chooseFolder: () => chooseFolder(),
     logger,
   });
