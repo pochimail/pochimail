@@ -4,6 +4,7 @@ import { accountIdSchema, messageIdSchema } from "@pochimail/kernel/schemas";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import { z } from "zod";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
+import { NOT_OWN } from "../shared/own-mail-sql.ts";
 import { guard, sqlHelpers } from "../shared/sql.ts";
 import {
   ACTIONABLE_MAIL,
@@ -50,7 +51,7 @@ const askableSql = (accounts: number) => `WITH mail AS (
         AND sd.sender_hash = m.sender_hash
       LEFT JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
     WHERE m.workspace_id = ? AND m.account_id IN (${Array.from({ length: accounts }, () => "?").join(", ")})
-      AND m.sender_hash <> '' AND (? IS NULL OR m.sender_hash = ?)),
+      AND m.sender_hash <> '' AND (? IS NULL OR m.sender_hash = ?) AND ${NOT_OWN}),
   asked AS (
     SELECT account_id, sender_hash, domain, sum(open) AS emails FROM mail
     WHERE (account_id || ' ' || sender_hash) NOT IN (SELECT value FROM json_each(?))
@@ -172,7 +173,7 @@ export function sectionReadsOver(db: Database): SectionReads {
         all(
           `SELECT m.id AS id ${FROM_DECIDED}
            WHERE m.workspace_id = ? AND m.account_id = ? AND m.sender_hash = ? AND m.sender_hash <> ''
-             AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${ACTIONABLE_MAIL}
+             AND julianday(m.received_at) > julianday(?) AND ${NOT_HANDLED} AND ${ACTIONABLE_MAIL} AND ${NOT_OWN}
              AND m.category NOT IN (SELECT value FROM json_each(?))
              AND m.id NOT IN (SELECT logged.value FROM action_log a,
                json_each(a.command, '$.messageIds') logged

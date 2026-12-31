@@ -8,6 +8,8 @@ import type { SectionReads } from "./section-reads.ts";
 export interface MessageFact {
   readonly id: MessageId;
   readonly senderHash: string;
+  /** Written by the account's owner. */
+  readonly own?: boolean;
   readonly category: string;
   readonly receivedAt: string;
   readonly opened: boolean;

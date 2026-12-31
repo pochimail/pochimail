@@ -73,8 +73,7 @@ describe("ReclassifyUnsure", () => {
     expect((await reasons()).every((r) => r === RULES_UNSURE_REASON)).toBe(true);
     const report = unwrap(await redo(answering("heads.newsletter", "newsletter")));
     expect(report).toEqual({ retried: count, unavailable: false });
-    // Mail you wrote is typed without asking the classifier.
-    expect(new Set(await reasons())).toEqual(new Set(["heads.newsletter", "rules.person-sender"]));
+    expect((await reasons()).every((r) => r === "heads.newsletter")).toBe(true);
     expect(unwrap(await redo(answering("never", "personal"))).retried).toBe(0);
   });
 
